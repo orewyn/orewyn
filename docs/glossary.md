@@ -77,6 +77,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
+| Telemetry | The logs, metrics and traces that an instance produces, in the OpenTelemetry model ([telemetry](design/telemetry.md)). |
+| Attribute | A named value on a log line, metric or span. Its name is in the registry. |
+| Span | One timed operation; the spans of one cause form a trace. |
+| OTLP | The OpenTelemetry protocol, over HTTP or gRPC, that sends telemetry to a collector or backend. |
 | Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |

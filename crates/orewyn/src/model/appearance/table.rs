@@ -33,6 +33,7 @@ pub(crate) enum Out {
     Byte,
     Int,
     Bool,
+    ArmadilloState,
 }
 
 pub(crate) struct Row {
@@ -62,6 +63,15 @@ const fn boolean(index: u8) -> Row {
         index,
         form: Form::Flag(1),
         out: Out::Bool,
+    }
+}
+
+const fn shell(index: u8) -> Row {
+    let states = &["idle", "rolling", "scared", "unrolling"];
+    Row {
+        index,
+        form: Form::Choice(states, 0),
+        out: Out::ArmadilloState,
     }
 }
 
@@ -130,6 +140,7 @@ pub(crate) fn row(kind: &str, key: &str) -> Option<Row> {
     Some(match (kind, key) {
         ("piglin", "baby") | ("creeper", "charged") => boolean(17),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
+        ("armadillo", "state") => shell(18),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("bogged", "sheared") => boolean(16),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),

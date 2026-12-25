@@ -8,6 +8,7 @@ use orewyn_shared::world::ticks::TickRandom;
 mod blow;
 mod effects;
 mod exposure;
+mod ink;
 mod loot;
 
 pub(crate) use blow::mob_size;
@@ -16,10 +17,12 @@ pub(crate) use effects::undead;
 use crate::kernel::combat::Exposure;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, Effects};
+use crate::model::{Deed, Effects, MetadataValue};
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
 const PANIC: u8 = 40;
+/// The ticks for which vanilla remembers who hit a mob.
+const ATTACKED: u8 = 100;
 /// The ticks for which a death still counts as the player's, who last hurt the mob.
 const CREDIT: u8 = 100;
 /// The ticks from the death to the removal of the body.
@@ -38,8 +41,14 @@ pub(crate) struct Wounds {
     last_hurt: f32,
     /// The ticks for which it still runs.
     panic: u8,
+    /// The ticks for which something alive counts as having just hit it.
+    attacked: u8,
     /// The ticks for which its death still gives a player experience.
     credit: u8,
+    /// The player who hurt it last.
+    by: Option<EntityId>,
+    /// The ticks for which a glow squid stays dark.
+    dark: u8,
     /// The ticks since it died.
     dead: Option<u8>,
     /// Its fire, air, cold and fall.
@@ -55,8 +64,17 @@ impl Wounds {
         self.dead.is_some()
     }
 
+    /// The player who hurt it, for as long as vanilla remembers them.
+    pub(crate) fn hurt_by(&self) -> Option<EntityId> {
+        self.by.filter(|_| self.credit > 0)
+    }
+
     pub(crate) const fn panics(&self) -> bool {
         self.panic > 0
+    }
+
+    pub(crate) const fn was_attacked(&self) -> bool {
+        self.attacked > 0
     }
 }
 
@@ -115,9 +133,16 @@ impl State {
             let wounds = &mut e.wounds;
             wounds.invulnerable = wounds.invulnerable.saturating_sub(1);
             wounds.panic = wounds.panic.saturating_sub(1);
+            wounds.attacked = wounds.attacked.saturating_sub(1);
             wounds.credit = wounds.credit.saturating_sub(1);
             wounds.dead = wounds.dead.map(|t| t.saturating_add(1));
-            if wounds.dead.is_some_and(|t| t >= DEATH) {
+            let gone = wounds.dead.is_some_and(|t| t >= DEATH);
+            if wounds.dark > 0 {
+                wounds.dark -= 1;
+                let left = i32::from(wounds.dark);
+                e.describe(vec![(ink::DARK, MetadataValue::Int(left))]);
+            }
+            if gone {
                 let world = e.world.clone();
                 self.tracking.status(world, id, POOF);
                 self.remove_entity(id);

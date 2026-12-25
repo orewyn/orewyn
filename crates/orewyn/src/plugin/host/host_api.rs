@@ -4,6 +4,7 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_contracts::declares;
 use crate::plugin::host::{
     host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
     host_world_settings, host_worlds,
@@ -67,6 +68,11 @@ pub fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
+    // The handlers of a read and a write contract are one: without this, a write function
+    // runs under the read contract's permission.
+    if !declares(contract, function) {
+        return Err(bad(function));
+    }
     let by = sender(caller);
     outside_region(worlds, caller, args)?;
     match (contract, function, args) {

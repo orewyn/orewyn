@@ -2,12 +2,13 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
-use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::anger::{Attack, Jaws};
 use super::breed::Breed;
+use super::curl::Curling;
 use super::flee::Flee;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
@@ -35,6 +36,8 @@ pub struct Mind {
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
     lay: Option<Lay>,
+    /// The shell of one that rolls up.
+    curling: Option<Curling>,
     /// The hops of one that hops.
     hop: Option<Hop>,
     head: Head,
@@ -99,6 +102,7 @@ impl Mind {
             body: Body::new(random),
             path: None,
             lay,
+            curling: animal.curls.then(Curling::default),
             hop: animal.hare.map(|_| Hop::default()),
             head: Head::default(),
             jaws: Jaws::default(),
@@ -115,7 +119,8 @@ impl Mind {
         self.body.walking = self.path.is_some();
         self.body.see(senses.feet, senses.players);
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
-        self.body.hurt = senses.hurt;
+        // One that rolls up runs from its surroundings only, not from who hits it.
+        self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.target = senses.target;
         self.body.mate = None;
@@ -157,8 +162,53 @@ impl Mind {
     }
 }
 
+impl Mind {
+    /// Moves the shell of one that rolls up.
+    fn curl(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) -> Option<Curl> {
+        let panics = senses.hurt && !senses.attacked;
+        let calm = !panics && senses.leash.is_none() && !world.water(block_of(senses.feet));
+        self.curling
+            .as_mut()?
+            .tick(senses, calm, &mut self.body.random)
+    }
+
+    /// What a mob does that is curled up: nothing, but what grows in it still does.
+    fn lie(&mut self, senses: &MobSenses<'_>, curl: Option<Curl>) -> MobAction {
+        (self.path, self.body.wanted) = (None, None);
+        MobAction {
+            yaw: senses.yaw,
+            head: [senses.yaw, 0.0],
+            drive: Drive {
+                floats: true,
+                ..Drive::default()
+            },
+            flight: None,
+            mate: None,
+            lays: self.shed(senses),
+            hop: None,
+            teleport: None,
+            enter: None,
+            gathered: false,
+            graze: None,
+            bites: false,
+            jet: None,
+            curl,
+        }
+    }
+
+    /// Whether a grown one lays an egg or sheds now.
+    fn shed(&mut self, senses: &MobSenses<'_>) -> bool {
+        let grown = self.lay.as_mut().filter(|_| !senses.baby);
+        grown.is_some_and(|lay| lay.tick(&mut self.body.random))
+    }
+}
+
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
+        let curl = self.curl(&senses, world);
+        if self.curling.as_ref().is_some_and(Curling::curled) {
+            return self.lie(&senses, curl);
+        }
         self.choose(&senses, world);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
@@ -186,8 +236,7 @@ impl MobMind for Mind {
         let (look, eye_y) = (self.body.look, self.body.eye_y);
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
         let mate = self.body.mate.take();
-        let grown = self.lay.as_mut().filter(|_| !senses.baby);
-        let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
+        let lays = self.shed(&senses);
         let bites = self.jaws.tick(&self.body, senses.size);
         MobAction {
             bites,
@@ -202,6 +251,8 @@ impl MobMind for Mind {
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
+            jet: None,
+            curl,
         }
     }
 }

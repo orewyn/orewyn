@@ -43,6 +43,7 @@ impl State {
         };
         one.damage = held.damage;
         one.components = format.edited(&held.components, edit).into();
+        self.made_flow(&one, crate::kernel::item_flow::Cause::Crafted);
         if held.count > 1 {
             self.inventory(player).use_one(hotbar);
             self.store_or_drop(player, one);

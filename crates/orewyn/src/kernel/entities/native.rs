@@ -17,6 +17,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod act;
+mod threats;
 
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
@@ -124,6 +125,8 @@ impl State {
             }
         }
         let owners = self.owners_in_sight(ids, &players);
+        let threats = self.threats(ids);
+        let undead = self.undead(world);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
             .filter_map(|&id| {
@@ -168,8 +171,12 @@ impl State {
                         .map_or(&[], Vec::as_slice),
                     leash: held.get(&id).copied(),
                     hurt: e.wounds.panics(),
+                    attacked: e.wounds.was_attacked(),
+                    curled: e.is_curled(),
+                    undead: &undead,
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    threat: threats.get(&id).copied(),
                     target: targets.get(&id).copied(),
                     forage: forage.get(&id).copied(),
                 };

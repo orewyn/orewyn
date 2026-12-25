@@ -37,6 +37,7 @@ impl State {
             .filter_map(|name| ItemStack::new(table.get(name)?, 1))
             .collect();
         for stack in stacks {
+            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             let slot = crate::model::item::slot_for(stack.kind.equip);
             self.set_gear(id, slot, Some(stack));
         }

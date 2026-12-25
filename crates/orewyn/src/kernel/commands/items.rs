@@ -40,6 +40,7 @@ pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
                 break;
             };
             st.player_flow(player, Some(&kind.name), Cause::Command);
+            st.command_made(&stack);
             // What does not fit is dropped, and is as new.
             st.making(Cause::Command, |st| st.store_or_drop(player, stack));
             left -= u32::from(take);
@@ -79,6 +80,7 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
             taken
         });
     }
+    st.result(total);
     if total == 0 {
         st.reply(by, &format!("No items were found on {whom}"));
     } else if most == 0 {
