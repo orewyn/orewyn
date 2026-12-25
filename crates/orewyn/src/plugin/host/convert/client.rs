@@ -7,7 +7,7 @@ mod health;
 mod screen;
 mod target;
 
-use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click};
+use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click, sign_answer};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
@@ -92,6 +92,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         }),
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
         ClientAction::MessageClick(c) => message_click(c),
+        ClientAction::SignAnswer(a) => sign_answer(a),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
         ClientAction::ContainerClick(_)
         | ClientAction::ContainerOpen(_)

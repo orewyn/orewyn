@@ -53,7 +53,10 @@ impl Control {
                 crate::edge::states::testing::status(io, test.as_ref(), size).await
             }
             PlayerCommand::OpenSignEditor { pos, front } => {
-                crate::edge::states::sign::open(io, pos, front).await
+                self.chunks.editor(io, pos, front).await
+            }
+            PlayerCommand::OpenBook(view) => {
+                crate::edge::states::book::open(io, ctx, &mut self.message_clicks, *view).await
             }
             _ => Ok(()),
         }

@@ -442,6 +442,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/sign-answer`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/sleep`
 
 Raised with a world: yes.

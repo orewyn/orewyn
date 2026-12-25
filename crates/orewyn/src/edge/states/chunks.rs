@@ -44,6 +44,8 @@ pub(crate) struct ChunkOut {
     quota: f32,
     /// What this client shows that the world does not have.
     pub fakes: Fakes,
+    /// A sign editor whose fake sign waits for its chunk.
+    editor: Option<([i32; 3], bool)>,
 }
 
 impl Default for ChunkOut {
@@ -55,6 +57,7 @@ impl Default for ChunkOut {
             rate: START_RATE,
             quota: 0.0,
             fakes: Fakes::default(),
+            editor: None,
         }
     }
 }
@@ -220,6 +223,9 @@ impl ChunkOut {
             shown.extend(self.fakes.in_chunk(chunk.pos));
         }
         fakes::show(io, ctx.settings.blocks.as_deref(), &shown).await?;
+        if let Some((pos, front)) = self.editor.take() {
+            self.editor(io, pos, front).await?;
+        }
         io.queue(&ChunkBatchFinished {
             batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
         });

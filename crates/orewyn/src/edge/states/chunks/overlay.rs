@@ -5,7 +5,7 @@ use orewyn_shared::world::{BlockRegistry, ChunkPos};
 use super::ChunkOut;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::fakes;
+use crate::edge::states::{fakes, sign};
 use crate::model::FakeBlocks;
 use crate::protocol::marker;
 
@@ -28,5 +28,21 @@ impl ChunkOut {
             self.changed(io, restored, reg).await?;
         }
         Ok(())
+    }
+
+    /// Opens the sign editor, once the client has the chunk of a sign that only it has.
+    pub(crate) async fn editor(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        pos: [i32; 3],
+        front: bool,
+    ) -> Result<(), EdgeError> {
+        let at = ChunkPos::of_block(pos[0], pos[2]);
+        let sent = self.held.contains(&(at.x, at.z)) && !self.outbox.iter().any(|c| c.pos == at);
+        if !sent && self.fakes.hides(pos) {
+            self.editor = Some((pos, front));
+            return Ok(());
+        }
+        sign::open(io, pos, front).await
     }
 }

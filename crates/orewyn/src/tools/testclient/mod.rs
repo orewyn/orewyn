@@ -41,6 +41,7 @@ mod stub;
 mod use_on;
 mod vehicle;
 mod world;
+mod written;
 
 pub use behave::{Pumped, SEND_NAMES};
 pub use book::{BookSeen, Recipe};

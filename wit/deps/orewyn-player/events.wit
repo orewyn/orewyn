@@ -167,6 +167,16 @@ interface events {
     values: list<tuple<string, dialog-value>>,
   }
 
+  /// What a player typed in a sign editor of `host:dialogs`.
+  record sign-answer {
+    /// The ID of the plugin that opened the editor.
+    plugin: string,
+    /// The plugin's number for the editor.
+    editor: u32,
+    /// The four lines, top first.
+    lines: list<string>,
+  }
+
   /// A click in a message that a plugin sent with a plugin click.
   record message-click {
     /// The ID of the plugin that sent the message.
@@ -558,6 +568,8 @@ interface events {
     container-close(opened-container),
     /// `orewyn:player/swap-hands`: the items of the two hands are about to trade places.
     swap-hands,
+    /// `orewyn:player/sign-answer`.
+    sign-answer(sign-answer),
   }
 
   /// A game mode, by its vanilla name.
