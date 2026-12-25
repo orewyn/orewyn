@@ -178,7 +178,6 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     )?;
     // An instance with no worlds has none of these listeners.
     let refuse_admin = || {
-        refuse(f.metrics.enabled, "metrics.enabled")?;
         refuse(f.rcon.enabled, "rcon.enabled")?;
         refuse(f.management.enabled, "management.enabled")?;
         refuse(f.http.enabled, "http.enabled")?;

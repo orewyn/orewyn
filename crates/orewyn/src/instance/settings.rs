@@ -142,7 +142,12 @@ fn database(config: &Config, link: EdgeLink) -> anyhow::Result<PluginDb> {
         ..DatabaseLimits::default()
     };
     let runtime = tokio::runtime::Handle::current();
-    let database = Database::new(config.database.url.clone(), limits, runtime.clone())?;
+    let database = Database::measured(
+        config.database.url.clone(),
+        limits,
+        runtime.clone(),
+        link.instruments.clone(),
+    )?;
     let configured = config.plugins.namespaces.clone();
     Ok(PluginDb::new(database, link, runtime, configured))
 }

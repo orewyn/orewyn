@@ -16,6 +16,7 @@ publish = false
 [workspace.dependencies]
 aes = "0.9.4"
 anyhow = "1.0.105"
+async-trait = "0.1.89"
 aws-lc-rs = "1.20.0"
 base64 = "0.22.1"
 bytes = "1.12.2"
@@ -39,6 +40,14 @@ md-5 = "0.11.0"
 miniz_oxide = { version = "0.9.1", default-features = false, features = ["with-alloc"] }
 png = "0.18.1"
 proc-macro2 = "1.0.107"
+opentelemetry = { version = "0.33.1", default-features = false }
+opentelemetry-http = { version = "0.33.1", default-features = false }
+opentelemetry-otlp = { version = "0.33.1", default-features = false }
+opentelemetry-prometheus = { version = "0.33.1", default-features = false }
+opentelemetry-proto = { version = "0.33.1", default-features = false }
+opentelemetry_sdk = { version = "0.33.1", default-features = false }
+prometheus = { version = "0.14.0", default-features = false }
+prost = "0.14.1"
 proptest = "1.12.0"
 quote = "1.0.47"
 rayon = "=1.12.0"
@@ -68,6 +77,7 @@ tokio-tungstenite = { version = "0.30.0", default-features = false }
 tokio-util = "0.7.18"
 toml = "1.2.3"
 toml_edit = "0.25.22"
+tonic = { version = "0.14.1", default-features = false }
 tracing = "0.1.45"
 tracing-subscriber = "0.3.20"
 trybuild = "1.0"

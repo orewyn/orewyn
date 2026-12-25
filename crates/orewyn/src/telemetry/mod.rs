@@ -4,3 +4,7 @@
 //! ([telemetry](../../../../docs/design/telemetry.md)).
 
 pub mod attributes;
+mod instruments;
+pub mod metrics;
+
+pub use instruments::{HttpResult, Instruments, LoginTimer};

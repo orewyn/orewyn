@@ -12,6 +12,15 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// The name in the conventions of OpenTelemetry, for `db.system.name`.
+    pub(super) const fn system(self) -> &'static str {
+        match self {
+            Self::Sqlite => "sqlite",
+            Self::MySql => "mysql",
+            Self::Postgres => "postgresql",
+        }
+    }
+
     /// The kind that the scheme of `url` names.
     ///
     /// # Errors

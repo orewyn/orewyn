@@ -191,7 +191,7 @@ pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
 pub use slot::PluginSlot;
-pub use stats::{Gauges, KernelStats, PluginTime, TICK_BUCKETS_NS};
+pub use stats::{Gauges, KernelStats, PluginTime};
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
