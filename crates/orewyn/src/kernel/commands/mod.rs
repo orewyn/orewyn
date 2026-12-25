@@ -26,6 +26,7 @@ mod lists;
 mod locate;
 mod lookup;
 mod moderation;
+mod operations;
 mod players;
 mod pregenerate;
 mod profiler;

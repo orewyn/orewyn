@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod admin_commands;
 mod advancements;
 mod advancements_creatures;
 mod advancements_deeds;
