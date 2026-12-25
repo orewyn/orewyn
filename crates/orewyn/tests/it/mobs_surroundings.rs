@@ -1,0 +1,105 @@
+//! What the surroundings do to farm animals: a client sees a cow burn and leave cooked meat,
+//! and sees it hurt by a fall, by water over its head and by a block around its eyes.
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common;
+use crate::mobs_hurt::{config, next, ranch, spawned};
+use common::building::{joined, registry_id, start};
+use common::mobs::{byte, dropped};
+
+/// The shared flags of an entity, and the bit of the flames.
+const FLAGS: u8 = 0;
+const ON_FIRE: i8 = 1;
+/// The entity event of a death.
+const DIES: i8 = 3;
+
+/// Watches the cow until it is hurt.
+async fn hurt(ann: &mut TestClient, cow: i32) -> Vec<Other> {
+    next(ann, |s| s.contains(&Other::Damaged(cow))).await
+}
+
+async fn ranch_with(commands: &[&str]) -> (Instance, TestClient, i32) {
+    let (instance, ann, cow) = ranch(&config(None)).await;
+    for command in commands {
+        instance.command(command);
+    }
+    (instance, ann, cow)
+}
+
+#[tokio::test]
+async fn a_cow_in_lava_burns_and_leaves_cooked_meat() {
+    let (instance, mut ann, cow) = ranch_with(&["setblock 1 63 0 lava"]).await;
+    let mut seen = next(&mut ann, |s| s.contains(&Other::Signalled(cow, DIES))).await;
+    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    let flames = byte(&seen, cow, FLAGS).map(|flags| flags & ON_FIRE);
+    assert_eq!(flames, Some(ON_FIRE), "{seen:#?}");
+    let items = dropped(&seen);
+    assert!(
+        items.contains(&registry_id("item", "cooked_beef")),
+        "{seen:#?}"
+    );
+    assert!(!items.contains(&registry_id("item", "beef")), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_that_falls_far_is_killed_by_the_landing() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon cow 1.5 80 0.5");
+    let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
+    seen.extend(next(&mut ann, |s| s.contains(&Other::Signalled(cow, DIES))).await);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_with_its_eyes_in_a_block_suffocates() {
+    let (instance, mut ann, cow) = ranch_with(&["setblock 1 64 0 stone"]).await;
+    hurt(&mut ann, cow).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_held_under_water_drowns() {
+    let (instance, mut ann, cow) = ranch_with(&[
+        "fill 0 63 -1 2 66 1 glass",
+        "fill 1 63 0 1 65 0 water",
+        "setblock 1 66 0 oak_slab[type=top,waterlogged=true]",
+    ])
+    .await;
+    // Its air lasts 15 seconds.
+    hurt(&mut ann, cow).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(Some(&dir.path().join("world")));
+    let (instance, mut ann, cow) = ranch(&config).await;
+    instance.command("setblock 1 63 0 fire");
+    let burns = |s: &[Other]| byte(s, cow, FLAGS).is_some_and(|flags| flags & ON_FIRE != 0);
+    next(&mut ann, burns).await;
+    instance.command("setblock 1 63 0 air");
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // What came with the join is gone, so she leaves and comes back to see the cow.
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
+    let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
+    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    let flames = byte(&seen, cow, FLAGS).map_or(0, |flags| flags & ON_FIRE);
+    assert_eq!(flames, 0, "{seen:#?}");
+    instance.shutdown().await;
+}

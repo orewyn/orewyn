@@ -52,6 +52,8 @@ tags! {
     DamagesHelmet => "damages_helmet",
     /// It does not knock back.
     NoKnockback => "no_knockback",
+    /// A mob that takes it runs.
+    PanicCauses => "panic_causes",
 }
 
 /// When the difficulty changes the damage to a player.

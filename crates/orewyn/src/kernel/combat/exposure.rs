@@ -104,8 +104,15 @@ impl Exposure {
         self.fire > 0
     }
 
-    /// One tick. `age` counts the ticks of the world. Returns the hits in vanilla's order.
+    /// One tick of a player. `age` counts the ticks of the world. Returns the hits in
+    /// vanilla's order.
     pub fn tick(&mut self, at: &Surroundings, age: u64) -> Vec<Harm> {
+        self.tick_as(at, age, FIRE_IMMUNE)
+    }
+
+    /// One tick of anything that stands `immune` ticks, as a negative count, in fire before
+    /// it catches.
+    pub fn tick_as(&mut self, at: &Surroundings, age: u64, immune: i32) -> Vec<Harm> {
         let mut harms = Vec::new();
         if self.fire > 0 {
             if self.fire % 20 == 0 && !at.lava {
@@ -122,7 +129,7 @@ impl Exposure {
             harms.push(("outside_border", damage));
         }
         self.breathe(at, &mut harms);
-        self.burn(at, age, &mut harms);
+        self.burn(at, age, immune, &mut harms);
         if at.magma {
             harms.push(("hot_floor", 1.0));
         }
@@ -148,7 +155,7 @@ impl Exposure {
         }
     }
 
-    fn burn(&mut self, at: &Surroundings, age: u64, harms: &mut Vec<Harm>) {
+    fn burn(&mut self, at: &Surroundings, age: u64, immune: i32, harms: &mut Vec<Harm>) {
         if let Some(damage) = at.fire {
             // A burning player gains one or two ticks, so the counter drifts and the burn
             // does not fall due in every tick in the fire.
@@ -166,7 +173,7 @@ impl Exposure {
             self.fire = self.fire.min(0);
         }
         if at.fire.is_none() && !at.lava && self.fire <= 0 {
-            self.fire = FIRE_IMMUNE;
+            self.fire = immune;
         }
     }
 
