@@ -9,7 +9,7 @@ use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
 /// water, lava and powder snow and lets the mobs of buckets out. `shears` cuts a full hive only.
-const BUILT: [&str; 19] = [
+const BUILT: [&str; 20] = [
     "armor_stand",
     "bone_meal",
     "default",
@@ -17,6 +17,7 @@ const BUILT: [&str; 19] = [
     "empty_bucket",
     "equipment",
     "filled_bucket",
+    "fire_charge",
     "firework_rocket",
     "flint_and_steel",
     "glass_bottle",
@@ -33,13 +34,12 @@ const BUILT: [&str; 19] = [
 
 /// Those whose items are thrown out until they are built
 /// (<https://github.com/orewyn/orewyn/issues/680>). `dropper` is the dropper's own.
-const PENDING: [&str; 8] = [
+const PENDING: [&str; 7] = [
     "boat",
     "brush",
     "carved_pumpkin",
     "chest",
     "dropper",
-    "fire_charge",
     "minecart",
     "wither_skeleton_skull",
 ];

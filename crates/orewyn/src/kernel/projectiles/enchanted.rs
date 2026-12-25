@@ -15,9 +15,9 @@ use crate::model::MetadataValue;
 use crate::model::item::ItemStack;
 
 /// The metadata indexes of the flags that every entity has and of an arrow's piercing.
-const SHARED: u8 = 0;
+pub(super) const SHARED: u8 = 0;
 const PIERCING: u8 = 9;
-const ON_FIRE: i8 = 1;
+pub(super) const ON_FIRE: i8 = 1;
 
 /// `way` turned by `degrees` around the upward axis of a look.
 pub(super) fn turned(way: [f64; 3], [yaw, pitch]: [f32; 2], degrees: f32) -> [f64; 3] {

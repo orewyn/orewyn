@@ -92,7 +92,8 @@ impl State {
         if shot.returns() {
             return self.step_return(id, &world, shot);
         }
-        if shot.kind == Thrown::WindCharge && self.wind_charge_lost(id, &world, &shot) {
+        let driven = matches!(shot.kind, Thrown::WindCharge | Thrown::SmallFireball);
+        if driven && self.left_world(id, &world, &shot) {
             return;
         }
         if shot.flight.stuck {
@@ -131,6 +132,9 @@ impl State {
             match (shot.arrow.is_some(), target) {
                 (false, _) if shot.kind == Thrown::WindCharge => {
                     return self.wind_charge_hit(id, &shot, hit, target);
+                }
+                (false, _) if shot.kind == Thrown::SmallFireball => {
+                    return self.fireball_hit(id, &shot, hit, target);
                 }
                 (false, _) if shot.kind == Thrown::ExperienceBottle => {
                     return self.break_bottle(id, &shot, hit);
