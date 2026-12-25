@@ -5,11 +5,11 @@
 
 use crate::common;
 
-use common::building::{joined, start, state, world};
+use common::building::{joined, registry_id, start, state, world};
 use common::lists::Lists;
 use common::rcon::Rcon;
 use common::worlds::{join, seen};
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Other, TestClient};
 use std::time::Duration;
 
 const PASSWORD: &str = "eight888";
@@ -70,6 +70,30 @@ async fn place_answers_as_vanilla_and_refuses_what_it_cannot_do() {
     instance.shutdown().await;
 }
 
+/// How many entities of the type `kind` the client is told of from now.
+async fn spawned(client: &mut TestClient, kind: &str) -> usize {
+    let kind = registry_id("entity_type", kind);
+    let others = client.others_for(Duration::from_secs(2)).await.unwrap();
+    others
+        .iter()
+        .filter(|o| matches!(o, Other::Spawned { kind: k, .. } if *k == kind))
+        .count()
+}
+
+#[tokio::test]
+async fn each_placed_jigsaw_brings_its_own_mobs() {
+    let extra = rcon() + &world("creative", 0.5, None);
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut console = console(&instance).await;
+    let line = "place jigsaw minecraft:village/plains/villagers minecraft:bottom 1 4 65 4";
+    for _ in 0..2 {
+        assert_eq!(console.run(line).await, "Generated jigsaw at 4, 65, 4");
+        assert_eq!(spawned(&mut ann, "villager").await, 1);
+    }
+    instance.shutdown().await;
+}
+
 /// The cauldrons in the box that the hut can be in.
 fn cauldrons(client: &TestClient) -> usize {
     let cauldron = state("cauldron");
@@ -108,5 +132,14 @@ async fn a_placed_structure_is_seen_whatever_its_biome() {
     );
     seen(&mut ann, 1000).await;
     assert_eq!(cauldrons(&ann), 1);
+    // Where the seed gives the igloo a basement, whose template holds the villager.
+    assert_eq!(
+        console(&instance)
+            .await
+            .run("place structure igloo -8 120 24")
+            .await,
+        "Generated structure \"minecraft:igloo\" at -8, 120, 24"
+    );
+    assert_eq!(spawned(&mut ann, "villager").await, 1);
     instance.shutdown().await;
 }

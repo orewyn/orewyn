@@ -7,6 +7,10 @@
     clippy::cast_precision_loss,
     reason = "metrics are approximate numbers: a count past 2^52 is not a benchmark"
 )]
+#![allow(
+    clippy::print_stderr,
+    reason = "a command line tool shows its progress"
+)]
 #![cfg_attr(test, allow(clippy::unwrap_used, reason = "tests fail loudly"))]
 
 pub mod analysis;

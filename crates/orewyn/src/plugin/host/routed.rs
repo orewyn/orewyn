@@ -37,15 +37,17 @@ impl DynContract for RoutedProvider {
     }
 
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
-        let key = args.iter().find_map(|a| match a {
-            Value::Handle(h) if self.region => {
-                self.worlds.region_of(*h).map(|(w, r)| route_key(&w, r))
-            }
-            Value::Handle(h) => self.worlds.world_of(*h),
-            _ => None,
-        });
-        let cell = key
-            .and_then(|k| self.routes.get(&k))
+        let cell = args
+            .iter()
+            .find_map(|a| match a {
+                Value::Handle(h) if self.region => self
+                    .worlds
+                    .region_of(*h)
+                    .map(|(w, r)| self.routes.get(&route_key(&w, r))),
+                Value::Handle(h) => self.worlds.with_world_of(*h, |w| self.routes.get(w)),
+                _ => None,
+            })
+            .flatten()
             .ok_or(ContractError::UnavailableInWorld)?;
         match cell.try_lock() {
             Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),

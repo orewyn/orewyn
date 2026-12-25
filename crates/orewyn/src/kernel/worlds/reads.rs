@@ -43,9 +43,37 @@ impl Worlds {
     /// the current world of a player handle.
     #[must_use]
     pub fn world_of(&self, handle: Handle) -> Option<String> {
-        match self.handles.target(handle)? {
-            Target::World(w) => Some(w),
-            Target::Entity(e) => self.dir.read().ok()?.player_world.get(&e).cloned(),
+        self.with_world_of(handle, str::to_owned)
+    }
+
+    /// [`Worlds::world_of`] without the copy of the ID. `look` runs under a lock.
+    pub(crate) fn with_world_of<R>(
+        &self,
+        handle: Handle,
+        look: impl FnOnce(&str) -> R,
+    ) -> Option<R> {
+        let mut look = Some(look);
+        let entity = self.handles.with_target(handle, |target| match target {
+            Target::World(w) => Err(look.take().map(|look| look(w))),
+            Target::Entity(e) => Ok(*e),
+        })?;
+        match entity {
+            Err(of_world) => of_world,
+            Ok(e) => {
+                let dir = self.dir.read().ok()?;
+                Some(look?(dir.player_world.get(&e)?))
+            }
         }
+    }
+
+    /// The players of the world that a world handle names.
+    pub(crate) fn player_count(&self, handle: Handle) -> Option<u32> {
+        let dir = self.dir.read().ok()?;
+        self.handles
+            .with_target(handle, |target| match target {
+                Target::World(w) => dir.worlds.get(w).map(|r| r.players),
+                Target::Entity(_) => None,
+            })
+            .flatten()
     }
 }

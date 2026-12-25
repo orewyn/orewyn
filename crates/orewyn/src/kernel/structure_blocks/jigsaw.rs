@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView as _, DataPacks, Flags, JigsawStart, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView as _, DataPacks, JigsawStart, Pos, Side};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -98,12 +98,6 @@ impl State {
         let Some(built) = providers.iter().find_map(|p| p.jigsaw(chunks, &start)) else {
             return;
         };
-        let entities = built
-            .block_entities
-            .iter()
-            .map(|(at, data)| (*at, format.generated_block_entity(data)))
-            .collect();
-        // As vanilla: the blocks keep their saved shapes and hear of nothing.
-        self.place_built(world, &built.blocks, entities, Flags::QUIET);
+        self.place_generated(world, &built);
     }
 }

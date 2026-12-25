@@ -4,9 +4,7 @@ mod front;
 mod load;
 mod operators;
 mod stop;
-#[cfg(feature = "java")]
-pub(crate) use front::random_uuid;
-pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
+pub(crate) use front::{Listening, Parts, QueryServer, longest_call, random_uuid};
 pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
 
@@ -26,7 +24,9 @@ use front::Front;
 use crate::plugin::host::{Host, LoadReport, NativeFoundation};
 
 use crate::instance::admin;
+use crate::instance::metrics::Metrics;
 use crate::instance::world_providers::WorldProviders;
+use crate::model::{EdgeEvents, EdgeLink};
 
 /// The kernel tick: 20 TPS.
 pub(crate) const TICK: Duration = Duration::from_millis(50);
@@ -50,7 +50,17 @@ pub struct Instance {
     accept: JoinHandle<()>,
     host: Host,
     admin: admin::Admin,
-    console: crate::model::EdgeLink,
+    metrics: Metrics,
+    console: EdgeLink,
+}
+
+/// The channels between the edge and the kernel. The edge waits for one tick,
+/// the hard deadline and a little slack, then answers with its defaults
+/// ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+fn channel(config: &Config, metrics: &Metrics) -> (EdgeLink, EdgeEvents) {
+    let wait = TICK + longest_call(config) + STATUS_SLACK;
+    let (link, events) = crate::model::edge_channel(4096, 256, wait);
+    (link.measured(metrics.instruments()), events)
 }
 
 impl Instance {
@@ -104,16 +114,14 @@ impl Instance {
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
-        let front = Front::prepare(config)?;
+        let mut metrics = Metrics::prepare(config)?;
+        let front = Front::prepare(config, &metrics)?;
         let access = Arc::new(commands::access(config)?);
         let service = cluster::ServiceLink::prepare(config, &access).await?;
-        let shutdown = CancellationToken::new();
+        let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
         // Bound before the kernel starts, so that a taken port stops the start.
         let mut listeners = admin::listen(config).await?;
-        // The edge waits for one tick, the hard deadline and a little slack,
-        // then answers with its defaults ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
-        let (link, events) =
-            crate::model::edge_channel(4096, 256, TICK + longest_call(config) + STATUS_SLACK);
+        let (link, events) = channel(config, &metrics);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
         let notices = access.notices().clone();
@@ -138,8 +146,8 @@ impl Instance {
             players,
         } = off_the_runtime(|| load::load(start, &link, events))?;
         log_disabled(&host);
+        metrics.of_worlds(&host.stats());
         let console = link.clone();
-        let tasks = TaskTracker::new();
         tasks.spawn(folder_watch::start(
             &config.plugins.dir,
             host.worlds(),
@@ -165,8 +173,12 @@ impl Instance {
             .await?;
         let outbox = service.outbox();
         let (service, service_end) = service.start(players, relay, console.clone());
+        if !front_instance {
+            let linked = service.clone();
+            metrics.of_links(move || usize::from(*linked.borrow()));
+        }
         management.started();
-        let admin = listeners.serve(console.clone(), management, host.stats(), query);
+        let admin = listeners.serve(console.clone(), management, &mut metrics, query);
         Ok(Self {
             addr,
             shutdown,
@@ -178,6 +190,7 @@ impl Instance {
             accept,
             host,
             admin,
+            metrics,
             console,
         })
     }
@@ -210,6 +223,13 @@ impl Instance {
     #[must_use]
     pub fn kernel_stats(&self) -> Arc<crate::kernel::KernelStats> {
         self.host.stats()
+    }
+
+    /// How many players have reached play, also while the tick loop holds.
+    #[cfg(feature = "harness")]
+    #[must_use]
+    pub(crate) fn joins_queued(&self) -> u64 {
+        self.console.joins_queued()
     }
 
     /// The bound address: the game port, or the link port of a game instance.

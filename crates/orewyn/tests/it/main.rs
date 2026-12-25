@@ -4,7 +4,8 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::panic,
-    reason = "a test fails by panicking, also in a shared helper"
+    clippy::print_stderr,
+    reason = "a test fails by panicking and prints for its reader, also in a shared helper"
 )]
 
 mod admin_commands;

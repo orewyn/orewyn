@@ -21,6 +21,7 @@ use tokio_util::task::TaskTracker;
 
 use crate::config::Config;
 use crate::edge::{Auth, EdgeContext, EdgeSettings};
+use crate::instance::metrics::Metrics;
 use crate::instance::running::{Listening, Parts};
 use crate::net::{ConnectionConfig, Listener};
 
@@ -31,10 +32,10 @@ pub(super) struct Java {
 }
 
 impl Java {
-    pub(super) fn prepare(config: &Config) -> anyhow::Result<Self> {
+    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
         Ok(Self {
             greeting: greeting::load(config)?,
-            auth: settings::auth(config)?,
+            auth: settings::auth(config, metrics.instruments())?,
         })
     }
 

@@ -14,6 +14,7 @@ pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 pub use meter::Meter;
 use meter::Meters;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::{Duration, Instant};
 
@@ -24,6 +25,7 @@ use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::world::PlayerCommand;
+use crate::telemetry::Instruments;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
@@ -42,7 +44,10 @@ pub struct EdgeLink {
     status_wait: Duration,
     said: cookies::Said,
     meters: Meters,
+    /// The instruments of the instance, for what happens at the edge.
+    pub instruments: Instruments,
     pub(crate) bell: Bell,
+    joins: Arc<AtomicU64>,
 }
 
 /// The kernel's end of the channels.
@@ -84,7 +89,9 @@ pub fn edge_channel(
             status_wait,
             said: said.clone(),
             meters: meters.clone(),
+            instruments: Instruments::default(),
             bell: Arc::clone(&bell),
+            joins: Arc::default(),
         },
         EdgeEvents {
             presence: presence_rx,
@@ -99,6 +106,15 @@ pub fn edge_channel(
 }
 
 impl EdgeLink {
+    /// The same channels, whose users record with `instruments`.
+    #[must_use]
+    pub fn measured(self, instruments: Instruments) -> Self {
+        Self {
+            instruments,
+            ..self
+        }
+    }
+
     /// Tells the kernel that a player entered play. The edge reads what the
     /// kernel wants the client to show from the returned receiver.
     #[must_use]
@@ -125,7 +141,16 @@ impl EdgeLink {
             saved: saved.map(Box::new),
             commands,
         });
+        // Counted after it is queued: who reads the count finds the join in the queue.
+        self.joins.fetch_add(1, Ordering::SeqCst);
         rx
+    }
+
+    /// How many players the edge has told the kernel of, whether or not it has taken them.
+    #[cfg(feature = "harness")]
+    #[must_use]
+    pub(crate) fn joins_queued(&self) -> u64 {
+        self.joins.load(Ordering::SeqCst)
     }
 
     /// Tells the kernel what a player's client did, in packet order. The edge

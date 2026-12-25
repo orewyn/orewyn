@@ -2,12 +2,7 @@
 //! of the same world. The worlds come from `cargo xtask reference-upgrades`; without them
 //! the tests that need them say so and pass.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::print_stderr,
-    reason = "tests fail loudly and say what they skip"
-)]
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
 use crate::support;

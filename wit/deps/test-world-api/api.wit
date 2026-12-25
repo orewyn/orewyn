@@ -11,4 +11,8 @@ interface api {
 
   /// The ID of the world of the copy that answers, for a world.
   answer-for: func(target: world-handle) -> result<string, string>;
+
+  /// The players of a world, as the host answered the last of `times` calls of
+  /// `host:worlds/read.player-count`: what a benchmark measures a host call by.
+  players: func(target: world-handle, times: u32) -> result<u32, string>;
 }

@@ -192,7 +192,7 @@ Where orewyn differs:
 
 What differs from vanilla ([ADR i1354](../adr/i1354-the-place-command.md)):
 
-- `structure` and `jigsaw` place blocks and block entities, not their mobs, armour stands or item frames.
+- `structure` and `jigsaw` bring the entities of their templates and the item frames, chest minecarts and end crystals of their pieces, as new entities each time. Mobs that vanilla spawns from piece code and not from a template, such as the witch of a swamp hut, the drowned of an ocean ruin and the illagers of a mansion, are not spawned ([ADR i1479](../adr/i1479-placed-pieces-bring-their-entities.md)).
 - `feature` sees plains as the biome, and features of data packs are not placed.
 
 ## Force loading

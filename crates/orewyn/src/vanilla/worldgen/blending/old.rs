@@ -81,7 +81,7 @@ impl OldTerrain {
         }
         let found = self.storage.old_chunk(&self.world, ChunkPos { x, z });
         let found = found.unwrap_or_else(|e| {
-            eprintln!("{}: no blending with chunk {x} {z}: {e}", self.world);
+            self.not_blended((x, z), &e);
             None
         });
         let found = found.map(Arc::new);
@@ -91,6 +91,16 @@ impl OldTerrain {
             None => known.new.insert((x, z), ()),
         }
         found
+    }
+
+    /// Says that the chunks around the old one at `pos` are made as if it were not there.
+    fn not_blended(&self, (x, z): (i32, i32), why: &dyn std::fmt::Display) {
+        tracing::error!(
+            minecraft.world.id = %self.world,
+            minecraft.world.chunk.position = %format_args!("{x} {z}"),
+            exception.message = %why,
+            "an old chunk is not blended with the new ones"
+        );
     }
 
     /// The blending data of the old chunk at `pos`, or `None` if that position is new.
@@ -117,7 +127,7 @@ impl OldTerrain {
             .as_ref()
             .map_err(Clone::clone)?;
         let data = BlendingData::new(&old, &sides, ground, &self.biomes)
-            .map_err(|e| eprintln!("{}: no blending with chunk {pos:?}: {e}", self.world))
+            .inspect_err(|e| self.not_blended(pos, e))
             .ok()
             .map(Arc::new);
         if let Some(data) = &data

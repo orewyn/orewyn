@@ -7,6 +7,8 @@
     reason = "tests fail loudly"
 )]
 
+mod otlp;
+
 use crate::common;
 
 use std::net::{Ipv4Addr, SocketAddr};
@@ -14,11 +16,12 @@ use std::time::Duration;
 
 use common::plugins;
 use common::replays::{motd_plugin, traffic};
+use orewyn::telemetry::metrics;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpSocket, TcpStream};
 
-async fn get(addr: SocketAddr, path: &str) -> String {
+pub(crate) async fn get(addr: SocketAddr, path: &str) -> String {
     let mut s = TcpStream::connect(addr).await.unwrap();
     let request = format!("GET {path} HTTP/1.1\r\nHost: x\r\n\r\n");
     s.write_all(request.as_bytes()).await.unwrap();
@@ -28,10 +31,19 @@ async fn get(addr: SocketAddr, path: &str) -> String {
 }
 
 /// The value of the first sample line that starts with `name`.
-fn sample(text: &str, name: &str) -> f64 {
+pub(crate) fn sample(text: &str, name: &str) -> f64 {
     text.lines()
         .find_map(|l| l.strip_prefix(name)?.rsplit(' ').next()?.parse().ok())
         .unwrap_or_else(|| panic!("no sample {name} in {text}"))
+}
+
+/// The reference documents what the exporter really writes, names and all.
+pub(crate) fn every_series_is_in_the_registry(answer: &str) {
+    for name in answer.lines().filter_map(|l| l.strip_prefix("# TYPE ")) {
+        let name = name.split(' ').next().unwrap();
+        let known = metrics::ALL.iter().any(|m| m.prometheus_name() == name);
+        assert!(known || name == "target_info", "{name} is not documented");
+    }
 }
 
 #[tokio::test]
@@ -50,22 +62,30 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
 
     let answer = get(addr, "/metrics").await;
     assert!(answer.starts_with("HTTP/1.1 200 OK\r\n"), "{answer}");
-    assert!(answer.contains("# TYPE orewyn_tick_duration_seconds histogram"));
-    assert!(sample(&answer, "orewyn_players ") >= 1.0);
-    assert!(sample(&answer, "orewyn_entities ") >= 1.0);
-    assert!(sample(&answer, "orewyn_ticks_total ") > 1.0);
-    assert!(sample(&answer, "orewyn_tick_duration_seconds_count ") > 1.0);
+    assert!(answer.contains("# TYPE minecraft_tick_duration_seconds histogram"));
+    assert!(answer.contains("service_name=\"orewyn\""), "{answer}");
+    assert!(sample(&answer, "player_count ") >= 1.0);
+    assert!(sample(&answer, "minecraft_entity_count ") >= 1.0);
+    assert!(sample(&answer, "minecraft_tick_duration_seconds_count ") > 1.0);
+    assert!(sample(&answer, "player_login_duration_seconds_count ") >= 1.0);
     assert!(
         sample(
             &answer,
-            "orewyn_plugin_calls_total{plugin=\"test:fields/motd\"}"
+            "minecraft_network_packets_total{network_io_direction=\"receive\"}"
+        ) > 1.0
+    );
+    assert!(
+        sample(
+            &answer,
+            "plugin_calls_total{plugin_id=\"test:fields/motd\"}"
         ) >= 1.0
     );
+    every_series_is_in_the_registry(&answer);
     // Reading does not reset: the next scrape has at least as many ticks.
     let again = get(addr, "/metrics").await;
     assert!(
-        sample(&again, "orewyn_tick_duration_seconds_count ")
-            >= sample(&answer, "orewyn_tick_duration_seconds_count ")
+        sample(&again, "minecraft_tick_duration_seconds_count ")
+            >= sample(&answer, "minecraft_tick_duration_seconds_count ")
     );
     assert!(get(addr, "/").await.starts_with("HTTP/1.1 404"));
     drop(player);

@@ -28,6 +28,17 @@ fn a_run_records_the_server_list_the_player_would_see() {
 }
 
 #[test]
+fn every_player_of_a_run_gets_into_the_world() {
+    let run = scenario()
+        .player("bob")
+        .observe_block(2, "alice", 0, -64, 0)
+        .observe_block(2, "bob", 0, -64, 0)
+        .execute()
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(run.log.of_kind("block").len(), 2);
+}
+
+#[test]
 fn the_same_scenario_twice_gives_the_same_log() {
     let first = scenario().execute().unwrap_or_else(|e| panic!("{e}"));
     let second = scenario().execute().unwrap_or_else(|e| panic!("{e}"));

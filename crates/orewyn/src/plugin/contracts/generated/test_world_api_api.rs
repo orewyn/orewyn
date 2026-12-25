@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: true,
     engine: false,
-    functions: &[("where-is", true), ("answer-for", true)],
+    functions: &[("where-is", true), ("answer-for", true), ("players", true)],
 };
 
 /// The contract `test:world-api/api`.
@@ -39,6 +39,12 @@ pub trait WorldApiApi: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn answer_for(&self, target: Handle) -> Result<String, ContractError>;
+    /// `players`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn players(&self, target: Handle, times: u32) -> Result<u32, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -60,6 +66,12 @@ impl WorldApiApi for Guard {
         }
         self.inner.answer_for(target)
     }
+    fn players(&self, target: Handle, times: u32) -> Result<u32, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.players(target, times)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -80,6 +92,13 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.answer_for(target).map(Value::from)
             }
+            "players" => {
+                let mut a = Args::new("players", args);
+                let target = a.handle()?;
+                let times = a.u32()?;
+                a.done()?;
+                self.0.players(target, times).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -94,6 +113,12 @@ impl WorldApiApi for Proxy {
     }
     fn answer_for(&self, target: Handle) -> Result<String, ContractError> {
         from_value(self.0.call("answer-for", vec![Value::from(target)])?)
+    }
+    fn players(&self, target: Handle, times: u32) -> Result<u32, ContractError> {
+        from_value(
+            self.0
+                .call("players", vec![Value::from(target), Value::from(times)])?,
+        )
     }
 }
 

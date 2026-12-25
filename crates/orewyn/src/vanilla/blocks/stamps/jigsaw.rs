@@ -1,8 +1,8 @@
 //! What a jigsaw block generates into the running world.
 //!
 //! Pools, processor lists and templates of the world's data packs win over the vanilla data.
-//! `ponytail:` a column's free height is that of the world as it is and not of the noise, and
-//! pieces keep no entities. Upgrade paths: the world's generator, and the entity codec.
+//! `ponytail:` a column's free height is that of the world as it is and not of the noise.
+//! Upgrade path: the world's generator.
 
 use std::collections::BTreeSet;
 use std::path::Path;

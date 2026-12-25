@@ -1,98 +1,30 @@
-//! The attributes of log lines, spans and metrics.
+//! The list itself, by name.
 
-/// What a value is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Kind {
-    /// Text.
-    Text,
-    /// A whole number.
-    Int,
-    /// A number, in the unit that the description names.
-    Double,
-    /// Yes or no.
-    Bool,
-}
-
-impl Kind {
-    /// The name of the type in the OpenTelemetry conventions.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Text => "string",
-            Self::Int => "int",
-            Self::Double => "double",
-            Self::Bool => "boolean",
-        }
-    }
-}
-
-/// The namespaces that extend the semantic conventions. `orewyn` is not among them: a name
-/// says what a thing is, not whose code it is.
-pub const OUR_NAMESPACES: &[&str] = &["cluster", "minecraft", "player", "plugin"];
-
-/// One attribute.
-#[derive(Debug, Clone, Copy)]
-pub struct Attribute {
-    /// The full name.
-    pub name: &'static str,
-    /// What its value is.
-    pub kind: Kind,
-    /// What it says.
-    pub about: &'static str,
-}
-
-impl Attribute {
-    /// Whether the name is an extension of ours, and not one of the
-    /// OpenTelemetry semantic conventions.
-    #[must_use]
-    pub fn is_extension(&self) -> bool {
-        OUR_NAMESPACES
-            .iter()
-            .any(|ours| self.name.split('.').next() == Some(ours))
-    }
-}
-
-const fn text(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Text,
-        about,
-    }
-}
-
-const fn int(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Int,
-        about,
-    }
-}
-
-const fn double(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Double,
-        about,
-    }
-}
-
-const fn boolean(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Bool,
-        about,
-    }
-}
+use super::{Attribute, boolean, double, int, text};
 
 /// Every attribute, by name.
 pub const ALL: &[Attribute] = &[
     int("cluster.call.id", "A call between two instances."),
+    text("cpu.mode", "`user` or `system`.").few(),
+    text("db.operation.name", "`batch` or `migrate`.").few(),
+    text("db.system.name", "`sqlite`, `mysql` or `postgresql`.").few(),
+    text(
+        "error.type",
+        "The class of a failure, from a small set. Absent on success.",
+    )
+    .few(),
     text(
         "exception.message",
         "What went wrong, as the error says it.",
     ),
     text("file.path", "A file or a folder."),
     int("file.size", "Size of a file, in bytes."),
+    text(
+        "http.request.method",
+        "The method of a request, or `_OTHER` for one that HTTP does not know.",
+    )
+    .few(),
+    int("http.response.status_code", "The status of a response.").few(),
     text(
         "minecraft.access_list",
         "An access list, such as the operators or the bans.",
@@ -200,6 +132,7 @@ pub const ALL: &[Attribute] = &[
         "The regions that a merge or a split results in.",
     ),
     text("minecraft.world.template.id", "A world template."),
+    text("network.io.direction", "`receive` or `transmit`.").few(),
     text(
         "network.peer.address",
         "IP address of the other end of a connection. Redacted unless `log.player-addresses` is on.",
@@ -210,33 +143,27 @@ pub const ALL: &[Attribute] = &[
     ),
     text("plugin.event.id", "An event of the host or a plugin."),
     text("plugin.event.parent_id", "The event that raised this one."),
-    text("plugin.id", "A plugin, such as `acme:arena`."),
+    text("plugin.id", "A plugin, such as `acme:arena`.").few(),
     text("plugin.ids", "Several plugins, separated by commas."),
     text("plugin.package", "The file that holds a plugin."),
+    text("plugin.state", "`running` or `disabled`.").few(),
     int("plugin.traps", "How often a plugin has trapped."),
     text("rpc.method", "A method of the management protocol."),
     text(
         "server.address",
         "The address that an instance listens on, or that it calls.",
-    ),
+    )
+    .few(),
     int(
         "server.port",
         "The port that an instance listens on, or that it calls.",
-    ),
+    )
+    .few(),
     text(
         "service.peer.name",
         "The name of another instance of the cluster.",
     ),
+    text("url.scheme", "The scheme of a URL.").few(),
     text("user.id", "The UUID of a player."),
     text("user.name", "The profile name of a player."),
 ];
-
-/// The attribute with this name.
-#[must_use]
-pub fn find(name: &str) -> Option<&'static Attribute> {
-    ALL.iter().find(|a| a.name == name)
-}
-
-#[cfg(test)]
-#[path = "attributes_tests.rs"]
-mod tests;

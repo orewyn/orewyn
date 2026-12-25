@@ -17,5 +17,5 @@ Map makers and data packs build with `place`. World generation, jigsaw blocks an
 ## Consequences
 
 - A generator plugin places no structures until the contract has a call for it.
-- A placed structure or jigsaw has no mobs, armour stands or item frames, and a placed feature sees plains. Upgrade paths: the generator's entity codec and the chunks' biomes.
+- A placed structure or jigsaw brings the entities of its pieces ([ADR i1479](i1479-placed-pieces-bring-their-entities.md)). A placed feature sees plains; the upgrade path is the chunks' biomes.
 - The recording in `tests/vanilla/blocks/cases/place_command.json` holds `template`, `jigsaw` and `feature` to vanilla. Its recorder now fixes the level seed.

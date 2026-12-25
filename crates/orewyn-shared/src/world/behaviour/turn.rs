@@ -165,6 +165,9 @@ pub struct Built {
     pub blocks: Vec<([i32; 3], u32)>,
     /// The data of their block entities.
     pub block_entities: Vec<([i32; 3], Compound)>,
+    /// The entities: the block of each and its saved data, under vanilla's keys and
+    /// without a UUID.
+    pub entities: Vec<([i32; 3], Compound)>,
     /// Whether a block fell where no chunk is loaded, and so is not among `blocks`.
     pub unloaded: bool,
 }

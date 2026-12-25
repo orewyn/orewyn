@@ -16,7 +16,14 @@ pub(super) const MODULES: [ModuleRule; 38] = [
     ("config", &[]),
     (
         "edge",
-        &["model", "net", "net::auth", "protocol", "version"],
+        &[
+            "model",
+            "net",
+            "net::auth",
+            "protocol",
+            "telemetry",
+            "version",
+        ],
     ),
     // Which extraction wrote the vanilla data: everything that reads it asks here
     // ([ADR i0698](../../../docs/adr/i0698-stale-vanilla-data-is-refused.md)).
@@ -37,6 +44,7 @@ pub(super) const MODULES: [ModuleRule; 38] = [
             "storage",
             "storage::anvil",
             "storage::upgrade",
+            "telemetry",
             "version",
             "vanilla",
             "vanilla::loot",
@@ -53,13 +61,19 @@ pub(super) const MODULES: [ModuleRule; 38] = [
     ),
     (
         "kernel",
-        &["extraction", "model", "plugin", "plugin::contracts"],
+        &[
+            "extraction",
+            "model",
+            "plugin",
+            "plugin::contracts",
+            "telemetry",
+        ],
     ),
     // The compound of an item stack, which a dialog and a world file both hold.
-    ("model", &["wire"]),
+    ("model", &["telemetry", "wire"]),
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
-    ("net::auth", &[]),
+    ("net::auth", &["telemetry"]),
     // The link knows no message meaning
     // ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
     ("net::link", &[]),
@@ -73,6 +87,7 @@ pub(super) const MODULES: [ModuleRule; 38] = [
             "model",
             "plugin",
             "plugin::contracts",
+            "telemetry",
             "version",
         ],
     ),
@@ -113,7 +128,7 @@ pub(super) const MODULES: [ModuleRule; 38] = [
     ("storage::json", &["wire", "storage::upgrade"]),
     ("storage::upgrade", &["model", "wire", "storage::json"]),
     ("storage::zstd", &[]),
-    // Names only: whoever writes telemetry may look them up.
+    // Names and instruments: whoever measures may use them.
     ("telemetry", &[]),
     // The benchmark tool and the harness observe through the neutral methods of
     // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
