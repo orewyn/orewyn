@@ -75,6 +75,8 @@ pub(super) fn load(
         .collect();
     let spawns = commands.spawns.clone();
     let services = settings::services(config, link, names)?;
+    let database = services.database.database();
+    commands.backups = Some(crate::instance::backup::store(config, database));
     let mut players = player_store::settings(config, chunked.physics, &items)?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
