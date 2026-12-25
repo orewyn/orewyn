@@ -90,6 +90,9 @@ impl State {
         if let Some(target) = target {
             self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
         }
+        if let Some(target) = target {
+            self.hit_crystal(&world, target, shot.owner);
+        }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)
             && let Some(physics) = chunks.providers.physics.as_ref()

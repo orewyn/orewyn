@@ -99,7 +99,8 @@ impl State {
             return false;
         };
         let mut life = e.life;
-        if !life.feed() {
+        // A rolled up armadillo eats nothing.
+        if e.is_curled() || !life.feed() {
             return false;
         }
         e.life = life;

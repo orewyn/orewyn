@@ -1,8 +1,10 @@
 //! Turns the portable SQL of a plugin into the SQL of one database: `{{name}}`
 //! becomes the real table name, and `?` becomes `$1`, `$2`, … for
-//! `PostgreSQL`. Quoted text and comments stay as they are.
+//! `PostgreSQL`. Quoted text and comments stay as they are. `SQLite` text that
+//! reaches a file is refused.
 
 use crate::plugin::host::db::error::Error;
+use crate::plugin::host::db::guard;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::url::Kind;
 
@@ -47,6 +49,9 @@ pub(crate) fn rewrite(sql: &str, ns: &Namespace, kind: Kind) -> Result<String, E
             c.len_utf8()
         };
         rest = rest.get(used..).unwrap_or_default();
+    }
+    if kind == Kind::Sqlite {
+        guard::check(&out)?;
     }
     Ok(out)
 }

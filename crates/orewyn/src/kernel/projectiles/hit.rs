@@ -52,6 +52,9 @@ impl State {
         if let Some(target) = target.filter(|_| bumps) {
             self.harm_vehicle(&world, target, Harm::hit(0.0, shot.owner));
         }
+        if let Some(target) = target.filter(|_| bumps) {
+            self.hit_crystal(&world, target, shot.owner);
+        }
         match shot.kind {
             Thrown::Snowball => self.tracking.status(world.clone(), id, BURST),
             Thrown::Egg => {

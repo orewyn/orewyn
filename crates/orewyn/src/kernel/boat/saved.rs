@@ -16,6 +16,10 @@ impl Vehicle for Boat {
         self.position
     }
 
+    fn nbt(&self) -> &[u8] {
+        &self.nbt
+    }
+
     fn saved(&self) -> SavedBoat {
         SavedBoat {
             kind: self.kind,

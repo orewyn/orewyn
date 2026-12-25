@@ -42,8 +42,16 @@ impl StructureBlockFormat for VanillaContainers {
         structure_compound(thing, blocks).map(|c| encode_to_vec(&c))
     }
 
-    fn schematic_entity(&self, entity: &SchematicEntity) -> Option<(StructureEntity, usize)> {
-        schematic_entity::read(entity)
+    fn schematic_entity(
+        &self,
+        entity: &SchematicEntity,
+        mark: Option<&str>,
+    ) -> Option<(StructureEntity, usize)> {
+        schematic_entity::read(entity, mark)
+    }
+
+    fn marked(&self, nbt: &[u8], mark: &str) -> bool {
+        schematic_entity::marked(nbt, mark)
     }
 
     fn structure_block(&self, s: &StructureSettings) -> Vec<u8> {

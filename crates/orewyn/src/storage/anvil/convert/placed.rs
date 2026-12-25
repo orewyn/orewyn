@@ -1,4 +1,4 @@
-//! The armour stands, item frames and paintings in the entity list of a chunk, which travels
+//! The armour stands, item frames, paintings and end crystals in the entity list of a chunk, which travels
 //! under [`ENTITIES_KEY`].
 
 mod compose;
@@ -18,6 +18,7 @@ const STAND: &str = "minecraft:armor_stand";
 const FRAME: &str = "minecraft:item_frame";
 const GLOW_FRAME: &str = "minecraft:glow_item_frame";
 const PAINTING: &str = "minecraft:painting";
+const CRYSTAL: &str = "minecraft:end_crystal";
 /// The key of what plugins store on one. Not the `orewyn` compound, which marks the entities
 /// that the kernel runs.
 const VALUES: &str = "orewyn:data";
@@ -53,7 +54,7 @@ fn bytes(nbt: Option<&NbtCompound>) -> Vec<u8> {
     nbt.map(encode_to_vec).unwrap_or_default()
 }
 
-/// The armour stand, item frame or painting that the network NBT of one entity holds.
+/// The armour stand, item frame, painting or end crystal that the network NBT of one entity holds.
 #[must_use]
 pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
     one(&NbtCompound::decode_stored(&mut nbt).ok()?)
@@ -114,6 +115,10 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
             block: p.block_pos?,
             facing: *FLAT.get(usize::try_from(p.facing.unwrap_or_default()).ok()?)?,
             variant: p.variant.clone()?,
+        },
+        Family::EndCrystal(c) => PlacedBody::Crystal {
+            show_bottom: c.show_bottom.unwrap_or(true),
+            beam: c.beam_target,
         },
         _ => return None,
     };

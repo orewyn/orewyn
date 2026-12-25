@@ -104,6 +104,9 @@ pub(crate) trait Store {
         }
     }
 
+    /// Counts `stack` as made out of something else, for the flow of items.
+    fn made(&mut self, _stack: &ItemStack) {}
+
     /// Throws a stack out of the front of the dispenser at `pos`.
     fn throw(&mut self, _pos: Pos, _facing: Side, _stack: ItemStack) {}
 

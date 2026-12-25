@@ -129,6 +129,7 @@ impl State {
             (1.0, 1.0),
         );
         self.harm_vehicle(world, target, Harm::hit(DAMAGE, shot.owner));
+        self.hit_crystal(world, target, shot.owner);
         // A vehicle, and a mob that has no health, count as hurt.
         let player = self.members.contains_key(&target);
         let mut hurt = true;

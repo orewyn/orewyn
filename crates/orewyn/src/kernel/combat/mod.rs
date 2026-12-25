@@ -43,7 +43,7 @@ pub use experience::{death_experience, orb_values};
 pub use exposure::{Burst, Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
 pub use food::{FoodData, Starve, Travel, peaceful_regeneration};
 pub use foods::{Food, FoodEffect, food};
-pub use items::{ArmorStats, WeaponStats, armor, weapon};
+pub use items::{ArmorStats, WeaponStats, armed_damage, armor, weapon};
 pub use knockback::{ATTACK_DEFAULT, cos, knockback, sin};
 pub use living::{Equipment, Living, Traits, fall_damage};
 pub use potions::{Potion, splash_duration, splash_scale};

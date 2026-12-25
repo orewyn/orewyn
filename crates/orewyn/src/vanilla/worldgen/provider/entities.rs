@@ -10,8 +10,8 @@ use super::{EncodeBlockEntity, ReadPlacedEntity};
 use crate::vanilla::worldgen::features::{ChunkData, StructureEntity};
 
 /// Writes the entities that structures placed into `chunk`: each chest minecart where vanilla
-/// spawns it, at the middle of the block of its rail, each item frame hung in its block, and
-/// each armour stand of a template. Without `read`, the stands are left out.
+/// spawns it, at the middle of the block of its rail, each item frame hung in its block,
+/// each armour stand of a template and each end crystal. Without `read`, the stands are left out.
 pub(super) fn write(
     chunk: &mut Chunk,
     data: &ChunkData,
@@ -34,6 +34,7 @@ pub(super) fn write(
             StructureEntity::ArmorStand { block, ref nbt } => {
                 placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
             }
+            StructureEntity::EndCrystal { block, yaw } => placed.push(end_crystal(block, yaw)),
             // Kept by `mobs`, into what the chunk model keeps unread.
             StructureEntity::Mob { .. } => {}
         }
@@ -120,6 +121,22 @@ fn item_frame(block: [i32; 3], facing: u8, item: &str, encode: EncodeBlockEntity
             item: encode(&stack),
             ..Frame::default()
         }),
+        nbt: Vec::new(),
+        values: Vec::new(),
+    }
+}
+
+fn end_crystal(block: [i32; 3], yaw: f32) -> SavedPlaced {
+    let [x, y, z] = block.map(f64::from);
+    SavedPlaced {
+        // No hung entity, stand or mob has the face 8.
+        uuid: hung_uuid(block, 8),
+        position: [x + 0.5, y, z + 0.5],
+        rotation: [yaw, 0.0],
+        body: PlacedBody::Crystal {
+            show_bottom: true,
+            beam: None,
+        },
         nbt: Vec::new(),
         values: Vec::new(),
     }

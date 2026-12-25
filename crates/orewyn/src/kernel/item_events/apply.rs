@@ -57,7 +57,8 @@ impl State {
             DropFrom::Click(click) => self.click_allowed_drop(player, click, item, count),
             DropFrom::Creative(stack) => {
                 self.count_drop(player, &stack);
-                self.throw_item(player, stack);
+                let cause = crate::kernel::item_flow::Cause::Creative;
+                self.making(cause, |st| st.throw_item(player, stack));
             }
         }
         Ok(())
