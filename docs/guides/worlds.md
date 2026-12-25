@@ -28,7 +28,7 @@ spawn = [0.5, 100.0, 0.5]
   | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. |
-  | `lighting` | A plugin ID that provides `orewyn:lighting/api`. Empty: full sky light, no block light. |
+  | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept on entry, and a new player gets the `gamemode` key. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |

@@ -27,7 +27,7 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `linear:storage`, `slime:storage`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin today. Storage is not offered to plugins, and its contract leaves the WIT before 1.0 ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are not offered to plugins, and their contracts leave the WIT before 1.0 ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
@@ -222,7 +222,7 @@ World storage is an exclusive slot for each world. The default foundation is van
 
 ## The upgrade foundation (0.1.4)
 
-`orewyn:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
+The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). A plugin cannot replace it, and its contract `orewyn:world-upgrade/api` leaves the WIT before 1.0 ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk or entity chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 

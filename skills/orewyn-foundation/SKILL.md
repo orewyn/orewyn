@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Implement an engine contract
 
-An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and a foundation implements. A plugin cannot define one. 0.0.9 has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). 0.1.0 adds the first real ones, for worlds: `orewyn:world-gen/api` and `orewyn:lighting/api` (exclusive, routed by world). The host binds only `orewyn:world-gen/api` to a plugin today: a world that names a plugin in `lighting` does not start. 0.1.4 adds the shared `orewyn:world-upgrade/api`, which world storage calls for data of an older `DataVersion` (`vanilla:upgrade` provides it). `orewyn:service-storage/api` is the storage of a service instance, which only the native `sqlite:storage` provides: a service instance loads no plugins, so do not write one for it. The world contracts carry chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements the first as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config.
+An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and a foundation implements. A plugin cannot define one. 0.0.9 has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The only real one for plugins is `orewyn:world-gen/api` (exclusive, routed by world). It carries chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements it as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config.
 
 ## Steps
 
@@ -62,9 +62,9 @@ orewyn::contract!("test:engine-motion/api@1.0" as motion);
 
 A handler on `orewyn:status/ping` has no world, so a plugin that has one cannot run at world or region scope. See `orewyn-scopes`.
 
-## Not for world storage
+## Not for storage, lighting or upgrades
 
-Do not write a provider of `orewyn:world-storage/api`. A world can use only the built-in storages, and the contract leaves the WIT before 1.0 ([ADR i1169](../../docs/adr/i1169-storage-is-not-a-plugin-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
+Do not write a provider of `orewyn:world-storage/api`, `orewyn:lighting/api`, `orewyn:world-upgrade/api` or `orewyn:service-storage/api`. The host binds no plugin to them: a world that names a plugin in `storage` or `lighting` does not start. They leave the WIT before 1.0 ([ADR i1169](../../docs/adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
 
 ## Does not cover
 
