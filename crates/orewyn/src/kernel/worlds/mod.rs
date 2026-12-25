@@ -105,6 +105,8 @@ pub struct Worlds {
     items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
     /// What each player carries, as of the start of this tick.
     carried: RwLock<inventory::Snapshot>,
+    /// What lies in the open slots of the plugin menus that players have open.
+    menus: RwLock<inventory::Menus>,
     /// The paths that plugins wait for.
     paths: Mutex<paths::PathBooks>,
     /// The mobs that plugins ask about.

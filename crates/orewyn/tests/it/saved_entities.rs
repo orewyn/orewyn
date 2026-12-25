@@ -18,28 +18,34 @@ use uuid::Uuid;
 use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
 
+mod unloaded;
+
 const DIMENSION: &str = "minecraft:overworld";
 const COW: Uuid = Uuid::from_u128(0x1036);
 
-fn version() -> i32 {
+pub(super) fn version() -> i32 {
     i32::try_from(DATA_VERSION).unwrap()
 }
 
 /// A stone world on disk whose chunks leave soon.
-fn config(dir: &Path) -> String {
+pub(super) fn config(dir: &Path) -> String {
     world("creative", 0.5, Some(dir)).replace(
         "view-distance = 2\n",
         "view-distance = 2\nunload-delay = 10\n",
     )
 }
 
-async fn seen(client: &mut TestClient) -> Vec<Other> {
+pub(super) async fn seen(client: &mut TestClient) -> Vec<Other> {
     client.others_for(Duration::from_secs(2)).await.unwrap()
 }
 
 /// What a client sees when it leaves the spawn and returns: the entities of chunks that it
 /// holds from its join are told of while it joins.
-async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) -> Vec<Other> {
+pub(super) async fn comes_back(
+    instance: &Instance,
+    client: &mut TestClient,
+    name: &str,
+) -> Vec<Other> {
     instance.command(&format!("tp {name} 1000 63 0"));
     seen(client).await;
     instance.command(&format!("tp {name} 0.5 63 0.5"));
@@ -47,7 +53,7 @@ async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) ->
 }
 
 /// Where an entity of this UUID appeared, and its ID and type.
-fn appeared(of: &[Other], uuid: Uuid) -> Option<(i32, i32, (f64, f64, f64))> {
+pub(super) fn appeared(of: &[Other], uuid: Uuid) -> Option<(i32, i32, (f64, f64, f64))> {
     of.iter().find_map(|o| match o {
         Other::Spawned {
             id,

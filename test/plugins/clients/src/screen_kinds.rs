@@ -2,7 +2,7 @@
 
 use orewyn::prelude::*;
 
-use crate::joined;
+use crate::{joined, open_slots};
 
 const KINDS: [Screen; 16] = [
     Screen::Grid,
@@ -93,7 +93,8 @@ impl Anvil {
     }
 }
 
-/// Opens a station when the player selects hotbar slot 1, 2 or 3.
+/// Opens a station when the player selects hotbar slot 1, 2 or 3, and the menu of
+/// [`open_slots`] on slot 4.
 #[orewyn::plugin(id = "test:station")]
 pub struct Stations;
 
@@ -105,8 +106,24 @@ impl Stations {
             1 => Station::Crafting,
             2 => Station::EnderChest,
             3 => Station::Stonecutter,
+            4 => {
+                let _ = ctx.open_menu(r.event.player, 1, &open_slots::menu(true));
+                return;
+            }
             _ => return,
         };
         let _ = ctx.open_station(r.event.player, station);
+    }
+
+    #[orewyn::react("orewyn:player/menu-click")]
+    fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClick>) {
+        open_slots::clicked(ctx, &r.event);
+    }
+
+    #[orewyn::react("orewyn:player/menu-closed")]
+    fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMenuClosed>) {
+        if r.event.plugin == "test:station" {
+            let _ = ctx.tell(r.event.player, "closed");
+        }
     }
 }

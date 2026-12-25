@@ -479,7 +479,7 @@ A value that the type does not have is an error. A text has at most 512 styled r
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
 
 - While its chunk is not loaded, `entity` reads nothing and calls on its number fail. A spawn with that number succeeds and then replaces the stored one, so spawn at the start only what `entity` does not find, and where a player keeps the chunk loaded.
-- An entity that is spawned or teleported into a chunk that is not loaded is not saved.
+- An entity that is spawned or teleported into a chunk that is not loaded makes that chunk load, or generate, so that the entity is saved with it.
 - If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
 - `entity-spawned` and `entity-removed` are raised when it loads and unloads.
 
@@ -511,7 +511,7 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `variant` | cat, wolf, cow, pig, chicken, frog, zombie nautilus, axolotl, fox, llama, mooshroom, parrot, rabbit, salmon |
 | `color`, `sheared` | sheep; `color` also shulker and horse, `sheared` also bogged |
 | `markings` | horse |
-| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
+| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), nautilus and zombie nautilus (`tamed`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
 | `profession`, `villager_type`, `level` | villager and zombie villager |
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |

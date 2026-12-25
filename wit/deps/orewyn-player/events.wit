@@ -555,6 +555,15 @@ interface events {
     cause: game-mode-cause,
   }
 
+  /// A velocity that the server gives a player's own client: the body of
+  /// `orewyn:player/push`.
+  record player-push {
+    /// `x y z`, in blocks per tick.
+    velocity: tuple<f64, f64, f64>,
+    /// Whether the client adds it to its own velocity; otherwise it replaces it.
+    adds: bool,
+  }
+
   /// What a player changed, or is about to.
   variant player-change {
     /// `orewyn:player/toggle-sneak`: whether the player sneaks now.
@@ -569,6 +578,8 @@ interface events {
     jump,
     /// `orewyn:player/settings`: the client sent its settings again.
     settings,
+    /// `orewyn:player/push`.
+    push(player-push),
     /// `orewyn:player/teleport`.
     teleport(teleport-change),
     /// `orewyn:player/game-mode`.

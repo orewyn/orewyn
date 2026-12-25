@@ -3,22 +3,16 @@
 //! key is checked against the kind and turned into its index in the entity data
 //! of vanilla 26.4.
 
-use std::collections::BTreeMap;
-
 use orewyn_shared::world::tag::{Compound, Tag, binary};
 
 use crate::kernel::Worlds;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
-use crate::model::{Metadata, MetadataValue, NpcForm, Pose, VariantRegistry};
+use crate::model::appearance::{Packed, villager};
+use crate::model::{Metadata, NpcForm, Pose};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::describe;
-
-mod names;
-mod table;
-use names::POSES;
-use table::{Form, Out, row, villager};
 
 /// The most bytes of one call: a long text and an item with its components.
 const MAX_DATA: usize = 16_384;
@@ -28,6 +22,9 @@ const ITEM_STACK: u8 = 8;
 const SOUTH: i32 = 3;
 /// The range of vanilla's `scale` attribute.
 const SCALE: std::ops::RangeInclusive<f32> = 0.0625..=16.0;
+
+mod poses;
+use poses::POSES;
 
 fn refused(kind: &str, key: &str) -> ContractError {
     failed(format!("`{key}` of a `{kind}` cannot be that"))
@@ -51,30 +48,6 @@ fn kind_of(name: &str) -> Result<(Option<u16>, &str), ContractError> {
     Ok((Some(kind.0), name))
 }
 
-/// What the number or name of a key of a kind stands for.
-fn number(form: &Form, tag: &Tag) -> Option<i32> {
-    match (form, tag) {
-        (Form::Flag(bit), Tag::Byte(v)) => Some(if *v == 0 { 0 } else { i32::from(*bit) }),
-        (Form::Choice(names, shift), Tag::String(name)) => {
-            let at = names.iter().position(|n| n == name)?;
-            Some(i32::try_from(at).ok()? << shift)
-        }
-        (Form::Numbered(choices), Tag::String(name)) => {
-            choices.iter().find(|(n, _)| n == name).map(|&(_, v)| v)
-        }
-        (Form::Int(low, high), Tag::Int(v)) if (low..=high).contains(&v) => Some(*v),
-        _ => None,
-    }
-}
-
-fn variant(registry: VariantRegistry, names: &[&str], tag: &Tag) -> Option<MetadataValue> {
-    let Tag::String(name) = tag else { return None };
-    let name = name.strip_prefix("minecraft:").unwrap_or(name);
-    names
-        .contains(&name)
-        .then(|| MetadataValue::Variant(registry, name.into()))
-}
-
 /// The form that one call of `look` asks for.
 pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, ContractError> {
     if data.len() > MAX_DATA {
@@ -88,9 +61,8 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
         data: if kind == "painting" { SOUTH } else { 0 },
         ..NpcForm::default()
     };
-    // Keys that share one index add up: a sheep's colour and its shorn flag.
-    let mut packed: BTreeMap<u8, (Out, i32)> = BTreeMap::new();
-    let villager = villager(kind, &mut compound)?;
+    let mut packed = Packed::default();
+    let villager = villager(kind, &mut compound).map_err(|key| refused(kind, key))?;
     let living = kind == "player" || living_size(kind).is_some();
     let mut rest = Compound::new();
     for (key, tag) in compound {
@@ -110,25 +82,16 @@ pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, 
                     .ok_or_else(|| refused(kind, &key))?;
                 form.data = *state;
             }
-            _ => match row(kind, &key) {
-                Some(row) => {
-                    if let Form::Variant(registry, names) = row.form {
-                        let value = variant(registry, names, &tag);
-                        let value = value.ok_or_else(|| refused(kind, &key))?;
-                        form.metadata.push((row.index, value));
-                        continue;
-                    }
-                    let value = number(&row.form, &tag).ok_or_else(|| refused(kind, &key))?;
-                    let entry = packed.entry(row.index).or_insert((row.out, 0));
-                    entry.1 |= value;
-                }
+            _ => match packed.key(kind, &key, &tag) {
+                Some(true) => {}
+                Some(false) => return Err(refused(kind, &key)),
                 None => {
                     rest.insert(key, tag);
                 }
             },
         }
     }
-    form.metadata.extend(packed.into_iter().map(packed_value));
+    form.metadata.extend(packed.finish());
     form.metadata.extend(villager);
     if !rest.is_empty() {
         if number_of_kind.is_none() {
@@ -148,16 +111,3 @@ fn dropped(worlds: &Worlds, stack: Tag) -> Result<Metadata, ContractError> {
     let (_, value) = value.ok_or_else(|| refused("item", "item"))?;
     Ok((ITEM_STACK, value))
 }
-
-fn packed_value((index, (out, value)): (u8, (Out, i32))) -> Metadata {
-    let value = match out {
-        // A set of 8 flags: the lowest byte.
-        Out::Byte => MetadataValue::Byte(i8::from_le_bytes([value.to_le_bytes()[0]])),
-        Out::Int => MetadataValue::Int(value),
-        Out::Bool => MetadataValue::Bool(value != 0),
-    };
-    (index, value)
-}
-
-#[cfg(test)]
-mod tests;

@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod appearance;
 pub mod backup;
 pub mod board;
 mod body;
@@ -22,6 +23,7 @@ mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
+mod display;
 mod earned;
 mod effect;
 mod entity;
@@ -48,6 +50,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod plugin_folder;
+pub use appearance::AppearanceFormat;
 pub(crate) use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
@@ -105,6 +108,8 @@ pub use dialog::{
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
+pub use display::DisplayFormat;
+pub(crate) use display::is_display_or_interaction;
 pub use earned::{
     AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
 };
@@ -133,7 +138,8 @@ pub use management::{
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{
-    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, OpenSlots,
+    Station,
 };
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};

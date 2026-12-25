@@ -226,13 +226,18 @@ fn new_settings(data_version: i32, overworld: &Preset) -> NbtCompound {
         .with("DataVersion", Nbt::Int(data_version))
 }
 
-/// Writes gzip-compressed NBT through a temporary file, so a crash keeps the old file.
-pub(crate) fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
+/// `nbt` as a gzip-compressed file holds it.
+pub(crate) fn encode_gzip_nbt(nbt: &NbtCompound) -> std::io::Result<Vec<u8>> {
     let mut raw = Vec::new();
     nbt.encode_named("", &mut raw);
     let mut gz = GzEncoder::new(Vec::new(), Level::default());
-    gz.write_all(&raw).map_err(|e| AnvilError::io(path, e))?;
-    let bytes = gz.finish().map_err(|e| AnvilError::io(path, e))?;
+    gz.write_all(&raw)?;
+    gz.finish()
+}
+
+/// Writes gzip-compressed NBT through a temporary file, so a crash keeps the old file.
+pub(crate) fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
+    let bytes = encode_gzip_nbt(nbt).map_err(|e| AnvilError::io(path, e))?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
     }

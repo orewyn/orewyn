@@ -14,8 +14,12 @@ use uuid::Uuid;
 use super::{Entity, SPAWNED, sizes::living_size, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, GameMode, Hand, MetadataValue};
+use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
 
+/// The first metadata index after those of `Entity`, such as its name, which are its own.
+const OWN: u8 = 8;
+/// The metadata index and bit of a shorn sheep.
+const SHORN: (u8, i8) = (18, 0x10);
 /// The metadata index of `AgeableMob`'s baby flag.
 const BABY: u8 = 16;
 /// The entity event that shows hearts.
@@ -39,6 +43,19 @@ impl Entity {
     }
 }
 
+/// What a baby takes from the parent that it is like.
+fn inherited(like: &Entity) -> Vec<Metadata> {
+    let sheep = like.kind.info().is_some_and(|k| k.name == "sheep");
+    let mut metadata = like.metadata.clone();
+    metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
+    for (index, value) in &mut metadata {
+        if let (true, MetadataValue::Byte(bits)) = (sheep && *index == SHORN.0, value) {
+            *bits &= !SHORN.1;
+        }
+    }
+    metadata
+}
+
 impl State {
     /// A player uses an entity with `hand`: an animal takes its food, and a cart does what
     /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
@@ -49,6 +66,7 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) {
+        self.note_click(player, target, false);
         if !self.use_leash(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
         {
@@ -153,8 +171,7 @@ impl State {
         } else {
             second
         };
-        let mut metadata = like.metadata.clone();
-        metadata.retain(|(index, _)| *index != BABY);
+        let metadata = inherited(like);
         let (world, kind, position) = (first.world.clone(), first.kind, first.position);
         let lover = first.lover.or(other_lover);
         let hash = first.uuid.as_u64_pair().1 ^ self.tick.rotate_left(32) ^ SALT;

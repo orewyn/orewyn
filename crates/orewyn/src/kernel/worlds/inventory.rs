@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::model::MenuId;
 use crate::model::item::{Carried, InventoryOp, ItemData, ItemStack, SlotStacks, SlotWrite};
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::{BlockPos, ChunkPos};
@@ -16,6 +17,7 @@ use crate::kernel::store::EntityId;
 
 /// What each player carries.
 pub(super) type Snapshot = BTreeMap<EntityId, Carried>;
+pub(super) type Menus = BTreeMap<EntityId, (MenuId, Vec<(u8, ItemStack)>)>;
 
 /// The most changes of inventories and containers of one plugin that wait for a tick.
 const MAX_WAITING: usize = 4096;
@@ -78,6 +80,22 @@ impl Worlds {
         let entity = self.live_player(player)?;
         let carried = self.carried.read().map_err(|_| lock_err())?;
         Ok(carried.get(&entity).cloned().unwrap_or_default())
+    }
+
+    /// What lies in the open slots of this menu, if the player has it open.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub fn menu_slots(
+        &self,
+        player: Handle,
+        menu: &MenuId,
+    ) -> Result<Vec<(u8, ItemStack)>, String> {
+        let entity = self.live_player(player)?;
+        let menus = self.menus.read().map_err(|_| lock_err())?;
+        let held = menus.get(&entity).filter(|held| held.0 == *menu);
+        Ok(held.map(|held| held.1.clone()).unwrap_or_default())
     }
 
     fn block_state(&self, world: &str, [x, y, z]: [i32; 3]) -> Option<u32> {

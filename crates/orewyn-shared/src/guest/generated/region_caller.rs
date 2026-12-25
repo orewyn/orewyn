@@ -10361,7 +10361,7 @@ pub mod host {
     }
     pub mod menus {
         /// Shows a player a menu: a chest or other vanilla screen with named items that
-        /// the player cannot take, and opens working stations with no block. Needs the permission `host:menus/write`. Each call applies
+        /// the player cannot take, with slots that the player may fill, and opens working stations with no block. Needs the permission `host:menus/write`. Each call applies
         /// after the plugin calls of this tick, in the order asked.
         ///
         /// orewyn:contract host
@@ -10524,6 +10524,171 @@ pub mod host {
                                     .add(::core::mem::size_of::<*const u8>())
                                     .cast::<*mut u8>();
                                 let l8 = *ptr4
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The same as `open-screen`, with slots that the player may fill and empty;
+            /// `open-slots` holds their numbers, one byte each, and no item may be in
+            /// one. `screen` is also `generic_9x1` to `generic_9x6` for a chest of 1 to 6
+            /// rows. An anvil has no open slots. What lies in the open slots goes back to
+            /// the player when the menu closes.
+            #[allow(async_fn_in_trait)]
+            pub fn open_with_slots(
+                player: PlayerHandle,
+                menu: u32,
+                screen: &str,
+                title: &[u8],
+                items: &[u8],
+                open_slots: &[u8],
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let vec1 = screen;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let vec2 = title;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let vec3 = items;
+                    let ptr3 = vec3.as_ptr().cast::<u8>();
+                    let len3 = vec3.len();
+                    let vec4 = open_slots;
+                    let ptr4 = vec4.as_ptr().cast::<u8>();
+                    let len4 = vec4.len();
+                    let ptr5 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:menus/write@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "open-with-slots"]
+                        fn wit_import6(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, arg4: usize, arg5: *mut u8, arg6: usize, arg7: *mut u8, arg8: usize, arg9: *mut u8, arg10: usize, arg11: *mut u8, );
+                      }
+                    }
+                    wit_import6(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&menu),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3.cast_mut(),
+                        len3,
+                        ptr4.cast_mut(),
+                        len4,
+                        ptr5,
+                    );
+                    let l7 = i32::from(*ptr5.add(0).cast::<u8>());
+                    let result11 = match l7 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l8 = *ptr5
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l9 = *ptr5
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len10 = l9;
+                                let bytes10 = _rt::Vec::from_raw_parts(l8.cast(), len10, len10);
+
+                                _rt::string_lift(bytes10)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result11
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// What the open slots of the menu with this number hold, as
+            /// `host:inventory` packs items; empty when the player does not have it open.
+            #[allow(async_fn_in_trait)]
+            pub fn slot_items(
+                player: PlayerHandle,
+                menu: u32,
+            ) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:menus/write@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "slot-items"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&menu),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l4.cast(),
+                                    len6,
+                                    len6,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
                                     .add(2 * ::core::mem::size_of::<*const u8>())
                                     .cast::<usize>();
                                 let len9 = l8;
@@ -19255,6 +19420,24 @@ pub mod orewyn {
                         .finish()
                 }
             }
+            /// A velocity that the server gives a player's own client: the body of
+            /// `orewyn:player/push`.
+            #[repr(C)]
+            #[derive(Clone, Copy)]
+            pub struct PlayerPush {
+                /// `x y z`, in blocks per tick.
+                pub velocity: (f64, f64, f64),
+                /// Whether the client adds it to its own velocity; otherwise it replaces it.
+                pub adds: bool,
+            }
+            impl ::core::fmt::Debug for PlayerPush {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("PlayerPush")
+                        .field("velocity", &self.velocity)
+                        .field("adds", &self.adds)
+                        .finish()
+                }
+            }
             /// What a player changed, or is about to.
             #[derive(Clone)]
             pub enum PlayerChange {
@@ -19270,6 +19453,8 @@ pub mod orewyn {
                 Jump,
                 /// `orewyn:player/settings`: the client sent its settings again.
                 Settings,
+                /// `orewyn:player/push`.
+                Push(PlayerPush),
                 /// `orewyn:player/teleport`.
                 Teleport(TeleportChange),
                 /// `orewyn:player/game-mode`.
@@ -19292,6 +19477,9 @@ pub mod orewyn {
                         }
                         PlayerChange::Jump => f.debug_tuple("PlayerChange::Jump").finish(),
                         PlayerChange::Settings => f.debug_tuple("PlayerChange::Settings").finish(),
+                        PlayerChange::Push(e) => {
+                            f.debug_tuple("PlayerChange::Push").field(e).finish()
+                        }
                         PlayerChange::Teleport(e) => {
                             f.debug_tuple("PlayerChange::Teleport").field(e).finish()
                         }
@@ -20767,7 +20955,7 @@ pub mod exports {
                     unsafe {
                         #[cfg(target_family = "wasm")]
                         _rt::run_ctors_once();
-                        let result1219 = {
+                        let result1227 = {
                             let l0 = *arg0.add(0).cast::<i64>();
                             let l1 = *arg0.add(8).cast::<*mut u8>();
                             let l2 = *arg0
@@ -20871,13 +21059,13 @@ pub mod exports {
                             let l23 = *arg0
                                 .add(8 + 3 * ::core::mem::size_of::<*const u8>())
                                 .cast::<usize>();
-                            let base554 = l22;
-                            let len554 = l23;
-                            let mut result554 = _rt::Vec::with_capacity(len554);
-                            for i in 0..len554 {
+                            let base558 = l22;
+                            let len558 = l23;
+                            let mut result558 = _rt::Vec::with_capacity(len558);
+                            for i in 0..len558 {
                                 let base =
-                                    base554.add(i * (4 * ::core::mem::size_of::<*const u8>()));
-                                let e554 = {
+                                    base558.add(i * (4 * ::core::mem::size_of::<*const u8>()));
+                                let e558 = {
                                     let l24 = *base.add(0).cast::<*mut u8>();
                                     let l25 = *base
                                         .add(::core::mem::size_of::<*const u8>())
@@ -20891,14 +21079,14 @@ pub mod exports {
                                     let l28 = *base
                                         .add(3 * ::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
-                                    let base553 = l27;
-                                    let len553 = l28;
-                                    let mut result553 = _rt::Vec::with_capacity(len553);
-                                    for i in 0..len553 {
-                                        let base = base553.add(
+                                    let base557 = l27;
+                                    let len557 = l28;
+                                    let mut result557 = _rt::Vec::with_capacity(len557);
+                                    for i in 0..len557 {
+                                        let base = base557.add(
                                             i * (80 + 12 * ::core::mem::size_of::<*const u8>()),
                                         );
-                                        let e553 = {
+                                        let e557 = {
                                             let l29 = *base.add(0).cast::<i64>();
                                             let l30 = *base.add(8).cast::<*mut u8>();
                                             let l31 = *base
@@ -20914,10 +21102,10 @@ pub mod exports {
                                                     )
                                                     .cast::<u8>(),
                                             );
-                                            use super::super::super::super::orewyn::plugin::types::Body as V552;
-                                            let v552 = match l33 {
+                                            use super::super::super::super::orewyn::plugin::types::Body as V556;
+                                            let v556 = match l33 {
                                                 0 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l34 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -21260,10 +21448,10 @@ pub mod exports {
                       },
                     }
                                                     };
-                                                    V552::Ping(e552)
+                                                    V556::Ping(e556)
                                                 }
                                                 1 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l77 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -21483,10 +21671,10 @@ pub mod exports {
                       cookies: result101,
                     }
                                                     };
-                                                    V552::Login(e552)
+                                                    V556::Login(e556)
                                                 }
                                                 2 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l102 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -21557,10 +21745,10 @@ pub mod exports {
                       name: _rt::string_lift(bytes109),
                     }
                                                     };
-                                                    V552::Join(e552)
+                                                    V556::Join(e556)
                                                 }
                                                 3 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l110 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -22527,10 +22715,10 @@ pub mod exports {
                       action: v327,
                     }
                                                     };
-                                                    V552::Client(e552)
+                                                    V556::Client(e556)
                                                 }
                                                 4 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l328 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -22771,10 +22959,10 @@ pub mod exports {
                       },
                     }
                                                     };
-                                                    V552::Console(e552)
+                                                    V556::Console(e556)
                                                 }
                                                 5 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l378 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -22846,10 +23034,10 @@ pub mod exports {
                       state: l384 as u32,
                     }
                                                     };
-                                                    V552::Block(e552)
+                                                    V556::Block(e556)
                                                 }
                                                 6 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l385 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -22938,10 +23126,10 @@ pub mod exports {
                       to: _rt::string_lift(bytes393),
                     }
                                                     };
-                                                    V552::Portal(e552)
+                                                    V556::Portal(e556)
                                                 }
                                                 7 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l394 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -22987,10 +23175,10 @@ pub mod exports {
                       cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l397 as u8),
                     }
                                                     };
-                                                    V552::Lightning(e552)
+                                                    V556::Lightning(e556)
                                                 }
                                                 8 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l398 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23044,10 +23232,10 @@ pub mod exports {
                       },
                     }
                                                     };
-                                                    V552::Sleep(e552)
+                                                    V556::Sleep(e556)
                                                 }
                                                 9 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l403 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23113,10 +23301,10 @@ pub mod exports {
                       reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l408 as u8),
                     }
                                                     };
-                                                    V552::Wake(e552)
+                                                    V556::Wake(e556)
                                                 }
                                                 10 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l409 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23170,10 +23358,10 @@ pub mod exports {
                       },
                     }
                                                     };
-                                                    V552::RespawnPoint(e552)
+                                                    V556::RespawnPoint(e556)
                                                 }
                                                 11 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l414 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23248,10 +23436,10 @@ pub mod exports {
                       kind: _rt::string_lift(bytes421),
                     }
                                                     };
-                                                    V552::Death(e552)
+                                                    V556::Death(e556)
                                                 }
                                                 12 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l422 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23299,10 +23487,10 @@ pub mod exports {
                       to: _rt::string_lift(bytes426),
                     }
                                                     };
-                                                    V552::Respawn(e552)
+                                                    V556::Respawn(e556)
                                                 }
                                                 13 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l427 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23440,10 +23628,10 @@ pub mod exports {
                       absorption: l441,
                     }
                                                     };
-                                                    V552::Damage(e552)
+                                                    V556::Damage(e556)
                                                 }
                                                 14 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l442 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23536,10 +23724,10 @@ pub mod exports {
                       particles: _rt::bool_lift(l450 as u8),
                     }
                                                     };
-                                                    V552::EffectChange(e552)
+                                                    V556::EffectChange(e556)
                                                 }
                                                 15 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l451 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23599,10 +23787,10 @@ pub mod exports {
                       count: l456 as u8,
                     }
                                                     };
-                                                    V552::DropItem(e552)
+                                                    V556::DropItem(e556)
                                                 }
                                                 16 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l457 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23662,10 +23850,10 @@ pub mod exports {
                       count: l462 as u8,
                     }
                                                     };
-                                                    V552::PickupItem(e552)
+                                                    V556::PickupItem(e556)
                                                 }
                                                 17 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l463 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23725,10 +23913,10 @@ pub mod exports {
                       count: l468 as u8,
                     }
                                                     };
-                                                    V552::ConsumeItem(e552)
+                                                    V556::ConsumeItem(e556)
                                                 }
                                                 18 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l469 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23797,10 +23985,10 @@ pub mod exports {
                       breaks: _rt::bool_lift(l475 as u8),
                     }
                                                     };
-                                                    V552::DamageItem(e552)
+                                                    V556::DamageItem(e556)
                                                 }
                                                 19 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l476 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -23977,10 +24165,10 @@ pub mod exports {
                       experience: l495 as u32,
                     }
                                                     };
-                                                    V552::BreakBlock(e552)
+                                                    V556::BreakBlock(e556)
                                                 }
                                                 20 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l496 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -24075,10 +24263,10 @@ pub mod exports {
                       item: _rt::string_lift(bytes506),
                     }
                                                     };
-                                                    V552::PlaceBlock(e552)
+                                                    V556::PlaceBlock(e556)
                                                 }
                                                 21 => {
-                                                    let e552 = {
+                                                    let e556 = {
                                                         let l507 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
@@ -24106,93 +24294,107 @@ pub mod exports {
                                                                 )
                                                                 .cast::<u8>(),
                                                         );
-                                                        use super::super::super::super::orewyn::player::events::PlayerChange as V526;
-                                                        let v526 = match l509 {
+                                                        use super::super::super::super::orewyn::player::events::PlayerChange as V530;
+                                                        let v530 = match l509 {
                                                             0 => {
-                                                                let e526 = {
+                                                                let e530 = {
                                                                     let l510 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     _rt::bool_lift(l510 as u8)
                                                                 };
-                                                                V526::Sneak(e526)
+                                                                V530::Sneak(e530)
                                                             }
                                                             1 => {
-                                                                let e526 = {
+                                                                let e530 = {
                                                                     let l511 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     _rt::bool_lift(l511 as u8)
                                                                 };
-                                                                V526::Sprint(e526)
+                                                                V530::Sprint(e530)
                                                             }
                                                             2 => {
-                                                                let e526 = {
+                                                                let e530 = {
                                                                     let l512 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     _rt::bool_lift(l512 as u8)
                                                                 };
-                                                                V526::Glide(e526)
+                                                                V530::Glide(e530)
                                                             }
                                                             3 => {
-                                                                let e526 = {
+                                                                let e530 = {
                                                                     let l513 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     _rt::bool_lift(l513 as u8)
                                                                 };
-                                                                V526::Flight(e526)
+                                                                V530::Flight(e530)
                                                             }
-                                                            4 => V526::Jump,
-                                                            5 => V526::Settings,
+                                                            4 => V530::Jump,
+                                                            5 => V530::Settings,
                                                             6 => {
-                                                                let e526 = {
-                                                                    let l514 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                    let l515 = *base.add(32+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                    let len516 = l515;
-                                                                    let bytes516 =
-                                                                        _rt::Vec::from_raw_parts(
-                                                                            l514.cast(),
-                                                                            len516,
-                                                                            len516,
-                                                                        );
-                                                                    let l517 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                    let l518 = *base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                    let l519 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                    let l520 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                                                    let l521 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                                                    let l522 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                let e530 = {
+                                                                    let l514 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l515 = *base.add(40+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l516 = *base.add(48+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l517 = i32::from(*base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                                    super::super::super::super::orewyn::player::events::TeleportChange{
-                            world: _rt::string_lift(bytes516),
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l517,
-                              y: l518,
-                              z: l519,
-                            },
-                            rotation: super::super::super::super::orewyn::player::events::Rotation{
-                              yaw: l520,
-                              pitch: l521,
-                            },
-                            cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l522 as u8),
+                                                                    super::super::super::super::orewyn::player::events::PlayerPush{
+                            velocity: (l514, l515, l516),
+                            adds: _rt::bool_lift(l517 as u8),
                           }
                                                                 };
-                                                                V526::Teleport(e526)
+                                                                V530::Push(e530)
+                                                            }
+                                                            7 => {
+                                                                let e530 = {
+                                                                    let l518 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                    let l519 = *base.add(32+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                    let len520 = l519;
+                                                                    let bytes520 =
+                                                                        _rt::Vec::from_raw_parts(
+                                                                            l518.cast(),
+                                                                            len520,
+                                                                            len520,
+                                                                        );
+                                                                    let l521 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l522 = *base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l523 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let l524 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                                                    let l525 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                                                    let l526 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                                    super::super::super::super::orewyn::player::events::TeleportChange{
+                            world: _rt::string_lift(bytes520),
+                            position: super::super::super::super::orewyn::player::events::Position{
+                              x: l521,
+                              y: l522,
+                              z: l523,
+                            },
+                            rotation: super::super::super::super::orewyn::player::events::Rotation{
+                              yaw: l524,
+                              pitch: l525,
+                            },
+                            cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l526 as u8),
+                          }
+                                                                };
+                                                                V530::Teleport(e530)
                                                             }
                                                             n => {
                                                                 debug_assert_eq!(
-                                                                    n, 7,
+                                                                    n, 8,
                                                                     "invalid enum discriminant"
                                                                 );
-                                                                let e526 = {
-                                                                    let l523 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                    let l524 = i32::from(*base.add(33+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                    let l525 = i32::from(*base.add(34+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                let e530 = {
+                                                                    let l527 = i32::from(*base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                    let l528 = i32::from(*base.add(33+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                    let l529 = i32::from(*base.add(34+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::GameModeChange{
-                            from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l523 as u8),
-                            to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l524 as u8),
-                            cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l525 as u8),
+                            from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l527 as u8),
+                            to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l528 as u8),
+                            cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l529 as u8),
                           }
                                                                 };
-                                                                V526::GameMode(e526)
+                                                                V530::GameMode(e530)
                                                             }
                                                         };
 
@@ -24201,48 +24403,16 @@ pub mod exports {
                         slot: l507 as u32,
                         generation: l508 as u32,
                       },
-                      change: v526,
+                      change: v530,
                     }
                                                     };
-                                                    V552::Change(e552)
+                                                    V556::Change(e556)
                                                 }
                                                 22 => {
-                                                    let e552 = {
-                                                        let l527 = *base
-                                                            .add(
-                                                                16 + 2 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<i32>();
-                                                        let l528 = *base
-                                                            .add(
-                                                                20 + 2 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<i32>();
-                                                        let l529 = *base
-                                                            .add(
-                                                                24 + 2 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<i32>();
-                                                        let l530 = *base
-                                                            .add(
-                                                                28 + 2 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<i32>();
+                                                    let e556 = {
                                                         let l531 = *base
                                                             .add(
-                                                                32 + 2 * ::core::mem::size_of::<
+                                                                16 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ),
@@ -24250,79 +24420,13 @@ pub mod exports {
                                                             .cast::<i32>();
                                                         let l532 = *base
                                                             .add(
-                                                                32 + 3 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<*mut u8>();
-                                                        let l533 = *base
-                                                            .add(
-                                                                32 + 4 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<usize>();
-                                                        let len534 = l533;
-                                                        let l535 = *base
-                                                            .add(
-                                                                32 + 5 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<*mut u8>();
-                                                        let l536 = *base
-                                                            .add(
-                                                                32 + 6 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<usize>();
-                                                        let len537 = l536;
-                                                        let bytes537 = _rt::Vec::from_raw_parts(
-                                                            l535.cast(),
-                                                            len537,
-                                                            len537,
-                                                        );
-
-                                                        super::super::super::super::orewyn::player::events::UseRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l527 as u32,
-                        generation: l528 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l529,
-                        y: l530,
-                        z: l531,
-                      },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l532.cast(), len534, len534)),
-                      item: _rt::string_lift(bytes537),
-                    }
-                                                    };
-                                                    V552::UseBucket(e552)
-                                                }
-                                                23 => {
-                                                    let e552 = {
-                                                        let l538 = *base
-                                                            .add(
-                                                                16 + 2 * ::core::mem::size_of::<
-                                                                    *const u8,
-                                                                >(
-                                                                ),
-                                                            )
-                                                            .cast::<i32>();
-                                                        let l539 = *base
-                                                            .add(
                                                                 20 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ),
                                                             )
                                                             .cast::<i32>();
-                                                        let l540 = *base
+                                                        let l533 = *base
                                                             .add(
                                                                 24 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24330,7 +24434,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<i32>();
-                                                        let l541 = *base
+                                                        let l534 = *base
                                                             .add(
                                                                 28 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24338,7 +24442,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<i32>();
-                                                        let l542 = *base
+                                                        let l535 = *base
                                                             .add(
                                                                 32 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24346,7 +24450,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<i32>();
-                                                        let l543 = *base
+                                                        let l536 = *base
                                                             .add(
                                                                 32 + 3 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24354,7 +24458,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<*mut u8>();
-                                                        let l544 = *base
+                                                        let l537 = *base
                                                             .add(
                                                                 32 + 4 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24362,8 +24466,8 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<usize>();
-                                                        let len545 = l544;
-                                                        let l546 = *base
+                                                        let len538 = l537;
+                                                        let l539 = *base
                                                             .add(
                                                                 32 + 5 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24371,7 +24475,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<*mut u8>();
-                                                        let l547 = *base
+                                                        let l540 = *base
                                                             .add(
                                                                 32 + 6 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24379,36 +24483,134 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<usize>();
-                                                        let len548 = l547;
-                                                        let bytes548 = _rt::Vec::from_raw_parts(
-                                                            l546.cast(),
-                                                            len548,
-                                                            len548,
+                                                        let len541 = l540;
+                                                        let bytes541 = _rt::Vec::from_raw_parts(
+                                                            l539.cast(),
+                                                            len541,
+                                                            len541,
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::UseRequest{
                       player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l538 as u32,
-                        generation: l539 as u32,
+                        slot: l531 as u32,
+                        generation: l532 as u32,
                       },
                       block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l540,
-                        y: l541,
-                        z: l542,
+                        x: l533,
+                        y: l534,
+                        z: l535,
                       },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l543.cast(), len545, len545)),
-                      item: _rt::string_lift(bytes548),
+                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l536.cast(), len538, len538)),
+                      item: _rt::string_lift(bytes541),
                     }
                                                     };
-                                                    V552::Ignite(e552)
+                                                    V556::UseBucket(e556)
+                                                }
+                                                23 => {
+                                                    let e556 = {
+                                                        let l542 = *base
+                                                            .add(
+                                                                16 + 2 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<i32>();
+                                                        let l543 = *base
+                                                            .add(
+                                                                20 + 2 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<i32>();
+                                                        let l544 = *base
+                                                            .add(
+                                                                24 + 2 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<i32>();
+                                                        let l545 = *base
+                                                            .add(
+                                                                28 + 2 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<i32>();
+                                                        let l546 = *base
+                                                            .add(
+                                                                32 + 2 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<i32>();
+                                                        let l547 = *base
+                                                            .add(
+                                                                32 + 3 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<*mut u8>();
+                                                        let l548 = *base
+                                                            .add(
+                                                                32 + 4 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<usize>();
+                                                        let len549 = l548;
+                                                        let l550 = *base
+                                                            .add(
+                                                                32 + 5 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<*mut u8>();
+                                                        let l551 = *base
+                                                            .add(
+                                                                32 + 6 * ::core::mem::size_of::<
+                                                                    *const u8,
+                                                                >(
+                                                                ),
+                                                            )
+                                                            .cast::<usize>();
+                                                        let len552 = l551;
+                                                        let bytes552 = _rt::Vec::from_raw_parts(
+                                                            l550.cast(),
+                                                            len552,
+                                                            len552,
+                                                        );
+
+                                                        super::super::super::super::orewyn::player::events::UseRequest{
+                      player: super::super::super::super::host::types::handles::PlayerHandle{
+                        slot: l542 as u32,
+                        generation: l543 as u32,
+                      },
+                      block: super::super::super::super::orewyn::player::events::BlockPosition{
+                        x: l544,
+                        y: l545,
+                        z: l546,
+                      },
+                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l547.cast(), len549, len549)),
+                      item: _rt::string_lift(bytes552),
+                    }
+                                                    };
+                                                    V556::Ignite(e556)
                                                 }
                                                 n => {
                                                     debug_assert_eq!(
                                                         n, 24,
                                                         "invalid enum discriminant"
                                                     );
-                                                    let e552 = {
-                                                        let l549 = *base
+                                                    let e556 = {
+                                                        let l553 = *base
                                                             .add(
                                                                 16 + 2 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24416,7 +24618,7 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<*mut u8>();
-                                                        let l550 = *base
+                                                        let l554 = *base
                                                             .add(
                                                                 16 + 3 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -24424,130 +24626,102 @@ pub mod exports {
                                                                 ),
                                                             )
                                                             .cast::<usize>();
-                                                        let len551 = l550;
+                                                        let len555 = l554;
 
                                                         <_ as From<_rt::Vec<_>>>::from(
                                                             _rt::Vec::from_raw_parts(
-                                                                l549.cast(),
-                                                                len551,
-                                                                len551,
+                                                                l553.cast(),
+                                                                len555,
+                                                                len555,
                                                             ),
                                                         )
                                                     };
-                                                    V552::Custom(e552)
+                                                    V556::Custom(e556)
                                                 }
                                             };
 
                                             super::super::super::super::orewyn::plugin::types::EventItem{
                 id: l29 as u64,
                 world_name: _rt::string_lift(bytes32),
-                body: v552,
+                body: v556,
               }
                                         };
-                                        result553.push(e553);
+                                        result557.push(e557);
                                     }
                                     _rt::cabi_dealloc(
-                                        base553,
-                                        len553 * (80 + 12 * ::core::mem::size_of::<*const u8>()),
+                                        base557,
+                                        len557 * (80 + 12 * ::core::mem::size_of::<*const u8>()),
                                         8,
                                     );
 
                                     super::super::super::super::orewyn::plugin::types::Batch {
                                         event: _rt::string_lift(bytes26),
-                                        items: result553,
+                                        items: result557,
                                     }
                                 };
-                                result554.push(e554);
+                                result558.push(e558);
                             }
                             _rt::cabi_dealloc(
-                                base554,
-                                len554 * (4 * ::core::mem::size_of::<*const u8>()),
+                                base558,
+                                len558 * (4 * ::core::mem::size_of::<*const u8>()),
                                 ::core::mem::size_of::<*const u8>(),
                             );
-                            let l555 = *arg0
+                            let l559 = *arg0
                                 .add(8 + 4 * ::core::mem::size_of::<*const u8>())
                                 .cast::<*mut u8>();
-                            let l556 = *arg0
+                            let l560 = *arg0
                                 .add(8 + 5 * ::core::mem::size_of::<*const u8>())
                                 .cast::<usize>();
-                            let base1125 = l555;
-                            let len1125 = l556;
-                            let mut result1125 = _rt::Vec::with_capacity(len1125);
-                            for i in 0..len1125 {
-                                let base = base1125
+                            let base1133 = l559;
+                            let len1133 = l560;
+                            let mut result1133 = _rt::Vec::with_capacity(len1133);
+                            for i in 0..len1133 {
+                                let base = base1133
                                     .add(i * (80 + 16 * ::core::mem::size_of::<*const u8>()));
-                                let e1125 = {
-                                    let l557 = *base.add(0).cast::<*mut u8>();
-                                    let l558 = *base
-                                        .add(::core::mem::size_of::<*const u8>())
-                                        .cast::<usize>();
-                                    let len559 = l558;
-                                    let bytes559 =
-                                        _rt::Vec::from_raw_parts(l557.cast(), len559, len559);
-                                    let l560 = *base
-                                        .add(2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<i64>();
-                                    let l561 = *base
-                                        .add(8 + 2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<*mut u8>();
+                                let e1133 = {
+                                    let l561 = *base.add(0).cast::<*mut u8>();
                                     let l562 = *base
-                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
+                                        .add(::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
                                     let len563 = l562;
                                     let bytes563 =
                                         _rt::Vec::from_raw_parts(l561.cast(), len563, len563);
-                                    let l564 = i32::from(
+                                    let l564 = *base
+                                        .add(2 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<i64>();
+                                    let l565 = *base
+                                        .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<*mut u8>();
+                                    let l566 = *base
+                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<usize>();
+                                    let len567 = l566;
+                                    let bytes567 =
+                                        _rt::Vec::from_raw_parts(l565.cast(), len567, len567);
+                                    let l568 = i32::from(
                                         *base
                                             .add(8 + 4 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>(),
                                     );
-                                    use super::super::super::super::orewyn::plugin::types::Body as V1083;
-                                    let v1083 = match l564 {
+                                    use super::super::super::super::orewyn::plugin::types::Body as V1091;
+                                    let v1091 = match l568 {
                                         0 => {
-                                            let e1083 = {
-                                                let l565 = *base
+                                            let e1091 = {
+                                                let l569 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l566 = *base
+                                                let l570 = *base
                                                     .add(
                                                         16 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l567 = *base
-                                                    .add(
-                                                        16 + 6 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len568 = l567;
-                                                let bytes568 = _rt::Vec::from_raw_parts(
-                                                    l566.cast(),
-                                                    len568,
-                                                    len568,
-                                                );
-                                                let l569 = i32::from(
-                                                    *base
-                                                        .add(
-                                                            16 + 7 * ::core::mem::size_of::<
-                                                                *const u8,
-                                                            >(
-                                                            ),
-                                                        )
-                                                        .cast::<u16>(),
-                                                );
-                                                let l570 = *base
-                                                    .add(
-                                                        16 + 8 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
                                                 let l571 = *base
                                                     .add(
-                                                        16 + 9 * ::core::mem::size_of::<*const u8>(
+                                                        16 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
@@ -24557,48 +24731,76 @@ pub mod exports {
                                                     len572,
                                                     len572,
                                                 );
-                                                let l573 = *base
+                                                let l573 = i32::from(
+                                                    *base
+                                                        .add(
+                                                            16 + 7 * ::core::mem::size_of::<
+                                                                *const u8,
+                                                            >(
+                                                            ),
+                                                        )
+                                                        .cast::<u16>(),
+                                                );
+                                                let l574 = *base
+                                                    .add(
+                                                        16 + 8 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l575 = *base
+                                                    .add(
+                                                        16 + 9 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len576 = l575;
+                                                let bytes576 = _rt::Vec::from_raw_parts(
+                                                    l574.cast(),
+                                                    len576,
+                                                    len576,
+                                                );
+                                                let l577 = *base
                                                     .add(
                                                         16 + 10
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l574 = *base
+                                                let l578 = *base
                                                     .add(
                                                         16 + 11
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l575 = *base
+                                                let l579 = *base
                                                     .add(
                                                         16 + 12
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let base588 = l574;
-                                                let len588 = l575;
-                                                let mut result588 = _rt::Vec::with_capacity(len588);
-                                                for i in 0..len588 {
-                                                    let base = base588.add(
+                                                let base592 = l578;
+                                                let len592 = l579;
+                                                let mut result592 = _rt::Vec::with_capacity(len592);
+                                                for i in 0..len592 {
+                                                    let base = base592.add(
                                                         i * (9
                                                             * ::core::mem::size_of::<*const u8>()),
                                                     );
-                                                    let e588 = {
-                                                        let l576 = *base.add(0).cast::<*mut u8>();
-                                                        let l577 =
+                                                    let e592 = {
+                                                        let l580 = *base.add(0).cast::<*mut u8>();
+                                                        let l581 =
                                                             *base
                                                                 .add(::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ))
                                                                 .cast::<usize>();
-                                                        let len578 = l577;
-                                                        let bytes578 = _rt::Vec::from_raw_parts(
-                                                            l576.cast(),
-                                                            len578,
-                                                            len578,
+                                                        let len582 = l581;
+                                                        let bytes582 = _rt::Vec::from_raw_parts(
+                                                            l580.cast(),
+                                                            len582,
+                                                            len582,
                                                         );
-                                                        let l579 = i32::from(
+                                                        let l583 = i32::from(
                                                             *base
                                                                 .add(
                                                                     2 * ::core::mem::size_of::<
@@ -24608,7 +24810,7 @@ pub mod exports {
                                                                 )
                                                                 .cast::<u8>(),
                                                         );
-                                                        let l583 = i32::from(
+                                                        let l587 = i32::from(
                                                             *base
                                                                 .add(
                                                                     5 * ::core::mem::size_of::<
@@ -24618,7 +24820,7 @@ pub mod exports {
                                                                 )
                                                                 .cast::<u8>(),
                                                         );
-                                                        let l584 = i32::from(
+                                                        let l588 = i32::from(
                                                             *base
                                                                 .add(
                                                                     6 * ::core::mem::size_of::<
@@ -24630,32 +24832,32 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::Span{
-                      text: _rt::string_lift(bytes578),
-                      color: match l579 {
+                      text: _rt::string_lift(bytes582),
+                      color: match l583 {
                         0 => None,
                         1 => {
                           let e = {
-                            let l580 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l581 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len582 = l581;
-                            let bytes582 = _rt::Vec::from_raw_parts(l580.cast(), len582, len582);
+                            let l584 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l585 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len586 = l585;
+                            let bytes586 = _rt::Vec::from_raw_parts(l584.cast(), len586, len586);
 
-                            _rt::string_lift(bytes582)
+                            _rt::string_lift(bytes586)
                           };
                           Some(e)
                         }
                         _ => _rt::invalid_enum_discriminant(),
                       },
-                      style: l583 as u8,
-                      extra: match l584 {
+                      style: l587 as u8,
+                      extra: match l588 {
                         0 => None,
                         1 => {
                           let e = {
-                            let l585 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l586 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len587 = l586;
+                            let l589 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l590 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len591 = l590;
 
-                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l585.cast(), len587, len587))
+                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l589.cast(), len591, len591))
                           };
                           Some(e)
                         }
@@ -24663,86 +24865,86 @@ pub mod exports {
                       },
                     }
                                                     };
-                                                    result588.push(e588);
+                                                    result592.push(e592);
                                                 }
                                                 _rt::cabi_dealloc(
-                                                    base588,
-                                                    len588
+                                                    base592,
+                                                    len592
                                                         * (9 * ::core::mem::size_of::<*const u8>()),
                                                     ::core::mem::size_of::<*const u8>(),
                                                 );
-                                                let l589 = *base
+                                                let l593 = *base
                                                     .add(
                                                         16 + 13
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l590 = *base
+                                                let l594 = *base
                                                     .add(
                                                         16 + 14
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let len591 = l590;
-                                                let bytes591 = _rt::Vec::from_raw_parts(
-                                                    l589.cast(),
-                                                    len591,
-                                                    len591,
+                                                let len595 = l594;
+                                                let bytes595 = _rt::Vec::from_raw_parts(
+                                                    l593.cast(),
+                                                    len595,
+                                                    len595,
                                                 );
-                                                let l592 = *base
+                                                let l596 = *base
                                                     .add(
                                                         16 + 15
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l593 = *base
+                                                let l597 = *base
                                                     .add(
                                                         20 + 15
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l594 = *base
+                                                let l598 = *base
                                                     .add(
                                                         24 + 15
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l595 = *base
+                                                let l599 = *base
                                                     .add(
                                                         24 + 16
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l596 = *base
+                                                let l600 = *base
                                                     .add(
                                                         24 + 17
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let base603 = l595;
-                                                let len603 = l596;
-                                                let mut result603 = _rt::Vec::with_capacity(len603);
-                                                for i in 0..len603 {
-                                                    let base = base603.add(
+                                                let base607 = l599;
+                                                let len607 = l600;
+                                                let mut result607 = _rt::Vec::with_capacity(len607);
+                                                for i in 0..len607 {
+                                                    let base = base607.add(
                                                         i * (4
                                                             * ::core::mem::size_of::<*const u8>()),
                                                     );
-                                                    let e603 = {
-                                                        let l597 = *base.add(0).cast::<*mut u8>();
-                                                        let l598 =
+                                                    let e607 = {
+                                                        let l601 = *base.add(0).cast::<*mut u8>();
+                                                        let l602 =
                                                             *base
                                                                 .add(::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ))
                                                                 .cast::<usize>();
-                                                        let len599 = l598;
-                                                        let bytes599 = _rt::Vec::from_raw_parts(
-                                                            l597.cast(),
-                                                            len599,
-                                                            len599,
+                                                        let len603 = l602;
+                                                        let bytes603 = _rt::Vec::from_raw_parts(
+                                                            l601.cast(),
+                                                            len603,
+                                                            len603,
                                                         );
-                                                        let l600 =
+                                                        let l604 =
                                                             *base
                                                                 .add(
                                                                     2 * ::core::mem::size_of::<
@@ -24751,7 +24953,7 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                        let l601 =
+                                                        let l605 =
                                                             *base
                                                                 .add(
                                                                     3 * ::core::mem::size_of::<
@@ -24760,27 +24962,27 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<usize>();
-                                                        let len602 = l601;
-                                                        let bytes602 = _rt::Vec::from_raw_parts(
-                                                            l600.cast(),
-                                                            len602,
-                                                            len602,
+                                                        let len606 = l605;
+                                                        let bytes606 = _rt::Vec::from_raw_parts(
+                                                            l604.cast(),
+                                                            len606,
+                                                            len606,
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::SampleEntry{
-                      name: _rt::string_lift(bytes599),
-                      uuid: _rt::string_lift(bytes602),
+                      name: _rt::string_lift(bytes603),
+                      uuid: _rt::string_lift(bytes606),
                     }
                                                     };
-                                                    result603.push(e603);
+                                                    result607.push(e607);
                                                 }
                                                 _rt::cabi_dealloc(
-                                                    base603,
-                                                    len603
+                                                    base607,
+                                                    len607
                                                         * (4 * ::core::mem::size_of::<*const u8>()),
                                                     ::core::mem::size_of::<*const u8>(),
                                                 );
-                                                let l604 = i32::from(
+                                                let l608 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 18
@@ -24791,27 +24993,27 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::status::ping::PingRequest{
-                  client_protocol: l565,
-                  host: _rt::string_lift(bytes568),
-                  port: l569 as u16,
-                  remote_ip: _rt::string_lift(bytes572),
-                  online: l573 as u32,
+                  client_protocol: l569,
+                  host: _rt::string_lift(bytes572),
+                  port: l573 as u16,
+                  remote_ip: _rt::string_lift(bytes576),
+                  online: l577 as u32,
                   defaults: super::super::super::super::orewyn::status::ping::StatusView{
-                    motd: result588,
-                    version_name: _rt::string_lift(bytes591),
-                    protocol: l592,
-                    online: l593 as u32,
-                    max: l594 as u32,
-                    sample: result603,
-                    favicon: match l604 {
+                    motd: result592,
+                    version_name: _rt::string_lift(bytes595),
+                    protocol: l596,
+                    online: l597 as u32,
+                    max: l598 as u32,
+                    sample: result607,
+                    favicon: match l608 {
                       0 => None,
                       1 => {
                         let e = {
-                          let l605 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l606 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len607 = l606;
+                          let l609 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l610 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len611 = l610;
 
-                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l605.cast(), len607, len607))
+                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l609.cast(), len611, len611))
                         };
                         Some(e)
                       }
@@ -24820,62 +25022,38 @@ pub mod exports {
                   },
                 }
                                             };
-                                            V1083::Ping(e1083)
+                                            V1091::Ping(e1091)
                                         }
                                         1 => {
-                                            let e1083 = {
-                                                let l608 = *base
+                                            let e1091 = {
+                                                let l612 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l609 = *base
+                                                let l613 = *base
                                                     .add(
                                                         16 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len610 = l609;
-                                                let bytes610 = _rt::Vec::from_raw_parts(
-                                                    l608.cast(),
-                                                    len610,
-                                                    len610,
+                                                let len614 = l613;
+                                                let bytes614 = _rt::Vec::from_raw_parts(
+                                                    l612.cast(),
+                                                    len614,
+                                                    len614,
                                                 );
-                                                let l611 = *base
+                                                let l615 = *base
                                                     .add(
                                                         16 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l612 = *base
+                                                let l616 = *base
                                                     .add(
                                                         16 + 7 * ::core::mem::size_of::<*const u8>(
                                                         ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len613 = l612;
-                                                let bytes613 = _rt::Vec::from_raw_parts(
-                                                    l611.cast(),
-                                                    len613,
-                                                    len613,
-                                                );
-                                                let l614 = *base
-                                                    .add(
-                                                        16 + 8 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l615 = *base
-                                                    .add(
-                                                        16 + 9 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l616 = *base
-                                                    .add(
-                                                        16 + 10
-                                                            * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
                                                 let len617 = l616;
@@ -24884,24 +25062,21 @@ pub mod exports {
                                                     len617,
                                                     len617,
                                                 );
-                                                let l618 = i32::from(
-                                                    *base
-                                                        .add(
-                                                            16 + 11
-                                                                * ::core::mem::size_of::<*const u8>(
-                                                                ),
-                                                        )
-                                                        .cast::<u16>(),
-                                                );
+                                                let l618 = *base
+                                                    .add(
+                                                        16 + 8 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
                                                 let l619 = *base
                                                     .add(
-                                                        16 + 12
-                                                            * ::core::mem::size_of::<*const u8>(),
+                                                        16 + 9 * ::core::mem::size_of::<*const u8>(
+                                                        ),
                                                     )
                                                     .cast::<*mut u8>();
                                                 let l620 = *base
                                                     .add(
-                                                        16 + 13
+                                                        16 + 10
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
@@ -24911,54 +25086,81 @@ pub mod exports {
                                                     len621,
                                                     len621,
                                                 );
-                                                let l622 = *base
+                                                let l622 = i32::from(
+                                                    *base
+                                                        .add(
+                                                            16 + 11
+                                                                * ::core::mem::size_of::<*const u8>(
+                                                                ),
+                                                        )
+                                                        .cast::<u16>(),
+                                                );
+                                                let l623 = *base
+                                                    .add(
+                                                        16 + 12
+                                                            * ::core::mem::size_of::<*const u8>(),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l624 = *base
+                                                    .add(
+                                                        16 + 13
+                                                            * ::core::mem::size_of::<*const u8>(),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len625 = l624;
+                                                let bytes625 = _rt::Vec::from_raw_parts(
+                                                    l623.cast(),
+                                                    len625,
+                                                    len625,
+                                                );
+                                                let l626 = *base
                                                     .add(
                                                         16 + 14
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l623 = *base
+                                                let l627 = *base
                                                     .add(
                                                         20 + 14
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<i32>();
-                                                let l624 = *base
+                                                let l628 = *base
                                                     .add(
                                                         24 + 14
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l625 = *base
+                                                let l629 = *base
                                                     .add(
                                                         24 + 15
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let base632 = l624;
-                                                let len632 = l625;
-                                                let mut result632 = _rt::Vec::with_capacity(len632);
-                                                for i in 0..len632 {
-                                                    let base = base632.add(
+                                                let base636 = l628;
+                                                let len636 = l629;
+                                                let mut result636 = _rt::Vec::with_capacity(len636);
+                                                for i in 0..len636 {
+                                                    let base = base636.add(
                                                         i * (4
                                                             * ::core::mem::size_of::<*const u8>()),
                                                     );
-                                                    let e632 = {
-                                                        let l626 = *base.add(0).cast::<*mut u8>();
-                                                        let l627 =
+                                                    let e636 = {
+                                                        let l630 = *base.add(0).cast::<*mut u8>();
+                                                        let l631 =
                                                             *base
                                                                 .add(::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ))
                                                                 .cast::<usize>();
-                                                        let len628 = l627;
-                                                        let bytes628 = _rt::Vec::from_raw_parts(
-                                                            l626.cast(),
-                                                            len628,
-                                                            len628,
+                                                        let len632 = l631;
+                                                        let bytes632 = _rt::Vec::from_raw_parts(
+                                                            l630.cast(),
+                                                            len632,
+                                                            len632,
                                                         );
-                                                        let l629 =
+                                                        let l633 =
                                                             *base
                                                                 .add(
                                                                     2 * ::core::mem::size_of::<
@@ -24967,7 +25169,7 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                        let l630 =
+                                                        let l634 =
                                                             *base
                                                                 .add(
                                                                     3 * ::core::mem::size_of::<
@@ -24976,119 +25178,119 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<usize>();
-                                                        let len631 = l630;
+                                                        let len635 = l634;
 
                                                         super::super::super::super::orewyn::player::events::LoginCookie{
-                      key: _rt::string_lift(bytes628),
-                      data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l629.cast(), len631, len631)),
+                      key: _rt::string_lift(bytes632),
+                      data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l633.cast(), len635, len635)),
                     }
                                                     };
-                                                    result632.push(e632);
+                                                    result636.push(e636);
                                                 }
                                                 _rt::cabi_dealloc(
-                                                    base632,
-                                                    len632
+                                                    base636,
+                                                    len636
                                                         * (4 * ::core::mem::size_of::<*const u8>()),
                                                     ::core::mem::size_of::<*const u8>(),
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LoginRequest{
-                  uuid: _rt::string_lift(bytes610),
-                  name: _rt::string_lift(bytes613),
-                  client_protocol: l614,
-                  host: _rt::string_lift(bytes617),
-                  port: l618 as u16,
-                  remote_ip: _rt::string_lift(bytes621),
-                  online: l622 as u32,
-                  max: l623 as u32,
-                  cookies: result632,
+                  uuid: _rt::string_lift(bytes614),
+                  name: _rt::string_lift(bytes617),
+                  client_protocol: l618,
+                  host: _rt::string_lift(bytes621),
+                  port: l622 as u16,
+                  remote_ip: _rt::string_lift(bytes625),
+                  online: l626 as u32,
+                  max: l627 as u32,
+                  cookies: result636,
                 }
                                             };
-                                            V1083::Login(e1083)
+                                            V1091::Login(e1091)
                                         }
                                         2 => {
-                                            let e1083 = {
-                                                let l633 = *base
+                                            let e1091 = {
+                                                let l637 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l634 = *base
+                                                let l638 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l635 = *base
+                                                let l639 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l636 = *base
+                                                let l640 = *base
                                                     .add(
                                                         24 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len637 = l636;
-                                                let bytes637 = _rt::Vec::from_raw_parts(
-                                                    l635.cast(),
-                                                    len637,
-                                                    len637,
+                                                let len641 = l640;
+                                                let bytes641 = _rt::Vec::from_raw_parts(
+                                                    l639.cast(),
+                                                    len641,
+                                                    len641,
                                                 );
-                                                let l638 = *base
+                                                let l642 = *base
                                                     .add(
                                                         24 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l639 = *base
+                                                let l643 = *base
                                                     .add(
                                                         24 + 7 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len640 = l639;
-                                                let bytes640 = _rt::Vec::from_raw_parts(
-                                                    l638.cast(),
-                                                    len640,
-                                                    len640,
+                                                let len644 = l643;
+                                                let bytes644 = _rt::Vec::from_raw_parts(
+                                                    l642.cast(),
+                                                    len644,
+                                                    len644,
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::JoinRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l633 as u32,
-                    generation: l634 as u32,
+                    slot: l637 as u32,
+                    generation: l638 as u32,
                   },
-                  uuid: _rt::string_lift(bytes637),
-                  name: _rt::string_lift(bytes640),
+                  uuid: _rt::string_lift(bytes641),
+                  name: _rt::string_lift(bytes644),
                 }
                                             };
-                                            V1083::Join(e1083)
+                                            V1091::Join(e1091)
                                         }
                                         3 => {
-                                            let e1083 = {
-                                                let l641 = *base
+                                            let e1091 = {
+                                                let l645 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l642 = *base
+                                                let l646 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l643 = *base
+                                                let l647 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l644 = i32::from(
+                                                let l648 = i32::from(
                                                     *base
                                                         .add(
                                                             32 + 4 * ::core::mem::size_of::<
@@ -25098,59 +25300,59 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                use super::super::super::super::orewyn::player::events::ClientAction as V858;
-                                                let v858 = match l644 {
+                                                use super::super::super::super::orewyn::player::events::ClientAction as V862;
+                                                let v862 = match l648 {
                                                     0 => {
-                                                        let e858 = {
-                                                            let l645 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l649 = i32::from(*base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l652 = i32::from(*base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l653 = i32::from(*base.add(85+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e862 = {
+                                                            let l649 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l653 = i32::from(*base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l656 = i32::from(*base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l657 = i32::from(*base.add(85+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Movement{
-                        position: match l645 {
+                        position: match l649 {
                           0 => None,
                           1 => {
                             let e = {
-                              let l646 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l647 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l648 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              let l650 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              let l651 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              let l652 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                               super::super::super::super::orewyn::player::events::Position{
-                                x: l646,
-                                y: l647,
-                                z: l648,
+                                x: l650,
+                                y: l651,
+                                z: l652,
                               }
                             };
                             Some(e)
                           }
                           _ => _rt::invalid_enum_discriminant(),
                         },
-                        rotation: match l649 {
+                        rotation: match l653 {
                           0 => None,
                           1 => {
                             let e = {
-                              let l650 = *base.add(76+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l651 = *base.add(80+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                              let l654 = *base.add(76+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                              let l655 = *base.add(80+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
                               super::super::super::super::orewyn::player::events::Rotation{
-                                yaw: l650,
-                                pitch: l651,
+                                yaw: l654,
+                                pitch: l655,
                               }
                             };
                             Some(e)
                           }
                           _ => _rt::invalid_enum_discriminant(),
                         },
-                        on_ground: _rt::bool_lift(l652 as u8),
-                        horizontal_collision: _rt::bool_lift(l653 as u8),
+                        on_ground: _rt::bool_lift(l656 as u8),
+                        horizontal_collision: _rt::bool_lift(l657 as u8),
                       }
                                                         };
-                                                        V858::Movement(e858)
+                                                        V862::Movement(e862)
                                                     }
                                                     1 => {
-                                                        let e858 = {
-                                                            let l654 = *base
+                                                        let e862 = {
+                                                            let l658 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -25160,137 +25362,137 @@ pub mod exports {
                                                                 )
                                                                 .cast::<i32>();
 
-                                                            l654
+                                                            l658
                                                         };
-                                                        V858::Pong(e858)
+                                                        V862::Pong(e862)
                                                     }
-                                                    2 => V858::Swing,
+                                                    2 => V862::Swing,
                                                     3 => {
-                                                        let e858 = {
-                                                            let l655 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            use super::super::super::super::orewyn::player::events::HitTarget as V670;
-                                                            let v670 = match l655 {
+                                                        let e862 = {
+                                                            let l659 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            use super::super::super::super::orewyn::player::events::HitTarget as V674;
+                                                            let v674 = match l659 {
                                                                 0 => {
-                                                                    let e670 = {
-                                                                        let l656 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                                        let l657 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                    let e674 = {
+                                                                        let l660 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                        let l661 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l656 as u32,
-                              generation: l657 as u32,
+                              slot: l660 as u32,
+                              generation: l661 as u32,
                             }
                                                                     };
-                                                                    V670::Player(e670)
+                                                                    V674::Player(e674)
                                                                 }
                                                                 n => {
                                                                     debug_assert_eq!(
                                                                         n, 1,
                                                                         "invalid enum discriminant"
                                                                     );
-                                                                    let e670 = {
-                                                                        let l658 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                        let l659 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                        let len660 = l659;
-                                                                        let bytes660 = _rt::Vec::from_raw_parts(l658.cast(), len660, len660);
-                                                                        let l661 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                        let l662 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                        let len663 = l662;
-                                                                        let bytes663 = _rt::Vec::from_raw_parts(l661.cast(), len663, len663);
-                                                                        let l664 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                                        let l665 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                                                        let l666 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                                                        let l667 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                        let l668 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                        let l669 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let e674 = {
+                                                                        let l662 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                        let l663 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                        let len664 = l663;
+                                                                        let bytes664 = _rt::Vec::from_raw_parts(l662.cast(), len664, len664);
+                                                                        let l665 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                        let l666 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                        let len667 = l666;
+                                                                        let bytes667 = _rt::Vec::from_raw_parts(l665.cast(), len667, len667);
+                                                                        let l668 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                        let l669 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                                                        let l670 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                                                        let l671 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                        let l672 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                        let l673 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                              kind: _rt::string_lift(bytes660),
-                              plugin: _rt::string_lift(bytes663),
-                              number: l664 as u32,
-                              uuid_high: l665 as u64,
-                              uuid_low: l666 as u64,
+                              kind: _rt::string_lift(bytes664),
+                              plugin: _rt::string_lift(bytes667),
+                              number: l668 as u32,
+                              uuid_high: l669 as u64,
+                              uuid_low: l670 as u64,
                               position: super::super::super::super::orewyn::player::events::Position{
-                                x: l667,
-                                y: l668,
-                                z: l669,
+                                x: l671,
+                                y: l672,
+                                z: l673,
                               },
                             }
                                                                     };
-                                                                    V670::Entity(e670)
+                                                                    V674::Entity(e674)
                                                                 }
                                                             };
 
-                                                            v670
+                                                            v674
                                                         };
-                                                        V858::Attack(e858)
+                                                        V862::Attack(e862)
                                                     }
                                                     4 => {
-                                                        let e858 = {
-                                                            let l671 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            use super::super::super::super::orewyn::player::events::HitTarget as V686;
-                                                            let v686 = match l671 {
+                                                        let e862 = {
+                                                            let l675 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            use super::super::super::super::orewyn::player::events::HitTarget as V690;
+                                                            let v690 = match l675 {
                                                                 0 => {
-                                                                    let e686 = {
-                                                                        let l672 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                                        let l673 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                    let e690 = {
+                                                                        let l676 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                        let l677 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l672 as u32,
-                              generation: l673 as u32,
+                              slot: l676 as u32,
+                              generation: l677 as u32,
                             }
                                                                     };
-                                                                    V686::Player(e686)
+                                                                    V690::Player(e690)
                                                                 }
                                                                 n => {
                                                                     debug_assert_eq!(
                                                                         n, 1,
                                                                         "invalid enum discriminant"
                                                                     );
-                                                                    let e686 = {
-                                                                        let l674 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                        let l675 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                        let len676 = l675;
-                                                                        let bytes676 = _rt::Vec::from_raw_parts(l674.cast(), len676, len676);
-                                                                        let l677 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                        let l678 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                        let len679 = l678;
-                                                                        let bytes679 = _rt::Vec::from_raw_parts(l677.cast(), len679, len679);
-                                                                        let l680 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                                        let l681 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                                                        let l682 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                                                        let l683 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                        let l684 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                                        let l685 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                    let e690 = {
+                                                                        let l678 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                        let l679 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                        let len680 = l679;
+                                                                        let bytes680 = _rt::Vec::from_raw_parts(l678.cast(), len680, len680);
+                                                                        let l681 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                        let l682 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                        let len683 = l682;
+                                                                        let bytes683 = _rt::Vec::from_raw_parts(l681.cast(), len683, len683);
+                                                                        let l684 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                                        let l685 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                                                        let l686 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                                                        let l687 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                        let l688 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                                        let l689 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                              kind: _rt::string_lift(bytes676),
-                              plugin: _rt::string_lift(bytes679),
-                              number: l680 as u32,
-                              uuid_high: l681 as u64,
-                              uuid_low: l682 as u64,
+                              kind: _rt::string_lift(bytes680),
+                              plugin: _rt::string_lift(bytes683),
+                              number: l684 as u32,
+                              uuid_high: l685 as u64,
+                              uuid_low: l686 as u64,
                               position: super::super::super::super::orewyn::player::events::Position{
-                                x: l683,
-                                y: l684,
-                                z: l685,
+                                x: l687,
+                                y: l688,
+                                z: l689,
                               },
                             }
                                                                     };
-                                                                    V686::Entity(e686)
+                                                                    V690::Entity(e690)
                                                                 }
                                                             };
-                                                            let l687 = i32::from(*base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l691 = i32::from(*base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::EntityUse{
-                        target: v686,
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l687 as u8),
+                        target: v690,
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l691 as u8),
                       }
                                                         };
-                                                        V858::InteractEntity(e858)
+                                                        V862::InteractEntity(e862)
                                                     }
                                                     5 => {
-                                                        let e858 = {
-                                                            let l688 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l689 = *base
+                                                        let e862 = {
+                                                            let l692 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l693 = *base
                                                                 .add(
                                                                     44 + 4
                                                                         * ::core::mem::size_of::<
@@ -25299,44 +25501,9 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l690 = *base
-                                                                .add(
-                                                                    48 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<i32>();
-                                                            let l691 = *base
-                                                                .add(
-                                                                    52 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<i32>();
-                                                            let l692 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                            super::super::super::super::orewyn::player::events::Dig{
-                        stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l688 as u8),
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l689,
-                          y: l690,
-                          z: l691,
-                        },
-                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l692 as u8),
-                      }
-                                                        };
-                                                        V858::Dig(e858)
-                                                    }
-                                                    6 => {
-                                                        let e858 = {
-                                                            let l693 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
                                                             let l694 = *base
                                                                 .add(
-                                                                    44 + 4
+                                                                    48 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -25345,6 +25512,41 @@ pub mod exports {
                                                                 .cast::<i32>();
                                                             let l695 = *base
                                                                 .add(
+                                                                    52 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<i32>();
+                                                            let l696 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::Dig{
+                        stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l692 as u8),
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l693,
+                          y: l694,
+                          z: l695,
+                        },
+                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l696 as u8),
+                      }
+                                                        };
+                                                        V862::Dig(e862)
+                                                    }
+                                                    6 => {
+                                                        let e862 = {
+                                                            let l697 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l698 = *base
+                                                                .add(
+                                                                    44 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<i32>();
+                                                            let l699 = *base
+                                                                .add(
                                                                     48 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
@@ -25352,7 +25554,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l696 = *base
+                                                            let l700 = *base
                                                                 .add(
                                                                     52 + 4
                                                                         * ::core::mem::size_of::<
@@ -25361,8 +25563,8 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l697 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l698 = *base
+                                                            let l701 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l702 = *base
                                                                 .add(
                                                                     64 + 4
                                                                         * ::core::mem::size_of::<
@@ -25371,7 +25573,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f64>();
-                                                            let l699 = *base
+                                                            let l703 = *base
                                                                 .add(
                                                                     72 + 4
                                                                         * ::core::mem::size_of::<
@@ -25380,7 +25582,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f64>();
-                                                            let l700 = *base
+                                                            let l704 = *base
                                                                 .add(
                                                                     80 + 4
                                                                         * ::core::mem::size_of::<
@@ -25389,30 +25591,30 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f64>();
-                                                            let l701 = i32::from(*base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l705 = i32::from(*base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::UseOnBlock{
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l693 as u8),
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l697 as u8),
                         block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l694,
-                          y: l695,
-                          z: l696,
-                        },
-                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l697 as u8),
-                        cursor: super::super::super::super::orewyn::player::events::Position{
                           x: l698,
                           y: l699,
                           z: l700,
                         },
-                        inside: _rt::bool_lift(l701 as u8),
+                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l701 as u8),
+                        cursor: super::super::super::super::orewyn::player::events::Position{
+                          x: l702,
+                          y: l703,
+                          z: l704,
+                        },
+                        inside: _rt::bool_lift(l705 as u8),
                       }
                                                         };
-                                                        V858::UseOnBlock(e858)
+                                                        V862::UseOnBlock(e862)
                                                     }
                                                     7 => {
-                                                        let e858 = {
-                                                            let l702 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l703 = *base
+                                                        let e862 = {
+                                                            let l706 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l707 = *base
                                                                 .add(
                                                                     44 + 4
                                                                         * ::core::mem::size_of::<
@@ -25421,7 +25623,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f32>();
-                                                            let l704 = *base
+                                                            let l708 = *base
                                                                 .add(
                                                                     48 + 4
                                                                         * ::core::mem::size_of::<
@@ -25432,80 +25634,27 @@ pub mod exports {
                                                                 .cast::<f32>();
 
                                                             super::super::super::super::orewyn::player::events::UseItem{
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l702 as u8),
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l706 as u8),
                         rotation: super::super::super::super::orewyn::player::events::Rotation{
-                          yaw: l703,
-                          pitch: l704,
+                          yaw: l707,
+                          pitch: l708,
                         },
                       }
                                                         };
-                                                        V858::UseItem(e858)
+                                                        V862::UseItem(e862)
                                                     }
                                                     8 => {
-                                                        let e858 = {
-                                                            let l705 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e862 = {
+                                                            let l709 = i32::from(*base.add(40+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                            l705 as u8
+                                                            l709 as u8
                                                         };
-                                                        V858::HeldSlot(e858)
+                                                        V862::HeldSlot(e862)
                                                     }
                                                     9 => {
-                                                        let e858 = {
-                                                            let l706 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l707 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len708 = l707;
-                                                            let bytes708 = _rt::Vec::from_raw_parts(
-                                                                l706.cast(),
-                                                                len708,
-                                                                len708,
-                                                            );
-                                                            let l709 = *base
-                                                                .add(
-                                                                    40 + 6
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
+                                                        let e862 = {
                                                             let l710 = *base
                                                                 .add(
-                                                                    40 + 7
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len711 = l710;
-
-                                                            super::super::super::super::orewyn::player::events::Payload{
-                        channel: _rt::string_lift(bytes708),
-                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l709.cast(), len711, len711)),
-                      }
-                                                        };
-                                                        V858::Payload(e858)
-                                                    }
-                                                    10 => {
-                                                        let e858 = {
-                                                            let l712 = *base
-                                                                .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
@@ -25513,47 +25662,51 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
+                                                            let l711 = *base
+                                                                .add(
+                                                                    40 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len712 = l711;
+                                                            let bytes712 = _rt::Vec::from_raw_parts(
+                                                                l710.cast(),
+                                                                len712,
+                                                                len712,
+                                                            );
                                                             let l713 = *base
                                                                 .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len714 = l713;
-                                                            let bytes714 = _rt::Vec::from_raw_parts(
-                                                                l712.cast(),
-                                                                len714,
-                                                                len714,
-                                                            );
-                                                            let l715 = *base
-                                                                .add(
                                                                     40 + 6
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
                                                                         ),
                                                                 )
-                                                                .cast::<i32>();
-                                                            let l716 = i32::from(*base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l717 = i32::from(*base.add(45+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l718 = i32::from(*base.add(46+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                .cast::<*mut u8>();
+                                                            let l714 = *base
+                                                                .add(
+                                                                    40 + 7
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len715 = l714;
 
-                                                            super::super::super::super::orewyn::player::events::MenuClick{
-                        plugin: _rt::string_lift(bytes714),
-                        menu: l715 as u32,
-                        slot: l716 as u8,
-                        button: l717 as u8,
-                        shift: _rt::bool_lift(l718 as u8),
+                                                            super::super::super::super::orewyn::player::events::Payload{
+                        channel: _rt::string_lift(bytes712),
+                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l713.cast(), len715, len715)),
                       }
                                                         };
-                                                        V858::MenuClick(e858)
+                                                        V862::Payload(e862)
                                                     }
-                                                    11 => {
-                                                        let e858 = {
-                                                            let l719 = *base
+                                                    10 => {
+                                                        let e862 = {
+                                                            let l716 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -25562,7 +25715,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l720 = *base
+                                                            let l717 = *base
                                                                 .add(
                                                                     40 + 5
                                                                         * ::core::mem::size_of::<
@@ -25571,13 +25724,13 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len721 = l720;
-                                                            let bytes721 = _rt::Vec::from_raw_parts(
-                                                                l719.cast(),
-                                                                len721,
-                                                                len721,
+                                                            let len718 = l717;
+                                                            let bytes718 = _rt::Vec::from_raw_parts(
+                                                                l716.cast(),
+                                                                len718,
+                                                                len718,
                                                             );
-                                                            let l722 = *base
+                                                            let l719 = *base
                                                                 .add(
                                                                     40 + 6
                                                                         * ::core::mem::size_of::<
@@ -25586,9 +25739,25 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
+                                                            let l720 = i32::from(*base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l721 = i32::from(*base.add(45+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l722 = i32::from(*base.add(46+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::MenuClick{
+                        plugin: _rt::string_lift(bytes718),
+                        menu: l719 as u32,
+                        slot: l720 as u8,
+                        button: l721 as u8,
+                        shift: _rt::bool_lift(l722 as u8),
+                      }
+                                                        };
+                                                        V862::MenuClick(e862)
+                                                    }
+                                                    11 => {
+                                                        let e862 = {
                                                             let l723 = *base
                                                                 .add(
-                                                                    40 + 7
+                                                                    40 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -25597,7 +25766,7 @@ pub mod exports {
                                                                 .cast::<*mut u8>();
                                                             let l724 = *base
                                                                 .add(
-                                                                    40 + 8
+                                                                    40 + 5
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -25610,42 +25779,7 @@ pub mod exports {
                                                                 len725,
                                                                 len725,
                                                             );
-
-                                                            super::super::super::super::orewyn::player::events::MenuText{
-                        plugin: _rt::string_lift(bytes721),
-                        menu: l722 as u32,
-                        text: _rt::string_lift(bytes725),
-                      }
-                                                        };
-                                                        V858::MenuText(e858)
-                                                    }
-                                                    12 => {
-                                                        let e858 = {
                                                             let l726 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l727 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len728 = l727;
-                                                            let bytes728 = _rt::Vec::from_raw_parts(
-                                                                l726.cast(),
-                                                                len728,
-                                                                len728,
-                                                            );
-                                                            let l729 = *base
                                                                 .add(
                                                                     40 + 6
                                                                         * ::core::mem::size_of::<
@@ -25654,16 +25788,41 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
+                                                            let l727 = *base
+                                                                .add(
+                                                                    40 + 7
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l728 = *base
+                                                                .add(
+                                                                    40 + 8
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len729 = l728;
+                                                            let bytes729 = _rt::Vec::from_raw_parts(
+                                                                l727.cast(),
+                                                                len729,
+                                                                len729,
+                                                            );
 
-                                                            super::super::super::super::orewyn::player::events::MenuClosed{
-                        plugin: _rt::string_lift(bytes728),
-                        menu: l729 as u32,
+                                                            super::super::super::super::orewyn::player::events::MenuText{
+                        plugin: _rt::string_lift(bytes725),
+                        menu: l726 as u32,
+                        text: _rt::string_lift(bytes729),
                       }
                                                         };
-                                                        V858::MenuClosed(e858)
+                                                        V862::MenuText(e862)
                                                     }
-                                                    13 => {
-                                                        let e858 = {
+                                                    12 => {
+                                                        let e862 = {
                                                             let l730 = *base
                                                                 .add(
                                                                     40 + 4
@@ -25697,125 +25856,17 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l734 = i32::from(*base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l735 = *base
-                                                                .add(
-                                                                    48 + 6
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l736 = *base
-                                                                .add(
-                                                                    48 + 7
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let base747 = l735;
-                                                            let len747 = l736;
-                                                            let mut result747 =
-                                                                _rt::Vec::with_capacity(len747);
-                                                            for i in 0..len747 {
-                                                                let base = base747.add(
-                                                                    i * (5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        )),
-                                                                );
-                                                                let e747 = {
-                                                                    let l737 = *base
-                                                                        .add(0)
-                                                                        .cast::<*mut u8>();
-                                                                    let l738 = *base
-                                                                        .add(
-                                                                            ::core::mem::size_of::<
-                                                                                *const u8,
-                                                                            >(
-                                                                            ),
-                                                                        )
-                                                                        .cast::<usize>();
-                                                                    let len739 = l738;
-                                                                    let bytes739 =
-                                                                        _rt::Vec::from_raw_parts(
-                                                                            l737.cast(),
-                                                                            len739,
-                                                                            len739,
-                                                                        );
-                                                                    let l740 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                    use super::super::super::super::orewyn::player::events::DialogValue as V746;
-                                                                    let v746 = match l740 {
-                                                                        0 => {
-                                                                            let e746 = {
-                                                                                let l741 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                                let l742 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                                let len743 = l742;
-                                                                                let bytes743 = _rt::Vec::from_raw_parts(l741.cast(), len743, len743);
 
-                                                                                _rt::string_lift(
-                                                                                    bytes743,
-                                                                                )
-                                                                            };
-                                                                            V746::Text(e746)
-                                                                        }
-                                                                        1 => {
-                                                                            let e746 = {
-                                                                                let l744 = i32::from(*base.add(3*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                                                _rt::bool_lift(
-                                                                                    l744 as u8,
-                                                                                )
-                                                                            };
-                                                                            V746::Flag(e746)
-                                                                        }
-                                                                        n => {
-                                                                            debug_assert_eq!(
-                                                                                n, 2,
-                                                                                "invalid enum discriminant"
-                                                                            );
-                                                                            let e746 = {
-                                                                                let l745 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<f32>();
-
-                                                                                l745
-                                                                            };
-                                                                            V746::Number(e746)
-                                                                        }
-                                                                    };
-
-                                                                    (
-                                                                        _rt::string_lift(bytes739),
-                                                                        v746,
-                                                                    )
-                                                                };
-                                                                result747.push(e747);
-                                                            }
-                                                            _rt::cabi_dealloc(
-                                                                base747,
-                                                                len747
-                                                                    * (5 * ::core::mem::size_of::<
-                                                                        *const u8,
-                                                                    >(
-                                                                    )),
-                                                                ::core::mem::size_of::<*const u8>(),
-                                                            );
-
-                                                            super::super::super::super::orewyn::player::events::DialogAnswer{
+                                                            super::super::super::super::orewyn::player::events::MenuClosed{
                         plugin: _rt::string_lift(bytes732),
-                        dialog: l733 as u32,
-                        button: l734 as u8,
-                        values: result747,
+                        menu: l733 as u32,
                       }
                                                         };
-                                                        V858::DialogAnswer(e858)
+                                                        V862::MenuClosed(e862)
                                                     }
-                                                    14 => {
-                                                        let e858 = {
-                                                            let l748 = *base
+                                                    13 => {
+                                                        let e862 = {
+                                                            let l734 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -25824,7 +25875,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l749 = *base
+                                                            let l735 = *base
                                                                 .add(
                                                                     40 + 5
                                                                         * ::core::mem::size_of::<
@@ -25833,13 +25884,13 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len750 = l749;
-                                                            let bytes750 = _rt::Vec::from_raw_parts(
-                                                                l748.cast(),
-                                                                len750,
-                                                                len750,
+                                                            let len736 = l735;
+                                                            let bytes736 = _rt::Vec::from_raw_parts(
+                                                                l734.cast(),
+                                                                len736,
+                                                                len736,
                                                             );
-                                                            let l751 = *base
+                                                            let l737 = *base
                                                                 .add(
                                                                     40 + 6
                                                                         * ::core::mem::size_of::<
@@ -25848,9 +25899,127 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
+                                                            let l738 = i32::from(*base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l739 = *base
+                                                                .add(
+                                                                    48 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l740 = *base
+                                                                .add(
+                                                                    48 + 7
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let base751 = l739;
+                                                            let len751 = l740;
+                                                            let mut result751 =
+                                                                _rt::Vec::with_capacity(len751);
+                                                            for i in 0..len751 {
+                                                                let base = base751.add(
+                                                                    i * (5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        )),
+                                                                );
+                                                                let e751 = {
+                                                                    let l741 = *base
+                                                                        .add(0)
+                                                                        .cast::<*mut u8>();
+                                                                    let l742 = *base
+                                                                        .add(
+                                                                            ::core::mem::size_of::<
+                                                                                *const u8,
+                                                                            >(
+                                                                            ),
+                                                                        )
+                                                                        .cast::<usize>();
+                                                                    let len743 = l742;
+                                                                    let bytes743 =
+                                                                        _rt::Vec::from_raw_parts(
+                                                                            l741.cast(),
+                                                                            len743,
+                                                                            len743,
+                                                                        );
+                                                                    let l744 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                    use super::super::super::super::orewyn::player::events::DialogValue as V750;
+                                                                    let v750 = match l744 {
+                                                                        0 => {
+                                                                            let e750 = {
+                                                                                let l745 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                                let l746 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                                let len747 = l746;
+                                                                                let bytes747 = _rt::Vec::from_raw_parts(l745.cast(), len747, len747);
+
+                                                                                _rt::string_lift(
+                                                                                    bytes747,
+                                                                                )
+                                                                            };
+                                                                            V750::Text(e750)
+                                                                        }
+                                                                        1 => {
+                                                                            let e750 = {
+                                                                                let l748 = i32::from(*base.add(3*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                                                _rt::bool_lift(
+                                                                                    l748 as u8,
+                                                                                )
+                                                                            };
+                                                                            V750::Flag(e750)
+                                                                        }
+                                                                        n => {
+                                                                            debug_assert_eq!(
+                                                                                n, 2,
+                                                                                "invalid enum discriminant"
+                                                                            );
+                                                                            let e750 = {
+                                                                                let l749 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<f32>();
+
+                                                                                l749
+                                                                            };
+                                                                            V750::Number(e750)
+                                                                        }
+                                                                    };
+
+                                                                    (
+                                                                        _rt::string_lift(bytes743),
+                                                                        v750,
+                                                                    )
+                                                                };
+                                                                result751.push(e751);
+                                                            }
+                                                            _rt::cabi_dealloc(
+                                                                base751,
+                                                                len751
+                                                                    * (5 * ::core::mem::size_of::<
+                                                                        *const u8,
+                                                                    >(
+                                                                    )),
+                                                                ::core::mem::size_of::<*const u8>(),
+                                                            );
+
+                                                            super::super::super::super::orewyn::player::events::DialogAnswer{
+                        plugin: _rt::string_lift(bytes736),
+                        dialog: l737 as u32,
+                        button: l738 as u8,
+                        values: result751,
+                      }
+                                                        };
+                                                        V862::DialogAnswer(e862)
+                                                    }
+                                                    14 => {
+                                                        let e862 = {
                                                             let l752 = *base
                                                                 .add(
-                                                                    40 + 7
+                                                                    40 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -25859,7 +26028,7 @@ pub mod exports {
                                                                 .cast::<*mut u8>();
                                                             let l753 = *base
                                                                 .add(
-                                                                    40 + 8
+                                                                    40 + 5
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -25872,329 +26041,7 @@ pub mod exports {
                                                                 len754,
                                                                 len754,
                                                             );
-
-                                                            super::super::super::super::orewyn::player::events::MessageClick{
-                        plugin: _rt::string_lift(bytes750),
-                        id: l751 as u32,
-                        data: _rt::string_lift(bytes754),
-                      }
-                                                        };
-                                                        V858::MessageClick(e858)
-                                                    }
-                                                    15 => {
-                                                        let e858 = {
                                                             let l755 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l756 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len757 = l756;
-                                                            let bytes757 = _rt::Vec::from_raw_parts(
-                                                                l755.cast(),
-                                                                len757,
-                                                                len757,
-                                                            );
-                                                            let l758 = i32::from(*base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l759 = i32::from(*base.add(41+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                            super::super::super::super::orewyn::player::events::ResourcePack{
-                        plugin: _rt::string_lift(bytes757),
-                        pack: l758 as u8,
-                        state: super::super::super::super::orewyn::player::events::PackState::_lift(l759 as u8),
-                      }
-                                                        };
-                                                        V858::ResourcePack(e858)
-                                                    }
-                                                    16 => {
-                                                        let e858 = {
-                                                            let l760 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l761 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len762 = l761;
-                                                            let bytes762 = _rt::Vec::from_raw_parts(
-                                                                l760.cast(),
-                                                                len762,
-                                                                len762,
-                                                            );
-
-                                                            _rt::string_lift(bytes762)
-                                                        };
-                                                        V858::Chat(e858)
-                                                    }
-                                                    17 => {
-                                                        let e858 = {
-                                                            let l763 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l764 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len765 = l764;
-                                                            let bytes765 = _rt::Vec::from_raw_parts(
-                                                                l763.cast(),
-                                                                len765,
-                                                                len765,
-                                                            );
-                                                            let l766 = i32::from(*base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                            super::super::super::super::orewyn::player::events::CommandEvent{
-                        line: _rt::string_lift(bytes765),
-                        call: match l766 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l767 = *base.add(40+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l768 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len769 = l768;
-                              let bytes769 = _rt::Vec::from_raw_parts(l767.cast(), len769, len769);
-                              let l770 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l771 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let base811 = l770;
-                              let len811 = l771;
-                              let mut result811 = _rt::Vec::with_capacity(len811);
-                              for i in 0..len811 {
-                                let base = base811.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                                let e811 = {
-                                  let l772 = i32::from(*base.add(0).cast::<u8>());
-                                  use super::super::super::super::orewyn::player::events::CommandValue as V810;
-                                  let v810 = match l772 {
-                                    0 => {
-                                      let e810 = {
-                                        let l773 = *base.add(8).cast::<*mut u8>();
-                                        let l774 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len775 = l774;
-                                        let bytes775 = _rt::Vec::from_raw_parts(l773.cast(), len775, len775);
-
-                                        _rt::string_lift(bytes775)
-                                      };
-                                      V810::Text(e810)
-                                    }
-                                    1 => {
-                                      let e810 = {
-                                        let l776 = *base.add(8).cast::<i32>();
-
-                                        l776
-                                      };
-                                      V810::Int(e810)
-                                    }
-                                    2 => {
-                                      let e810 = {
-                                        let l777 = i32::from(*base.add(8).cast::<u8>());
-
-                                        _rt::bool_lift(l777 as u8)
-                                      };
-                                      V810::Flag(e810)
-                                    }
-                                    3 => {
-                                      let e810 = {
-                                        let l778 = *base.add(8).cast::<*mut u8>();
-                                        let l779 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len780 = l779;
-
-                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l778.cast(), len780, len780))
-                                      };
-                                      V810::Players(e810)
-                                    }
-                                    4 => {
-                                      let e810 = {
-                                        let l781 = *base.add(8).cast::<f64>();
-                                        let l782 = *base.add(16).cast::<f64>();
-                                        let l783 = *base.add(24).cast::<f64>();
-
-                                        (l781, l782, l783)
-                                      };
-                                      V810::Position(e810)
-                                    }
-                                    5 => {
-                                      let e810 = {
-                                        let l784 = *base.add(8).cast::<f64>();
-
-                                        l784
-                                      };
-                                      V810::Decimal(e810)
-                                    }
-                                    6 => {
-                                      let e810 = {
-                                        let l785 = *base.add(8).cast::<i32>();
-
-                                        l785 as u32
-                                      };
-                                      V810::Duration(e810)
-                                    }
-                                    7 => {
-                                      let e810 = {
-                                        let l786 = *base.add(8).cast::<*mut u8>();
-                                        let l787 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let base800 = l786;
-                                        let len800 = l787;
-                                        let mut result800 = _rt::Vec::with_capacity(len800);
-                                        for i in 0..len800 {
-                                          let base = base800.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                          let e800 = {
-                                            let l788 = *base.add(0).cast::<*mut u8>();
-                                            let l789 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len790 = l789;
-                                            let bytes790 = _rt::Vec::from_raw_parts(l788.cast(), len790, len790);
-                                            let l791 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l792 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len793 = l792;
-                                            let bytes793 = _rt::Vec::from_raw_parts(l791.cast(), len793, len793);
-                                            let l794 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l795 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l796 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l797 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                            super::super::super::super::orewyn::player::events::CommandEntity{
-                                              uuid: _rt::string_lift(bytes790),
-                                              kind: _rt::string_lift(bytes793),
-                                              position: (l794, l795, l796),
-                                              player: match l797 {
-                                                0 => None,
-                                                1 => {
-                                                  let e = {
-                                                    let l798 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l799 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l798 as u32,
-                                                      generation: l799 as u32,
-                                                    }
-                                                  };
-                                                  Some(e)
-                                                }
-                                                _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          result800.push(e800);
-                                        }
-                                        _rt::cabi_dealloc(base800, len800 * (40+4*::core::mem::size_of::<*const u8>()), 8);
-
-                                        result800
-                                      };
-                                      V810::Entities(e810)
-                                    }
-                                    8 => {
-                                      let e810 = {
-                                        let l801 = *base.add(8).cast::<*mut u8>();
-                                        let l802 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len803 = l802;
-                                        let bytes803 = _rt::Vec::from_raw_parts(l801.cast(), len803, len803);
-                                        let l804 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l805 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len806 = l805;
-                                        let bytes806 = _rt::Vec::from_raw_parts(l804.cast(), len806, len806);
-                                        let l807 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                        super::super::super::super::orewyn::player::events::CommandProfile{
-                                          uuid: _rt::string_lift(bytes803),
-                                          name: _rt::string_lift(bytes806),
-                                          player: match l807 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l808 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l809 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l808 as u32,
-                                                  generation: l809 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      V810::Profile(e810)
-                                    }
-                                    n => {
-                                      debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                      V810::Absent
-                                    }
-                                  };
-
-                                  v810
-                                };
-                                result811.push(e811);
-                              }
-                              _rt::cabi_dealloc(base811, len811 * (24+4*::core::mem::size_of::<*const u8>()), 8);
-
-                              super::super::super::super::orewyn::player::events::CommandCall{
-                                pattern: _rt::string_lift(bytes769),
-                                args: result811,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      }
-                                                        };
-                                                        V858::Command(e858)
-                                                    }
-                                                    18 => {
-                                                        let e858 = {
-                                                            let l812 = *base
-                                                                .add(
-                                                                    40 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<i32>();
-                                                            let l813 = *base
-                                                                .add(
-                                                                    40 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l814 = *base
                                                                 .add(
                                                                     40 + 6
                                                                         * ::core::mem::size_of::<
@@ -26202,14 +26049,8 @@ pub mod exports {
                                                                         >(
                                                                         ),
                                                                 )
-                                                                .cast::<usize>();
-                                                            let len815 = l814;
-                                                            let bytes815 = _rt::Vec::from_raw_parts(
-                                                                l813.cast(),
-                                                                len815,
-                                                                len815,
-                                                            );
-                                                            let l816 = *base
+                                                                .cast::<i32>();
+                                                            let l756 = *base
                                                                 .add(
                                                                     40 + 7
                                                                         * ::core::mem::size_of::<
@@ -26218,7 +26059,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l817 = *base
+                                                            let l757 = *base
                                                                 .add(
                                                                     40 + 8
                                                                         * ::core::mem::size_of::<
@@ -26227,13 +26068,374 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len818 = l817;
-                                                            let bytes818 = _rt::Vec::from_raw_parts(
-                                                                l816.cast(),
-                                                                len818,
-                                                                len818,
+                                                            let len758 = l757;
+                                                            let bytes758 = _rt::Vec::from_raw_parts(
+                                                                l756.cast(),
+                                                                len758,
+                                                                len758,
                                                             );
-                                                            let l819 = *base
+
+                                                            super::super::super::super::orewyn::player::events::MessageClick{
+                        plugin: _rt::string_lift(bytes754),
+                        id: l755 as u32,
+                        data: _rt::string_lift(bytes758),
+                      }
+                                                        };
+                                                        V862::MessageClick(e862)
+                                                    }
+                                                    15 => {
+                                                        let e862 = {
+                                                            let l759 = *base
+                                                                .add(
+                                                                    40 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l760 = *base
+                                                                .add(
+                                                                    40 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len761 = l760;
+                                                            let bytes761 = _rt::Vec::from_raw_parts(
+                                                                l759.cast(),
+                                                                len761,
+                                                                len761,
+                                                            );
+                                                            let l762 = i32::from(*base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l763 = i32::from(*base.add(41+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::ResourcePack{
+                        plugin: _rt::string_lift(bytes761),
+                        pack: l762 as u8,
+                        state: super::super::super::super::orewyn::player::events::PackState::_lift(l763 as u8),
+                      }
+                                                        };
+                                                        V862::ResourcePack(e862)
+                                                    }
+                                                    16 => {
+                                                        let e862 = {
+                                                            let l764 = *base
+                                                                .add(
+                                                                    40 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l765 = *base
+                                                                .add(
+                                                                    40 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len766 = l765;
+                                                            let bytes766 = _rt::Vec::from_raw_parts(
+                                                                l764.cast(),
+                                                                len766,
+                                                                len766,
+                                                            );
+
+                                                            _rt::string_lift(bytes766)
+                                                        };
+                                                        V862::Chat(e862)
+                                                    }
+                                                    17 => {
+                                                        let e862 = {
+                                                            let l767 = *base
+                                                                .add(
+                                                                    40 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l768 = *base
+                                                                .add(
+                                                                    40 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len769 = l768;
+                                                            let bytes769 = _rt::Vec::from_raw_parts(
+                                                                l767.cast(),
+                                                                len769,
+                                                                len769,
+                                                            );
+                                                            let l770 = i32::from(*base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::CommandEvent{
+                        line: _rt::string_lift(bytes769),
+                        call: match l770 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l771 = *base.add(40+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l772 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len773 = l772;
+                              let bytes773 = _rt::Vec::from_raw_parts(l771.cast(), len773, len773);
+                              let l774 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l775 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let base815 = l774;
+                              let len815 = l775;
+                              let mut result815 = _rt::Vec::with_capacity(len815);
+                              for i in 0..len815 {
+                                let base = base815.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                                let e815 = {
+                                  let l776 = i32::from(*base.add(0).cast::<u8>());
+                                  use super::super::super::super::orewyn::player::events::CommandValue as V814;
+                                  let v814 = match l776 {
+                                    0 => {
+                                      let e814 = {
+                                        let l777 = *base.add(8).cast::<*mut u8>();
+                                        let l778 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len779 = l778;
+                                        let bytes779 = _rt::Vec::from_raw_parts(l777.cast(), len779, len779);
+
+                                        _rt::string_lift(bytes779)
+                                      };
+                                      V814::Text(e814)
+                                    }
+                                    1 => {
+                                      let e814 = {
+                                        let l780 = *base.add(8).cast::<i32>();
+
+                                        l780
+                                      };
+                                      V814::Int(e814)
+                                    }
+                                    2 => {
+                                      let e814 = {
+                                        let l781 = i32::from(*base.add(8).cast::<u8>());
+
+                                        _rt::bool_lift(l781 as u8)
+                                      };
+                                      V814::Flag(e814)
+                                    }
+                                    3 => {
+                                      let e814 = {
+                                        let l782 = *base.add(8).cast::<*mut u8>();
+                                        let l783 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len784 = l783;
+
+                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l782.cast(), len784, len784))
+                                      };
+                                      V814::Players(e814)
+                                    }
+                                    4 => {
+                                      let e814 = {
+                                        let l785 = *base.add(8).cast::<f64>();
+                                        let l786 = *base.add(16).cast::<f64>();
+                                        let l787 = *base.add(24).cast::<f64>();
+
+                                        (l785, l786, l787)
+                                      };
+                                      V814::Position(e814)
+                                    }
+                                    5 => {
+                                      let e814 = {
+                                        let l788 = *base.add(8).cast::<f64>();
+
+                                        l788
+                                      };
+                                      V814::Decimal(e814)
+                                    }
+                                    6 => {
+                                      let e814 = {
+                                        let l789 = *base.add(8).cast::<i32>();
+
+                                        l789 as u32
+                                      };
+                                      V814::Duration(e814)
+                                    }
+                                    7 => {
+                                      let e814 = {
+                                        let l790 = *base.add(8).cast::<*mut u8>();
+                                        let l791 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let base804 = l790;
+                                        let len804 = l791;
+                                        let mut result804 = _rt::Vec::with_capacity(len804);
+                                        for i in 0..len804 {
+                                          let base = base804.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                          let e804 = {
+                                            let l792 = *base.add(0).cast::<*mut u8>();
+                                            let l793 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                            let len794 = l793;
+                                            let bytes794 = _rt::Vec::from_raw_parts(l792.cast(), len794, len794);
+                                            let l795 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                            let l796 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                            let len797 = l796;
+                                            let bytes797 = _rt::Vec::from_raw_parts(l795.cast(), len797, len797);
+                                            let l798 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l799 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l800 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l801 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                            super::super::super::super::orewyn::player::events::CommandEntity{
+                                              uuid: _rt::string_lift(bytes794),
+                                              kind: _rt::string_lift(bytes797),
+                                              position: (l798, l799, l800),
+                                              player: match l801 {
+                                                0 => None,
+                                                1 => {
+                                                  let e = {
+                                                    let l802 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                    let l803 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                    super::super::super::super::host::types::handles::PlayerHandle{
+                                                      slot: l802 as u32,
+                                                      generation: l803 as u32,
+                                                    }
+                                                  };
+                                                  Some(e)
+                                                }
+                                                _ => _rt::invalid_enum_discriminant(),
+                                              },
+                                            }
+                                          };
+                                          result804.push(e804);
+                                        }
+                                        _rt::cabi_dealloc(base804, len804 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+
+                                        result804
+                                      };
+                                      V814::Entities(e814)
+                                    }
+                                    8 => {
+                                      let e814 = {
+                                        let l805 = *base.add(8).cast::<*mut u8>();
+                                        let l806 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len807 = l806;
+                                        let bytes807 = _rt::Vec::from_raw_parts(l805.cast(), len807, len807);
+                                        let l808 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l809 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len810 = l809;
+                                        let bytes810 = _rt::Vec::from_raw_parts(l808.cast(), len810, len810);
+                                        let l811 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                        super::super::super::super::orewyn::player::events::CommandProfile{
+                                          uuid: _rt::string_lift(bytes807),
+                                          name: _rt::string_lift(bytes810),
+                                          player: match l811 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l812 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l813 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                super::super::super::super::host::types::handles::PlayerHandle{
+                                                  slot: l812 as u32,
+                                                  generation: l813 as u32,
+                                                }
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          },
+                                        }
+                                      };
+                                      V814::Profile(e814)
+                                    }
+                                    n => {
+                                      debug_assert_eq!(n, 9, "invalid enum discriminant");
+                                      V814::Absent
+                                    }
+                                  };
+
+                                  v814
+                                };
+                                result815.push(e815);
+                              }
+                              _rt::cabi_dealloc(base815, len815 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+
+                              super::super::super::super::orewyn::player::events::CommandCall{
+                                pattern: _rt::string_lift(bytes773),
+                                args: result815,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
+                                                        };
+                                                        V862::Command(e862)
+                                                    }
+                                                    18 => {
+                                                        let e862 = {
+                                                            let l816 = *base
+                                                                .add(
+                                                                    40 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<i32>();
+                                                            let l817 = *base
+                                                                .add(
+                                                                    40 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l818 = *base
+                                                                .add(
+                                                                    40 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len819 = l818;
+                                                            let bytes819 = _rt::Vec::from_raw_parts(
+                                                                l817.cast(),
+                                                                len819,
+                                                                len819,
+                                                            );
+                                                            let l820 = *base
+                                                                .add(
+                                                                    40 + 7
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l821 = *base
+                                                                .add(
+                                                                    40 + 8
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len822 = l821;
+                                                            let bytes822 = _rt::Vec::from_raw_parts(
+                                                                l820.cast(),
+                                                                len822,
+                                                                len822,
+                                                            );
+                                                            let l823 = *base
                                                                 .add(
                                                                     40 + 9
                                                                         * ::core::mem::size_of::<
@@ -26242,7 +26444,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l820 = *base
+                                                            let l824 = *base
                                                                 .add(
                                                                     40 + 10
                                                                         * ::core::mem::size_of::<
@@ -26251,13 +26453,13 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len821 = l820;
-                                                            let bytes821 = _rt::Vec::from_raw_parts(
-                                                                l819.cast(),
-                                                                len821,
-                                                                len821,
+                                                            let len825 = l824;
+                                                            let bytes825 = _rt::Vec::from_raw_parts(
+                                                                l823.cast(),
+                                                                len825,
+                                                                len825,
                                                             );
-                                                            let l822 = *base
+                                                            let l826 = *base
                                                                 .add(
                                                                     40 + 11
                                                                         * ::core::mem::size_of::<
@@ -26266,7 +26468,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l823 = *base
+                                                            let l827 = *base
                                                                 .add(
                                                                     40 + 12
                                                                         * ::core::mem::size_of::<
@@ -26275,26 +26477,26 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len824 = l823;
-                                                            let bytes824 = _rt::Vec::from_raw_parts(
-                                                                l822.cast(),
-                                                                len824,
-                                                                len824,
+                                                            let len828 = l827;
+                                                            let bytes828 = _rt::Vec::from_raw_parts(
+                                                                l826.cast(),
+                                                                len828,
+                                                                len828,
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::CommandSuggest{
-                        ticket: l812 as u32,
-                        line: _rt::string_lift(bytes815),
-                        pattern: _rt::string_lift(bytes818),
-                        argument: _rt::string_lift(bytes821),
-                        typed: _rt::string_lift(bytes824),
+                        ticket: l816 as u32,
+                        line: _rt::string_lift(bytes819),
+                        pattern: _rt::string_lift(bytes822),
+                        argument: _rt::string_lift(bytes825),
+                        typed: _rt::string_lift(bytes828),
                       }
                                                         };
-                                                        V858::CommandSuggest(e858)
+                                                        V862::CommandSuggest(e862)
                                                     }
                                                     19 => {
-                                                        let e858 = {
-                                                            let l825 = *base
+                                                        let e862 = {
+                                                            let l829 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -26303,41 +26505,41 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l826 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l830 = i32::from(*base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i16>());
-                                                            let l831 = i32::from(*base.add(62+4*::core::mem::size_of::<*const u8>()).cast::<i8>());
-                                                            let l832 = i32::from(*base.add(63+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l830 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l834 = i32::from(*base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i16>());
+                                                            let l835 = i32::from(*base.add(62+4*::core::mem::size_of::<*const u8>()).cast::<i8>());
+                                                            let l836 = i32::from(*base.add(63+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ContainerClick{
-                        window: l825,
-                        block: match l826 {
+                        window: l829,
+                        block: match l830 {
                           0 => None,
                           1 => {
                             let e = {
-                              let l827 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l828 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l829 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l831 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l832 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l833 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                               super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l827,
-                                y: l828,
-                                z: l829,
+                                x: l831,
+                                y: l832,
+                                z: l833,
                               }
                             };
                             Some(e)
                           }
                           _ => _rt::invalid_enum_discriminant(),
                         },
-                        slot: l830 as i16,
-                        button: l831 as i8,
-                        mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l832 as u8),
+                        slot: l834 as i16,
+                        button: l835 as i8,
+                        mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l836 as u8),
                       }
                                                         };
-                                                        V858::ContainerClick(e858)
+                                                        V862::ContainerClick(e862)
                                                     }
                                                     20 => {
-                                                        let e858 = {
-                                                            let l833 = *base
+                                                        let e862 = {
+                                                            let l837 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -26346,7 +26548,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l834 = *base
+                                                            let l838 = *base
                                                                 .add(
                                                                     44 + 4
                                                                         * ::core::mem::size_of::<
@@ -26355,7 +26557,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l835 = *base
+                                                            let l839 = *base
                                                                 .add(
                                                                     48 + 4
                                                                         * ::core::mem::size_of::<
@@ -26366,16 +26568,16 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l833,
-                        y: l834,
-                        z: l835,
+                        x: l837,
+                        y: l838,
+                        z: l839,
                       }
                                                         };
-                                                        V858::ContainerOpen(e858)
+                                                        V862::ContainerOpen(e862)
                                                     }
                                                     21 => {
-                                                        let e858 = {
-                                                            let l836 = *base
+                                                        let e862 = {
+                                                            let l840 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -26384,8 +26586,8 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l837 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l841 = *base
+                                                            let l841 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l845 = *base
                                                                 .add(
                                                                     56 + 5
                                                                         * ::core::mem::size_of::<
@@ -26394,55 +26596,55 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l842 = *base
-                                                                .add(
-                                                                    56 + 6
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len843 = l842;
-                                                            let bytes843 = _rt::Vec::from_raw_parts(
-                                                                l841.cast(),
-                                                                len843,
-                                                                len843,
-                                                            );
-                                                            let l844 = i32::from(*base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l845 = i32::from(*base.add(57+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                            super::super::super::super::orewyn::player::events::ContainerCraft{
-                        window: l836,
-                        block: match l837 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l838 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l839 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l840 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l838,
-                                y: l839,
-                                z: l840,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        item: _rt::string_lift(bytes843),
-                        count: l844 as u8,
-                        all: _rt::bool_lift(l845 as u8),
-                      }
-                                                        };
-                                                        V858::ContainerCraft(e858)
-                                                    }
-                                                    22 => {
-                                                        let e858 = {
                                                             let l846 = *base
                                                                 .add(
+                                                                    56 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len847 = l846;
+                                                            let bytes847 = _rt::Vec::from_raw_parts(
+                                                                l845.cast(),
+                                                                len847,
+                                                                len847,
+                                                            );
+                                                            let l848 = i32::from(*base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l849 = i32::from(*base.add(57+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::ContainerCraft{
+                        window: l840,
+                        block: match l841 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l842 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l843 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l844 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l842,
+                                y: l843,
+                                z: l844,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        item: _rt::string_lift(bytes847),
+                        count: l848 as u8,
+                        all: _rt::bool_lift(l849 as u8),
+                      }
+                                                        };
+                                                        V862::ContainerCraft(e862)
+                                                    }
+                                                    22 => {
+                                                        let e862 = {
+                                                            let l850 = *base
+                                                                .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
@@ -26450,8 +26652,8 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l847 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l851 = *base
+                                                            let l851 = i32::from(*base.add(44+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l855 = *base
                                                                 .add(
                                                                     56 + 5
                                                                         * ::core::mem::size_of::<
@@ -26460,7 +26662,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                            let l852 = *base
+                                                            let l856 = *base
                                                                 .add(
                                                                     56 + 6
                                                                         * ::core::mem::size_of::<
@@ -26469,36 +26671,36 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<usize>();
-                                                            let len853 = l852;
+                                                            let len857 = l856;
 
                                                             super::super::super::super::orewyn::player::events::ContainerDrag{
-                        window: l846,
-                        block: match l847 {
+                        window: l850,
+                        block: match l851 {
                           0 => None,
                           1 => {
                             let e = {
-                              let l848 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l849 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l850 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l852 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l853 = *base.add(52+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l854 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                               super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l848,
-                                y: l849,
-                                z: l850,
+                                x: l852,
+                                y: l853,
+                                z: l854,
                               }
                             };
                             Some(e)
                           }
                           _ => _rt::invalid_enum_discriminant(),
                         },
-                        slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l851.cast(), len853, len853)),
+                        slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l855.cast(), len857, len857)),
                       }
                                                         };
-                                                        V858::ContainerDrag(e858)
+                                                        V862::ContainerDrag(e862)
                                                     }
                                                     23 => {
-                                                        let e858 = {
-                                                            let l854 = *base
+                                                        let e862 = {
+                                                            let l858 = *base
                                                                 .add(
                                                                     40 + 4
                                                                         * ::core::mem::size_of::<
@@ -26507,7 +26709,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l855 = *base
+                                                            let l859 = *base
                                                                 .add(
                                                                     44 + 4
                                                                         * ::core::mem::size_of::<
@@ -26516,7 +26718,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l856 = *base
+                                                            let l860 = *base
                                                                 .add(
                                                                     48 + 4
                                                                         * ::core::mem::size_of::<
@@ -26525,7 +26727,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<i32>();
-                                                            let l857 = *base
+                                                            let l861 = *base
                                                                 .add(
                                                                     52 + 4
                                                                         * ::core::mem::size_of::<
@@ -26536,63 +26738,63 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::OpenedContainer{
-                        window: l854,
+                        window: l858,
                         block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l855,
-                          y: l856,
-                          z: l857,
+                          x: l859,
+                          y: l860,
+                          z: l861,
                         },
                       }
                                                         };
-                                                        V858::ContainerClose(e858)
+                                                        V862::ContainerClose(e862)
                                                     }
                                                     n => {
                                                         debug_assert_eq!(
                                                             n, 24,
                                                             "invalid enum discriminant"
                                                         );
-                                                        V858::SwapHands
+                                                        V862::SwapHands
                                                     }
                                                 };
 
                                                 super::super::super::super::orewyn::player::events::ClientEvent{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l641 as u32,
-                    generation: l642 as u32,
+                    slot: l645 as u32,
+                    generation: l646 as u32,
                   },
-                  seq: l643 as u64,
-                  action: v858,
+                  seq: l647 as u64,
+                  action: v862,
                 }
                                             };
-                                            V1083::Client(e1083)
+                                            V1091::Client(e1091)
                                         }
                                         4 => {
-                                            let e1083 = {
-                                                let l859 = *base
+                                            let e1091 = {
+                                                let l863 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l860 = *base
+                                                let l864 = *base
                                                     .add(
                                                         16 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l861 = *base
+                                                let l865 = *base
                                                     .add(
                                                         16 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len862 = l861;
-                                                let bytes862 = _rt::Vec::from_raw_parts(
-                                                    l860.cast(),
-                                                    len862,
-                                                    len862,
+                                                let len866 = l865;
+                                                let bytes866 = _rt::Vec::from_raw_parts(
+                                                    l864.cast(),
+                                                    len866,
+                                                    len866,
                                                 );
-                                                let l863 = i32::from(
+                                                let l867 = i32::from(
                                                     *base
                                                         .add(
                                                             16 + 7 * ::core::mem::size_of::<
@@ -26604,128 +26806,128 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ConsoleCommand{
-                  console: l859 as u32,
+                  console: l863 as u32,
                   command: super::super::super::super::orewyn::player::events::CommandEvent{
-                    line: _rt::string_lift(bytes862),
-                    call: match l863 {
+                    line: _rt::string_lift(bytes866),
+                    call: match l867 {
                       0 => None,
                       1 => {
                         let e = {
-                          let l864 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l865 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len866 = l865;
-                          let bytes866 = _rt::Vec::from_raw_parts(l864.cast(), len866, len866);
-                          let l867 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l868 = *base.add(16+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let base908 = l867;
-                          let len908 = l868;
-                          let mut result908 = _rt::Vec::with_capacity(len908);
-                          for i in 0..len908 {
-                            let base = base908.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                            let e908 = {
-                              let l869 = i32::from(*base.add(0).cast::<u8>());
-                              use super::super::super::super::orewyn::player::events::CommandValue as V907;
-                              let v907 = match l869 {
+                          let l868 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l869 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len870 = l869;
+                          let bytes870 = _rt::Vec::from_raw_parts(l868.cast(), len870, len870);
+                          let l871 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l872 = *base.add(16+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let base912 = l871;
+                          let len912 = l872;
+                          let mut result912 = _rt::Vec::with_capacity(len912);
+                          for i in 0..len912 {
+                            let base = base912.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                            let e912 = {
+                              let l873 = i32::from(*base.add(0).cast::<u8>());
+                              use super::super::super::super::orewyn::player::events::CommandValue as V911;
+                              let v911 = match l873 {
                                 0 => {
-                                  let e907 = {
-                                    let l870 = *base.add(8).cast::<*mut u8>();
-                                    let l871 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len872 = l871;
-                                    let bytes872 = _rt::Vec::from_raw_parts(l870.cast(), len872, len872);
+                                  let e911 = {
+                                    let l874 = *base.add(8).cast::<*mut u8>();
+                                    let l875 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len876 = l875;
+                                    let bytes876 = _rt::Vec::from_raw_parts(l874.cast(), len876, len876);
 
-                                    _rt::string_lift(bytes872)
+                                    _rt::string_lift(bytes876)
                                   };
-                                  V907::Text(e907)
+                                  V911::Text(e911)
                                 }
                                 1 => {
-                                  let e907 = {
-                                    let l873 = *base.add(8).cast::<i32>();
+                                  let e911 = {
+                                    let l877 = *base.add(8).cast::<i32>();
 
-                                    l873
+                                    l877
                                   };
-                                  V907::Int(e907)
+                                  V911::Int(e911)
                                 }
                                 2 => {
-                                  let e907 = {
-                                    let l874 = i32::from(*base.add(8).cast::<u8>());
+                                  let e911 = {
+                                    let l878 = i32::from(*base.add(8).cast::<u8>());
 
-                                    _rt::bool_lift(l874 as u8)
+                                    _rt::bool_lift(l878 as u8)
                                   };
-                                  V907::Flag(e907)
+                                  V911::Flag(e911)
                                 }
                                 3 => {
-                                  let e907 = {
-                                    let l875 = *base.add(8).cast::<*mut u8>();
-                                    let l876 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len877 = l876;
+                                  let e911 = {
+                                    let l879 = *base.add(8).cast::<*mut u8>();
+                                    let l880 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len881 = l880;
 
-                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l875.cast(), len877, len877))
+                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l879.cast(), len881, len881))
                                   };
-                                  V907::Players(e907)
+                                  V911::Players(e911)
                                 }
                                 4 => {
-                                  let e907 = {
-                                    let l878 = *base.add(8).cast::<f64>();
-                                    let l879 = *base.add(16).cast::<f64>();
-                                    let l880 = *base.add(24).cast::<f64>();
+                                  let e911 = {
+                                    let l882 = *base.add(8).cast::<f64>();
+                                    let l883 = *base.add(16).cast::<f64>();
+                                    let l884 = *base.add(24).cast::<f64>();
 
-                                    (l878, l879, l880)
+                                    (l882, l883, l884)
                                   };
-                                  V907::Position(e907)
+                                  V911::Position(e911)
                                 }
                                 5 => {
-                                  let e907 = {
-                                    let l881 = *base.add(8).cast::<f64>();
+                                  let e911 = {
+                                    let l885 = *base.add(8).cast::<f64>();
 
-                                    l881
+                                    l885
                                   };
-                                  V907::Decimal(e907)
+                                  V911::Decimal(e911)
                                 }
                                 6 => {
-                                  let e907 = {
-                                    let l882 = *base.add(8).cast::<i32>();
+                                  let e911 = {
+                                    let l886 = *base.add(8).cast::<i32>();
 
-                                    l882 as u32
+                                    l886 as u32
                                   };
-                                  V907::Duration(e907)
+                                  V911::Duration(e911)
                                 }
                                 7 => {
-                                  let e907 = {
-                                    let l883 = *base.add(8).cast::<*mut u8>();
-                                    let l884 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let base897 = l883;
-                                    let len897 = l884;
-                                    let mut result897 = _rt::Vec::with_capacity(len897);
-                                    for i in 0..len897 {
-                                      let base = base897.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                      let e897 = {
-                                        let l885 = *base.add(0).cast::<*mut u8>();
-                                        let l886 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len887 = l886;
-                                        let bytes887 = _rt::Vec::from_raw_parts(l885.cast(), len887, len887);
-                                        let l888 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l889 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len890 = l889;
-                                        let bytes890 = _rt::Vec::from_raw_parts(l888.cast(), len890, len890);
-                                        let l891 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l892 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l893 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l894 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                  let e911 = {
+                                    let l887 = *base.add(8).cast::<*mut u8>();
+                                    let l888 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let base901 = l887;
+                                    let len901 = l888;
+                                    let mut result901 = _rt::Vec::with_capacity(len901);
+                                    for i in 0..len901 {
+                                      let base = base901.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                      let e901 = {
+                                        let l889 = *base.add(0).cast::<*mut u8>();
+                                        let l890 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len891 = l890;
+                                        let bytes891 = _rt::Vec::from_raw_parts(l889.cast(), len891, len891);
+                                        let l892 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l893 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len894 = l893;
+                                        let bytes894 = _rt::Vec::from_raw_parts(l892.cast(), len894, len894);
+                                        let l895 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l896 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l897 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l898 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                         super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes887),
-                                          kind: _rt::string_lift(bytes890),
-                                          position: (l891, l892, l893),
-                                          player: match l894 {
+                                          uuid: _rt::string_lift(bytes891),
+                                          kind: _rt::string_lift(bytes894),
+                                          position: (l895, l896, l897),
+                                          player: match l898 {
                                             0 => None,
                                             1 => {
                                               let e = {
-                                                let l895 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l896 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l899 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l900 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l895 as u32,
-                                                  generation: l896 as u32,
+                                                  slot: l899 as u32,
+                                                  generation: l900 as u32,
                                                 }
                                               };
                                               Some(e)
@@ -26734,39 +26936,39 @@ pub mod exports {
                                           },
                                         }
                                       };
-                                      result897.push(e897);
+                                      result901.push(e901);
                                     }
-                                    _rt::cabi_dealloc(base897, len897 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+                                    _rt::cabi_dealloc(base901, len901 * (40+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                    result897
+                                    result901
                                   };
-                                  V907::Entities(e907)
+                                  V911::Entities(e911)
                                 }
                                 8 => {
-                                  let e907 = {
-                                    let l898 = *base.add(8).cast::<*mut u8>();
-                                    let l899 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len900 = l899;
-                                    let bytes900 = _rt::Vec::from_raw_parts(l898.cast(), len900, len900);
-                                    let l901 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l902 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len903 = l902;
-                                    let bytes903 = _rt::Vec::from_raw_parts(l901.cast(), len903, len903);
-                                    let l904 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                  let e911 = {
+                                    let l902 = *base.add(8).cast::<*mut u8>();
+                                    let l903 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len904 = l903;
+                                    let bytes904 = _rt::Vec::from_raw_parts(l902.cast(), len904, len904);
+                                    let l905 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l906 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len907 = l906;
+                                    let bytes907 = _rt::Vec::from_raw_parts(l905.cast(), len907, len907);
+                                    let l908 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                     super::super::super::super::orewyn::player::events::CommandProfile{
-                                      uuid: _rt::string_lift(bytes900),
-                                      name: _rt::string_lift(bytes903),
-                                      player: match l904 {
+                                      uuid: _rt::string_lift(bytes904),
+                                      name: _rt::string_lift(bytes907),
+                                      player: match l908 {
                                         0 => None,
                                         1 => {
                                           let e = {
-                                            let l905 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                            let l906 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l909 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l910 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                             super::super::super::super::host::types::handles::PlayerHandle{
-                                              slot: l905 as u32,
-                                              generation: l906 as u32,
+                                              slot: l909 as u32,
+                                              generation: l910 as u32,
                                             }
                                           };
                                           Some(e)
@@ -26775,23 +26977,23 @@ pub mod exports {
                                       },
                                     }
                                   };
-                                  V907::Profile(e907)
+                                  V911::Profile(e911)
                                 }
                                 n => {
                                   debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                  V907::Absent
+                                  V911::Absent
                                 }
                               };
 
-                              v907
+                              v911
                             };
-                            result908.push(e908);
+                            result912.push(e912);
                           }
-                          _rt::cabi_dealloc(base908, len908 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+                          _rt::cabi_dealloc(base912, len912 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
                           super::super::super::super::orewyn::player::events::CommandCall{
-                            pattern: _rt::string_lift(bytes866),
-                            args: result908,
+                            pattern: _rt::string_lift(bytes870),
+                            args: result912,
                           }
                         };
                         Some(e)
@@ -26801,47 +27003,47 @@ pub mod exports {
                   },
                 }
                                             };
-                                            V1083::Console(e1083)
+                                            V1091::Console(e1091)
                                         }
                                         5 => {
-                                            let e1083 = {
-                                                let l909 = *base
+                                            let e1091 = {
+                                                let l913 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l910 = *base
+                                                let l914 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l911 = *base
+                                                let l915 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l912 = *base
+                                                let l916 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l913 = *base
+                                                let l917 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l914 = *base
+                                                let l918 = *base
                                                     .add(
                                                         36 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l915 = *base
+                                                let l919 = *base
                                                     .add(
                                                         40 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
@@ -26850,35 +27052,35 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::BlockChange{
                   from: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l909,
-                    y: l910,
-                    z: l911,
+                    x: l913,
+                    y: l914,
+                    z: l915,
                   },
                   to: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l912,
-                    y: l913,
-                    z: l914,
+                    x: l916,
+                    y: l917,
+                    z: l918,
                   },
-                  state: l915 as u32,
+                  state: l919 as u32,
                 }
                                             };
-                                            V1083::Block(e1083)
+                                            V1091::Block(e1091)
                                         }
                                         6 => {
-                                            let e1083 = {
-                                                let l916 = *base
+                                            let e1091 = {
+                                                let l920 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l917 = *base
+                                                let l921 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l918 = i32::from(
+                                                let l922 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 4 * ::core::mem::size_of::<
@@ -26888,103 +27090,61 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l919 = *base
+                                                let l923 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l920 = *base
+                                                let l924 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l921 = *base
+                                                let l925 = *base
                                                     .add(
                                                         36 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l922 = *base
+                                                let l926 = *base
                                                     .add(
                                                         40 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l923 = *base
+                                                let l927 = *base
                                                     .add(
                                                         40 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len924 = l923;
-                                                let bytes924 = _rt::Vec::from_raw_parts(
-                                                    l922.cast(),
-                                                    len924,
-                                                    len924,
+                                                let len928 = l927;
+                                                let bytes928 = _rt::Vec::from_raw_parts(
+                                                    l926.cast(),
+                                                    len928,
+                                                    len928,
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PortalTravel{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l916 as u32,
-                    generation: l917 as u32,
+                    slot: l920 as u32,
+                    generation: l921 as u32,
                   },
-                  portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l918 as u8),
+                  portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l922 as u8),
                   block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l919,
-                    y: l920,
-                    z: l921,
+                    x: l923,
+                    y: l924,
+                    z: l925,
                   },
-                  to: _rt::string_lift(bytes924),
+                  to: _rt::string_lift(bytes928),
                 }
                                             };
-                                            V1083::Portal(e1083)
+                                            V1091::Portal(e1091)
                                         }
                                         7 => {
-                                            let e1083 = {
-                                                let l925 = *base
-                                                    .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l926 = *base
-                                                    .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l927 = *base
-                                                    .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l928 = i32::from(
-                                                    *base
-                                                        .add(
-                                                            28 + 4 * ::core::mem::size_of::<
-                                                                *const u8,
-                                                            >(
-                                                            ),
-                                                        )
-                                                        .cast::<u8>(),
-                                                );
-
-                                                super::super::super::super::orewyn::player::events::LightningStrike{
-                  position: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l925,
-                    y: l926,
-                    z: l927,
-                  },
-                  cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l928 as u8),
-                }
-                                            };
-                                            V1083::Lightning(e1083)
-                                        }
-                                        8 => {
-                                            let e1083 = {
+                                            let e1091 = {
                                                 let l929 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
@@ -27003,13 +27163,55 @@ pub mod exports {
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l932 = *base
+                                                let l932 = i32::from(
+                                                    *base
+                                                        .add(
+                                                            28 + 4 * ::core::mem::size_of::<
+                                                                *const u8,
+                                                            >(
+                                                            ),
+                                                        )
+                                                        .cast::<u8>(),
+                                                );
+
+                                                super::super::super::super::orewyn::player::events::LightningStrike{
+                  position: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l929,
+                    y: l930,
+                    z: l931,
+                  },
+                  cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l932 as u8),
+                }
+                                            };
+                                            V1091::Lightning(e1091)
+                                        }
+                                        8 => {
+                                            let e1091 = {
+                                                let l933 = *base
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l934 = *base
+                                                    .add(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l935 = *base
+                                                    .add(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l936 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l933 = *base
+                                                let l937 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
@@ -27018,51 +27220,51 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::SleepRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l929 as u32,
-                    generation: l930 as u32,
+                    slot: l933 as u32,
+                    generation: l934 as u32,
                   },
                   bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l931,
-                    y: l932,
-                    z: l933,
+                    x: l935,
+                    y: l936,
+                    z: l937,
                   },
                 }
                                             };
-                                            V1083::Sleep(e1083)
+                                            V1091::Sleep(e1091)
                                         }
                                         9 => {
-                                            let e1083 = {
-                                                let l934 = *base
+                                            let e1091 = {
+                                                let l938 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l935 = *base
+                                                let l939 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l936 = *base
+                                                let l940 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l937 = *base
+                                                let l941 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l938 = *base
+                                                let l942 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l939 = i32::from(
+                                                let l943 = i32::from(
                                                     *base
                                                         .add(
                                                             36 + 4 * ::core::mem::size_of::<
@@ -27075,46 +27277,46 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::WakeRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l934 as u32,
-                    generation: l935 as u32,
+                    slot: l938 as u32,
+                    generation: l939 as u32,
                   },
                   bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l936,
-                    y: l937,
-                    z: l938,
+                    x: l940,
+                    y: l941,
+                    z: l942,
                   },
-                  reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l939 as u8),
+                  reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l943 as u8),
                 }
                                             };
-                                            V1083::Wake(e1083)
+                                            V1091::Wake(e1091)
                                         }
                                         10 => {
-                                            let e1083 = {
-                                                let l940 = *base
+                                            let e1091 = {
+                                                let l944 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l941 = *base
+                                                let l945 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l942 = *base
+                                                let l946 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l943 = *base
+                                                let l947 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l944 = *base
+                                                let l948 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
@@ -27123,33 +27325,33 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::RespawnPointRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l940 as u32,
-                    generation: l941 as u32,
+                    slot: l944 as u32,
+                    generation: l945 as u32,
                   },
                   block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l942,
-                    y: l943,
-                    z: l944,
+                    x: l946,
+                    y: l947,
+                    z: l948,
                   },
                 }
                                             };
-                                            V1083::RespawnPoint(e1083)
+                                            V1091::RespawnPoint(e1091)
                                         }
                                         11 => {
-                                            let e1083 = {
-                                                let l945 = *base
+                                            let e1091 = {
+                                                let l949 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l946 = *base
+                                                let l950 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l947 = i32::from(
+                                                let l951 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 4 * ::core::mem::size_of::<
@@ -27159,109 +27361,109 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l950 = *base
+                                                let l954 = *base
                                                     .add(
                                                         32 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l951 = *base
+                                                let l955 = *base
                                                     .add(
                                                         32 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len952 = l951;
-                                                let bytes952 = _rt::Vec::from_raw_parts(
-                                                    l950.cast(),
-                                                    len952,
-                                                    len952,
+                                                let len956 = l955;
+                                                let bytes956 = _rt::Vec::from_raw_parts(
+                                                    l954.cast(),
+                                                    len956,
+                                                    len956,
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::DeathRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l945 as u32,
-                    generation: l946 as u32,
+                    slot: l949 as u32,
+                    generation: l950 as u32,
                   },
-                  killer: match l947 {
+                  killer: match l951 {
                     0 => None,
                     1 => {
                       let e = {
-                        let l948 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l949 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l952 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l953 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                         super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l948 as u32,
-                          generation: l949 as u32,
+                          slot: l952 as u32,
+                          generation: l953 as u32,
                         }
                       };
                       Some(e)
                     }
                     _ => _rt::invalid_enum_discriminant(),
                   },
-                  kind: _rt::string_lift(bytes952),
+                  kind: _rt::string_lift(bytes956),
                 }
                                             };
-                                            V1083::Death(e1083)
+                                            V1091::Death(e1091)
                                         }
                                         12 => {
-                                            let e1083 = {
-                                                let l953 = *base
+                                            let e1091 = {
+                                                let l957 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l954 = *base
-                                                    .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l955 = *base
-                                                    .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l956 = *base
-                                                    .add(
-                                                        24 + 5 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len957 = l956;
-                                                let bytes957 = _rt::Vec::from_raw_parts(
-                                                    l955.cast(),
-                                                    len957,
-                                                    len957,
-                                                );
-
-                                                super::super::super::super::orewyn::player::events::RespawnRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l953 as u32,
-                    generation: l954 as u32,
-                  },
-                  to: _rt::string_lift(bytes957),
-                }
-                                            };
-                                            V1083::Respawn(e1083)
-                                        }
-                                        13 => {
-                                            let e1083 = {
                                                 let l958 = *base
                                                     .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
                                                 let l959 = *base
                                                     .add(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l960 = *base
+                                                    .add(
+                                                        24 + 5 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len961 = l960;
+                                                let bytes961 = _rt::Vec::from_raw_parts(
+                                                    l959.cast(),
+                                                    len961,
+                                                    len961,
+                                                );
+
+                                                super::super::super::super::orewyn::player::events::RespawnRequest{
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l957 as u32,
+                    generation: l958 as u32,
+                  },
+                  to: _rt::string_lift(bytes961),
+                }
+                                            };
+                                            V1091::Respawn(e1091)
+                                        }
+                                        13 => {
+                                            let e1091 = {
+                                                let l962 = *base
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l963 = *base
+                                                    .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l960 = i32::from(
+                                                let l964 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 4 * ::core::mem::size_of::<
@@ -27271,61 +27473,61 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l963 = *base
+                                                let l967 = *base
                                                     .add(
                                                         32 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l964 = *base
+                                                let l968 = *base
                                                     .add(
                                                         32 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len965 = l964;
-                                                let bytes965 = _rt::Vec::from_raw_parts(
-                                                    l963.cast(),
-                                                    len965,
-                                                    len965,
+                                                let len969 = l968;
+                                                let bytes969 = _rt::Vec::from_raw_parts(
+                                                    l967.cast(),
+                                                    len969,
+                                                    len969,
                                                 );
-                                                let l966 = *base
+                                                let l970 = *base
                                                     .add(
                                                         40 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l967 = *base
+                                                let l971 = *base
                                                     .add(
                                                         48 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l968 = *base
+                                                let l972 = *base
                                                     .add(
                                                         56 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l969 = *base
+                                                let l973 = *base
                                                     .add(
                                                         64 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l970 = *base
+                                                let l974 = *base
                                                     .add(
                                                         72 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l971 = *base
+                                                let l975 = *base
                                                     .add(
                                                         80 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l972 = *base
+                                                let l976 = *base
                                                     .add(
                                                         88 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
@@ -27334,70 +27536,70 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::DamageRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l958 as u32,
-                    generation: l959 as u32,
+                    slot: l962 as u32,
+                    generation: l963 as u32,
                   },
-                  attacker: match l960 {
+                  attacker: match l964 {
                     0 => None,
                     1 => {
                       let e = {
-                        let l961 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l962 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l965 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l966 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                         super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l961 as u32,
-                          generation: l962 as u32,
+                          slot: l965 as u32,
+                          generation: l966 as u32,
                         }
                       };
                       Some(e)
                     }
                     _ => _rt::invalid_enum_discriminant(),
                   },
-                  kind: _rt::string_lift(bytes965),
-                  damage: l966,
-                  armor: l967,
-                  toughness: l968,
-                  armor_effectiveness: l969,
-                  resistance: l970,
-                  protection: l971,
-                  absorption: l972,
+                  kind: _rt::string_lift(bytes969),
+                  damage: l970,
+                  armor: l971,
+                  toughness: l972,
+                  armor_effectiveness: l973,
+                  resistance: l974,
+                  protection: l975,
+                  absorption: l976,
                 }
                                             };
-                                            V1083::Damage(e1083)
+                                            V1091::Damage(e1091)
                                         }
                                         14 => {
-                                            let e1083 = {
-                                                let l973 = *base
+                                            let e1091 = {
+                                                let l977 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l974 = *base
+                                                let l978 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l975 = *base
+                                                let l979 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l976 = *base
+                                                let l980 = *base
                                                     .add(
                                                         24 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len977 = l976;
-                                                let bytes977 = _rt::Vec::from_raw_parts(
-                                                    l975.cast(),
-                                                    len977,
-                                                    len977,
+                                                let len981 = l980;
+                                                let bytes981 = _rt::Vec::from_raw_parts(
+                                                    l979.cast(),
+                                                    len981,
+                                                    len981,
                                                 );
-                                                let l978 = i32::from(
+                                                let l982 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 6 * ::core::mem::size_of::<
@@ -27407,7 +27609,7 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l979 = i32::from(
+                                                let l983 = i32::from(
                                                     *base
                                                         .add(
                                                             25 + 6 * ::core::mem::size_of::<
@@ -27417,13 +27619,13 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l980 = *base
+                                                let l984 = *base
                                                     .add(
                                                         28 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l981 = i32::from(
+                                                let l985 = i32::from(
                                                     *base
                                                         .add(
                                                             32 + 6 * ::core::mem::size_of::<
@@ -27436,105 +27638,51 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::EffectRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l973 as u32,
-                    generation: l974 as u32,
+                    slot: l977 as u32,
+                    generation: l978 as u32,
                   },
-                  effect: _rt::string_lift(bytes977),
-                  action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l978 as u8),
-                  amplifier: l979 as u8,
-                  duration: l980,
-                  particles: _rt::bool_lift(l981 as u8),
+                  effect: _rt::string_lift(bytes981),
+                  action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l982 as u8),
+                  amplifier: l983 as u8,
+                  duration: l984,
+                  particles: _rt::bool_lift(l985 as u8),
                 }
                                             };
-                                            V1083::EffectChange(e1083)
+                                            V1091::EffectChange(e1091)
                                         }
                                         15 => {
-                                            let e1083 = {
-                                                let l982 = *base
+                                            let e1091 = {
+                                                let l986 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l983 = *base
+                                                let l987 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l984 = *base
-                                                    .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l985 = *base
-                                                    .add(
-                                                        24 + 5 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len986 = l985;
-                                                let bytes986 = _rt::Vec::from_raw_parts(
-                                                    l984.cast(),
-                                                    len986,
-                                                    len986,
-                                                );
-                                                let l987 = i32::from(
-                                                    *base
-                                                        .add(
-                                                            24 + 6 * ::core::mem::size_of::<
-                                                                *const u8,
-                                                            >(
-                                                            ),
-                                                        )
-                                                        .cast::<u8>(),
-                                                );
-
-                                                super::super::super::super::orewyn::player::events::ItemRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l982 as u32,
-                    generation: l983 as u32,
-                  },
-                  item: _rt::string_lift(bytes986),
-                  count: l987 as u8,
-                }
-                                            };
-                                            V1083::DropItem(e1083)
-                                        }
-                                        16 => {
-                                            let e1083 = {
                                                 let l988 = *base
                                                     .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
-                                                    .cast::<i32>();
+                                                    .cast::<*mut u8>();
                                                 let l989 = *base
                                                     .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l990 = *base
-                                                    .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l991 = *base
-                                                    .add(
                                                         24 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len992 = l991;
-                                                let bytes992 = _rt::Vec::from_raw_parts(
-                                                    l990.cast(),
-                                                    len992,
-                                                    len992,
+                                                let len990 = l989;
+                                                let bytes990 = _rt::Vec::from_raw_parts(
+                                                    l988.cast(),
+                                                    len990,
+                                                    len990,
                                                 );
-                                                let l993 = i32::from(
+                                                let l991 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 6 * ::core::mem::size_of::<
@@ -27547,48 +27695,48 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l988 as u32,
-                    generation: l989 as u32,
+                    slot: l986 as u32,
+                    generation: l987 as u32,
                   },
-                  item: _rt::string_lift(bytes992),
-                  count: l993 as u8,
+                  item: _rt::string_lift(bytes990),
+                  count: l991 as u8,
                 }
                                             };
-                                            V1083::PickupItem(e1083)
+                                            V1091::DropItem(e1091)
                                         }
-                                        17 => {
-                                            let e1083 = {
+                                        16 => {
+                                            let e1091 = {
+                                                let l992 = *base
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l993 = *base
+                                                    .add(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
                                                 let l994 = *base
                                                     .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l995 = *base
-                                                    .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l996 = *base
-                                                    .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l997 = *base
+                                                let l995 = *base
                                                     .add(
                                                         24 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len998 = l997;
-                                                let bytes998 = _rt::Vec::from_raw_parts(
-                                                    l996.cast(),
-                                                    len998,
-                                                    len998,
+                                                let len996 = l995;
+                                                let bytes996 = _rt::Vec::from_raw_parts(
+                                                    l994.cast(),
+                                                    len996,
+                                                    len996,
                                                 );
-                                                let l999 = i32::from(
+                                                let l997 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 6 * ::core::mem::size_of::<
@@ -27601,54 +27749,108 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l994 as u32,
-                    generation: l995 as u32,
+                    slot: l992 as u32,
+                    generation: l993 as u32,
                   },
-                  item: _rt::string_lift(bytes998),
-                  count: l999 as u8,
+                  item: _rt::string_lift(bytes996),
+                  count: l997 as u8,
                 }
                                             };
-                                            V1083::ConsumeItem(e1083)
+                                            V1091::PickupItem(e1091)
                                         }
-                                        18 => {
-                                            let e1083 = {
-                                                let l1000 = *base
+                                        17 => {
+                                            let e1091 = {
+                                                let l998 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1001 = *base
+                                                let l999 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1002 = *base
+                                                let l1000 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1003 = *base
+                                                let l1001 = *base
                                                     .add(
                                                         24 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1004 = l1003;
-                                                let bytes1004 = _rt::Vec::from_raw_parts(
-                                                    l1002.cast(),
-                                                    len1004,
-                                                    len1004,
+                                                let len1002 = l1001;
+                                                let bytes1002 = _rt::Vec::from_raw_parts(
+                                                    l1000.cast(),
+                                                    len1002,
+                                                    len1002,
                                                 );
+                                                let l1003 = i32::from(
+                                                    *base
+                                                        .add(
+                                                            24 + 6 * ::core::mem::size_of::<
+                                                                *const u8,
+                                                            >(
+                                                            ),
+                                                        )
+                                                        .cast::<u8>(),
+                                                );
+
+                                                super::super::super::super::orewyn::player::events::ItemRequest{
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l998 as u32,
+                    generation: l999 as u32,
+                  },
+                  item: _rt::string_lift(bytes1002),
+                  count: l1003 as u8,
+                }
+                                            };
+                                            V1091::ConsumeItem(e1091)
+                                        }
+                                        18 => {
+                                            let e1091 = {
+                                                let l1004 = *base
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
                                                 let l1005 = *base
+                                                    .add(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1006 = *base
+                                                    .add(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l1007 = *base
+                                                    .add(
+                                                        24 + 5 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len1008 = l1007;
+                                                let bytes1008 = _rt::Vec::from_raw_parts(
+                                                    l1006.cast(),
+                                                    len1008,
+                                                    len1008,
+                                                );
+                                                let l1009 = *base
                                                     .add(
                                                         24 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1006 = i32::from(
+                                                let l1010 = i32::from(
                                                     *base
                                                         .add(
                                                             28 + 6 * ::core::mem::size_of::<
@@ -27661,62 +27863,62 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::ItemDamageRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1000 as u32,
-                    generation: l1001 as u32,
+                    slot: l1004 as u32,
+                    generation: l1005 as u32,
                   },
-                  item: _rt::string_lift(bytes1004),
-                  damage: l1005 as u32,
-                  breaks: _rt::bool_lift(l1006 as u8),
+                  item: _rt::string_lift(bytes1008),
+                  damage: l1009 as u32,
+                  breaks: _rt::bool_lift(l1010 as u8),
                 }
                                             };
-                                            V1083::DamageItem(e1083)
+                                            V1091::DamageItem(e1091)
                                         }
                                         19 => {
-                                            let e1083 = {
-                                                let l1007 = *base
+                                            let e1091 = {
+                                                let l1011 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1008 = *base
+                                                let l1012 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1009 = *base
+                                                let l1013 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1010 = *base
+                                                let l1014 = *base
                                                     .add(
                                                         28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1011 = *base
+                                                let l1015 = *base
                                                     .add(
                                                         32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1012 = *base
+                                                let l1016 = *base
                                                     .add(
                                                         32 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1013 = *base
+                                                let l1017 = *base
                                                     .add(
                                                         32 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1014 = l1013;
-                                                let l1015 = i32::from(
+                                                let len1018 = l1017;
+                                                let l1019 = i32::from(
                                                     *base
                                                         .add(
                                                             32 + 7 * ::core::mem::size_of::<
@@ -27726,43 +27928,43 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                let l1019 = *base
+                                                let l1023 = *base
                                                     .add(
                                                         32 + 10
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1020 = *base
+                                                let l1024 = *base
                                                     .add(
                                                         32 + 11
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let base1025 = l1019;
-                                                let len1025 = l1020;
-                                                let mut result1025 =
-                                                    _rt::Vec::with_capacity(len1025);
-                                                for i in 0..len1025 {
-                                                    let base = base1025.add(
+                                                let base1029 = l1023;
+                                                let len1029 = l1024;
+                                                let mut result1029 =
+                                                    _rt::Vec::with_capacity(len1029);
+                                                for i in 0..len1029 {
+                                                    let base = base1029.add(
                                                         i * (3
                                                             * ::core::mem::size_of::<*const u8>()),
                                                     );
-                                                    let e1025 = {
-                                                        let l1021 = *base.add(0).cast::<*mut u8>();
-                                                        let l1022 =
+                                                    let e1029 = {
+                                                        let l1025 = *base.add(0).cast::<*mut u8>();
+                                                        let l1026 =
                                                             *base
                                                                 .add(::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ))
                                                                 .cast::<usize>();
-                                                        let len1023 = l1022;
-                                                        let bytes1023 = _rt::Vec::from_raw_parts(
-                                                            l1021.cast(),
-                                                            len1023,
-                                                            len1023,
+                                                        let len1027 = l1026;
+                                                        let bytes1027 = _rt::Vec::from_raw_parts(
+                                                            l1025.cast(),
+                                                            len1027,
+                                                            len1027,
                                                         );
-                                                        let l1024 =
+                                                        let l1028 =
                                                             *base
                                                                 .add(
                                                                     2 * ::core::mem::size_of::<
@@ -27773,19 +27975,19 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                      item: _rt::string_lift(bytes1023),
-                      count: l1024 as u32,
+                      item: _rt::string_lift(bytes1027),
+                      count: l1028 as u32,
                     }
                                                     };
-                                                    result1025.push(e1025);
+                                                    result1029.push(e1029);
                                                 }
                                                 _rt::cabi_dealloc(
-                                                    base1025,
-                                                    len1025
+                                                    base1029,
+                                                    len1029
                                                         * (3 * ::core::mem::size_of::<*const u8>()),
                                                     ::core::mem::size_of::<*const u8>(),
                                                 );
-                                                let l1026 = *base
+                                                let l1030 = *base
                                                     .add(
                                                         32 + 12
                                                             * ::core::mem::size_of::<*const u8>(),
@@ -27794,131 +27996,131 @@ pub mod exports {
 
                                                 super::super::super::super::orewyn::player::events::BreakRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1007 as u32,
-                    generation: l1008 as u32,
+                    slot: l1011 as u32,
+                    generation: l1012 as u32,
                   },
                   block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1009,
-                    y: l1010,
-                    z: l1011,
+                    x: l1013,
+                    y: l1014,
+                    z: l1015,
                   },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1012.cast(), len1014, len1014)),
-                  tool: match l1015 {
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1016.cast(), len1018, len1018)),
+                  tool: match l1019 {
                     0 => None,
                     1 => {
                       let e = {
-                        let l1016 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                        let l1017 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                        let len1018 = l1017;
-                        let bytes1018 = _rt::Vec::from_raw_parts(l1016.cast(), len1018, len1018);
+                        let l1020 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                        let l1021 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                        let len1022 = l1021;
+                        let bytes1022 = _rt::Vec::from_raw_parts(l1020.cast(), len1022, len1022);
 
-                        _rt::string_lift(bytes1018)
+                        _rt::string_lift(bytes1022)
                       };
                       Some(e)
                     }
                     _ => _rt::invalid_enum_discriminant(),
                   },
-                  drops: result1025,
-                  experience: l1026 as u32,
+                  drops: result1029,
+                  experience: l1030 as u32,
                 }
                                             };
-                                            V1083::BreakBlock(e1083)
+                                            V1091::BreakBlock(e1091)
                                         }
                                         20 => {
-                                            let e1083 = {
-                                                let l1027 = *base
-                                                    .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1028 = *base
-                                                    .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1029 = *base
-                                                    .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1030 = *base
-                                                    .add(
-                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
+                                            let e1091 = {
                                                 let l1031 = *base
                                                     .add(
-                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
                                                 let l1032 = *base
                                                     .add(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1033 = *base
+                                                    .add(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1034 = *base
+                                                    .add(
+                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1035 = *base
+                                                    .add(
+                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1036 = *base
+                                                    .add(
                                                         32 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1033 = *base
+                                                let l1037 = *base
                                                     .add(
                                                         32 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1034 = l1033;
-                                                let l1035 = *base
+                                                let len1038 = l1037;
+                                                let l1039 = *base
                                                     .add(
                                                         32 + 7 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1036 = *base
+                                                let l1040 = *base
                                                     .add(
                                                         32 + 8 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1037 = l1036;
-                                                let bytes1037 = _rt::Vec::from_raw_parts(
-                                                    l1035.cast(),
-                                                    len1037,
-                                                    len1037,
+                                                let len1041 = l1040;
+                                                let bytes1041 = _rt::Vec::from_raw_parts(
+                                                    l1039.cast(),
+                                                    len1041,
+                                                    len1041,
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PlaceRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1027 as u32,
-                    generation: l1028 as u32,
+                    slot: l1031 as u32,
+                    generation: l1032 as u32,
                   },
                   against: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1029,
-                    y: l1030,
-                    z: l1031,
+                    x: l1033,
+                    y: l1034,
+                    z: l1035,
                   },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1032.cast(), len1034, len1034)),
-                  item: _rt::string_lift(bytes1037),
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1036.cast(), len1038, len1038)),
+                  item: _rt::string_lift(bytes1041),
                 }
                                             };
-                                            V1083::PlaceBlock(e1083)
+                                            V1091::PlaceBlock(e1091)
                                         }
                                         21 => {
-                                            let e1083 = {
-                                                let l1038 = *base
+                                            let e1091 = {
+                                                let l1042 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1039 = *base
+                                                let l1043 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1040 = i32::from(
+                                                let l1044 = i32::from(
                                                     *base
                                                         .add(
                                                             24 + 4 * ::core::mem::size_of::<
@@ -27928,81 +28130,47 @@ pub mod exports {
                                                         )
                                                         .cast::<u8>(),
                                                 );
-                                                use super::super::super::super::orewyn::player::events::PlayerChange as V1057;
-                                                let v1057 = match l1040 {
+                                                use super::super::super::super::orewyn::player::events::PlayerChange as V1065;
+                                                let v1065 = match l1044 {
                                                     0 => {
-                                                        let e1057 = {
-                                                            let l1041 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e1065 = {
+                                                            let l1045 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                            _rt::bool_lift(l1041 as u8)
+                                                            _rt::bool_lift(l1045 as u8)
                                                         };
-                                                        V1057::Sneak(e1057)
+                                                        V1065::Sneak(e1065)
                                                     }
                                                     1 => {
-                                                        let e1057 = {
-                                                            let l1042 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e1065 = {
+                                                            let l1046 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                            _rt::bool_lift(l1042 as u8)
+                                                            _rt::bool_lift(l1046 as u8)
                                                         };
-                                                        V1057::Sprint(e1057)
+                                                        V1065::Sprint(e1065)
                                                     }
                                                     2 => {
-                                                        let e1057 = {
-                                                            let l1043 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e1065 = {
+                                                            let l1047 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                            _rt::bool_lift(l1043 as u8)
+                                                            _rt::bool_lift(l1047 as u8)
                                                         };
-                                                        V1057::Glide(e1057)
+                                                        V1065::Glide(e1065)
                                                     }
                                                     3 => {
-                                                        let e1057 = {
-                                                            let l1044 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e1065 = {
+                                                            let l1048 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                            _rt::bool_lift(l1044 as u8)
+                                                            _rt::bool_lift(l1048 as u8)
                                                         };
-                                                        V1057::Flight(e1057)
+                                                        V1065::Flight(e1065)
                                                     }
-                                                    4 => V1057::Jump,
-                                                    5 => V1057::Settings,
+                                                    4 => V1065::Jump,
+                                                    5 => V1065::Settings,
                                                     6 => {
-                                                        let e1057 = {
-                                                            let l1045 = *base
-                                                                .add(
-                                                                    32 + 4
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<*mut u8>();
-                                                            let l1046 = *base
-                                                                .add(
-                                                                    32 + 5
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<usize>();
-                                                            let len1047 = l1046;
-                                                            let bytes1047 =
-                                                                _rt::Vec::from_raw_parts(
-                                                                    l1045.cast(),
-                                                                    len1047,
-                                                                    len1047,
-                                                                );
-                                                            let l1048 = *base
-                                                                .add(
-                                                                    32 + 6
-                                                                        * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                )
-                                                                .cast::<f64>();
+                                                        let e1065 = {
                                                             let l1049 = *base
                                                                 .add(
-                                                                    40 + 6
+                                                                    32 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -28011,7 +28179,7 @@ pub mod exports {
                                                                 .cast::<f64>();
                                                             let l1050 = *base
                                                                 .add(
-                                                                    48 + 6
+                                                                    40 + 4
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
                                                                         >(
@@ -28020,6 +28188,78 @@ pub mod exports {
                                                                 .cast::<f64>();
                                                             let l1051 = *base
                                                                 .add(
+                                                                    48 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<f64>();
+                                                            let l1052 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                            super::super::super::super::orewyn::player::events::PlayerPush{
+                        velocity: (l1049, l1050, l1051),
+                        adds: _rt::bool_lift(l1052 as u8),
+                      }
+                                                        };
+                                                        V1065::Push(e1065)
+                                                    }
+                                                    7 => {
+                                                        let e1065 = {
+                                                            let l1053 = *base
+                                                                .add(
+                                                                    32 + 4
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<*mut u8>();
+                                                            let l1054 = *base
+                                                                .add(
+                                                                    32 + 5
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<usize>();
+                                                            let len1055 = l1054;
+                                                            let bytes1055 =
+                                                                _rt::Vec::from_raw_parts(
+                                                                    l1053.cast(),
+                                                                    len1055,
+                                                                    len1055,
+                                                                );
+                                                            let l1056 = *base
+                                                                .add(
+                                                                    32 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<f64>();
+                                                            let l1057 = *base
+                                                                .add(
+                                                                    40 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<f64>();
+                                                            let l1058 = *base
+                                                                .add(
+                                                                    48 + 6
+                                                                        * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                )
+                                                                .cast::<f64>();
+                                                            let l1059 = *base
+                                                                .add(
                                                                     56 + 6
                                                                         * ::core::mem::size_of::<
                                                                             *const u8,
@@ -28027,7 +28267,7 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f32>();
-                                                            let l1052 = *base
+                                                            let l1060 = *base
                                                                 .add(
                                                                     60 + 6
                                                                         * ::core::mem::size_of::<
@@ -28036,336 +28276,336 @@ pub mod exports {
                                                                         ),
                                                                 )
                                                                 .cast::<f32>();
-                                                            let l1053 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l1061 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::TeleportChange{
-                        world: _rt::string_lift(bytes1047),
+                        world: _rt::string_lift(bytes1055),
                         position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1048,
-                          y: l1049,
-                          z: l1050,
+                          x: l1056,
+                          y: l1057,
+                          z: l1058,
                         },
                         rotation: super::super::super::super::orewyn::player::events::Rotation{
-                          yaw: l1051,
-                          pitch: l1052,
+                          yaw: l1059,
+                          pitch: l1060,
                         },
-                        cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1053 as u8),
+                        cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1061 as u8),
                       }
                                                         };
-                                                        V1057::Teleport(e1057)
+                                                        V1065::Teleport(e1065)
                                                     }
                                                     n => {
                                                         debug_assert_eq!(
-                                                            n, 7,
+                                                            n, 8,
                                                             "invalid enum discriminant"
                                                         );
-                                                        let e1057 = {
-                                                            let l1054 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l1055 = i32::from(*base.add(33+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                            let l1056 = i32::from(*base.add(34+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                        let e1065 = {
+                                                            let l1062 = i32::from(*base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l1063 = i32::from(*base.add(33+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                            let l1064 = i32::from(*base.add(34+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::GameModeChange{
-                        from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1054 as u8),
-                        to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1055 as u8),
-                        cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1056 as u8),
+                        from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1062 as u8),
+                        to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1063 as u8),
+                        cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1064 as u8),
                       }
                                                         };
-                                                        V1057::GameMode(e1057)
+                                                        V1065::GameMode(e1065)
                                                     }
                                                 };
 
                                                 super::super::super::super::orewyn::player::events::ChangeRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1038 as u32,
-                    generation: l1039 as u32,
+                    slot: l1042 as u32,
+                    generation: l1043 as u32,
                   },
-                  change: v1057,
+                  change: v1065,
                 }
                                             };
-                                            V1083::Change(e1083)
+                                            V1091::Change(e1091)
                                         }
                                         22 => {
-                                            let e1083 = {
-                                                let l1058 = *base
+                                            let e1091 = {
+                                                let l1066 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1059 = *base
+                                                let l1067 = *base
                                                     .add(
                                                         20 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1060 = *base
+                                                let l1068 = *base
                                                     .add(
                                                         24 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
-                                                let l1061 = *base
-                                                    .add(
-                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1062 = *base
-                                                    .add(
-                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1063 = *base
-                                                    .add(
-                                                        32 + 5 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l1064 = *base
-                                                    .add(
-                                                        32 + 6 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len1065 = l1064;
-                                                let l1066 = *base
-                                                    .add(
-                                                        32 + 7 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<*mut u8>();
-                                                let l1067 = *base
-                                                    .add(
-                                                        32 + 8 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<usize>();
-                                                let len1068 = l1067;
-                                                let bytes1068 = _rt::Vec::from_raw_parts(
-                                                    l1066.cast(),
-                                                    len1068,
-                                                    len1068,
-                                                );
-
-                                                super::super::super::super::orewyn::player::events::UseRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1058 as u32,
-                    generation: l1059 as u32,
-                  },
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1060,
-                    y: l1061,
-                    z: l1062,
-                  },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1063.cast(), len1065, len1065)),
-                  item: _rt::string_lift(bytes1068),
-                }
-                                            };
-                                            V1083::UseBucket(e1083)
-                                        }
-                                        23 => {
-                                            let e1083 = {
                                                 let l1069 = *base
                                                     .add(
-                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
                                                 let l1070 = *base
                                                     .add(
-                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i32>();
                                                 let l1071 = *base
                                                     .add(
-                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1072 = *base
-                                                    .add(
-                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1073 = *base
-                                                    .add(
-                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
-                                                        ),
-                                                    )
-                                                    .cast::<i32>();
-                                                let l1074 = *base
-                                                    .add(
                                                         32 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1075 = *base
+                                                let l1072 = *base
                                                     .add(
                                                         32 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1076 = l1075;
-                                                let l1077 = *base
+                                                let len1073 = l1072;
+                                                let l1074 = *base
                                                     .add(
                                                         32 + 7 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1078 = *base
+                                                let l1075 = *base
                                                     .add(
                                                         32 + 8 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1079 = l1078;
-                                                let bytes1079 = _rt::Vec::from_raw_parts(
-                                                    l1077.cast(),
-                                                    len1079,
-                                                    len1079,
+                                                let len1076 = l1075;
+                                                let bytes1076 = _rt::Vec::from_raw_parts(
+                                                    l1074.cast(),
+                                                    len1076,
+                                                    len1076,
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::UseRequest{
                   player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1069 as u32,
-                    generation: l1070 as u32,
+                    slot: l1066 as u32,
+                    generation: l1067 as u32,
                   },
                   block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1071,
-                    y: l1072,
-                    z: l1073,
+                    x: l1068,
+                    y: l1069,
+                    z: l1070,
                   },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1074.cast(), len1076, len1076)),
-                  item: _rt::string_lift(bytes1079),
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1071.cast(), len1073, len1073)),
+                  item: _rt::string_lift(bytes1076),
                 }
                                             };
-                                            V1083::Ignite(e1083)
+                                            V1091::UseBucket(e1091)
+                                        }
+                                        23 => {
+                                            let e1091 = {
+                                                let l1077 = *base
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1078 = *base
+                                                    .add(
+                                                        20 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1079 = *base
+                                                    .add(
+                                                        24 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1080 = *base
+                                                    .add(
+                                                        28 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1081 = *base
+                                                    .add(
+                                                        32 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<i32>();
+                                                let l1082 = *base
+                                                    .add(
+                                                        32 + 5 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l1083 = *base
+                                                    .add(
+                                                        32 + 6 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len1084 = l1083;
+                                                let l1085 = *base
+                                                    .add(
+                                                        32 + 7 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<*mut u8>();
+                                                let l1086 = *base
+                                                    .add(
+                                                        32 + 8 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<usize>();
+                                                let len1087 = l1086;
+                                                let bytes1087 = _rt::Vec::from_raw_parts(
+                                                    l1085.cast(),
+                                                    len1087,
+                                                    len1087,
+                                                );
+
+                                                super::super::super::super::orewyn::player::events::UseRequest{
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l1077 as u32,
+                    generation: l1078 as u32,
+                  },
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l1079,
+                    y: l1080,
+                    z: l1081,
+                  },
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1082.cast(), len1084, len1084)),
+                  item: _rt::string_lift(bytes1087),
+                }
+                                            };
+                                            V1091::Ignite(e1091)
                                         }
                                         n => {
                                             debug_assert_eq!(n, 24, "invalid enum discriminant");
-                                            let e1083 = {
-                                                let l1080 = *base
+                                            let e1091 = {
+                                                let l1088 = *base
                                                     .add(
                                                         16 + 4 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1081 = *base
+                                                let l1089 = *base
                                                     .add(
                                                         16 + 5 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1082 = l1081;
+                                                let len1090 = l1089;
 
                                                 <_ as From<_rt::Vec<_>>>::from(
                                                     _rt::Vec::from_raw_parts(
-                                                        l1080.cast(),
-                                                        len1082,
-                                                        len1082,
+                                                        l1088.cast(),
+                                                        len1090,
+                                                        len1090,
                                                     ),
                                                 )
                                             };
-                                            V1083::Custom(e1083)
+                                            V1091::Custom(e1091)
                                         }
                                     };
-                                    let l1084 = *base
+                                    let l1092 = *base
                                         .add(80 + 14 * ::core::mem::size_of::<*const u8>())
                                         .cast::<*mut u8>();
-                                    let l1085 = *base
+                                    let l1093 = *base
                                         .add(80 + 15 * ::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
-                                    let base1124 = l1084;
-                                    let len1124 = l1085;
-                                    let mut result1124 = _rt::Vec::with_capacity(len1124);
-                                    for i in 0..len1124 {
-                                        let base = base1124
+                                    let base1132 = l1092;
+                                    let len1132 = l1093;
+                                    let mut result1132 = _rt::Vec::with_capacity(len1132);
+                                    for i in 0..len1132 {
+                                        let base = base1132
                                             .add(i * (4 * ::core::mem::size_of::<*const u8>()));
-                                        let e1124 = {
-                                            let l1086 = *base.add(0).cast::<*mut u8>();
-                                            let l1087 = *base
+                                        let e1132 = {
+                                            let l1094 = *base.add(0).cast::<*mut u8>();
+                                            let l1095 = *base
                                                 .add(::core::mem::size_of::<*const u8>())
                                                 .cast::<usize>();
-                                            let len1088 = l1087;
-                                            let bytes1088 = _rt::Vec::from_raw_parts(
-                                                l1086.cast(),
-                                                len1088,
-                                                len1088,
+                                            let len1096 = l1095;
+                                            let bytes1096 = _rt::Vec::from_raw_parts(
+                                                l1094.cast(),
+                                                len1096,
+                                                len1096,
                                             );
-                                            let l1089 = *base
+                                            let l1097 = *base
                                                 .add(2 * ::core::mem::size_of::<*const u8>())
                                                 .cast::<*mut u8>();
-                                            let l1090 = *base
+                                            let l1098 = *base
                                                 .add(3 * ::core::mem::size_of::<*const u8>())
                                                 .cast::<usize>();
-                                            let base1123 = l1089;
-                                            let len1123 = l1090;
-                                            let mut result1123 = _rt::Vec::with_capacity(len1123);
-                                            for i in 0..len1123 {
-                                                let base = base1123.add(
+                                            let base1131 = l1097;
+                                            let len1131 = l1098;
+                                            let mut result1131 = _rt::Vec::with_capacity(len1131);
+                                            for i in 0..len1131 {
+                                                let base = base1131.add(
                                                     i * (8 + 4
                                                         * ::core::mem::size_of::<*const u8>()),
                                                 );
-                                                let e1123 = {
-                                                    let l1091 =
+                                                let e1131 = {
+                                                    let l1099 =
                                                         i32::from(*base.add(0).cast::<u8>());
-                                                    use super::super::super::super::orewyn::plugin::types::Value as V1122;
-                                                    let v1122 = match l1091 {
+                                                    use super::super::super::super::orewyn::plugin::types::Value as V1130;
+                                                    let v1130 = match l1099 {
                                                         0 => {
-                                                            let e1122 = {
-                                                                let l1092 =
+                                                            let e1130 = {
+                                                                let l1100 =
                                                                     *base.add(8).cast::<*mut u8>();
-                                                                let l1093 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                let base1106 = l1092;
-                                                                let len1106 = l1093;
-                                                                let mut result1106 =
+                                                                let l1101 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                let base1114 = l1100;
+                                                                let len1114 = l1101;
+                                                                let mut result1114 =
                                                                     _rt::Vec::with_capacity(
-                                                                        len1106,
+                                                                        len1114,
                                                                     );
-                                                                for i in 0..len1106 {
-                                                                    let base = base1106.add(i * (9*::core::mem::size_of::<*const u8>()));
-                                                                    let e1106 = {
-                                                                        let l1094 = *base
+                                                                for i in 0..len1114 {
+                                                                    let base = base1114.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                    let e1114 = {
+                                                                        let l1102 = *base
                                                                             .add(0)
                                                                             .cast::<*mut u8>(
                                                                         );
-                                                                        let l1095 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                        let len1096 = l1095;
-                                                                        let bytes1096 = _rt::Vec::from_raw_parts(l1094.cast(), len1096, len1096);
-                                                                        let l1097 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                        let l1101 = i32::from(*base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                        let l1102 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                        let l1103 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                        let len1104 = l1103;
+                                                                        let bytes1104 = _rt::Vec::from_raw_parts(l1102.cast(), len1104, len1104);
+                                                                        let l1105 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                        let l1109 = i32::from(*base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                        let l1110 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                         super::super::super::super::orewyn::status::ping::Span{
-                              text: _rt::string_lift(bytes1096),
-                              color: match l1097 {
+                              text: _rt::string_lift(bytes1104),
+                              color: match l1105 {
                                 0 => None,
                                 1 => {
                                   let e = {
-                                    let l1098 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1099 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1100 = l1099;
-                                    let bytes1100 = _rt::Vec::from_raw_parts(l1098.cast(), len1100, len1100);
+                                    let l1106 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1107 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1108 = l1107;
+                                    let bytes1108 = _rt::Vec::from_raw_parts(l1106.cast(), len1108, len1108);
 
-                                    _rt::string_lift(bytes1100)
+                                    _rt::string_lift(bytes1108)
                                   };
                                   Some(e)
                                 }
                                 _ => _rt::invalid_enum_discriminant(),
                               },
-                              style: l1101 as u8,
-                              extra: match l1102 {
+                              style: l1109 as u8,
+                              extra: match l1110 {
                                 0 => None,
                                 1 => {
                                   let e = {
-                                    let l1103 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1104 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1105 = l1104;
+                                    let l1111 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1112 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1113 = l1112;
 
-                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1103.cast(), len1105, len1105))
+                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1111.cast(), len1113, len1113))
                                   };
                                   Some(e)
                                 }
@@ -28373,11 +28613,11 @@ pub mod exports {
                               },
                             }
                                                                     };
-                                                                    result1106.push(e1106);
+                                                                    result1114.push(e1114);
                                                                 }
                                                                 _rt::cabi_dealloc(
-                                                                    base1106,
-                                                                    len1106
+                                                                    base1114,
+                                                                    len1114
                                                                         * (9
                                                                             * ::core::mem::size_of::<
                                                                                 *const u8,
@@ -28387,256 +28627,256 @@ pub mod exports {
                                                                     ),
                                                                 );
 
-                                                                result1106
+                                                                result1114
                                                             };
-                                                            V1122::Text(e1122)
+                                                            V1130::Text(e1130)
                                                         }
                                                         1 => {
-                                                            let e1122 = {
-                                                                let l1107 =
+                                                            let e1130 = {
+                                                                let l1115 =
                                                                     *base.add(8).cast::<*mut u8>();
-                                                                let l1108 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                let len1109 = l1108;
-                                                                let bytes1109 =
+                                                                let l1116 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                let len1117 = l1116;
+                                                                let bytes1117 =
                                                                     _rt::Vec::from_raw_parts(
-                                                                        l1107.cast(),
-                                                                        len1109,
-                                                                        len1109,
+                                                                        l1115.cast(),
+                                                                        len1117,
+                                                                        len1117,
                                                                     );
 
-                                                                _rt::string_lift(bytes1109)
+                                                                _rt::string_lift(bytes1117)
                                                             };
-                                                            V1122::Str(e1122)
+                                                            V1130::Str(e1130)
                                                         }
                                                         2 => {
-                                                            let e1122 = {
-                                                                let l1110 =
+                                                            let e1130 = {
+                                                                let l1118 =
                                                                     *base.add(8).cast::<i64>();
 
-                                                                l1110
+                                                                l1118
                                                             };
-                                                            V1122::Int(e1122)
+                                                            V1130::Int(e1130)
                                                         }
                                                         3 => {
-                                                            let e1122 = {
-                                                                let l1111 =
+                                                            let e1130 = {
+                                                                let l1119 =
                                                                     *base.add(8).cast::<*mut u8>();
-                                                                let l1112 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                let len1113 = l1112;
+                                                                let l1120 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                let len1121 = l1120;
 
                                                                 <_ as From<_rt::Vec<_>>>::from(
                                                                     _rt::Vec::from_raw_parts(
-                                                                        l1111.cast(),
-                                                                        len1113,
-                                                                        len1113,
+                                                                        l1119.cast(),
+                                                                        len1121,
+                                                                        len1121,
                                                                     ),
                                                                 )
                                                             };
-                                                            V1122::Bytes(e1122)
+                                                            V1130::Bytes(e1130)
                                                         }
                                                         4 => {
-                                                            let e1122 = {
-                                                                let l1114 =
+                                                            let e1130 = {
+                                                                let l1122 =
                                                                     *base.add(8).cast::<*mut u8>();
-                                                                let l1115 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                let len1116 = l1115;
-                                                                let bytes1116 =
+                                                                let l1123 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                let len1124 = l1123;
+                                                                let bytes1124 =
                                                                     _rt::Vec::from_raw_parts(
-                                                                        l1114.cast(),
-                                                                        len1116,
-                                                                        len1116,
+                                                                        l1122.cast(),
+                                                                        len1124,
+                                                                        len1124,
                                                                     );
-                                                                let l1117 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                let l1118 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                let len1119 = l1118;
-                                                                let bytes1119 =
+                                                                let l1125 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                let l1126 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                let len1127 = l1126;
+                                                                let bytes1127 =
                                                                     _rt::Vec::from_raw_parts(
-                                                                        l1117.cast(),
-                                                                        len1119,
-                                                                        len1119,
+                                                                        l1125.cast(),
+                                                                        len1127,
+                                                                        len1127,
                                                                     );
 
                                                                 super::super::super::super::orewyn::status::ping::SampleEntry{
-                          name: _rt::string_lift(bytes1116),
-                          uuid: _rt::string_lift(bytes1119),
+                          name: _rt::string_lift(bytes1124),
+                          uuid: _rt::string_lift(bytes1127),
                         }
                                                             };
-                                                            V1122::Entry(e1122)
+                                                            V1130::Entry(e1130)
                                                         }
                                                         5 => {
-                                                            let e1122 = {
-                                                                let l1120 =
+                                                            let e1130 = {
+                                                                let l1128 =
                                                                     *base.add(8).cast::<i32>();
-                                                                let l1121 =
+                                                                let l1129 =
                                                                     *base.add(12).cast::<i32>();
 
                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1120 as u32,
-                          generation: l1121 as u32,
+                          slot: l1128 as u32,
+                          generation: l1129 as u32,
                         }
                                                             };
-                                                            V1122::Player(e1122)
+                                                            V1130::Player(e1130)
                                                         }
                                                         n => {
                                                             debug_assert_eq!(
                                                                 n, 6,
                                                                 "invalid enum discriminant"
                                                             );
-                                                            V1122::Flag
+                                                            V1130::Flag
                                                         }
                                                     };
 
-                                                    v1122
+                                                    v1130
                                                 };
-                                                result1123.push(e1123);
+                                                result1131.push(e1131);
                                             }
                                             _rt::cabi_dealloc(
-                                                base1123,
-                                                len1123
+                                                base1131,
+                                                len1131
                                                     * (8 + 4 * ::core::mem::size_of::<*const u8>()),
                                                 8,
                                             );
 
                                             super::super::super::super::orewyn::plugin::types::FieldResult{
-                field: _rt::string_lift(bytes1088),
-                values: result1123,
+                field: _rt::string_lift(bytes1096),
+                values: result1131,
               }
                                         };
-                                        result1124.push(e1124);
+                                        result1132.push(e1132);
                                     }
                                     _rt::cabi_dealloc(
-                                        base1124,
-                                        len1124 * (4 * ::core::mem::size_of::<*const u8>()),
+                                        base1132,
+                                        len1132 * (4 * ::core::mem::size_of::<*const u8>()),
                                         ::core::mem::size_of::<*const u8>(),
                                     );
 
                                     super::super::super::super::orewyn::plugin::types::Reaction {
-                                        event: _rt::string_lift(bytes559),
-                                        id: l560 as u64,
-                                        world_name: _rt::string_lift(bytes563),
-                                        body: v1083,
-                                        fields: result1124,
+                                        event: _rt::string_lift(bytes563),
+                                        id: l564 as u64,
+                                        world_name: _rt::string_lift(bytes567),
+                                        body: v1091,
+                                        fields: result1132,
                                     }
                                 };
-                                result1125.push(e1125);
+                                result1133.push(e1133);
                             }
                             _rt::cabi_dealloc(
-                                base1125,
-                                len1125 * (80 + 16 * ::core::mem::size_of::<*const u8>()),
+                                base1133,
+                                len1133 * (80 + 16 * ::core::mem::size_of::<*const u8>()),
                                 8,
                             );
-                            let l1126 = i32::from(
+                            let l1134 = i32::from(
                                 *arg0
                                     .add(8 + 6 * ::core::mem::size_of::<*const u8>())
                                     .cast::<u8>(),
                             );
-                            let l1178 = *arg0
+                            let l1186 = *arg0
                                 .add(24 + 14 * ::core::mem::size_of::<*const u8>())
                                 .cast::<*mut u8>();
-                            let l1179 = *arg0
+                            let l1187 = *arg0
                                 .add(24 + 15 * ::core::mem::size_of::<*const u8>())
                                 .cast::<usize>();
-                            let base1207 = l1178;
-                            let len1207 = l1179;
-                            let mut result1207 = _rt::Vec::with_capacity(len1207);
-                            for i in 0..len1207 {
-                                let base = base1207
+                            let base1215 = l1186;
+                            let len1215 = l1187;
+                            let mut result1215 = _rt::Vec::with_capacity(len1215);
+                            for i in 0..len1215 {
+                                let base = base1215
                                     .add(i * (80 + 10 * ::core::mem::size_of::<*const u8>()));
-                                let e1207 = {
-                                    let l1180 = *base.add(0).cast::<*mut u8>();
-                                    let l1181 = *base
-                                        .add(::core::mem::size_of::<*const u8>())
-                                        .cast::<usize>();
-                                    let len1182 = l1181;
-                                    let bytes1182 =
-                                        _rt::Vec::from_raw_parts(l1180.cast(), len1182, len1182);
-                                    let l1183 = *base
-                                        .add(2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<i32>();
-                                    let l1184 = *base
-                                        .add(4 + 2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<i32>();
-                                    let l1185 = *base
-                                        .add(8 + 2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<*mut u8>();
-                                    let l1186 = *base
-                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<usize>();
-                                    let len1187 = l1186;
-                                    let bytes1187 =
-                                        _rt::Vec::from_raw_parts(l1185.cast(), len1187, len1187);
-                                    let l1188 = *base
-                                        .add(8 + 4 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<*mut u8>();
+                                let e1215 = {
+                                    let l1188 = *base.add(0).cast::<*mut u8>();
                                     let l1189 = *base
-                                        .add(8 + 5 * ::core::mem::size_of::<*const u8>())
+                                        .add(::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
                                     let len1190 = l1189;
                                     let bytes1190 =
                                         _rt::Vec::from_raw_parts(l1188.cast(), len1190, len1190);
-                                    let l1191 = i32::from(
+                                    let l1191 = *base
+                                        .add(2 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<i32>();
+                                    let l1192 = *base
+                                        .add(4 + 2 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<i32>();
+                                    let l1193 = *base
+                                        .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<*mut u8>();
+                                    let l1194 = *base
+                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<usize>();
+                                    let len1195 = l1194;
+                                    let bytes1195 =
+                                        _rt::Vec::from_raw_parts(l1193.cast(), len1195, len1195);
+                                    let l1196 = *base
+                                        .add(8 + 4 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<*mut u8>();
+                                    let l1197 = *base
+                                        .add(8 + 5 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<usize>();
+                                    let len1198 = l1197;
+                                    let bytes1198 =
+                                        _rt::Vec::from_raw_parts(l1196.cast(), len1198, len1198);
+                                    let l1199 = i32::from(
                                         *base
                                             .add(8 + 6 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>(),
                                     );
-                                    let l1204 = i32::from(
+                                    let l1212 = i32::from(
                                         *base
                                             .add(64 + 10 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>(),
                                     );
 
                                     super::super::super::super::orewyn::plugin::types::WorldEvent{
-            event: _rt::string_lift(bytes1182),
+            event: _rt::string_lift(bytes1190),
             player: super::super::super::super::host::types::handles::PlayerHandle{
-              slot: l1183 as u32,
-              generation: l1184 as u32,
+              slot: l1191 as u32,
+              generation: l1192 as u32,
             },
-            world_name: _rt::string_lift(bytes1187),
-            other_world: _rt::string_lift(bytes1190),
-            entity: match l1191 {
+            world_name: _rt::string_lift(bytes1195),
+            other_world: _rt::string_lift(bytes1198),
+            entity: match l1199 {
               0 => None,
               1 => {
                 let e = {
-                  let l1192 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                  let l1193 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                  let len1194 = l1193;
-                  let bytes1194 = _rt::Vec::from_raw_parts(l1192.cast(), len1194, len1194);
-                  let l1195 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                  let l1196 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                  let len1197 = l1196;
-                  let bytes1197 = _rt::Vec::from_raw_parts(l1195.cast(), len1197, len1197);
-                  let l1198 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                  let l1199 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                  let l1200 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                  let l1201 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                  let l1202 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                  let l1203 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                  let l1200 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                  let l1201 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                  let len1202 = l1201;
+                  let bytes1202 = _rt::Vec::from_raw_parts(l1200.cast(), len1202, len1202);
+                  let l1203 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                  let l1204 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                  let len1205 = l1204;
+                  let bytes1205 = _rt::Vec::from_raw_parts(l1203.cast(), len1205, len1205);
+                  let l1206 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  let l1207 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                  let l1208 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                  let l1209 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                  let l1210 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                  let l1211 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                   super::super::super::super::orewyn::plugin::types::EntityInfo{
-                    kind: _rt::string_lift(bytes1194),
-                    plugin: _rt::string_lift(bytes1197),
-                    number: l1198 as u32,
-                    uuid_high: l1199 as u64,
-                    uuid_low: l1200 as u64,
-                    x: l1201,
-                    y: l1202,
-                    z: l1203,
+                    kind: _rt::string_lift(bytes1202),
+                    plugin: _rt::string_lift(bytes1205),
+                    number: l1206 as u32,
+                    uuid_high: l1207 as u64,
+                    uuid_low: l1208 as u64,
+                    x: l1209,
+                    y: l1210,
+                    z: l1211,
                   }
                 };
                 Some(e)
               }
               _ => _rt::invalid_enum_discriminant(),
             },
-            chunk: match l1204 {
+            chunk: match l1212 {
               0 => None,
               1 => {
                 let e = {
-                  let l1205 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                  let l1206 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  let l1213 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  let l1214 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                   super::super::super::super::orewyn::plugin::types::ChunkInfo{
-                    x: l1205,
-                    z: l1206,
+                    x: l1213,
+                    z: l1214,
                   }
                 };
                 Some(e)
@@ -28645,169 +28885,169 @@ pub mod exports {
             },
           }
                                 };
-                                result1207.push(e1207);
+                                result1215.push(e1215);
                             }
                             _rt::cabi_dealloc(
-                                base1207,
-                                len1207 * (80 + 10 * ::core::mem::size_of::<*const u8>()),
+                                base1215,
+                                len1215 * (80 + 10 * ::core::mem::size_of::<*const u8>()),
                                 8,
                             );
-                            let l1208 = *arg0
+                            let l1216 = *arg0
                                 .add(24 + 16 * ::core::mem::size_of::<*const u8>())
                                 .cast::<*mut u8>();
-                            let l1209 = *arg0
+                            let l1217 = *arg0
                                 .add(24 + 17 * ::core::mem::size_of::<*const u8>())
                                 .cast::<usize>();
-                            let base1218 = l1208;
-                            let len1218 = l1209;
-                            let mut result1218 = _rt::Vec::with_capacity(len1218);
-                            for i in 0..len1218 {
-                                let base = base1218
+                            let base1226 = l1216;
+                            let len1226 = l1217;
+                            let mut result1226 = _rt::Vec::with_capacity(len1226);
+                            for i in 0..len1226 {
+                                let base = base1226
                                     .add(i * (16 + 4 * ::core::mem::size_of::<*const u8>()));
-                                let e1218 = {
-                                    let l1210 = *base.add(0).cast::<*mut u8>();
-                                    let l1211 = *base
+                                let e1226 = {
+                                    let l1218 = *base.add(0).cast::<*mut u8>();
+                                    let l1219 = *base
                                         .add(::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
-                                    let len1212 = l1211;
-                                    let bytes1212 =
-                                        _rt::Vec::from_raw_parts(l1210.cast(), len1212, len1212);
-                                    let l1213 = *base
+                                    let len1220 = l1219;
+                                    let bytes1220 =
+                                        _rt::Vec::from_raw_parts(l1218.cast(), len1220, len1220);
+                                    let l1221 = *base
                                         .add(2 * ::core::mem::size_of::<*const u8>())
                                         .cast::<i64>();
-                                    let l1214 = *base
+                                    let l1222 = *base
                                         .add(8 + 2 * ::core::mem::size_of::<*const u8>())
                                         .cast::<i64>();
-                                    let l1215 = *base
+                                    let l1223 = *base
                                         .add(16 + 2 * ::core::mem::size_of::<*const u8>())
                                         .cast::<*mut u8>();
-                                    let l1216 = *base
+                                    let l1224 = *base
                                         .add(16 + 3 * ::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
-                                    let len1217 = l1216;
+                                    let len1225 = l1224;
 
                                     super::super::super::super::orewyn::plugin::types::Message {
-                                        from_world: _rt::string_lift(bytes1212),
-                                        from_region: l1213 as u64,
-                                        seq: l1214 as u64,
+                                        from_world: _rt::string_lift(bytes1220),
+                                        from_region: l1221 as u64,
+                                        seq: l1222 as u64,
                                         payload: <_ as From<_rt::Vec<_>>>::from(
                                             _rt::Vec::from_raw_parts(
-                                                l1215.cast(),
-                                                len1217,
-                                                len1217,
+                                                l1223.cast(),
+                                                len1225,
+                                                len1225,
                                             ),
                                         ),
                                     }
                                 };
-                                result1218.push(e1218);
+                                result1226.push(e1226);
                             }
                             _rt::cabi_dealloc(
-                                base1218,
-                                len1218 * (16 + 4 * ::core::mem::size_of::<*const u8>()),
+                                base1226,
+                                len1226 * (16 + 4 * ::core::mem::size_of::<*const u8>()),
                                 8,
                             );
                             T_::tick(
                                 super::super::super::super::orewyn::plugin::types::TickInput {
                                     tick: l0 as u64,
                                     queries: result21,
-                                    decide: result554,
-                                    react: result1125,
-                                    apply: match l1126 {
+                                    decide: result558,
+                                    react: result1133,
+                                    apply: match l1134 {
                                         0 => None,
                                         1 => {
                                             let e = {
-                                                let l1127 = *arg0
+                                                let l1135 = *arg0
                                                     .add(
                                                         16 + 6 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1128 = *arg0
+                                                let l1136 = *arg0
                                                     .add(
                                                         16 + 7 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1129 = l1128;
-                                                let bytes1129 = _rt::Vec::from_raw_parts(
-                                                    l1127.cast(),
-                                                    len1129,
-                                                    len1129,
+                                                let len1137 = l1136;
+                                                let bytes1137 = _rt::Vec::from_raw_parts(
+                                                    l1135.cast(),
+                                                    len1137,
+                                                    len1137,
                                                 );
-                                                let l1130 = *arg0
+                                                let l1138 = *arg0
                                                     .add(
                                                         16 + 8 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<i64>();
-                                                let l1131 = *arg0
+                                                let l1139 = *arg0
                                                     .add(
                                                         24 + 8 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1132 = *arg0
+                                                let l1140 = *arg0
                                                     .add(
                                                         24 + 9 * ::core::mem::size_of::<*const u8>(
                                                         ),
                                                     )
                                                     .cast::<usize>();
-                                                let len1133 = l1132;
-                                                let bytes1133 = _rt::Vec::from_raw_parts(
-                                                    l1131.cast(),
-                                                    len1133,
-                                                    len1133,
+                                                let len1141 = l1140;
+                                                let bytes1141 = _rt::Vec::from_raw_parts(
+                                                    l1139.cast(),
+                                                    len1141,
+                                                    len1141,
                                                 );
-                                                let l1134 = *arg0
+                                                let l1142 = *arg0
                                                     .add(
                                                         24 + 10
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1135 = *arg0
+                                                let l1143 = *arg0
                                                     .add(
                                                         24 + 11
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let len1136 = l1135;
-                                                let l1137 = *arg0
+                                                let len1144 = l1143;
+                                                let l1145 = *arg0
                                                     .add(
                                                         24 + 12
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<*mut u8>();
-                                                let l1138 = *arg0
+                                                let l1146 = *arg0
                                                     .add(
                                                         24 + 13
                                                             * ::core::mem::size_of::<*const u8>(),
                                                     )
                                                     .cast::<usize>();
-                                                let base1177 = l1137;
-                                                let len1177 = l1138;
-                                                let mut result1177 =
-                                                    _rt::Vec::with_capacity(len1177);
-                                                for i in 0..len1177 {
-                                                    let base = base1177.add(
+                                                let base1185 = l1145;
+                                                let len1185 = l1146;
+                                                let mut result1185 =
+                                                    _rt::Vec::with_capacity(len1185);
+                                                for i in 0..len1185 {
+                                                    let base = base1185.add(
                                                         i * (4
                                                             * ::core::mem::size_of::<*const u8>()),
                                                     );
-                                                    let e1177 = {
-                                                        let l1139 = *base.add(0).cast::<*mut u8>();
-                                                        let l1140 =
+                                                    let e1185 = {
+                                                        let l1147 = *base.add(0).cast::<*mut u8>();
+                                                        let l1148 =
                                                             *base
                                                                 .add(::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
                                                                 ))
                                                                 .cast::<usize>();
-                                                        let len1141 = l1140;
-                                                        let bytes1141 = _rt::Vec::from_raw_parts(
-                                                            l1139.cast(),
-                                                            len1141,
-                                                            len1141,
+                                                        let len1149 = l1148;
+                                                        let bytes1149 = _rt::Vec::from_raw_parts(
+                                                            l1147.cast(),
+                                                            len1149,
+                                                            len1149,
                                                         );
-                                                        let l1142 =
+                                                        let l1150 =
                                                             *base
                                                                 .add(
                                                                     2 * ::core::mem::size_of::<
@@ -28816,7 +29056,7 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<*mut u8>();
-                                                        let l1143 =
+                                                        let l1151 =
                                                             *base
                                                                 .add(
                                                                     3 * ::core::mem::size_of::<
@@ -28825,72 +29065,72 @@ pub mod exports {
                                                                     ),
                                                                 )
                                                                 .cast::<usize>();
-                                                        let base1176 = l1142;
-                                                        let len1176 = l1143;
-                                                        let mut result1176 =
-                                                            _rt::Vec::with_capacity(len1176);
-                                                        for i in 0..len1176 {
-                                                            let base = base1176.add(
+                                                        let base1184 = l1150;
+                                                        let len1184 = l1151;
+                                                        let mut result1184 =
+                                                            _rt::Vec::with_capacity(len1184);
+                                                        for i in 0..len1184 {
+                                                            let base = base1184.add(
                                                                 i * (8 + 4
                                                                     * ::core::mem::size_of::<
                                                                         *const u8,
                                                                     >(
                                                                     )),
                                                             );
-                                                            let e1176 = {
-                                                                let l1144 = i32::from(
+                                                            let e1184 = {
+                                                                let l1152 = i32::from(
                                                                     *base.add(0).cast::<u8>(),
                                                                 );
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1175;
-                                                                let v1175 = match l1144 {
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1183;
+                                                                let v1183 = match l1152 {
                                                                     0 => {
-                                                                        let e1175 = {
-                                                                            let l1145 = *base
+                                                                        let e1183 = {
+                                                                            let l1153 = *base
                                                                                 .add(8)
                                                                                 .cast::<*mut u8>();
-                                                                            let l1146 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                            let base1159 = l1145;
-                                                                            let len1159 = l1146;
-                                                                            let mut result1159 = _rt::Vec::with_capacity(len1159);
-                                                                            for i in 0..len1159 {
-                                                                                let base = base1159.add(i * (9*::core::mem::size_of::<*const u8>()));
-                                                                                let e1159 = {
-                                                                                    let l1147 = *base.add(0).cast::<*mut u8>();
-                                                                                    let l1148 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                                    let len1149 =
-                                                                                        l1148;
-                                                                                    let bytes1149 = _rt::Vec::from_raw_parts(l1147.cast(), len1149, len1149);
-                                                                                    let l1150 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                                    let l1154 = i32::from(*base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                                                                    let l1155 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                            let l1154 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                            let base1167 = l1153;
+                                                                            let len1167 = l1154;
+                                                                            let mut result1167 = _rt::Vec::with_capacity(len1167);
+                                                                            for i in 0..len1167 {
+                                                                                let base = base1167.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                                let e1167 = {
+                                                                                    let l1155 = *base.add(0).cast::<*mut u8>();
+                                                                                    let l1156 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                                    let len1157 =
+                                                                                        l1156;
+                                                                                    let bytes1157 = _rt::Vec::from_raw_parts(l1155.cast(), len1157, len1157);
+                                                                                    let l1158 = i32::from(*base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                                    let l1162 = i32::from(*base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                                                                    let l1163 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                                     super::super::super::super::orewyn::status::ping::Span{
-                                  text: _rt::string_lift(bytes1149),
-                                  color: match l1150 {
+                                  text: _rt::string_lift(bytes1157),
+                                  color: match l1158 {
                                     0 => None,
                                     1 => {
                                       let e = {
-                                        let l1151 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1152 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1153 = l1152;
-                                        let bytes1153 = _rt::Vec::from_raw_parts(l1151.cast(), len1153, len1153);
+                                        let l1159 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l1160 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len1161 = l1160;
+                                        let bytes1161 = _rt::Vec::from_raw_parts(l1159.cast(), len1161, len1161);
 
-                                        _rt::string_lift(bytes1153)
+                                        _rt::string_lift(bytes1161)
                                       };
                                       Some(e)
                                     }
                                     _ => _rt::invalid_enum_discriminant(),
                                   },
-                                  style: l1154 as u8,
-                                  extra: match l1155 {
+                                  style: l1162 as u8,
+                                  extra: match l1163 {
                                     0 => None,
                                     1 => {
                                       let e = {
-                                        let l1156 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1157 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1158 = l1157;
+                                        let l1164 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l1165 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len1166 = l1165;
 
-                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1156.cast(), len1158, len1158))
+                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1164.cast(), len1166, len1166))
                                       };
                                       Some(e)
                                     }
@@ -28898,104 +29138,104 @@ pub mod exports {
                                   },
                                 }
                                                                                 };
-                                                                                result1159
-                                                                                    .push(e1159);
+                                                                                result1167
+                                                                                    .push(e1167);
                                                                             }
-                                                                            _rt::cabi_dealloc(base1159, len1159 * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
+                                                                            _rt::cabi_dealloc(base1167, len1167 * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
-                                                                            result1159
+                                                                            result1167
                                                                         };
-                                                                        V1175::Text(e1175)
+                                                                        V1183::Text(e1183)
                                                                     }
                                                                     1 => {
-                                                                        let e1175 = {
-                                                                            let l1160 = *base
+                                                                        let e1183 = {
+                                                                            let l1168 = *base
                                                                                 .add(8)
                                                                                 .cast::<*mut u8>();
-                                                                            let l1161 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                            let len1162 = l1161;
-                                                                            let bytes1162 = _rt::Vec::from_raw_parts(l1160.cast(), len1162, len1162);
+                                                                            let l1169 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                            let len1170 = l1169;
+                                                                            let bytes1170 = _rt::Vec::from_raw_parts(l1168.cast(), len1170, len1170);
 
                                                                             _rt::string_lift(
-                                                                                bytes1162,
+                                                                                bytes1170,
                                                                             )
                                                                         };
-                                                                        V1175::Str(e1175)
+                                                                        V1183::Str(e1183)
                                                                     }
                                                                     2 => {
-                                                                        let e1175 = {
-                                                                            let l1163 = *base
+                                                                        let e1183 = {
+                                                                            let l1171 = *base
                                                                                 .add(8)
                                                                                 .cast::<i64>();
 
-                                                                            l1163
+                                                                            l1171
                                                                         };
-                                                                        V1175::Int(e1175)
+                                                                        V1183::Int(e1183)
                                                                     }
                                                                     3 => {
-                                                                        let e1175 = {
-                                                                            let l1164 = *base
+                                                                        let e1183 = {
+                                                                            let l1172 = *base
                                                                                 .add(8)
                                                                                 .cast::<*mut u8>();
-                                                                            let l1165 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                            let len1166 = l1165;
+                                                                            let l1173 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                            let len1174 = l1173;
 
-                                                                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1164.cast(), len1166, len1166))
+                                                                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1172.cast(), len1174, len1174))
                                                                         };
-                                                                        V1175::Bytes(e1175)
+                                                                        V1183::Bytes(e1183)
                                                                     }
                                                                     4 => {
-                                                                        let e1175 = {
-                                                                            let l1167 = *base
+                                                                        let e1183 = {
+                                                                            let l1175 = *base
                                                                                 .add(8)
                                                                                 .cast::<*mut u8>();
-                                                                            let l1168 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                            let len1169 = l1168;
-                                                                            let bytes1169 = _rt::Vec::from_raw_parts(l1167.cast(), len1169, len1169);
-                                                                            let l1170 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                                            let l1171 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                                            let len1172 = l1171;
-                                                                            let bytes1172 = _rt::Vec::from_raw_parts(l1170.cast(), len1172, len1172);
+                                                                            let l1176 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                            let len1177 = l1176;
+                                                                            let bytes1177 = _rt::Vec::from_raw_parts(l1175.cast(), len1177, len1177);
+                                                                            let l1178 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                                            let l1179 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                                            let len1180 = l1179;
+                                                                            let bytes1180 = _rt::Vec::from_raw_parts(l1178.cast(), len1180, len1180);
 
                                                                             super::super::super::super::orewyn::status::ping::SampleEntry{
-                              name: _rt::string_lift(bytes1169),
-                              uuid: _rt::string_lift(bytes1172),
+                              name: _rt::string_lift(bytes1177),
+                              uuid: _rt::string_lift(bytes1180),
                             }
                                                                         };
-                                                                        V1175::Entry(e1175)
+                                                                        V1183::Entry(e1183)
                                                                     }
                                                                     5 => {
-                                                                        let e1175 = {
-                                                                            let l1173 = *base
+                                                                        let e1183 = {
+                                                                            let l1181 = *base
                                                                                 .add(8)
                                                                                 .cast::<i32>();
-                                                                            let l1174 = *base
+                                                                            let l1182 = *base
                                                                                 .add(12)
                                                                                 .cast::<i32>();
 
                                                                             super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l1173 as u32,
-                              generation: l1174 as u32,
+                              slot: l1181 as u32,
+                              generation: l1182 as u32,
                             }
                                                                         };
-                                                                        V1175::Player(e1175)
+                                                                        V1183::Player(e1183)
                                                                     }
                                                                     n => {
                                                                         debug_assert_eq!(
                                                                             n, 6,
                                                                             "invalid enum discriminant"
                                                                         );
-                                                                        V1175::Flag
+                                                                        V1183::Flag
                                                                     }
                                                                 };
 
-                                                                v1175
+                                                                v1183
                                                             };
-                                                            result1176.push(e1176);
+                                                            result1184.push(e1184);
                                                         }
                                                         _rt::cabi_dealloc(
-                                                            base1176,
-                                                            len1176
+                                                            base1184,
+                                                            len1184
                                                                 * (8 + 4 * ::core::mem::size_of::<
                                                                     *const u8,
                                                                 >(
@@ -29004,222 +29244,222 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::plugin::types::FieldResult{
-                    field: _rt::string_lift(bytes1141),
-                    values: result1176,
+                    field: _rt::string_lift(bytes1149),
+                    values: result1184,
                   }
                                                     };
-                                                    result1177.push(e1177);
+                                                    result1185.push(e1185);
                                                 }
                                                 _rt::cabi_dealloc(
-                                                    base1177,
-                                                    len1177
+                                                    base1185,
+                                                    len1185
                                                         * (4 * ::core::mem::size_of::<*const u8>()),
                                                     ::core::mem::size_of::<*const u8>(),
                                                 );
 
                                                 super::super::super::super::orewyn::plugin::types::ApplyRequest{
-                event: _rt::string_lift(bytes1129),
-                id: l1130 as u64,
-                world_name: _rt::string_lift(bytes1133),
-                payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1134.cast(), len1136, len1136)),
-                fields: result1177,
+                event: _rt::string_lift(bytes1137),
+                id: l1138 as u64,
+                world_name: _rt::string_lift(bytes1141),
+                payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1142.cast(), len1144, len1144)),
+                fields: result1185,
               }
                                             };
                                             Some(e)
                                         }
                                         _ => _rt::invalid_enum_discriminant(),
                                     },
-                                    events: result1207,
-                                    messages: result1218,
+                                    events: result1215,
+                                    messages: result1226,
                                 },
                             )
                         };
                         _rt::cabi_dealloc(arg0, 24 + 18 * ::core::mem::size_of::<*const u8>(), 8);
-                        let ptr1220 = (&raw mut _RET_AREA.0).cast::<u8>();
-                        match result1219 {
+                        let ptr1228 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1227 {
                             Ok(e) => {
-                                *ptr1220.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr1228.add(0).cast::<u8>() = (0i32) as u8;
                                 let super::super::super::super::orewyn::plugin::types::TickOutput {
-                                    writes: writes1221,
-                                    commands: commands1221,
-                                    decided: decided1221,
-                                    verdict: verdict1221,
+                                    writes: writes1229,
+                                    commands: commands1229,
+                                    decided: decided1229,
+                                    verdict: verdict1229,
                                 } = e;
-                                let vec1226 = writes1221;
-                                let len1226 = vec1226.len();
-                                let layout1226 = _rt::alloc::Layout::from_size_align(
-                                    vec1226.len() * (6 * ::core::mem::size_of::<*const u8>()),
+                                let vec1234 = writes1229;
+                                let len1234 = vec1234.len();
+                                let layout1234 = _rt::alloc::Layout::from_size_align(
+                                    vec1234.len() * (6 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1226, _cleanup1226) =
-                                    wit_bindgen::rt::Cleanup::new(layout1226);
-                                if let Some(cleanup) = _cleanup1226 {
+                                let (result1234, _cleanup1234) =
+                                    wit_bindgen::rt::Cleanup::new(layout1234);
+                                if let Some(cleanup) = _cleanup1234 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1226.into_iter().enumerate() {
-                                    let base = result1226
+                                for (i, e) in vec1234.into_iter().enumerate() {
+                                    let base = result1234
                                         .add(i * (6 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        let super::super::super::super::orewyn::plugin::types::WriteColumn{ query:query1222, component:component1222, data:data1222, } = e;
-                                        let vec1223 = (query1222.into_bytes()).into_boxed_slice();
-                                        let ptr1223 = vec1223.as_ptr().cast::<u8>();
-                                        let len1223 = vec1223.len();
-                                        ::core::mem::forget(vec1223);
+                                        let super::super::super::super::orewyn::plugin::types::WriteColumn{ query:query1230, component:component1230, data:data1230, } = e;
+                                        let vec1231 = (query1230.into_bytes()).into_boxed_slice();
+                                        let ptr1231 = vec1231.as_ptr().cast::<u8>();
+                                        let len1231 = vec1231.len();
+                                        ::core::mem::forget(vec1231);
                                         *base
                                             .add(::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1223;
-                                        *base.add(0).cast::<*mut u8>() = ptr1223.cast_mut();
-                                        let vec1224 =
-                                            (component1222.into_bytes()).into_boxed_slice();
-                                        let ptr1224 = vec1224.as_ptr().cast::<u8>();
-                                        let len1224 = vec1224.len();
-                                        ::core::mem::forget(vec1224);
+                                            .cast::<usize>() = len1231;
+                                        *base.add(0).cast::<*mut u8>() = ptr1231.cast_mut();
+                                        let vec1232 =
+                                            (component1230.into_bytes()).into_boxed_slice();
+                                        let ptr1232 = vec1232.as_ptr().cast::<u8>();
+                                        let len1232 = vec1232.len();
+                                        ::core::mem::forget(vec1232);
                                         *base
                                             .add(3 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1224;
+                                            .cast::<usize>() = len1232;
                                         *base
                                             .add(2 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = ptr1224.cast_mut();
-                                        let vec1225 = <_ as Into<_rt::Vec<_>>>::into(data1222)
+                                            .cast::<*mut u8>() = ptr1232.cast_mut();
+                                        let vec1233 = <_ as Into<_rt::Vec<_>>>::into(data1230)
                                             .into_boxed_slice();
-                                        let ptr1225 = vec1225.as_ptr().cast::<u8>();
-                                        let len1225 = vec1225.len();
-                                        ::core::mem::forget(vec1225);
+                                        let ptr1233 = vec1233.as_ptr().cast::<u8>();
+                                        let len1233 = vec1233.len();
+                                        ::core::mem::forget(vec1233);
                                         *base
                                             .add(5 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1225;
+                                            .cast::<usize>() = len1233;
                                         *base
                                             .add(4 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = ptr1225.cast_mut();
+                                            .cast::<*mut u8>() = ptr1233.cast_mut();
                                     }
                                 }
-                                *ptr1220
+                                *ptr1228
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1226;
-                                *ptr1220
+                                    .cast::<usize>() = len1234;
+                                *ptr1228
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1226;
-                                let vec1233 = commands1221;
-                                let len1233 = vec1233.len();
-                                let layout1233 = _rt::alloc::Layout::from_size_align(
-                                    vec1233.len() * (5 * ::core::mem::size_of::<*const u8>()),
+                                    .cast::<*mut u8>() = result1234;
+                                let vec1241 = commands1229;
+                                let len1241 = vec1241.len();
+                                let layout1241 = _rt::alloc::Layout::from_size_align(
+                                    vec1241.len() * (5 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1233, _cleanup1233) =
-                                    wit_bindgen::rt::Cleanup::new(layout1233);
-                                if let Some(cleanup) = _cleanup1233 {
+                                let (result1241, _cleanup1241) =
+                                    wit_bindgen::rt::Cleanup::new(layout1241);
+                                if let Some(cleanup) = _cleanup1241 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1233.into_iter().enumerate() {
-                                    let base = result1233
+                                for (i, e) in vec1241.into_iter().enumerate() {
+                                    let base = result1241
                                         .add(i * (5 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        use super::super::super::super::orewyn::plugin::types::Command as V1232;
+                                        use super::super::super::super::orewyn::plugin::types::Command as V1240;
                                         match e {
-                                            V1232::Log(e) => {
+                                            V1240::Log(e) => {
                                                 *base.add(0).cast::<u8>() = (0i32) as u8;
-                                                let super::super::super::super::orewyn::plugin::types::LogLine{ level:level1227, message:message1227, } = e;
+                                                let super::super::super::super::orewyn::plugin::types::LogLine{ level:level1235, message:message1235, } = e;
                                                 *base
                                                     .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<u8>() = (_rt::as_i32(level1227)) as u8;
-                                                let vec1228 =
-                                                    (message1227.into_bytes()).into_boxed_slice();
-                                                let ptr1228 = vec1228.as_ptr().cast::<u8>();
-                                                let len1228 = vec1228.len();
-                                                ::core::mem::forget(vec1228);
+                                                    .cast::<u8>() = (_rt::as_i32(level1235)) as u8;
+                                                let vec1236 =
+                                                    (message1235.into_bytes()).into_boxed_slice();
+                                                let ptr1236 = vec1236.as_ptr().cast::<u8>();
+                                                let len1236 = vec1236.len();
+                                                ::core::mem::forget(vec1236);
                                                 *base
                                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1228;
+                                                    .cast::<usize>() = len1236;
                                                 *base
                                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1228.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1236.cast_mut();
                                             }
-                                            V1232::Raise(e) => {
+                                            V1240::Raise(e) => {
                                                 *base.add(0).cast::<u8>() = (1i32) as u8;
-                                                let super::super::super::super::orewyn::plugin::types::RaiseEvent{ event:event1229, payload:payload1229, } = e;
-                                                let vec1230 =
-                                                    (event1229.into_bytes()).into_boxed_slice();
-                                                let ptr1230 = vec1230.as_ptr().cast::<u8>();
-                                                let len1230 = vec1230.len();
-                                                ::core::mem::forget(vec1230);
+                                                let super::super::super::super::orewyn::plugin::types::RaiseEvent{ event:event1237, payload:payload1237, } = e;
+                                                let vec1238 =
+                                                    (event1237.into_bytes()).into_boxed_slice();
+                                                let ptr1238 = vec1238.as_ptr().cast::<u8>();
+                                                let len1238 = vec1238.len();
+                                                ::core::mem::forget(vec1238);
                                                 *base
                                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1230;
+                                                    .cast::<usize>() = len1238;
                                                 *base
                                                     .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1230.cast_mut();
-                                                let vec1231 =
-                                                    <_ as Into<_rt::Vec<_>>>::into(payload1229)
+                                                    .cast::<*mut u8>() = ptr1238.cast_mut();
+                                                let vec1239 =
+                                                    <_ as Into<_rt::Vec<_>>>::into(payload1237)
                                                         .into_boxed_slice();
-                                                let ptr1231 = vec1231.as_ptr().cast::<u8>();
-                                                let len1231 = vec1231.len();
-                                                ::core::mem::forget(vec1231);
+                                                let ptr1239 = vec1239.as_ptr().cast::<u8>();
+                                                let len1239 = vec1239.len();
+                                                ::core::mem::forget(vec1239);
                                                 *base
                                                     .add(4 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1231;
+                                                    .cast::<usize>() = len1239;
                                                 *base
                                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1231.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1239.cast_mut();
                                             }
                                         }
                                     }
                                 }
-                                *ptr1220
+                                *ptr1228
                                     .add(4 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1233;
-                                *ptr1220
+                                    .cast::<usize>() = len1241;
+                                *ptr1228
                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1233;
-                                let vec1309 = decided1221;
-                                let len1309 = vec1309.len();
-                                let layout1309 = _rt::alloc::Layout::from_size_align(
-                                    vec1309.len() * (4 * ::core::mem::size_of::<*const u8>()),
+                                    .cast::<*mut u8>() = result1241;
+                                let vec1317 = decided1229;
+                                let len1317 = vec1317.len();
+                                let layout1317 = _rt::alloc::Layout::from_size_align(
+                                    vec1317.len() * (4 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1309, _cleanup1309) =
-                                    wit_bindgen::rt::Cleanup::new(layout1309);
-                                if let Some(cleanup) = _cleanup1309 {
+                                let (result1317, _cleanup1317) =
+                                    wit_bindgen::rt::Cleanup::new(layout1317);
+                                if let Some(cleanup) = _cleanup1317 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1309.into_iter().enumerate() {
-                                    let base = result1309
+                                for (i, e) in vec1317.into_iter().enumerate() {
+                                    let base = result1317
                                         .add(i * (4 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        let super::super::super::super::orewyn::plugin::types::BatchDecisions{ event:event1234, items:items1234, } = e;
-                                        let vec1235 = (event1234.into_bytes()).into_boxed_slice();
-                                        let ptr1235 = vec1235.as_ptr().cast::<u8>();
-                                        let len1235 = vec1235.len();
-                                        ::core::mem::forget(vec1235);
+                                        let super::super::super::super::orewyn::plugin::types::BatchDecisions{ event:event1242, items:items1242, } = e;
+                                        let vec1243 = (event1242.into_bytes()).into_boxed_slice();
+                                        let ptr1243 = vec1243.as_ptr().cast::<u8>();
+                                        let len1243 = vec1243.len();
+                                        ::core::mem::forget(vec1243);
                                         *base
                                             .add(::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1235;
-                                        *base.add(0).cast::<*mut u8>() = ptr1235.cast_mut();
-                                        let vec1308 = items1234;
-                                        let len1308 = vec1308.len();
-                                        let layout1308 = _rt::alloc::Layout::from_size_align(
-                                            vec1308.len()
+                                            .cast::<usize>() = len1243;
+                                        *base.add(0).cast::<*mut u8>() = ptr1243.cast_mut();
+                                        let vec1316 = items1242;
+                                        let len1316 = vec1316.len();
+                                        let layout1316 = _rt::alloc::Layout::from_size_align(
+                                            vec1316.len()
                                                 * (2 * ::core::mem::size_of::<*const u8>()),
                                             ::core::mem::size_of::<*const u8>(),
                                         )
                                         .unwrap();
-                                        let (result1308, _cleanup1308) =
-                                            wit_bindgen::rt::Cleanup::new(layout1308);
-                                        if let Some(cleanup) = _cleanup1308 {
+                                        let (result1316, _cleanup1316) =
+                                            wit_bindgen::rt::Cleanup::new(layout1316);
+                                        if let Some(cleanup) = _cleanup1316 {
                                             cleanup.forget();
                                         }
-                                        for (i, e) in vec1308.into_iter().enumerate() {
-                                            let base = result1308
+                                        for (i, e) in vec1316.into_iter().enumerate() {
+                                            let base = result1316
                                                 .add(i * (2 * ::core::mem::size_of::<*const u8>()));
                                             {
-                                                let super::super::super::super::orewyn::plugin::types::ItemDecisions{ decisions:decisions1236, } = e;
-                                                let vec1307 = decisions1236;
-                                                let len1307 = vec1307.len();
-                                                let layout1307 =
+                                                let super::super::super::super::orewyn::plugin::types::ItemDecisions{ decisions:decisions1244, } = e;
+                                                let vec1315 = decisions1244;
+                                                let len1315 = vec1315.len();
+                                                let layout1315 =
                                                     _rt::alloc::Layout::from_size_align(
-                                                        vec1307.len()
+                                                        vec1315.len()
                                                             * (16
                                                                 + 6 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -29228,30 +29468,30 @@ pub mod exports {
                                                         8,
                                                     )
                                                     .unwrap();
-                                                let (result1307, _cleanup1307) =
-                                                    wit_bindgen::rt::Cleanup::new(layout1307);
-                                                if let Some(cleanup) = _cleanup1307 {
+                                                let (result1315, _cleanup1315) =
+                                                    wit_bindgen::rt::Cleanup::new(layout1315);
+                                                if let Some(cleanup) = _cleanup1315 {
                                                     cleanup.forget();
                                                 }
-                                                for (i, e) in vec1307.into_iter().enumerate() {
-                                                    let base = result1307.add(
+                                                for (i, e) in vec1315.into_iter().enumerate() {
+                                                    let base = result1315.add(
                                                         i * (16
                                                             + 6 * ::core::mem::size_of::<*const u8>(
                                                             )),
                                                     );
                                                     {
-                                                        let super::super::super::super::orewyn::plugin::types::Decision{ field:field1237, op:op1237, } = e;
-                                                        let vec1238 = (field1237.into_bytes())
+                                                        let super::super::super::super::orewyn::plugin::types::Decision{ field:field1245, op:op1245, } = e;
+                                                        let vec1246 = (field1245.into_bytes())
                                                             .into_boxed_slice();
-                                                        let ptr1238 = vec1238.as_ptr().cast::<u8>();
-                                                        let len1238 = vec1238.len();
-                                                        ::core::mem::forget(vec1238);
-                                                        *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1238;
+                                                        let ptr1246 = vec1246.as_ptr().cast::<u8>();
+                                                        let len1246 = vec1246.len();
+                                                        ::core::mem::forget(vec1246);
+                                                        *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1246;
                                                         *base.add(0).cast::<*mut u8>() =
-                                                            ptr1238.cast_mut();
-                                                        use super::super::super::super::orewyn::plugin::types::Op as V1306;
-                                                        match op1237 {
-                                                            V1306::Allow => {
+                                                            ptr1246.cast_mut();
+                                                        use super::super::super::super::orewyn::plugin::types::Op as V1314;
+                                                        match op1245 {
+                                                            V1314::Allow => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29261,7 +29501,7 @@ pub mod exports {
                                                                     )
                                                                     .cast::<u8>() = (0i32) as u8;
                                                             }
-                                                            V1306::Cancel => {
+                                                            V1314::Cancel => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29271,7 +29511,7 @@ pub mod exports {
                                                                     )
                                                                     .cast::<u8>() = (1i32) as u8;
                                                             }
-                                                            V1306::Override(e) => {
+                                                            V1314::Override(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29280,63 +29520,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (2i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1250;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1258;
                                                                 match e {
-                                                                    V1250::Text(e) => {
+                                                                    V1258::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1243 = e;
-                                                                        let len1243 = vec1243.len();
-                                                                        let layout1243 = _rt::alloc::Layout::from_size_align(vec1243.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1243, _cleanup1243) = wit_bindgen::rt::Cleanup::new(layout1243);
+                                                                        let vec1251 = e;
+                                                                        let len1251 = vec1251.len();
+                                                                        let layout1251 = _rt::alloc::Layout::from_size_align(vec1251.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1251, _cleanup1251) = wit_bindgen::rt::Cleanup::new(layout1251);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1243
+                                                                            _cleanup1251
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1243
+                                                                        for (i, e) in vec1251
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1243.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1251.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1239, color:color1239, style:style1239, extra:extra1239, } = e;
-                                                                                let vec1240 = (text1239.into_bytes()).into_boxed_slice();
-                                                                                let ptr1240 =
-                                                                                    vec1240
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1247, color:color1247, style:style1247, extra:extra1247, } = e;
+                                                                                let vec1248 = (text1247.into_bytes()).into_boxed_slice();
+                                                                                let ptr1248 =
+                                                                                    vec1248
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1240 =
-                                                                                    vec1240.len();
+                                                                                let len1248 =
+                                                                                    vec1248.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1240,
+                                                                                    vec1248,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1240;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1240.cast_mut();
-                                                                                match color1239 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1248;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1248.cast_mut();
+                                                                                match color1247 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1241 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1241 = vec1241.as_ptr().cast::<u8>();
-                                                                                        let len1241 = vec1241.len();
-                                                                                        ::core::mem::forget(vec1241);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1241;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1241.cast_mut();
+                                                                                        let vec1249 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1249 = vec1249.as_ptr().cast::<u8>();
+                                                                                        let len1249 = vec1249.len();
+                                                                                        ::core::mem::forget(vec1249);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1249;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1249.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1239)) as u8;
-                                                                                match extra1239 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1247)) as u8;
+                                                                                match extra1247 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1242 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1242 = vec1242.as_ptr().cast::<u8>();
-                                                                                        let len1242 = vec1242.len();
-                                                                                        ::core::mem::forget(vec1242);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1242;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1242.cast_mut();
+                                                                                        let vec1250 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1250 = vec1250.as_ptr().cast::<u8>();
+                                                                                        let len1250 = vec1250.len();
+                                                                                        ::core::mem::forget(vec1250);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1250;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1250.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -29344,164 +29584,62 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1243;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1243;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1251;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1251;
                                                                     }
-                                                                    V1250::Str(e) => {
+                                                                    V1258::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1244 = (e
+                                                                        let vec1252 = (e
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1244 = vec1244
+                                                                        let ptr1252 = vec1252
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1244 = vec1244.len();
+                                                                        let len1252 = vec1252.len();
                                                                         ::core::mem::forget(
-                                                                            vec1244,
+                                                                            vec1252,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1244;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1244.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1252;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1252.cast_mut();
                                                                     }
-                                                                    V1250::Int(e) => {
+                                                                    V1258::Int(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
                                                                     }
-                                                                    V1250::Bytes(e) => {
+                                                                    V1258::Bytes(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1245 = <_ as Into<
+                                                                        let vec1253 = <_ as Into<
                                                                             _rt::Vec<_>,
                                                                         >>::into(
                                                                             e
                                                                         )
                                                                         .into_boxed_slice();
-                                                                        let ptr1245 = vec1245
+                                                                        let ptr1253 = vec1253
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1245 = vec1245.len();
+                                                                        let len1253 = vec1253.len();
                                                                         ::core::mem::forget(
-                                                                            vec1245,
+                                                                            vec1253,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1245;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1245.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1253;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1253.cast_mut();
                                                                     }
-                                                                    V1250::Entry(e) => {
+                                                                    V1258::Entry(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1246, uuid:uuid1246, } = e;
-                                                                        let vec1247 = (name1246
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1254, uuid:uuid1254, } = e;
+                                                                        let vec1255 = (name1254
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1247 = vec1247
+                                                                        let ptr1255 = vec1255
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1247 = vec1247.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1247,
-                                                                        );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1247;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1247.cast_mut();
-                                                                        let vec1248 = (uuid1246
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1248 = vec1248
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1248 = vec1248.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1248,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1248;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1248.cast_mut();
-                                                                    }
-                                                                    V1250::Player(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1249, generation:generation1249, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1249);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1249);
-                                                                    }
-                                                                    V1250::Flag => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
-                                                                    }
-                                                                }
-                                                            }
-                                                            V1306::Set(e) => {
-                                                                *base
-                                                                    .add(
-                                                                        2 * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                    )
-                                                                    .cast::<u8>() = (3i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1262;
-                                                                match e {
-                                                                    V1262::Text(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1255 = e;
                                                                         let len1255 = vec1255.len();
-                                                                        let layout1255 = _rt::alloc::Layout::from_size_align(vec1255.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1255, _cleanup1255) = wit_bindgen::rt::Cleanup::new(layout1255);
-                                                                        if let Some(cleanup) =
-                                                                            _cleanup1255
-                                                                        {
-                                                                            cleanup.forget();
-                                                                        }
-                                                                        for (i, e) in vec1255
-                                                                            .into_iter()
-                                                                            .enumerate()
-                                                                        {
-                                                                            let base = result1255.add(i * (9*::core::mem::size_of::<*const u8>()));
-                                                                            {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1251, color:color1251, style:style1251, extra:extra1251, } = e;
-                                                                                let vec1252 = (text1251.into_bytes()).into_boxed_slice();
-                                                                                let ptr1252 =
-                                                                                    vec1252
-                                                                                        .as_ptr()
-                                                                                        .cast::<u8>(
-                                                                                        );
-                                                                                let len1252 =
-                                                                                    vec1252.len();
-                                                                                ::core::mem::forget(
-                                                                                    vec1252,
-                                                                                );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1252;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1252.cast_mut();
-                                                                                match color1251 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1253 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1253 = vec1253.as_ptr().cast::<u8>();
-                                                                                        let len1253 = vec1253.len();
-                                                                                        ::core::mem::forget(vec1253);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1253;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1253.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1251)) as u8;
-                                                                                match extra1251 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1254 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1254 = vec1254.as_ptr().cast::<u8>();
-                                                                                        let len1254 = vec1254.len();
-                                                                                        ::core::mem::forget(vec1254);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1254;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1254.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                            }
-                                                                        }
+                                                                        ::core::mem::forget(
+                                                                            vec1255,
+                                                                        );
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1255;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1255;
-                                                                    }
-                                                                    V1262::Str(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1256 = (e
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1255.cast_mut();
+                                                                        let vec1256 = (uuid1254
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1256 = vec1256
@@ -29511,71 +29649,173 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1256,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1256;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1256.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1256;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1256.cast_mut();
                                                                     }
-                                                                    V1262::Int(e) => {
+                                                                    V1258::Player(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1257, generation:generation1257, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1257);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1257);
+                                                                    }
+                                                                    V1258::Flag => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
+                                                                    }
+                                                                }
+                                                            }
+                                                            V1314::Set(e) => {
+                                                                *base
+                                                                    .add(
+                                                                        2 * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                    )
+                                                                    .cast::<u8>() = (3i32) as u8;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1270;
+                                                                match e {
+                                                                    V1270::Text(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                        let vec1263 = e;
+                                                                        let len1263 = vec1263.len();
+                                                                        let layout1263 = _rt::alloc::Layout::from_size_align(vec1263.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1263, _cleanup1263) = wit_bindgen::rt::Cleanup::new(layout1263);
+                                                                        if let Some(cleanup) =
+                                                                            _cleanup1263
+                                                                        {
+                                                                            cleanup.forget();
+                                                                        }
+                                                                        for (i, e) in vec1263
+                                                                            .into_iter()
+                                                                            .enumerate()
+                                                                        {
+                                                                            let base = result1263.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            {
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1259, color:color1259, style:style1259, extra:extra1259, } = e;
+                                                                                let vec1260 = (text1259.into_bytes()).into_boxed_slice();
+                                                                                let ptr1260 =
+                                                                                    vec1260
+                                                                                        .as_ptr()
+                                                                                        .cast::<u8>(
+                                                                                        );
+                                                                                let len1260 =
+                                                                                    vec1260.len();
+                                                                                ::core::mem::forget(
+                                                                                    vec1260,
+                                                                                );
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1260;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1260.cast_mut();
+                                                                                match color1259 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1261 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1261 = vec1261.as_ptr().cast::<u8>();
+                                                                                        let len1261 = vec1261.len();
+                                                                                        ::core::mem::forget(vec1261);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1261;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1261.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1259)) as u8;
+                                                                                match extra1259 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1262 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1262 = vec1262.as_ptr().cast::<u8>();
+                                                                                        let len1262 = vec1262.len();
+                                                                                        ::core::mem::forget(vec1262);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1262;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1262.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                            }
+                                                                        }
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1263;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1263;
+                                                                    }
+                                                                    V1270::Str(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                        let vec1264 = (e
+                                                                            .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1264 = vec1264
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1264 = vec1264.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1264,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1264;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1264.cast_mut();
+                                                                    }
+                                                                    V1270::Int(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
                                                                     }
-                                                                    V1262::Bytes(e) => {
+                                                                    V1270::Bytes(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1257 = <_ as Into<
+                                                                        let vec1265 = <_ as Into<
                                                                             _rt::Vec<_>,
                                                                         >>::into(
                                                                             e
                                                                         )
                                                                         .into_boxed_slice();
-                                                                        let ptr1257 = vec1257
+                                                                        let ptr1265 = vec1265
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1257 = vec1257.len();
+                                                                        let len1265 = vec1265.len();
                                                                         ::core::mem::forget(
-                                                                            vec1257,
+                                                                            vec1265,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1257;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1257.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1265;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1265.cast_mut();
                                                                     }
-                                                                    V1262::Entry(e) => {
+                                                                    V1270::Entry(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1258, uuid:uuid1258, } = e;
-                                                                        let vec1259 = (name1258
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1266, uuid:uuid1266, } = e;
+                                                                        let vec1267 = (name1266
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1259 = vec1259
+                                                                        let ptr1267 = vec1267
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1259 = vec1259.len();
+                                                                        let len1267 = vec1267.len();
                                                                         ::core::mem::forget(
-                                                                            vec1259,
+                                                                            vec1267,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1259;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1259.cast_mut();
-                                                                        let vec1260 = (uuid1258
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1267;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1267.cast_mut();
+                                                                        let vec1268 = (uuid1266
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1260 = vec1260
+                                                                        let ptr1268 = vec1268
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1260 = vec1260.len();
+                                                                        let len1268 = vec1268.len();
                                                                         ::core::mem::forget(
-                                                                            vec1260,
+                                                                            vec1268,
                                                                         );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1260;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1260.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1268;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1268.cast_mut();
                                                                     }
-                                                                    V1262::Player(e) => {
+                                                                    V1270::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1261, generation:generation1261, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1261);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1261);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1269, generation:generation1269, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1269);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1269);
                                                                     }
-                                                                    V1262::Flag => {
+                                                                    V1270::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1306::Modify(e) => {
+                                                            V1314::Modify(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29584,25 +29824,25 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (4i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Modifier as V1264;
+                                                                use super::super::super::super::orewyn::plugin::types::Modifier as V1272;
                                                                 match e {
-                                                                    V1264::Plus(e) => {
+                                                                    V1272::Plus(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(e);
                                                                     }
-                                                                    V1264::Times(e) => {
+                                                                    V1272::Times(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(e);
                                                                     }
-                                                                    V1264::Clamp(e) => {
+                                                                    V1272::Clamp(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        let super::super::super::super::orewyn::plugin::types::ClampRange{ low:low1263, high:high1263, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(low1263);
-                                                                        *base.add(24+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(high1263);
+                                                                        let super::super::super::super::orewyn::plugin::types::ClampRange{ low:low1271, high:high1271, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(low1271);
+                                                                        *base.add(24+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(high1271);
                                                                     }
                                                                 }
                                                             }
-                                                            V1306::Add(e) => {
+                                                            V1314::Add(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29611,63 +29851,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (5i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1276;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1284;
                                                                 match e {
-                                                                    V1276::Text(e) => {
+                                                                    V1284::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1269 = e;
-                                                                        let len1269 = vec1269.len();
-                                                                        let layout1269 = _rt::alloc::Layout::from_size_align(vec1269.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1269, _cleanup1269) = wit_bindgen::rt::Cleanup::new(layout1269);
+                                                                        let vec1277 = e;
+                                                                        let len1277 = vec1277.len();
+                                                                        let layout1277 = _rt::alloc::Layout::from_size_align(vec1277.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1277, _cleanup1277) = wit_bindgen::rt::Cleanup::new(layout1277);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1269
+                                                                            _cleanup1277
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1269
+                                                                        for (i, e) in vec1277
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1269.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1277.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1265, color:color1265, style:style1265, extra:extra1265, } = e;
-                                                                                let vec1266 = (text1265.into_bytes()).into_boxed_slice();
-                                                                                let ptr1266 =
-                                                                                    vec1266
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1273, color:color1273, style:style1273, extra:extra1273, } = e;
+                                                                                let vec1274 = (text1273.into_bytes()).into_boxed_slice();
+                                                                                let ptr1274 =
+                                                                                    vec1274
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1266 =
-                                                                                    vec1266.len();
+                                                                                let len1274 =
+                                                                                    vec1274.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1266,
+                                                                                    vec1274,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1266;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1266.cast_mut();
-                                                                                match color1265 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1274;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1274.cast_mut();
+                                                                                match color1273 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1267 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1267 = vec1267.as_ptr().cast::<u8>();
-                                                                                        let len1267 = vec1267.len();
-                                                                                        ::core::mem::forget(vec1267);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1267;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1267.cast_mut();
+                                                                                        let vec1275 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1275 = vec1275.as_ptr().cast::<u8>();
+                                                                                        let len1275 = vec1275.len();
+                                                                                        ::core::mem::forget(vec1275);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1275;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1275.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1265)) as u8;
-                                                                                match extra1265 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1273)) as u8;
+                                                                                match extra1273 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1268 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1268 = vec1268.as_ptr().cast::<u8>();
-                                                                                        let len1268 = vec1268.len();
-                                                                                        ::core::mem::forget(vec1268);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1268;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1268.cast_mut();
+                                                                                        let vec1276 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1276 = vec1276.as_ptr().cast::<u8>();
+                                                                                        let len1276 = vec1276.len();
+                                                                                        ::core::mem::forget(vec1276);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1276;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1276.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -29675,164 +29915,62 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1269;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1269;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1277;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1277;
                                                                     }
-                                                                    V1276::Str(e) => {
+                                                                    V1284::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1270 = (e
+                                                                        let vec1278 = (e
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1270 = vec1270
+                                                                        let ptr1278 = vec1278
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1270 = vec1270.len();
+                                                                        let len1278 = vec1278.len();
                                                                         ::core::mem::forget(
-                                                                            vec1270,
+                                                                            vec1278,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1270;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1270.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1278;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1278.cast_mut();
                                                                     }
-                                                                    V1276::Int(e) => {
+                                                                    V1284::Int(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
                                                                     }
-                                                                    V1276::Bytes(e) => {
+                                                                    V1284::Bytes(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1271 = <_ as Into<
+                                                                        let vec1279 = <_ as Into<
                                                                             _rt::Vec<_>,
                                                                         >>::into(
                                                                             e
                                                                         )
                                                                         .into_boxed_slice();
-                                                                        let ptr1271 = vec1271
+                                                                        let ptr1279 = vec1279
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1271 = vec1271.len();
+                                                                        let len1279 = vec1279.len();
                                                                         ::core::mem::forget(
-                                                                            vec1271,
+                                                                            vec1279,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1271;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1271.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1279;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1279.cast_mut();
                                                                     }
-                                                                    V1276::Entry(e) => {
+                                                                    V1284::Entry(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1272, uuid:uuid1272, } = e;
-                                                                        let vec1273 = (name1272
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1280, uuid:uuid1280, } = e;
+                                                                        let vec1281 = (name1280
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1273 = vec1273
+                                                                        let ptr1281 = vec1281
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1273 = vec1273.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1273,
-                                                                        );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1273;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1273.cast_mut();
-                                                                        let vec1274 = (uuid1272
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1274 = vec1274
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1274 = vec1274.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1274,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1274;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1274.cast_mut();
-                                                                    }
-                                                                    V1276::Player(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1275, generation:generation1275, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1275);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1275);
-                                                                    }
-                                                                    V1276::Flag => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
-                                                                    }
-                                                                }
-                                                            }
-                                                            V1306::Remove(e) => {
-                                                                *base
-                                                                    .add(
-                                                                        2 * ::core::mem::size_of::<
-                                                                            *const u8,
-                                                                        >(
-                                                                        ),
-                                                                    )
-                                                                    .cast::<u8>() = (6i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1288;
-                                                                match e {
-                                                                    V1288::Text(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1281 = e;
                                                                         let len1281 = vec1281.len();
-                                                                        let layout1281 = _rt::alloc::Layout::from_size_align(vec1281.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1281, _cleanup1281) = wit_bindgen::rt::Cleanup::new(layout1281);
-                                                                        if let Some(cleanup) =
-                                                                            _cleanup1281
-                                                                        {
-                                                                            cleanup.forget();
-                                                                        }
-                                                                        for (i, e) in vec1281
-                                                                            .into_iter()
-                                                                            .enumerate()
-                                                                        {
-                                                                            let base = result1281.add(i * (9*::core::mem::size_of::<*const u8>()));
-                                                                            {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1277, color:color1277, style:style1277, extra:extra1277, } = e;
-                                                                                let vec1278 = (text1277.into_bytes()).into_boxed_slice();
-                                                                                let ptr1278 =
-                                                                                    vec1278
-                                                                                        .as_ptr()
-                                                                                        .cast::<u8>(
-                                                                                        );
-                                                                                let len1278 =
-                                                                                    vec1278.len();
-                                                                                ::core::mem::forget(
-                                                                                    vec1278,
-                                                                                );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1278;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1278.cast_mut();
-                                                                                match color1277 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1279 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1279 = vec1279.as_ptr().cast::<u8>();
-                                                                                        let len1279 = vec1279.len();
-                                                                                        ::core::mem::forget(vec1279);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1279;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1279.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1277)) as u8;
-                                                                                match extra1277 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1280 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1280 = vec1280.as_ptr().cast::<u8>();
-                                                                                        let len1280 = vec1280.len();
-                                                                                        ::core::mem::forget(vec1280);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1280;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1280.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                            }
-                                                                        }
+                                                                        ::core::mem::forget(
+                                                                            vec1281,
+                                                                        );
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1281;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1281;
-                                                                    }
-                                                                    V1288::Str(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1282 = (e
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1281.cast_mut();
+                                                                        let vec1282 = (uuid1280
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1282 = vec1282
@@ -29842,71 +29980,173 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1282,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1282;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1282.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1282;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1282.cast_mut();
                                                                     }
-                                                                    V1288::Int(e) => {
+                                                                    V1284::Player(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1283, generation:generation1283, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1283);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1283);
+                                                                    }
+                                                                    V1284::Flag => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
+                                                                    }
+                                                                }
+                                                            }
+                                                            V1314::Remove(e) => {
+                                                                *base
+                                                                    .add(
+                                                                        2 * ::core::mem::size_of::<
+                                                                            *const u8,
+                                                                        >(
+                                                                        ),
+                                                                    )
+                                                                    .cast::<u8>() = (6i32) as u8;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1296;
+                                                                match e {
+                                                                    V1296::Text(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                        let vec1289 = e;
+                                                                        let len1289 = vec1289.len();
+                                                                        let layout1289 = _rt::alloc::Layout::from_size_align(vec1289.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1289, _cleanup1289) = wit_bindgen::rt::Cleanup::new(layout1289);
+                                                                        if let Some(cleanup) =
+                                                                            _cleanup1289
+                                                                        {
+                                                                            cleanup.forget();
+                                                                        }
+                                                                        for (i, e) in vec1289
+                                                                            .into_iter()
+                                                                            .enumerate()
+                                                                        {
+                                                                            let base = result1289.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            {
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1285, color:color1285, style:style1285, extra:extra1285, } = e;
+                                                                                let vec1286 = (text1285.into_bytes()).into_boxed_slice();
+                                                                                let ptr1286 =
+                                                                                    vec1286
+                                                                                        .as_ptr()
+                                                                                        .cast::<u8>(
+                                                                                        );
+                                                                                let len1286 =
+                                                                                    vec1286.len();
+                                                                                ::core::mem::forget(
+                                                                                    vec1286,
+                                                                                );
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1286;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1286.cast_mut();
+                                                                                match color1285 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1287 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1287 = vec1287.as_ptr().cast::<u8>();
+                                                                                        let len1287 = vec1287.len();
+                                                                                        ::core::mem::forget(vec1287);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1287;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1287.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1285)) as u8;
+                                                                                match extra1285 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1288 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1288 = vec1288.as_ptr().cast::<u8>();
+                                                                                        let len1288 = vec1288.len();
+                                                                                        ::core::mem::forget(vec1288);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1288;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1288.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                            }
+                                                                        }
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1289;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1289;
+                                                                    }
+                                                                    V1296::Str(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                        let vec1290 = (e
+                                                                            .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1290 = vec1290
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1290 = vec1290.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1290,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1290;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1290.cast_mut();
+                                                                    }
+                                                                    V1296::Int(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
                                                                     }
-                                                                    V1288::Bytes(e) => {
+                                                                    V1296::Bytes(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1283 = <_ as Into<
+                                                                        let vec1291 = <_ as Into<
                                                                             _rt::Vec<_>,
                                                                         >>::into(
                                                                             e
                                                                         )
                                                                         .into_boxed_slice();
-                                                                        let ptr1283 = vec1283
+                                                                        let ptr1291 = vec1291
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1283 = vec1283.len();
+                                                                        let len1291 = vec1291.len();
                                                                         ::core::mem::forget(
-                                                                            vec1283,
+                                                                            vec1291,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1283;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1283.cast_mut();
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1291;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1291.cast_mut();
                                                                     }
-                                                                    V1288::Entry(e) => {
+                                                                    V1296::Entry(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1284, uuid:uuid1284, } = e;
-                                                                        let vec1285 = (name1284
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1292, uuid:uuid1292, } = e;
+                                                                        let vec1293 = (name1292
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1285 = vec1285
+                                                                        let ptr1293 = vec1293
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1285 = vec1285.len();
+                                                                        let len1293 = vec1293.len();
                                                                         ::core::mem::forget(
-                                                                            vec1285,
+                                                                            vec1293,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1285;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1285.cast_mut();
-                                                                        let vec1286 = (uuid1284
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1293;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1293.cast_mut();
+                                                                        let vec1294 = (uuid1292
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1286 = vec1286
+                                                                        let ptr1294 = vec1294
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1286 = vec1286.len();
+                                                                        let len1294 = vec1294.len();
                                                                         ::core::mem::forget(
-                                                                            vec1286,
+                                                                            vec1294,
                                                                         );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1286;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1286.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1294;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1294.cast_mut();
                                                                     }
-                                                                    V1288::Player(e) => {
+                                                                    V1296::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1287, generation:generation1287, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1287);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1287);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1295, generation:generation1295, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1295);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1295);
                                                                     }
-                                                                    V1288::Flag => {
+                                                                    V1296::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1306::Transform(e) => {
+                                                            V1314::Transform(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -29915,63 +30155,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (7i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Step as V1305;
+                                                                use super::super::super::super::orewyn::plugin::types::Step as V1313;
                                                                 match e {
-                                                                    V1305::Prefix(e) => {
+                                                                    V1313::Prefix(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1293 = e;
-                                                                        let len1293 = vec1293.len();
-                                                                        let layout1293 = _rt::alloc::Layout::from_size_align(vec1293.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1293, _cleanup1293) = wit_bindgen::rt::Cleanup::new(layout1293);
+                                                                        let vec1301 = e;
+                                                                        let len1301 = vec1301.len();
+                                                                        let layout1301 = _rt::alloc::Layout::from_size_align(vec1301.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1301, _cleanup1301) = wit_bindgen::rt::Cleanup::new(layout1301);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1293
+                                                                            _cleanup1301
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1293
+                                                                        for (i, e) in vec1301
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1293.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1301.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1289, color:color1289, style:style1289, extra:extra1289, } = e;
-                                                                                let vec1290 = (text1289.into_bytes()).into_boxed_slice();
-                                                                                let ptr1290 =
-                                                                                    vec1290
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1297, color:color1297, style:style1297, extra:extra1297, } = e;
+                                                                                let vec1298 = (text1297.into_bytes()).into_boxed_slice();
+                                                                                let ptr1298 =
+                                                                                    vec1298
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1290 =
-                                                                                    vec1290.len();
+                                                                                let len1298 =
+                                                                                    vec1298.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1290,
+                                                                                    vec1298,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1290;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1290.cast_mut();
-                                                                                match color1289 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1298;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1298.cast_mut();
+                                                                                match color1297 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1291 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1291 = vec1291.as_ptr().cast::<u8>();
-                                                                                        let len1291 = vec1291.len();
-                                                                                        ::core::mem::forget(vec1291);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1291;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1291.cast_mut();
+                                                                                        let vec1299 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1299 = vec1299.as_ptr().cast::<u8>();
+                                                                                        let len1299 = vec1299.len();
+                                                                                        ::core::mem::forget(vec1299);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1299;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1299.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1289)) as u8;
-                                                                                match extra1289 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1297)) as u8;
+                                                                                match extra1297 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1292 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1292 = vec1292.as_ptr().cast::<u8>();
-                                                                                        let len1292 = vec1292.len();
-                                                                                        ::core::mem::forget(vec1292);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1292;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1292.cast_mut();
+                                                                                        let vec1300 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1300 = vec1300.as_ptr().cast::<u8>();
+                                                                                        let len1300 = vec1300.len();
+                                                                                        ::core::mem::forget(vec1300);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1300;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1300.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -29979,64 +30219,64 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1293;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1293;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1301;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1301;
                                                                     }
-                                                                    V1305::Suffix(e) => {
+                                                                    V1313::Suffix(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1298 = e;
-                                                                        let len1298 = vec1298.len();
-                                                                        let layout1298 = _rt::alloc::Layout::from_size_align(vec1298.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1298, _cleanup1298) = wit_bindgen::rt::Cleanup::new(layout1298);
+                                                                        let vec1306 = e;
+                                                                        let len1306 = vec1306.len();
+                                                                        let layout1306 = _rt::alloc::Layout::from_size_align(vec1306.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1306, _cleanup1306) = wit_bindgen::rt::Cleanup::new(layout1306);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1298
+                                                                            _cleanup1306
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1298
+                                                                        for (i, e) in vec1306
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1298.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1306.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1294, color:color1294, style:style1294, extra:extra1294, } = e;
-                                                                                let vec1295 = (text1294.into_bytes()).into_boxed_slice();
-                                                                                let ptr1295 =
-                                                                                    vec1295
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1302, color:color1302, style:style1302, extra:extra1302, } = e;
+                                                                                let vec1303 = (text1302.into_bytes()).into_boxed_slice();
+                                                                                let ptr1303 =
+                                                                                    vec1303
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1295 =
-                                                                                    vec1295.len();
+                                                                                let len1303 =
+                                                                                    vec1303.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1295,
+                                                                                    vec1303,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1295;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1295.cast_mut();
-                                                                                match color1294 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1303;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1303.cast_mut();
+                                                                                match color1302 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1296 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1296 = vec1296.as_ptr().cast::<u8>();
-                                                                                        let len1296 = vec1296.len();
-                                                                                        ::core::mem::forget(vec1296);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1296;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1296.cast_mut();
+                                                                                        let vec1304 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1304 = vec1304.as_ptr().cast::<u8>();
+                                                                                        let len1304 = vec1304.len();
+                                                                                        ::core::mem::forget(vec1304);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1304;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1304.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1294)) as u8;
-                                                                                match extra1294 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1302)) as u8;
+                                                                                match extra1302 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1297 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1297 = vec1297.as_ptr().cast::<u8>();
-                                                                                        let len1297 = vec1297.len();
-                                                                                        ::core::mem::forget(vec1297);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1297;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1297.cast_mut();
+                                                                                        let vec1305 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1305 = vec1305.as_ptr().cast::<u8>();
+                                                                                        let len1305 = vec1305.len();
+                                                                                        ::core::mem::forget(vec1305);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1305;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1305.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -30044,79 +30284,79 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1298;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1298;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1306;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1306;
                                                                     }
-                                                                    V1305::Color(e) => {
+                                                                    V1313::Color(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        let vec1299 = (e
+                                                                        let vec1307 = (e
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1299 = vec1299
+                                                                        let ptr1307 = vec1307
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1299 = vec1299.len();
+                                                                        let len1307 = vec1307.len();
                                                                         ::core::mem::forget(
-                                                                            vec1299,
+                                                                            vec1307,
                                                                         );
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1299;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1299.cast_mut();
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1307;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1307.cast_mut();
                                                                     }
-                                                                    V1305::Replace(e) => {
+                                                                    V1313::Replace(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1304 = e;
-                                                                        let len1304 = vec1304.len();
-                                                                        let layout1304 = _rt::alloc::Layout::from_size_align(vec1304.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1304, _cleanup1304) = wit_bindgen::rt::Cleanup::new(layout1304);
+                                                                        let vec1312 = e;
+                                                                        let len1312 = vec1312.len();
+                                                                        let layout1312 = _rt::alloc::Layout::from_size_align(vec1312.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1312, _cleanup1312) = wit_bindgen::rt::Cleanup::new(layout1312);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1304
+                                                                            _cleanup1312
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1304
+                                                                        for (i, e) in vec1312
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1304.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1312.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1300, color:color1300, style:style1300, extra:extra1300, } = e;
-                                                                                let vec1301 = (text1300.into_bytes()).into_boxed_slice();
-                                                                                let ptr1301 =
-                                                                                    vec1301
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1308, color:color1308, style:style1308, extra:extra1308, } = e;
+                                                                                let vec1309 = (text1308.into_bytes()).into_boxed_slice();
+                                                                                let ptr1309 =
+                                                                                    vec1309
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1301 =
-                                                                                    vec1301.len();
+                                                                                let len1309 =
+                                                                                    vec1309.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1301,
+                                                                                    vec1309,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1301;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1301.cast_mut();
-                                                                                match color1300 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1309;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1309.cast_mut();
+                                                                                match color1308 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1302 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1302 = vec1302.as_ptr().cast::<u8>();
-                                                                                        let len1302 = vec1302.len();
-                                                                                        ::core::mem::forget(vec1302);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1302;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1302.cast_mut();
+                                                                                        let vec1310 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1310 = vec1310.as_ptr().cast::<u8>();
+                                                                                        let len1310 = vec1310.len();
+                                                                                        ::core::mem::forget(vec1310);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1310;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1310.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1300)) as u8;
-                                                                                match extra1300 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1308)) as u8;
+                                                                                match extra1308 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1303 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1303 = vec1303.as_ptr().cast::<u8>();
-                                                                                        let len1303 = vec1303.len();
-                                                                                        ::core::mem::forget(vec1303);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1303;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1303.cast_mut();
+                                                                                        let vec1311 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1311 = vec1311.as_ptr().cast::<u8>();
+                                                                                        let len1311 = vec1311.len();
+                                                                                        ::core::mem::forget(vec1311);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1311;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1311.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -30124,8 +30364,8 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1304;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1304;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1312;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1312;
                                                                     }
                                                                 }
                                                             }
@@ -30134,75 +30374,75 @@ pub mod exports {
                                                 }
                                                 *base
                                                     .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1307;
-                                                *base.add(0).cast::<*mut u8>() = result1307;
+                                                    .cast::<usize>() = len1315;
+                                                *base.add(0).cast::<*mut u8>() = result1315;
                                             }
                                         }
                                         *base
                                             .add(3 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1308;
+                                            .cast::<usize>() = len1316;
                                         *base
                                             .add(2 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = result1308;
+                                            .cast::<*mut u8>() = result1316;
                                     }
                                 }
-                                *ptr1220
+                                *ptr1228
                                     .add(6 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1309;
-                                *ptr1220
+                                    .cast::<usize>() = len1317;
+                                *ptr1228
                                     .add(5 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1309;
-                                match verdict1221 {
+                                    .cast::<*mut u8>() = result1317;
+                                match verdict1229 {
                                     Some(e) => {
-                                        *ptr1220
+                                        *ptr1228
                                             .add(7 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>() = (1i32) as u8;
-                                        let super::super::super::super::orewyn::plugin::types::Verdict{ failed_check:failed_check1310, } = e;
-                                        match failed_check1310 {
+                                        let super::super::super::super::orewyn::plugin::types::Verdict{ failed_check:failed_check1318, } = e;
+                                        match failed_check1318 {
                                             Some(e) => {
-                                                *ptr1220
+                                                *ptr1228
                                                     .add(8 * ::core::mem::size_of::<*const u8>())
                                                     .cast::<u8>() = (1i32) as u8;
-                                                let vec1311 = (e.into_bytes()).into_boxed_slice();
-                                                let ptr1311 = vec1311.as_ptr().cast::<u8>();
-                                                let len1311 = vec1311.len();
-                                                ::core::mem::forget(vec1311);
-                                                *ptr1220
+                                                let vec1319 = (e.into_bytes()).into_boxed_slice();
+                                                let ptr1319 = vec1319.as_ptr().cast::<u8>();
+                                                let len1319 = vec1319.len();
+                                                ::core::mem::forget(vec1319);
+                                                *ptr1228
                                                     .add(10 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1311;
-                                                *ptr1220
+                                                    .cast::<usize>() = len1319;
+                                                *ptr1228
                                                     .add(9 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1311.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1319.cast_mut();
                                             }
                                             None => {
-                                                *ptr1220
+                                                *ptr1228
                                                     .add(8 * ::core::mem::size_of::<*const u8>())
                                                     .cast::<u8>() = (0i32) as u8;
                                             }
                                         };
                                     }
                                     None => {
-                                        *ptr1220
+                                        *ptr1228
                                             .add(7 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>() = (0i32) as u8;
                                     }
                                 };
                             }
                             Err(e) => {
-                                *ptr1220.add(0).cast::<u8>() = (1i32) as u8;
-                                let vec1312 = (e.into_bytes()).into_boxed_slice();
-                                let ptr1312 = vec1312.as_ptr().cast::<u8>();
-                                let len1312 = vec1312.len();
-                                ::core::mem::forget(vec1312);
-                                *ptr1220
+                                *ptr1228.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec1320 = (e.into_bytes()).into_boxed_slice();
+                                let ptr1320 = vec1320.as_ptr().cast::<u8>();
+                                let len1320 = vec1320.len();
+                                ::core::mem::forget(vec1320);
+                                *ptr1228
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1312;
-                                *ptr1220
+                                    .cast::<usize>() = len1320;
+                                *ptr1228
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = ptr1312.cast_mut();
+                                    .cast::<*mut u8>() = ptr1320.cast_mut();
                             }
                         };
-                        ptr1220
+                        ptr1228
                     }
                 }
                 #[doc(hidden)]
@@ -31127,8 +31367,8 @@ macro_rules! __export_region_caller_impl {
                 #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:region-caller:imports and exports"))]
                 #[doc(hidden)]
                 #[allow(clippy::octal_escapes)]
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19100] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x97\x94\x01\x01A\x02\
+                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19260] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb7\x95\x01\x01A\x02\
 \x01A\x89\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x01B\x08\x02\x03\x02\x01\
@@ -31253,109 +31493,112 @@ dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18host:dialogs/write@0.2.0\x05\x10\x
 B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\
 \x06player\x01\x04pack}\x03urls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\
 \0\x05offer\x01\x04\x01@\x02\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\
-\x03\0\x1fhost:resource-packs/write@0.1.0\x05\x11\x01B\x0c\x02\x03\x02\x01\x01\x04\
+\x03\0\x1fhost:resource-packs/write@0.1.0\x05\x11\x01B\x11\x02\x03\x02\x01\x01\x04\
 \0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04\
 rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\
 \x04menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\
-\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-station\x01\x06\x01@\x02\
-\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x07\x03\0\x16host:menus/write@0\
-.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06\
-player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\
-\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\
+\x01@\x06\x06player\x01\x04menuy\x06screens\x05title\x02\x05items\x02\x0aopen-sl\
+ots\x02\0\x03\x04\0\x0fopen-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06pla\
+yer\x01\x04menuy\0\x07\x04\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07sta\
+tions\0\x03\x04\0\x0copen-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\
+\0\x05close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\
+\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handl\
+e\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\
+\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01\
+@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19\
+host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
+andle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01\
+s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\
+\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\
+\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\
+\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\
+\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\
+\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01\
+B\"\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\
+\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04\
+poses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\
+\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05i\
+tems\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04\
+data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\
+\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\
+\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06target\x03\x03npcy\x09animations\0\x04\
+\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\x03npcy\x06viewer\x01\x06angles\
+s\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
+\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\
+\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06tar\
+get\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0d\
+clear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0f\
+outline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npc\
+s/write@0.1.0\x05\x15\x01B\x09\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\
+\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01\
+p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\0\
+\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B\x1f\x02\x03\
 \x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-h\
-andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
-\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
-\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
-@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
-\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
-target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
-t:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
-e\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\
-\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05\
-spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\
-\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\
-\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\
-\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06\
-target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06targ\
-et\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\
-\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\
-\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01\
-@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bsho\
-w-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
-\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06\
-numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-\
-for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\x03\x02\x01\x03\
-\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
-\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06n\
-umbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18host:entities/rea\
-d@0.1.0\x05\x16\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06\
-numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06\
-numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06\
-numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06dr\
-ives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\
-\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\
-\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\
-\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
-\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\
-\x0bshow-to-all\x01\x0a\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05color\
-s\0\x04\x04\0\x07outline\x01\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06targ\
-et\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clea\
-r-outline-for-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x17\x02\
-\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\
-\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0a\
-state-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\
-\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04\
-kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05mov\
-es\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\
-\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06\
-target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read\
-@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
-j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\
-\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\
-\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04\
-fire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02\
-ats\x08harmless\x7f\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\
-\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\
-\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\
-\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\
-\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04\
-jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04r\
-oll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\
-\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06r\
-emove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\
-\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@\
-0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
-s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
-z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
-\0\x18host:progress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dpla\
-yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
-\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
-keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\
-\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progres\
-s/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05bl\
-ock\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03\
-tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06\
-members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
-correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
-\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x05\
-\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06targe\
-t\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ah\
-ost:templates/write@0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0cworld-ha\
-ndle\x03\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04\
-seeds\0\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\
-\x04\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\
-\x01s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0\
-.1.0\x05!\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\
-\x01\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x03\
-\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0a\
-save-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\
-\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06\
-region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04pat\
-hs\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01\
+andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
+\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\
+\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06numbery\x04data\x07\0\x04\
+\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\x05d\
+rive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0a\x01\
+@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06attach\x01\
+\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0c\
+\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\
+\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x01\
+@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\
+\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06target\x03\x06numbery\x05colors\0\
+\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clear-outline-for-all\x01\x0a\x03\
+\0\x19host:entities/write@0.1.0\x05\x17\x01B\x17\x02\x03\x02\x01\x03\x04\0\x0cwo\
+rld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\
+\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01\
+j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\
+\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\
+\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07coll\
+ide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\
+\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\
+\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\
+\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06tar\
+get\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06targ\
+et\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\
+\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04fire\x7f\x06breaks\
+\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\
+\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01z\
+z\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09gro\
+w-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\x01j\x01s\x01s\x01\
+@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04j\
+sons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\
+\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\
+\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04j\
+sons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\
+\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04\
+jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1c\x01\
+B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\
+\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\
+\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:p\
+rogress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05gr\
+ant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05v\
+aluez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03ke\
+ys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04ico\
+ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write\
+@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\
+\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\
+\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06membe\
+rs\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorr\
+ect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\x04\
+\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x05\x02\
+\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\
+\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:t\
+emplates/write@0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\
+\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\
+\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\
+\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01\
+s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\
+\x05!\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\
+\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x03\x04\
+\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asav\
+e-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\
+\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06re\
+gion\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\
+\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01\
 B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\
 \0\x19host:database/query@0.1.0\x05$\x01B\x06\x02\x03\x02\x01\x03\x04\0\x0cworld\
 -handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08pos\
@@ -31407,7 +31650,7 @@ olor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids
 on-names\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bs\
 tatus-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ip\
 s\x06onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:sta\
-tus/ping@0.4.0\x054\x01B\x99\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+tus/ping@0.4.0\x054\x01B\x9b\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
 \0\x01p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01\
 r\x09\x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06o\
 nliney\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06playe\
@@ -31470,67 +31713,68 @@ mmand\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\x0eteleport-cause\x03\0q\
 r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05cause\xf2\0\x04\0\x0fteleport\
 -change\x03\0s\x01m\x03\x07command\x06plugin\x05world\x04\0\x0fgame-mode-cause\x03\
 \0u\x01r\x03\x04from\xf0\0\x02to\xf0\0\x05cause\xf6\0\x04\0\x10game-mode-change\x03\
-\0w\x01q\x08\x05sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\
-\x01\x7f\0\x04jump\0\0\x08settings\0\0\x08teleport\x01\xf4\0\0\x09game-mode\x01\xf8\
-\0\0\x04\0\x0dplayer-change\x03\0y\x01r\x02\x06player\x01\x06change\xfa\0\x04\0\x0e\
-change-request\x03\0{\x01r\x03\x04from\x19\x02to\x19\x05statey\x04\0\x0cblock-ch\
-ange\x03\0}\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\0\x0flightn\
-ing-cause\x03\0\x7f\x01r\x02\x08position\x19\x05cause\x80\x01\x04\0\x10lightning\
--strike\x03\0\x81\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kind\x03\0\x83\x01\
-\x01r\x04\x06player\x01\x06portal\x84\x01\x05block\x19\x02tos\x04\0\x0dportal-tr\
-avel\x03\0\x85\x01\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-request\x03\0\
-\x87\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bwake-rea\
-son\x03\0\x89\x01\x01r\x03\x06player\x01\x03bed\x19\x06reason\x8a\x01\x04\0\x0cw\
-ake-request\x03\0\x8b\x01\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-p\
-oint-request\x03\0\x8d\x01\x01r\x03\x06player\x01\x06killer\xc1\0\x04kinds\x04\0\
-\x0ddeath-request\x03\0\x8f\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0frespawn-r\
-equest\x03\0\x91\x01\x01r\x0a\x06player\x01\x08attacker\xc1\0\x04kinds\x06damage\
-x\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0a\
-absorptionx\x04\0\x0edamage-request\x03\0\x93\x01\x01r\x02\x07consoley\x07comman\
-d\xd1\0\x04\0\x0fconsole-command\x03\0\x95\x01\x01r\x03\x06player\x01\x03seqw\x06\
-action\xee\0\x04\0\x0cclient-event\x03\0\x97\x01\x03\0\x1aorewyn:player/events@0\
-.1.0\x055\x02\x03\02\x0cping-request\x02\x03\02\x04span\x02\x03\02\x0csample-ent\
-ry\x02\x03\03\x0dlogin-request\x02\x03\03\x0cjoin-request\x02\x03\03\x0cclient-e\
-vent\x02\x03\03\x0cblock-change\x02\x03\03\x0dportal-travel\x02\x03\03\x0dsleep-\
-request\x02\x03\03\x0cwake-request\x02\x03\03\x15respawn-point-request\x02\x03\0\
-3\x0ddeath-request\x02\x03\03\x0frespawn-request\x02\x03\03\x0edamage-request\x02\
-\x03\03\x0fconsole-command\x02\x03\03\x0citem-request\x02\x03\03\x13item-damage-\
-request\x02\x03\03\x0echange-request\x02\x03\03\x10lightning-strike\x02\x03\03\x0d\
-break-request\x02\x03\03\x0dplace-request\x02\x03\03\x0buse-request\x02\x03\03\x0e\
-effect-request\x01B\x82\x01\x02\x03\x02\x016\x04\0\x0cping-request\x03\0\0\x02\x03\
-\x02\x017\x04\0\x04span\x03\0\x02\x02\x03\x02\x018\x04\0\x0csample-entry\x03\0\x04\
-\x02\x03\x02\x019\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01:\x04\0\x0cjoi\
-n-request\x03\0\x08\x02\x03\x02\x01;\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\
-\x01<\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01=\x04\0\x0dportal-travel\x03\
-\0\x0e\x02\x03\x02\x01>\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01?\x04\0\x0c\
-wake-request\x03\0\x12\x02\x03\x02\x01@\x04\0\x15respawn-point-request\x03\0\x14\
-\x02\x03\x02\x01A\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01B\x04\0\x0fres\
-pawn-request\x03\0\x18\x02\x03\x02\x01C\x04\0\x0edamage-request\x03\0\x1a\x02\x03\
-\x02\x01D\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01E\x04\0\x0citem-requ\
-est\x03\0\x1e\x02\x03\x02\x01F\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\
-\x01G\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01H\x04\0\x10lightning-strike\
-\x03\0$\x02\x03\x02\x01I\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01J\x04\0\x0d\
-place-request\x03\0(\x02\x03\x02\x01K\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01\
-L\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
-.\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\00\x01p}\x01r\x03\x09components\x04\
-data2\x09unchanged\x7f\x04\0\x06column\x03\03\x01p4\x01r\x05\x05querys\x04rowsy\x07\
-handles2\x11handles-unchanged\x7f\x07columns5\x04\0\x0cquery-result\x03\06\x01r\x03\
-\x05querys\x09components\x04data2\x04\0\x0cwrite-column\x03\08\x01r\x02\x05level\
-}\x07messages\x04\0\x08log-line\x03\0:\x01r\x02\x05events\x07payload2\x04\0\x0br\
-aise-event\x03\0<\x01q\x02\x03log\x01;\0\x05raise\x01=\0\x04\0\x07command\x03\0>\
-\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle1\x0aregion-keyw\x04\0\x0dscop\
-e-context\x03\0@\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-l\
-oww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\x0a\
-chunk-info\x03\0D\x01k\xc3\0\x01k\xc5\0\x01r\x06\x05events\x06player/\x0aworld-n\
-ames\x0bother-worlds\x06entity\xc6\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\0H\x01\
-r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload2\x04\0\x07message\x03\0J\
-\x01p\x03\x01q\x07\x04text\x01\xcc\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x012\
-\0\x05entry\x01\x05\0\x06player\x01/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01r\x02\
-\x03lowu\x04highu\x04\0\x0bclamp-range\x03\0O\x01q\x03\x04plus\x01u\0\x05times\x01\
-u\0\x05clamp\x01\xd0\0\0\x04\0\x08modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\0\0\
-\x06suffix\x01\xcc\0\0\x05color\x01s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\0\
-S\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xce\0\0\x03set\x01\xce\0\0\
-\x06modify\x01\xd2\0\0\x03add\x01\xce\0\0\x06remove\x01\xce\0\0\x09transform\x01\
+\0w\x01r\x02\x08velocity\xc0\0\x04adds\x7f\x04\0\x0bplayer-push\x03\0y\x01q\x09\x05\
+sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04ju\
+mp\0\0\x08settings\0\0\x04push\x01\xfa\0\0\x08teleport\x01\xf4\0\0\x09game-mode\x01\
+\xf8\0\0\x04\0\x0dplayer-change\x03\0{\x01r\x02\x06player\x01\x06change\xfc\0\x04\
+\0\x0echange-request\x03\0}\x01r\x03\x04from\x19\x02to\x19\x05statey\x04\0\x0cbl\
+ock-change\x03\0\x7f\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\0\x0f\
+lightning-cause\x03\0\x81\x01\x01r\x02\x08position\x19\x05cause\x82\x01\x04\0\x10\
+lightning-strike\x03\0\x83\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kind\x03\
+\0\x85\x01\x01r\x04\x06player\x01\x06portal\x86\x01\x05block\x19\x02tos\x04\0\x0d\
+portal-travel\x03\0\x87\x01\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-req\
+uest\x03\0\x89\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0b\
+wake-reason\x03\0\x8b\x01\x01r\x03\x06player\x01\x03bed\x19\x06reason\x8c\x01\x04\
+\0\x0cwake-request\x03\0\x8d\x01\x01r\x02\x06player\x01\x05block\x19\x04\0\x15re\
+spawn-point-request\x03\0\x8f\x01\x01r\x03\x06player\x01\x06killer\xc1\0\x04kind\
+s\x04\0\x0ddeath-request\x03\0\x91\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0fre\
+spawn-request\x03\0\x93\x01\x01r\x0a\x06player\x01\x08attacker\xc1\0\x04kinds\x06\
+damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotec\
+tionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\x95\x01\x01r\x02\x07consoley\x07\
+command\xd1\0\x04\0\x0fconsole-command\x03\0\x97\x01\x01r\x03\x06player\x01\x03s\
+eqw\x06action\xee\0\x04\0\x0cclient-event\x03\0\x99\x01\x03\0\x1aorewyn:player/e\
+vents@0.1.0\x055\x02\x03\02\x0cping-request\x02\x03\02\x04span\x02\x03\02\x0csam\
+ple-entry\x02\x03\03\x0dlogin-request\x02\x03\03\x0cjoin-request\x02\x03\03\x0cc\
+lient-event\x02\x03\03\x0cblock-change\x02\x03\03\x0dportal-travel\x02\x03\03\x0d\
+sleep-request\x02\x03\03\x0cwake-request\x02\x03\03\x15respawn-point-request\x02\
+\x03\03\x0ddeath-request\x02\x03\03\x0frespawn-request\x02\x03\03\x0edamage-requ\
+est\x02\x03\03\x0fconsole-command\x02\x03\03\x0citem-request\x02\x03\03\x13item-\
+damage-request\x02\x03\03\x0echange-request\x02\x03\03\x10lightning-strike\x02\x03\
+\03\x0dbreak-request\x02\x03\03\x0dplace-request\x02\x03\03\x0buse-request\x02\x03\
+\03\x0eeffect-request\x01B\x82\x01\x02\x03\x02\x016\x04\0\x0cping-request\x03\0\0\
+\x02\x03\x02\x017\x04\0\x04span\x03\0\x02\x02\x03\x02\x018\x04\0\x0csample-entry\
+\x03\0\x04\x02\x03\x02\x019\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01:\x04\
+\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01;\x04\0\x0cclient-event\x03\0\x0a\x02\
+\x03\x02\x01<\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01=\x04\0\x0dportal-t\
+ravel\x03\0\x0e\x02\x03\x02\x01>\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01\
+?\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x01@\x04\0\x15respawn-point-reques\
+t\x03\0\x14\x02\x03\x02\x01A\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01B\x04\
+\0\x0frespawn-request\x03\0\x18\x02\x03\x02\x01C\x04\0\x0edamage-request\x03\0\x1a\
+\x02\x03\x02\x01D\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01E\x04\0\x0ci\
+tem-request\x03\0\x1e\x02\x03\x02\x01F\x04\0\x13item-damage-request\x03\0\x20\x02\
+\x03\x02\x01G\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01H\x04\0\x10lightnin\
+g-strike\x03\0$\x02\x03\x02\x01I\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01J\x04\
+\0\x0dplace-request\x03\0(\x02\x03\x02\x01K\x04\0\x0buse-request\x03\0*\x02\x03\x02\
+\x01L\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+\0.\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\00\x01p}\x01r\x03\x09component\
+s\x04data2\x09unchanged\x7f\x04\0\x06column\x03\03\x01p4\x01r\x05\x05querys\x04r\
+owsy\x07handles2\x11handles-unchanged\x7f\x07columns5\x04\0\x0cquery-result\x03\0\
+6\x01r\x03\x05querys\x09components\x04data2\x04\0\x0cwrite-column\x03\08\x01r\x02\
+\x05level}\x07messages\x04\0\x08log-line\x03\0:\x01r\x02\x05events\x07payload2\x04\
+\0\x0braise-event\x03\0<\x01q\x02\x03log\x01;\0\x05raise\x01=\0\x04\0\x07command\
+\x03\0>\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle1\x0aregion-keyw\x04\0\x0d\
+scope-context\x03\0@\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uu\
+id-loww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\
+\x0achunk-info\x03\0D\x01k\xc3\0\x01k\xc5\0\x01r\x06\x05events\x06player/\x0awor\
+ld-names\x0bother-worlds\x06entity\xc6\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\
+\0H\x01r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload2\x04\0\x07message\
+\x03\0J\x01p\x03\x01q\x07\x04text\x01\xcc\0\0\x03str\x01s\0\x03int\x01x\0\x05byt\
+es\x012\0\x05entry\x01\x05\0\x06player\x01/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01\
+r\x02\x03lowu\x04highu\x04\0\x0bclamp-range\x03\0O\x01q\x03\x04plus\x01u\0\x05ti\
+mes\x01u\0\x05clamp\x01\xd0\0\0\x04\0\x08modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\
+\0\0\x06suffix\x01\xcc\0\0\x05color\x01s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\
+\0S\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xce\0\0\x03set\x01\xce\0\
+\0\x06modify\x01\xd2\0\0\x03add\x01\xce\0\0\x06remove\x01\xce\0\0\x09transform\x01\
 \xd4\0\0\x04\0\x02op\x03\0U\x01r\x02\x05fields\x02op\xd6\0\x04\0\x08decision\x03\
 \0W\x01q\x19\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06client\x01\
 \x0b\0\x07console\x01\x1d\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01\
@@ -31590,8 +31834,8 @@ pub use __export_region_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 18895] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xaa\x92\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19055] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xca\x93\x01\x01A\x02\
 \x01A\x83\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x01B\x08\x02\x03\x02\x01\
@@ -31716,109 +31960,112 @@ dialogy\0\x03\x04\0\x05close\x01\x05\x03\0\x18host:dialogs/write@0.2.0\x05\x10\x
 B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\
 \x06player\x01\x04pack}\x03urls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\
 \0\x05offer\x01\x04\x01@\x02\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\
-\x03\0\x1fhost:resource-packs/write@0.1.0\x05\x11\x01B\x0c\x02\x03\x02\x01\x01\x04\
+\x03\0\x1fhost:resource-packs/write@0.1.0\x05\x11\x01B\x11\x02\x03\x02\x01\x01\x04\
 \0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04\
 rows}\x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\
 \x04menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\
-\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-station\x01\x06\x01@\x02\
-\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x07\x03\0\x16host:menus/write@0\
-.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06\
-player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\
-\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\
+\x01@\x06\x06player\x01\x04menuy\x06screens\x05title\x02\x05items\x02\x0aopen-sl\
+ots\x02\0\x03\x04\0\x0fopen-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06pla\
+yer\x01\x04menuy\0\x07\x04\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07sta\
+tions\0\x03\x04\0\x0copen-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\
+\0\x05close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\
+\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handl\
+e\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\
+\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01\
+@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19\
+host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-h\
+andle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01\
+s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\
+\x06\x01@\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\
+\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\
+\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\
+\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\
+\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01\
+B\"\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\
+\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04\
+poses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\
+\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05i\
+tems\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04\
+data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\
+\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\
+\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06target\x03\x03npcy\x09animations\0\x04\
+\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\x03npcy\x06viewer\x01\x06angles\
+s\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
+\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\
+\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06tar\
+get\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0d\
+clear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0f\
+outline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npc\
+s/write@0.1.0\x05\x15\x01B\x09\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\
+\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01\
+p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\0\
+\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B\x1f\x02\x03\
 \x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-h\
-andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
-\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
-\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
-@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
-\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
-target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
-t:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
-e\x03\0\0\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\
-\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05\
-spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\
-\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\
-\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\
-\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06\
-target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06targ\
-et\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\
-\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\
-\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01\
-@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bsho\
-w-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
-\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06\
-numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-\
-for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\x03\x02\x01\x03\
-\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
-\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06n\
-umbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18host:entities/rea\
-d@0.1.0\x05\x16\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
-\x02\x01\x03\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06\
-numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06\
-numbery\x04poses\0\x04\x04\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06\
-numbery\x04data\x07\0\x04\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06dr\
-ives\x07\0\x04\x04\0\x05drive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\
-\0\x06remove\x01\x0a\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\
-\0\x04\x04\0\x06attach\x01\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\
-\x04\x04\0\x06detach\x01\x0c\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\
-\x04\0\x04hide\x01\x0d\x04\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\
-\x0bshow-to-all\x01\x0a\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05color\
-s\0\x04\x04\0\x07outline\x01\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06targ\
-et\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clea\
-r-outline-for-all\x01\x0a\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x17\x02\
-\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\
-\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0a\
-state-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\
-\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04\
-kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05mov\
-es\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\
-\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06\
-target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read\
-@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
-j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\
-\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\
-\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04\
-fire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02\
-ats\x08harmless\x7f\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\
-\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\
-\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\
-\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\
-\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04\
-jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04r\
-oll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\
-\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06r\
-emove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\
-\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@\
-0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
-s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
-z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
-\0\x18host:progress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dpla\
-yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
-\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
-keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\
-\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progres\
-s/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05bl\
-ock\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03\
-tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06\
-members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
-correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
-\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x05\
-\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06targe\
-t\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ah\
-ost:templates/write@0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0cworld-ha\
-ndle\x03\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04\
-seeds\0\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\
-\x04\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\
-\x01s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0\
-.1.0\x05!\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\
-\x01\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x03\
-\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0a\
-save-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\
-\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06\
-region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04pat\
-hs\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01\
+andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
+\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\
+\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06numbery\x04data\x07\0\x04\
+\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\x05d\
+rive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0a\x01\
+@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06attach\x01\
+\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0c\
+\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\
+\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x01\
+@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\
+\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06target\x03\x06numbery\x05colors\0\
+\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clear-outline-for-all\x01\x0a\x03\
+\0\x19host:entities/write@0.1.0\x05\x17\x01B\x17\x02\x03\x02\x01\x03\x04\0\x0cwo\
+rld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\
+\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01\
+j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\
+\x08\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\
+\x04\0\x06height\x01\x09\x01@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07coll\
+ide\x01\x0a\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\
+\0\x0eblock-entities\x01\x0b\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\
+\0\x0c\x04\0\x05fetch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\
+\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06tar\
+get\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06targ\
+et\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\
+\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04fire\x7f\x06breaks\
+\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\
+\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01z\
+z\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09gro\
+w-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\x01j\x01s\x01s\x01\
+@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04j\
+sons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\
+\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\
+\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04j\
+sons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\
+\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04\
+jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1c\x01\
+B\x08\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\
+\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\
+\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:p\
+rogress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05gr\
+ant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05v\
+aluez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03ke\
+ys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04ico\
+ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write\
+@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\
+\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\
+\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06membe\
+rs\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorr\
+ect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\x04\
+\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x05\x02\
+\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\
+\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:t\
+emplates/write@0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\
+\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\
+\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\
+\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01\
+s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\
+\x05!\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\
+\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x03\x04\
+\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asav\
+e-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\
+\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06re\
+gion\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\
+\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01\
 B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\
 \0\x19host:database/query@0.1.0\x05$\x01B\x06\x02\x03\x02\x01\x03\x04\0\x0cworld\
 -handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08pos\
@@ -31870,7 +32117,7 @@ olor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids
 on-names\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bs\
 tatus-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ip\
 s\x06onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:sta\
-tus/ping@0.4.0\x054\x01B\x99\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+tus/ping@0.4.0\x054\x01B\x9b\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
 \0\x01p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01\
 r\x09\x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06o\
 nliney\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06playe\
@@ -31933,67 +32180,68 @@ mmand\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\x0eteleport-cause\x03\0q\
 r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05cause\xf2\0\x04\0\x0fteleport\
 -change\x03\0s\x01m\x03\x07command\x06plugin\x05world\x04\0\x0fgame-mode-cause\x03\
 \0u\x01r\x03\x04from\xf0\0\x02to\xf0\0\x05cause\xf6\0\x04\0\x10game-mode-change\x03\
-\0w\x01q\x08\x05sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\
-\x01\x7f\0\x04jump\0\0\x08settings\0\0\x08teleport\x01\xf4\0\0\x09game-mode\x01\xf8\
-\0\0\x04\0\x0dplayer-change\x03\0y\x01r\x02\x06player\x01\x06change\xfa\0\x04\0\x0e\
-change-request\x03\0{\x01r\x03\x04from\x19\x02to\x19\x05statey\x04\0\x0cblock-ch\
-ange\x03\0}\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\0\x0flightn\
-ing-cause\x03\0\x7f\x01r\x02\x08position\x19\x05cause\x80\x01\x04\0\x10lightning\
--strike\x03\0\x81\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kind\x03\0\x83\x01\
-\x01r\x04\x06player\x01\x06portal\x84\x01\x05block\x19\x02tos\x04\0\x0dportal-tr\
-avel\x03\0\x85\x01\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-request\x03\0\
-\x87\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bwake-rea\
-son\x03\0\x89\x01\x01r\x03\x06player\x01\x03bed\x19\x06reason\x8a\x01\x04\0\x0cw\
-ake-request\x03\0\x8b\x01\x01r\x02\x06player\x01\x05block\x19\x04\0\x15respawn-p\
-oint-request\x03\0\x8d\x01\x01r\x03\x06player\x01\x06killer\xc1\0\x04kinds\x04\0\
-\x0ddeath-request\x03\0\x8f\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0frespawn-r\
-equest\x03\0\x91\x01\x01r\x0a\x06player\x01\x08attacker\xc1\0\x04kinds\x06damage\
-x\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0a\
-absorptionx\x04\0\x0edamage-request\x03\0\x93\x01\x01r\x02\x07consoley\x07comman\
-d\xd1\0\x04\0\x0fconsole-command\x03\0\x95\x01\x01r\x03\x06player\x01\x03seqw\x06\
-action\xee\0\x04\0\x0cclient-event\x03\0\x97\x01\x03\0\x1aorewyn:player/events@0\
-.1.0\x055\x02\x03\02\x0cping-request\x02\x03\02\x04span\x02\x03\02\x0csample-ent\
-ry\x02\x03\03\x0dlogin-request\x02\x03\03\x0cjoin-request\x02\x03\03\x0cclient-e\
-vent\x02\x03\03\x0cblock-change\x02\x03\03\x0dportal-travel\x02\x03\03\x0dsleep-\
-request\x02\x03\03\x0cwake-request\x02\x03\03\x15respawn-point-request\x02\x03\0\
-3\x0ddeath-request\x02\x03\03\x0frespawn-request\x02\x03\03\x0edamage-request\x02\
-\x03\03\x0fconsole-command\x02\x03\03\x0citem-request\x02\x03\03\x13item-damage-\
-request\x02\x03\03\x0echange-request\x02\x03\03\x10lightning-strike\x02\x03\03\x0d\
-break-request\x02\x03\03\x0dplace-request\x02\x03\03\x0buse-request\x02\x03\03\x0e\
-effect-request\x01B\x82\x01\x02\x03\x02\x016\x04\0\x0cping-request\x03\0\0\x02\x03\
-\x02\x017\x04\0\x04span\x03\0\x02\x02\x03\x02\x018\x04\0\x0csample-entry\x03\0\x04\
-\x02\x03\x02\x019\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01:\x04\0\x0cjoi\
-n-request\x03\0\x08\x02\x03\x02\x01;\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\
-\x01<\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01=\x04\0\x0dportal-travel\x03\
-\0\x0e\x02\x03\x02\x01>\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01?\x04\0\x0c\
-wake-request\x03\0\x12\x02\x03\x02\x01@\x04\0\x15respawn-point-request\x03\0\x14\
-\x02\x03\x02\x01A\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01B\x04\0\x0fres\
-pawn-request\x03\0\x18\x02\x03\x02\x01C\x04\0\x0edamage-request\x03\0\x1a\x02\x03\
-\x02\x01D\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01E\x04\0\x0citem-requ\
-est\x03\0\x1e\x02\x03\x02\x01F\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\
-\x01G\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01H\x04\0\x10lightning-strike\
-\x03\0$\x02\x03\x02\x01I\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01J\x04\0\x0d\
-place-request\x03\0(\x02\x03\x02\x01K\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01\
-L\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
-.\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\00\x01p}\x01r\x03\x09components\x04\
-data2\x09unchanged\x7f\x04\0\x06column\x03\03\x01p4\x01r\x05\x05querys\x04rowsy\x07\
-handles2\x11handles-unchanged\x7f\x07columns5\x04\0\x0cquery-result\x03\06\x01r\x03\
-\x05querys\x09components\x04data2\x04\0\x0cwrite-column\x03\08\x01r\x02\x05level\
-}\x07messages\x04\0\x08log-line\x03\0:\x01r\x02\x05events\x07payload2\x04\0\x0br\
-aise-event\x03\0<\x01q\x02\x03log\x01;\0\x05raise\x01=\0\x04\0\x07command\x03\0>\
-\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle1\x0aregion-keyw\x04\0\x0dscop\
-e-context\x03\0@\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-l\
-oww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\x0a\
-chunk-info\x03\0D\x01k\xc3\0\x01k\xc5\0\x01r\x06\x05events\x06player/\x0aworld-n\
-ames\x0bother-worlds\x06entity\xc6\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\0H\x01\
-r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload2\x04\0\x07message\x03\0J\
-\x01p\x03\x01q\x07\x04text\x01\xcc\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x012\
-\0\x05entry\x01\x05\0\x06player\x01/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01r\x02\
-\x03lowu\x04highu\x04\0\x0bclamp-range\x03\0O\x01q\x03\x04plus\x01u\0\x05times\x01\
-u\0\x05clamp\x01\xd0\0\0\x04\0\x08modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\0\0\
-\x06suffix\x01\xcc\0\0\x05color\x01s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\0\
-S\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xce\0\0\x03set\x01\xce\0\0\
-\x06modify\x01\xd2\0\0\x03add\x01\xce\0\0\x06remove\x01\xce\0\0\x09transform\x01\
+\0w\x01r\x02\x08velocity\xc0\0\x04adds\x7f\x04\0\x0bplayer-push\x03\0y\x01q\x09\x05\
+sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04ju\
+mp\0\0\x08settings\0\0\x04push\x01\xfa\0\0\x08teleport\x01\xf4\0\0\x09game-mode\x01\
+\xf8\0\0\x04\0\x0dplayer-change\x03\0{\x01r\x02\x06player\x01\x06change\xfc\0\x04\
+\0\x0echange-request\x03\0}\x01r\x03\x04from\x19\x02to\x19\x05statey\x04\0\x0cbl\
+ock-change\x03\0\x7f\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\0\x0f\
+lightning-cause\x03\0\x81\x01\x01r\x02\x08position\x19\x05cause\x82\x01\x04\0\x10\
+lightning-strike\x03\0\x83\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kind\x03\
+\0\x85\x01\x01r\x04\x06player\x01\x06portal\x86\x01\x05block\x19\x02tos\x04\0\x0d\
+portal-travel\x03\0\x87\x01\x01r\x02\x06player\x01\x03bed\x19\x04\0\x0dsleep-req\
+uest\x03\0\x89\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0b\
+wake-reason\x03\0\x8b\x01\x01r\x03\x06player\x01\x03bed\x19\x06reason\x8c\x01\x04\
+\0\x0cwake-request\x03\0\x8d\x01\x01r\x02\x06player\x01\x05block\x19\x04\0\x15re\
+spawn-point-request\x03\0\x8f\x01\x01r\x03\x06player\x01\x06killer\xc1\0\x04kind\
+s\x04\0\x0ddeath-request\x03\0\x91\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0fre\
+spawn-request\x03\0\x93\x01\x01r\x0a\x06player\x01\x08attacker\xc1\0\x04kinds\x06\
+damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotec\
+tionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\x95\x01\x01r\x02\x07consoley\x07\
+command\xd1\0\x04\0\x0fconsole-command\x03\0\x97\x01\x01r\x03\x06player\x01\x03s\
+eqw\x06action\xee\0\x04\0\x0cclient-event\x03\0\x99\x01\x03\0\x1aorewyn:player/e\
+vents@0.1.0\x055\x02\x03\02\x0cping-request\x02\x03\02\x04span\x02\x03\02\x0csam\
+ple-entry\x02\x03\03\x0dlogin-request\x02\x03\03\x0cjoin-request\x02\x03\03\x0cc\
+lient-event\x02\x03\03\x0cblock-change\x02\x03\03\x0dportal-travel\x02\x03\03\x0d\
+sleep-request\x02\x03\03\x0cwake-request\x02\x03\03\x15respawn-point-request\x02\
+\x03\03\x0ddeath-request\x02\x03\03\x0frespawn-request\x02\x03\03\x0edamage-requ\
+est\x02\x03\03\x0fconsole-command\x02\x03\03\x0citem-request\x02\x03\03\x13item-\
+damage-request\x02\x03\03\x0echange-request\x02\x03\03\x10lightning-strike\x02\x03\
+\03\x0dbreak-request\x02\x03\03\x0dplace-request\x02\x03\03\x0buse-request\x02\x03\
+\03\x0eeffect-request\x01B\x82\x01\x02\x03\x02\x016\x04\0\x0cping-request\x03\0\0\
+\x02\x03\x02\x017\x04\0\x04span\x03\0\x02\x02\x03\x02\x018\x04\0\x0csample-entry\
+\x03\0\x04\x02\x03\x02\x019\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01:\x04\
+\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01;\x04\0\x0cclient-event\x03\0\x0a\x02\
+\x03\x02\x01<\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01=\x04\0\x0dportal-t\
+ravel\x03\0\x0e\x02\x03\x02\x01>\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01\
+?\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x01@\x04\0\x15respawn-point-reques\
+t\x03\0\x14\x02\x03\x02\x01A\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01B\x04\
+\0\x0frespawn-request\x03\0\x18\x02\x03\x02\x01C\x04\0\x0edamage-request\x03\0\x1a\
+\x02\x03\x02\x01D\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01E\x04\0\x0ci\
+tem-request\x03\0\x1e\x02\x03\x02\x01F\x04\0\x13item-damage-request\x03\0\x20\x02\
+\x03\x02\x01G\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01H\x04\0\x10lightnin\
+g-strike\x03\0$\x02\x03\x02\x01I\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01J\x04\
+\0\x0dplace-request\x03\0(\x02\x03\x02\x01K\x04\0\x0buse-request\x03\0*\x02\x03\x02\
+\x01L\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+\0.\x02\x03\x02\x01\x03\x04\0\x0cworld-handle\x03\00\x01p}\x01r\x03\x09component\
+s\x04data2\x09unchanged\x7f\x04\0\x06column\x03\03\x01p4\x01r\x05\x05querys\x04r\
+owsy\x07handles2\x11handles-unchanged\x7f\x07columns5\x04\0\x0cquery-result\x03\0\
+6\x01r\x03\x05querys\x09components\x04data2\x04\0\x0cwrite-column\x03\08\x01r\x02\
+\x05level}\x07messages\x04\0\x08log-line\x03\0:\x01r\x02\x05events\x07payload2\x04\
+\0\x0braise-event\x03\0<\x01q\x02\x03log\x01;\0\x05raise\x01=\0\x04\0\x07command\
+\x03\0>\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle1\x0aregion-keyw\x04\0\x0d\
+scope-context\x03\0@\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uu\
+id-loww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\
+\x0achunk-info\x03\0D\x01k\xc3\0\x01k\xc5\0\x01r\x06\x05events\x06player/\x0awor\
+ld-names\x0bother-worlds\x06entity\xc6\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\
+\0H\x01r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload2\x04\0\x07message\
+\x03\0J\x01p\x03\x01q\x07\x04text\x01\xcc\0\0\x03str\x01s\0\x03int\x01x\0\x05byt\
+es\x012\0\x05entry\x01\x05\0\x06player\x01/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01\
+r\x02\x03lowu\x04highu\x04\0\x0bclamp-range\x03\0O\x01q\x03\x04plus\x01u\0\x05ti\
+mes\x01u\0\x05clamp\x01\xd0\0\0\x04\0\x08modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\
+\0\0\x06suffix\x01\xcc\0\0\x05color\x01s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\
+\0S\x01q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xce\0\0\x03set\x01\xce\0\
+\0\x06modify\x01\xd2\0\0\x03add\x01\xce\0\0\x06remove\x01\xce\0\0\x09transform\x01\
 \xd4\0\0\x04\0\x02op\x03\0U\x01r\x02\x05fields\x02op\xd6\0\x04\0\x08decision\x03\
 \0W\x01q\x19\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06client\x01\
 \x0b\0\x07console\x01\x1d\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01\

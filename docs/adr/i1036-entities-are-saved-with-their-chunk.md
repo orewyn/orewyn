@@ -20,10 +20,10 @@ Rejected: entities as chunk data, as the placed ones are ([ADR i0190](i0190-plac
 
 Known limits, each a shortcut:
 
-- An entity in a chunk that is not loaded is not saved.
+- ~~An entity in a chunk that is not loaded is not saved.~~ Its chunk loads for it ([ADR i1125](i1125-entities-load-the-chunk-they-are-in.md)).
 - What flies (arrows, tridents, thrown items) and lightning are not saved.
-- A loaded vanilla mob shows none of its variants but its age, such as its colour: they are kept and written back, not read. Who fed an animal in love is not saved.
-- Display and interaction entities that another program wrote are kept and not shown.
+- A loaded vanilla mob shows its colour, variant and name ([ADR i1123](i1123-loaded-mobs-show-their-looks.md)). Who fed an animal in love is not saved.
+- Display and interaction entities that another program wrote are shown ([ADR i1126](i1126-loaded-displays-are-shown.md)).
 - A plugin reads nothing of an entity whose chunk is not loaded, and may give its number to another, which then replaces it.
 - A chunk with entities is written again at each save.
 - A temporary world whose chunks are never saved keeps a chunk with entities in memory once they were written into it.

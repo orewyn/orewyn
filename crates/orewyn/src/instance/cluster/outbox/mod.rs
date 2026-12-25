@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use anyhow::{Context as _, ensure};
 use tokio::sync::{Mutex, Notify, mpsc, oneshot};
@@ -141,6 +142,32 @@ impl Outbox {
     /// Says whether a link that takes claims is up.
     pub(in crate::instance::cluster) fn set_linked(&self, linked: bool) {
         self.0.linked.store(linked, Ordering::Release);
+    }
+
+    /// Whether a link that takes claims is up.
+    pub(in crate::instance::cluster) fn linked(&self) -> bool {
+        self.0.linked.load(Ordering::Acquire)
+    }
+
+    /// Waits until the service instance has answered every write.
+    pub(in crate::instance::cluster) async fn drained(&self) {
+        while self.0.state.lock().await.bytes > 0 {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    }
+
+    /// Notes that this instance may hold `key`, until [`Self::drop_hold`].
+    pub(in crate::instance::cluster) async fn note_hold(&self, key: &str) -> anyhow::Result<()> {
+        self.0.store.note_hold(key).await
+    }
+
+    pub(in crate::instance::cluster) async fn drop_hold(&self, key: &str) -> anyhow::Result<()> {
+        self.0.store.drop_hold(key).await
+    }
+
+    /// The keys that were noted and not dropped, such as before a crash.
+    pub(in crate::instance::cluster) async fn noted_holds(&self) -> anyhow::Result<Vec<String>> {
+        self.0.store.holds().await
     }
 
     /// Ends every wait for an answer when the guard is dropped: the sender holds it.

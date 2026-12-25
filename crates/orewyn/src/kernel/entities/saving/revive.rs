@@ -11,7 +11,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{Metadata, MetadataValue};
+use crate::model::{Metadata, MetadataValue, is_display_or_interaction};
 
 impl State {
     /// Adds a stored entity and its riders to a world. `at` is the chunk that stored it;
@@ -32,7 +32,10 @@ impl State {
             [x, y, z].iter().all(|v| v.is_finite()) && at.is_none_or(|p| chunk_of(x, z) == p);
         let kind = EntityKind::by_name(&saved.kind).filter(|_| here);
         // One that another program wrote is run when the kernel knows how.
-        let known = saved.state.is_some() || saved.loose.is_some() || is_mob(&saved.kind);
+        let known = saved.state.is_some()
+            || saved.loose.is_some()
+            || is_mob(&saved.kind)
+            || is_display_or_interaction(&saved.kind);
         let Some(kind) = kind.filter(|_| known) else {
             return Err(Some(Box::new(saved)));
         };
@@ -65,6 +68,7 @@ impl State {
             saved.position,
         );
         restore(&mut entity, &saved, loose);
+        self.show_stored(&mut entity, &saved);
         if let Some(key) = key {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);
@@ -86,6 +90,38 @@ impl State {
         }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)
+    }
+
+    /// Adds what the stored NBT says about its looks to what it shows, for one that
+    /// another program wrote. What the running world saved itself stays, but for a display
+    /// that no plugin owns: its NBT names blocks, which an update numbers anew.
+    fn show_stored(&self, entity: &mut Entity, saved: &SavedEntity) {
+        let Ok(items) = self.worlds.item_data() else {
+            return;
+        };
+        let Some(format) = items.format.clone() else {
+            return;
+        };
+        if saved.nbt.is_empty() {
+            return;
+        }
+        let blocks = self.worlds.block_registry();
+        let display = format.display(&items.table, blocks.as_deref(), &saved.kind, &saved.nbt);
+        let looks = format.appearance(&saved.kind, &saved.nbt);
+        for (index, value) in looks {
+            if !entity.metadata.iter().any(|(i, _)| *i == index) {
+                entity.metadata.push((index, value));
+            }
+        }
+        let owned = saved.state.as_ref().is_some_and(|s| s.owner.is_some());
+        for (index, value) in display {
+            if !owned {
+                entity.metadata.retain(|(i, _)| *i != index);
+            }
+            if !entity.metadata.iter().any(|(i, _)| *i == index) {
+                entity.metadata.push((index, value));
+            }
+        }
     }
 
     fn revive_riders(&mut self, world: &str, vehicle: EntityId, riders: Vec<SavedEntity>) {

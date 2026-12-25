@@ -382,6 +382,7 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 | `orewyn:player/toggle-sprint` | `PlayerToggleSprint` | `player`, `sprinting` | no |
 | `orewyn:player/jump` | `PlayerJump` | `player` | no |
 | `orewyn:player/settings` | `PlayerSettings` | `player` | no |
+| `orewyn:player/push` | `PlayerPush` | `player`, `velocity`, `adds` | no |
 | `orewyn:player/toggle-glide` | `PlayerToggleGlide` | `player`, `gliding` | a start |
 | `orewyn:player/toggle-flight` | `PlayerToggleFlight` | `player`, `flying` | yes |
 | `orewyn:player/swap-hands` | `PlayerSwapHands` | `player`, `seq` | yes |
@@ -389,6 +390,8 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 | `orewyn:player/game-mode` | `PlayerGameMode` | `player`, `from`, `to`, `cause` (`GameModeCause`) | yes |
 
 A change is told once: a client that sends the same key again raises nothing. A `jump` is a move that leaves the ground upwards. For `settings`, read what changed with `ctx.client_info`. A `teleport` comes from the command, a plugin, an ender pearl or a spectator's menu, and a `game-mode` from the command, a plugin or the world that the player enters. A setback, a respawn, a join and a portal raise neither.
+
+A `push` is a velocity that the server gives a player's own client: melee and projectile knockback, an explosion or wind burst, a mace smash, a spear's lunge, the pull of a fishing rod and `ctx.set_velocity`. `velocity` is in blocks per tick; with `adds` the client adds it to its own velocity, else it takes it instead. A plugin that reacts hears it before any move that it can explain, so a movement check can expect it. What a client does by itself, such as a firework boost, a riptide or a slime block, is not a push.
 
 What a player does right now is `ctx.stance(player)` (permission `host:clients/read`): `sneaking`, `sprinting`, `swimming`, `gliding` and `using_item`, which holds while the player eats, drinks, draws a bow, crossbow or trident, or blocks with a shield.
 
@@ -727,7 +730,7 @@ A plugin defines an event in its manifest and raises it with `ctx.raise("acme:sh
 
 ## Menus and stations
 
-A menu shows items that no click moves (`host:menus/write`). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
+A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
 
 ```rust
 use orewyn::prelude::*;
@@ -742,5 +745,33 @@ fn workbench(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 }
 # let _ = (rename, workbench);
 ```
+
+### Slots that the player fills
+
+`Menu::open_slot` lets the player put items into a slot and take them out, with every click that a chest takes. The slot holds no item of the menu; all other slots stay locked. `ctx.menu_items` reads what lies in the open slots, such as when the player clicks a button of the menu.
+
+```rust
+use orewyn::prelude::*;
+
+fn recycler() -> Menu {
+    let button = MenuItem::new("lime_dye").name(text!("Recycle"));
+    Menu::new(1, text!("Recycler")).open_slot(0).item(8, button)
+}
+
+fn clicked(ctx: &mut Ctx, click: &PlayerMenuClick) -> Result<(), Error> {
+    if click.slot == 8 {
+        let items = ctx.menu_items(click.player, click.menu)?;
+        ctx.tell(click.player, &format!("{} stacks", items.len()))?;
+    }
+    Ok(())
+}
+```
+
+- What lies in the slots goes back to the player when the menu closes: by the player, by `close_menu`, by another screen, at death or on a change of worlds. It is dropped if the inventory is full. Read it before you close the menu.
+- Opening the same number again keeps what lies in the slots that stay open and gives back the rest.
+- A click in the player's own inventory raises no `menu-click`, also when a shift click moves a stack into the menu.
+- An anvil has no open slots, and a dead player gets no menu with them.
+
+## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.

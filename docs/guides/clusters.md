@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, but the instances share no player data yet ([the service instance](#the-service-instance) is its future home), and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -56,7 +56,7 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. So far it stores nothing for the game instances: player data, chat and bans come later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -100,11 +100,17 @@ The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. 
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
-What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Nothing in orewyn writes to the service yet; a program that embeds the instance does with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
 
 A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
+
+## Operators and bans
+
+`op`, `deop`, `ban`, `ban-ip`, `pardon` and `pardon-ip` on a game instance with `[cluster.service]` hold on every such instance, also when a management client makes the change. A player who is banned is disconnected wherever they are. While the service is down, a change holds where it was made and reaches the others when it is back; of two changes to one entry, the one that reaches the service last wins ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)).
+
+Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.json`, which it rewrites as changes arrive. When an instance links, entries that the service does not know are shared, such as the files of a server that joins the cluster. Entries that the service knows win over the files, so change them with commands, not by editing a file of a stopped instance. The whitelist is not shared, and a proxy has lists of its own.
 
 ## What players see
 
@@ -114,7 +120,7 @@ A new player goes to the first linked game instance of `cluster.games` by name, 
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows, `enable-status`, `hide-online-players`, `player-idle-timeout` | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against, `enforce-whitelist`, `op-permission-level` |
 
-The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
+The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold; the game instances [share their bans](#operators-and-bans), a proxy does not take part. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
 
 ## Plugins
 
@@ -164,7 +170,17 @@ An operator of level 2 moves players to another game instance, by its name in `c
 /instance game-2 Alex
 ```
 
-The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and each instance keeps its own player data, so a player has another inventory on each.
+The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+
+## Players across instances
+
+A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)). Advancements and statistics still stay on each instance. The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
+
+A player is saved when they leave, every five minutes and when the instance stops. An instance that is killed loses what happened since the last save, and nothing else. Its players can join another instance once the service has not heard from it for 25 seconds; they wait that long in the loading screen.
+
+While the service is away, players who are online go on playing, and their saves wait in the outbox and arrive later. A join or a switch is refused with a reason, so nobody starts with an empty inventory.
+
+A player whom the service does not know yet brings the player file of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
 
 ## The link
 
