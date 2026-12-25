@@ -113,7 +113,7 @@ fn reload(ctx: &Context, live: &mut Live) {
     {
         return;
     }
-    if let Ok(Ok(())) = answer.recv_timeout(Duration::from_secs(10)) {
+    if matches!(answer.recv_timeout(Duration::from_secs(10)), Ok(Ok(()))) {
         *live = built.next;
     }
 }

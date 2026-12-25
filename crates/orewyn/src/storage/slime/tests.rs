@@ -168,7 +168,6 @@ fn entities_and_poi_go_through_the_anvil_files() {
 
 #[test]
 #[ignore = "a measurement, not a check: run with --release --nocapture"]
-#[allow(clippy::print_stdout, reason = "a measurement prints its numbers")]
 fn measure() {
     let format = slime();
     let mut image = WorldImage::default();
