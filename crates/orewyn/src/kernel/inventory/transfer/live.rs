@@ -12,6 +12,7 @@ use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::drops::Content;
+use crate::kernel::inventory::Holding;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -48,11 +49,13 @@ impl Store for Running<'_> {
     }
 
     fn unpack_cart(&mut self, cart: u64) {
-        self.state.unpack_cart_loot(self.world, cart);
+        self.state
+            .unpack_vehicle_loot(self.world, Holding::Cart(cart));
     }
 
     fn cart_changed(&mut self, cart: u64) {
-        self.state.show_cart_viewers(self.world, cart, None);
+        self.state
+            .show_vehicle_viewers(self.world, Holding::Cart(cart), None);
     }
 
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {

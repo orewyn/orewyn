@@ -37,6 +37,9 @@ impl State {
         if let Some(step) = action.curl {
             self.curl(id, step);
         }
+        if let Some(power) = action.hop {
+            self.hop(id, power);
+        }
         if action.lays {
             self.lay_egg(id);
         }

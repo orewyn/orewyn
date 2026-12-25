@@ -73,6 +73,7 @@ impl State {
             && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
+            && !self.use_boat(player, target)
         {
             self.use_cart(player, target, hand, queued);
         }
@@ -157,8 +158,16 @@ impl State {
         } else {
             second
         };
-        let metadata = inherited(like);
+        let mut metadata = inherited(like);
         let (world, kind, position) = (first.world.clone(), first.kind, first.position);
+        // One rabbit in 20 has the coat of the place, not of a parent.
+        if random.next_below(20) == 0
+            && let Some(name) = kind.info().map(|k| k.name)
+            && let Some(coat) = self.coat_at(&world, name, position, random.next_u64())
+        {
+            metadata.retain(|(index, _)| *index != coat.0);
+            metadata.push(coat);
+        }
         let lover = first.lover.or(other_lover);
         let hash = first.uuid.as_u64_pair().1 ^ self.tick.rotate_left(32) ^ SALT;
         let id = self.store.spawn();

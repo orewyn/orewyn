@@ -21,6 +21,8 @@ pub struct MobPlayer {
     pub held: [Option<String>; 2],
     /// It sprints or rides, which scares a mob that rolls up.
     pub frightening: bool,
+    /// No shy mob runs from them: they are in creative mode, or the world is peaceful.
+    pub harmless: bool,
 }
 
 /// Another mob of the same kind.
@@ -163,6 +165,8 @@ pub struct MobAction {
     pub mate: Option<u128>,
     /// It lays an egg now.
     pub lays: bool,
+    /// It hops now, with this jump strength.
+    pub hop: Option<f32>,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
     /// It bites whom it is angry at now.

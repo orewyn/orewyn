@@ -37,33 +37,22 @@ fn face(cart: &mut Cart, [from_x, _, from_z]: [f64; 3], old_yaw: f32) {
 }
 
 impl Cart {
-    /// The wobble of a hit fades.
-    fn calm(&mut self) {
-        if self.hurt_time > 0 {
-            self.hurt_time -= 1;
-            self.changed = true;
-        }
-        if self.damage > 0.0 {
-            self.damage -= 1.0;
-            self.changed = true;
-        }
-    }
-
     /// `Minecart.activateMinecart` on a powered activator rail: it shakes.
     fn shake(&mut self) {
-        if self.hurt_time == 0 {
-            self.hurt_dir = -self.hurt_dir;
-            self.hurt_time = 10;
-            self.damage = 50.0;
-            self.changed = true;
+        let wobble = &mut self.wobble;
+        if wobble.hurt_time == 0 {
+            wobble.hurt_dir = -wobble.hurt_dir;
+            wobble.hurt_time = 10;
+            wobble.damage = 50.0;
+            wobble.changed = true;
         }
     }
 
     /// Returns whether a powered activator rail is under the cart.
     fn tick(&mut self, chunks: &WorldChunks, physics: &dyn Physics) -> bool {
         let mut activated = false;
-        self.changed = false;
-        self.calm();
+        self.wobble.changed = false;
+        self.wobble.calm();
         self.impact = Impact::default();
         let (from, old_yaw) = (self.position, self.yaw);
         let water = chunks
@@ -131,7 +120,7 @@ impl Editor<'_> {
             to = from;
         }
         // A cart at rest leaves its chunk as it was saved.
-        if exploded || cart.changed || cart.saved_bits() != before {
+        if exploded || cart.wobble.changed || cart.saved_bits() != before {
             self.chunks.touch(from);
             self.chunks.touch(to);
         }

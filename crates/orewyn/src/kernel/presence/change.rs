@@ -19,6 +19,9 @@ impl State {
             }
             ClientChange::Flying(f) => self.ask_flight(entity, f),
             ClientChange::Sneaking(on) => {
+                if on {
+                    self.get_off(entity);
+                }
                 if std::mem::replace(&mut self.body(entity).stance.sneaking, on) != on {
                     self.report(entity, Change::Sneak(on));
                 }
@@ -30,6 +33,9 @@ impl State {
             }
             ClientChange::LeftBed => self.get_up(entity, WakeReason::Asked),
             ClientChange::Gliding => self.ask_glide(entity),
+            ClientChange::Paddling { left, right } => self.paddle_boat(entity, [left, right]),
+            ClientChange::Steering(to) => self.steer_boat(entity, to),
+            ClientChange::VehicleInventory => self.open_vehicle_inventory(entity),
         }
     }
 

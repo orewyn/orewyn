@@ -15,7 +15,7 @@ impl State {
     }
 
     /// Whether a player sprints or rides.
-    pub(super) fn frightens(&self, player: EntityId) -> bool {
+    pub(crate) fn frightens(&self, player: EntityId) -> bool {
         let rides = self
             .entities
             .all

@@ -7,6 +7,7 @@
 //! and the world is at normal difficulty with no thunder, as the kernel is.
 
 mod biomes;
+mod coats;
 mod commit;
 mod cycle;
 mod data;
@@ -130,6 +131,10 @@ impl Spawning for VanillaSpawning {
 
     fn size(&self, kind: &str) -> Option<(f64, f64)> {
         self.data.kind(kind).map(|k| (k.width, k.height))
+    }
+
+    fn coat(&self, view: &dyn SpawnView, kind: &str, pos: [i32; 3], roll: u32) -> Option<i32> {
+        (kind == "rabbit").then(|| self.rabbit_coat(view, pos, roll))
     }
 
     fn monster(&self, kind: &str) -> bool {

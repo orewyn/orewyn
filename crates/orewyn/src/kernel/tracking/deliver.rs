@@ -39,11 +39,12 @@ impl Outbox {
 }
 
 /// The clients that must be told again who rides a vehicle, by vehicle.
-type Reseat = BTreeMap<EntityId, BTreeSet<EntityId>>;
+pub(super) type Reseat = BTreeMap<EntityId, BTreeSet<EntityId>>;
 
 impl State {
     pub(super) fn deliver(&mut self, scenes: BTreeMap<String, Scene>, out: &mut Outbox) {
-        let changed: BTreeSet<EntityId> = self.entities.rides_changed.drain(..).collect();
+        let mut changed: BTreeSet<EntityId> = self.entities.rides_changed.drain(..).collect();
+        changed.append(&mut self.entities.riding.changed);
         let mut trackers = std::mem::take(&mut self.tracking.trackers);
         // Before the trackers run: the pickup goes ahead of the removal.
         for c in self.entities.drops.collected.drain(..) {
@@ -142,8 +143,10 @@ impl State {
             .and_then(|sent| self.spawn_of(id, source?, sent));
         if let Some(spawn) = spawn {
             let ridden = self.entities.all.get(&id);
-            let vehicle =
-                ridden.and_then(|e| e.vehicle.or_else(|| (!e.riders.is_empty()).then_some(id)));
+            let vehicle = ridden
+                .and_then(|e| e.vehicle.or_else(|| (!e.riders.is_empty()).then_some(id)))
+                .or_else(|| self.entities.riding.vehicle_of(id))
+                .or_else(|| (!self.entities.riding.riders(id).is_empty()).then_some(id));
             let slots = match source {
                 Some(Source::Npc(_, npc)) => npc.equipment.clone(),
                 _ => self.tracking.bodies.filled(id),
@@ -192,46 +195,13 @@ impl State {
         if let Some(stance) = source.and_then(Source::stance) {
             return stance.metadata();
         }
-        if let Some(Source::Cart(_, _, metadata)) = source {
+        if let Some(Source::Vehicle(_, _, metadata)) = source {
             return metadata.clone();
         }
         self.entities.all.get(&id).map_or_else(Vec::new, |e| {
             let changed = |(index, _): &&Metadata| e.changed.contains(index);
             e.metadata.iter().filter(changed).cloned().collect()
         })
-    }
-
-    /// Who rides what: to every viewer when it changed, else to those that just saw the vehicle
-    /// or a rider.
-    fn seat(
-        &self,
-        scene: &Scene,
-        tracker: &Tracker,
-        changed: &BTreeSet<EntityId>,
-        reseat: &Reseat,
-        out: &mut Outbox,
-    ) {
-        let vehicles = changed.iter().chain(reseat.keys()).collect::<BTreeSet<_>>();
-        for &vehicle in vehicles {
-            let Some(e) = self.entities.all.get(&vehicle) else {
-                continue;
-            };
-            if !scene.sources.contains_key(&vehicle) {
-                continue;
-            }
-            let riders: Vec<u64> = e.riders.iter().map(|r| r.0).collect();
-            for client in tracker.watchers(vehicle) {
-                let due = changed.contains(&vehicle)
-                    || reseat.get(&vehicle).is_some_and(|c| c.contains(client));
-                if due {
-                    let passengers = Tracked::Passengers {
-                        vehicle: vehicle.0,
-                        riders: riders.clone(),
-                    };
-                    out.then(*client, passengers);
-                }
-            }
-        }
     }
 }
 

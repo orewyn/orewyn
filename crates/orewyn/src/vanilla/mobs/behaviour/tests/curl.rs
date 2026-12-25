@@ -29,6 +29,7 @@ fn runner(x: f64, frightening: bool) -> [MobPlayer; 1] {
         eye_y: 64.62,
         held: [None, None],
         frightening,
+        harmless: false,
     }]
 }
 

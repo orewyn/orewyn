@@ -26,4 +26,5 @@ pub(super) const WOLF: Animal = Animal {
     curls: false,
     grazes: false,
     lays: false,
+    hare: None,
 };

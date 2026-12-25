@@ -65,6 +65,11 @@ async fn two_armadillos_that_are_fed_have_a_baby() {
     have_a_baby("armadillo", "spider_eye").await;
 }
 
+#[tokio::test]
+async fn two_rabbits_that_are_fed_have_a_kit() {
+    have_a_baby("rabbit", "carrot").await;
+}
+
 /// The index of the flag of a goat that screams.
 const SCREAMING: u8 = 18;
 

@@ -6,12 +6,14 @@ mod body;
 mod breed;
 mod curl;
 mod fish;
+mod flee;
 mod follow_owner;
 mod follow_parent;
 mod graze;
 mod ground;
 mod head;
 mod home;
+mod hop;
 mod hover;
 mod lay;
 mod leash;
@@ -69,6 +71,19 @@ pub struct Animal {
     pub lays: bool,
     /// Whether it rolls up when it is scared, and panics only at its surroundings.
     pub curls: bool,
+    /// What a rabbit does that the others do not.
+    pub hare: Option<Hare>,
+}
+
+/// A rabbit hops, runs from players and follows no grown one.
+#[derive(Debug, Clone, Copy)]
+pub struct Hare {
+    /// The speed modifier of running from a player.
+    pub flee: f32,
+    /// The speed modifier of walking to a mate.
+    pub breed: f32,
+    /// The blocks within which a player draws its eyes.
+    pub look: f64,
 }
 
 /// The numbers of a mob that turns on whoever hurts it.
