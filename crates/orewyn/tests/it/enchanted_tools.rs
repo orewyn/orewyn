@@ -20,6 +20,7 @@ const BINDING: i32 = 2;
 const EFFICIENCY: i32 = 8;
 const MENDING: i32 = 23;
 const VANISHING: i32 = 41;
+pub(crate) const UNBREAKING: i32 = 40;
 const MINING_EFFICIENCY: i32 = 24;
 
 /// Puts an item with one enchantment and `damage` into a slot of the player's window.

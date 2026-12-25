@@ -9,14 +9,13 @@ use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
-use crate::enchanted_tools::{ann, equip};
+use crate::enchanted_tools::{UNBREAKING, ann, equip};
 use common::building::{joined, start, world};
 use common::inventory::Player;
 
 /// Numbers in the enchantment registry.
 const LOYALTY: i32 = 19;
 const RIPTIDE: i32 = 32;
-const UNBREAKING: i32 = 40;
 
 /// The first hotbar slot in the player's window.
 const HAND: i16 = 36;
