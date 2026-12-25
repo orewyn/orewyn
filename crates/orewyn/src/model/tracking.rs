@@ -165,8 +165,9 @@ pub enum Tracked {
     Passengers {
         /// The entity that is ridden.
         vehicle: u64,
-        /// Its riders, in seat order; empty when the last one left.
-        riders: Vec<u64>,
+        /// Its riders, in seat order, `None` for the client's own player; empty when the
+        /// last one left.
+        riders: Vec<Option<u64>>,
     },
     /// Who holds the leash of an entity in view. It follows the spawns of the same tick.
     Leash {

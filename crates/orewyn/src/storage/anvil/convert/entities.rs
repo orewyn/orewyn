@@ -31,7 +31,9 @@ const ELSEWHERE: [&str; 6] = [
 fn elsewhere(nbt: &NbtCompound) -> bool {
     let id = nbt.get("id").and_then(Nbt::as_str).unwrap_or_default();
     let name = id.strip_prefix("minecraft:").unwrap_or(id);
-    ELSEWHERE.contains(&name) || name.ends_with("minecart")
+    ELSEWHERE.contains(&name)
+        || name.ends_with("minecart")
+        || orewyn_shared::world::BoatKind::of(id).is_some()
 }
 
 /// The entity of a compound that is one of these kinds.

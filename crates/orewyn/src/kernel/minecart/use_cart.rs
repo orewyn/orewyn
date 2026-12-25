@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
 use super::{Cart, HEIGHT, Harm, WIDTH, rail};
+use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
@@ -108,7 +109,9 @@ impl State {
             return;
         };
         match kind {
-            CartKind::Chest | CartKind::Hopper { .. } => self.open_cart(player, number),
+            CartKind::Chest | CartKind::Hopper { .. } => {
+                self.open_vehicle(player, Holding::Cart(number));
+            }
             CartKind::Furnace { .. } => {
                 let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
                 let slot = match hand {

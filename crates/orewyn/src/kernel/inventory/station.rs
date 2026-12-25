@@ -7,10 +7,10 @@ use orewyn_shared::world::ticks::TickRandom;
 use crate::model::item::ItemStack;
 use crate::model::{Deed, Station};
 
-use super::cart::FIRST_WINDOW;
 use super::click::{Make, Slot};
 use super::container::Kind;
 use super::layout::{Layout, Open, SlotRef};
+use super::vehicle::FIRST_WINDOW;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -44,7 +44,7 @@ impl State {
                 Station::EnderChest => Kind::Ender,
             },
             at: Vec::new(),
-            cart: None,
+            vehicle: None,
             free: true,
             choice: None,
         });

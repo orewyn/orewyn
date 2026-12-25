@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "test/plugins/flat/**", "test/plugins/islands/**", "crates/orewyn-shared/src/world/codec/**", "crates/orewyn-shared/src/world/status.rs"]
 
 [fingerprint]
-"crates/orewyn-shared/src/world/codec/chunk.rs" = "18b29ac84114290a"
+"crates/orewyn-shared/src/world/codec/chunk.rs" = "91073206759a9110"
 "crates/orewyn-shared/src/world/codec/light.rs" = "4ff25acff95b23e5"
 "crates/orewyn-shared/src/world/codec/lists.rs" = "ce250b0ffc511b59"
 "crates/orewyn-shared/src/world/codec/mod.rs" = "49036a7a352deea4"

@@ -3,6 +3,10 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod spawners;
+mod spread;
+mod structures;
+
 use std::collections::BTreeMap;
 use std::time::Duration;
 
