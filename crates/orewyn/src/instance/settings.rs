@@ -2,7 +2,7 @@
 
 use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
-use crate::plugin::host::{HostServices, Locator, Renderer};
+use crate::plugin::host::{HostServices, JobPool, Locator, Renderer};
 use crate::plugin::host::{PluginFetch, PluginProfiles};
 use std::sync::Arc;
 
@@ -114,6 +114,7 @@ pub(crate) fn services(
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
         images: Renderer::new(link.clone())?,
+        jobs: JobPool::new(link)?,
         profiles: PluginProfiles::new(names, link.clone()),
         fetch: PluginFetch::new(
             crate::instance::plugin_fetch::of(config.plugins.hosts.clone()),

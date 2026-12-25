@@ -111,6 +111,7 @@ The instance reads the folders again every second. A change reaches the plugin w
 [plugin-limits]
 soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
+job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
 traps-before-disable = 3    # then the plugin and its hard dependents are turned off
 ```

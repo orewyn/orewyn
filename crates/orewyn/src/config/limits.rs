@@ -17,6 +17,8 @@ pub struct LimitsFile {
     pub hard_deadline_ms: u64,
     /// Memory for each plugin copy.
     pub memory_mib: u32,
+    /// A job of `host:jobs` over this is stopped.
+    pub job_deadline_ms: u64,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
     /// Most plugin copies in the instance, over all worlds.
@@ -33,6 +35,7 @@ impl Default for LimitsFile {
             soft_deadline_ms: 5,
             hard_deadline_ms: 20,
             memory_mib: 64,
+            job_deadline_ms: 10_000,
             traps_before_disable: 3,
             max_copies: 256,
             bus_payload_bytes: 64 * 1024,
@@ -48,8 +51,10 @@ pub struct PluginLimits {
     pub soft_deadline: Duration,
     /// A call over this traps.
     pub hard_deadline: Duration,
-    /// Memory for each plugin copy, in MiB.
+    /// Memory for each plugin copy and each job, in MiB.
     pub memory_mib: u32,
+    /// A job over this is stopped.
+    pub job_deadline: Duration,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
     /// Most plugin copies in the instance.
@@ -78,6 +83,9 @@ impl PluginLimits {
 /// Half a tick at 20 TPS: the hard deadline stays under it.
 const HALF_TICK_MS: u64 = 25;
 
+/// A job holds one of the job threads, so it does not run for longer than a minute.
+const MAX_JOB_DEADLINE_MS: u64 = 60_000;
+
 pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
         return Err(bad(
@@ -93,6 +101,9 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     }
     if f.memory_mib == 0 || f.memory_mib > 4096 {
         return Err(bad("plugin-limits.memory-mib", "must be 1 to 4096"));
+    }
+    if f.job_deadline_ms == 0 || f.job_deadline_ms > MAX_JOB_DEADLINE_MS {
+        return Err(bad("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
     }
     if f.traps_before_disable == 0 {
         return Err(bad(
@@ -116,6 +127,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         soft_deadline: Duration::from_millis(f.soft_deadline_ms),
         hard_deadline: Duration::from_millis(f.hard_deadline_ms),
         memory_mib: f.memory_mib,
+        job_deadline: Duration::from_millis(f.job_deadline_ms),
         traps_before_disable: f.traps_before_disable,
         max_copies: f.max_copies,
         bus_payload_bytes: f.bus_payload_bytes,
