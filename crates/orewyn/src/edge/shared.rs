@@ -3,7 +3,7 @@
 //! ([ADR i0268](../../../docs/adr/i0268-switching-instances.md)). A standalone
 //! instance has one edge, which has this to itself.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -27,6 +27,8 @@ pub(crate) struct Shared {
     next_entity_id: AtomicI32,
     /// The edge of each linked game instance, by its name.
     games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+    /// On a proxy, the linked game instances that are stopping.
+    draining: Mutex<BTreeSet<String>>,
     /// On a proxy, who is listed on which game instance.
     pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
@@ -35,6 +37,8 @@ pub(crate) struct Shared {
     external: OnceLock<BTreeMap<String, Target>>,
     /// On a proxy, where a player of a lost game instance goes, in order.
     fallback: OnceLock<Vec<String>>,
+    /// On a proxy, the host and port that its players are sent to when it stops.
+    successor: OnceLock<(String, u16)>,
 }
 
 impl Shared {
@@ -45,10 +49,12 @@ impl Shared {
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),
+            draining: Mutex::default(),
             directory: Directory::default(),
             proxy: OnceLock::new(),
             external: OnceLock::new(),
             fallback: OnceLock::new(),
+            successor: OnceLock::new(),
         }
     }
 
@@ -78,6 +84,16 @@ impl Shared {
         let _ = self.fallback.set(order);
     }
 
+    /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
+    pub(crate) fn set_successor(&self, address: (String, u16)) {
+        let _ = self.successor.set(address);
+    }
+
+    /// Where the players go when the proxy stops, if it says so.
+    pub(crate) fn successor(&self) -> Option<&(String, u16)> {
+        self.successor.get()
+    }
+
     /// The instances for a player of a lost game instance, in the order to try
     /// them: `cluster.fallback`, or else every linked game instance by name.
     pub(crate) fn fallbacks(&self) -> Vec<String> {
@@ -98,6 +114,22 @@ impl Shared {
             Some(edge) => games.insert(name.to_owned(), edge),
             None => games.remove(name),
         };
+    }
+
+    /// Records whether the game instance `name` is stopping.
+    pub(crate) fn set_draining(&self, name: &str, draining: bool) {
+        let mut names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
+        if draining {
+            names.insert(name.to_owned());
+        } else {
+            names.remove(name);
+        }
+    }
+
+    /// Whether the game instance `name` said that it stops.
+    pub(crate) fn draining(&self, name: &str) -> bool {
+        let names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
+        names.contains(name)
     }
 
     /// The edge of a linked game instance.

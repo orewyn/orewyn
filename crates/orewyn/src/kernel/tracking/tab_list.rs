@@ -111,7 +111,8 @@ impl State {
         let roster = players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
         let roster = roster.collect();
         let tab = &mut self.tracking.tab;
-        if roster != tab.roster {
+        let changed = roster != tab.roster;
+        if changed {
             tab.roster = roster;
             tab.version += 1;
             let online: BTreeSet<EntityId> = self.players.values().copied().collect();
@@ -119,6 +120,11 @@ impl State {
             tab.joined.retain(|e, _| online.contains(e));
         }
         tab.told.retain(|e, _| tab.roster.contains_key(e));
+        if changed {
+            let names = players.iter().map(|p| self.player_name(p.entity));
+            self.events.online_players(names.collect());
+        }
+        let tab = &mut self.tracking.tab;
         if tab.published != tab.version {
             tab.published = tab.version;
             self.events

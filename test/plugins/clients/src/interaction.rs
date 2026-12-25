@@ -8,6 +8,8 @@ use orewyn::prelude::*;
 #[derive(Default)]
 pub(crate) struct Hands {
     last: u64,
+    /// The tick and the arrival in microseconds of each swing.
+    swings: Vec<(u64, u128)>,
 }
 
 impl Hands {
@@ -174,6 +176,8 @@ impl Hands {
 
     #[orewyn::react("orewyn:player/swing")]
     fn swung(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerSwing>) {
+        let after = ctx.arrival().map_or(u128::MAX, |after| after.as_micros());
+        self.swings.push((ctx.tick(), after));
         self.say(ctx, r.event.player, r.event.seq, "swing");
     }
 
@@ -194,7 +198,14 @@ impl Hands {
     #[orewyn::react("orewyn:player/payload")]
     fn payload(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPayload>) {
         let e = &r.event;
-        let text = format!("{} {}", e.channel, String::from_utf8_lossy(&e.data));
+        // The test asks for what the swings said of their arrival.
+        let data = if e.channel == "test:arrivals" {
+            let swings = core::mem::take(&mut self.swings).into_iter();
+            swings.map(|(tick, after)| format!("{tick}:{after} ")).collect()
+        } else {
+            String::from_utf8_lossy(&e.data).into_owned()
+        };
+        let text = format!("{} {data}", e.channel);
         self.say(ctx, e.player, e.seq, &text);
     }
 }

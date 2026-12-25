@@ -160,9 +160,22 @@ fn run_systems(
         messages::route(inst, ctx, &m);
     }
     for r in reactions {
+        ctx.arrival = arrival(&r.body);
         inst.react(ctx, &raw_reaction(r));
     }
+    ctx.arrival = None;
     inst.tick(ctx);
+}
+
+/// The arrival of the client message behind an event.
+fn arrival(body: &t::Body) -> Option<core::time::Duration> {
+    match body {
+        t::Body::Client(c) => c
+            .arrival
+            .map(u64::from)
+            .map(core::time::Duration::from_micros),
+        _ => None,
+    }
 }
 
 fn decide(
@@ -170,7 +183,7 @@ fn decide(
     ctx: &mut Ctx,
     batches: Vec<t::Batch>,
 ) -> Vec<t::BatchDecisions> {
-    batches
+    let decided = batches
         .into_iter()
         .map(|batch| {
             let items = batch
@@ -179,6 +192,7 @@ fn decide(
                 .map(|item| {
                     ctx.event_id = item.id;
                     ctx.event_world = item.world_name;
+                    ctx.arrival = arrival(&item.body);
                     let ev = raised(&batch.event, item.body);
                     let decisions = inst.decide(ctx, &ev).unwrap_or_default();
                     t::ItemDecisions {
@@ -191,7 +205,10 @@ fn decide(
                 items,
             }
         })
-        .collect()
+        .collect();
+    // No later call is for one of these events.
+    ctx.arrival = None;
+    decided
 }
 
 /// Runs `f` on the plugin of type `P` and the context. For the macros that

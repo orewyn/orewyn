@@ -69,6 +69,7 @@ impl Proxy {
             external,
             secret_file,
             fallback,
+            transfer_to,
         } = &config.cluster
         else {
             anyhow::bail!("`mode` is not \"proxy\"");
@@ -92,6 +93,7 @@ impl Proxy {
         let front = Arc::new(Front::prepare(config)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
+        front.successor(transfer_to.as_ref());
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);
@@ -138,7 +140,8 @@ impl Proxy {
         self.addr
     }
 
-    /// The names of the game instances that are linked now, and every change.
+    /// The names of the game instances that are linked and can take players
+    /// now, and every change.
     #[must_use]
     pub fn linked(&self) -> watch::Receiver<BTreeSet<String>> {
         self.linked.clone()
@@ -153,7 +156,8 @@ impl Proxy {
         channels.get(name).cloned()
     }
 
-    /// Ends every player's connection and then every link.
+    /// Ends every player's connection and then every link. With
+    /// `cluster.transfer-to`, the players in play are sent there first.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.front.players.cancel();
@@ -207,11 +211,8 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
-                let players = front.game(name.as_str(), edge.clone());
+                let players = front.game(name.as_str(), edge.clone(), linked.clone());
                 set(Some(edge));
-                linked.send_modify(|linked| {
-                    linked.insert(name.to_string());
-                });
                 let voucher = Voucher::new(identity.signer().clone(), name.clone());
                 // The block owns the edge, which leaves with the link.
                 let ended = async move {

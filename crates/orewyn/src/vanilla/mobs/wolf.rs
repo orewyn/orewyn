@@ -9,6 +9,7 @@ use super::behaviour::Animal;
 
 pub(super) const WOLF: Animal = Animal {
     health: None,
+    flight: None,
     panic: 1.5,
     speed: 0.3,
     stroll: 1.0,

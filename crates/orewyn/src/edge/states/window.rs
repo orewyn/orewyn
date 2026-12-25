@@ -134,7 +134,7 @@ impl Screens {
             let value = selected.and_then(|s| i16::try_from(s).ok());
             property(io, window.id, value.unwrap_or(-1)).await?;
         }
-        if let Some(page) = window.page {
+        if let Some(page) = window.page.or(window.loom) {
             property(io, window.id, page).await?;
         }
         if let Some(screen) = &window.crafter {
@@ -174,7 +174,8 @@ impl Screens {
     }
 }
 
-/// The first value of a screen: the recipe of a stonecutter or the page of a lectern.
+/// The first value of a screen: the recipe of a stonecutter, the pattern of a loom or the
+/// page of a lectern.
 async fn property(io: &mut Io<marker::Play>, id: i32, value: i16) -> Result<(), EdgeError> {
     io.send(&ContainerSetData {
         container_id: VarInt(id),

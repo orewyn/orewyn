@@ -2,13 +2,14 @@
 //! game instance, which hold what each client has seen
 //! ([ADR i0267](../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use anyhow::Context as _;
 use orewyn_shared::world::BlockRegistry;
+use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -70,6 +71,13 @@ impl Front {
         self.shared.set_fallback(order.to_vec());
     }
 
+    /// Sets where the players go when this proxy stops.
+    pub(super) fn successor(&self, address: Option<&(String, u16)>) {
+        if let Some(address) = address {
+            self.shared.set_successor(address.clone());
+        }
+    }
+
     /// Sends each login to the kernel of the proxy's own plugins first.
     pub(super) fn plugins(&self, link: EdgeLink) {
         self.shared.set_proxy(link);
@@ -83,10 +91,18 @@ impl Front {
     }
 
     /// The edge of the link to the game instance `name`.
-    pub(super) fn game(self: &Arc<Self>, name: &str, link: EdgeLink) -> GameEdge {
+    pub(super) fn game(
+        self: &Arc<Self>,
+        name: &str,
+        link: EdgeLink,
+        linked: watch::Sender<BTreeSet<String>>,
+    ) -> GameEdge {
+        // A new link is of an instance that has started again.
+        self.shared.set_draining(name, false);
         GameEdge {
             front: Arc::clone(self),
             link,
+            linked,
             name: name.to_owned(),
             spawns: OnceLock::new(),
         }
@@ -97,6 +113,8 @@ impl Front {
 pub(super) struct GameEdge {
     front: Arc<Front>,
     link: EdgeLink,
+    /// Told once the game instance can take players.
+    linked: watch::Sender<BTreeSet<String>>,
     name: String,
     spawns: OnceLock<Spawns>,
 }
@@ -117,6 +135,10 @@ impl GameEdge {
             }
             return Ok(());
         }
+        // Asked to drain before it said what it is: it gets no edge.
+        if self.front.shared.draining(&self.name) {
+            return Ok(());
+        }
         let spawns = Spawns::default();
         let _ = self.spawns.set(spawns.clone());
         let worlds = WorldSet {
@@ -132,7 +154,7 @@ impl GameEdge {
                 .collect(),
             // ponytail: the view does not say which worlds are hardcore, so a proxied
             // client has no hardcore hearts. Upgrade path: add it to the view.
-            hardcore: std::collections::BTreeSet::new(),
+            hardcore: BTreeSet::new(),
         };
         let parts = Parts {
             players: None,
@@ -161,7 +183,17 @@ impl GameEdge {
             .context("the edge is in use before it is shared")?
             .sharing(shared, self.name.clone());
         self.front.shared.set_game(&self.name, Some(Arc::new(edge)));
+        self.linked.send_modify(|linked| {
+            linked.insert(self.name.clone());
+        });
         Ok(())
+    }
+
+    /// Gives the game instance no more players: it stops.
+    pub(super) fn drain(&self) {
+        tracing::info!(game = %self.name, "game instance drains");
+        self.front.shared.set_draining(&self.name, true);
+        self.unlink();
     }
 
     /// Takes the edge away. It comes before the players hear that the link

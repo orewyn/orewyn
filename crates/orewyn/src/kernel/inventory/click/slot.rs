@@ -31,6 +31,10 @@ pub(crate) enum Rule {
     Mapped,
     /// A shulker box takes no shulker box.
     NoShulker,
+    /// An input of a grindstone: an item that wears or is enchanted.
+    Grindable,
+    /// The banner, dye or pattern slot of a loom, by its number.
+    Loom(u8),
     /// Only the items with these names, without `minecraft:`.
     Only(&'static [&'static str]),
 }
@@ -75,6 +79,22 @@ impl Slot {
             }
             Rule::Mapped => {
                 if recipes.mapped(stack) {
+                    max
+                } else {
+                    0
+                }
+            }
+            Rule::Grindable => {
+                let grinding = recipes.grinding.as_ref();
+                if grinding.is_some_and(|g| g.takes(stack)) {
+                    max
+                } else {
+                    0
+                }
+            }
+            Rule::Loom(place) => {
+                let weaving = recipes.weaving.as_ref();
+                if weaving.is_some_and(|w| w.takes(place.into(), stack)) {
                     max
                 } else {
                     0

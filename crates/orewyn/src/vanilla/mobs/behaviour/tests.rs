@@ -9,6 +9,7 @@ mod family;
 mod graze;
 
 const ANIMAL: Animal = Animal {
+    flight: None,
     health: Some(10.0),
     panic: 2.0,
     speed: 0.25,
