@@ -226,6 +226,7 @@ impl Instance {
     }
 
     /// How many players have reached play, also while the tick loop holds.
+    #[cfg(feature = "harness")]
     #[must_use]
     pub(crate) fn joins_queued(&self) -> u64 {
         self.console.joins_queued()

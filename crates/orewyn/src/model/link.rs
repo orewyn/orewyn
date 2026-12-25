@@ -147,6 +147,7 @@ impl EdgeLink {
     }
 
     /// How many players the edge has told the kernel of, whether or not it has taken them.
+    #[cfg(feature = "harness")]
     #[must_use]
     pub(crate) fn joins_queued(&self) -> u64 {
         self.joins.load(Ordering::SeqCst)
