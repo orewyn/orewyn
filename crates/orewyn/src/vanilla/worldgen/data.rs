@@ -6,6 +6,7 @@ use std::convert::Infallible;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use orewyn_shared::world::behaviour::DataPacks;
 use serde_json::Value;
 
 use crate::vanilla::worldgen::shared::Shared;
@@ -68,6 +69,31 @@ pub struct WorldgenData {
     root: PathBuf,
     /// The files read so far, shared by everything that reads this folder.
     read: Arc<Files>,
+    /// The data packs that win over the folder, where pools and templates may come from them.
+    packs: Option<Arc<dyn DataPacks>>,
+}
+
+/// The name of `id` in the vanilla data: `None` for another namespace, and for a name that
+/// could leave its folder.
+pub(crate) fn vanilla_name(id: &str) -> Option<&str> {
+    let name = id.strip_prefix("minecraft:").unwrap_or(id);
+    let inside = |part: &str| !matches!(part, "" | "." | "..") && !part.contains([':', '\\']);
+    name.split('/').all(inside).then_some(name)
+}
+
+/// The JSON of `id` in the data packs; `None` where none has it.
+pub(crate) fn packed(
+    packs: Option<&Arc<dyn DataPacks>>,
+    kind: &str,
+    id: &str,
+) -> Option<Result<Value, DataError>> {
+    let found = packs?.read(kind, id)?;
+    let what = |e: &dyn std::fmt::Display| DataError::invalid(format!("data pack {id}: {e}"));
+    Some(
+        found
+            .map_err(|e| what(&e))
+            .and_then(|text| serde_json::from_str(&text).map_err(|e| what(&e))),
+    )
 }
 
 impl WorldgenData {
@@ -79,7 +105,18 @@ impl WorldgenData {
             Ok(files) => files,
             Err(never) => match never {},
         };
-        Self { root, read }
+        Self {
+            root,
+            read,
+            packs: None,
+        }
+    }
+
+    /// The same data, with the processor lists and templates of `packs` in front.
+    #[must_use]
+    pub fn with_packs(mut self, packs: Arc<dyn DataPacks>) -> Self {
+        self.packs = Some(packs);
+        self
     }
 
     /// The JSON of `registry/<name>.json`, shared with every other reader; `id` may start with
@@ -88,6 +125,11 @@ impl WorldgenData {
     /// # Errors
     /// When the file is missing or is not JSON.
     pub fn read(&self, registry: &str, id: &str) -> Result<Arc<Value>, DataError> {
+        if registry == "processor_list"
+            && let Some(found) = packed(self.packs.as_ref(), "worldgen/processor_list", id)
+        {
+            return found.map(Arc::new);
+        }
         self.json(&self.root.join(registry), id)
     }
 
@@ -96,11 +138,19 @@ impl WorldgenData {
     /// # Errors
     /// When the file is missing or is not JSON.
     pub fn structure(&self, id: &str) -> Result<Arc<Value>, DataError> {
+        if let Some(found) = packed(self.packs.as_ref(), "structure", id) {
+            return found.map(Arc::new);
+        }
         self.json(&self.root.with_file_name("structure"), id)
     }
 
     fn json(&self, dir: &Path, id: &str) -> Result<Arc<Value>, DataError> {
-        let name = id.strip_prefix("minecraft:").unwrap_or(id);
+        let Some(name) = vanilla_name(id) else {
+            return Err(DataError::Read {
+                path: dir.to_owned(),
+                source: std::io::ErrorKind::NotFound.into(),
+            });
+        };
         let path = dir.join(format!("{name}.json"));
         let cache = || self.read.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(json) = cache().get(&path) {

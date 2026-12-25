@@ -90,7 +90,7 @@ fn block_entities_json(reports: &Path) -> Result<()> {
     let nbt = reports.join("block_entities.nbt");
     let bytes = std::fs::read(&nbt).with_context(|| format!("reading {}", nbt.display()))?;
     let root = NbtCompound::decode_stored(&mut bytes.as_slice())?;
-    let json = serde_json::to_string(&super::typed::entries(&root))?;
+    let json = serde_json::to_string(&orewyn::storage::anvil::typed_entries(&root))?;
     std::fs::write(reports.join("block_entities.json"), json)?;
     std::fs::remove_file(nbt)?;
     Ok(())

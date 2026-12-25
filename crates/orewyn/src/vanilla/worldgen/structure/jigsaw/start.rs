@@ -17,7 +17,7 @@ use crate::vanilla::worldgen::structure::geom::{BBox, Pos, Rotation, add, sub};
 use crate::vanilla::worldgen::structure::heights::Surface;
 use crate::vanilla::worldgen::structure::json::{full_id, int};
 use crate::vanilla::worldgen::structure::pool::ElementKind;
-use crate::vanilla::worldgen::structure::pool::{Element, Library};
+use crate::vanilla::worldgen::structure::{Element, Library};
 
 /// A number, or `{key: n}`, as `max_distance_from_center` and `dimension_padding` allow.
 fn pair(v: &Value, first: &str, second: &str, default: i32) -> (i32, i32) {

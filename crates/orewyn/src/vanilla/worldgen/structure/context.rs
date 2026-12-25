@@ -8,7 +8,7 @@ use serde_json::Value;
 use super::geom::Pos;
 use super::heights::{Heights, Surface};
 use super::jigsaw::Ground;
-use super::pool::Library;
+use super::library::Library;
 use crate::vanilla::worldgen::biome::BiomeFilter;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};

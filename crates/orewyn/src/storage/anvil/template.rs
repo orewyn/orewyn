@@ -10,6 +10,7 @@ use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
 mod entities;
+pub(super) mod json;
 
 /// The longest name of a block or of a property, and its value.
 const MAX_NAME: usize = 256;
@@ -143,6 +144,11 @@ pub fn write_structure(
     structure: &Structure,
     data_version: i32,
 ) -> Result<(), AnvilError> {
+    write_gzip_nbt(path, &structure_nbt(structure, data_version))
+}
+
+/// The structure as the NBT of its file.
+fn structure_nbt(structure: &Structure, data_version: i32) -> NbtCompound {
     let mut palette: Vec<(&str, &[(String, String)])> = Vec::new();
     let mut blocks = Vec::new();
     for block in &structure.blocks {
@@ -169,13 +175,12 @@ pub fn write_structure(
         }
         Nbt::Compound(c)
     });
-    let root = NbtCompound::default()
+    NbtCompound::default()
         .with("size", ints(structure.size))
         .with("palette", list(palette.collect()))
         .with("blocks", list(blocks))
         .with("entities", entities::write(&structure.entities))
-        .with("DataVersion", Nbt::Int(data_version));
-    write_gzip_nbt(path, &root)
+        .with("DataVersion", Nbt::Int(data_version))
 }
 
 #[cfg(test)]
