@@ -1,13 +1,14 @@
 //! What temporary worlds are made from: the templates and the generators, the save of a copy
 //! as a new template, and the writer of exports.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
+use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator};
 
 use super::Providers;
 use super::export::Exporter;

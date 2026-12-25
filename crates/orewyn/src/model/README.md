@@ -18,6 +18,8 @@ Since 0.0.6: `PlayerMoved` (a position and rotation from the edge; non-finite va
 
 `PlayerCommand::Vanished` tells a player's edge to leave them out of the server list ping and Query. `PlayerCommand::Outline` gives an entity on the client a glowing outline with its colour, or ends it.
 
+`world_storage`: the `WorldStorage` trait and `WorldMeta`, between the kernel and the built-in storages ([ADR i1174](../../../../docs/adr/i1174-world-storage-lives-in-the-instance.md)).
+
 Since 0.2.2: `item` (the item stack, item table, recipes, the screen and click types, and the `ContainerFormat` trait).
 
 Since 0.2.0: `SavedPlayer` and `PlayerStore` (player data), `Tracked` and `Stance` (what a client learns about other players) and `PlayerCommand::Payload`. `statistics` holds the counter store of a player and its `stats/<uuid>.json` form; `SavedPlayer` carries it.

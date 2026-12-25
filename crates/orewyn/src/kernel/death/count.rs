@@ -1,5 +1,6 @@
 //! What a death counts in the statistics.
 
+use crate::model::Deed;
 use crate::model::statistics::StatType;
 
 use crate::kernel::store::EntityId;
@@ -18,6 +19,11 @@ impl State {
             self.count(player, StatType::KilledBy, "minecraft:player", 1);
             self.count(killer, StatType::Killed, "minecraft:player", 1);
             self.count(killer, StatType::Custom, "minecraft:player_kills", 1);
+            // As vanilla: killing oneself is no kill.
+            if killer != player {
+                self.deed(killer, || Deed::Killed("minecraft:player".to_owned()));
+                self.deed(player, || Deed::KilledByPlayer);
+            }
         }
     }
 }

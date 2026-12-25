@@ -2,13 +2,14 @@
 //! it is saved, and with the fluids and leaves at its border ticked.
 #![allow(clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use std::sync::Arc;
 
 use orewyn::storage::anvil::AnvilStorage;
 use orewyn::vanilla::worldgen::provider::VanillaGenerator;
 use orewyn::vanilla::worldgen::stem::Stem;
 use orewyn::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, WorldStorage};
+use orewyn_shared::world::provider::{OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{BlockPos, ChunkPos, Preset, Status};
 
 use crate::storage::anvil_storage::overworld;

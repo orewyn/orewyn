@@ -20,11 +20,9 @@ use alloc::vec::Vec;
 
 use crate::world::BlockPos;
 
-pub(crate) mod gzip;
-pub(crate) mod nbt;
 mod write;
 
-use nbt::Tag;
+use crate::nbt::{self, Tag, gzip};
 
 /// The most bytes a schematic inflates to.
 pub const MAX_BYTES: usize = 64 << 20;
@@ -61,6 +59,15 @@ impl core::fmt::Display for Error {
 }
 
 impl core::error::Error for Error {}
+
+impl From<nbt::Error> for Error {
+    fn from(e: nbt::Error) -> Self {
+        match e {
+            nbt::Error::Gzip(why) => Self::Gzip(why),
+            nbt::Error::Nbt(why) => Self::Nbt(why),
+        }
+    }
+}
 
 /// A block with data, such as a chest or a sign.
 #[derive(Debug, Clone, PartialEq, Eq)]

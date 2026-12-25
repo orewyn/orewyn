@@ -158,7 +158,7 @@ pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests}
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::BlockPos;
-pub use orewyn_shared::{schematic, structure_file};
+pub use orewyn_shared::{nbt, schematic, structure_file};
 pub use scope::Scope;
 pub use vec3::Vec3;
 

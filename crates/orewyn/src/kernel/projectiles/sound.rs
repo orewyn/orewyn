@@ -37,6 +37,19 @@ impl State {
         at: [f64; 3],
         name: &str,
         category: SoundCategory,
+        loudness: (f32, f32),
+    ) {
+        self.sound_near_but(None, world, at, name, category, loudness);
+    }
+
+    /// [`State::sound_near`], but not to `except`, whose client played it already.
+    pub(crate) fn sound_near_but(
+        &mut self,
+        except: Option<EntityId>,
+        world: &str,
+        at: [f64; 3],
+        name: &str,
+        category: SoundCategory,
         (volume, pitch): (f32, f32),
     ) {
         let range = SOUND_RANGE * f64::from(volume.max(1.0));
@@ -44,6 +57,7 @@ impl State {
             let there = self.members.get(p).is_some_and(|w| w == world);
             let from = self.parts.positions.get(p).map(Position::block);
             there
+                && except != Some(*p)
                 && from.is_some_and(|f| {
                     f.iter().zip(at).map(|(a, b)| (a - b).powi(2)).sum::<f64>() < range * range
                 })
