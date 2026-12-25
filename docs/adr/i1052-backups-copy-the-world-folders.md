@@ -16,4 +16,4 @@ An operator needs backups of a running instance that restore to the worlds as th
 
 ## Consequences
 
-A backup of an Anvil world is a set of vanilla world folders that vanilla opens too. The tick stops for one save, as at `save-all`. Each backup is a full copy, which costs disk space and time with the size of the world. Files other than chunks that change during a copy can be newer than the snapshot. A storage plugin that keeps its worlds elsewhere is not backed up; #286 keeps that, the saved worlds of plugins, the plugin database and the cluster storage.
+A backup of an Anvil world is a set of vanilla world folders that vanilla opens too. The tick stops for one save, as at `save-all`. Each backup is a full copy, which costs disk space and time with the size of the world. Files other than chunks that change during a copy are kept as they were at the tick ([ADR i1159](i1159-a-backup-pins-the-other-files.md)). A storage plugin that keeps its worlds elsewhere is not backed up; #286 keeps that, the saved worlds of plugins, the plugin database and the cluster storage.
