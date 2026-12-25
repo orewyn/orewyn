@@ -2,6 +2,8 @@
 //! service that is reached over TLS
 //! ([ADR 0152](../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
 
+use std::net::{IpAddr, SocketAddr};
+
 use crate::config::file::ConfigFile;
 use crate::config::settings::{Compression, ConfigError, value};
 
@@ -74,10 +76,7 @@ fn host_of(rest: &str) -> &str {
 }
 
 fn is_loopback(host: &str) -> bool {
-    host == "localhost"
-        || host
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback())
+    host == "localhost" || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
 }
 
 /// A count that cannot be zero.
@@ -100,6 +99,14 @@ pub(crate) fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
         ));
     }
     Ok(())
+}
+
+/// Where the instance listens for players.
+pub(crate) fn bind(address: &str, port: u16) -> Result<SocketAddr, ConfigError> {
+    let ip: IpAddr = address
+        .parse()
+        .map_err(|_| value("bind", format!("{address:?} is not an IP address")))?;
+    Ok(SocketAddr::new(ip, port))
 }
 
 /// The compression that `compression-threshold` asks for.
