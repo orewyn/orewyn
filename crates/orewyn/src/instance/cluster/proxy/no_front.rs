@@ -8,11 +8,12 @@
     reason = "the signatures of `front`"
 )]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::path::Path;
 use std::sync::Arc;
 
+use tokio::sync::watch;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -49,7 +50,12 @@ impl Front {
         anyhow::bail!("no Java protocol in this build")
     }
 
-    pub(super) fn game(self: &Arc<Self>, _: &str, _: EdgeLink) -> GameEdge {
+    pub(super) fn game(
+        self: &Arc<Self>,
+        _: &str,
+        _: EdgeLink,
+        _: watch::Sender<BTreeSet<String>>,
+    ) -> GameEdge {
         GameEdge
     }
 }
@@ -57,6 +63,8 @@ impl Front {
 pub(super) struct GameEdge;
 
 impl GameEdge {
+    pub(super) fn drain(&self) {}
+
     pub(super) fn unlink(&self) {}
 
     pub(super) fn view(&self, _: GameView) -> anyhow::Result<()> {

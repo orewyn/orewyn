@@ -23,6 +23,7 @@ use crate::edge::states::world;
 const WITHIN: Duration = Duration::from_secs(60);
 
 const GONE: &str = "The instance that you were on is gone. Moving you to another one.";
+const RESTARTING: &str = "The instance that you were on is restarting. Moving you to another one.";
 const NOWHERE: &str = "The instance that you were on is gone, and no other one can take you.";
 
 /// A player whose game instance is lost and who is not yet on another.
@@ -51,7 +52,12 @@ impl Rescue {
         if !lost {
             return Err(EdgeError::Dropped);
         }
-        world::message(io, &Text::plain(GONE)).await?;
+        let draining = ctx
+            .game
+            .as_deref()
+            .is_some_and(|name| ctx.shared.draining(name));
+        let why = if draining { RESTARTING } else { GONE };
+        world::message(io, &Text::plain(why)).await?;
         Ok(Self {
             left: VecDeque::new(),
             until: Instant::now() + WITHIN,

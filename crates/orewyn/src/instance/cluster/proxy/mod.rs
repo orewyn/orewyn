@@ -138,7 +138,8 @@ impl Proxy {
         self.addr
     }
 
-    /// The names of the game instances that are linked now, and every change.
+    /// The names of the game instances that are linked and can take players
+    /// now, and every change.
     #[must_use]
     pub fn linked(&self) -> watch::Receiver<BTreeSet<String>> {
         self.linked.clone()
@@ -207,11 +208,8 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
-                let players = front.game(name.as_str(), edge.clone());
+                let players = front.game(name.as_str(), edge.clone(), linked.clone());
                 set(Some(edge));
-                linked.send_modify(|linked| {
-                    linked.insert(name.to_string());
-                });
                 let voucher = Voucher::new(identity.signer().clone(), name.clone());
                 // The block owns the edge, which leaves with the link.
                 let ended = async move {

@@ -43,6 +43,8 @@ pub(super) async fn forward(
 enum Told {
     /// Tell the game instance that this player was dropped.
     Left(u64),
+    /// Tell it that these players were taken off it.
+    Drained(Vec<u64>),
     /// This login was accepted after the edge stopped waiting.
     Abandoned(Uuid),
     /// Ask clients for these cookies.
@@ -62,6 +64,7 @@ async fn write(
             () = events.ready() => None,
             Some(told) = told.recv() => match told {
                 Told::Left(session) => Some(vec![ToGame::Left { session }]),
+                Told::Drained(sessions) => Some(sessions.into_iter().map(|session| ToGame::Left { session }).collect()),
                 Told::Abandoned(uuid) => Some(vec![ToGame::LoginAbandoned { uuid }]),
                 Told::Cookies(names) => {
                     events.want_cookies(names);
@@ -127,6 +130,14 @@ async fn read(
             Ok(ToProxy::PlayerGone { uuid, stay }) => edge.forget(uuid, stay),
             Ok(ToProxy::Listed(player)) => edge.list(player),
             Ok(ToProxy::Unlisted { uuid }) => edge.unlist(uuid),
+            Ok(ToProxy::Draining) => {
+                // The edge goes first, so that the players see the instance as gone.
+                edge.drain();
+                let sessions = lock(state).end_all();
+                if tell.send(Told::Drained(sessions)).await.is_err() {
+                    return "the writing half ended".to_owned();
+                }
+            }
             Err(e) => return e.to_string(),
         }
     }

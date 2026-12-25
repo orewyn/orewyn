@@ -3,6 +3,7 @@
 mod front;
 mod load;
 mod operators;
+mod stop;
 #[cfg(feature = "java")]
 pub(crate) use front::random_uuid;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
@@ -33,13 +34,12 @@ pub(crate) const TICK: Duration = Duration::from_millis(50);
 /// Slack on top of one tick and the hard deadline for the edge's wait.
 const STATUS_SLACK: Duration = Duration::from_millis(30);
 
-/// How long shutdown waits for connections to end.
-const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
-
 /// A running instance.
 pub struct Instance {
     addr: SocketAddr,
     shutdown: CancellationToken,
+    /// Moves the players of a game instance away before it stops.
+    drain: cluster::Drain,
     /// Whether the link to the service instance is up.
     service: tokio::sync::watch::Receiver<bool>,
     /// The writes that wait for the service instance.
@@ -145,6 +145,7 @@ impl Instance {
             link.clone(),
             shutdown.clone(),
         ));
+        let drain = cluster::Drain::default();
         let parts = Parts {
             link,
             worlds,
@@ -158,7 +159,9 @@ impl Instance {
             addr,
             accept,
             query,
-        } = front.open(config, parts, &shutdown, &tasks).await?;
+        } = front
+            .open(config, parts, &shutdown, (&tasks, &drain))
+            .await?;
         let outbox = service.outbox();
         let (service, service_end) = service.start(players, relay);
         management.started();
@@ -166,6 +169,7 @@ impl Instance {
         Ok(Self {
             addr,
             shutdown,
+            drain,
             service,
             outbox,
             service_end,
@@ -225,24 +229,5 @@ impl Instance {
     #[must_use]
     pub fn outbox(&self) -> Option<cluster::Outbox> {
         self.outbox.clone()
-    }
-
-    /// Stops accepting, ends every connection, and waits for them to close.
-    pub async fn shutdown(self) {
-        tracing::info!("shutting down");
-        self.admin.shutdown().await;
-        self.shutdown.cancel();
-        let _ = self.accept.await;
-        self.tasks.close();
-        if tokio::time::timeout(SHUTDOWN_GRACE, self.tasks.wait())
-            .await
-            .is_err()
-        {
-            tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
-        }
-        self.host.shutdown();
-        self.service_end.close().await;
-        // After the last save, which its clients are told of.
-        self.admin.shutdown_management().await;
     }
 }
