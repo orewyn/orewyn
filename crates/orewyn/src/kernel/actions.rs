@@ -102,7 +102,10 @@ impl State {
             if self.gated(player, &a.action) {
                 continue;
             }
-            if self.item_action(player, &a.action) || self.test_action(player, &a.action) {
+            if self.item_action(player, &a.action)
+                || self.test_action(player, &a.action)
+                || self.structure_block_action(player, &a.action)
+            {
                 continue;
             }
             if self.spectator_action(player, &mut last, &a.action) {
