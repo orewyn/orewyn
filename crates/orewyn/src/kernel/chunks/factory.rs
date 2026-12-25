@@ -5,10 +5,11 @@ use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::model::lighting::Lighting;
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 
 use super::Providers;
 use super::export::Exporter;

@@ -151,6 +151,8 @@ pub enum Deed {
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
+    /// They tamed an animal of this type.
+    TamedAnimal(String),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.
@@ -165,6 +167,8 @@ pub enum Deed {
     EffectsChanged(Vec<(String, u8, i32)>),
     /// The player shot the crossbow.
     ShotCrossbow(DeedItem),
+    /// A totem of undying saved the player.
+    UsedTotem(DeedItem),
     /// A bolt near the player went out.
     LightningStrike {
         /// Where it came down.

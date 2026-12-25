@@ -113,55 +113,58 @@ impl ItemFlow {
 impl State {
     /// Names why the items of a player change in this tick.
     pub(crate) fn player_flow(&mut self, player: EntityId, item: Option<&str>, cause: Cause) {
-        if self.item_flow.on
+        if self.inventories.flow.on
             && let Some(uuid) = self.uuid_of(player)
         {
-            self.item_flow.note(Holder::Player(uuid), item, cause);
+            self.inventories
+                .flow
+                .note(Holder::Player(uuid), item, cause);
         }
     }
 
     /// Whether items are counted now, so that a cause is worth working out.
     pub(crate) const fn flowing(&self) -> bool {
-        self.item_flow.on
+        self.inventories.flow.on
     }
 
     /// Names why the items of a block change in this tick.
     pub(crate) fn block_flow(&mut self, world: &str, pos: Pos, item: Option<&str>, cause: Cause) {
-        if self.item_flow.on {
+        if self.inventories.flow.on {
             let holder = Holder::Block(world.to_owned(), pos);
-            self.item_flow.note(holder, item, cause);
+            self.inventories.flow.note(holder, item, cause);
         }
     }
 
     /// Names an item entity as destroyed: burnt, blown up or struck.
     pub(crate) fn entity_destroyed(&mut self, id: EntityId) {
         if let Some(e) = self.entities.all.get(&id) {
-            self.item_flow
+            self.inventories
+                .flow
                 .note(Holder::Entity(e.uuid), None, Cause::Destroyed);
         }
     }
 
     /// Runs `act`, which drops items that are new for `cause`.
     pub(crate) fn making(&mut self, cause: Cause, act: impl FnOnce(&mut Self)) {
-        let before = self.item_flow.spawning.replace(cause);
+        let before = self.inventories.flow.spawning.replace(cause);
         act(self);
-        self.item_flow.spawning = before;
+        self.inventories.flow.spawning = before;
     }
 
     /// The events of what the last count found.
     pub(crate) fn item_flow_events(&mut self) -> Vec<New> {
-        std::mem::take(&mut self.item_flow.out)
+        std::mem::take(&mut self.inventories.flow.out)
     }
 
     /// Counts the items at the end of a tick, if a plugin listens.
     pub(crate) fn count_item_flow(&mut self) {
         if !self.watched(ITEM_FLOW) {
-            self.item_flow = ItemFlow::default();
+            self.inventories.flow = ItemFlow::default();
             return;
         }
-        let mut last = std::mem::take(&mut self.item_flow.last);
+        let mut last = std::mem::take(&mut self.inventories.flow.last);
         let now = self.item_census(std::mem::take(&mut last.blocks));
-        let flows = diff::flows(&last, &now, &self.item_flow);
+        let flows = diff::flows(&last, &now, &self.inventories.flow);
         let events = flows
             .into_iter()
             .map(|flow| {
@@ -175,7 +178,7 @@ impl State {
                 }
             })
             .collect();
-        self.item_flow = ItemFlow {
+        self.inventories.flow = ItemFlow {
             on: true,
             notes: BTreeMap::new(),
             spawning: None,

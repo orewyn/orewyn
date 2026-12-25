@@ -80,7 +80,7 @@ impl State {
             *held = unfilled;
             chunks.set_cart_contents(cart, items, &data);
             let holder = Holder::Entity(Carts::uuid(world, cart));
-            self.item_flow.note(holder, None, Cause::Loot);
+            self.inventories.flow.note(holder, None, Cause::Loot);
         }
     }
 

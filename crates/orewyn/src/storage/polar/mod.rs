@@ -20,7 +20,7 @@ mod tests;
 
 use std::sync::Arc;
 
-use orewyn_shared::world::provider::WorldUpgrader;
+use crate::model::world_upgrade::WorldUpgrader;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Chunk, DimensionType, HeightmapKind};
 
 use crate::storage::whole::{WorldFile, WorldImage};

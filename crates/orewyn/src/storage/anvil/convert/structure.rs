@@ -35,7 +35,7 @@ pub(in crate::storage::anvil) fn structure_entity(
     minecart::cart(&nbt).map(StructureThing::Cart)
 }
 
-pub(in crate::storage::anvil) fn structure_compound(
+pub(crate) fn structure_compound(
     thing: &StructureThing,
     blocks: &BlockRegistry,
 ) -> Option<NbtCompound> {

@@ -156,6 +156,8 @@ pub(crate) struct Inventories {
     pub stands: Stands,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
+    /// The count of items, while a plugin listens to their flow.
+    pub flow: crate::kernel::item_flow::ItemFlow,
     /// What waits for plugins to decide on it.
     pub asked: crate::kernel::item_events::ItemEvents,
 }

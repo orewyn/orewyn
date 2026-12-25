@@ -239,6 +239,7 @@ async fn a_picked_block_keeps_its_data_when_placed() {
     let sign = "oak_sign{is_waxed:1b}";
     let (picked, placed) = pick_place_pick(&instance, &mut player, sign).await;
     assert!(picked.contains("is_waxed"), "{picked}");
-    assert!(!placed.contains("is_waxed"), "{placed}");
+    // A placed sign has the data of a blank one.
+    assert!(!placed.contains(r#"("is_waxed", Byte(1))"#), "{placed}");
     instance.shutdown().await;
 }

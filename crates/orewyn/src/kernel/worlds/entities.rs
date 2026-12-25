@@ -1,12 +1,22 @@
 //! `host:blocks/write.set-block-entities` and `wake`
 //! ([ADR 0560](../../../../docs/adr/0560-large-builds-by-plugins.md)).
 
+use crate::model::SchematicEntity;
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
 
-/// The most bytes of block entities that one plugin writes in one tick.
+/// The most bytes of block entities that one plugin writes in one tick, and of saved
+/// entities that it places.
 const MAX_WRITE: usize = 4 << 20;
+/// The most saved entities that one plugin places in one tick.
+const MAX_RESTORED: usize = 4096;
+
+fn too_many() -> String {
+    format!(
+        "a plugin places at most {MAX_RESTORED} entities and {MAX_WRITE} bytes of them in one tick"
+    )
+}
 
 impl Worlds {
     /// Asks to set block entities of a world at the end of the tick.
@@ -45,6 +55,60 @@ impl Worlds {
             .map(|(at, nbt)| Ok((at, format.check(&nbt)?)))
             .collect::<Result<_, String>>()?;
         Self::push_locked(&mut q, by, Op::SetBlockEntities(world, entities));
+        Ok(())
+    }
+
+    /// Asks to place saved entities with `at` as their origin, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, or more entities or bytes than a plugin may place in one
+    /// tick.
+    pub fn restore_entities(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        at: [i32; 3],
+        entities: &[SchematicEntity],
+    ) -> Result<(), String> {
+        let world = self.known(world)?;
+        let format = self.item_data()?.format.clone();
+        let format = format.ok_or("this instance keeps no entities")?;
+        let mut size: usize = entities.iter().map(|e| e.data.len()).sum();
+        if size > MAX_WRITE || entities.len() > MAX_RESTORED {
+            return Err(too_many());
+        }
+        let mut count = 0;
+        let mut read = Vec::with_capacity(entities.len());
+        for entity in entities {
+            let (entity, with_riders) = format
+                .schematic_entity(entity)
+                .ok_or_else(|| format!("the data of a `{}` cannot be placed", entity.id))?;
+            count += with_riders;
+            read.push(entity);
+        }
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        for (_, op) in q.ops.iter().filter(|(k, _)| k.0 == by.plugin) {
+            if let Op::RestoreEntities {
+                entities,
+                count: waiting,
+                ..
+            } = op
+            {
+                count += waiting;
+                size += entities.iter().map(|e| e.nbt.len()).sum::<usize>();
+            }
+        }
+        if count > MAX_RESTORED || size > MAX_WRITE {
+            return Err(too_many());
+        }
+        let restore = Op::RestoreEntities {
+            world,
+            at,
+            entities: read,
+            count,
+        };
+        Self::push_locked(&mut q, by, restore);
         Ok(())
     }
 

@@ -163,6 +163,12 @@ final class BlockOracle {
             @Override
             public void openTextEdit(SignBlockEntity sign, SignTextSlot slot) {
             }
+
+            // An operator, so that jigsaw blocks can be placed.
+            @Override
+            public boolean canUseGameMasterBlocks() {
+                return true;
+            }
         };
         player.getAbilities().instabuild = true;
         // As creative mode gives it, so that the player can eat.

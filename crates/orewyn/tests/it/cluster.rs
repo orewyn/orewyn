@@ -1,9 +1,11 @@
 //! Instances of one cluster working together.
 
 mod certs;
+mod chat;
 mod contracts;
 mod crashes;
 mod external;
+mod failover;
 mod identity;
 mod lists;
 mod logins;

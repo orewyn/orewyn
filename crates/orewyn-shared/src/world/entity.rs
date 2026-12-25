@@ -3,7 +3,7 @@
 //! items and orbs, and what plugins and commands spawned. The falling blocks, minecarts and
 //! placed entities have their own lists.
 
-use crate::world::mobs::Life;
+use crate::world::mobs::{Life, Tame};
 use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
 
@@ -28,6 +28,8 @@ pub struct SavedEntity {
     pub leash: Option<[i32; 3]>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
+    /// Who tamed it, as vanilla's `Owner` and `Sitting`.
+    pub tame: Option<Tame>,
     /// The health of a mob that was hurt, as vanilla's `Health`.
     pub health: Option<f32>,
     /// What a dropped item or an experience orb holds.
@@ -207,6 +209,7 @@ impl PartialEq for SavedEntity {
                     other.life,
                     other.leash,
                 )
+            && self.tame == other.tame
             && self.shot == other.shot
             && (&self.state, &self.passengers, &self.nbt)
                 == (&other.state, &other.passengers, &other.nbt)
