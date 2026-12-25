@@ -196,10 +196,11 @@ async fn a_save_writes_the_box_with_its_air() {
     assert_eq!(got, said("save_success", "acme:box"));
     let saved = read_structure(&file(&folder, "box")).unwrap();
     assert_eq!(saved.size, [3, 1, 1]);
+    // Whole blocks first, as vanilla writes them.
     let names: Vec<&str> = saved.blocks.iter().map(|b| b.name.as_str()).collect();
     assert_eq!(
         names,
-        ["minecraft:oak_stairs", "minecraft:stone", "minecraft:air"]
+        ["minecraft:stone", "minecraft:oak_stairs", "minecraft:air"]
     );
 
     // A block in another mode does not save, and a name that leaves the folder is none.
