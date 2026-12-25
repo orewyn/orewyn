@@ -49,6 +49,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+- `host:http/send` lets a plugin send HTTP requests to the hosts that the admin lists for it ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
