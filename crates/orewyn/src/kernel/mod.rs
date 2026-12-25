@@ -26,6 +26,7 @@ mod clock;
 mod cluster;
 pub mod combat;
 mod commands;
+mod component_defs;
 mod config;
 mod copies;
 mod copy_ops;

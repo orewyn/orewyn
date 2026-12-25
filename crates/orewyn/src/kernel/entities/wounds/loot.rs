@@ -54,7 +54,11 @@ impl State {
             tool: held.as_ref(),
         };
         let stacks = book.entity_drops(loot).unwrap_or_else(|why| {
-            tracing::warn!(entity = %kind, "a mob drops nothing: {why}");
+            tracing::warn!(
+                minecraft.entity.type = %kind,
+                exception.message = %why,
+                "a mob drops nothing"
+            );
             Vec::new()
         });
         stacks

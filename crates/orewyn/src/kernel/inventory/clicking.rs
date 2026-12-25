@@ -227,6 +227,6 @@ fn save_maps(maps: Option<&dyn Maps>, new: &[NewMap]) -> bool {
         return true;
     };
     maps.save(new)
-        .inspect_err(|e| tracing::error!("a map was not saved: {e}"))
+        .inspect_err(|e| tracing::error!(exception.message = %e, "a map was not saved"))
         .is_ok()
 }

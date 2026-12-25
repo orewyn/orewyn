@@ -64,7 +64,7 @@ impl HiveFormat for VanillaContainers {
 
     fn stow_bee(&self, bee: &SavedEntity, nectar: bool) -> Option<Vec<u8>> {
         let mut c = compound::write(bee, "a bee in a hive")
-            .inspect_err(|e| tracing::error!("{e}"))
+            .inspect_err(|e| tracing::error!(exception.message = %e, "a bee was not stored"))
             .ok()?;
         c.insert(NECTAR, Nbt::Byte(i8::from(nectar)));
         Some(encoded(&c))

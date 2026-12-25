@@ -110,7 +110,10 @@ async fn next(
             Serverbound::decode,
         )
         .await?;
-    tracing::trace!(packet = packet.name(), "configuration packet");
+    tracing::trace!(
+        minecraft.packet.name = packet.name(),
+        "configuration packet"
+    );
     note(info, &packet);
     Ok(packet)
 }

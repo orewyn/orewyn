@@ -189,7 +189,7 @@ impl State {
             .get(item)
             .and_then(|kind| ItemStack::new(kind, 1))
         else {
-            tracing::warn!(item, "no such item");
+            tracing::warn!(minecraft.item.id = item, "no such item");
             return;
         };
         self.made_flow(&stack, crate::kernel::item_flow::Cause::Crafted);

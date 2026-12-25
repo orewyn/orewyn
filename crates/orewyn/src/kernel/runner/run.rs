@@ -48,7 +48,11 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         state.stats.add_busy(took);
         state.tick_times.add(took);
         if took > interval {
-            tracing::warn!(?took, "a tick took longer than {interval:?}");
+            tracing::warn!(
+                minecraft.operation.duration = took.as_secs_f64(),
+                minecraft.operation.limit = interval.as_secs_f64(),
+                "a tick took longer than its interval"
+            );
         }
         let now = clock::now();
         if next > now {

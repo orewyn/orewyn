@@ -130,7 +130,11 @@ impl State {
         let stacks = match book.block_drops(loot) {
             Ok(stacks) => stacks,
             Err(why) => {
-                tracing::warn!(%block, "a block drops nothing: {why}");
+                tracing::warn!(
+                    minecraft.block.id = %block,
+                    exception.message = %why,
+                    "a block drops nothing"
+                );
                 return Vec::new();
             }
         };

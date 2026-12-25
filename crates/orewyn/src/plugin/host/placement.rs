@@ -66,7 +66,7 @@ pub fn decide(
             }
         } else if m.kind.is_extension() && !m.kind.is_foundation() {
             tracing::info!(
-                plugin = %m.id,
+                plugin.id = %m.id,
                 "the extension has no `worlds` list, so it runs in the default world only ({})",
                 worlds.default
             );

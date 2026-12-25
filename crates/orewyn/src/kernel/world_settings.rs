@@ -33,7 +33,11 @@ impl State {
             Setting::Difficulty(difficulty) => self.set_difficulty(world, difficulty),
             Setting::Rule(rule, value) => {
                 if let Err(e) = self.set_rule(world, rule, value) {
-                    tracing::warn!("a plugin's game rule was not set in `{world}`: {e}");
+                    tracing::warn!(
+                        minecraft.world.id = %world,
+                        exception.message = %e,
+                        "a plugin's game rule was not set"
+                    );
                 }
             }
             Setting::BorderCenter(x, z) => {

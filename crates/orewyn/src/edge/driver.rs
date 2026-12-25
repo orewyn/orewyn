@@ -61,9 +61,29 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         Err(e) => Err(e),
     };
     match result {
-        Ok(()) => tracing::debug!(%peer, "connection ended"),
-        Err(e) if e.is_quiet() => tracing::debug!(%peer, "connection ended: {e}"),
-        Err(e) => tracing::info!(%peer, "connection failed: {e}"),
+        Ok(()) => {
+            tracing::debug!(
+                network.peer.address = %peer.ip(),
+                network.peer.port = peer.port(),
+                "connection ended"
+            );
+        }
+        Err(e) if e.is_quiet() => {
+            tracing::debug!(
+                network.peer.address = %peer.ip(),
+                network.peer.port = peer.port(),
+                exception.message = %e,
+                "connection ended"
+            );
+        }
+        Err(e) => {
+            tracing::info!(
+                network.peer.address = %peer.ip(),
+                network.peer.port = peer.port(),
+                exception.message = %e,
+                "connection failed"
+            );
+        }
     }
 }
 
@@ -187,7 +207,12 @@ async fn until_asked(
             let ctx = player.ctx;
             connection.operator = ctx.settings.access.level(profile.id);
             connection.client.skin = login::signed_skin(&profile);
-            tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
+            tracing::info!(
+                user.name = %profile.name,
+                user.id = %profile.id,
+                network.peer.address = %connection.remote_ip,
+                "logged in"
+            );
             // The slot ends the login if configuration fails or a deadline passes.
             let io = configuration::begin(player.io, &ctx, &mut connection.client).await?;
             Ok(Some(Asked::Game(Box::new(Joining {

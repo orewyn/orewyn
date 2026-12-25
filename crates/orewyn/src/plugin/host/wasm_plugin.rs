@@ -90,7 +90,10 @@ impl PluginInstance for WasmPlugin {
                 .map_err(|e| format!("the new copy did not restore its state: {e}"))?;
             Some((from.to_owned(), entries))
         } else {
-            tracing::warn!(plugin = %id, "the new version exports no state hooks; its memory state is lost");
+            tracing::warn!(
+                plugin.id = %id,
+                "the new version exports no state hooks; its memory state is lost"
+            );
             None
         };
         Ok(Box::new(Pending {

@@ -189,7 +189,7 @@ async fn links(
         let dialled = Box::pin(dial(&identity, &name, Role::Service, &address, versions));
         match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
-                tracing::info!(service = %name, "service instance linked");
+                tracing::info!(service.peer.name = %name, "service instance linked");
                 let linked = Instant::now();
                 // Before `up`, so that whoever waits for it can claim.
                 outbox.set_linked(link.version() >= CLAIMS);
@@ -202,14 +202,25 @@ async fn links(
                 outbox.set_linked(false);
                 up.send_replace(false);
                 let why = ended.err().map(|e| format!("{e:#}")).unwrap_or_default();
-                tracing::warn!(service = %name, why, "service instance unlinked");
+                tracing::warn!(
+                    service.peer.name = %name,
+                    exception.message = why,
+                    "service instance unlinked"
+                );
                 // A link that ends at once, such as on a write that the
                 // service cannot make, is not tried again at once for ever.
                 if progressed || linked.elapsed() > RETRY.1 {
                     wait = RETRY.0;
                 }
             }
-            Err(e) => tracing::warn!(service = %name, %address, "cannot link: {e}"),
+            Err(e) => {
+                tracing::warn!(
+                    service.peer.name = %name,
+                    server.address = %address,
+                    exception.message = %e,
+                    "cannot link"
+                );
+            }
         }
         let pause = chat.unlinked(tokio::time::sleep(wait));
         calls.refusing(DOWN, pause).await;

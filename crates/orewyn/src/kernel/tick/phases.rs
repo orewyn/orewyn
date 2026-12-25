@@ -19,6 +19,7 @@ use crate::kernel::plugin_input::BusMessage;
 use crate::kernel::region::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::region_log;
 
 /// The sender of the message of a due timer.
 const TIMERS: &str = "host:schedule/timers";
@@ -78,22 +79,11 @@ impl State {
         self.sync_copies(&changes);
         for (world, change) in changes {
             self.tee(|| format!("region {world} {change:?}"));
-            let tick = self.tick;
+            region_log::changed(&world, &change, self.tick);
             match &change {
-                Change::Opened(k) => tracing::debug!(%world, key = %k, tick, "region opened"),
-                Change::Closed(k) => {
-                    self.drop_inbox(&world, *k);
-                    tracing::debug!(%world, key = %k, tick, "region closed");
-                }
-                Change::Merged { into, from } => {
-                    self.note_merge(&world, *into, from);
-                    let from: Vec<String> = from.iter().map(ToString::to_string).collect();
-                    tracing::info!(%world, into = %into, from = %from.join(","), tick, "regions merged");
-                }
-                Change::Split { from, into } => {
-                    let keys: Vec<String> = into.iter().map(|(k, _)| k.to_string()).collect();
-                    tracing::info!(%world, from = %from, into = %keys.join(","), tick, "region split");
-                }
+                Change::Closed(k) => self.drop_inbox(&world, *k),
+                Change::Merged { into, from } => self.note_merge(&world, *into, from),
+                Change::Opened(_) | Change::Split { .. } => {}
             }
         }
     }
@@ -133,7 +123,13 @@ impl State {
         self.inboxes.retain(|(plugin, w, r), msgs| {
             let gone = w == world && *r == key.0;
             if gone && !msgs.is_empty() {
-                tracing::warn!(%plugin, %world, region = %key, "{} bus messages dropped: the region closed", msgs.len());
+                tracing::warn!(
+                    plugin.id = %plugin,
+                    minecraft.world.id = %world,
+                    minecraft.world.region.id = %key,
+                    minecraft.operation.dropped = msgs.len(),
+                    "bus messages were dropped: the region closed"
+                );
             }
             !gone
         });

@@ -222,9 +222,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     let commit = Box::new(move || {
         commit_worlds.add_plugin_folders(folders);
         for (m, p) in registers.iter().chain(commit_added.iter()) {
-            if let Err(e) = p.register(m, &commit_registry, &commit_worlds) {
-                tracing::error!(plugin = %m.id, "its contracts did not register: {e}");
-            }
+            p.register(m, &commit_registry, &commit_worlds);
         }
         for id in &removed {
             commit_registry.remove_plugin(id.as_str());

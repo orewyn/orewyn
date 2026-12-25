@@ -61,7 +61,11 @@ pub(crate) fn open(
         if def.preload {
             template.preload().map_err(anyhow::Error::msg)?;
         }
-        tracing::info!(template = %def.id, chunks = template.positions().len(), "template open");
+        tracing::info!(
+            minecraft.world.template.id = %def.id,
+            minecraft.world.chunk.count = template.positions().len(),
+            "template open"
+        );
         out.templates.insert(def.id.clone(), Arc::new(template));
     }
     Ok(out)

@@ -118,7 +118,7 @@ impl Worlds {
             .is_some_and(|held| held.len() >= MAX_PLUGIN_TICKETS && !held.contains(&at));
         // Several copies of one plugin can pass the check of the call together.
         if keep && full {
-            tracing::warn!(%plugin, "a chunk was not kept: {}", refused());
+            tracing::warn!(plugin.id = %plugin, "a chunk was not kept: {}", refused());
             return false;
         }
         let others = books

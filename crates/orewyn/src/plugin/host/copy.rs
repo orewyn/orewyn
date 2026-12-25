@@ -100,7 +100,7 @@ impl Copy {
             }
             cx.data_mut().overrun = true;
             cx.data_mut().deadline_at += extra.max(1);
-            tracing::warn!(plugin = %id, "a call passed the soft deadline");
+            tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
         let mut copy = Self::arm_new(shared, store)?;

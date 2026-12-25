@@ -93,7 +93,11 @@ impl ItemStack {
             NbtCompound::new()
         } else {
             NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-                tracing::error!(item = self.kind.name, "bad item components: {e}");
+                tracing::error!(
+                    minecraft.item.id = self.kind.name,
+                    exception.message = %e,
+                    "bad item components"
+                );
                 NbtCompound::new()
             })
         };

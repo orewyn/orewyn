@@ -114,7 +114,7 @@ impl Calls {
     /// Gives a plugin what the service instance answered.
     pub(super) async fn answered(&mut self, id: u64, answer: Vec<u8>) {
         let Some(reply) = self.sent.remove(&id) else {
-            return tracing::warn!(id, "an answer of no call was left out");
+            return tracing::warn!(cluster.call.id = id, "an answer of no call was left out");
         };
         // The plugin reads it, and the recording keeps it.
         let answer = if answer.len() <= MAX_CALL_BYTES + 16 && decode_answer(&answer).is_some() {

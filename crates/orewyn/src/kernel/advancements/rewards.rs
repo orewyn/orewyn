@@ -48,7 +48,13 @@ impl State {
         for table in tables {
             match book.reward(world, seed, table) {
                 Ok(stacks) => rolled.extend(stacks),
-                Err(why) => tracing::warn!(%table, "an advancement gives no loot: {why}"),
+                Err(why) => {
+                    tracing::warn!(
+                        minecraft.loot_table.id = %table,
+                        exception.message = %why,
+                        "an advancement gives no loot"
+                    );
+                }
             }
         }
         let items = std::sync::Arc::clone(&self.inventories.data);

@@ -29,12 +29,19 @@ pub(crate) fn preset_of(
             preset: stored.clone(),
         };
         if let Err(e) = generator.dimension_types(&ctx) {
-            tracing::warn!(world = %w.id, "the preset of the stored world is left out: {e}");
+            tracing::warn!(
+                minecraft.world.id = %w.id,
+                exception.message = %e,
+                "the preset of the stored world is left out"
+            );
             return Ok(w.preset.clone());
         }
     }
     if w.preset != Preset::Normal && w.preset != stored {
-        tracing::warn!(world = %w.id, "the stored world has another preset, which wins over `preset`");
+        tracing::warn!(
+            minecraft.world.id = %w.id,
+            "the stored world has another preset, which wins over `preset`"
+        );
     }
     Ok(stored)
 }
