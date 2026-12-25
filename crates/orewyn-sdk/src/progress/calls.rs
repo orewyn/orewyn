@@ -1,0 +1,140 @@
+//! The methods of `Ctx` for a player's progress.
+
+use super::{Advancement, Frame, StatKind, advancement_of};
+use crate::ctx::Ctx;
+use crate::error::Error;
+use crate::handles::PlayerHandle;
+use crate::world::host::progress::{read, write};
+
+impl Ctx {
+    /// How far the player is with the advancement `id`.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such advancement, or the permission is missing.
+    pub fn advancement(&mut self, player: PlayerHandle, id: &str) -> Result<Advancement, Error> {
+        Ok(advancement_of(&read::advancement(player.to_wit(), id)?))
+    }
+
+    /// Gives every criterion of the advancement, which rewards and announces it as if
+    /// the player had earned it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::advancement`].
+    pub fn grant_advancement(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::grant(player.to_wit(), id, "")?)
+    }
+
+    /// Gives one criterion.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::advancement`], or no such criterion.
+    pub fn grant_criterion(
+        &mut self,
+        player: PlayerHandle,
+        id: &str,
+        criterion: &str,
+    ) -> Result<(), Error> {
+        Ok(write::grant(player.to_wit(), id, criterion)?)
+    }
+
+    /// Takes every criterion of the advancement away.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::advancement`].
+    pub fn revoke_advancement(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::revoke(player.to_wit(), id, "")?)
+    }
+
+    /// Takes one criterion away.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::advancement`], or no such criterion.
+    pub fn revoke_criterion(
+        &mut self,
+        player: PlayerHandle,
+        id: &str,
+        criterion: &str,
+    ) -> Result<(), Error> {
+        Ok(write::revoke(player.to_wit(), id, criterion)?)
+    }
+
+    /// The value of a statistic.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such statistic, or the permission is missing.
+    pub fn statistic(
+        &mut self,
+        player: PlayerHandle,
+        kind: StatKind,
+        key: &str,
+    ) -> Result<i32, Error> {
+        Ok(read::statistic(player.to_wit(), kind.name(), key)?)
+    }
+
+    /// Sets a statistic.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::statistic`].
+    pub fn set_statistic(
+        &mut self,
+        player: PlayerHandle,
+        kind: StatKind,
+        key: &str,
+        value: i32,
+    ) -> Result<(), Error> {
+        Ok(write::set_statistic(
+            player.to_wit(),
+            kind.name(),
+            key,
+            value,
+        )?)
+    }
+
+    /// Adds to a statistic.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::statistic`].
+    pub fn add_statistic(
+        &mut self,
+        player: PlayerHandle,
+        kind: StatKind,
+        key: &str,
+        amount: i32,
+    ) -> Result<(), Error> {
+        Ok(write::add_statistic(
+            player.to_wit(),
+            kind.name(),
+            key,
+            amount,
+        )?)
+    }
+
+    /// Shows the player a toast with the icon of the item `icon` and `title`.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such item, a title over 256 bytes, or the permission is
+    /// missing.
+    pub fn show_toast(
+        &mut self,
+        player: PlayerHandle,
+        icon: &str,
+        title: &str,
+        frame: Frame,
+    ) -> Result<(), Error> {
+        let frame = match frame {
+            Frame::Task => "task",
+            Frame::Goal => "goal",
+            Frame::Challenge => "challenge",
+        };
+        Ok(write::toast(player.to_wit(), icon, title, frame)?)
+    }
+}

@@ -3,6 +3,7 @@
 
 use uuid::Uuid;
 
+use crate::kernel::Shared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -16,9 +17,15 @@ mod screens;
 
 impl State {
     pub(crate) fn count(&mut self, player: EntityId, kind: StatType, key: &str, amount: i32) {
-        if let Some(statistics) = self.statistics.get_mut(&player) {
+        let Some(statistics) = self.statistics.get(&player) else {
+            return;
+        };
+        let value = {
+            let mut statistics = statistics.lock();
             statistics.add(kind, key, amount);
-        }
+            statistics.get(kind, key)
+        };
+        self.tell_statistic(player, kind, key, value, amount);
     }
 
     /// Adds to one of vanilla's named counters.
@@ -56,13 +63,16 @@ impl State {
             |s| s.statistics.clone(),
         );
         statistics.mark_all_changed();
+        let statistics = Shared::new(statistics);
+        self.worlds
+            .set_client(player, |row| row.statistics = statistics.clone());
         self.statistics.insert(player, statistics);
     }
 
     /// The statistics screen asks: what changed since it last asked.
     pub(crate) fn send_statistics(&mut self, player: EntityId) {
-        if let Some(statistics) = self.statistics.get_mut(&player) {
-            let changed = statistics.take_changes();
+        if let Some(statistics) = self.statistics.get(&player) {
+            let changed = statistics.lock().take_changes();
             self.send_command(player, PlayerCommand::Statistics(changed));
         }
     }
@@ -76,15 +86,18 @@ impl State {
     /// The instance stops, which disconnects everyone.
     pub(crate) fn count_leaves(&mut self) {
         for &player in self.players.values() {
-            if let Some(statistics) = self.statistics.get_mut(&player) {
-                statistics.add(StatType::Custom, "minecraft:leave_game", 1);
+            if let Some(statistics) = self.statistics.get(&player) {
+                statistics
+                    .lock()
+                    .add(StatType::Custom, "minecraft:leave_game", 1);
             }
         }
     }
 
     /// One tick of each player who is online.
     pub(crate) fn count_time(&mut self) {
-        for (player, statistics) in &mut self.statistics {
+        for (player, statistics) in &self.statistics {
+            let mut statistics = statistics.lock();
             let mut tick = |key| statistics.add(StatType::Custom, key, 1);
             tick("minecraft:play_time");
             tick("minecraft:total_world_time");
