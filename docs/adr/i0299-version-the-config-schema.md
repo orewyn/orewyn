@@ -1,6 +1,6 @@
 # i0299. Version the config schema
 
-Status: accepted
+Status: accepted (version 2 is from [i1505](i1505-chunks-are-made-beside-the-ticks.md))
 
 ## Context
 

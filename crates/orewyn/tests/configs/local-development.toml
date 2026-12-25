@@ -1,5 +1,5 @@
 # Offline mode on the loopback address, with the event inspector and replay recording.
-config-version = 1
+config-version = 2
 bind = "127.0.0.1"
 online-mode = false
 motd = "orewyn (local development)"

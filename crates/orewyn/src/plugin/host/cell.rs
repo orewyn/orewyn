@@ -21,7 +21,7 @@ pub struct Cell {
     traps: Arc<AtomicU32>,
     /// The last good save: the version that saved, and the entries.
     pub(crate) saved: Option<(String, Vec<StateEntry>)>,
-    /// Spare copies for the calls of a world generator that find the cell locked.
+    /// Spare copies for the calls that make chunks.
     pub(crate) spares: Arc<Spares>,
 }
 
@@ -213,12 +213,14 @@ pub struct WasmProvider {
 
 impl DynContract for WasmProvider {
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
+        // First, so that a chunk that is being made does not hold the copy that ticks call.
+        let (contract, version) = (&self.contract, &self.version);
+        if let Some(answer) = self.spares.call(contract, version, function, &args) {
+            return answer;
+        }
         match self.cell.try_lock() {
-            Ok(mut c) => c.contract(&self.contract, &self.version, function, &args),
-            Err(TryLockError::WouldBlock) => self
-                .spares
-                .call(&self.contract, &self.version, function, &args)
-                .unwrap_or_else(|| Err(ContractError::Busy(self.contract.clone()))),
+            Ok(mut c) => c.contract(contract, version, function, &args),
+            Err(TryLockError::WouldBlock) => Err(ContractError::Busy(contract.clone())),
             Err(TryLockError::Poisoned(_)) => Err(ContractError::Trapped("poisoned".to_owned())),
         }
     }

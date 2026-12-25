@@ -69,7 +69,7 @@ impl Vanilla {
             unload_delay: 1000,
             save_interval: 0,
             read_only: false,
-            job_budget: None,
+            beside_ticks: false,
         };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],

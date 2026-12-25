@@ -14,7 +14,8 @@ mod stepper;
 mod tap;
 
 pub use file::{
-    Header, ReloadFile, ReloadRecord, ReplayError, ReplayFile, TickRecord, read, write_header,
+    ChunkJobs, Header, ReloadFile, ReloadRecord, ReplayError, ReplayFile, TickRecord, read,
+    write_header,
 };
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
 pub use rewrite::rewrite;

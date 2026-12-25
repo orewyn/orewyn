@@ -3,39 +3,18 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::config::PluginLimits;
 use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
 use crate::plugin::contracts::{ContractError, Value};
-use wasmtime::component::{Component, Func, Instance, Linker, Val};
-use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
+use wasmtime::component::{Func, Instance, Val};
+use wasmtime::{Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
-use crate::plugin::host::clock::Clock;
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
+pub use crate::plugin::host::shared::Shared;
 use crate::plugin::host::typed;
 use crate::plugin::host::val::{from_result_val, to_val};
-
-/// What every copy of one plugin ID shares.
-pub struct Shared {
-    /// The engine.
-    pub engine: Engine,
-    /// The compiled package.
-    pub component: Component,
-    /// The imports, already checked.
-    pub linker: Linker<Ctx>,
-    /// The plugin's manifest.
-    pub manifest: crate::plugin::Manifest,
-    /// Time and memory limits.
-    pub limits: PluginLimits,
-    /// Most calls to another scope in one call.
-    pub max_rounds: u32,
-    /// The clock of the engine.
-    pub clock: Arc<Clock>,
-    /// Most bytes that one save may return.
-    pub state_max: usize,
-}
 
 /// A function that a copy exports, resolved once.
 #[derive(Clone, Copy)]

@@ -1,5 +1,5 @@
 # The vanilla overworld in online mode, with every key of its world written out.
-config-version = 1
+config-version = 2
 motd = "A vanilla overworld on orewyn"
 max-players = 20
 

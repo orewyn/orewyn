@@ -164,12 +164,13 @@ async fn a_world_that_is_not_saved_is_refused() {
     instance.shutdown().await;
 }
 
-/// A seeded vanilla overworld saved in `dir`.
+/// A seeded vanilla overworld saved in `dir`, where nothing grows: around a player it would,
+/// while the last chunks of the view are still made.
 fn vanilla(dir: &Path) -> Config {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
-         pregenerate-file = {:?}\n[worlds]\nview-distance = 2\n\
+         pregenerate-file = {:?}\n[tick]\nrandom-tick-speed = 0\n[worlds]\nview-distance = 2\n\
          [worlds.\"orewyn:world\"]\nseed = \"1\"\ngenerator = \"vanilla:overworld\"\n\
          storage = \"vanilla:anvil\"\nlighting = \"vanilla:lighting\"\n\
          spawn = [0.5, 120.0, 0.5]\ngame-mode = \"spectator\"\npath = {:?}\n",

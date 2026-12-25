@@ -81,6 +81,7 @@ mod render;
 mod routed;
 mod services;
 mod setup;
+mod shared;
 mod spares;
 mod start;
 mod typed;

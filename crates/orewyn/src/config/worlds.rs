@@ -30,9 +30,6 @@ pub struct WorldsFile {
     /// Ticks between saves of changed chunks.
     #[serde(rename = "save-interval")]
     pub save_interval: u32,
-    /// The share of each tick, in percent, that generation and lighting jobs may use.
-    #[serde(rename = "job-share")]
-    pub job_share: u32,
     /// Ticks that a chunk with no player near it stays loaded.
     #[serde(rename = "unload-delay")]
     pub unload_delay: u32,
@@ -53,7 +50,6 @@ impl Default for WorldsFile {
             max_saved: 64,
             view_distance: 10,
             save_interval: 6000,
-            job_share: 50,
             unload_delay: 600,
             keep_upgrade_backup: true,
             entries: BTreeMap::new(),
@@ -78,8 +74,6 @@ pub struct WorldSettings {
     pub view_distance: u32,
     /// Ticks between saves.
     pub save_interval: u32,
-    /// The share of a tick for jobs, in percent.
-    pub job_share: u32,
     /// Ticks before an unwatched chunk unloads.
     pub unload_delay: u32,
     /// Whether a full upgrade keeps the originals.
@@ -216,7 +210,6 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     for (key, v, low, high) in [
         ("view-distance", f.view_distance, 2, 32),
         ("save-interval", f.save_interval, 1, u32::MAX),
-        ("job-share", f.job_share, 1, 100),
         ("unload-delay", f.unload_delay, 0, u32::MAX),
     ] {
         if !(low..=high).contains(&v) {
@@ -231,7 +224,6 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         worlds,
         view_distance: f.view_distance,
         save_interval: f.save_interval,
-        job_share: f.job_share,
         unload_delay: f.unload_delay,
         keep_upgrade_backup: f.keep_upgrade_backup,
     })

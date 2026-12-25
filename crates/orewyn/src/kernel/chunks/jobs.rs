@@ -1,13 +1,15 @@
-//! Loading from storage, generation steps and lighting, as pool jobs.
+//! The generation steps and the lighting of a chunk: what each reads, does and changes. When and
+//! where they run is in [`flights`](super::flights).
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use orewyn_shared::world::provider::{NeighbourRef, WorldCtx};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
 
 use super::Providers;
 use super::world::WorldChunks;
-use crate::kernel::tick::pool::Pool;
+use crate::model::lighting::Lighting;
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -16,10 +18,12 @@ enum Action {
     Finish,
 }
 
-struct Job {
-    pos: ChunkPos,
+/// One step of one chunk, with everything that it reads.
+pub(super) struct Job {
+    pub pos: ChunkPos,
     action: Action,
-    center: Arc<Chunk>,
+    /// The chunk as the step found it.
+    pub center: Arc<Chunk>,
     nbrs: Vec<(i8, i8, Arc<Chunk>)>,
     result: Option<Result<Chunk, String>>,
 }
@@ -35,41 +39,71 @@ pub(super) fn default_light(dimension: Dimension) -> ChunkLight {
     }
 }
 
-fn run(job: &mut Job, ctx: &WorldCtx, p: &Providers) {
-    // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
-    // other job of the tick reads it.
-    let mut chunk = (*job.center).clone();
-    let refs: Vec<NeighbourRef<'_>> = job
-        .nbrs
-        .iter()
-        .map(|(dx, dz, c)| NeighbourRef {
-            dx: *dx,
-            dz: *dz,
-            chunk: c,
+/// What the steps of a world run with. The threads beside the ticks share it.
+pub(super) struct Engines {
+    ctx: WorldCtx,
+    generator: Option<Arc<dyn WorldGenerator>>,
+    lighting: Option<Arc<dyn Lighting>>,
+}
+
+impl Engines {
+    pub(super) fn new(ctx: &WorldCtx, providers: &Providers) -> Arc<Self> {
+        Arc::new(Self {
+            ctx: ctx.clone(),
+            generator: providers.generator.clone(),
+            lighting: providers.lighting.clone(),
         })
-        .collect();
-    let sections = chunk.sections.len();
-    job.result = Some(match (job.action, &p.generator, &p.lighting) {
-        (Action::Step(s), Some(g), _) => g.generate(ctx, chunk, s.status, &refs).map(|mut c| {
-            c.status = s.status;
-            // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
-            // saved and sent in its smallest form.
-            c.pack();
-            c
-        }),
-        (Action::Light, _, Some(l)) => l.light(ctx, &chunk, &refs).and_then(|light| {
-            light.check(sections).map_err(|e| e.to_string())?;
-            chunk.light = light;
-            chunk.status = Status::Full;
-            Ok(chunk)
-        }),
-        (Action::Finish, ..) => {
-            chunk.light = default_light(chunk.dimension);
-            chunk.status = Status::Full;
-            Ok(chunk)
+    }
+}
+
+impl Job {
+    /// Runs the step. A panic in a provider is a step that failed: it ends neither the thread
+    /// nor the instance.
+    pub(super) fn run(&mut self, engines: &Engines) {
+        let made = catch_unwind(AssertUnwindSafe(|| self.make(engines)));
+        self.result = Some(made.unwrap_or_else(|_| Err("the step panicked".to_owned())));
+    }
+
+    fn make(&self, engines: &Engines) -> Result<Chunk, String> {
+        // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
+        // other job of the tick reads it.
+        let mut chunk = (*self.center).clone();
+        let refs: Vec<NeighbourRef<'_>> = self
+            .nbrs
+            .iter()
+            .map(|(dx, dz, c)| NeighbourRef {
+                dx: *dx,
+                dz: *dz,
+                chunk: c,
+            })
+            .collect();
+        let ctx = &engines.ctx;
+        match (self.action, &engines.generator, &engines.lighting) {
+            (Action::Step(s), Some(g), _) => {
+                let mut chunk = g.generate(ctx, chunk, s.status, &refs)?;
+                chunk.status = s.status;
+                // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
+                // saved and sent in its smallest form.
+                chunk.pack();
+                Ok(chunk)
+            }
+            (Action::Light, _, Some(l)) => {
+                let light = l.light(ctx, &chunk, &refs)?;
+                light
+                    .check(chunk.sections.len())
+                    .map_err(|e| e.to_string())?;
+                chunk.light = light;
+                chunk.status = Status::Full;
+                Ok(chunk)
+            }
+            (Action::Finish, ..) => {
+                chunk.light = default_light(chunk.dimension);
+                chunk.status = Status::Full;
+                Ok(chunk)
+            }
+            _ => Err("the provider for this step is missing".to_owned()),
         }
-        _ => Err("the provider for this step is missing".to_owned()),
-    });
+    }
 }
 
 impl WorldChunks {
@@ -118,7 +152,7 @@ impl WorldChunks {
     }
 
     /// The step that the chunk at `pos` can take now, if its neighbours are there.
-    fn job(&self, pos: ChunkPos) -> Option<Job> {
+    pub(super) fn job(&self, pos: ChunkPos) -> Option<Job> {
         let center = self.entries.get(&pos)?.chunk.as_ref()?;
         let action = self.action(center.status);
         let (radius, needs) = match action {
@@ -135,75 +169,35 @@ impl WorldChunks {
         })
     }
 
-    /// Runs one step for each chunk that is ready, nearest to a player first, within the budget
-    /// of the tick, and applies the results in position order.
-    pub(super) fn advance(&mut self, pool: &Pool) {
-        self.ran = 0;
-        if self.behind.is_empty() {
+    /// Puts the result of a step in its chunk.
+    pub(super) fn apply(&mut self, job: Job) {
+        let Some(e) = self.entries.get_mut(&job.pos) else {
             return;
-        }
-        let done = self.run_waves(pool);
-        self.ran = u32::try_from(done.len()).unwrap_or(u32::MAX);
-        self.apply(done);
-    }
-
-    /// Runs the ready steps in waves until the budget is spent, or, in a replay, until the
-    /// counted number of jobs has run. A wave is only put together when
-    /// it runs, so a long queue costs what the tick gets through. Results wait for the last
-    /// wave: every step reads the chunks as they were before the tick.
-    fn run_waves(&self, pool: &Pool) -> Vec<Job> {
-        let started = crate::kernel::replay::clock::now();
-        let wave = pool.workers().saturating_mul(2).max(1);
-        let mut done = Vec::new();
-        let mut ready = self.behind.iter().filter_map(|(_, pos)| self.job(*pos));
-        let most = self.counted.map_or(usize::MAX, |n| n as usize);
-        loop {
-            let room = wave.min(most - done.len());
-            let mut batch: Vec<Job> = ready.by_ref().take(room).collect();
-            if batch.is_empty() {
-                break;
-            }
-            pool.map(&mut batch, |j| run(j, &self.ctx, &self.providers));
-            done.append(&mut batch);
-            let spent = |b| started.elapsed() >= b;
-            if self.counted.is_none() && self.settings.job_budget.is_some_and(spent) {
-                break;
-            }
-        }
-        done
-    }
-
-    fn apply(&mut self, mut done: Vec<Job>) {
-        done.sort_by_key(|j| j.pos);
-        for job in done {
-            let Some(e) = self.entries.get_mut(&job.pos) else {
-                continue;
-            };
-            match job.result {
-                Some(Ok(chunk)) => {
-                    // From `light` on, vanilla's spawn step has run for the chunk.
-                    let new = job.center.status < Status::Light && chunk.status == Status::Full;
-                    if new {
-                        self.newborn.insert(job.pos);
-                        if self.providers.generator.is_some() {
-                            self.generated.insert(job.pos);
-                        }
+        };
+        match job.result {
+            Some(Ok(chunk)) => {
+                // From `light` on, vanilla's spawn step has run for the chunk.
+                let new = job.center.status < Status::Light && chunk.status == Status::Full;
+                if new {
+                    self.newborn.insert(job.pos);
+                    if self.providers.generator.is_some() {
+                        self.generated.insert(job.pos);
                     }
-                    e.chunk = Some(Arc::new(chunk));
-                    e.version += 1;
                 }
-                Some(Err(why)) => {
-                    tracing::error!(
-                        minecraft.world.id = %self.ctx.world,
-                        minecraft.world.chunk.position = ?job.pos,
-                        exception.message = %why,
-                        "a chunk step failed"
-                    );
-                    e.failed = true;
-                }
-                None => {}
+                e.chunk = Some(Arc::new(chunk));
+                e.version += 1;
             }
-            self.changed(job.pos);
+            Some(Err(why)) => {
+                tracing::error!(
+                    minecraft.world.id = %self.ctx.world,
+                    minecraft.world.chunk.position = ?job.pos,
+                    exception.message = %why,
+                    "a chunk step failed"
+                );
+                e.failed = true;
+            }
+            None => {}
         }
+        self.changed(job.pos);
     }
 }

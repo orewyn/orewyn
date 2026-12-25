@@ -181,7 +181,8 @@ impl WorldChunks {
             let Some(pos) = self.relight.pop_first() else {
                 break;
             };
-            // A chunk that is not full is lit later, with the new blocks.
+            // A chunk that is not full is lit later, with the new blocks, or is being lit now
+            // with the old ones: then it is lit again.
             let needs = self.pipeline.generated();
             if let (Some(chunk), Some(nbrs)) = (self.full(pos), self.neighbours(pos, 1, needs)) {
                 jobs.push(Job {
@@ -190,6 +191,8 @@ impl WorldChunks {
                     nbrs,
                     light: None,
                 });
+            } else {
+                self.flights.light_changed(pos);
             }
         }
         let Some(lighting) = self.providers.lighting.clone() else {

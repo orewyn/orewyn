@@ -1,0 +1,6 @@
+# Every key that version 2 removed.
+config-version = 1
+
+[worlds]
+view-distance = 2
+job-share = 50

@@ -104,10 +104,10 @@ pub struct WorldChunks {
     pub(super) circuits: super::circuits::Circuits,
     /// The writes that wait for the generator.
     pub(super) held: super::held::Held,
-    /// In a replay: the jobs of the next tick, in place of the budget.
-    pub(super) counted: Option<u32>,
-    /// The jobs that the last tick ran.
-    pub(super) ran: u32,
+    /// What the steps run with.
+    pub(super) engines: Arc<super::jobs::Engines>,
+    /// The steps that run beside the ticks.
+    pub(super) flights: super::flights::Flights,
     /// Saves that failed since they were last counted.
     pub(super) save_failures: u64,
     /// Whether the view distance changed since the world loaded.
@@ -122,6 +122,7 @@ impl WorldChunks {
             generator.use_storage(&ctx, Arc::<dyn WorldStorage>::clone(storage));
         }
         let pipeline = Pipeline::new(&providers, &ctx);
+        let engines = super::jobs::Engines::new(&ctx, &providers);
         let seed = ctx.seed.cast_unsigned();
         let mut world = Self {
             shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
@@ -162,8 +163,8 @@ impl WorldChunks {
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),
-            counted: None,
-            ran: 0,
+            engines,
+            flights: super::flights::Flights::default(),
             save_failures: 0,
             view_changed: false,
         };
@@ -190,7 +191,8 @@ impl WorldChunks {
     }
 
     /// One tick. `viewers` are the chunks that players stand in; each holds the tickets of its
-    /// view square. Jobs run on the pool and their results are applied before this returns.
+    /// view square. What is saved and loaded is so when this returns; chunks are generated and
+    /// lit beside the ticks if [`Settings::beside_ticks`] says so.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
         let (mut report, gone) = self.advance_tick(pool, viewers);
         self.unload_and_save(pool, gone, &mut report);

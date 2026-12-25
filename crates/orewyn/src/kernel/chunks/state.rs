@@ -97,7 +97,7 @@ impl State {
             return reports;
         }
         let mut viewers = self.viewer_chunks();
-        let mut counts = Vec::new();
+        let mut jobs = Vec::new();
         let ids: Vec<String> = self.chunks.keys().cloned().collect();
         for id in &ids {
             let at = viewers.remove(id).unwrap_or_default();
@@ -120,8 +120,8 @@ impl State {
             let Some(chunks) = self.chunks.get(id) else {
                 continue;
             };
-            if chunks.ran > 0 && self.tap.is_some() {
-                counts.push((id.clone(), chunks.ran));
+            if self.tap.is_some() && !chunks.flights.log.is_empty() {
+                jobs.push((id.clone(), chunks.flights.log.clone()));
             }
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
@@ -136,8 +136,8 @@ impl State {
                 reports.insert(id.clone(), report);
             }
         }
-        for (world, jobs) in counts {
-            self.note_jobs(&world, jobs);
+        for (world, jobs) in jobs {
+            self.note_jobs(world, jobs);
         }
         reports
     }

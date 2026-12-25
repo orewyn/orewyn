@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::model::{Input, StableHasher};
 
-use crate::kernel::replay::{Recorder, TickRecord};
+use crate::kernel::replay::{ChunkJobs, Recorder, TickRecord};
 use crate::kernel::tick::State;
 
 /// Collects one tick at a time.
@@ -13,7 +13,7 @@ pub(crate) struct Tap {
     inputs: Vec<Input>,
     pub(crate) reloads: Vec<crate::kernel::replay::ReloadRecord>,
     lines: Vec<String>,
-    jobs: BTreeMap<String, u32>,
+    jobs: BTreeMap<String, ChunkJobs>,
     tick_micros: u32,
     full: bool,
     recorder: Option<Recorder>,
@@ -72,12 +72,10 @@ impl State {
         }
     }
 
-    /// Notes how many chunk jobs a world ran in this tick.
-    pub(crate) fn note_jobs(&mut self, world: &str, jobs: u32) {
-        if let Some(t) = &mut self.tap
-            && jobs > 0
-        {
-            t.jobs.insert(world.to_owned(), jobs);
+    /// Notes the chunk steps that a world handed out and took in, in this tick.
+    pub(crate) fn note_jobs(&mut self, world: String, jobs: ChunkJobs) {
+        if let Some(t) = &mut self.tap {
+            t.jobs.insert(world, jobs);
         }
     }
 

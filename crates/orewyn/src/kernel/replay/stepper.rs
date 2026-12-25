@@ -25,11 +25,12 @@ impl Stepper {
     }
 
     /// Sets what the next ticks take from the recording instead of measuring: the chunk
-    /// jobs that each world runs, where one that `record` does not name runs none, and the
+    /// steps that each world hands out and takes in, where one that `record` does not name does
+    /// neither, and the
     /// tick time that plugins read.
     pub fn follow(&mut self, record: &TickRecord) {
         for (world, chunks) in &mut self.state.chunks {
-            chunks.replay_jobs(record.jobs.get(world).copied().unwrap_or(0));
+            chunks.replay_jobs(record.jobs.get(world).cloned().unwrap_or_default());
         }
         self.state.tick_times.recorded = Some(record.tick_micros);
     }

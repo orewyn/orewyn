@@ -113,19 +113,7 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
     let plugin = code.manifest.id.to_string();
     let linker = crate::plugin::host::linker::build_job(&code.engine, &code.component, &plugin)
         .map_err(|e| format!("linking the job: {e}"))?;
-    let mut limits = code.limits;
-    limits.soft_deadline = limits.job_deadline;
-    limits.hard_deadline = limits.job_deadline;
-    let shared = Arc::new(Shared {
-        engine: code.engine.clone(),
-        component: code.component.clone(),
-        linker,
-        manifest: code.manifest.clone(),
-        limits,
-        max_rounds: code.max_rounds,
-        clock: Arc::clone(&code.clock),
-        state_max: code.state_max,
-    });
+    let shared = code.for_job(linker);
     let mut copy = Copy::unstarted(&shared, &job.context)?;
     let input = TickInput {
         messages: vec![BusMessage {

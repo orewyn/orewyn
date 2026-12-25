@@ -7,11 +7,13 @@
 //! count changes the time of a phase and never its result.
 
 use std::io;
+use std::sync::OnceLock;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use rayon::prelude::*;
 
+use super::beside::Beside;
 use crate::kernel::replay::clock;
 
 /// Below this much work, waking the workers costs more than it saves.
@@ -60,8 +62,12 @@ impl Pace {
 
 /// The pool of a kernel: none for one worker.
 pub struct Pool {
-    pool: Option<rayon::ThreadPool>,
+    in_tick: Option<rayon::ThreadPool>,
     workers: usize,
+    /// The threads beside the ticks: as many as the workers, or this many.
+    beside_threads: Option<usize>,
+    /// Those threads, from the first work for them on; `None` when they did not start.
+    beside: OnceLock<Option<Beside>>,
 }
 
 impl Pool {
@@ -78,10 +84,7 @@ impl Pool {
             workers
         };
         if workers <= 1 {
-            return Ok(Self {
-                pool: None,
-                workers: 1,
-            });
+            return Ok(Self::single());
         }
         let pool = rayon::ThreadPoolBuilder::new()
             .num_threads(workers)
@@ -93,8 +96,10 @@ impl Pool {
             .build()
             .map_err(|e| io::Error::other(e.to_string()))?;
         Ok(Self {
-            pool: Some(pool),
+            in_tick: Some(pool),
             workers,
+            beside_threads: None,
+            beside: OnceLock::new(),
         })
     }
 
@@ -102,9 +107,48 @@ impl Pool {
     #[must_use]
     pub const fn single() -> Self {
         Self {
-            pool: None,
+            in_tick: None,
             workers: 1,
+            beside_threads: None,
+            beside: OnceLock::new(),
         }
+    }
+
+    /// Sets the number of threads that work beside the ticks; 0 is as many as the workers.
+    #[must_use]
+    pub fn with_beside(mut self, threads: usize) -> Self {
+        self.beside_threads = (threads > 0).then_some(threads);
+        self
+    }
+
+    /// The number of threads that work beside the ticks.
+    #[must_use]
+    pub fn beside_threads(&self) -> usize {
+        self.beside_threads.unwrap_or(self.workers)
+    }
+
+    /// Runs `work` on a thread beside the ticks, after what was queued there before it, and
+    /// returns at once. If those threads cannot start it runs here. `work` must not panic.
+    pub(crate) fn beside(&self, work: impl FnOnce() + Send + 'static) {
+        let started = self.beside.get_or_init(|| {
+            Beside::new(self.beside_threads())
+                .inspect_err(|e| {
+                    tracing::error!(
+                        exception.message = %e,
+                        "the chunk threads did not start; ticks make the chunks"
+                    );
+                })
+                .ok()
+        });
+        match started {
+            Some(beside) => beside.run(work),
+            None => work(),
+        }
+    }
+
+    /// Ends the threads beside the ticks: what is queued is left out, what runs is waited for.
+    pub(crate) fn stop_beside(&mut self) {
+        drop(self.beside.take());
     }
 
     /// The number of workers in use.
@@ -120,7 +164,7 @@ impl Pool {
         T: Send,
         R: Send,
     {
-        match &self.pool {
+        match &self.in_tick {
             Some(pool) if units.len() > 1 => pool.install(|| units.par_iter_mut().map(f).collect()),
             _ => units.iter_mut().map(f).collect(),
         }
