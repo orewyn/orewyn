@@ -1,17 +1,15 @@
 //! Players are entities while they are connected.
 
 mod change;
+mod join;
 
-use crate::model::{
-    ConnectionInfo, EdgeEvent, Input, Notice, PlayerCommand, PlayerProfile, SavedPlayer,
-};
+use crate::model::{EdgeEvent, Input, Notice};
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use crate::kernel::CLUSTER_SENDER;
 use crate::kernel::players::{
-    CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE, connection_row,
-    profile_row,
+    CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE,
 };
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -153,77 +151,6 @@ impl State {
     fn abandon_login(&mut self, uuid: Uuid) {
         self.note(|| Input::LoginAbandoned { uuid });
         self.places.release(uuid);
-    }
-
-    fn join(
-        &mut self,
-        profile: PlayerProfile,
-        connection: &ConnectionInfo,
-        saved: Option<SavedPlayer>,
-        commands: tokio::sync::mpsc::Sender<PlayerCommand>,
-    ) {
-        // The old connection of the same player is saved before it is read.
-        self.stow(profile.uuid);
-        self.count_leave(profile.uuid);
-        self.save_uuid(profile.uuid);
-        let saved = saved.or_else(|| self.load_player(profile.uuid));
-        self.note(|| Input::Joined {
-            profile: profile.clone(),
-            connection: connection.clone(),
-            saved: saved.clone().map(Box::new),
-        });
-        self.remember_name(&profile);
-        // The edge ends the old connection first; this is a late leave.
-        if let Some(old) = self.players.remove(&profile.uuid) {
-            self.notify_presence(old, Notice::Left);
-            self.remove_player(old);
-        }
-        let entity = self.store.spawn();
-        let _ = self.store.set(entity, PROFILE, &profile_row(&profile));
-        let row = connection_row(connection, self.tick);
-        let _ = self.store.set(entity, CONNECTION, &row);
-        let _ = self.handles.ensure(entity);
-        self.players.insert(profile.uuid, entity);
-        self.worlds.set_online(profile.uuid, true);
-        self.clients.insert(entity, commands);
-        // Before every other command: see `join_last_death`.
-        let died = saved.as_ref().and_then(|s| s.last_death.as_deref());
-        self.join_last_death(entity, died);
-        self.places.release(profile.uuid);
-        self.enter_default(entity);
-        self.worlds.set_client(entity, |r| {
-            r.info = connection.client.clone();
-            r.operator = connection.operator;
-        });
-        self.place_at_spawn(entity);
-        self.addresses.insert(entity, connection.remote_ip);
-        if let Some(saved) = &saved {
-            self.restore_player(entity, saved);
-        }
-        self.join_game_mode(entity, saved.is_some());
-        if saved.is_none() {
-            self.spread_joined(entity);
-        }
-        // A proxy's login packet has the distance that its game instance started with.
-        if self.play.distance_changed {
-            let distance = self.cfg.simulation_distance;
-            self.send_command(entity, PlayerCommand::SimulationDistance(distance));
-        }
-        self.join_inventory(entity, saved.as_ref());
-        self.join_hunger(entity, saved.as_ref().map(|s| s.food));
-        self.show_difficulty(entity);
-        self.join_exposure(entity, saved.as_ref().map(|s| s.exposure));
-        self.join_statistics(entity, profile.uuid, saved.as_ref());
-        self.join_advancements(entity, profile.uuid);
-        self.send_tree(entity);
-        self.join_links(entity);
-        self.notify_presence(entity, Notice::Joined);
-        if saved.is_some_and(|s| s.health <= 0.0) {
-            self.respawn_joined(entity);
-        }
-        let player = self.handles.ensure(entity);
-        self.pending_joins
-            .push(crate::kernel::events::wire::JoinInfo { player, profile });
     }
 
     /// Drops everything that is kept for a player's entity.
