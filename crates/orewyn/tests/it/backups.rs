@@ -1,5 +1,6 @@
-//! Backups: a restored backup shows the blocks as they were when it was made, and a schedule
-//! keeps only the newest ones ([ADR i1052]).
+//! Backups: a restored backup shows the blocks as they were when it was made, a schedule
+//! keeps only the newest ones ([ADR i1052]), and the saved worlds and the database of plugins
+//! are in it too ([ADR i1072]).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -11,9 +12,12 @@ use orewyn::instance::{Instance, restore_backup};
 use orewyn::storage::backup;
 
 use crate::common;
+use crate::saved_worlds;
 use common::building::{joined, start, world};
 use common::logs;
+use common::plugins;
 use common::templates::expect;
+use common::worlds::{join, message, seen};
 
 /// The flat test world in `dir`, backed up beside it.
 fn config(dir: &Path, rest: &str) -> String {
@@ -97,4 +101,88 @@ async fn a_schedule_backs_up_and_keeps_the_newest() {
     let kept = backup::list(&backups).unwrap();
     assert!((1..=2).contains(&kept.len()), "{kept:?}");
     assert!(!kept.contains(&made[0]), "{kept:?}");
+}
+
+/// The `[backup]` table for a folder in `dir`.
+fn folder(dir: &Path) -> String {
+    let folder = dir.join("backups");
+    format!("[backup]\nfolder = {:?}\n", folder.display().to_string())
+}
+
+/// Restores the only backup of `dir` into what the config `text` says.
+fn restore_only(dir: &Path, text: &str) {
+    let names = backup::list(&dir.join("backups")).unwrap();
+    assert_eq!(names.len(), 1, "{names:?}");
+    restore_backup(&Config::from_toml(text).unwrap(), &names[0]).unwrap();
+}
+
+#[tokio::test]
+async fn a_restored_backup_holds_the_saved_worlds_of_plugins() {
+    let dir = tempfile::tempdir().unwrap();
+    logs::capture();
+    let plugin = plugins::package_of("orewyn_test_saved_worlds").set(
+        "test:saved-worlds",
+        "worlds = [\"orewyn:lobby\", \"test:*\"]",
+    );
+    let lists = common::lists::Lists::new("backup-saved");
+    let text = format!(
+        "{}{}[worlds]\nview-distance = 2\nsaved-folder = {:?}\n[worlds.\"orewyn:lobby\"]\n",
+        lists.toml(),
+        folder(dir.path()),
+        dir.path().join("saved").display().to_string()
+    );
+    let instance = plugins::start(&plugin, &text).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    saved_worlds::run(&mut ann, "sw create test:a", "done").await;
+    saved_worlds::write_gold(&mut ann, "test:a", 1).await;
+    answers(&instance, "backup", "Made the backup ").await;
+    saved_worlds::write_gold(&mut ann, "test:a", 2).await;
+    // An unload right after a backup was asked for waits for the copy and loses nothing.
+    saved_worlds::run(&mut ann, "sw go orewyn:lobby", "done").await;
+    instance.command("backup");
+    saved_worlds::run(&mut ann, "sw unload test:a", "done").await;
+    saved_worlds::run(&mut ann, "sw load test:a", "done").await;
+    saved_worlds::run(&mut ann, "sw go test:a", "done").await;
+    expect(&mut ann, [2, 70, 1], "minecraft:gold_block").await;
+    instance.shutdown().await;
+
+    let backups = dir.path().join("backups");
+    let names = backup::list(&backups).unwrap();
+    restore_backup(&Config::from_toml(&text).unwrap(), &names[0]).unwrap();
+
+    let instance = plugins::start(&plugin, &text).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    saved_worlds::run(&mut ann, "sw load test:a", "done").await;
+    saved_worlds::run(&mut ann, "sw go test:a", "done").await;
+    expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
+    expect(&mut ann, [2, 70, 1], "minecraft:air").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_restored_backup_holds_the_database_of_the_plugins() {
+    let dir = tempfile::tempdir().unwrap();
+    logs::capture();
+    let plugin = plugins::package_of("orewyn_test_database");
+    let text = format!(
+        "{}[database]\nurl = \"sqlite:{}\"\n",
+        folder(dir.path()),
+        dir.path().join("plugins.db").display()
+    );
+    let visit = async |instance: &Instance, name: &str, count: &str| {
+        let (mut client, _) = join(instance, name).await;
+        let seen = seen(&mut client, 1500).await;
+        assert!(seen.contains(&message(count)), "{seen:?}");
+    };
+    let instance = plugins::start(&plugin, &text).await;
+    visit(&instance, "Ann", "visit 1").await;
+    answers(&instance, "backup", "Made the backup ").await;
+    visit(&instance, "Bob", "visit 2").await;
+    instance.shutdown().await;
+
+    restore_only(dir.path(), &text);
+
+    let instance = plugins::start(&plugin, &text).await;
+    visit(&instance, "Cat", "visit 2").await;
+    instance.shutdown().await;
 }

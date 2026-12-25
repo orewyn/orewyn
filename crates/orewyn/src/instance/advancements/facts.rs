@@ -186,6 +186,13 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             strikes::events(&event, doer, deed)
         }
         Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
+        Deed::Fished { rod, item: caught } => {
+            let hooked = event(Trigger::FishingRodHooked).with("rod", item(rod));
+            vec![match caught {
+                Some(caught) => hooked.with("item", item(caught)),
+                None => hooked,
+            }]
+        }
         Deed::Durability {
             item: tool,
             left,

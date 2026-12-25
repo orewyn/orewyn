@@ -59,7 +59,7 @@ impl State {
             return;
         };
         let every = store.interval();
-        if every > 0 && self.tick.is_multiple_of(every) && !store.worlds().is_empty() {
+        if every > 0 && self.tick.is_multiple_of(every) && !store.is_empty() {
             if self.health.backups.busy() {
                 tracing::warn!("a scheduled backup was left out: the last one still runs");
             } else {
@@ -75,7 +75,9 @@ impl State {
         if !self.save_now() {
             return self.backup_done(by.as_ref(), Err("not everything was saved".to_owned()));
         }
-        let worlds = store.worlds();
+        let mut worlds = store.worlds();
+        let saved = |id: &&String| self.worlds.row(id).is_some_and(|r| r.saved);
+        worlds.extend(self.chunks.keys().filter(saved).cloned());
         match store.start() {
             Ok(copy) => {
                 self.hold_writes(&worlds, true);

@@ -30,7 +30,10 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(7);
+pub const VERSION: Version = Version(8);
+
+/// The first version of a service link that takes writes.
+pub(crate) const WRITES: Version = Version(8);
 
 /// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
 pub(crate) const OTHER_PROXIES: Version = Version(4);

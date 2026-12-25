@@ -91,10 +91,18 @@ impl State {
             }
             Source::Entity => {
                 let e = self.entities.all.get(&id)?;
-                let look = EntityLook::Object {
-                    kind: e.kind.0,
-                    data: e.data,
-                    metadata: e.metadata.clone(),
+                let (kind, metadata) = (e.kind.0, e.metadata.clone());
+                let look = match self.bobber_owner(id) {
+                    Some(owner) => EntityLook::Owned {
+                        kind,
+                        owner,
+                        metadata,
+                    },
+                    None => EntityLook::Object {
+                        kind,
+                        data: e.data,
+                        metadata,
+                    },
                 };
                 (e.uuid, look)
             }

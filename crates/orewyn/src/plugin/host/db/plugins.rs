@@ -52,6 +52,12 @@ impl PluginDb {
         }
     }
 
+    /// The database that the plugins reach; `None` when there is none.
+    #[must_use]
+    pub fn database(&self) -> Option<Arc<Database>> {
+        self.live.as_ref().map(|l| Arc::clone(&l.database))
+    }
+
     /// The queue of the plugin of `manifest`; `None` when there is no database.
     pub(crate) fn queue(&self, manifest: &Manifest) -> Result<Option<Arc<Queue>>, String> {
         let Some(live) = &self.live else {

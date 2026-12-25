@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
 use orewyn_shared::world::loot::{
-    BlockExperience, BlockLoot, ContainerLoot, LootBook, LootStack, Refused,
+    BlockExperience, BlockLoot, ContainerLoot, FishingLoot, LootBook, LootStack, Refused,
 };
 use serde_json::{Value, json};
 
@@ -13,8 +13,11 @@ use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
 
+mod parse;
 mod rolls;
 mod table;
+
+use parse::parse;
 
 /// The longest JSON of one edit, in bytes.
 const MAX_JSON: usize = 64 * 1024;
@@ -166,13 +169,6 @@ fn rebuild(
     tables.put(table, &json).map_err(|e| e.to_string())
 }
 
-fn parse(json: &str) -> Result<Value, Refused> {
-    if json.len() > MAX_JSON {
-        return Err(format!("the JSON is over {MAX_JSON} bytes"));
-    }
-    serde_json::from_str(json).map_err(|e| e.to_string())
-}
-
 impl LootBook for Book {
     fn load(&self) -> Result<(), Refused> {
         self.with(|_| Ok(()))
@@ -218,6 +214,10 @@ impl LootBook for Book {
 
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         self.with(|state| Ok(state.block_drops(loot)))
+    }
+
+    fn fishing(&self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
+        self.with(|state| state.fishing(loot))
     }
 
     fn forget(&self, plugin: &str) {
