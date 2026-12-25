@@ -169,7 +169,7 @@ pub use structure_block::{
     StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
     StructureThing, plain_id_part, structure_id,
 };
-pub use tab::{TabEntry, TabListing};
+pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, StructureEntity, TestAction,

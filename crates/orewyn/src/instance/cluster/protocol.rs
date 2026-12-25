@@ -8,6 +8,7 @@
 
 mod card;
 mod identity;
+mod versions;
 mod view;
 
 use serde::de::DeserializeOwned;
@@ -17,67 +18,21 @@ use uuid::Uuid;
 use crate::model::ClientAction;
 use crate::model::ClientChange;
 use crate::model::ConnectionInfo;
+use crate::model::ListedPlayer;
 use crate::model::LoginDecision;
 use crate::model::PlayerCommand;
 use crate::model::{StatusDecision, StatusRequest};
 use crate::net::auth::session::ProfileProperty;
-use crate::net::link::Version;
 
 pub use card::PlayerCard;
 pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
+pub use versions::VERSION;
+pub(crate) use versions::{
+    CALLS, CLAIMS, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, WRITES, has_command,
+};
 pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
-
-/// The version of the messages of this release.
-pub const VERSION: Version = Version(11);
-
-/// The first version of a service link that shares the operators and bans.
-pub(crate) const SHARING: Version = Version(10);
-
-/// The first version of a service link with claims and releases.
-pub(crate) const CLAIMS: Version = Version(9);
-
-/// The first version of a service link that takes writes.
-pub(crate) const WRITES: Version = Version(8);
-
-/// The first version of a service link that takes calls of cluster-scope contracts.
-pub(crate) const CALLS: Version = Version(11);
-
-/// The most cluster calls of one link that wait for their answer. A game
-/// instance keeps to it, and the service instance ends a link that does not.
-pub(crate) const OPEN_CALLS: usize = 256;
-
-/// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
-pub(crate) const OTHER_PROXIES: Version = Version(4);
-
-/// The first version with [`PlayerCommand::SystemMessage`].
-const SYSTEM_MESSAGES: Version = Version(2);
-
-/// The first version with [`PlayerCommand::Vanished`].
-const VANISHED: Version = Version(3);
-
-/// The first version with [`PlayerCommand::Outline`].
-const OUTLINES: Version = Version(5);
-
-/// The first version with [`Click::Plugin`](crate::model::Click::Plugin) in a message.
-const MESSAGE_CLICKS: Version = Version(6);
-
-/// The first version with [`Menu::screen`](crate::model::Menu::screen).
-const MENU_SCREENS: Version = Version(7);
-
-/// Whether a proxy on a link of `version` can read `command`.
-pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
-    let since = match command {
-        PlayerCommand::SystemMessage { .. } => SYSTEM_MESSAGES,
-        PlayerCommand::Vanished(_) => VANISHED,
-        PlayerCommand::Outline(..) => OUTLINES,
-        PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
-        PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
-        _ => return true,
-    };
-    version >= since
-}
 
 /// The deepest nesting that a message is read to.
 const MAX_DEPTH: usize = 64;
@@ -190,6 +145,13 @@ pub enum ToProxy {
         uuid: Uuid,
         /// Which of their stays, as in the [`PlayerCard`].
         stay: u64,
+    },
+    /// A player is on the game instance's player list, or their entry changed.
+    Listed(ListedPlayer),
+    /// A player is no longer on it.
+    Unlisted {
+        /// Who.
+        uuid: Uuid,
     },
 }
 
