@@ -214,6 +214,7 @@ fn worlds_for(
             max_worlds: world_set.max,
             bus_payload: limits.bus_payload_bytes as usize,
             bus_per_tick: limits.bus_messages_per_tick,
+            entities: limits.entities as usize,
         },
     );
     if let Some(loot) = &pipeline.loot {

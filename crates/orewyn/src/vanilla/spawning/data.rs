@@ -7,28 +7,14 @@ use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::Category;
 use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
-use super::kinds::Traits;
 use super::light::Light;
 use super::structures::{self, Structure};
 use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
+pub(super) use super::types::Kind;
+use super::types::{RawType, kinds};
 use super::variants::Variants;
-
-/// One mob type.
-#[derive(Debug)]
-pub(super) struct Kind {
-    pub name: String,
-    pub category: Category,
-    pub width: f64,
-    pub height: f64,
-    /// Whether it spawns farther from players than it despawns.
-    pub far: bool,
-    /// Its bit in the sets of a block kind.
-    pub bit: u128,
-    pub traits: Traits,
-}
 
 /// What a block state is to the cycle.
 #[derive(Debug, Clone, Copy)]
@@ -79,6 +65,8 @@ pub(super) struct Data {
     pub biome_tags: BTreeMap<&'static str, BTreeSet<u32>>,
     /// Every biome tag, as biome IDs, for the rules of plugins.
     pub all_biome_tags: BTreeMap<String, BTreeSet<u32>>,
+    /// Every block tag, as block names, for the rules of plugins.
+    pub all_block_tags: BTreeMap<String, BTreeSet<String>>,
     /// The biome names, by biome ID.
     pub biome_names: Vec<String>,
     pub light: Light,
@@ -93,15 +81,6 @@ struct Report {
     types: Vec<RawType>,
     kinds: Vec<RawBlock>,
     states: Vec<u16>,
-}
-
-#[derive(Deserialize)]
-struct RawType {
-    name: String,
-    category: String,
-    width: f64,
-    height: f64,
-    far: bool,
 }
 
 #[derive(Deserialize)]
@@ -176,6 +155,7 @@ impl Data {
                 .into_iter()
                 .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
                 .collect();
+        let all_block_tags = every_tag(&minecraft.join("tags/block"), &names)?;
         let variants = Variants::load(&minecraft, biomes, &all_biome_tags)?;
         let biomes = biome_names
             .iter()
@@ -192,12 +172,18 @@ impl Data {
             block_tags,
             biome_tags,
             all_biome_tags,
+            all_block_tags,
             biome_names,
         })
     }
 
-    /// The type of a name.
+    /// The type of a name that vanilla's cycle knows.
     pub(super) fn kind(&self, name: &str) -> Option<&Kind> {
+        self.any_kind(name).filter(|k| k.natural)
+    }
+
+    /// The type of a name, also one that only the rules of plugins spawn.
+    pub(super) fn any_kind(&self, name: &str) -> Option<&Kind> {
         self.kinds.iter().find(|k| k.name == name)
     }
 
@@ -218,26 +204,4 @@ impl Data {
 /// A name without its namespace, as the kernel names entity types.
 pub(super) fn strip(name: &str) -> &str {
     name.trim_start_matches("minecraft:")
-}
-
-fn kinds(path: &Path, raw: Vec<RawType>) -> Result<Vec<Kind>, SpawnDataError> {
-    if raw.len() > 128 {
-        return Err(wrong(path, "more than 128 mob types"));
-    }
-    raw.into_iter()
-        .zip(0..)
-        .map(|(t, i): (RawType, u32)| {
-            let category = Category::by_name(&t.category)
-                .ok_or_else(|| wrong(path, format!("unknown category `{}`", t.category)))?;
-            Ok(Kind {
-                traits: Traits::of(strip(&t.name), category),
-                name: strip(&t.name).to_owned(),
-                category,
-                width: t.width,
-                height: t.height,
-                far: t.far,
-                bit: 1 << i,
-            })
-        })
-        .collect()
 }

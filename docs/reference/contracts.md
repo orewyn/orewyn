@@ -174,6 +174,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `entity(target: Handle, number: u32) -> String`
+- `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
 
 ## `host:entities/write`

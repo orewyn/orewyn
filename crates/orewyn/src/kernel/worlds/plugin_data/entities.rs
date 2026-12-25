@@ -84,7 +84,7 @@ impl Worlds {
             views.get(&target).map(|v| v.values.clone())
         };
         let exists = self.queue.lock().map_err(|_| lock_err())?;
-        if !exists.entities.contains_key(&target) {
+        if !exists.entities.kinds.contains_key(&target) {
             return Err(missing(of));
         }
         drop(exists);

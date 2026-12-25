@@ -1,0 +1,65 @@
+# The plugin of the tests of many mobs: it spawns as many as a command says, reads
+# them in one call, and has spawn rules with every condition.
+[[plugin]]
+id = "test:horde"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:display/write", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:worlds/read"]
+
+[plugin.components."test:horde-mark"]
+size = 4
+
+# The rules are all in the monster category, which the cycle tries every tick, and
+# weigh far more than vanilla's monsters.
+
+# Meets every condition on the flat stone floor at midnight.
+[plugin.spawns.villager]
+category = "monster"
+biomes = ["minecraft:plains"]
+blocks = ["minecraft:stone"]
+height = [63, 63]
+light = [0, 7]
+sky-light = [15, 15]
+block-light = [0, 0]
+weight = 10000
+
+# Never: the floor is not dirt.
+[plugin.spawns.snow_golem]
+category = "monster"
+biomes = ["minecraft:plains"]
+blocks = ["#minecraft:dirt"]
+weight = 10000
+
+# Two rules for one type: the first never holds, the second does.
+[[plugin.spawns.armor_stand]]
+category = "monster"
+biomes = ["minecraft:plains"]
+block-light = [1, 15]
+weight = 10000
+
+[[plugin.spawns.armor_stand]]
+category = "monster"
+biomes = ["minecraft:plains"]
+blocks = ["#minecraft:base_stone_overworld"]
+weight = 10000
+
+# Above the floor, so never from the biome; under an igloo, which has no list of its own.
+[[plugin.spawns.iron_golem]]
+category = "monster"
+biomes = ["minecraft:plains"]
+height = [64, 300]
+weight = 10000
+
+[[plugin.spawns.iron_golem]]
+category = "monster"
+structures = ["minecraft:igloo"]
+weight = 10000
+
+# Joins the list of an outpost, which replaces the one of the biome.
+[plugin.spawns.copper_golem]
+category = "monster"
+structures = ["minecraft:pillager_outpost"]
+weight = 10000

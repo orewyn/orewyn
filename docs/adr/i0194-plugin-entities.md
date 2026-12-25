@@ -1,6 +1,6 @@
 # i0194. Plugins name their entities by number
 
-Status: accepted
+Status: accepted. The fixed limit of 1024 entities is replaced by [ADR i1530](i1530-one-plugin-runs-every-mob.md).
 
 ## Context
 

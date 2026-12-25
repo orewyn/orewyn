@@ -36,8 +36,9 @@ read = ["host:player/profile"]
 category = "ambient"
 biomes = ["minecraft:desert"]
 
-# No mob comes to the void by itself: a villager appears only where a structure template
-# holds one, such as the basement of an igloo.
+# No mob comes by itself, as no floor is that low: a villager appears only where a
+# structure template holds one, such as the basement of an igloo.
 [plugin.spawns.villager]
 category = "creature"
 biomes = ["minecraft:the_void"]
+height = [-4096, -4096]

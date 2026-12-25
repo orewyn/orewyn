@@ -160,6 +160,7 @@ pub fn parts_full(
             max_worlds: world_set.max,
             bus_payload: 64 * 1024,
             bus_per_tick: 1024,
+            entities: 1024,
         },
     ));
     let manifests: Vec<Manifest> = slots

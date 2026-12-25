@@ -58,8 +58,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
-    /// The entities that each plugin has or asked for, with their types.
-    entities: BTreeMap<EntityKey, String>,
+    /// The entities that each plugin has or asked for.
+    entities: owned::Owned,
     data: plugin_data::Waiting,
     /// The sound calls of this tick: by plugin copy and player.
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
@@ -186,6 +186,7 @@ mod jobs;
 mod limits;
 pub use limits::WorldLimits;
 mod offers;
+mod owned;
 mod permissions;
 mod placeholders;
 mod plugin_data;
@@ -193,7 +194,7 @@ mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
-pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
+pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;
 mod settings;

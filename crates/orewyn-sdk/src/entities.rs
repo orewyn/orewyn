@@ -87,7 +87,8 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale, the type is unknown or `player`, the position is
-        /// not finite, the number is in use or the plugin has 1024 entities.
+        /// not finite, the number is in use or the plugin has as many entities as the config
+        /// key `plugin-limits.entities` allows (1024 unless the admin sets another).
         pub fn spawn_entity(
             &mut self,
             world: WorldHandle,

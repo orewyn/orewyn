@@ -59,7 +59,17 @@ macro_rules! numbers {
         }
     )*};
 }
-numbers!(u8, u32, u64, i64, f64);
+numbers!(u8, u32, u64, i64, f32, f64);
+
+impl<A: Wire, B: Wire> Wire for (A, B) {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.0.put(out);
+        self.1.put(out);
+    }
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some((A::take(input)?, B::take(input)?))
+    }
+}
 
 impl Wire for String {
     fn put(&self, out: &mut Vec<u8>) {

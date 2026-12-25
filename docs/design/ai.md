@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md), [ADR i1530](../adr/i1530-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -183,7 +183,7 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 ## Mobs of plugins
 
-`orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to 1,024 mobs in one call. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.
+`orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to `plugin-limits.entities` mobs in one call; `entities` of `host:entities/read` reads them all in one. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.
 
 `Walk` is simpler than vanilla: it does not cut corners, does not look ahead past a node and does not notice that it is stuck. A new path every few ticks stands in for that.
 

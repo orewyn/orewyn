@@ -146,6 +146,12 @@ impl State {
         self.worlds.forget_entities(|k| k.plugin == plugin);
     }
 
+    /// The health of a mob that no hit reached: its type's, by the world's native mobs.
+    fn full_health(&self, e: &Entity) -> Option<f32> {
+        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        mobs.health(e.kind.info()?.name, e.tame.is_some())
+    }
+
     /// Publishes what plugins read of their entities in the next tick.
     pub(crate) fn publish_entities(&mut self) {
         if self.entities.owned.is_empty() && !self.entities.published {
@@ -167,6 +173,9 @@ impl State {
                         .map(|(name, row)| (name.to_owned(), row.to_vec()))
                         .collect(),
                     values: e.values.clone(),
+                    velocity: e.velocity,
+                    on_ground: e.on_ground,
+                    health: e.wounds.health.or_else(|| self.full_health(e)),
                 };
                 Some((key.clone(), view))
             })

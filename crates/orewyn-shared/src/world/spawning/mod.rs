@@ -36,8 +36,20 @@ pub struct SpawnRule {
     pub group: (u32, u32),
     /// The biomes it appears in: `namespace:name`, or `#namespace:tag`.
     pub biomes: Vec<String>,
+    /// The structures whose spawn list it is on: `namespace:name`. It has at least one
+    /// biome or structure.
+    pub structures: Vec<String>,
+    /// The blocks below its feet, `namespace:name` or `#namespace:tag`; empty for any that
+    /// the type may stand on.
+    pub blocks: Vec<String>,
+    /// The least and most block height of its feet.
+    pub height: (i32, i32),
     /// The least and most light where it appears, with the sky dimmed by the time of day.
     pub light: (u8, u8),
+    /// The least and most sky light, as stored, whatever the time of day.
+    pub sky_light: (u8, u8),
+    /// The least and most light from blocks.
+    pub block_light: (u8, u8),
 }
 
 /// The world as the spawn cycle reads it.

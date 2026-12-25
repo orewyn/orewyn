@@ -34,7 +34,7 @@ read = ["host:player/profile"]
 ```
 
 2. Spawn with `ctx.spawn_entity`, and keep your number for each mob.
-3. Every tick, read each mob with `ctx.entity` and send all drives in one `ctx.drive_mobs`.
+3. Every tick, read all mobs of a world with one `ctx.entities` and send all drives in one `ctx.drive_mobs`. A plugin has at most `plugin-limits.entities` mobs (1024 unless the admin raises it).
 4. Every few ticks, ask `ctx.sense` and `ctx.find_paths` once for all mobs, spread over ticks by number.
 5. Follow a path with `orewyn::mobs::Walk`: `steer(position, width, speed)` gives the yaw and the `Drive`, `None` at the end.
 6. Choose with `orewyn::mobs::goals::GoalSelector` or `orewyn::mobs::brain::Brain`; seed `orewyn::mobs::TickRandom` for each mob.
@@ -54,7 +54,7 @@ let step = pig
 - A new entity is there from the next tick.
 - Do not teleport a mob to walk it: it would pass through walls.
 - Mobs that you spawn are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.
-- Mobs that should appear by themselves go in `[plugin.spawns.<type>]` (category, biomes, light, weight, group), not in a tick that spawns them. Take them in at `orewyn:world/entity-spawned`; their numbers start at 2^31. The cycle despawns them. A structure template that holds a mob of that type spawns yours at generation, and that one stays. Inside a structure with its own spawn list (fortress, monument, swamp hut, outpost, ancient city, trial chambers) they do not appear.
+- Mobs that should appear by themselves go in `[plugin.spawns.<type>]`, or `[[plugin.spawns.<type>]]` for several rules (category, biomes and/or structures, blocks, height, light, sky-light, block-light, weight, group), not in a tick that spawns them. The type is any living vanilla type, also villagers and golems. Take them in at `orewyn:world/entity-spawned`; their numbers start at 2^31. The cycle despawns them. A structure template that holds a mob of that type spawns yours at generation, and that one stays. Inside a structure with its own spawn list (fortress, monument, swamp hut, outpost, ancient city, trial chambers) only rules that name it in `structures` appear.
 - Mobs kept in memory stand still after a reload unless you keep their numbers (`orewyn-reload`).
 
 ## Does not cover

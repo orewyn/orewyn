@@ -1,8 +1,8 @@
-//! The byte form of a drive.
+//! The byte forms of a drive and of a read.
 
 use alloc::vec::Vec;
 
-use super::MobDrive;
+use super::{MobDrive, MobState};
 use crate::world::db::Wire;
 use crate::world::physics::Drive;
 
@@ -39,6 +39,37 @@ impl Wire for MobDrive {
                 floats: floats?,
                 flight: flies?.then_some(flight),
             },
+        })
+    }
+}
+
+impl Wire for MobState {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.number.put(out);
+        self.kind.put(out);
+        self.position.iter().for_each(|v| v.put(out));
+        self.rotation.iter().for_each(|v| v.put(out));
+        self.velocity.iter().for_each(|v| v.put(out));
+        u8::from(self.on_ground).put(out);
+        self.health.put(out);
+        self.components.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let number = u32::take(input)?;
+        let kind = Wire::take(input)?;
+        let [x, y, z] = [(); 3].map(|()| f64::take(input));
+        let [yaw, pitch] = [(); 2].map(|()| f32::take(input));
+        let [vx, vy, vz] = [(); 3].map(|()| f64::take(input));
+        Some(Self {
+            number,
+            kind,
+            position: [x?, y?, z?],
+            rotation: [yaw?, pitch?],
+            velocity: [vx?, vy?, vz?],
+            on_ground: u8::take(input)? != 0,
+            health: Wire::take(input)?,
+            components: Wire::take(input)?,
         })
     }
 }
