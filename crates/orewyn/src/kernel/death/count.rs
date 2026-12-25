@@ -15,7 +15,12 @@ impl State {
             statistics.reset(StatType::Custom, "minecraft:time_since_rest");
             statistics.reset(StatType::Custom, "minecraft:time_since_death");
         }
-        if let Some(killer) = killer {
+        // A mob counts by its type.
+        let mob = killer.and_then(|k| self.entities.all.get(&k)?.kind.info());
+        if let Some(mob) = mob {
+            let kind = format!("minecraft:{}", mob.name);
+            self.count(player, StatType::KilledBy, &kind, 1);
+        } else if let Some(killer) = killer {
             self.count(player, StatType::KilledBy, "minecraft:player", 1);
             self.count(killer, StatType::Killed, "minecraft:player", 1);
             self.count(killer, StatType::Custom, "minecraft:player_kills", 1);

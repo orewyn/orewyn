@@ -78,7 +78,7 @@ async fn order(client: &mut TestClient, wolf: i32, sits: bool) {
 }
 
 /// Ann, who has tamed the wolf beside her; it sits.
-async fn tamed(config: &str) -> (Instance, TestClient, i32) {
+pub(crate) async fn tamed(config: &str) -> (Instance, TestClient, i32) {
     let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann bone 64");
