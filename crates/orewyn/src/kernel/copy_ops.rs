@@ -91,6 +91,8 @@ impl State {
             return;
         };
         chunks.reset();
+        // Those of the template come back with its chunks.
+        self.drop_unowned_entities(world);
         self.resend_world(world);
         self.worlds.drop_chunks(world);
         self.blocks.forget_explosions(world);
@@ -101,6 +103,7 @@ impl State {
     }
 
     pub(crate) fn save_template(&mut self, world: &str, id: &str, path: &str) {
+        self.stow_entities(world);
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };

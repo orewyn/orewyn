@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Dispensed, Held, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{PlacedBody, SavedPlaced};
+use orewyn_shared::world::{CartKind, PlacedBody, SavedPlaced};
 use uuid::Uuid;
 
 use super::super::Store;
@@ -32,6 +32,7 @@ pub(super) fn act<S: Store>(
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
         Behaviour::Equipment => store.equip(front, stack),
+        Behaviour::Minecart => cart(store, pos, facing, stack),
         // Only a bottle of water makes mud.
         Behaviour::Potion if !water(store, stack) => false,
         // A shulker box is a full block, so nothing may stand where it goes.
@@ -144,6 +145,13 @@ fn ground<S: Store>(store: &mut S, at: Pos) -> f64 {
         tops.reduce(f64::max)
     };
     top(at).unwrap_or_else(|| top(Side::Down.from(at)).map_or(-1.0, |t| (t - 1.0).max(-1.0)))
+}
+
+fn cart<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
+    let (Some(kind), Some(chunks)) = (CartKind::of(&stack.kind.name), store.chunks()) else {
+        return false;
+    };
+    chunks.dispense_cart(pos, facing, kind)
 }
 
 /// Gives the placed shulker box what the item kept, such as its contents and its name.

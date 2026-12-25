@@ -60,6 +60,7 @@ impl Screen {
                 recipes,
                 items,
                 maps: None,
+                unlocked: None,
                 charted: Vec::new(),
                 spill: Vec::new(),
                 thrown: Vec::new(),

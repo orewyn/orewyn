@@ -1,0 +1,70 @@
+//! Sending the outbox over one link.
+
+use std::collections::VecDeque;
+
+use anyhow::ensure;
+
+use super::Outbox;
+use crate::instance::cluster::protocol::{decode, encode};
+use crate::instance::cluster::service::messages::{FromService, ToService};
+use crate::net::link::{LinkReceiver, LinkSender};
+
+/// The most writes on the way at once, so that neither side's queue fills
+/// while the other does not read.
+const WINDOW: usize = 64;
+
+/// Sends the waiting writes in their order, from the oldest, and forgets each
+/// one that is answered. Returns when the service instance closes the link.
+///
+/// What is on the way when a link ends is sent again on the next one.
+/// `progressed` is set once a write is answered.
+pub(in crate::instance::cluster) async fn send(
+    outbox: &Outbox,
+    sender: &LinkSender,
+    receiver: &mut LinkReceiver,
+    progressed: &mut bool,
+) -> anyhow::Result<()> {
+    let mut sent = VecDeque::new();
+    let mut last = 0;
+    // Whether the outbox may hold a write that is not sent, and whether the
+    // link still takes one.
+    let (mut more, mut open) = (true, true);
+    loop {
+        tokio::select! {
+            // Answers first: on a link that is about to fail, each one that is
+            // taken is a write that is not sent again.
+            biased;
+            message = receiver.recv() => {
+                let Some(message) = message? else {
+                    return Ok(());
+                };
+                let FromService::Written { seq, written } = decode(&message)?;
+                ensure!(sent.pop_front() == Some(seq), "an answer out of order");
+                outbox.answered(seq, written).await?;
+                *progressed = true;
+            }
+            // Only when idle: else each write of a busy caller would restart
+            // the read below, and nothing would be sent.
+            () = outbox.0.added.notified(), if !more => more = true,
+            entry = outbox.0.store.next(last), if open && more && sent.len() < WINDOW => {
+                let Some(entry) = entry? else {
+                    more = false;
+                    continue;
+                };
+                last = entry.seq;
+                sent.push_back(entry.seq);
+                let write = ToService::Write {
+                    stream: outbox.0.stream.clone(),
+                    seq: entry.seq,
+                    oldest: sent.front().copied().unwrap_or(entry.seq),
+                    key: entry.key,
+                    epoch: entry.epoch,
+                    value: entry.value,
+                };
+                // A failed send ends nothing yet: the answers that have
+                // arrived are still to be taken, and then the failure.
+                open = sender.send(encode(&write)?).await.is_ok();
+            }
+        }
+    }
+}

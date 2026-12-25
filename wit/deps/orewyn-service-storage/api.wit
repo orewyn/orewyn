@@ -1,4 +1,4 @@
-package orewyn:service-storage@0.1.0;
+package orewyn:service-storage@0.2.0;
 
 /// Service storage: keeps the data that the instances of a cluster share, on the service
 /// instance. Values are bytes by key. Each is written with the epoch of its writer, so that
@@ -13,9 +13,13 @@ interface api {
   get: func(key: string) -> result<list<u8>, string>;
 
   /// Writes a value, which is not empty. It is on disk when the call returns. A write with an
-  /// older epoch than the stored one is an error and changes nothing; the same write twice has
-  /// the effect of one.
-  put: func(key: string, epoch: u64, value: list<u8>) -> result<_, string>;
+  /// older epoch than the stored one is refused: the answer is false and nothing changes.
+  ///
+  /// `writer`, `seq` and `oldest` name the write, so that a repeated one has no effect. The
+  /// writes of a `writer` arrive in the order of `seq`; one with a number that it has used
+  /// changes nothing and answers as the first time did. `oldest` is the first write that may
+  /// still be repeated. An error means that nothing is known to be written: repeat the write.
+  put: func(writer: string, seq: u64, oldest: u64, key: string, epoch: u64, value: list<u8>) -> result<bool, string>;
 
   /// Closes the storage and releases its files.
   close: func() -> result<_, string>;

@@ -1,5 +1,7 @@
 //! How a structure or a block is flipped and turned.
 
+use super::BlockView;
+use crate::world::Compound;
 use crate::world::prelude::*;
 
 /// A turn around the vertical axis, vanilla's `Rotation`.
@@ -104,4 +106,36 @@ pub trait Stamps {
     fn kept(&self, count: usize, _integrity: f32, _seed: i64) -> Vec<bool> {
         vec![true; count]
     }
+
+    /// The pieces that a jigsaw block generates, as vanilla's `JigsawPlacement`; `None`
+    /// where the provider grows none.
+    fn jigsaw(&self, _view: &dyn BlockView, _start: &JigsawStart<'_>) -> Option<JigsawBuild> {
+        None
+    }
+}
+
+/// What a press of a jigsaw block's Generate button asks for.
+#[derive(Debug, Clone, Copy)]
+pub struct JigsawStart<'a> {
+    /// Where the first piece's jigsaw goes: in front of the jigsaw block.
+    pub at: [i32; 3],
+    /// The template pool, with its namespace.
+    pub pool: &'a str,
+    /// The name of the jigsaw of the first piece that goes there.
+    pub target: &'a str,
+    /// The most pieces deep.
+    pub levels: i32,
+    /// Whether the jigsaws of the pieces stay.
+    pub keep_jigsaws: bool,
+    /// The world's seed.
+    pub seed: i64,
+}
+
+/// The blocks of generated pieces.
+#[derive(Debug, Default)]
+pub struct JigsawBuild {
+    /// The blocks, full ones first.
+    pub blocks: Vec<([i32; 3], u32)>,
+    /// The data of their block entities.
+    pub block_entities: Vec<([i32; 3], Compound)>,
 }

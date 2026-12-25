@@ -8,16 +8,14 @@ mod database;
 mod general;
 mod play;
 mod plugin;
-mod saved;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
     general::KEYS,
     access::KEYS,
-    backup::KEYS,
     play::KEYS,
     REST,
-    saved::KEYS,
+    backup::KEYS,
     crate::config::cluster::KEYS,
     crate::config::service::KEYS,
     plugin::KEYS,
@@ -83,6 +81,14 @@ const REST: &[Key] = &[
     Key {
         name: "worlds.unload-delay",
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
+    },
+    Key {
+        name: "worlds.saved-folder",
+        doc: "The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each.",
+    },
+    Key {
+        name: "worlds.max-saved",
+        doc: "Most saved worlds that the folder holds, loaded or not; a plugin cannot create or copy past it. 0 turns saved worlds off. Loaded ones also count toward `worlds.max`.",
     },
     Key {
         name: "templates.max-chunks",

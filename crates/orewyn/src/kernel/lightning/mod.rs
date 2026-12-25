@@ -1,7 +1,7 @@
 //! Lightning: where it strikes in a thunderstorm, what a bolt does to blocks and to what
 //! stands by it, and the skeleton traps that strikes bring ([ADR i0878](../../../../../docs/adr/i0878-the-kernel-runs-lightning.md)).
 //!
-//! `ponytail:` bolts and traps are not saved; upgrade path: the entity files of issue 191.
+//! `ponytail:` bolts and traps are not saved; upgrade path: the fields of `LightningBolt`.
 
 mod ask;
 mod bolt;

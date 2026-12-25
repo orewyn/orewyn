@@ -8,6 +8,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 
 | Who | What they control | What they must not reach |
 |---|---|---|
+| 2026-12-25 | The `set_jigsaw_block` and `jigsaw_generate` play packets, new packet handlers | Identifiers and texts are bounded by the generated codec; the kernel acts only for a creative player of operator level 2 or more on a jigsaw block; the pool is checked to be an ID that cannot leave its folder before a file is read, and only the vanilla data is read; levels are clamped to 0 to 20 and pieces stay within 128 blocks, which bounds what one press copies and writes, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed pool is logged, with its ID. |
 | A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
@@ -70,6 +71,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **review**: text from a plugin that reaches a client goes through the same limits as text from the instance.
 - **test** (`commands_typed.rs`, `model/command/tree.rs`): the command tree flags as `restricted` every node that a sender of operator level 0 may not use, so a client shows an operator the whole command and asks before a click runs it, whether a plugin, a book or a world wrote the click ([ADR i0979](../adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)). A click that runs a command every player may run is not asked about. The question is the client's: a changed client risks only its own player's rights.
 - **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
+- **test** (`saved_entities.rs`): a stored entity is run only with a finite position in its chunk and, for one of a plugin, only while that plugin runs with the same component versions; the rest is written back as it was. **review** ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the entity files are read by the lossless decoder within the region file limits.
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener

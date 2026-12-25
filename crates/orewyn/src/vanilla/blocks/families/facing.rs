@@ -63,6 +63,22 @@ impl Family for Crafter {
     }
 }
 
+/// A jigsaw faces out of the clicked face. Its top is up, or away from where the player
+/// looks when it faces up or down.
+pub(crate) struct Jigsaw;
+
+impl Family for Jigsaw {
+    fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
+        let top = match cx.face {
+            Side::Up | Side::Down => look::horizontal(cx.yaw).opposite(),
+            _ => Side::Up,
+        };
+        let value = format!("{}_{}", look::name(cx.face), look::name(top));
+        let state = cx.w.with(cx.block()?, "orientation", &value);
+        Some(vec![(cx.pos, state)])
+    }
+}
+
 /// A piston faces the player, up and down included.
 pub(crate) struct Piston;
 

@@ -130,4 +130,4 @@ The cycle despawns its mobs by their category: all but `creature` go far from pl
 
 ## Test
 
-A scenario sees what the players see, so assert on what the mob tells them ([testing](testing.md)). The worm's walk around a wall is held by `crates/orewyn/tests/it/mobs.rs`, which watches it as a client.
+A scenario runs your mob in an [arena](testing.md#test-a-mob-in-the-arena): a flat floor where you build walls, make the mob with your command and assert where it got to and by when. The mob template's `tests/scenario.rs` shows the worm walking around a wall to a player.

@@ -104,7 +104,7 @@ impl State {
             }
             if self.item_action(player, &a.action)
                 || self.test_action(player, &a.action)
-                || self.structure_block_action(player, &a.action)
+                || self.building_block_action(player, &a.action)
             {
                 continue;
             }

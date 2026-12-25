@@ -9,6 +9,7 @@ use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::JigsawSettings;
 use crate::model::item::ContainerFormat;
 use crate::model::{
     ClientAction, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
@@ -67,6 +68,7 @@ pub(crate) fn born(
         "minecraft:test_instance_block" => Some(format.test_instance(&TestInstance::default())),
         "minecraft:test_block" => Some(format.test_block(mode_of(state)?, "", false)),
         "minecraft:structure_block" => Some(crate::kernel::structure_blocks::born(format, state)),
+        "minecraft:jigsaw" => Some(format.jigsaw_block(&JigsawSettings::default())),
         _ => None,
     }
 }
