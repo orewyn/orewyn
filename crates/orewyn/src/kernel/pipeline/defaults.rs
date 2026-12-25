@@ -1,7 +1,8 @@
 //! What each field is before any decision.
 
-use crate::model::Text;
+use crate::model::{EffectChange, Text};
 
+use crate::kernel::effects::field_duration;
 use crate::kernel::events::resolve::Defaults;
 use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{Body, BuildAct, BuildCall, Datum, drop_element};
@@ -64,6 +65,18 @@ fn of(core: &Core) -> Defaults {
             );
             let points = Datum::Int(i64::from(*experience));
             d.one.insert("experience".to_owned(), points);
+        }
+        Body::Effect(c) => {
+            let effect = match &c.change {
+                EffectChange::Give(new) => Some(new),
+                EffectChange::Take(_) => c.had.as_ref(),
+            };
+            if let Some(e) = effect {
+                let amplifier = Datum::Int(i64::from(e.amplifier));
+                d.one.insert("amplifier".to_owned(), amplifier);
+                let duration = Datum::Int(field_duration(e.duration));
+                d.one.insert("duration".to_owned(), duration);
+            }
         }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {

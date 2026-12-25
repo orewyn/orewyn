@@ -76,7 +76,7 @@ fn floats<const N: usize>(
 
 fn read_health(root: &NbtCompound) -> f32 {
     match root.get("Health") {
-        Some(Nbt::Float(v)) if v.is_finite() && *v > 0.0 => *v,
+        Some(Nbt::Float(v)) if v.is_finite() && *v >= 0.0 => *v,
         _ => full_health(),
     }
 }
