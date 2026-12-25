@@ -69,6 +69,7 @@ impl State {
         self.tick_flight();
         self.tick_rest();
         self.tick_spread();
+        self.tick_compasses();
         self.tick_advancements();
     }
 

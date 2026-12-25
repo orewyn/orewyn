@@ -45,6 +45,7 @@ mod commands_blocks;
 mod commands_messages;
 mod commands_typed;
 mod common;
+mod compasses;
 mod composters;
 mod config;
 mod configs;

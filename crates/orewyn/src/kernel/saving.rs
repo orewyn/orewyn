@@ -102,6 +102,7 @@ impl State {
                 .unwrap_or_default(),
             waypoint: self.waypoint_icon(entity),
             respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
+            last_death: self.deaths.last(entity).cloned().map(Box::new),
             effects,
             absorption,
             food: self.saved_food(entity),

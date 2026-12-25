@@ -17,6 +17,7 @@ mod commands;
 mod configuration;
 mod dialog;
 mod effects;
+mod entered;
 mod entities;
 mod error;
 mod gestures;
