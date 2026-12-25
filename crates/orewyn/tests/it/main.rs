@@ -65,6 +65,7 @@ mod dispensed_data;
 mod dispensed_equipment;
 mod dispensed_fireballs;
 mod dispensed_minecarts;
+mod dispensed_shears;
 mod dispensers;
 mod displays;
 mod drops;

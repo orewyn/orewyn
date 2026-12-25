@@ -21,6 +21,7 @@ mod native;
 mod op;
 mod plugins;
 mod saving;
+mod shearing;
 pub(crate) mod sizes;
 mod spawning;
 mod values;
