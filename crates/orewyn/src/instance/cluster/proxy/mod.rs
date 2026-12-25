@@ -69,6 +69,7 @@ impl Proxy {
             external,
             secret_file,
             fallback,
+            transfer_to,
         } = &config.cluster
         else {
             anyhow::bail!("`mode` is not \"proxy\"");
@@ -92,6 +93,7 @@ impl Proxy {
         let front = Arc::new(Front::prepare(config)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
+        front.successor(transfer_to.as_ref());
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);
@@ -154,7 +156,8 @@ impl Proxy {
         channels.get(name).cloned()
     }
 
-    /// Ends every player's connection and then every link.
+    /// Ends every player's connection and then every link. With
+    /// `cluster.transfer-to`, the players in play are sent there first.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.front.players.cancel();

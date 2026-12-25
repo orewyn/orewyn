@@ -70,3 +70,22 @@ fn an_external_instance_is_a_proxy_s_and_has_its_own_name() {
     let unnamed = format!("forwarding.secret-file = \"\"\n{}", forwarding("velocity"));
     assert!(refused(&unnamed));
 }
+
+#[test]
+fn a_transfer_address_is_a_proxy_s_host_and_port() {
+    const PROXY: &str = "mode = \"proxy\"\n[cluster]\nname = \"a\"\n";
+    const GAMES: &str = "[cluster.games]\ng = \"h:1\"\n";
+    let with = |to: &str| format!("{PROXY}transfer-to = \"{to}\"\n{GAMES}");
+    assert!(!refused(&with("play.example.org:25565")));
+    assert!(!refused(&with("[::1]:25565")));
+    for to in [
+        "play.example.org",
+        ":25565",
+        "host:0",
+        "host:70000",
+        "::1:25565",
+    ] {
+        assert!(refused(&with(to)), "{to}");
+    }
+    assert!(refused("[cluster]\ntransfer-to = \"a:1\"\n"));
+}

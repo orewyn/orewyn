@@ -42,7 +42,7 @@ pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
-pub use station::{Cut, Made, RecipeEdits, SpecialRecipe};
+pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use tool::{Tool, ToolRule};
 pub use window::{
     ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Timers, Window,

@@ -18,4 +18,4 @@ Status: accepted
 - A kernel saves and releases each player as for a player who leaves, before it stops.
 - With one game instance, players wait at the proxy, and the restarted instance takes them back if it links within the 60 seconds of i0279.
 - A plugin of the proxy cannot pick where drained players go, as for lost ones.
-- Stopping a proxy or the service instance is not covered.
+- A proxy that stops [transfers its players](i1227-a-stopping-proxy-transfers-its-players.md). Stopping the service instance is not covered.

@@ -49,7 +49,7 @@ let step = pig
 
 ## Traps
 
-- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either.
+- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee: a plugin cannot fly it, so it falls and walks.
 - A new entity is there from the next tick.
 - Do not teleport a mob to walk it: it would pass through walls.
 - Mobs that you spawn are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.

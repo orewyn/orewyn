@@ -11,7 +11,7 @@ const BOOK: &str = "minecraft:written_book_content";
 const ENCHANTMENTS: &str = "minecraft:enchantments";
 const POTION: &str = "minecraft:potion_contents";
 /// The enchantments that vanilla's `#curse` tag holds, which a repair keeps.
-const CURSES: [&str; 2] = ["minecraft:binding_curse", "minecraft:vanishing_curse"];
+pub(super) const CURSES: [&str; 2] = ["minecraft:binding_curse", "minecraft:vanishing_curse"];
 /// The places of a pot's back, left, right and front on a grid of 3.
 const SIDES: [usize; 4] = [1, 3, 5, 7];
 

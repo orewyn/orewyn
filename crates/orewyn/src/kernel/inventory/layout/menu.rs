@@ -32,6 +32,8 @@ pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
         Kind::Cartography => ("cartography_table", "Cartography Table"),
         Kind::Enchanting => ("enchantment", "Enchant"),
         Kind::Smithing => ("smithing", "Upgrade Gear"),
+        Kind::Grindstone => ("grindstone", "Repair & Disenchant"),
+        Kind::Loom => ("loom", "Loom"),
         Kind::Brewing => ("brewing_stand", "Brewing Stand"),
         Kind::Beacon => ("beacon", "Beacon"),
         Kind::Lectern => ("lectern", "Lectern"),

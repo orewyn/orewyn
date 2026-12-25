@@ -83,6 +83,8 @@ pub struct Window {
     pub smithing: Option<[Ingredient; 3]>,
     /// The page of the book on a lectern.
     pub page: Option<i16>,
+    /// The pattern that a loom marks, -1 for none.
+    pub loom: Option<i16>,
     /// The plugin menu that the window shows, so that the edge knows that it replaces the
     /// same menu and not another one.
     #[serde(default, skip_serializing_if = "Option::is_none")]

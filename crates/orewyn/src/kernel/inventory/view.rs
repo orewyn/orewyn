@@ -218,6 +218,8 @@ impl State {
             let page = self.read_container(&o.world, o.used).page;
             i16::try_from(page).unwrap_or(i16::MAX)
         });
+        let loom = open.as_ref().filter(|o| o.kind == Kind::Loom);
+        let loom = loom.map(|o| self.marked_pattern(player, o));
         let mut slots: Vec<_> = board.slots.into_iter().map(|s| s.stack).collect();
         slots.truncate(layout.visible);
         self.show_locked(player, &mut slots);
@@ -234,6 +236,7 @@ impl State {
             smithing,
             beacon,
             page,
+            loom,
             plugin_menu,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));

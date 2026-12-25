@@ -26,7 +26,11 @@ pub(crate) fn targets(
         // What a station takes goes back as the crafting grid does.
         let input = match open.kind {
             Kind::Crafting => from > 0,
-            Kind::Stonecutter | Kind::Cartography | Kind::Smithing => from + 1 < upper,
+            Kind::Stonecutter
+            | Kind::Cartography
+            | Kind::Smithing
+            | Kind::Grindstone
+            | Kind::Loom => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -67,9 +71,21 @@ pub(crate) fn targets(
             let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
             place.map_or(other, |at| vec![at])
         }
-        Kind::Beacon | Kind::Brewing | Kind::Furnace(_) | Kind::Stonecutter | Kind::Cartography => {
-            other
+        Kind::Grindstone if recipes.grinding.as_ref().is_some_and(|g| g.takes(stack)) => {
+            [0, 1].into_iter().chain(other).collect()
         }
+        // A banner, a dye or a pattern item goes to its slot and nowhere else.
+        Kind::Loom => {
+            let weaving = recipes.weaving.as_ref();
+            let place = (0..3).find(|at| weaving.is_some_and(|w| w.takes(*at, stack)));
+            place.map_or(other, |at| vec![at])
+        }
+        Kind::Beacon
+        | Kind::Brewing
+        | Kind::Furnace(_)
+        | Kind::Stonecutter
+        | Kind::Cartography
+        | Kind::Grindstone => other,
         _ => (0..upper).collect(),
     }
 }

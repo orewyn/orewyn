@@ -29,6 +29,10 @@ pub(crate) const KEYS: &[Key] = &[
         doc: "Where a proxy takes the players of a game instance whose link ends: names of `cluster.games` or `cluster.external`, tried in order. Empty, the default, tries every linked game instance by name.",
     },
     Key {
+        name: "cluster.transfer-to",
+        doc: "The `host:port` that a proxy which stops sends its players to, as their clients reach it: another proxy, or the load balancer in front of them. The proxy there must have `allow-transfers` on. Empty, the default, disconnects the players.",
+    },
+    Key {
         name: "cluster.service",
         doc: "The service instance that a game instance links to, as one `name = \"host:port\"`. Empty for none.",
     },
