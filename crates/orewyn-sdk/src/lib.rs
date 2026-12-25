@@ -30,6 +30,7 @@
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`] | Advancements |
+//! | [`progress`] | A player's advancements, statistics and toasts |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
 //! | [`http`] | Serving HTTP through the instance |
@@ -107,6 +108,7 @@ pub mod placeholders;
 pub mod players;
 pub mod plugin;
 pub mod profiles;
+pub mod progress;
 pub mod random;
 pub mod rays;
 pub mod recipe;
@@ -120,6 +122,7 @@ pub mod settings;
 pub mod storage;
 pub mod structures;
 pub mod temporary;
+pub mod world_settings;
 /// The plugin test harness: scenarios, observations and scope comparison.
 #[cfg(feature = "test")]
 pub mod test {
@@ -185,22 +188,23 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::entities::EntityState;
     pub use crate::events::{
-        AdvancementLoad, AdvancementReward, BlockBurn, BlockDecay, BlockDrop, BlockExplode,
-        BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite, BlockPiston,
-        BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue, DigStage,
-        EventEntity, GameModeCause, Hand, HitTarget, Kind, LightningCause, LightningStrike,
-        LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat, PlayerCommand,
-        PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose,
-        PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen, PlayerDamage,
-        PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerEffectChange,
-        PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
-        PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPayload,
-        PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerResourcePack,
-        PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing,
-        PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
+        AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, BlockBurn,
+        BlockDecay, BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow,
+        BlockIgnite, BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions,
+        DialogValue, DigStage, EventEntity, GameModeCause, Hand, HitTarget, Kind, LightningCause,
+        LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat,
+        PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick,
+        PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
+        PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
+        PlayerEffectChange, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity,
+        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
+        PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+        PlayerResourcePack, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
+        PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
         PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
-        PortalKind, Reaction, RecipeLoad, SampleEntry, StatusPing, StatusView, Step, TargetEntity,
-        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
+        PortalKind, Reaction, RecipeLoad, SampleEntry, StatisticChange, StatusPing, StatusView,
+        Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
+        WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
@@ -211,12 +215,14 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};
     pub use crate::plugin::{Handlers, Plugin};
+    pub use crate::progress::{Advancement, Frame, StatKind};
     pub use crate::random::Random;
     pub use crate::registry::{BlockProperties, ItemProperties};
     pub use crate::resource_packs::ResourcePack;
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
+    pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
     pub use crate::{Ctx, Error, Query, Scope, text};
 }
 

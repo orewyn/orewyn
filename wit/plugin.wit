@@ -84,7 +84,9 @@ interface types {
   /// `orewyn:world/chunk-loaded`, `chunk-unloaded` and `chunk-generated` carry
   /// `chunk` too. None of them has a valid `player`.
   /// `other-world` is the world the player came from (entered) or goes to (left),
-  /// or empty at join and at disconnect. After a disconnect the player
+  /// or empty at join and at disconnect. Of `orewyn:world/settings-changed` it
+  /// names what changed: `time`, `weather`, `difficulty`, `rule`, `border` or
+  /// `spawn`, and `player` is the handle of the world. After a disconnect the player
   /// handle is stale.
   record world-event {
     event: string,
@@ -305,8 +307,8 @@ world greeter-provider {
 
 world world-plugin {
   include logging-extension;
-  import host:worlds/read@0.4.0;
-  import host:worlds/manage@0.4.0;
+  import host:worlds/read@0.5.0;
+  import host:worlds/manage@0.5.0;
   import host:players/message@0.3.0;
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;
@@ -315,6 +317,7 @@ world world-plugin {
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
+  import host:settings/write@0.1.0;
   import host:display/write@0.1.0;
   import host:dialogs/write@0.2.0;
   import host:resource-packs/write@0.1.0;
@@ -329,6 +332,8 @@ world world-plugin {
   import host:loot/tables@0.1.0;
   import host:recipes/edit@0.1.0;
   import host:advancements/tree@0.1.0;
+  import host:progress/read@0.1.0;
+  import host:progress/write@0.1.0;
   import host:registry/read@0.1.0;
   import host:templates/write@0.1.0;
   import host:storage/write@0.1.0;

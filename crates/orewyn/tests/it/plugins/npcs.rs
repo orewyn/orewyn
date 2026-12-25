@@ -115,17 +115,21 @@ async fn a_player_who_joins_later_sees_the_npc() {
 
 #[tokio::test]
 async fn a_removed_plugin_takes_its_npcs_along() {
+    const STAYS: (f64, f64, f64) = (2.5, 64.0, 5.5);
     let dir = only("test:npc", SCOPES[1]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let seen = ann.others_for(Duration::from_millis(400)).await.unwrap();
-    let [(id, _)] = spawns(&seen)[..] else {
-        panic!("no NPC: {seen:?}");
-    };
+    // The script of the plugin removes its own NPC, but never this one.
+    ann.command("npc stay").await.unwrap();
+    let staying = |seen: &[Other]| spawns(seen).into_iter().find(|s| s.1 == STAYS);
+    let seen = others_until(&mut ann, |seen| staying(seen).is_some()).await;
+    let (id, _) = staying(&seen).unwrap_or_else(|| panic!("no NPC: {seen:?}"));
+    let removed = Other::Removed(vec![id]);
+    assert!(!seen.contains(&removed), "{seen:?}");
     // Without its package, the next reload removes the plugin.
     std::fs::remove_dir_all(&dir.path).unwrap();
-    let seen = ann.others_for(Duration::from_secs(4)).await.unwrap();
-    assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
+    let seen = others_until(&mut ann, |seen| seen.contains(&removed)).await;
+    assert!(seen.contains(&removed), "{seen:?}");
     instance.shutdown().await;
 }
 

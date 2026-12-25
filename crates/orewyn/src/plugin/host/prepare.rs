@@ -223,6 +223,9 @@ fn worlds_for(
         let book: Arc<dyn crate::model::Advancements> = Arc::clone(advancements);
         worlds.set_advancement_book(book);
     }
+    if let Some(ids) = &pipeline.players.statistic_keys {
+        worlds.set_statistic_ids(Arc::clone(ids));
+    }
     if let Some(facts) = &pipeline.facts {
         worlds.set_facts(Arc::clone(facts));
     }

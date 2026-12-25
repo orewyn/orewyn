@@ -80,8 +80,8 @@ impl DialogButton {
     }
 
     /// Runs this command as the player, with the player's permissions; `$(key)`
-    /// stands for the value of the input with that key. Needs the permission
-    /// `host:dialogs/commands`.
+    /// stands for the value of the input with that key. For a command that
+    /// needs an operator level, the client shows it and asks first.
     #[must_use]
     pub fn run_command(self, command: &str) -> Self {
         self.does(Action::Run(command.into()))

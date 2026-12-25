@@ -39,6 +39,7 @@ mod menus;
 mod message_clicks;
 mod npcs;
 mod portals;
+mod progress;
 mod recipes;
 mod regions;
 mod regions_bus;

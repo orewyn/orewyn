@@ -39,6 +39,7 @@ mod export_ops;
 mod fakes;
 mod falling;
 mod flight;
+mod folders;
 pub mod grid;
 mod handles;
 mod http;
@@ -68,6 +69,7 @@ mod places;
 mod player_settings;
 mod plugin;
 mod plugin_input;
+mod plugin_progress;
 mod presence;
 mod profiler;
 pub mod projectiles;
@@ -99,6 +101,7 @@ mod traps;
 mod weather;
 mod world_events;
 mod world_plugin;
+mod world_settings;
 mod worlds;
 mod writes;
 
@@ -129,6 +132,8 @@ pub const FETCH_SENDER: &str = "host:http/send";
 
 /// The sender of the message that carries an HTTP request to a plugin.
 pub const HTTP_SENDER: &str = "host:http";
+/// The sender of the message that says which files of a plugin's folder changed.
+pub const SETTINGS_SENDER: &str = "host:settings";
 
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
@@ -164,9 +169,10 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, EntityChange, EntityKey, EntityView,
-    ExportRequest, FakeChange, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder, Sender, Sent,
-    WorldLimits, WorldRow, Worlds, check_template_path,
+    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
+    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder,
+    Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow, WorldState, Worlds,
+    check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
