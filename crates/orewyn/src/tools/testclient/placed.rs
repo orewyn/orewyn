@@ -15,21 +15,25 @@ pub(crate) struct Placed(BTreeMap<i32, Pose>);
 /// A position and `(yaw, pitch)`.
 type Pose = ((f64, f64, f64), (f32, f32));
 
+/// Where a relative move takes `position`: vanilla's client adds it in 1/4096 of a block.
+pub(crate) fn moved(position: (f64, f64, f64), by: Delta) -> (f64, f64, f64) {
+    let axis = |v: f64, d: i16| ((v * 4096.0 + 0.5).floor() + f64::from(d)) / 4096.0;
+    (
+        axis(position.0, by.x),
+        axis(position.1, by.y),
+        axis(position.2, by.z),
+    )
+}
+
 fn degrees(angle: Angle) -> f32 {
     f32::from(angle.0) * 360.0 / 256.0
 }
 
 impl Placed {
-    /// Vanilla's client adds a move to the position in 1/4096 of a block.
     fn step(&mut self, id: i32, delta: Option<Delta>, turn: Option<[Angle; 2]>) -> Option<Other> {
         let (position, rotation) = self.0.get_mut(&id)?;
         if let Some(d) = delta {
-            let axis = |v: f64, d: i16| ((v * 4096.0 + 0.5).floor() + f64::from(d)) / 4096.0;
-            *position = (
-                axis(position.0, d.x),
-                axis(position.1, d.y),
-                axis(position.2, d.z),
-            );
+            *position = moved(*position, d);
         }
         if let Some([yaw, pitch]) = turn {
             *rotation = (degrees(yaw), degrees(pitch));

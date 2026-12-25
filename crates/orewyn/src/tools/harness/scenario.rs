@@ -42,6 +42,7 @@ pub enum Action {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum Scripted {
     Act(String, Action),
+    Console(String),
     Status,
 }
 
@@ -52,6 +53,8 @@ pub(crate) struct Persona {
     pub(crate) brand: Option<String>,
     pub(crate) channels: Vec<String>,
     pub(crate) operator: u8,
+    /// Whether it notes where the entities stand.
+    pub(crate) watches_entities: bool,
 }
 
 /// The inputs of a run. A run is deterministic: the same scenario gives the
@@ -67,6 +70,8 @@ pub struct Plan {
     pub(crate) generator: Option<String>,
     /// Whether the worlds have `vanilla:physics`.
     pub(crate) physics: bool,
+    /// Whether the worlds are the flat floor of [`Scenario::arena`](super::Scenario::arena).
+    pub(crate) arena: bool,
     /// `(world, generator, seed)` of the worlds that differ from the rest.
     pub(crate) generated: Vec<(String, String, i64)>,
     pub(crate) players: Vec<String>,
@@ -89,6 +94,7 @@ impl Plan {
             worlds: Vec::new(),
             generator: None,
             physics: false,
+            arena: false,
             generated: Vec::new(),
             players: Vec::new(),
             personas: BTreeMap::new(),
