@@ -20,7 +20,7 @@ impl Mind {
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
-        let spawned = Self::with(goal_set::of(&animal), random.clone(), animal.speed, seed);
+        let spawned = Self::with(goal_set::of(&animal), random, animal.speed, seed);
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a follow range is a few blocks"
