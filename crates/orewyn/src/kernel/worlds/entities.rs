@@ -18,6 +18,11 @@ fn too_many() -> String {
     )
 }
 
+/// What is noted on an entity that a plugin places with a tag.
+fn mark(by: &Sender<'_>, tag: u32) -> String {
+    format!("{tag} {}", by.plugin)
+}
+
 impl Worlds {
     /// Asks to set block entities of a world at the end of the tick.
     ///
@@ -58,7 +63,8 @@ impl Worlds {
         Ok(())
     }
 
-    /// Asks to place saved entities with `at` as their origin, at the end of the tick.
+    /// Asks to place saved entities with `at` as their origin, at the end of the tick. With a
+    /// `tag`, [`Self::remove_restored`] takes them away again.
     ///
     /// # Errors
     ///
@@ -70,8 +76,10 @@ impl Worlds {
         world: Handle,
         at: [i32; 3],
         entities: &[SchematicEntity],
+        tag: Option<u32>,
     ) -> Result<(), String> {
         let world = self.known(world)?;
+        let mark = tag.map(|t| mark(by, t));
         let format = self.item_data()?.format.clone();
         let format = format.ok_or("this instance keeps no entities")?;
         let mut size: usize = entities.iter().map(|e| e.data.len()).sum();
@@ -82,7 +90,7 @@ impl Worlds {
         let mut read = Vec::with_capacity(entities.len());
         for entity in entities {
             let (entity, with_riders) = format
-                .schematic_entity(entity)
+                .schematic_entity(entity, mark.as_deref())
                 .ok_or_else(|| format!("the data of a `{}` cannot be placed", entity.id))?;
             count += with_riders;
             read.push(entity);
@@ -109,6 +117,20 @@ impl Worlds {
             count,
         };
         Self::push_locked(&mut q, by, restore);
+        Ok(())
+    }
+
+    /// Asks to remove, at the end of the tick, the entities of a world that this plugin placed
+    /// with `tag`.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world.
+    pub fn remove_restored(&self, by: &Sender<'_>, world: Handle, tag: u32) -> Result<(), String> {
+        let world = self.known(world)?;
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let remove = Op::RemoveRestored(world, mark(by, tag));
+        Self::push_locked(&mut q, by, remove);
         Ok(())
     }
 

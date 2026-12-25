@@ -1,4 +1,4 @@
-//! `host:entities/write.restore`: saved entities as a plugin gives them.
+//! `host:entities/write.restore` and `restore-tagged`: saved entities as a plugin gives them.
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::SchematicEntity;
@@ -11,10 +11,11 @@ pub(super) fn restore(
     world: Handle,
     at: [i32; 3],
     data: &[u8],
+    tag: Option<u32>,
 ) -> Result<Value, ContractError> {
     let entities = entries(data).ok_or_else(|| failed("the entities are not valid".to_owned()))?;
     worlds
-        .restore_entities(by, world, at, &entities)
+        .restore_entities(by, world, at, &entities, tag)
         .map(|()| Value::Unit)
         .map_err(failed)
 }

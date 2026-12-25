@@ -1,19 +1,15 @@
 //! The count of what every owner holds.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{ChunkPos, PlacedBody};
 use uuid::Uuid;
 
-use super::{Holder, Item};
+use super::Holder;
+use super::tally::{Held, count};
 use crate::kernel::tick::State;
-use crate::model::hash_bytes;
-use crate::model::item::ItemStack;
-
-/// How many of each item.
-pub(super) type Held = BTreeMap<Item, u32>;
+use crate::model::item::{ItemData, ItemStack};
 
 /// What one owner holds, and where it is.
 #[derive(Debug)]
@@ -52,12 +48,13 @@ impl Census {
 
     fn add<'a>(
         &mut self,
+        items: &ItemData,
         holder: Holder,
         world: &str,
         at: [f64; 3],
         stacks: impl IntoIterator<Item = &'a ItemStack>,
     ) {
-        let held = count(stacks);
+        let held = count(items, stacks);
         if !held.is_empty() {
             self.put(holder, world, at, held);
         }
@@ -81,20 +78,6 @@ impl Census {
 )]
 fn chunk_of([x, _, z]: [f64; 3]) -> ChunkPos {
     ChunkPos::of_block(x.floor() as i32, z.floor() as i32)
-}
-
-fn count<'a>(stacks: impl IntoIterator<Item = &'a ItemStack>) -> Held {
-    let mut held = Held::new();
-    for stack in stacks {
-        let parts = if stack.components.is_empty() {
-            0
-        } else {
-            hash_bytes(&stack.components)
-        };
-        let item = (Arc::from(stack.kind.name.as_str()), parts);
-        *held.entry(item).or_default() += u32::from(stack.count);
-    }
-    held
 }
 
 fn middle([x, y, z]: Pos) -> [f64; 3] {
@@ -136,7 +119,13 @@ impl State {
                 .flatten()
                 .chain(&inventory.cursor)
                 .chain(menu.iter().flatten().map(|(_, s)| s));
-            census.add(Holder::Player(uuid), world, at, stacks);
+            census.add(
+                &self.inventories.data,
+                Holder::Player(uuid),
+                world,
+                at,
+                stacks,
+            );
         }
     }
 
@@ -148,7 +137,13 @@ impl State {
             let mut stacks = loose.or(shot).into_iter().chain(gear).peekable();
             if stacks.peek().is_some() {
                 let holder = Holder::Entity(entity.uuid);
-                census.add(holder, &entity.world, entity.position, stacks);
+                census.add(
+                    &self.inventories.data,
+                    holder,
+                    &entity.world,
+                    entity.position,
+                    stacks,
+                );
             }
         }
     }
@@ -177,12 +172,24 @@ impl State {
             for (id, cart) in chunks.carts.iter() {
                 let holder = Holder::Entity(crate::kernel::minecart::Carts::uuid(world, id));
                 let held = cart.contents(items).items;
-                census.add(holder, world, cart.position, held.iter().map(|(_, s)| s));
+                census.add(
+                    items,
+                    holder,
+                    world,
+                    cart.position,
+                    held.iter().map(|(_, s)| s),
+                );
             }
             for (id, boat) in chunks.boats.iter() {
                 let holder = Holder::Entity(crate::kernel::boat::Boats::uuid(world, id));
                 let held = boat.contents(items).items;
-                census.add(holder, world, boat.position, held.iter().map(|(_, s)| s));
+                census.add(
+                    items,
+                    holder,
+                    world,
+                    boat.position,
+                    held.iter().map(|(_, s)| s),
+                );
             }
             let Some(format) = &items.format else {
                 continue;
@@ -192,7 +199,7 @@ impl State {
                     let nbt: &[Vec<u8>] = match &entity.body {
                         PlacedBody::Stand(stand) => &stand.equipment,
                         PlacedBody::Frame(frame) => std::slice::from_ref(&frame.item),
-                        PlacedBody::Painting { .. } => &[],
+                        PlacedBody::Painting { .. } | PlacedBody::Crystal { .. } => &[],
                     };
                     let stacks: Vec<ItemStack> = nbt
                         .iter()
@@ -200,7 +207,7 @@ impl State {
                         .filter_map(|n| format.read_stack(&items.table, n))
                         .collect();
                     let holder = Holder::Entity(Uuid::from_bytes(entity.uuid));
-                    census.add(holder, world, entity.position, &stacks);
+                    census.add(items, holder, world, entity.position, &stacks);
                 }
             }
         }
@@ -222,7 +229,7 @@ impl State {
             || inventories.campfires.contains_key(&key);
         if timed {
             let data = self.read_container(world, pos);
-            return count(data.items.iter().map(|(_, s)| s));
+            return count(&inventories.data, data.items.iter().map(|(_, s)| s));
         }
         let Some(nbt) = self.chunks.get(world).and_then(|c| c.block_entity(pos)) else {
             return Held::new();
@@ -231,7 +238,7 @@ impl State {
         let entry = known.unwrap_or_else(|| {
             let format = inventories.data.format.as_ref();
             let data = format.map(|f| f.read(&inventories.data.table, nbt));
-            let held = data.map(|d| count(d.items.iter().map(|(_, s)| s)));
+            let held = data.map(|d| count(&inventories.data, d.items.iter().map(|(_, s)| s)));
             (nbt.to_vec(), held.unwrap_or_default())
         });
         let held = entry.1.clone();

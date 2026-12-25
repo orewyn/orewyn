@@ -159,6 +159,9 @@ impl State {
 
     /// Whether a source goes on past a condition. One that cannot be asked stops it.
     pub(super) fn passes_condition(&mut self, by: &Source, step: &Step) -> bool {
+        if step.op == Op::Function {
+            return self.function_passes(by, step.arg("name")) != step.not;
+        }
         match self.holds(by, step) {
             Ok((yes, _)) => yes != step.not,
             Err(why) => {
@@ -180,6 +183,9 @@ impl State {
                     || format!("Test {word}"),
                     |n| format!("Test {word}. Count: {n}"),
                 );
+                // `return run` answers what matched, or whether it held.
+                let counted = counted.filter(|_| passed);
+                self.result(counted.unwrap_or_else(|| i64::from(passed)));
                 if passed {
                     self.answer(by, &said);
                 } else {

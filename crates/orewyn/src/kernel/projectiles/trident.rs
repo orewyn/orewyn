@@ -131,6 +131,7 @@ impl State {
         if let Some(number) = self.tracking.cart_number(world, target.0) {
             self.damage_cart(world, number, Harm::hit(DAMAGE, shot.owner));
         }
+        self.hit_crystal(world, target, shot.owner);
         // A cart, and a mob that has no health, count as hurt.
         let player = self.members.contains_key(&target);
         let mut hurt = true;

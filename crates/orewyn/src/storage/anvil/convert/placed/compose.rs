@@ -5,8 +5,8 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::super::bad;
 use super::super::equipment::worn;
-use super::{FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES};
-use crate::storage::anvil::entity::{ArmorStand, Entity, Family, ItemFrame, Painting};
+use super::{CRYSTAL, FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES};
+use crate::storage::anvil::entity::{ArmorStand, EndCrystal, Entity, Family, ItemFrame, Painting};
 use crate::storage::anvil::error::AnvilError;
 
 /// The loaded compound as it was, or that of an entity the running world made, with what
@@ -76,6 +76,13 @@ fn family(body: &PlacedBody) -> (&'static str, Family) {
                 variant: Some(variant.clone()),
             };
             (PAINTING, Family::Painting(Box::new(painting)))
+        }
+        PlacedBody::Crystal { show_bottom, beam } => {
+            let crystal = EndCrystal {
+                show_bottom: Some(*show_bottom),
+                beam_target: *beam,
+            };
+            (CRYSTAL, Family::EndCrystal(Box::new(crystal)))
         }
     }
 }
