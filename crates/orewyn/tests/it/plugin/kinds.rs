@@ -66,6 +66,16 @@ fn a_foundation_needs_an_engine_contract_and_an_engine_contract_needs_a_foundati
 }
 
 #[test]
+fn a_foundation_of_the_removed_storage_contract_is_refused_and_named() {
+    let storage = "[provides]\n\"orewyn:world-storage/api\" = \"0.2\"\n";
+    let why = reason(parse("\"foundation\"", storage));
+    assert!(
+        why.contains("acme:physics") && why.contains("not among them: orewyn:world-storage/api"),
+        "{why}"
+    );
+}
+
+#[test]
 fn the_engine_list_is_not_empty() {
     assert!(!ENGINE_CONTRACTS.is_empty());
 }

@@ -22,7 +22,7 @@ use common::packages::package_of;
 use common::plugins::Dir;
 use common::worlds::seen;
 
-async fn external(extra: &str) -> Instance {
+pub(super) async fn external(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let config = Config::from_toml(&format!(
         "data-dir = {data:?}\nbind = \"127.0.0.1\"\nport = 0\n{extra}\
@@ -39,7 +39,7 @@ async fn external(extra: &str) -> Instance {
 /// A game instance behind a proxy that also knows `externals`, as name and
 /// the lines of its table. `test:route` sends players to them by their name.
 /// `extra` goes into the top level of the proxy's config.
-async fn proxy(
+pub(super) async fn proxy(
     dir: &std::path::Path,
     ops: &Lists,
     externals: &[(&str, String)],
@@ -58,7 +58,9 @@ async fn proxy(
     for (name, table) in externals {
         write!(lines, "[cluster.external.{name}]\n{table}").unwrap();
     }
-    let proxy = start_proxy(dir, "proxy-1", &lines, &plugins).await;
+    // The proxy's own operators may move players off an external instance.
+    let extra = format!("{}{plugins}", ops.toml());
+    let proxy = start_proxy(dir, "proxy-1", &lines, &extra).await;
     let mut linked = proxy.linked();
     tokio::time::timeout(WAIT, linked.wait_for(|linked| !linked.is_empty()))
         .await
@@ -68,7 +70,7 @@ async fn proxy(
 }
 
 /// The table of an external instance with no forwarding.
-fn at(address: SocketAddr) -> String {
+pub(super) fn at(address: SocketAddr) -> String {
     format!("address = \"{address}\"\n")
 }
 

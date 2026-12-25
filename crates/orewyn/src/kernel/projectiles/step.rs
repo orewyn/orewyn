@@ -237,6 +237,10 @@ impl State {
 }
 
 fn mob_box(e: &Entity) -> Option<Aabb> {
+    // Nothing meets a body that falls over.
+    if e.wounds.is_dying() {
+        return None;
+    }
     let build = e.living.as_ref()?.build;
     let [height, ..] = build.heights;
     Some(Aabb::of_entity(

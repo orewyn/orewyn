@@ -8,10 +8,9 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::Blast;
 use super::exposure::seen;
+use super::mobs::{blow_of, damage_type};
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::combat::{Cause, Source};
 use crate::kernel::drops::Content;
-use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
@@ -77,6 +76,7 @@ impl State {
         };
         self.push_loose(world, blast, &*physics, None);
         self.hurt_carts(world, blast, &*physics);
+        self.hurt_mobs(world, blast, &*physics);
         self.hurt_players(world, blast, &*physics)
     }
 
@@ -154,15 +154,8 @@ impl State {
             .filter(|(_, w)| *w == world)
             .map(|(&e, _)| e)
             .collect();
-        let kind = if blast.respawn_point {
-            "bad_respawn_point"
-        } else if blast.owner.is_some() {
-            "player_explosion"
-        } else {
-            "explosion"
-        };
         let data = self.player_settings.combat.clone();
-        let kind = data.and_then(|d| d.kind(kind));
+        let kind = data.and_then(|d| d.kind(damage_type(blast)));
         for player in here {
             let mode = self.worlds.client_of(player).map(|c| c.mode);
             let mode = mode.unwrap_or_default();
@@ -188,15 +181,7 @@ impl State {
                 pushed.insert(player, hit.push);
             }
             if let Some(kind) = kind {
-                let cause = blast.owner.map_or(Cause::Environment, |_| Cause::Player);
-                let source = Source {
-                    cause,
-                    position: Some(blast.center),
-                    ..Source::environment(kind)
-                };
-                let mut blow = Blow::new(player, source, hit.damage);
-                blow.attacker = blast.owner;
-                self.strike(blow);
+                self.strike(blow_of(blast, kind, player, hit.damage));
             }
         }
         pushed

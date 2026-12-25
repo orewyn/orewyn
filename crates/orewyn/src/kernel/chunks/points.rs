@@ -2,11 +2,11 @@
 //! the points of each chunk in memory are those of its blocks, with the claims that the chunk
 //! holds; those of the other chunks are read from storage.
 
+use crate::model::world_storage::WorldStorage;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::poi::{Occupancy, PoiType, Point, points_in};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Status};
 
 use super::entry::Entry;

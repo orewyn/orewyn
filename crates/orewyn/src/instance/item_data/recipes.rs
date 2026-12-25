@@ -197,13 +197,13 @@ impl Reader<'_> {
                 return Ok(());
             }
             "minecraft:smithing_transform" => {
-                let smithing = self.smithing(recipe)?;
+                let smithing = self.smithing(id, recipe)?;
                 let at = if added { 0 } else { out.smithing.len() };
                 out.smithing.insert(at, smithing);
                 return Ok(());
             }
             "minecraft:smithing_trim" => {
-                out.smithing.push(self.trim(recipe)?);
+                out.smithing.push(self.trim(id, recipe)?);
                 return Ok(());
             }
             "minecraft:brewing" => return self.brewing(out, recipe),

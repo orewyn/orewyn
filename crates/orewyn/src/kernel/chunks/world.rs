@@ -1,5 +1,6 @@
 //! The chunks of one world, and the tick that moves them forward.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -14,10 +15,7 @@ use super::plan::Pipeline;
 use super::settings::Settings;
 use super::template::Template;
 use super::tickets::Shape;
-use crate::kernel::falling::Fallers;
-use crate::kernel::minecart::Carts;
-use crate::kernel::tick::pool::Pool;
-use crate::kernel::ticks::WorldTicks;
+use crate::kernel::{falling::Fallers, minecart::Carts, tick::pool::Pool, ticks::WorldTicks};
 
 /// What changed in a tick, for the code that sends chunks to clients.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -118,7 +116,7 @@ impl WorldChunks {
     #[must_use]
     pub fn new(ctx: WorldCtx, providers: Providers, settings: Settings) -> Self {
         if let (Some(generator), Some(storage)) = (&providers.generator, &providers.storage) {
-            generator.use_storage(&ctx, Arc::clone(storage));
+            generator.use_storage(&ctx, Arc::<dyn WorldStorage>::clone(storage));
         }
         let pipeline = Pipeline::new(&providers, &ctx);
         let seed = ctx.seed.cast_unsigned();

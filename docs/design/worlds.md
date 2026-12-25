@@ -19,15 +19,14 @@ A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecra
 
 ## Engine contracts for worlds (0.1.0)
 
-Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
+Two exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
 
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
-| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `linear:storage`, `slime:storage`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are not offered to plugins, and their contracts leave the WIT before 1.0 ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are not offered to plugins ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)): the built-in storages implement the trait `orewyn::model::world_storage::WorldStorage` ([ADR i1174](../adr/i1174-world-storage-lives-in-the-instance.md)), and the lighting contract leaves the WIT before 1.0. Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
@@ -155,7 +154,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `orewyn:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only by its storage ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0224](../adr/0224-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
@@ -206,7 +205,7 @@ A point of interest is a block that is looked up by type, with a number of ticke
 
 ## World storage
 
-World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.
+Each world has one storage, built into the instance. The default is `vanilla:anvil`.
 
 | Format | Description | Use | Milestone |
 |---|---|---|---|
@@ -217,7 +216,7 @@ World storage is an exclusive slot for each world. The default foundation is van
 | Bedrock LevelDB | Bedrock world format | Bedrock worlds | After v1 |
 | Database | Chunks in a database | Sharding | After v1 |
 
-- The core chunk model is independent of format. Storage foundations convert to and from it.
+- The core chunk model is independent of format. Storages convert to and from it.
 - A separate world-upgrade foundation upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
 ## The upgrade foundation (0.1.4)
@@ -228,7 +227,7 @@ The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142
 
 ## Blending with old chunks ([ADR i0422](../adr/i0422-blending-with-old-chunks.md))
 
-The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `WorldStorage::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `OldChunks::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
 
 Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 

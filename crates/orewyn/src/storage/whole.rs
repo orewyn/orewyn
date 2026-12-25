@@ -2,12 +2,12 @@
 //! the world opens and written whole when chunks are saved. A format implements [`WorldFile`];
 //! [`WholeWorld`] makes a [`WorldStorage`] of it.
 
+use crate::model::world_storage::{WorldMeta, WorldStorage};
+use orewyn_shared::world::provider::OldChunks;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::file::write_atomic;
@@ -137,6 +137,8 @@ impl<F: WorldFile> WholeWorld<F> {
         write_atomic(&open.path, &bytes).map_err(|e| format!("{}: {e}", open.path.display()))
     }
 }
+
+impl<F: WorldFile> OldChunks for WholeWorld<F> {}
 
 impl<F: WorldFile> WorldStorage for WholeWorld<F> {
     fn open(
