@@ -19,7 +19,8 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
-        let passing = |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud");
+        let passing =
+            |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
         e.shot.is_none() && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
 

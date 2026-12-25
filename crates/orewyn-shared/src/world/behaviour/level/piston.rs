@@ -18,6 +18,10 @@ impl Flags {
     pub const ALL: Self = Self(3);
     /// No shape updates (`UPDATE_KNOWN_SHAPE`).
     pub const KNOWN_SHAPE: Self = Self(16);
+    /// The hooks of the block that is set do not run (`UPDATE_SKIP_ON_PLACE`).
+    pub const SKIP_ON_PLACE: Self = Self(512);
+    /// What a strict load of a structure sets: clients are told and nothing else happens.
+    pub const STRICT: Self = Self(2 | 16 | 512);
     /// A piston moved the block (`UPDATE_MOVE_BY_PISTON`).
     pub const MOVED: Self = Self(64);
 

@@ -158,8 +158,10 @@ impl<'a> Editor<'a> {
                 self.live(old, |live, level| live.removed(level, pos, old, moved));
             }
         }
-        // A hook that changed the block again has done the rest.
-        if self.chunks.state(pos).map(|s| self.chunks.block_of(s)) != Some(block) {
+        // A hook that changed the block again has done the rest; a strict load runs none.
+        if flags.has(Flags::SKIP_ON_PLACE)
+            || self.chunks.state(pos).map(|s| self.chunks.block_of(s)) != Some(block)
+        {
             return true;
         }
         let placed = self.on_place(pos, state);

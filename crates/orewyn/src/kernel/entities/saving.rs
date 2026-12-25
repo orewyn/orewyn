@@ -5,7 +5,8 @@
 //!
 //! `ponytail:` an entity in a chunk that is not loaded is not saved: one that was spawned,
 //! moved or teleported there is gone after a restart. Upgrade path: load the chunk.
-//! `ponytail:` what flies (arrows, tridents, thrown items) and lightning are not saved.
+//! `ponytail:` what flies (arrows, tridents, thrown items, fishing bobbers) and lightning are
+//! not saved.
 //! Upgrade path: the fields of `AbstractArrow` and its kin.
 
 use std::collections::{BTreeMap, BTreeSet};

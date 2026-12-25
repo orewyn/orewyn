@@ -49,6 +49,16 @@ pub(crate) struct Loose {
     pub delay: u32,
 }
 
+impl Loose {
+    /// The stack of an item entity; `None` for an orb.
+    pub(crate) fn item(&self) -> Option<&ItemStack> {
+        match &self.content {
+            Content::Item(stack) => Some(stack),
+            Content::Orb(_) => None,
+        }
+    }
+}
+
 /// What the kernel keeps about loose entities between ticks.
 #[derive(Debug, Default)]
 pub(crate) struct Drops {
