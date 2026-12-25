@@ -196,6 +196,8 @@ impl MobMind for FishMind {
             mate: None,
             lays: false,
             teleport: None,
+            enter: None,
+            gathered: false,
             graze: None,
         }
     }

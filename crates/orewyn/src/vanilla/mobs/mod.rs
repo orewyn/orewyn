@@ -86,4 +86,9 @@ impl NativeMobs for VanillaMobs {
     fn leashes(&self, kind: &str) -> bool {
         self.animal(kind).is_some()
     }
+
+    fn forages(&self, kind: &str) -> Option<&[&str]> {
+        let animal = self.animal(kind)?;
+        animal.hive.then_some(animal.food)
+    }
 }

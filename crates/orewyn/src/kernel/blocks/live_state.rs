@@ -29,6 +29,8 @@ pub(crate) struct LiveState {
     pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
     /// The daylight detectors, which read the sky every 20 ticks.
     pub(crate) detectors: BTreeSet<Pos>,
+    /// The places of the beehives and bee nests.
+    pub(crate) hives: BTreeSet<Pos>,
     /// The beacons and conduits, with what they were at their last look.
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.

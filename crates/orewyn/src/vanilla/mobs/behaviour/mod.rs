@@ -9,12 +9,14 @@ mod follow_parent;
 mod graze;
 mod ground;
 mod head;
+mod home;
 mod hover;
 mod lay;
 mod leash;
 mod look;
 mod mind;
 mod panic;
+mod pollinate;
 mod sit;
 mod stroll;
 mod tempt;
@@ -51,6 +53,8 @@ pub struct Animal {
     pub feeds: &'static [&'static str],
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// It gathers nectar from the items of `food` and lives in a hive.
+    pub hive: bool,
     /// Whether it eats grass.
     pub grazes: bool,
     /// Whether a grown one lays an egg from time to time.

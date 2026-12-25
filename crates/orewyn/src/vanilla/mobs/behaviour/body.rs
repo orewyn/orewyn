@@ -1,6 +1,6 @@
 //! What the goals of one mob see and ask for.
 
-use orewyn_shared::world::mobs::{Graze, MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{Graze, MobHive, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::Wanted;
@@ -41,6 +41,24 @@ pub(super) struct Body {
     pub(super) grazeable: bool,
     /// The step of eating that it takes in this tick.
     pub(super) graze: Option<Graze>,
+    /// What it knows of flowers and hives, when it lives in one.
+    pub(super) hive: HiveLife,
+}
+
+/// What a mob that lives in a hive remembers between its looks around.
+#[derive(Debug, Default)]
+pub(super) struct HiveLife {
+    pub(super) nectar: bool,
+    /// It is night or it rains.
+    pub(super) homeward: bool,
+    pub(super) flower: Option<[i32; 3]>,
+    pub(super) home: Option<MobHive>,
+    /// The ticks since it last had nectar.
+    pub(super) without_nectar: u32,
+    /// The hive that it goes into in this tick.
+    pub(super) enter: Option<[i32; 3]>,
+    /// It gathered nectar in this tick.
+    pub(super) gathered: bool,
 }
 
 impl Body {
@@ -61,6 +79,7 @@ impl Body {
             mate: None,
             sitting: false,
             owner: None,
+            hive: HiveLife::default(),
             grazeable: false,
             graze: None,
         }
