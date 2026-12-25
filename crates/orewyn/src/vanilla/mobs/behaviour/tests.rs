@@ -23,6 +23,7 @@ const ANIMAL: Animal = Animal {
     lays: false,
     hare: None,
     tamed_by: None,
+    hive: false,
     grazes: false,
 };
 
@@ -76,6 +77,7 @@ fn alone() -> MobSenses<'static> {
         hurt: false,
         sitting: false,
         owner: None,
+        forage: None,
     }
 }
 

@@ -4,7 +4,7 @@
 //! `Chunk::opaque` and is written back unchanged.
 
 mod container;
-mod entities;
+pub(in crate::storage::anvil) mod entities;
 mod equipment;
 mod extras;
 mod falling;

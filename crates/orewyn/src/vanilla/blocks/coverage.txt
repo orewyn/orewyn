@@ -23,7 +23,7 @@ BaseCoralPlantBlock BaseCoralPlantTypeBlock
 BaseCoralWallFanBlock BaseCoralPlantTypeBlock
 BeaconBlock plain
 BedBlock AbstractBedBlock
-BeehiveBlock BeehiveBlock 0.5.2 bees (#810)
+BeehiveBlock BeehiveBlock 0.5.2 smoke and angry bees (#810)
 BeetrootBlock CropBlock
 BellBlock BellBlock
 BigDripleafBlock BigDripleafBlock

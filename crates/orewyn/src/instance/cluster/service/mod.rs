@@ -27,8 +27,7 @@ pub(in crate::instance) use client::{ServiceEnd, ServiceLink};
 pub(super) use sqlite::open_database;
 pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 
-use super::identity;
-use super::protocol::VERSION;
+use super::{identity, version_of};
 use crate::config::{Cluster, Config};
 use crate::net::link::{Incoming, Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
@@ -87,7 +86,7 @@ impl Service {
             *listen,
             &identity,
             &[Role::Game],
-            VERSION,
+            version_of(member),
             Limits::default(),
         )
         .await

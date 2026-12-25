@@ -1,0 +1,44 @@
+//! What a mob does with what its mind chose.
+
+use orewyn_shared::world::mobs::MobAction;
+
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// Does what the mind of `id` chose in this tick.
+    pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        if let Some(to) = action.teleport {
+            (e.position, e.velocity) = (to, [0.0; 3]);
+        }
+        e.rotation = [action.yaw, action.head[1]];
+        e.head = Some(action.head[0]);
+        if let Some(body) = &mut e.living {
+            body.drive = Some(action.drive);
+            body.flight = action.flight;
+        }
+        if let Some(mate) = action.mate {
+            self.breed(id, mate);
+        }
+        if action.gathered {
+            self.set_nectar(id, true);
+        }
+        if let Some(hive) = action.enter
+            && let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone())
+        {
+            self.enter_hive(&world, hive, id);
+        }
+        if let Some(step) = action.graze {
+            self.graze(id, step);
+        }
+        if let Some(power) = action.hop {
+            self.hop(id, power);
+        }
+        if action.lays {
+            self.lay_egg(id);
+        }
+    }
+}

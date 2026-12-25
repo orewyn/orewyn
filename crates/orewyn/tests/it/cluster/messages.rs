@@ -6,8 +6,7 @@ use std::fmt::Write as _;
 use std::net::IpAddr;
 use std::time::Duration;
 
-use orewyn::config::Config;
-use orewyn::instance::{Instance, Proxy, WorldProviders};
+use orewyn::instance::{Instance, Proxy};
 use orewyn::model::{
     ClientAction, ClientInfo, ConnectionInfo, EdgeLink, LoginDecision, LoginRequest, PlayerCommand,
     PlayerProfile, StatusRequest, StatusView, Text,
@@ -16,7 +15,7 @@ use orewyn::net::link::{InstanceName, Role, certs};
 use tokio::sync::mpsc::Receiver;
 use uuid::Uuid;
 
-use crate::common;
+use super::configs::{game_config, proxy_config, start_instance};
 
 pub(crate) const WAIT: Duration = Duration::from_secs(30);
 
@@ -100,19 +99,8 @@ pub(super) async fn start_game_on(
     cluster: &str,
     world: &str,
 ) -> Instance {
-    let certificates = dir.display();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let cache = common::user_cache();
-    let config = Config::from_toml(&format!(
-        "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
-         certificates = '{certificates}'\nlisten = \"{listen}\"\n{cluster}[worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n{world}"
-    ))
-    .unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap()
+    let config = game_config(listen, dir, name, extra, cluster, world);
+    Box::pin(start_instance(&config)).await
 }
 
 /// A proxy whose certificate is in `dir`, with `games` as the lines of
@@ -134,13 +122,8 @@ pub(super) async fn proxy_in_cluster(
     extra: &str,
     cluster: &str,
 ) -> Proxy {
-    let certificates = dir.display();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let config = Config::from_toml(&format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}mode = \"proxy\"\n\
-         [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n{cluster}[cluster.games]\n{games}"
-    ));
-    Proxy::start(&config.unwrap()).await.unwrap()
+    let config = proxy_config(dir, name, games, extra, cluster);
+    Proxy::start(&config).await.unwrap()
 }
 
 pub(crate) fn profile(name: &str) -> PlayerProfile {
