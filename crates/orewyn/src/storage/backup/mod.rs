@@ -3,6 +3,9 @@
 //! when it is whole, so a folder with a manifest and no such name is complete.
 
 mod copy;
+mod restore;
+
+pub use restore::{Restored, restore};
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,14 +18,19 @@ const MANIFEST: &str = "orewyn-backup.toml";
 /// The end of the name of a backup that is being written.
 const PARTIAL: &str = ".partial";
 
-/// A world path and the worlds that are stored in it.
+/// A path that a backup copies.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BackupSource {
-    /// The world IDs.
+    /// The IDs of the worlds, or what else is stored there: how a restore finds its place.
     pub worlds: Vec<String>,
-    /// The folder or file of the save.
+    /// The folder or file.
     pub path: PathBuf,
+    /// A `SQLite` database: it is not copied as a file, and its write-ahead log goes with it.
+    pub database: bool,
 }
+
+/// Copies a database that is in use into a new file.
+pub type Snapshot<'a> = &'a dyn Fn(&Path, &Path) -> io::Result<()>;
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Manifest {
@@ -34,6 +42,8 @@ struct Copied {
     /// The name of the copy inside the backup.
     name: String,
     worlds: Vec<String>,
+    #[serde(default)]
+    database: bool,
 }
 
 /// The name of a backup made at `now`: `2026-12-25_03-00-00`, in UTC, so names sort by age.
@@ -63,17 +73,21 @@ fn free(base: &Path, name: &str) -> (String, PathBuf) {
     }
 }
 
-/// Copies every source into a new backup of `folder` and returns its name. A source that is
-/// not there yet is left out.
+/// Copies every source into a new backup of `folder` and returns its name, a database with
+/// `snapshot`. A source that is not there yet is left out.
 ///
 /// # Errors
 ///
 /// A file cannot be read or written; the unfinished backup is removed.
-pub fn create(folder: &Path, sources: &[BackupSource]) -> io::Result<String> {
+pub fn create(
+    folder: &Path,
+    sources: &[BackupSource],
+    snapshot: Snapshot<'_>,
+) -> io::Result<String> {
     std::fs::create_dir_all(folder)?;
     let (name, done) = free(folder, &stamp(OffsetDateTime::now_utc()));
     let partial = folder.join(format!("{name}{PARTIAL}"));
-    let made = write(&partial, sources).and_then(|()| std::fs::rename(&partial, &done));
+    let made = write(&partial, sources, snapshot).and_then(|()| std::fs::rename(&partial, &done));
     if made.is_err() {
         // The error of the copy says more than one of the cleanup.
         let _ = std::fs::remove_dir_all(&partial);
@@ -81,17 +95,23 @@ pub fn create(folder: &Path, sources: &[BackupSource]) -> io::Result<String> {
     made.map(|()| name)
 }
 
-fn write(into: &Path, sources: &[BackupSource]) -> io::Result<()> {
+fn write(into: &Path, sources: &[BackupSource], snapshot: Snapshot<'_>) -> io::Result<()> {
     std::fs::create_dir(into)?;
     let mut manifest = Manifest { copy: Vec::new() };
     for source in sources.iter().filter(|s| s.path.exists()) {
         // Numbered by the place in the manifest, which is how a restore finds it.
         let name = manifest.copy.len().to_string();
         // The `path` may be a link to another disk.
-        copy::tree(&source.path.canonicalize()?, &into.join(&name))?;
+        let from = source.path.canonicalize()?;
+        if source.database {
+            snapshot(&from, &into.join(&name))?;
+        } else {
+            copy::tree(&from, &into.join(&name))?;
+        }
         manifest.copy.push(Copied {
             name,
             worlds: source.worlds.clone(),
+            database: source.database,
         });
     }
     let text = toml::to_string(&manifest).map_err(io::Error::other)?;
@@ -137,75 +157,6 @@ pub fn prune(folder: &Path, keep: usize) -> io::Result<()> {
         std::fs::remove_dir_all(folder.join(name))?;
     }
     Ok(())
-}
-
-/// What [`restore`] did with one world path.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Restored {
-    /// The path that holds the backup now.
-    pub path: PathBuf,
-    /// Where what was there before is now.
-    pub previous: Option<PathBuf>,
-}
-
-/// Puts the copies of a backup back. `target` gives the path of a world by its ID. What is at
-/// a path now is renamed, never removed. No instance may have the worlds open.
-///
-/// # Errors
-///
-/// No such backup, none of its worlds has a path, or a file cannot be moved or copied.
-pub fn restore(
-    folder: &Path,
-    name: &str,
-    target: impl Fn(&str) -> Option<PathBuf>,
-) -> io::Result<Vec<Restored>> {
-    if !list(folder)?.iter().any(|n| n == name) {
-        return Err(io::Error::other(format!("there is no backup `{name}`")));
-    }
-    let backup = folder.join(name);
-    let text = std::fs::read_to_string(backup.join(MANIFEST))?;
-    let manifest: Manifest = toml::from_str(&text).map_err(io::Error::other)?;
-    let mut done = Vec::new();
-    for (index, copied) in manifest.copy.iter().enumerate() {
-        let Some(path) = copied.worlds.iter().find_map(|id| target(id)) else {
-            continue;
-        };
-        // Never a path from the file: the copy is named by its place in the list.
-        let from = backup.join(index.to_string());
-        // A `path` that is a link stays one: what it points at is replaced.
-        let path = path.canonicalize().unwrap_or(path);
-        let previous = set_aside(&path, name)?;
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        copy::tree(&from, &path).map_err(|e| {
-            let was = previous.as_ref().map_or_else(String::new, |p| {
-                format!("; what was there is in {}", p.display())
-            });
-            io::Error::other(format!("{}: {e}{was}", path.display()))
-        })?;
-        done.push(Restored { path, previous });
-    }
-    if done.is_empty() {
-        return Err(io::Error::other(format!(
-            "no world of `{name}` has a `path` in the config"
-        )));
-    }
-    Ok(done)
-}
-
-fn set_aside(path: &Path, backup: &str) -> io::Result<Option<PathBuf>> {
-    if !path.exists() {
-        return Ok(None);
-    }
-    let file = path.file_name().ok_or_else(|| {
-        io::Error::other(format!("{} has no name to keep it under", path.display()))
-    })?;
-    let parent = path.parent().unwrap_or_else(|| Path::new(""));
-    let kept = format!("{}.before-restore-{backup}", file.to_string_lossy());
-    let (_, aside) = free(parent, &kept);
-    std::fs::rename(path, &aside)?;
-    Ok(Some(aside))
 }
 
 #[cfg(test)]

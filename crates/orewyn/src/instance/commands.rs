@@ -222,7 +222,8 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
-        backups: Some(crate::instance::backup::store(config)),
+        // Set once the database is there.
+        backups: None,
         block_tags: Arc::new(tags(config, "block")),
         entity_tags: Arc::new(tags(config, "entity_type")),
         biomes: Arc::default(),
