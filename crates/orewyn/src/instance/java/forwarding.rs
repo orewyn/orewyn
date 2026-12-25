@@ -1,9 +1,12 @@
 //! The secret of Velocity forwarding, from the environment or a file. It is
 //! never logged: errors name where it was looked for, not what was there.
 
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::Path;
 
+use crate::config::{ExternalFile, ForwardingMode};
+use crate::edge::Target;
 use crate::edge::forwarding::ForwardingSecret;
 use anyhow::Context as _;
 
@@ -27,6 +30,33 @@ pub(crate) fn secret(variable: Option<OsString>, file: &Path) -> anyhow::Result<
     };
     ForwardingSecret::new(bytes.trim_ascii())
         .with_context(|| format!("the forwarding secret in {from} is empty"))
+}
+
+/// The external instances of a proxy, with the secret for those that take
+/// forwarding. It is read only if one does.
+pub(crate) fn external(
+    external: &BTreeMap<String, ExternalFile>,
+    secret_file: &Path,
+) -> anyhow::Result<BTreeMap<String, Target>> {
+    let mut read = None;
+    let mut targets = BTreeMap::new();
+    for (name, instance) in external {
+        let forwarding = match instance.forwarding {
+            ForwardingMode::None => None,
+            ForwardingMode::Velocity => {
+                if read.is_none() {
+                    read = Some(secret(std::env::var_os(SECRET_VARIABLE), secret_file)?);
+                }
+                read.clone()
+            }
+        };
+        let target = Target {
+            address: instance.address.clone(),
+            forwarding,
+        };
+        targets.insert(name.clone(), target);
+    }
+    Ok(targets)
 }
 
 #[cfg(test)]

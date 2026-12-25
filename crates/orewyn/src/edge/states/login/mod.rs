@@ -25,6 +25,7 @@ use serde_json::Value;
 
 use crate::edge::context::{Auth, EdgeContext};
 use crate::edge::error::EdgeError;
+use crate::edge::forwarding::Forwarded;
 use crate::edge::io::{Io, frame_limit};
 use crate::edge::states::external::{self, Relayed};
 use crate::edge::text::{plain, translate};
@@ -130,7 +131,8 @@ pub(crate) async fn run(
     let ctx = match to {
         route::To::Game(ctx) => ctx,
         route::To::External(to) => {
-            let relayed = external::join(io, ctx, hello, &profile, to, place).await?;
+            let player = Forwarded::new(request.connection.remote_ip, profile);
+            let relayed = external::join(io, ctx, hello, &player, to, place).await?;
             return Ok(Outcome::External(Box::new(relayed)));
         }
     };

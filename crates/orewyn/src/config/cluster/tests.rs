@@ -54,4 +54,10 @@ fn an_external_instance_is_a_proxy_s_and_has_its_own_name() {
         "mode = \"standalone\"\n{}",
         external("lobby")
     )));
+    let forwarding = |mode: &str| format!("{PROXY}{}forwarding = \"{mode}\"\n", external("p"));
+    assert!(!refused(&forwarding("velocity")));
+    assert!(!refused(&forwarding("none")));
+    assert!(refused(&forwarding("bungee")));
+    let unnamed = format!("forwarding.secret-file = \"\"\n{}", forwarding("velocity"));
+    assert!(refused(&unnamed));
 }

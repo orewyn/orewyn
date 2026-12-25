@@ -15,4 +15,4 @@ orewyn accepts players from a Velocity proxy, and the orewyn proxy of 0.6 will s
 
 ## Consequences
 
-The future proxy and the tests use the same writer as the reader expects. The tests cannot find a mistake that the writer and the reader share: only a run against Velocity or Paper can, and one is still to be done. A new forwarding version of Velocity needs a change here.
+The future proxy and the tests use the same writer as the reader expects. The tests cannot find a mistake that the writer and the reader share: only a run against Velocity or Paper can. The writer was run against Paper ([ADR i0272](i0272-forwarding-to-external-instances.md)); the reader against Velocity is still to be done. A new forwarding version of Velocity needs a change here.
