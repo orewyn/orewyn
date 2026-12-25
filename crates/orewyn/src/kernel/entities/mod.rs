@@ -15,6 +15,7 @@ mod breeding;
 mod bucket;
 mod clicks;
 mod eggs;
+mod goats;
 mod grazing;
 mod grids;
 mod handwork;

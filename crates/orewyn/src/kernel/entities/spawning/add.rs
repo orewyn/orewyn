@@ -65,6 +65,7 @@ impl State {
             self.entities.owned.insert(key.clone(), id);
         }
         entity.rotation = [mob.yaw, 0.0];
+        entity.new_goat(&mut random);
         entity.natural = Some(Natural {
             width: mob.width,
             height: mob.height,

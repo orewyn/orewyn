@@ -60,6 +60,23 @@ async fn a_cow_that_falls_far_is_killed_by_the_landing() {
 }
 
 #[tokio::test]
+async fn a_goat_is_not_hurt_by_a_fall_that_hurts_a_cow() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon goat 1.5 75 0.5");
+    instance.command("summon cow 1.5 75 2.5");
+    let mut seen = next(&mut ann, |s| {
+        !spawned(s, "goat").is_empty() && !spawned(s, "cow").is_empty()
+    })
+    .await;
+    let (goat, cow) = (spawned(&seen, "goat")[0], spawned(&seen, "cow")[0]);
+    seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
+    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    assert!(!seen.contains(&Other::Damaged(goat)), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_cow_with_its_eyes_in_a_block_suffocates() {
     let (instance, mut ann, cow) = ranch_with(&["setblock 1 64 0 stone"]).await;
     hurt(&mut ann, cow).await;
