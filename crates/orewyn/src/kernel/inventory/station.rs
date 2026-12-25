@@ -1,10 +1,11 @@
 //! Working stations that a plugin opens with no block behind them.
 
 use crate::model::Station;
+use crate::model::item::ItemStack;
 
 use super::cart::FIRST_WINDOW;
 use super::container::Kind;
-use super::layout::Open;
+use super::layout::{Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -35,5 +36,26 @@ impl State {
             choice: None,
         });
         self.show_window(player);
+    }
+
+    /// Another item in a stonecutter loses the chosen recipe, as in vanilla.
+    pub(super) fn forget_choice(
+        &mut self,
+        player: EntityId,
+        changed: &[(SlotRef, Option<ItemStack>)],
+    ) {
+        let inventory = self.inventory(player);
+        let old = inventory
+            .table
+            .get(1)
+            .and_then(Option::as_ref)
+            .map(|s| s.kind.id);
+        let new = changed.iter().find(|c| c.0 == SlotRef::Table(1));
+        if let Some(open) = &mut inventory.open
+            && open.kind == Kind::Stonecutter
+            && new.is_some_and(|c| c.1.as_ref().map(|s| s.kind.id) != old)
+        {
+            open.choice = None;
+        }
     }
 }

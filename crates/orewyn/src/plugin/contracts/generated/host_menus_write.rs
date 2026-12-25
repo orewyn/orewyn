@@ -25,6 +25,8 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("open", true),
         ("open-screen", true),
+        ("open-with-slots", true),
+        ("slot-items", true),
         ("open-station", true),
         ("close", true),
     ],
@@ -58,6 +60,26 @@ pub trait MenusWrite: Send + Sync {
         title: Vec<u8>,
         items: Vec<u8>,
     ) -> Result<(), ContractError>;
+    /// `open-with-slots`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_with_slots(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        open_slots: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `slot-items`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn slot_items(&self, player: Handle, menu: u32) -> Result<Vec<u8>, ContractError>;
     /// `open-station`.
     ///
     /// # Errors
@@ -105,6 +127,27 @@ impl MenusWrite for Guard {
         }
         self.inner.open_screen(player, menu, screen, title, items)
     }
+    fn open_with_slots(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        open_slots: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .open_with_slots(player, menu, screen, title, items, open_slots)
+    }
+    fn slot_items(&self, player: Handle, menu: u32) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.slot_items(player, menu)
+    }
     fn open_station(&self, player: Handle, station: String) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -148,6 +191,26 @@ impl DynContract for Adapter {
                 self.0
                     .open_screen(player, menu, screen, title, items)
                     .map(Value::from)
+            }
+            "open-with-slots" => {
+                let mut a = Args::new("open-with-slots", args);
+                let player = a.handle()?;
+                let menu = a.u32()?;
+                let screen = a.string()?;
+                let title = a.bytes()?;
+                let items = a.bytes()?;
+                let open_slots = a.bytes()?;
+                a.done()?;
+                self.0
+                    .open_with_slots(player, menu, screen, title, items, open_slots)
+                    .map(Value::from)
+            }
+            "slot-items" => {
+                let mut a = Args::new("slot-items", args);
+                let player = a.handle()?;
+                let menu = a.u32()?;
+                a.done()?;
+                self.0.slot_items(player, menu).map(Value::from)
             }
             "open-station" => {
                 let mut a = Args::new("open-station", args);
@@ -209,6 +272,33 @@ impl MenusWrite for Proxy {
                 Value::from(items),
             ],
         )?)
+    }
+    fn open_with_slots(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        open_slots: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "open-with-slots",
+            vec![
+                Value::from(player),
+                Value::from(menu),
+                Value::from(screen),
+                Value::from(title),
+                Value::from(items),
+                Value::from(open_slots),
+            ],
+        )?)
+    }
+    fn slot_items(&self, player: Handle, menu: u32) -> Result<Vec<u8>, ContractError> {
+        from_value(
+            self.0
+                .call("slot-items", vec![Value::from(player), Value::from(menu)])?,
+        )
     }
     fn open_station(&self, player: Handle, station: String) -> Result<(), ContractError> {
         from_value(self.0.call(
