@@ -7,7 +7,7 @@ use anyhow::ensure;
 use super::Outbox;
 use super::claim::{Claims, Request};
 use crate::instance::cluster::chat::Peers;
-use crate::instance::cluster::protocol::{CHATTING, CLAIMS, SHARING, decode, encode};
+use crate::instance::cluster::protocol::{CLAIMS, SHARING, decode, encode};
 use crate::instance::cluster::service::messages::{FromService, ToService};
 use crate::net::link::{LinkReceiver, LinkSender};
 
@@ -28,7 +28,7 @@ pub(in crate::instance::cluster) async fn send(
     progressed: &mut bool,
     mut peers: Peers<'_>,
 ) -> anyhow::Result<()> {
-    peers.chat.forget();
+    peers.chat.linked();
     let mut requests = outbox.0.requests.lock().await;
     let ended = exchange(
         outbox,
@@ -87,8 +87,8 @@ async fn exchange(
                     other => peers.take(other),
                 }
             }
-            Some(line) = peers.chat.next(), if open && sender.version() >= CHATTING => {
-                open = sender.send(encode(&ToService::Chat { line })?).await.is_ok();
+            message = peers.chat.next(sender.version()), if open => {
+                open = sender.send(encode(&message)?).await.is_ok();
             }
             Some(request) = requests.recv() => {
                 claims.queue(request);

@@ -139,3 +139,61 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     game_2.shutdown().await;
     service.shutdown().await;
 }
+
+/// The next message that the client reads that says `part`.
+async fn reads(client: &mut TestClient, part: &str) -> String {
+    let started = Instant::now();
+    loop {
+        assert!(started.elapsed() < WAIT, "no {part:?}");
+        if let Some(Seen::Message(said)) = client.next_seen(Duration::from_secs(1)).await.unwrap()
+            && said.contains(part)
+        {
+            return said;
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn private_messages_reach_a_player_of_another_game_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    cluster(dir.path());
+    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
+        .await
+        .unwrap();
+    let address = service.local_addr().to_string();
+    let none = only("", "");
+    let (game_1, proxy_1) = server(dir.path(), 1, &none, &address).await;
+    let (game_2, proxy_2) = server(dir.path(), 2, &none, &address).await;
+    let mut ann = join(proxy_1.local_addr(), "Ann").await;
+    let mut bob = join(proxy_2.local_addr(), "Bob").await;
+
+    // The names reach the service instance a tick after a join.
+    let started = Instant::now();
+    loop {
+        ann.command("msg bob psst").await.unwrap();
+        let answer = reads(&mut ann, "o").await;
+        if answer == "You whisper to Bob: psst" {
+            break;
+        }
+        assert!(started.elapsed() < WAIT, "{answer}");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(
+        reads(&mut bob, "whispers").await,
+        "Ann whispers to you: psst"
+    );
+
+    ann.command("msg Nobody hello").await.unwrap();
+    assert_eq!(reads(&mut ann, "No player").await, "No player was found");
+
+    // Without the service instance, a player elsewhere is not found.
+    service.shutdown().await;
+    linked_to_service(&game_1, false).await;
+    ann.command("tell Bob still there?").await.unwrap();
+    assert_eq!(reads(&mut ann, "No player").await, "No player was found");
+
+    proxy_1.shutdown().await;
+    proxy_2.shutdown().await;
+    game_1.shutdown().await;
+    game_2.shutdown().await;
+}

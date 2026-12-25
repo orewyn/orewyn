@@ -17,6 +17,7 @@ mod folder;
 
 use crate::config::Config;
 use crate::kernel::replay::TickRecord;
+use crate::model::ClusterSaid;
 use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
 use addresses::{anonymise_bans, scrub, v4, v6};
 pub use config::config;
@@ -110,10 +111,8 @@ pub fn replay(tick: &mut TickRecord) {
                 *line = text(line);
                 continue;
             }
-            Input::ClusterChat(line) => {
-                for span in &mut line.spans {
-                    span.text = text(&span.text);
-                }
+            Input::Cluster(said) => {
+                cluster(said);
                 continue;
             }
             Input::Acted(acted) => {
@@ -205,6 +204,19 @@ impl<W: Write> Write for RedactedWriter<W> {
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.to.flush()
+    }
+}
+
+fn cluster(said: &mut ClusterSaid) {
+    match said {
+        ClusterSaid::Chat(line) => {
+            for span in &mut line.spans {
+                span.text = text(&span.text);
+            }
+        }
+        ClusterSaid::Whisper(whisper) | ClusterSaid::Whispered { whisper, .. } => {
+            whisper.message = text(&whisper.message);
+        }
     }
 }
 

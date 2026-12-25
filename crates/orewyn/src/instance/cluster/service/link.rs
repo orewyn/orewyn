@@ -5,11 +5,10 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::sync::mpsc;
 
 use super::messages::{FromService, ToService};
-use super::{Claim, Held, ServiceStorage, WriteId};
+use super::{Claim, Held, ServiceStorage, To, WriteId};
 use crate::instance::cluster::protocol::{
-    CHATTING, CLAIMS, SHARING, TAKEOVER, WRITES, decode, encode,
+    CHATTING, CLAIMS, SHARING, TAKEOVER, WHISPERS, WRITES, decode, encode,
 };
-use crate::model::Text;
 use crate::model::access::SHARED;
 use crate::net::link::{Link, LinkReceiver, LinkSender, Version};
 
@@ -24,11 +23,11 @@ enum Queued {
     Shared,
 }
 
-/// What the other links tell this one: the players wanted elsewhere and the
-/// chat lines.
+/// What the other links tell this one: the players wanted elsewhere, and the
+/// chat lines and private messages.
 type Heard = (
     broadcast::Receiver<(String, String)>,
-    Option<broadcast::Receiver<(String, Text)>>,
+    Option<broadcast::Receiver<(To, FromService)>>,
 );
 
 /// Answers a game instance, and tells it the shared entries when it asks: all
@@ -106,7 +105,17 @@ async fn answer(
             ToService::Chat { line } => {
                 anyhow::ensure!(version >= CHATTING, "unknown message");
                 // No other link listens: nobody is there to read it.
-                let _ = held.chat.send((game.to_owned(), line));
+                let others = To::AllBut(game.to_owned());
+                let _ = held.chat.send((others, FromService::Chat { line }));
+                continue;
+            }
+            ToService::Whisper(whisper) => {
+                anyhow::ensure!(version >= WHISPERS, "unknown message");
+                Queued::Answer(held.whisper(game, whisper))
+            }
+            ToService::Online { names } => {
+                anyhow::ensure!(version >= WHISPERS, "unknown message");
+                held.online().insert(game.to_owned(), names);
                 continue;
             }
         };
@@ -167,11 +176,11 @@ async fn deliver(
             // A link that fell behind ends, and the next one gets every entry.
             key = next(&mut changes) => share(&sender, storage, key?).await?,
             said = next(&mut chat) => match said {
-                Ok((from, line)) if from != game => {
-                    sender.send(encode(&FromService::Chat { line })?).await?;
+                Ok((to, message)) if to.includes(game) => {
+                    sender.send(encode(&message)?).await?;
                 }
                 Ok(_) => {}
-                Err(RecvError::Lagged(lines)) => tracing::warn!(game, lines, "chat lines are lost"),
+                Err(RecvError::Lagged(lines)) => tracing::warn!(game, lines, "chat lines or private messages are lost"),
                 Err(e @ RecvError::Closed) => return Err(e.into()),
             },
         }

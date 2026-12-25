@@ -1,9 +1,9 @@
-//! Command and chat lines that reach the kernel from outside its players.
+//! Commands and what the cluster says, which reach the kernel from outside its players.
 
 use tokio::sync::oneshot;
 
 use super::{EdgeEvent, EdgeLink};
-use crate::model::Text;
+use crate::model::ClusterSaid;
 use crate::model::command::Suggestions;
 use crate::model::management::{ManagementCall, ManagementReply};
 
@@ -25,9 +25,9 @@ impl EdgeLink {
         said
     }
 
-    /// Gives the kernel a chat line of another game instance.
-    pub fn cluster_chat(&self, line: Text) {
-        self.presence_event(EdgeEvent::ClusterChat(line));
+    /// Gives the kernel what came from the cluster.
+    pub fn cluster(&self, said: ClusterSaid) {
+        self.presence_event(EdgeEvent::Cluster(said));
     }
 
     /// Gives the kernel a call of the management protocol. The receiver ends

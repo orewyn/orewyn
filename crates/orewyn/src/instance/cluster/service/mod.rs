@@ -28,8 +28,9 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 use super::identity;
 use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
-use crate::model::Text;
+use crate::model::Whisper;
 use crate::net::link::{Incoming, Limits, Listener, Role};
+use messages::FromService;
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -45,7 +46,8 @@ const CHANGES: usize = 1024;
 /// The players wanted elsewhere that a link can fall behind by. One that is
 /// left out is asked for again with the next claim.
 const WANTED: usize = 256;
-/// The chat lines that a link can fall behind by before it misses some.
+
+/// The chat lines and private messages that a link can fall behind by before it misses some.
 const CHAT: usize = 256;
 
 /// The names of the linked game instances, one entry for each link.
@@ -97,6 +99,7 @@ impl Service {
             changed: broadcast::channel(CHANGES).0,
             wanted: broadcast::channel(WANTED).0,
             chat: broadcast::channel(CHAT).0,
+            online: Arc::default(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -151,12 +154,56 @@ struct Held {
     changed: broadcast::Sender<String>,
     /// The holder and key of each claim of a joining player that is held.
     wanted: broadcast::Sender<(String, String)>,
-    /// The chat lines, each with the game instance that sent it, for every
-    /// link.
-    chat: broadcast::Sender<(String, Text)>,
+    /// The chat lines and private messages, for every link.
+    chat: broadcast::Sender<(To, FromService)>,
+    /// The names of the players of each linked game instance.
+    online: Arc<Mutex<BTreeMap<String, Vec<String>>>>,
+}
+
+/// Which game instances a message of [`Held::chat`] is for.
+#[derive(Clone)]
+enum To {
+    /// Every one but the one that said it.
+    AllBut(String),
+    Only(String),
+}
+
+impl To {
+    fn includes(&self, game: &str) -> bool {
+        match self {
+            Self::AllBut(sender) => sender != game,
+            Self::Only(target) => target == game,
+        }
+    }
 }
 
 impl Held {
+    fn online(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Vec<String>>> {
+        self.online.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Passes a private message on to the game instance that has its player,
+    /// other than `from`, under the name that the player has there.
+    fn whisper(&self, from: &str, mut whisper: Whisper) -> FromService {
+        let found = self
+            .online()
+            .iter()
+            .filter(|(game, _)| *game != from)
+            .find_map(|(game, names)| {
+                let name = names.iter().find(|n| n.eq_ignore_ascii_case(&whisper.to))?;
+                Some((game.clone(), name.clone()))
+            });
+        let Some((game, name)) = found else {
+            let found = false;
+            return FromService::Whispered { whisper, found };
+        };
+        whisper.to = name;
+        // A link that just ended: the message is lost with it.
+        let message = FromService::Whisper(whisper.clone());
+        let found = self.chat.send((To::Only(game), message)).is_ok();
+        FromService::Whispered { whisper, found }
+    }
+
     /// Whether the hold of `game` may be taken over.
     fn gone(&self, game: &str) -> bool {
         let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner);
@@ -209,6 +256,9 @@ async fn hold(incoming: Incoming, held: Held) {
     held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);
+        }
+        if !linked.contains(&game) {
+            held.online().remove(&game);
         }
     });
 }

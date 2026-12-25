@@ -71,7 +71,7 @@ A player stays on an external instance until they disconnect; switching is [#273
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans) and their [chat](#chat). It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans), their [chat](#chat) and their [private messages](#private-messages). It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -129,7 +129,15 @@ What a player says reaches the players of every game instance that names the sam
 - A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
 - A click that tells a plugin does not work on the other instances; other clicks and hovers do.
 - While the service instance is away, chat goes on within each instance. What was said then is not sent later.
-- `say`, `me` and `msg` reach the players of one instance.
+- `say` and `me` reach the players of one instance.
+
+### Private messages
+
+`/msg`, `/tell` and `/w` with a player's name reach that player on any game instance of the same service instance ([ADR i1184](../adr/i1184-private-messages-across-instances.md)). The sender of one to another instance reads the confirmation a moment later.
+
+- While the service instance is away, a player of another instance is not found.
+- A selector such as `@a`, the console and RCON reach the players of their own instance only.
+- Tab completion offers the players of the own instance only.
 
 ## Operators and bans
 

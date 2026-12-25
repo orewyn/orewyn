@@ -1,7 +1,7 @@
 //! Chat: the defaults of `orewyn:player/chat` and the delivery of a message
 //! to its recipients ([ADR 0204](../../../docs/adr/0204-unsigned-chat.md)).
 
-use crate::model::{ClientAction, Input, PlayerCommand, Span, Text};
+use crate::model::{ClientAction, ClusterSaid, PlayerCommand, Span, Text};
 
 use crate::kernel::events::resolve::{Defaults, Resolution};
 use crate::kernel::events::wire::{ClientEvent, Datum};
@@ -56,7 +56,7 @@ impl State {
     }
 
     /// Every player, in the order of their UUIDs.
-    fn everyone(&self) -> Vec<EntityId> {
+    pub(super) fn everyone(&self) -> Vec<EntityId> {
         self.players.values().copied().collect()
     }
 
@@ -93,21 +93,15 @@ impl State {
     /// ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md)).
     fn deliver_to_cluster(&mut self, line: &Text) {
         self.deliver_chat(&self.everyone(), line);
-        let Some(cluster) = &self.commands.cluster_chat else {
+        let Some(cluster) = &self.commands.cluster else {
             return;
         };
         let mut line = line.clone();
         // A click would reach the plugins of the other instance.
         line.drop_plugin_clicks();
-        if cluster.try_send(line).is_err() {
+        if cluster.try_send(ClusterSaid::Chat(line)).is_err() {
             tracing::warn!("a chat line stays on this instance: too many wait");
         }
-    }
-
-    /// A line of another game instance, which goes no further.
-    pub(crate) fn hear_cluster_chat(&mut self, line: Text) {
-        self.deliver_chat(&self.everyone(), &line);
-        self.note(|| Input::ClusterChat(line));
     }
 
     /// A message that no plugin watches.

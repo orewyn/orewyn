@@ -17,7 +17,7 @@ use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::shared_lists::{self, Incoming};
 use crate::instance::cluster::{dial, identity};
 use crate::model::access::{Access, SharedEntry};
-use crate::model::{EdgeLink, Text};
+use crate::model::{ClusterSaid, EdgeLink};
 use crate::net::link::{Identity, InstanceName, Link, Role};
 
 /// The first and the longest wait before the service instance is dialled again.
@@ -37,7 +37,7 @@ struct Target {
     access: Arc<Access>,
     /// The changes of the operators and bans that were made here.
     changes: mpsc::Receiver<Vec<SharedEntry>>,
-    chat: (mpsc::Sender<Text>, mpsc::Receiver<Text>),
+    chat: (mpsc::Sender<ClusterSaid>, mpsc::Receiver<ClusterSaid>),
 }
 
 impl ServiceLink {
@@ -72,9 +72,9 @@ impl ServiceLink {
         self.0.as_ref().map(|target| target.outbox.clone())
     }
 
-    /// Where the chat lines for the other game instances go, if the config
+    /// Where what is said to the other game instances goes, if the config
     /// names a service instance.
-    pub(in crate::instance) fn chat(&self) -> Option<mpsc::Sender<Text>> {
+    pub(in crate::instance) fn chat(&self) -> Option<mpsc::Sender<ClusterSaid>> {
         self.0.as_ref().map(|target| target.chat.0.clone())
     }
 
@@ -145,7 +145,7 @@ async fn keep(
         let links = links(identity, name, address, &outbox, takes, chat, up);
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
-    stop.run_until_cancelled(running).await;
+    stop.run_until_cancelled(Box::pin(running)).await;
     // A change that was made right before the stop is still to be kept.
     while let Ok(entries) = changes.try_recv() {
         shared_lists::write(&outbox, entries).await;
@@ -165,7 +165,8 @@ async fn links(
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
-        match dial(&identity, &name, Role::Service, &address).await {
+        let dialled = dial(&identity, &name, Role::Service, &address);
+        match chat.unlinked(dialled).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");
                 let linked = Instant::now();
@@ -187,7 +188,7 @@ async fn links(
             }
             Err(e) => tracing::warn!(service = %name, %address, "cannot link: {e}"),
         }
-        tokio::time::sleep(wait).await;
+        chat.unlinked(tokio::time::sleep(wait)).await;
         wait = (wait * 2).min(RETRY.1);
     }
 }

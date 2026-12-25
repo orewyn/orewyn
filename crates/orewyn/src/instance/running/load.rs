@@ -28,7 +28,7 @@ pub(super) struct Start<'a> {
     /// Where the players of a cluster are kept.
     pub(super) outbox: Option<Outbox>,
     /// Where the chat lines for the other game instances go.
-    pub(super) chat: Option<tokio::sync::mpsc::Sender<crate::model::Text>>,
+    pub(super) chat: Option<tokio::sync::mpsc::Sender<crate::model::ClusterSaid>>,
 }
 
 /// The running kernel, and what the listener needs of what was loaded.
@@ -81,7 +81,7 @@ pub(super) fn load(
     commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
         .filter_map(|id| biomes.name(id).map(str::to_owned))
         .collect();
-    commands.cluster_chat = chat;
+    commands.cluster = chat;
     let spawns = commands.spawns.clone();
     let services = settings::services(config, link, names)?;
     let database = services.database.database();
