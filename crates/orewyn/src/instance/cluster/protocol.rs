@@ -30,10 +30,10 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(7);
+pub const VERSION: Version = Version(8);
 
 /// The first version of a service link that takes writes.
-pub(crate) const WRITES: Version = Version(7);
+pub(crate) const WRITES: Version = Version(8);
 
 /// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
 pub(crate) const OTHER_PROXIES: Version = Version(4);
@@ -50,12 +50,16 @@ const OUTLINES: Version = Version(5);
 /// The first version with [`Click::Plugin`](crate::model::Click::Plugin) in a message.
 const MESSAGE_CLICKS: Version = Version(6);
 
+/// The first version with [`Menu::screen`](crate::model::Menu::screen).
+const MENU_SCREENS: Version = Version(7);
+
 /// Whether a proxy on a link of `version` can read `command`.
 pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
     let since = match command {
         PlayerCommand::SystemMessage { .. } => SYSTEM_MESSAGES,
         PlayerCommand::Vanished(_) => VANISHED,
         PlayerCommand::Outline(..) => OUTLINES,
+        PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
         PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
         _ => return true,
     };

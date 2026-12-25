@@ -1,6 +1,6 @@
 //! The events of what a player does on a plugin's menu, dialog or message.
 
-use crate::model::{DialogAnswer, DialogValue, MenuId, MessageClick};
+use crate::model::{DialogAnswer, DialogValue, MenuId, MenuText, MessageClick};
 
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 
@@ -8,6 +8,14 @@ pub(super) fn menu_closed(m: &MenuId) -> pe::ClientAction {
     pe::ClientAction::MenuClosed(pe::MenuClosed {
         plugin: m.plugin.clone(),
         menu: m.number,
+    })
+}
+
+pub(super) fn menu_text(t: &MenuText) -> pe::ClientAction {
+    pe::ClientAction::MenuText(pe::MenuText {
+        plugin: t.menu.plugin.clone(),
+        menu: t.menu.number,
+        text: t.text.clone(),
     })
 }
 

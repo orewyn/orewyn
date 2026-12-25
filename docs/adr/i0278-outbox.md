@@ -14,7 +14,7 @@ A game instance goes on while the service instance is away ([milestone 0.6.2](..
 - The sender sends from the oldest waiting write, at most 64 ahead of the answers, and forgets a write when its answer arrives. A new link starts again at the oldest.
 - The storage makes the write and notes the writer's number in one transaction. A number it has seen changes nothing. It keeps which numbers it refused (an older epoch) until the writer is past them, so that a repeated write gets the same answer. This changes `put` of `orewyn:service-storage` to version 0.2.0.
 - A write that the storage fails on (such as a full disk) is not answered: the service ends the link, and the game instance sends it again with a growing wait. The writes behind it wait, to keep the order.
-- The link protocol is version 7. Writes are not sent to an older service instance.
+- The link protocol is version 8. Writes are not sent to an older service instance.
 
 ## Security
 

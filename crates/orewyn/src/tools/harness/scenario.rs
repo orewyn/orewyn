@@ -16,6 +16,8 @@ pub enum Action {
     ObserveBlock(i32, i32, i32),
     /// The player left-clicks a slot of the menu it has open.
     ClickMenu(i16),
+    /// The player types in the text field of the anvil menu it has open.
+    TypeInMenu(String),
     /// The player closes the menu it has open.
     CloseMenu,
     /// The player presses a button (0 first) of the dialog it was shown, with these

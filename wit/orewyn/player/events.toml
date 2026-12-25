@@ -138,6 +138,9 @@ world = true
 [event."orewyn:player/menu-closed"]
 world = true
 
+[event."orewyn:player/menu-text"]
+world = true
+
 [event."orewyn:player/dialog-answer"]
 world = true
 

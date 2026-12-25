@@ -90,3 +90,59 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
     assert_eq!(ann.own.cursor, some("stone", 6));
     instance.shutdown().await;
 }
+
+/// An instance with `test:station`, which opens a station when a hotbar slot is selected.
+async fn stations(item: &str) -> (Instance, Player, plugins::Dir) {
+    common::logs::capture();
+    let dir = only("test:station", "");
+    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .expect("instance starts");
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command(&format!("give Ann {item}"));
+    ann.wait(300).await;
+    (instance, ann, dir)
+}
+
+async fn open_station(ann: &mut Player, slot: u8) {
+    ann.client.select_slot(slot.into()).await.unwrap();
+    ann.until(|p| p.open.is_some()).await;
+}
+
+#[tokio::test]
+async fn a_crafting_table_with_no_block_crafts_and_gives_back() {
+    let (instance, mut ann, _dir) = stations("oak_log 2").await;
+    open_station(&mut ann, 1).await;
+    let window = ann.window();
+    // The result, the 9 grid slots, 27 main slots, then the hotbar with the logs.
+    ann.click(window, 37, 0, ContainerInput::QuickMove).await;
+    ann.wait(600).await;
+    assert_eq!(ann.screen().at(1), some("oak_log", 2));
+    assert_eq!(ann.screen().at(0), some("oak_planks", 4));
+    ann.click(window, 0, 0, ContainerInput::Pickup).await;
+    ann.wait(600).await;
+    assert_eq!(ann.screen().cursor, some("oak_planks", 4));
+    assert_eq!(ann.screen().at(1), some("oak_log", 1));
+    // What lies in the grid and on the cursor comes back.
+    ann.close().await;
+    let held = |name, count| ann.own.slots.iter().any(|s| Some(s.1) == some(name, count));
+    assert!(held("oak_log", 1) && held("oak_planks", 4), "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_ender_chest_with_no_block_keeps_its_items() {
+    let (instance, mut ann, _dir) = stations("stone 5").await;
+    open_station(&mut ann, 2).await;
+    let window = ann.window();
+    // 27 slots of the chest, 27 main slots, then the hotbar with the stone.
+    ann.click(window, 54, 0, ContainerInput::QuickMove).await;
+    ann.wait(600).await;
+    assert_eq!(ann.screen().at(0), some("stone", 5));
+    ann.close().await;
+    ann.client.select_slot(0).await.unwrap();
+    open_station(&mut ann, 2).await;
+    ann.until(|p| p.screen().at(0) == some("stone", 5)).await;
+    instance.shutdown().await;
+}
