@@ -8,9 +8,9 @@ use crate::model::item::{ClickMode, ItemStack, SlotClick};
 use crate::model::{ClientAction, Menu, MenuClick, MenuId, PlayerCommand, Text};
 
 use super::Inventory;
-use super::cart::FIRST_WINDOW;
 use super::container::Kind;
 use super::layout::{self, Open};
+use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -134,7 +134,7 @@ impl State {
                 open: menu.open,
             },
             at: Vec::new(),
-            cart: None,
+            vehicle: None,
             free: true,
             choice: None,
         });

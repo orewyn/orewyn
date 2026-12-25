@@ -17,6 +17,7 @@ mod outline;
 mod placed;
 mod rules;
 mod scene;
+mod seats;
 mod source;
 mod tab_list;
 mod tab_overrides;
@@ -56,6 +57,8 @@ pub(crate) struct Tracking {
     falls: BTreeMap<(String, u64), EntityId>,
     /// The entity ID of each minecart, by world and number.
     carts: BTreeMap<(String, u64), EntityId>,
+    /// The entity ID of each boat, by world and number.
+    boats: BTreeMap<(String, u64), EntityId>,
     /// The entity ID of each placed entity, by world and UUID.
     placed: BTreeMap<(String, [u8; 16]), EntityId>,
     pub(crate) npcs: npcs::NpcViews,
@@ -84,6 +87,25 @@ impl Tracking {
     /// What clients know the minecart `number` of `world` as.
     pub(crate) fn cart_id(&self, world: &str, number: u64) -> Option<EntityId> {
         self.carts.get(&(world.to_owned(), number)).copied()
+    }
+
+    /// What clients know the boat `number` of `world` as.
+    pub(crate) fn boat_id(&self, world: &str, number: u64) -> Option<EntityId> {
+        self.boats.get(&(world.to_owned(), number)).copied()
+    }
+
+    /// The number of the boat of `world` that clients know as `target`.
+    pub(crate) fn boat_number(&self, world: &str, target: u64) -> Option<u64> {
+        let mut of_world = self.boats.iter().filter(|((w, _), _)| w == world);
+        of_world
+            .find(|(_, id)| id.0 == target)
+            .map(|(&(_, number), _)| number)
+    }
+
+    /// The world and number of the boat that clients know as `id`.
+    pub(crate) fn boat_world(&self, id: EntityId) -> Option<(String, u64)> {
+        let found = self.boats.iter().find(|(_, known)| **known == id);
+        found.map(|(key, _)| key.clone())
     }
 
     /// The number of the minecart of `world` that clients know as `target`.

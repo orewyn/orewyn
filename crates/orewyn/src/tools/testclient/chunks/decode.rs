@@ -138,6 +138,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         block_entities: block_entities::decode(p),
         falling: None,
         minecarts: None,
+        boats: None,
         placed: None,
         entities: None,
         claims: std::collections::BTreeMap::new(),

@@ -112,6 +112,8 @@ pub enum PlayerCommand {
         /// `[yaw, pitch]`, finite.
         rotation: [f32; 2],
     },
+    /// The client's vehicle is put where the instance has it, after a move that it refused.
+    MoveVehicle(crate::model::Steering),
     /// A new game mode and the abilities that go with it.
     GameMode(GameMode, Abilities),
     /// New abilities in the same game mode.

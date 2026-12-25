@@ -37,6 +37,7 @@ mod stance;
 mod status;
 mod stub;
 mod use_on;
+mod vehicle;
 mod world;
 
 pub use behave::{Pumped, SEND_NAMES};

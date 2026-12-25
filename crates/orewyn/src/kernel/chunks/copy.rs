@@ -17,6 +17,7 @@ impl WorldChunks {
     /// Drops every change and every loaded chunk; they load again from the template.
     pub(crate) fn reset(&mut self) {
         self.carts.clear();
+        self.boats.clear();
         self.arrived.clear();
         self.populated.clear();
         self.entries.clear();
@@ -54,9 +55,10 @@ impl WorldChunks {
         let mut out = self.full_chunks();
         // The blocks in the air are the world's to say, not the loaded chunk's.
         for (pos, chunk) in &mut out {
-            if self.falls.tracks(*pos) || self.carts.tracks(*pos) {
+            if self.falls.tracks(*pos) || self.carts.tracks(*pos) || self.boats.tracks(*pos) {
                 self.falls.save(*pos, Arc::make_mut(chunk));
                 self.carts.save(*pos, Arc::make_mut(chunk));
+                self.boats.save(*pos, Arc::make_mut(chunk));
             }
         }
         if let Some(t) = &self.template {

@@ -1,0 +1,76 @@
+//! Getting off, and where a rider stands afterwards.
+
+use orewyn_shared::world::physics::Aabb;
+
+use super::Hull;
+use crate::kernel::movement::Loaded;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
+use crate::kernel::worlds::ClientOp;
+
+/// The width and height of a player who gets off.
+const RIDER: [f64; 2] = [0.6, 1.8];
+
+impl State {
+    /// `rider` gets off and is put beside the vehicle, or on top of it where there is no
+    /// floor beside it (`Boat.getDismountLocationForPassenger`).
+    pub(crate) fn get_off(&mut self, rider: EntityId) {
+        let Some(vehicle) = self.entities.riding.vehicle_of(rider) else {
+            return;
+        };
+        let hull = self.entities.riding.hull(vehicle);
+        self.entities.riding.dismount(rider);
+        self.forget_fall(rider);
+        let (Some(hull), Some(at)) = (hull, self.parts.positions.get(&rider).copied()) else {
+            return;
+        };
+        let position = self.dismount_spot(rider, hull, at.yaw);
+        self.apply_client(
+            rider,
+            ClientOp::Teleport {
+                position,
+                rotation: [at.yaw, at.pitch],
+            },
+        );
+    }
+
+    fn dismount_spot(&self, rider: EntityId, hull: Hull, yaw: f32) -> [f64; 3] {
+        let [x, y, z] = hull.position;
+        let top = [x, y + hull.height, z];
+        let world = self.members.get(&rider).and_then(|w| self.chunks.get(w));
+        let Some(physics) = world.and_then(|c| c.providers.physics.clone()) else {
+            return top;
+        };
+        let blocks: Loaded<'_> = self.loaded(rider);
+        let beside = escape(hull.width * std::f64::consts::SQRT_2, yaw);
+        let [tx, tz] = [x + beside[0], z + beside[1]];
+        let level = (y + hull.height).floor();
+        // As vanilla: nobody is put into water.
+        let under = block_of([tx, level - 1.0, tz]);
+        if physics.water_height(&blocks, under).is_some() {
+            return top;
+        }
+        // Floors: the block at the level of the rim and the one below it.
+        [level, level - 1.0]
+            .into_iter()
+            .flat_map(|floor| [floor + 1.0, floor])
+            .map(|feet| [tx, feet, tz])
+            .find(|&spot| {
+                let body = Aabb::of_entity(spot, RIDER[0], RIDER[1]);
+                let under = Aabb::of_entity([spot[0], spot[1] - 0.05, spot[2]], RIDER[0], 0.05);
+                physics.is_free(&blocks, body) && !physics.is_free(&blocks, under)
+            })
+            .unwrap_or(top)
+    }
+}
+
+/// `Entity.getCollisionHorizontalEscapeVector`: how far along x and z a rider that looks by
+/// `yaw` must go to be clear of a vehicle `width` wide.
+fn escape(width: f64, yaw: f32) -> [f64; 2] {
+    let distance = (width + RIDER[0] + 1.0e-5) / 2.0;
+    let yaw = f64::from(yaw).to_radians();
+    let [dx, dz] = [-yaw.sin(), yaw.cos()];
+    let scale = dx.abs().max(dz.abs());
+    [dx * distance / scale, dz * distance / scale]
+}

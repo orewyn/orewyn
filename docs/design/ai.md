@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
@@ -188,7 +188,7 @@ Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -253,6 +253,10 @@ A player feeds an animal by using it: wheat for cows, goats, mooshrooms and shee
 ### Goats
 
 One new goat in fifty screams and one in ten lacks a horn. A kid takes the voice of the parent that it takes after, or screams on its own one time in fifty, and has both horns. A screaming goat sounds different when milked or fed. A goat takes 10 points off the damage of a fall. `/summon` takes `{IsScreamingGoat:1b}` or `0b`. The kernel keeps all of this; the mind is that of any farm animal.
+
+### Rabbits
+
+A rabbit moves by hops, as vanilla's move and jump controls do: after each it stands for 10 ticks, or 3 when it runs, and the hop is higher when it runs and higher again up a block. The mind says when it hops and how strong (`MobAction::hop`), and the kernel tells the client and plays the sound. It runs from a player within 8 blocks who is not in creative mode, unless they hold its food or the world is peaceful, and it follows no grown rabbit. Its coat comes from its biome when it appears (white in snowy biomes, gold in deserts, else brown, salt or black), which `vanilla:spawning` answers. A kit has the coat of a parent, or one time in 20 that of the place. It does not raid carrot crops or run from wolves and monsters, and there is no killer bunny.
 
 ### Chickens
 
