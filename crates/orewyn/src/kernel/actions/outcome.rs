@@ -81,7 +81,7 @@ impl State {
         }
         if let ClientAction::UseEntity { target, hand } = e.action {
             let slot = self.take_queued_slot(e.seq);
-            self.use_cart(player, target, hand, slot);
+            self.use_entity(player, target, hand, slot);
             return Ok(());
         }
         if let ClientAction::UseItem(u) = e.action {
