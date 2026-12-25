@@ -63,9 +63,14 @@ the item report of the vanilla data. A stand keeps a slot shut that its `Disable
 recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
 Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
-the recorded cases has none. A projectile has no owner, and no effect of a tipped or spectral
-arrow yet, and a stand, a mob or a cart takes no name or data from its item. A mob that the spawn cycle
-knows despawns like any other; the rest stay. A peaceful world keeps the egg of a monster.
+the recorded cases has none. A projectile has no owner, and a stand, a mob or a cart takes no
+name or data from its item. A mob that the spawn cycle knows despawns like any other; the rest
+stay. A peaceful world keeps the egg of a monster.
+
+Bows, crossbows and dispensers shoot tipped and spectral arrows as vanilla does. A player whom a
+tipped arrow hurts gets the effects of its potion for an eighth of their time, and one whom a
+spectral arrow hurts glows for 10 seconds. A tipped arrow that sticks in a block for 30 seconds
+becomes a plain one. Infinity keeps only plain arrows. Mobs take no effects from arrows yet.
 
 The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680), and a
 test lists them. Cases: `tests/vanilla/transfer`.

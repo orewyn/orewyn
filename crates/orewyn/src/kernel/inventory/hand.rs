@@ -4,6 +4,7 @@ use crate::model::item::ItemStack;
 use crate::model::{Deed, DeedItem, EquipmentSlot, Hand};
 
 use super::{HOTBAR, Inventory, OFF_HAND, click};
+use crate::kernel::projectiles::is_arrow;
 
 /// The first slot above the hotbar, and the slots of the hotbar.
 const MAIN: usize = 9;
@@ -50,7 +51,7 @@ impl Inventory {
             .chain(MAIN..HOTBAR);
         order.into_iter().find(|&at| {
             let held = self.own.get(at).and_then(Option::as_ref);
-            held.is_some_and(|s| s.kind.name == "minecraft:arrow")
+            held.is_some_and(|s| is_arrow(&s.kind.name))
         })
     }
 

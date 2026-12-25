@@ -4,8 +4,6 @@
 
 use orewyn::prelude::*;
 use orewyn::profiles::{Profile, ProfileError, Profiled, Ticket};
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 #[orewyn::plugin]
 #[derive(Default)]

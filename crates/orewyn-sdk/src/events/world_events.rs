@@ -79,6 +79,8 @@ pub struct EventEntity {
     pub plugin: String,
     /// That plugin's number for it.
     pub number: u32,
+    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data).
+    pub uuid: u128,
     /// Where it was.
     pub position: [f64; 3],
 }
@@ -149,6 +151,7 @@ pub(crate) fn world_event(
             kind: i.kind,
             plugin: i.plugin,
             number: i.number,
+            uuid: (u128::from(i.uuid_high) << 64) | u128::from(i.uuid_low),
             position: [i.x, i.y, i.z],
         }),
         chunk: e.chunk.map(|c| [c.x, c.z]),

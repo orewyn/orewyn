@@ -42,7 +42,7 @@ async fn an_entity_keeps_its_values_from_other_plugins_and_has_a_limit() {
         say(&mut ann, "etry").await,
         format!(
             "{} | {} | ok | Some(Text(\"Ann\")) | no entity 1 of test:other in this world | \
-             an entity of no plugin holds no values",
+             an entity of no plugin has no number: name it by its UUID",
             refused("int"),
             refused("open")
         )

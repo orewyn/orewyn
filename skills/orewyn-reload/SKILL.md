@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Keep state across a reload or a trap
 
-The host reloads a plugin between two ticks when its package changes. A trap restarts it. Memory state is lost unless the plugin saves it.
+The host reloads a plugin between two ticks when its package changes. A trap restarts it. Memory state is lost unless the plugin saves it. A restart of the instance loses it with or without a save, and a backup does not hold it: keep what must last in stored data (`orewyn-extension`) or the database.
 
 ## Steps
 

@@ -24,10 +24,10 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
-| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
+| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `linear:storage`, `slime:storage`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin today. Storage is not offered to plugins, and its contract leaves the WIT before 1.0 ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
@@ -199,7 +199,7 @@ A player places them as in vanilla: on the same faces, with the same need for su
 - An armour stand does not fall, and does not rest on slabs.
 - A hanging entity is not popped off when its support goes, and none of the four can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
 - The `entity_data` and `custom_name` components of the item are not applied.
-- Plugins do not see these entities.
+- Plugins do not list these entities. They can store values on one that a player hits or uses, by its UUID ([ADR i1140](../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).
 
 A point of interest is a block that is looked up by type, with a number of tickets to claim ([ADR i0228](../adr/i0228-one-index-of-points-of-interest.md)). The kernel has one index of them. For the chunks in memory, `WorldChunks::points_within` finds the points of some types in a square around a block, by whether their tickets are free or taken, and `claim_point` and `release_point` change a claim at once. A search of the whole world, as for a portal or `locate poi`, also reads the `poi/` files of the other chunks. The points follow the blocks: a point whose block goes loses its claims. Claims are saved as vanilla's `free_tickets`. Plugins cannot query the index yet.

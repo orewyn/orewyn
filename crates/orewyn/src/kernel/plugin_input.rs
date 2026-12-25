@@ -54,6 +54,8 @@ pub struct EventEntity {
     pub plugin: String,
     /// That plugin's number for it.
     pub number: u32,
+    /// Its UUID.
+    pub uuid: u128,
     /// Where it was.
     pub position: [f64; 3],
 }

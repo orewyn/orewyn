@@ -1,0 +1,132 @@
+//! Hits on farm animals: a client hurts a cow, which runs, kills it for what it drops, and
+//! finds its health again after a restart.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common;
+use common::building::{joined, registry_id, start, world};
+
+/// Longer than the cooldown of a sword and the invulnerability after a hit.
+const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
+
+fn config(dir: Option<&Path>) -> String {
+    world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+}
+
+/// What is seen from now until `done` holds for it.
+async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !done(&seen) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+    }
+    seen
+}
+
+fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
+    let wanted = registry_id("entity_type", wanted);
+    let of = |o: &Other| match o {
+        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+        _ => None,
+    };
+    seen.iter().filter_map(of).collect()
+}
+
+/// Ann in survival with an iron sword, and a cow beside her.
+async fn ranch(config: &str) -> (Instance, TestClient, i32) {
+    let instance = start(config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann iron_sword");
+    instance.command("summon cow 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
+    (instance, ann, cow)
+}
+
+/// Swings at the cow once, where it is now, after her cooldown.
+async fn hit(instance: &Instance, ann: &mut TestClient, cow: i32) -> Vec<Other> {
+    let mut seen = ann.others_for(BETWEEN_SWINGS).await.unwrap();
+    // It runs, so she goes after it.
+    instance.command("tp Ann @e[type=cow,limit=1]");
+    seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+    ann.attack(cow).await.unwrap();
+    seen.extend(next(ann, |s| s.contains(&Other::Damaged(cow))).await);
+    seen
+}
+
+#[tokio::test]
+async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    let start_at = {
+        let mut seen = hit(&instance, &mut ann, cow).await;
+        seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+        seen
+    };
+    // It runs further than the knockback takes it.
+    let far = start_at.iter().any(|o| {
+        matches!(o, Other::Moved { id, position, .. } if *id == cow
+            && (position.0 - 1.5).hypot(position.2 - 0.5) > 2.0)
+    });
+    assert!(far, "{start_at:#?}");
+
+    let mut seen = hit(&instance, &mut ann, cow).await;
+    seen.extend(
+        next(&mut ann, |s| {
+            s.iter()
+                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&cow)))
+        })
+        .await,
+    );
+    assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
+    assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
+    assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_drops_nothing_while_mob_drops_are_off() {
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    instance.command("gamerule mob_drops false");
+    hit(&instance, &mut ann, cow).await;
+    let mut seen = hit(&instance, &mut ann, cow).await;
+    seen.extend(
+        next(&mut ann, |s| {
+            s.iter()
+                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&cow)))
+        })
+        .await,
+    );
+    assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
+    assert!(spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_hurt_cow_is_still_hurt_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(Some(&dir.path().join("world")));
+    let (instance, mut ann, cow) = ranch(&config).await;
+    hit(&instance, &mut ann, cow).await;
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // What came with the join is gone, so she leaves and comes back to see the cow.
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
+    // A cow has 10 health and the sword takes 6, so one more swing is enough.
+    let mut seen = hit(&instance, &mut ann, cow).await;
+    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
+    instance.shutdown().await;
+}

@@ -1,6 +1,6 @@
 # 0107. The three world engine contracts
 
-Status: accepted
+Status: accepted; `orewyn:world-storage/api` is superseded by [i1169](i1169-storage-is-not-a-plugin-contract.md)
 
 ## Context
 

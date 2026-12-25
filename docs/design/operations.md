@@ -10,7 +10,7 @@
 | Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. The newest login of a player wins across them ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
 
-- The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.
+- The host saves the worlds, with the entities, components and plugin data in them, at one tick boundary. A save is complete or it is not used. The memory of plugins and their timers are not saved, so a restart loses them, and a backup does not hold them ([ADR i1165](../adr/i1165-backups-hold-only-what-a-restart-keeps.md)).
 - Writes to the service instance go through the outbox of a game instance, a file, so they also survive its restart. Outbox writes have sequence IDs. A repeated write has no effect, and writes arrive in order ([ADR i0278](../adr/i0278-outbox.md)).
 - A game instance claims data that has one writer and releases it after its last write. A new holder gets a higher epoch, so late writes of an earlier one are refused ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)).
 - A game instance with a service claims each player before they join, saves them to the service and releases them after they leave, so they keep their inventory and position on every instance. A join that cannot claim is refused ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)).

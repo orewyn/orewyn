@@ -28,6 +28,8 @@ pub struct SavedEntity {
     pub leash: Option<[i32; 3]>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
+    /// The health of a mob that was hurt, as vanilla's `Health`.
+    pub health: Option<f32>,
     /// What a dropped item or an experience orb holds.
     pub loose: Option<SavedLoose>,
     /// What only orewyn keeps; `None` for an entity that another program wrote.
@@ -65,6 +67,8 @@ pub struct SavedState {
     pub natural: Option<SavedNatural>,
     /// The plugin that spawned it.
     pub owner: Option<SavedOwner>,
+    /// What plugins store on it, as `host:data` answers it.
+    pub values: Vec<u8>,
 }
 
 /// What the spawn cycle keeps of a mob.
@@ -89,8 +93,6 @@ pub struct SavedOwner {
     pub number: u32,
     /// Its components: ID, schema version and row.
     pub components: Vec<(String, u32, Vec<u8>)>,
-    /// What plugins store on it, as `host:data` answers it.
-    pub values: Vec<u8>,
 }
 
 impl SavedEntity {
@@ -107,6 +109,7 @@ impl SavedEntity {
 impl PartialEq for SavedEntity {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
+            && self.health.map(f32::to_bits) == other.health.map(f32::to_bits)
             && (&self.kind, self.uuid, &self.loose, self.life, self.leash)
                 == (
                     &other.kind,
@@ -124,7 +127,8 @@ impl Eq for SavedEntity {}
 
 impl PartialEq for SavedState {
     fn eq(&self, other: &Self) -> bool {
-        (self.data, self.steered, &self.synced) == (other.data, other.steered, &other.synced)
+        (self.data, self.steered, &self.synced, &self.values)
+            == (other.data, other.steered, &other.synced, &other.values)
             && (&self.natural, &self.owner) == (&other.natural, &other.owner)
     }
 }

@@ -27,6 +27,7 @@ mod using;
 mod wear;
 
 pub(crate) use blow::{Blow, Projectile};
+pub(super) use land::{Struck, velocity_of};
 
 const PLAYER_HEALTH: f32 = 20.0;
 
@@ -221,7 +222,7 @@ impl State {
         self.melee.swings.insert(seq, since);
     }
 
-    fn since_reset(&mut self, player: EntityId) -> Option<u64> {
+    pub(super) fn since_reset(&mut self, player: EntityId) -> Option<u64> {
         let tick = self.tick;
         self.fighter(player).reset.map(|t| tick.saturating_sub(t))
     }

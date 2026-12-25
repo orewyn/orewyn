@@ -65,6 +65,7 @@ impl State {
         });
         let launch = Launch {
             kind: Thrown::Trident,
+            entity: Thrown::Trident.entity(),
             look,
             turn: 0.0,
             inherits: true,

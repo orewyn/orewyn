@@ -1,5 +1,5 @@
 # `test:data` stores values on a chunk, a block, an entity and items when a player says so, and reads them
-# back. `test:other` tries to change them. Both IDs share one component, so both ask for all it
+# back. It stores them on each entity of no plugin that a player uses. `test:other` tries to change them. Both IDs share one component, so both ask for all it
 # imports.
 [[plugin]]
 id = "test:data"
@@ -11,6 +11,12 @@ roles = ["game"]
 request = ["host:data/read", "host:data/write", "host:entities/read", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
 
 [plugin.events."orewyn:player/chat"]
+react = true
+
+[plugin.events."orewyn:player/interact-entity"]
+react = true
+
+[plugin.events."orewyn:world/entity-spawned"]
 react = true
 
 [[plugin]]
