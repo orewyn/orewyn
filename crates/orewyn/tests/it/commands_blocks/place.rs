@@ -8,8 +8,9 @@ use crate::common;
 use common::building::{joined, start, state, world};
 use common::lists::Lists;
 use common::rcon::Rcon;
-use common::worlds::seen;
+use common::worlds::{join, seen};
 use orewyn::tools::testclient::TestClient;
+use std::time::Duration;
 
 const PASSWORD: &str = "eight888";
 
@@ -91,7 +92,10 @@ async fn a_placed_structure_is_seen_whatever_its_biome() {
            game-mode = \"creative\"\ngenerator = \"vanilla:overworld\"\n\
            spawn = [8.5, 120.0, 8.5]\n";
     let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
+    // Vanilla terrain takes a debug build longer than `joined` waits, on a busy machine.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let loaded = ann.wait_for_chunks(25, Duration::from_mins(3)).await;
+    assert!(loaded.unwrap(), "no chunks");
     seen(&mut ann, 1000).await;
     assert_eq!(cauldrons(&ann), 0);
     let answer = console(&instance)
