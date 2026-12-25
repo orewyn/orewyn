@@ -157,6 +157,8 @@ impl State {
     /// Empties the cursor of a player who is about to be saved for the last time.
     pub(crate) fn stow(&mut self, uuid: uuid::Uuid) {
         if let Some(entity) = self.players.get(&uuid).copied() {
+            // Before the screen closes, so that the drops hold what it held back.
+            self.settle_death(entity);
             // A player who leaves closes nothing that plugins could still act on.
             let inventory = self.inventories.players.get_mut(&entity);
             if let Some(open) = inventory.and_then(|i| i.open.take()) {

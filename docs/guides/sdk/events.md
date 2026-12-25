@@ -462,7 +462,36 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 
 A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
 
-`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A player who dies respawns ([run guide](../run.md)); no event tells a plugin of a death or a respawn yet.
+`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it.
+
+### Death and respawn
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
+| `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
+
+`death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
+
+```rust
+use orewyn::prelude::*;
+
+/// Nobody dies of a fall, and who dies otherwise keeps their things.
+fn gentle(ev: &PlayerDeath) -> Decisions<PlayerDeath> {
+    if ev.kind == "minecraft:fall" {
+        Decisions::new().cancel()
+    } else {
+        Decisions::new().set_keep_inventory(true)
+    }
+}
+
+fn to_the_lobby(_: &PlayerRespawn) -> Decisions<PlayerRespawn> {
+    Decisions::new().set_respawn_world("orewyn:lobby")
+}
+# let _ = (gentle, to_the_lobby);
+```
+
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/death"]`, or `decide = { keep-inventory = ["set"] }`, and `decide = { to = ["set"] }` under `[plugin.events."orewyn:player/respawn"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
 ### Status effects
 

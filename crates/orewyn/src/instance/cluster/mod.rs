@@ -1,31 +1,39 @@
-//! The links of a proxy or game instance
+//! The links of a proxy, game or service instance
 //! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). The messages on them
 //! are in [`protocol`].
 
 mod game;
 pub mod protocol;
 mod proxy;
+mod service;
 
 use anyhow::{Context as _, bail};
 
 use crate::config::{Cluster, Config, Member};
-use crate::net::link::{Identity, InstanceName, Role};
+use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
 
 pub(super) use game::accept_proxies;
 pub use proxy::Proxy;
+pub(super) use service::ServiceLink;
+pub use service::{Service, ServiceStorage, open_service_storage};
 
-/// Stops a proxy config from starting a world.
-pub(super) fn refuse_proxy(config: &Config) -> anyhow::Result<()> {
-    if matches!(config.cluster, Cluster::Proxy { .. }) {
-        bail!("`mode = \"proxy\"` runs no worlds: start a `Proxy`, not an `Instance`");
+/// Stops the config of an instance with no worlds from starting one.
+pub(super) fn refuse_without_worlds(config: &Config) -> anyhow::Result<()> {
+    match config.cluster {
+        Cluster::Proxy { .. } => {
+            bail!("`mode = \"proxy\"` runs no worlds: start a `Proxy`, not an `Instance`")
+        }
+        Cluster::Service { .. } => {
+            bail!("`mode = \"service\"` runs no worlds: start a `Service`, not an `Instance`")
+        }
+        Cluster::Standalone | Cluster::Game { .. } => Ok(()),
     }
-    Ok(())
 }
 
 /// Stops what needs the Java protocol in a build that does not have it.
 pub(super) fn refuse_without_java() -> anyhow::Result<()> {
     if !cfg!(feature = "java") {
-        bail!("this build runs game instances only: set `mode = \"game\"`");
+        bail!("this build runs no players: set `mode = \"game\"` or `\"service\"`");
     }
     Ok(())
 }
@@ -42,4 +50,26 @@ fn identity(member: &Member, role: Role) -> anyhow::Result<Identity> {
         );
     }
     Ok(identity)
+}
+
+/// Resolves the address and opens the link to `name`, to the first address that answers.
+async fn dial(
+    identity: &Identity,
+    name: &InstanceName,
+    role: Role,
+    address: &str,
+) -> anyhow::Result<Link> {
+    let limits = Limits::default();
+    let mut last = None;
+    let addresses: Vec<_> = tokio::net::lookup_host(address).await?.collect();
+    for addr in addresses {
+        match connect(addr, identity, name, role, protocol::VERSION, limits).await {
+            Ok(link) => return Ok(link),
+            Err(e) => last = Some(e),
+        }
+    }
+    match last {
+        Some(e) => Err(e.into()),
+        None => bail!("{address} names no address"),
+    }
 }

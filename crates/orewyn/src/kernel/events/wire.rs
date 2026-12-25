@@ -19,6 +19,7 @@ pub use super::command_call::{
 pub use super::damage_call::DamageCall;
 pub use super::effect_call::EffectCall;
 pub use super::item_call::{ItemActKind, ItemCall};
+pub use super::life_call::LifeCall;
 pub use super::lightning_call::{LightningCall, LightningCause};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
@@ -185,6 +186,8 @@ pub enum Body {
     Damage(DamageCall),
     /// A player about to get or lose a status effect.
     Effect(EffectCall),
+    /// A player about to die or respawn.
+    Life(LifeCall),
     /// The payload of an event that a plugin defines.
     Custom(Vec<u8>),
     /// A world event; it has no field and reaches react handlers only.

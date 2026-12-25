@@ -221,6 +221,30 @@ A copy starts at the end of the tick. Its changes live in memory and are gone wh
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
 
+## Saved worlds
+
+A plugin with `host:saved-worlds/manage` creates worlds that are there after a restart, such as one island for each player, with no edit of the config.
+
+```rust,ignore
+let island = ctx.create_saved_world("acme:island-1", &orewyn::SavedWorldOptions::default())?;
+```
+
+| Call | What it does |
+|---|---|
+| `create_saved_world(name, options)` | Makes a saved world and loads it. `options` has `spawn` (`x y z`; empty takes the default world's), `generator` and `seed`. With no generator it is empty. |
+| `load_world(name)` | Loads a saved world. Nothing loads one by itself after a restart. |
+| `copy_world(source, target)` | Copies a saved world, loaded or not. The copy is not loaded. |
+| `saved_worlds()` | The names of all saved worlds. |
+| `unload_world(world)` | Writes its changes, moves its players to the default world and unloads it (`host:worlds/manage`). It stays loaded if it cannot be written. |
+| `delete_saved_world(name)` | Unloads it and deletes its files. This cannot be undone, and needs `host:saved-worlds/delete`. |
+
+- A change applies at the end of the tick. One that fails then, for a full disk for example, is logged.
+- A name is `namespace:name` without `/`. The config's worlds, the default world among them, and temporary worlds are not saved worlds, so these calls cannot delete them.
+- Each is an Anvil folder `<saved-folder>/<namespace>/<name>` with `orewyn-world.toml` beside it. `[worlds] saved-folder` (`worlds/saved`) and `max-saved` (64; 0 turns them off) limit them. The folder is read at the start.
+- As in every world with storage, a write of blocks reaches only loaded chunks: write when a player is near, or after `keep_chunk`.
+- A saved world is an overworld. It keeps the [values plugins store](sdk/data.md#values-on-items-worlds-chunks-and-blocks) on it, its chunks and its blocks, and a copy takes them along. Its time, weather, game rules and border are not kept.
+- A world whose generator is gone does not load ([ADR i0545](../adr/i0545-saved-worlds-record-themselves.md)).
+
 ## Save and export a world from a plugin
 
 A plugin with the permission `host:storage/write` can write worlds. With the SDK:

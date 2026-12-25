@@ -18,6 +18,12 @@ pub struct WorldsFile {
     pub default: String,
     /// The most worlds, persistent and temporary.
     pub max: u32,
+    /// The folder of the saved worlds that plugins create.
+    #[serde(rename = "saved-folder")]
+    pub saved_folder: String,
+    /// The most saved worlds; 0 refuses them.
+    #[serde(rename = "max-saved")]
+    pub max_saved: u32,
     /// Chunks around a player that the client sees and the instance loads.
     #[serde(rename = "view-distance")]
     pub view_distance: u32,
@@ -43,6 +49,8 @@ impl Default for WorldsFile {
         Self {
             default: String::new(),
             max: 64,
+            saved_folder: "worlds/saved".to_owned(),
+            max_saved: 64,
             view_distance: 10,
             save_interval: 6000,
             job_share: 50,
@@ -60,6 +68,10 @@ pub struct WorldSettings {
     pub default: String,
     /// The most worlds, persistent and temporary.
     pub max: usize,
+    /// The folder of the saved worlds.
+    pub saved_folder: String,
+    /// The most saved worlds.
+    pub max_saved: usize,
     /// The persistent worlds in world-ID order.
     pub worlds: Vec<WorldDef>,
     /// Chunks around a player that the client sees and the instance loads.
@@ -156,6 +168,9 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     if f.max == 0 {
         return Err(bad("`max` must be at least 1".to_owned()));
     }
+    if f.max_saved > 0 && f.saved_folder.is_empty() {
+        return Err(bad("`saved-folder` must name a folder".to_owned()));
+    }
     let max = f.max as usize;
     let mut worlds = Vec::new();
     for (id, t) in f.entries {
@@ -211,6 +226,8 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     Ok(WorldSettings {
         default,
         max,
+        saved_folder: f.saved_folder,
+        max_saved: f.max_saved as usize,
         worlds,
         view_distance: f.view_distance,
         save_interval: f.save_interval,

@@ -240,6 +240,43 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A player has no health left. A cancel leaves them alive with full health;
+# `keep-inventory`, 0 or 1, starts as the world's game rule.
+[event."orewyn:player/death"]
+world = true
+
+[event."orewyn:player/death".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/death".field.keep-inventory]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+min     = 0
+max     = 1
+
+# A dead player asked to come back. A cancel leaves them on the death screen; `to` starts
+# as the world they would come back in.
+[event."orewyn:player/respawn"]
+world = true
+
+[event."orewyn:player/respawn".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/respawn".field.to]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+check   = "world"
+
 # What a player changes. A cancel holds the change back; the client is told the truth again.
 [event."orewyn:player/toggle-glide"]
 world = true

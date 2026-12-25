@@ -5,7 +5,7 @@ use crate::model::{EffectChange, Text};
 use crate::kernel::effects::field_duration;
 use crate::kernel::events::resolve::Defaults;
 use crate::kernel::events::state::Core;
-use crate::kernel::events::wire::{Body, BuildAct, BuildCall, Datum, drop_element};
+use crate::kernel::events::wire::{Body, BuildAct, BuildCall, Datum, LifeCall, drop_element};
 use crate::kernel::tick::State;
 
 /// The defaults of an event: the edge's server list entry for a ping, an
@@ -37,6 +37,7 @@ fn of(core: &Core) -> Defaults {
         Body::Portal(p) => {
             d.one.insert("to".to_owned(), Datum::Str(p.to.clone()));
         }
+        Body::Life(call) => of_life(call, &mut d),
         Body::Damage(c) => {
             for (field, value) in [
                 ("damage", c.damage),
@@ -86,6 +87,17 @@ fn of(core: &Core) -> Defaults {
         _ => {}
     }
     d
+}
+
+/// The game rule at a death, the expected world at a respawn.
+fn of_life(call: &LifeCall, d: &mut Defaults) {
+    let (field, value) = match call {
+        LifeCall::Death { keep_inventory, .. } => {
+            ("keep-inventory", Datum::Int(i64::from(*keep_inventory)))
+        }
+        LifeCall::Respawn { to, .. } => ("to", Datum::Str(to.clone())),
+    };
+    d.one.insert(field.to_owned(), value);
 }
 
 impl State {
