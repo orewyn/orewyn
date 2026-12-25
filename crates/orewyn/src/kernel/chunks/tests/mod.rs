@@ -50,6 +50,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
 fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
     Providers {
         spawning: None,
+        mobs: None,
         generator: Some(Arc::<Test>::clone(generator)),
         blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),

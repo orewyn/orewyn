@@ -259,7 +259,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
-| `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
+| `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 10 s for a job, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |

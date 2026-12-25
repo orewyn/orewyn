@@ -11,9 +11,10 @@ use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
 use crate::plugin::host::byte_calls;
-use crate::plugin::host::clock::{Clock, Running};
+use crate::plugin::host::clock::Clock;
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
+use crate::plugin::host::deadline::{arm, millis};
 use crate::plugin::host::val::{from_result_val, to_val};
 
 /// What every copy of one plugin ID shares.
@@ -45,10 +46,6 @@ pub struct Copy {
     pub(crate) shared: Arc<Shared>,
 }
 
-fn millis(d: std::time::Duration) -> u64 {
-    u64::try_from(d.as_millis()).unwrap_or(u64::MAX).max(1)
-}
-
 impl Copy {
     /// Starts a copy and runs its `init`.
     ///
@@ -57,6 +54,13 @@ impl Copy {
     /// A reason for the log: instantiation failed, `init` failed or trapped,
     /// or the plugin uses more than its manifest declares.
     pub fn new(shared: &Arc<Shared>, context: &ScopeContext) -> Result<Self, String> {
+        let mut copy = Self::unstarted(shared, context)?;
+        copy.start(context)?;
+        Ok(copy)
+    }
+
+    /// A copy that ran `init` only: what a job runs, so that no start hook calls the host.
+    pub(crate) fn unstarted(shared: &Arc<Shared>, context: &ScopeContext) -> Result<Self, String> {
         let limits = shared.limits;
         let mut store = Store::new(
             &shared.engine,
@@ -73,6 +77,7 @@ impl Copy {
                 max_rounds: shared.max_rounds,
                 ticks: shared.clock.ticks(),
                 deadline_at: 0,
+                shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
                     world: (!context.world.is_empty()).then(|| context.world.clone()),
@@ -100,7 +105,6 @@ impl Copy {
         });
         let mut copy = Self::arm_new(shared, store)?;
         copy.init()?;
-        copy.start(context)?;
         Ok(copy)
     }
 
@@ -228,16 +232,4 @@ impl Copy {
         self.funcs.insert(key, f);
         Ok(f)
     }
-}
-
-/// Starts the clock of a call: the soft deadline first. The clock runs until the result is dropped.
-pub(crate) fn arm(store: &mut Store<Ctx>, shared: &Shared) -> Running {
-    let running = shared.clock.run();
-    let soft = millis(shared.limits.soft_deadline);
-    let data = store.data_mut();
-    data.overrun = false;
-    data.queued = 0;
-    data.deadline_at = data.ticks.load(std::sync::atomic::Ordering::Relaxed) + soft;
-    store.set_epoch_deadline(soft);
-    running
 }
