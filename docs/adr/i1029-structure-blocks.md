@@ -18,4 +18,4 @@ Map makers save and load structures with structure blocks. Test instance blocks 
 
 ## Consequences
 
-SNBT export and the other entities come once for both kinds of block; test instance blocks do not place entities yet. A press places or saves up to 48×48×48 blocks in one tick, as in vanilla; only an operator in creative mode can cause that.
+The other entities come once for both kinds of block; test instance blocks do not place entities yet. Neither block exports SNBT ([ADR i1108](i1108-export-of-a-test-structure-is-disabled.md)). A press places or saves up to 48×48×48 blocks in one tick, as in vanilla; only an operator in creative mode can cause that.

@@ -177,7 +177,9 @@ pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
     if !chunk.ticks.is_empty() {
         lost.push("scheduled ticks");
     }
-    if chunk.placed.iter().flatten().next().is_some() {
+    if chunk.placed.iter().flatten().next().is_some()
+        || chunk.entities.iter().flatten().next().is_some()
+    {
         lost.push("entities");
     }
     if !chunk.data.is_empty() {

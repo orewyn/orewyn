@@ -4,6 +4,7 @@
 //! `Chunk::opaque` and is written back unchanged.
 
 mod container;
+mod entities;
 mod equipment;
 mod extras;
 mod falling;
@@ -97,6 +98,7 @@ impl ChunkCodec {
         };
         let (sections, light) = sections::read(self, entries, lit, &what)?;
         let mut rest = nbt.clone();
+        let entities = entities::read(&mut rest);
         let falling = falling::read(self, &mut rest, &what);
         let minecarts = minecart::read(&mut rest);
         let placed = placed::read(&mut rest);
@@ -117,6 +119,7 @@ impl ChunkCodec {
             falling,
             minecarts,
             placed,
+            entities,
             claims,
             data: plugin_data::read(nbt.get(plugin_data::KEY), &what)?,
             formats: self.registries.formats(),
@@ -152,6 +155,7 @@ impl ChunkCodec {
         falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
         minecart::write(chunk.minecarts.as_deref(), &mut out, &what)?;
         placed::write(chunk.placed.as_deref(), &mut out, &what)?;
+        entities::write(chunk.entities.as_deref(), &mut out, &what)?;
         points::write(self, chunk, &mut out);
         plugin_data::write(&chunk.data, &mut out, &what)?;
         out.insert("sections", sections::write(self, chunk, &what)?);

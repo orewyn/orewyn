@@ -11,7 +11,7 @@ use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::section::ChunkSection;
 use crate::world::status::Status;
 use crate::world::ticks::ChunkTicks;
-use crate::world::{SavedCart, SavedFall, SavedPlaced};
+use crate::world::{SavedCart, SavedEntity, SavedFall, SavedPlaced};
 
 /// A block entity as data: a position and an NBT compound. Nothing runs it in 0.1.0.
 ///
@@ -61,6 +61,9 @@ pub struct Chunk {
     /// The armour stands, item frames and paintings among its entities. `None` for a chunk
     /// that has had none.
     pub placed: Option<Vec<SavedPlaced>>,
+    /// The other entities that the kernel runs or keeps: mobs, loose items and orbs, and what
+    /// plugins spawned. `None` for a chunk that has had none.
+    pub entities: Option<Vec<SavedEntity>>,
     /// The tickets taken at the points of interest of its blocks. A point with no entry has
     /// all its tickets free ([`crate::world::poi::points_in`]).
     pub claims: BTreeMap<BlockPos, i32>,
@@ -99,6 +102,7 @@ impl Chunk {
             falling: None,
             minecarts: None,
             placed: None,
+            entities: None,
             claims: BTreeMap::new(),
             data: BTreeMap::new(),
             opaque: Vec::new(),

@@ -4,7 +4,7 @@ use super::child::{Assembly, Source, State};
 use super::{Junction, Piece};
 use crate::vanilla::worldgen::structure::template::Jigsaw;
 
-impl Assembly<'_, '_> {
+impl Assembly<'_> {
     pub(super) fn attach(
         &mut self,
         source: &mut Source,

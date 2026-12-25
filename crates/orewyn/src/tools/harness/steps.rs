@@ -57,6 +57,7 @@ impl Steps<'_> {
                     Scripted::Act(who, action) => {
                         script_step(self.senders, s, who, std::slice::from_ref(action));
                     }
+                    Scripted::Console(line) => instance.command(line),
                     Scripted::Status => push(
                         self.log,
                         s,

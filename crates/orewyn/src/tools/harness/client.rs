@@ -14,6 +14,7 @@ use crate::tools::harness::clock::Grid;
 use crate::tools::harness::describe::{ItemNames, block_text, describe};
 use crate::tools::harness::observe::Observation;
 use crate::tools::harness::scenario::{Action, Persona};
+use crate::tools::harness::sighting;
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
 
@@ -63,6 +64,8 @@ pub struct Shared {
     pub persona: Persona,
     /// The item names, to name what a menu shows.
     pub items: Arc<ItemNames>,
+    /// The entity type names.
+    pub kinds: Arc<ItemNames>,
 }
 
 /// Makes the client say what the persona says about itself.
@@ -125,6 +128,7 @@ pub async fn player(
     let mut pending: Vec<Pending> = Vec::new();
     // The last tick that is over: what arrives now is of the tick after it.
     let mut over = 0;
+    let watches = shared.persona.watches_entities;
     loop {
         while let Ok((step, action)) = commands.try_recv() {
             act(&mut client, step, action, &mut pending).await?;
@@ -146,7 +150,15 @@ pub async fn player(
         };
         match next {
             Some(Seen::Ping(id)) if marked_tick(id).is_some() => {
+                let before = over;
                 over = marked_tick(id).unwrap_or(over);
+                // Everything of the step's ticks has arrived before the mark of its last one.
+                // A full queue drops marks, so a mark also closes the steps of those before it.
+                for step in (before + 1..=over).filter_map(|t| grid.closes(t)) {
+                    if watches {
+                        sighting::note(&client, &shared, &name, step);
+                    }
+                }
                 if over >= grid.end() {
                     break;
                 }

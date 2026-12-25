@@ -124,7 +124,7 @@ IcicleBlock SpeleothemBlock
 InfestedBlock plain
 InfestedRotatedPillarBlock plain
 IronBarsBlock IronBarsBlock
-JigsawBlock plain 0.5.2 its own shapes and uses
+JigsawBlock JigsawBlock
 JukeboxBlock plain 0.5.2 its own shapes and uses
 KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
