@@ -5,6 +5,10 @@ use serde::{Deserialize, Serialize};
 use crate::tools::bench::error::BenchError;
 use crate::tools::bench::expr::Expr;
 
+mod console;
+
+pub use console::Console;
+
 /// The format version of scenario files.
 pub const FORMAT: u32 = 1;
 
@@ -170,6 +174,9 @@ pub struct Scenario {
     /// The groups of players.
     #[serde(default)]
     pub group: Vec<Group>,
+    /// Commands typed while the players play, in order of `at`.
+    #[serde(default)]
+    pub console: Vec<Console>,
 }
 
 const fn one_u64() -> u64 {
@@ -205,6 +212,12 @@ impl Scenario {
             if let Some(b) = &g.burst {
                 b.expr()?;
             }
+        }
+        for c in &self.console {
+            c.times.expr()?;
+        }
+        if !self.console.is_sorted_by_key(|c| c.at) {
+            return bad("console commands must be in the order of `at`");
         }
         for p in &self.instance.plugins {
             p.copies.expr()?;

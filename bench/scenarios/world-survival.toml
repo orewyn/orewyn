@@ -1,0 +1,46 @@
+format = 1
+id = "world:survival"
+# Players 1000 blocks apart on `vanilla:overworld` in survival on hard, so that the size is the
+# number of simulated areas, long enough that the spawn cycle has filled them. Resistance keeps
+# the players alive; y = 100 is above the ground of this seed, within reach of spawning.
+stressor = "players far apart"
+unit = "player"
+seed = 1
+# Eight areas do not finish generating in four minutes on 4 cores, so the sizes stop at 4.
+sizes = [1, 2, 4]
+gate-sizes = [1, 2]
+warmup-ticks = 1200
+ticks = 1200
+repeats = 1
+gate-warmup-ticks = 600
+gate-ticks = 100
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 8
+[worlds."orewyn:world"]
+generator = "vanilla:overworld"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+difficulty = "hard"
+seed = "1"
+'''
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 10 }
+behaviour = "idle"
+
+[[console]]
+at = 40
+run = "effect give b0p{i}c0 minecraft:resistance infinite 4 true"
+times = "size"
+
+[[console]]
+at = 41
+run = "tp b0p{i}c0 {i}000.5 100 0.5"
+times = "size"

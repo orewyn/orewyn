@@ -41,7 +41,7 @@ const fn m(name: &'static str, kind: Kind, unit: &'static str, gated: bool) -> M
 }
 
 /// Every metric of a run.
-pub const METRICS: [Metric; 12] = [
+pub const METRICS: [Metric; 13] = [
     m("tick-median-ms", Kind::Time, "ms", true),
     m("tick-p99-ms", Kind::Time, "ms", true),
     m("cpu-ms-per-tick", Kind::Time, "ms", true),
@@ -54,6 +54,7 @@ pub const METRICS: [Metric; 12] = [
     m("alloc-bytes", Kind::Allocation, "bytes", true),
     m("join-latency-ms", Kind::Time, "ms", false),
     m("status-latency-ms", Kind::Time, "ms", false),
+    m("mobs", Kind::Counter, "mobs", false),
 ];
 
 impl Metric {

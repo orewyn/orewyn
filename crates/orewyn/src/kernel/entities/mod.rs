@@ -33,7 +33,7 @@ mod noticed;
 mod op;
 mod parts;
 mod plugins;
-mod saving;
+pub(crate) mod saving;
 mod shearing;
 pub(crate) mod sizes;
 mod spawning;

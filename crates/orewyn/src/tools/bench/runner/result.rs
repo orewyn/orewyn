@@ -15,6 +15,9 @@ pub struct Line {
     pub unix_ms: u64,
     /// Tick durations of that second, in nanoseconds.
     pub tick_ns: Vec<u64>,
+    /// Living mobs at the end of the second.
+    #[serde(default)]
+    pub mobs: u64,
     /// Counters, cumulative.
     pub packets_in: u64,
     /// See `packets_in`.
@@ -103,9 +106,8 @@ fn millis(d: Duration) -> f64 {
     d.as_secs_f64() * 1000.0
 }
 
-/// Tick durations of the lines that lie inside the window; of those that
-/// overlap it when fewer than two do.
-fn window_ticks(lines: &[Line], w: &Window) -> Vec<u64> {
+/// The lines that lie inside the window; those that overlap it when fewer than two do.
+fn window_lines<'a>(lines: &'a [Line], w: &Window) -> Vec<&'a Line> {
     let inside = |l: &&Line| l.unix_ms.saturating_sub(1000) >= w.from_ms && l.unix_ms <= w.to_ms;
     let mut chosen: Vec<&Line> = lines.iter().filter(inside).collect();
     if chosen.len() < 2 {
@@ -115,9 +117,13 @@ fn window_ticks(lines: &[Line], w: &Window) -> Vec<u64> {
             .collect();
     }
     chosen
-        .iter()
-        .flat_map(|l| l.tick_ns.iter().copied())
-        .collect()
+}
+
+/// The median number of mobs alive in the lines.
+fn median_mobs(lines: &[&Line]) -> u64 {
+    let mut mobs: Vec<u64> = lines.iter().map(|l| l.mobs).collect();
+    mobs.sort_unstable();
+    mobs.get(mobs.len() / 2).copied().unwrap_or(0)
 }
 
 /// The CPU time used between the two instants, from the samples.
@@ -172,8 +178,10 @@ fn lost_work(log: &str) -> Option<String> {
 #[must_use]
 pub fn summarize(p: &Parts<'_>) -> RunResult {
     let o = p.observed;
-    let ticks: Vec<Duration> = window_ticks(p.lines, &p.window)
-        .into_iter()
+    let lines = window_lines(p.lines, &p.window);
+    let ticks: Vec<Duration> = lines
+        .iter()
+        .flat_map(|l| l.tick_ns.iter().copied())
         .map(Duration::from_nanos)
         .collect();
     let last = p.lines.last().cloned().unwrap_or_default();
@@ -192,6 +200,7 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         cpu / f64::from(p.window.ticks.max(1)),
     );
     m.insert("peak-rss-kib".into(), p.peak_rss as f64 / 1024.0);
+    m.insert("mobs".into(), median_mobs(&lines) as f64);
     for (name, v) in [
         ("packets-in", last.packets_in),
         ("packets-out", last.packets_out),
