@@ -74,10 +74,11 @@ fn comparable(frames: Vec<Captured>) -> Vec<(u8, Vec<u8>)> {
     let mut frames: Vec<(u8, Vec<u8>)> = frames
         .into_iter()
         .filter(|f| {
-            !(f.state == State::Play && moves_nothing(&f.payload))
-                && !skipped.iter().any(|(state, id)| {
-                    *state == f.state && f.payload.first() == u8::try_from(*id).ok().as_ref()
-                })
+            let timed = f.state == State::Play && moves_nothing(&f.payload);
+            let is_skipped = skipped.iter().any(|(state, id)| {
+                *state == f.state && f.payload.first() == u8::try_from(*id).ok().as_ref()
+            });
+            !(timed || is_skipped)
         })
         .map(|f| {
             let state =
