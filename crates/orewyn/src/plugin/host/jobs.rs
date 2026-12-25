@@ -128,7 +128,7 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         }],
         ..TickInput::default()
     };
-    let out = copy.tick(&input).map_err(|e| e.to_string())?;
+    let out = copy.tick(input).map_err(|e| e.to_string())?;
     let raised = out.commands.into_iter().find_map(|c| match c {
         Command::Raise { event, payload } if event == JOB_DONE_EVENT => Some(payload),
         _ => None,

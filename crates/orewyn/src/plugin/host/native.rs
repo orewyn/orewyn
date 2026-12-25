@@ -35,7 +35,7 @@ pub struct Idle;
 impl PluginInstance for Idle {
     fn tick(
         &mut self,
-        _: &crate::kernel::TickInput,
+        _: crate::kernel::TickInput,
     ) -> Result<crate::kernel::TickOutput, crate::kernel::PluginFault> {
         Ok(crate::kernel::TickOutput::default())
     }

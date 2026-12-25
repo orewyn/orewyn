@@ -146,7 +146,7 @@ impl Copy {
     /// # Errors
     ///
     /// A trap (the caller renews the copy) or the plugin's own error.
-    pub fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+    pub fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         let _running = arm(&mut self.store, &self.shared);
         self.store.data_mut().deciding = !input.decide.is_empty();
         let wit = input_to_wit(input);

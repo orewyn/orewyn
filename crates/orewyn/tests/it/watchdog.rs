@@ -37,7 +37,7 @@ impl NativeFoundation for Broken {
 
 impl PluginInstance for Broken {
     #[allow(clippy::panic_in_result_fn, reason = "the panic is what is tested")]
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+    fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         if input.decide.is_empty() {
             return Ok(TickOutput::default());
         }

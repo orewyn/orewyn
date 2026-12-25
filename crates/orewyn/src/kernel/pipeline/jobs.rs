@@ -208,7 +208,7 @@ impl View<'_> {
         if let Some(fill) = job.fill.take() {
             fill(&mut input);
         }
-        let r = slot.instance.tick(&input);
+        let r = slot.instance.tick(input);
         log_fault(slot, &r);
         (job.index, r)
     }

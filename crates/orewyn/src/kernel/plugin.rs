@@ -99,12 +99,13 @@ pub enum PluginFault {
 
 /// A running plugin.
 pub trait PluginInstance: Send {
-    /// Runs one call.
+    /// Runs one call. The input is the callee's to take apart, so what crosses into a plugin
+    /// is moved and not copied once more.
     ///
     /// # Errors
     ///
     /// A trap or an error of the plugin. The kernel treats both as no decision.
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault>;
+    fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault>;
 
     /// The traps since the last call to this method. After a trap the
     /// instance has a new copy, so the kernel sends every column again.

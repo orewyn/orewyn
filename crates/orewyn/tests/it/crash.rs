@@ -30,7 +30,7 @@ impl NativeFoundation for Bomb {
 
 impl PluginInstance for Bomb {
     #[allow(clippy::panic_in_result_fn, reason = "the panic is what is tested")]
-    fn tick(&mut self, _: &TickInput) -> Result<TickOutput, PluginFault> {
+    fn tick(&mut self, _: TickInput) -> Result<TickOutput, PluginFault> {
         panic!("planted-password was sent to 203.0.113.7:4000")
     }
 
