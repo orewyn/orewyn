@@ -266,6 +266,19 @@ Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
 
+## `host:placeholders/read`
+
+Version 0.1.0; implemented by the host.
+
+- `get(player: Handle, keys: String) -> String`
+
+## `host:placeholders/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set(player: Handle, name: String, value: String) -> ()`
+- `clear(player: Handle, name: String) -> ()`
+
 ## `host:players/change`
 
 Version 0.3.0; implemented by the host.

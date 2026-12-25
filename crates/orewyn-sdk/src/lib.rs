@@ -28,6 +28,7 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`profiles`] | The profiles and skins of players, online or not |
+//! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`] | Advancements |
 //! | [`progress`] | A player's advancements, statistics and toasts |
 //! | [`loot`] | Loot tables |
@@ -102,6 +103,7 @@ pub mod messages;
 pub mod mobs;
 mod npcs;
 pub mod paths;
+pub mod placeholders;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;

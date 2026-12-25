@@ -197,6 +197,25 @@ fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Profiled) -> Result<(), Erro
 
 A player who is online needs no lookup for the skin: `ctx.client_info(player)?.skin` is the one they joined with (permission `host:clients/read`), and `None` in offline mode.
 
+## Show other plugins' values
+
+A placeholder is a named text for a player, such as `acme:economy/balance`. The plugin that owns it sets it when it changes (`host:placeholders/write`), under its own ID:
+
+```rust,ignore
+// test/plugins/placeholders-provider/src/lib.rs
+ctx.set_placeholder(player, "balance", amount)?;
+```
+
+Any plugin with `host:placeholders/read` fills it into a text, with a fallback for a value that nobody set:
+
+```rust,ignore
+// test/plugins/placeholders/src/lib.rs
+const LINE: &str = "Coins: {test:economy/balance|0} Rank: {test:missing/rank|none}";
+let line = ctx.fill_placeholders(player, LINE);
+```
+
+`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).

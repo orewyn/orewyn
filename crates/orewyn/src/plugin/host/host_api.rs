@@ -4,7 +4,10 @@
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use crate::plugin::host::{host_data, host_plugin_data, host_queued, host_storage, host_worlds};
+use crate::plugin::host::{
+    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
+    host_worlds,
+};
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
@@ -72,12 +75,11 @@ pub fn call(
             .row(id)
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
-        ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
+        ("host:worlds/read", f, [Value::Handle(h)]) => host_world_read::read(worlds, f, *h),
         ("host:worlds/manage" | "host:templates/write", f, a) => {
             host_worlds::call(worlds, &by, contract, f, a)
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
-        ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
@@ -137,7 +139,24 @@ pub fn call(
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
-        (_, f, _) => Err(bad(f)),
+        _ => stored(worlds, &by, contract, function, args),
+    }
+}
+
+/// The contracts of what plugins store: values on chunks and blocks, and placeholders.
+fn stored(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match contract {
+        "host:data/read" | "host:data/write" => host_plugin_data::call(worlds, by, function, args),
+        "host:placeholders/read" | "host:placeholders/write" => {
+            host_placeholders::call(worlds, by, function, args)
+        }
+        _ => Err(bad(function)),
     }
 }
 
@@ -209,37 +228,4 @@ fn respond(
         .http_respond(plugin, request, response)
         .map(|()| Value::Unit)
         .map_err(failed)
-}
-
-fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {
-    if function == "world-of" {
-        let id = worlds
-            .world_of(h)
-            .ok_or_else(|| failed("not a live player handle"))?;
-        return worlds
-            .row(&id)
-            .map(|r| Value::Handle(r.handle))
-            .ok_or_else(|| failed("the world is gone"));
-    }
-    let (id, row) = worlds
-        .row_of(h)
-        .ok_or_else(|| failed("not a live world handle"))?;
-    match function {
-        "id" => Ok(Value::Str(id)),
-        "kind" => Ok(Value::Str(
-            if row.persistent {
-                "persistent"
-            } else {
-                "temporary"
-            }
-            .to_owned(),
-        )),
-        "spawn" => Ok(Value::Str(format!(
-            "{} {} {}",
-            row.spawn.0, row.spawn.1, row.spawn.2
-        ))),
-        "player-count" => Ok(Value::U32(row.players)),
-        "time" => Ok(Value::U64(worlds.day_time(&id))),
-        other => Err(bad(other)),
-    }
 }

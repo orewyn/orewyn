@@ -61,17 +61,6 @@ struct Queue {
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
 }
 
-/// Limits of the bus and of the world count.
-#[derive(Debug, Clone, Copy)]
-pub struct WorldLimits {
-    /// Most worlds, persistent and temporary.
-    pub max_worlds: usize,
-    /// Largest bus payload in bytes.
-    pub bus_payload: usize,
-    /// Most bus messages that one copy sends in one tick.
-    pub bus_per_tick: u32,
-}
-
 /// The worlds, shared between the kernel thread and the plugin host.
 #[derive(Debug)]
 pub struct Worlds {
@@ -122,6 +111,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// The named texts that plugins set for players.
+    placeholders: RwLock<placeholders::Placeholders>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -162,6 +153,7 @@ impl Worlds {
             items: RwLock::default(),
             carried: RwLock::default(),
             entity_views: RwLock::default(),
+            placeholders: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),
@@ -209,8 +201,11 @@ pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
 mod jobs;
+mod limits;
+pub use limits::WorldLimits;
 mod offers;
 mod permissions;
+mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 pub use plugin_data::{DataOwner, DataWrite};
