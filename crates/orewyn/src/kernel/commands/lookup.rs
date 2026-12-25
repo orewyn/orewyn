@@ -207,16 +207,17 @@ impl State {
             }
             // A player who left hears nothing and changes nothing.
             Some(p) if self.players.values().any(|e| *e == p) => {
+                // What the line raises, now or again, arrived when the line did.
+                self.actions.arrival = waiting.arrival;
                 // The player was told why, if the line did not run.
                 let ran = self.run_command(Some(p), &waiting.line);
                 // A plugin hears a command from its event, which the first run could
                 // not fill in: raise it again, now that the name is known.
                 if ran.is_ok() && is_plugin_command(&waiting.line) {
                     let again = ClientAction::Command(waiting.line);
-                    self.actions.arrival = waiting.arrival;
                     self.queue_watched(p, again, &mut std::collections::BTreeMap::new());
-                    self.actions.arrival = None;
                 }
+                self.actions.arrival = None;
             }
             Some(_) => {}
         }

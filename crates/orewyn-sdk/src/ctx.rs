@@ -123,8 +123,9 @@ impl Ctx {
     /// When the client's message behind the event of this call reached the instance,
     /// measured from when the tick before took the client messages. Two events
     /// of one tick differ by their real distance, and events of following ticks by
-    /// about 50 ms more. `None` when no client message raised the event, or the
-    /// call is for no event. A replay gives the recorded values.
+    /// about 50 ms more. Only client events, those with a `seq`, have one: `None`
+    /// for other events, such as a block break or an item drop, for a client event
+    /// that no message raised, and for a call that is for no event. A replay gives the recorded values.
     #[must_use]
     pub const fn arrival(&self) -> Option<core::time::Duration> {
         self.arrival

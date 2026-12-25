@@ -18,7 +18,7 @@ A plugin's time is the tick, so two clicks 5 ms apart and two clicks 45 ms apart
 
 - Two events of one tick differ by their real distance at the instance. Across ticks, add about 50 ms per tick; the pacing of ticks is not exact.
 - Behind a proxy the value is when the game instance got the action, so it holds the jitter of the link. `ponytail:` the upgrade path is that the proxy sends how long it held each action.
-- Changes that raise `player-change` (sneak, sprint, glide, flight, settings) are not client events and carry none.
+- Only `client-event` carries it. Events with their own body, such as `break-block`, `place-block`, the item events and `player-change` (sneak, sprint, glide, flight, settings), carry none.
 - A recording grows by one number for each client action. No count that a client controls grows.
 - A plugin compiled against the older contract has to be built again.
 

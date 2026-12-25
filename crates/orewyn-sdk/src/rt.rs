@@ -183,7 +183,7 @@ fn decide(
     ctx: &mut Ctx,
     batches: Vec<t::Batch>,
 ) -> Vec<t::BatchDecisions> {
-    batches
+    let decided = batches
         .into_iter()
         .map(|batch| {
             let items = batch
@@ -205,7 +205,10 @@ fn decide(
                 items,
             }
         })
-        .collect()
+        .collect();
+    // No later call is for one of these events.
+    ctx.arrival = None;
+    decided
 }
 
 /// Runs `f` on the plugin of type `P` and the context. For the macros that

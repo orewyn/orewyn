@@ -1863,7 +1863,7 @@ pub mod orewyn {
                 /// When the client's message behind the event reached the instance, in
                 /// microseconds after the tick before took the client messages. Two events of
                 /// one tick differ by their real distance. At least 50000 only when that tick
-                /// ran long. None for an event that no client message raised.
+                /// ran long. None when no client message raised it.
                 pub arrival: ::core::option::Option<u32>,
                 pub action: ClientAction,
             }
