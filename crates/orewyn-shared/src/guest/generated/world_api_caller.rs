@@ -7886,7 +7886,8 @@ pub mod host {
             /// Steers mobs that walk on `vanilla:physics`, many in one call. `drives` holds
             /// one entry for each mob: its number, where it faces and the inputs of its
             /// next ticks, which hold until the next call for it. A number with no entity
-            /// and an entity that does not walk are passed over.
+            /// and an entity that does not walk are passed over. A drive may hold a
+            /// flight, which a type that neither flies nor swims ignores.
             #[allow(async_fn_in_trait)]
             pub fn drive(
                 target: WorldHandle,

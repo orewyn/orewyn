@@ -4,8 +4,8 @@
 sources = ["docs/guides/sdk/mobs.md", "crates/orewyn-sdk/src/mobs.rs", "templates/mob/**", "skills/orewyn-mob/examples/**"]
 
 [fingerprint]
-"crates/orewyn-sdk/src/mobs.rs" = "450747af39f66482"
-"docs/guides/sdk/mobs.md" = "37a5a650f83d8489"
+"crates/orewyn-sdk/src/mobs.rs" = "2c465c6ee897e12d"
+"docs/guides/sdk/mobs.md" = "60b2ce13bbbb9bca"
 "skills/orewyn-mob/examples/herd/Cargo.toml" = "d6776b08d693a63c"
 "skills/orewyn-mob/examples/herd/README.md" = "a949777af3fc4c9c"
 "skills/orewyn-mob/examples/herd/clippy.toml" = "ed22a16db49a56e0"

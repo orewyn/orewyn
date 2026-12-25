@@ -4,7 +4,7 @@
 use alloc::vec::Vec;
 
 use crate::world::paths::FoundPath;
-use crate::world::physics::Drive;
+use crate::world::physics::{BUOYANCY, Drive};
 
 /// What a mob that walks steps up without a jump: vanilla's default `step_height`.
 const STEP_HEIGHT: f64 = 0.6;
@@ -92,6 +92,32 @@ impl Walk {
         }
     }
 
+    /// What a fish at `position` that swims at `speed` adds upwards for the node ahead,
+    /// as vanilla's `FishMoveControl`. Call it after [`Walk::steer`].
+    #[must_use]
+    pub fn lift(&self, position: [f64; 3], width: f32, speed: f32) -> f32 {
+        let Some(to) = self.ahead(width) else {
+            return 0.0;
+        };
+        let [x, y, z] = [0, 1, 2].map(|i| to[i] - position[i]);
+        let far = libm::sqrt(x * x + y * y + z * z);
+        #[allow(clippy::cast_possible_truncation, reason = "a part of 1")]
+        let up = (y / far.max(1.0e-5)) as f32;
+        speed * up * 0.1
+    }
+
+    /// As [`Walk::steer`] for a fish that swims along a path of [`PathMode::Swim`], with
+    /// its eyes under water. Vanilla's fish swim at 0.7 and ease to it by an eighth each
+    /// tick. `None` once the path is swum: stay with [`Drive::AFLOAT`].
+    ///
+    /// [`PathMode::Swim`]: crate::world::paths::PathMode::Swim
+    pub fn swim(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+        let (yaw, mut drive) = self.steer(position, width, speed)?;
+        drive.jump = false;
+        drive.flight = Some(self.lift(position, width, speed) + BUOYANCY);
+        Some((yaw, drive))
+    }
+
     /// The yaw and the inputs for a mob at `position` that walks at `speed`, its movement
     /// speed attribute. `None` once the path is walked: stop the mob with a default
     /// [`Drive`]. Call it in every tick that the mob moves.
@@ -113,8 +139,20 @@ impl Walk {
             speed,
             jump: y > STEP_HEIGHT && x * x + z * z < f64::from(width.max(1.0)),
             floats: true,
+            flight: None,
         };
         Some((yaw, drive))
+    }
+
+    /// As [`Walk::steer`] for a mob that flies along a path of [`PathMode::Fly`]: it
+    /// heads up or down to the node ahead and no gravity pulls it. `speed` is vanilla's
+    /// flying speed attribute in the air, 0.6 for a bee, and its movement speed, 0.3, on
+    /// the ground. `None` once the path is walked: hover with [`Drive::HOVER`].
+    ///
+    /// [`PathMode::Fly`]: crate::world::paths::PathMode::Fly
+    pub fn fly(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {
+        let (yaw, drive) = self.steer(position, width, speed)?;
+        Some((yaw, drive.flying(self.climb(position))))
     }
 }
 

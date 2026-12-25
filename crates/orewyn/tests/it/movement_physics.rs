@@ -72,6 +72,7 @@ fn drive(keys: Keys, trace: &Trace) -> Drive {
         speed,
         jump: keys.jump,
         floats: trace.floats,
+        flight: None,
     }
 }
 

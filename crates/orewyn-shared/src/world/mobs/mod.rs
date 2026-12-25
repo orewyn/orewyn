@@ -14,7 +14,7 @@ pub use native::{
 };
 pub use tame::Tame;
 
-/// The largest size of `side`, `ahead` and `speed` of a [`Drive`] that a plugin sends.
+/// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.
 /// Vanilla's mobs stay under 1; the bound keeps the collision sweep of one tick small.
 pub const MAX_DRIVE: f32 = 4.0;
 
@@ -34,9 +34,17 @@ impl MobDrive {
     #[must_use]
     pub fn is_valid(&self) -> bool {
         let Drive {
-            side, ahead, speed, ..
+            side,
+            ahead,
+            speed,
+            flight,
+            ..
         } = self.drive;
-        self.yaw.is_finite() && [side, ahead, speed].iter().all(|v| v.abs() <= MAX_DRIVE)
+        let flight = flight.unwrap_or(0.0);
+        self.yaw.is_finite()
+            && [side, ahead, speed, flight]
+                .iter()
+                .all(|v| v.abs() <= MAX_DRIVE)
     }
 }
 
@@ -57,6 +65,7 @@ mod tests {
                 speed: 0.25,
                 jump: true,
                 floats: false,
+                flight: Some(-0.25),
             },
         }
     }
@@ -75,6 +84,9 @@ mod tests {
             d.drive.speed = wrong;
             assert!(!d.is_valid(), "{wrong}");
         }
+        let mut d = drive();
+        d.drive.flight = Some(f32::NAN);
+        assert!(!d.is_valid());
         let mut d = drive();
         d.yaw = f32::NAN;
         assert!(!d.is_valid());

@@ -24,6 +24,7 @@ impl Step<'_> {
     fn live(&mut self, drive: Drive) {
         self.body.drive = Some(drive);
         self.body.keys.jump = drive.jump;
+        self.body.flight = drive.flight;
         self.body.in_powder_snow = false;
         self.soak();
         self.advance(self.body.keys);

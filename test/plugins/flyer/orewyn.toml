@@ -1,0 +1,19 @@
+# A bee and a cow that the plugin flies, for the test of flying mobs.
+[[plugin]]
+id = "test:flyer"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:entities/read",
+    "host:entities/write",
+    "host:paths/find",
+    "host:players/message",
+    "host:players/read",
+    "host:worlds/read",
+]
+
+[plugin.queries.players]
+read = ["host:player/profile"]

@@ -148,15 +148,13 @@ impl MobMind for Mind {
         let walks = step.is_some();
         let (yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
-        // A flier goes up by its vertical input and never jumps.
-        let flight = self.flight.map(|_| {
-            drive.jump = false;
+        if self.flight.is_some() {
             let climb = self
                 .path
                 .as_ref()
                 .map_or(0.0, |p| p.walk.climb(senses.feet));
-            climb * drive.speed
-        });
+            drive = drive.flying(climb);
+        }
         drive.jump |= world.water(block_of(senses.feet));
         let (look, eye_y) = (self.body.look, self.body.eye_y);
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
@@ -167,7 +165,6 @@ impl MobMind for Mind {
             yaw,
             head,
             drive,
-            flight,
             mate,
             lays,
             teleport,
