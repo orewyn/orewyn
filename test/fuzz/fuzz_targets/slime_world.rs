@@ -45,19 +45,25 @@ fuzz_target!(|data: &[u8]| {
     let Some((&flags, chunks)) = data.split_first() else {
         return;
     };
-    let mut file = vec![0xb1, 0x0b, 13];
-    file.extend(VERSION.to_be_bytes());
-    file.push(flags);
-    for part in [chunks, &[]] {
-        let Ok(packed) = zstd::compress(part) else {
-            return;
-        };
-        for size in [packed.len(), part.len()] {
-            file.extend(u32::try_from(size).unwrap_or(0).to_be_bytes());
+    // The same chunk data behind the header of each version that is read.
+    for header in [&[12][..], &[13]] {
+        let mut file = vec![0xb1, 0x0b];
+        file.extend(header);
+        file.extend(VERSION.to_be_bytes());
+        if header == [13] {
+            file.push(flags);
         }
-        file.extend(packed);
+        for part in [chunks, &[]] {
+            let Ok(packed) = zstd::compress(part) else {
+                return;
+            };
+            for size in [packed.len(), part.len()] {
+                file.extend(u32::try_from(size).unwrap_or(0).to_be_bytes());
+            }
+            file.extend(packed);
+        }
+        check(slime, dimension, &file);
     }
-    check(slime, dimension, &file);
 });
 
 fn check(slime: &Slime, dimension: &DimensionType, bytes: &[u8]) {

@@ -146,6 +146,24 @@ Not built:
 
 The mobs that structure templates hold are a second source. Generation turns them with their template and keeps them in the chunk's entity list, and a new, full chunk spawns each one whose type a plugin's spawn rule looks like, as a persistent mob of that plugin ([ADR i0209](../adr/i0209-plugin-mobs-of-structure-templates.md)). Vanilla mobs that no plugin looks like do not appear.
 
+## Monster spawners
+
+The kernel (`kernel/spawners`) ticks each spawner of a simulated chunk as vanilla's `BaseSpawner` does ([ADR i1274](../adr/i1274-spawners-count-down-in-the-live-state.md)), in every world whose game rule `spawner_blocks_work` is on. The rule `spawn_mobs` does not stop it.
+
+| Piece | What it does |
+|---|---|
+| Settings | From the block entity: `Delay`, `MinSpawnDelay` (200), `MaxSpawnDelay` (800), `SpawnCount` (4), `MaxNearbyEntities` (6), `RequiredPlayerRange` (16), `SpawnRange` (4), `SpawnData` and `SpawnPotentials` |
+| Rest | It counts only while a living player who is no spectator is in range |
+| Place | Up to `SpawnRange` across, and one block below to one above, where no block, body or liquid is in the way |
+| Rules | Those of the type for a spawner: monsters need the dark but no ground to spawn on, animals need light and grass, silverfish only the place that they like. `custom_spawn_rules` replace them with light limits. No monster appears in a peaceful world |
+| Limit | With `MaxNearbyEntities` of the type within `SpawnRange`, it waits for the next delay |
+| Client | A new delay and mob are saved and sent with a block event, which restarts the turning mob; a spawn shows level event 2004 |
+| Spawn egg | Used on a spawner, it names the mob |
+
+The rules and sizes come from `vanilla:spawning`, so a world without it has spawners that do nothing. The mobs despawn as those of the spawn cycle do. Vanilla mobs without a mind stand where they appear.
+
+Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` of an egg are not applied, a mob shows no puff of smoke of its own, spawner minecarts do not spawn, and the delay that is saved is the one last drawn, so a restart starts that count again.
+
 ## Mobs of plugins
 
 `orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to 1,024 mobs in one call. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.

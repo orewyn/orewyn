@@ -2,6 +2,8 @@
 //! tests of `slime:storage` check both directions. It is GPL-3.0, so it is fetched into
 //! `.cache/slime-tool/` and never committed.
 
+use std::path::Path;
+
 use anyhow::{Context as _, Result};
 
 use crate::extract_data::{generator, mojang};
@@ -88,6 +90,21 @@ const JARS: [(&str, &str, &str); 14] = [
     ),
 ];
 
+/// The library of `AdvancedSlimePaper` 4.0 (Minecraft 1.21), which writes Slime version 12. It
+/// runs with the other jars of the current one.
+const V12_JARS: [(&str, &str, &str); 2] = [
+    (
+        INFERNAL,
+        "com/infernalsuite/asp/core/4.0.0-336793d633d60676da14aa51e236c87d0d1fde6e/core-4.0.0-336793d633d60676da14aa51e236c87d0d1fde6e.jar",
+        "c521311e1448a3130e731b0daf27e4831b164efa",
+    ),
+    (
+        INFERNAL,
+        "com/infernalsuite/asp/api/4.0.0/api-4.0.0.jar",
+        "d05e8ea5434751d5522c5f3c38bb998937dbbfe2",
+    ),
+];
+
 pub fn run(args: &[String]) -> Result<()> {
     let java = flag_value(args, "--java")
         .map(String::from)
@@ -99,15 +116,21 @@ pub fn run(args: &[String]) -> Result<()> {
     if out.exists() {
         std::fs::remove_dir_all(&out)?;
     }
-    std::fs::create_dir_all(&out)?;
-    for (repository, path, sha1) in JARS {
-        let (_, name) = path
-            .rsplit_once('/')
-            .context("a jar path without a folder")?;
-        mojang::download_checked(&format!("{repository}/{path}"), sha1, &out.join(name))?;
-    }
+    fetch(&JARS, &out)?;
+    fetch(&V12_JARS, &out.join("v12"))?;
     // The tests run this Java; written last, so that a fetch that failed is not taken as done.
     std::fs::write(out.join("java"), java)?;
     eprintln!("wrote {}", out.display());
+    Ok(())
+}
+
+fn fetch(jars: &[(&str, &str, &str)], dir: &Path) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    for (repository, path, sha1) in jars {
+        let (_, name) = path
+            .rsplit_once('/')
+            .context("a jar path without a folder")?;
+        mojang::download_checked(&format!("{repository}/{path}"), sha1, &dir.join(name))?;
+    }
     Ok(())
 }

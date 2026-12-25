@@ -37,6 +37,7 @@ mod parity;
 mod read_only;
 #[path = "features_parity/replay.rs"]
 mod replay;
+mod slime_old;
 mod slime_tool;
 #[path = "structure_parity/blocks.rs"]
 mod structure_blocks;
