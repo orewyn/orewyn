@@ -1,13 +1,14 @@
 //! One animal from tick to tick: its goals, the path that it walks and where its head points.
 
 use orewyn_shared::ai::block_of;
-use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
+use orewyn_shared::ai::goals::is_full_tick;
 use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 
 use super::anger::Jaws;
 use super::breach::Breach;
 use super::curl::Curling;
+use super::goal_set::Goals;
 use super::head::Head;
 use super::hop::Hop;
 use super::lay::Lay;
@@ -22,7 +23,7 @@ pub struct Mind {
     grazes: bool,
     pub(super) speed: f32,
     pub(super) flight: Option<f32>,
-    goals: GoalSelector<Body, dyn Goal<Body> + Send>,
+    goals: Goals,
     pub(super) body: Body,
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.

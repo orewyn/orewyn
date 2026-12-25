@@ -10,6 +10,7 @@ mod fish;
 mod flee;
 mod follow_owner;
 mod follow_parent;
+mod goal_set;
 mod graze;
 mod ground;
 mod head;

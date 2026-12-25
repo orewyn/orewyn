@@ -1,6 +1,7 @@
 //! Boats and minecarts.
 
 mod boats;
+mod boats_world;
 mod dispensed_minecarts;
 pub(crate) mod minecarts;
 mod minecarts_damage;
