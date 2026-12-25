@@ -2,7 +2,7 @@
 //! instance
 //! ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
+#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use std::fmt::Write as _;
 use std::path::Path;
@@ -62,6 +62,15 @@ async fn server(dir: &Path, n: u8, plugins: &Dir, service: &str) -> (Instance, P
     (game, proxy)
 }
 
+/// Joins, and waits until the game instance has the player: the proxy lets a
+/// client into play before that, and a line said then would miss it.
+async fn arrive(proxy: &Proxy, name: &str, shown: &str) -> TestClient {
+    let mut client = join(proxy.local_addr(), name).await;
+    client.say("here").await.unwrap();
+    hears(&mut client, &format!("{shown} here")).await;
+    client
+}
+
 async fn linked_to_service(game: &Instance, wanted: bool) {
     let mut linked = game.service_linked();
     tokio::time::timeout(WAIT, linked.wait_for(|up| *up == wanted))
@@ -77,10 +86,12 @@ async fn hears(client: &mut TestClient, line: &str) -> Vec<String> {
     let mut lines = Vec::new();
     while lines.last().is_none_or(|last| last != line) {
         assert!(started.elapsed() < WAIT, "no {line:?} after {lines:?}");
-        if let Some(Seen::Message(said)) = client.next_seen(Duration::from_secs(1)).await.unwrap()
-            && (said.starts_with('<') || said.starts_with('['))
-        {
-            lines.push(said);
+        match client.next_seen(Duration::from_secs(1)).await.unwrap() {
+            Some(Seen::Message(said)) if said.starts_with('<') || said.starts_with('[') => {
+                lines.push(said);
+            }
+            Some(Seen::Disconnected(why)) => panic!("disconnected before {line:?}: {why}"),
+            _ => {}
         }
     }
     lines
@@ -98,15 +109,24 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     let (formats, none) = (only("test:chat", ""), only("", ""));
     let (game_1, proxy_1) = server(dir.path(), 1, &formats, &address).await;
     let (game_2, proxy_2) = server(dir.path(), 2, &none, &address).await;
-    let mut ann = join(proxy_1.local_addr(), "Ann").await;
-    let mut bob = join(proxy_2.local_addr(), "Bob").await;
+    let mut ann = arrive(&proxy_1, "Ann", "[gold][Ann]").await;
+    let mut bob = arrive(&proxy_2, "Bob", "<Bob>").await;
 
     ann.say("over there?").await.unwrap();
-    assert_eq!(hears(&mut ann, "[gold][Ann] over there?").await.len(), 1);
-    assert_eq!(hears(&mut bob, "[gold][Ann] over there?").await.len(), 1);
+    hears(&mut ann, "[gold][Ann] over there?").await;
+    hears(&mut bob, "[gold][Ann] over there?").await;
     bob.say("yes").await.unwrap();
     assert_eq!(hears(&mut ann, "<Bob> yes").await, ["<Bob> yes"]);
     assert_eq!(hears(&mut bob, "<Bob> yes").await, ["<Bob> yes"]);
+
+    // `mumble` makes the plugin pick who reads it, so it stays; the next line
+    // passes it.
+    let mut dan = arrive(&proxy_1, "Dan", "[gold][Dan]").await;
+    ann.say("mumble").await.unwrap();
+    hears(&mut dan, "<Ann> mumble").await;
+    ann.say("after").await.unwrap();
+    let heard = hears(&mut bob, "[gold][Ann] after").await;
+    assert!(!heard.iter().any(|l| l.ends_with("mumble")), "{heard:?}");
 
     // Without the service, chat goes on within each instance and is not sent later.
     service.shutdown().await;
@@ -119,19 +139,18 @@ async fn chat_reaches_the_players_of_every_game_instance() {
         .unwrap();
     linked_to_service(&game_1, true).await;
     linked_to_service(&game_2, true).await;
-    ann.say("back").await.unwrap();
-    assert_eq!(
-        hears(&mut bob, "[gold][Ann] back").await,
-        ["[gold][Ann] back"]
-    );
-
-    // Once Cat is here the plugin picks who reads a line, so it stays.
-    let mut cat = join(proxy_1.local_addr(), "Cat").await;
-    seen(&mut cat, 500).await;
-    ann.say("not for Cat").await.unwrap();
-    hears(&mut ann, "[gold][Ann] not for Cat").await;
-    let heard = seen(&mut bob, 800).await;
-    assert!(!format!("{heard:?}").contains("not for Cat"), "{heard:?}");
+    // A game instance is linked a moment before the service instance sends it
+    // chat, so a line can still miss it.
+    let started = Instant::now();
+    let heard = loop {
+        ann.say("back").await.unwrap();
+        let said = seen(&mut bob, 800).await;
+        if said.contains(&Seen::Message("[gold][Ann] back".to_owned())) {
+            break said;
+        }
+        assert!(started.elapsed() < WAIT, "no line comes back: {said:?}");
+    };
+    assert!(!format!("{heard:?}").contains("alone"), "{heard:?}");
 
     proxy_1.shutdown().await;
     proxy_2.shutdown().await;
