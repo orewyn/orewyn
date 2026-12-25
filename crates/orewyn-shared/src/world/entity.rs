@@ -32,6 +32,8 @@ pub struct SavedEntity {
     pub health: Option<f32>,
     /// What a dropped item or an experience orb holds.
     pub loose: Option<SavedLoose>,
+    /// What an arrow, a trident or a thrown thing that flies or sticks keeps.
+    pub shot: Option<Box<SavedShot>>,
     /// What only orewyn keeps; `None` for an entity that another program wrote.
     pub state: Option<Box<SavedState>>,
     /// The entities that ride it, in seat order.
@@ -53,6 +55,93 @@ pub struct SavedLoose {
     /// Ticks until a player can pick it up.
     pub delay: u32,
 }
+
+/// What a projectile keeps, as vanilla's `Projectile` and its kin.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SavedShot {
+    /// Who threw it, as vanilla's `Owner`.
+    pub owner: Option<[u8; 16]>,
+    /// It has been clear of its thrower, as vanilla's `LeftOwner`.
+    pub left_owner: bool,
+    /// The stack as network NBT, as `Item` of a thrown thing and `item` of an arrow; empty
+    /// for none.
+    pub item: Vec<u8>,
+    /// What only arrows and tridents keep.
+    pub arrow: Option<SavedArrow>,
+}
+
+/// What an arrow or a trident keeps, as vanilla's `AbstractArrow` and `ThrownTrident`.
+#[derive(Debug, Clone, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "the flags that vanilla saves"
+)]
+pub struct SavedArrow {
+    /// It sticks in a block, as `inGround`.
+    pub in_ground: bool,
+    /// Ticks that it has stuck, as `life`.
+    pub life: u16,
+    /// Ticks until it can be picked up, as `shake`.
+    pub shake: u8,
+    /// Whether picking it up gives `item`, as `pickup` of 1.
+    pub pickup: bool,
+    /// The damage for each block of speed a tick, as `damage`.
+    pub damage: f64,
+    /// Shot with a bow drawn to the end, as `crit`.
+    pub critical: bool,
+    /// The entities that it flies through, as `PierceLevel`.
+    pub pierce: u8,
+    /// It has done its damage, as `DealtDamage`.
+    pub spent: bool,
+    /// It burns, as `Fire` above 0.
+    pub burning: bool,
+    /// Shot from a crossbow, which its hit sounds of.
+    pub crossbow: bool,
+    /// What the weapon shot it with, as vanilla's `weapon`, as network NBT; empty for one
+    /// of orewyn, which keeps the three values below instead.
+    pub weapon: Vec<u8>,
+    /// The push that Punch adds.
+    pub knockback: f32,
+    /// A trident that calls lightning.
+    pub channeling: bool,
+    /// How fast a trident comes back.
+    pub loyalty: u8,
+}
+
+/// By the bits of the numbers.
+impl PartialEq for SavedArrow {
+    fn eq(&self, other: &Self) -> bool {
+        let flags = |a: &Self| {
+            [
+                a.in_ground,
+                a.pickup,
+                a.critical,
+                a.spent,
+                a.burning,
+                a.crossbow,
+                a.channeling,
+            ]
+        };
+        flags(self) == flags(other)
+            && (
+                self.life,
+                self.shake,
+                self.pierce,
+                self.loyalty,
+                &self.weapon,
+            ) == (
+                other.life,
+                other.shake,
+                other.pierce,
+                other.loyalty,
+                &other.weapon,
+            )
+            && self.damage.to_bits() == other.damage.to_bits()
+            && self.knockback.to_bits() == other.knockback.to_bits()
+    }
+}
+
+impl Eq for SavedArrow {}
 
 /// The part of an entity that vanilla has no field for.
 #[derive(Debug, Clone, Default)]
@@ -118,6 +207,7 @@ impl PartialEq for SavedEntity {
                     other.life,
                     other.leash,
                 )
+            && self.shot == other.shot
             && (&self.state, &self.passengers, &self.nbt)
                 == (&other.state, &other.passengers, &other.nbt)
     }

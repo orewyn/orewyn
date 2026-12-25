@@ -62,7 +62,9 @@ pub mod weather;
 pub use bits::{BitStorage, pack, unpack};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
-pub use entity::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedState};
+pub use entity::{
+    SavedArrow, SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedShot, SavedState,
+};
 pub use error::WorldError;
 pub use falling::SavedFall;
 pub use heightmap::{HeightmapKind, Heightmaps};
