@@ -5,7 +5,6 @@ use crate::model::item::{InventoryOp, SlotWrite};
 
 use super::ClientOp;
 use crate::kernel::chunks::CopyRequest;
-use crate::kernel::chunks::Record;
 use crate::kernel::store::EntityId;
 
 mod fakes;
@@ -65,7 +64,7 @@ pub enum Op {
         from: CopyRequest,
     },
     /// A change of the saved worlds, from `host:worlds/saved` or `host:worlds/delete`.
-    Saved(SavedOp),
+    Saved(super::SavedOp),
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
@@ -227,34 +226,5 @@ pub enum Op {
         entity: EntityId,
         /// The change.
         op: ClientOp,
-    },
-}
-
-/// A change of the saved worlds.
-#[derive(Debug)]
-pub enum SavedOp {
-    /// Makes a world and loads it.
-    Create {
-        /// Its ID.
-        id: String,
-        /// How it is made.
-        record: Record,
-    },
-    /// Loads a saved world.
-    Load {
-        /// Its ID.
-        id: String,
-    },
-    /// Copies a saved world to a new one.
-    Copy {
-        /// The one that is copied.
-        source: String,
-        /// The new one.
-        target: String,
-    },
-    /// Unloads a saved world if it is loaded, and deletes its files.
-    Delete {
-        /// Its ID.
-        id: String,
     },
 }

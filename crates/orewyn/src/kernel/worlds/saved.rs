@@ -3,8 +3,37 @@
 
 use crate::plugin::contracts::Handle;
 
-use super::{Op, SavedOp, Sender, Worlds, lock_err};
+use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::chunks::{Record, valid_saved_id};
+
+/// A change of the saved worlds.
+#[derive(Debug)]
+pub enum SavedOp {
+    /// Makes a world and loads it.
+    Create {
+        /// Its ID.
+        id: String,
+        /// How it is made.
+        record: Record,
+    },
+    /// Loads a saved world.
+    Load {
+        /// Its ID.
+        id: String,
+    },
+    /// Copies a saved world to a new one.
+    Copy {
+        /// The one that is copied.
+        source: String,
+        /// The new one.
+        target: String,
+    },
+    /// Unloads a saved world if it is loaded, and deletes its files.
+    Delete {
+        /// Its ID.
+        id: String,
+    },
+}
 
 /// What a plugin asks a new saved world to be.
 #[derive(Debug, Default)]

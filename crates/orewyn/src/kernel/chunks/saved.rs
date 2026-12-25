@@ -12,11 +12,10 @@ use orewyn_shared::world::DimensionType;
 use orewyn_shared::world::provider::WorldStorage;
 use serde::{Deserialize, Serialize};
 
-/// The file that records how a saved world is made. Only a folder with it is listed, copied
-/// or deleted.
-const RECORD: &str = "orewyn-world.toml";
-/// The lock of the storage that holds a world open; never copied.
-const LOCK: &str = "session.lock";
+use crate::plugin::PluginId;
+
+mod files;
+use files::{RECORD, copy_files, real, remove};
 
 /// How a saved world is made.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,7 +49,8 @@ pub struct SavedWorlds {
 /// so that one world's folder is never inside another's.
 #[must_use]
 pub fn valid_saved_id(id: &str) -> bool {
-    crate::config::valid_world_id(id) && !id.contains('/') && !id.starts_with("minecraft:")
+    // A plugin ID has the rules of a world ID.
+    id.parse::<PluginId>().is_ok() && !id.contains('/') && !id.starts_with("minecraft:")
 }
 
 impl SavedWorlds {
@@ -241,44 +241,4 @@ impl SavedWorlds {
         self.worlds.remove(id);
         Ok(())
     }
-}
-
-/// The path with its links followed, or made absolute when it is not there.
-fn real(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path)
-        .or_else(|_| std::path::absolute(path))
-        .unwrap_or_else(|_| path.to_path_buf())
-}
-
-fn remove(dir: &Path) -> std::io::Result<()> {
-    for entry in std::fs::read_dir(dir)? {
-        let entry = entry?;
-        if entry.file_name() == RECORD {
-            continue;
-        }
-        if entry.file_type()?.is_dir() {
-            std::fs::remove_dir_all(entry.path())?;
-        } else {
-            std::fs::remove_file(entry.path())?;
-        }
-    }
-    std::fs::remove_dir_all(dir)
-}
-
-/// Copies a folder without its record and lock. Links are left out, so that nothing outside
-/// the folder is read.
-fn copy_files(from: &Path, to: &Path) -> Result<(), String> {
-    let failed = |e: std::io::Error| format!("cannot copy {}: {e}", from.display());
-    std::fs::create_dir_all(to).map_err(failed)?;
-    for entry in std::fs::read_dir(from).map_err(failed)? {
-        let entry = entry.map_err(failed)?;
-        let kind = entry.file_type().map_err(failed)?;
-        let name = entry.file_name();
-        if kind.is_dir() {
-            copy_files(&entry.path(), &to.join(&name))?;
-        } else if kind.is_file() && name != RECORD && name != LOCK {
-            std::fs::copy(entry.path(), to.join(&name)).map_err(failed)?;
-        }
-    }
-    Ok(())
 }
