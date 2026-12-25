@@ -146,7 +146,9 @@ proptest = { workspace = true }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
-# A hostile plugin that no SDK can build, written as component text.
+# Components written as text, to import what no generated binding would.
+wasmtime = { workspace = true, features = ["wat"] }
+# The same text as bytes, for a package file of a hostile plugin.
 wat = { workspace = true }
 
 [[bin]]

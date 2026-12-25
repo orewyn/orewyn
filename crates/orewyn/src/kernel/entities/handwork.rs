@@ -195,6 +195,7 @@ impl State {
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {
             return;
         };
+        self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
         if self.mode_of(player) == GameMode::Creative {
             if !once {
                 self.store_or_drop(player, filled);

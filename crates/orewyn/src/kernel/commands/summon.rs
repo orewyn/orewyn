@@ -1,10 +1,11 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
-//! `ponytail:` only mobs and lightning, and of the data only `{SkeletonTrap:1b}` and
-//! `IsScreamingGoat` of a goat. Upgrade path: the other entity types and the rest of the data of
-//! `summon`.
+//! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run;
+//! the rest is kept and saved with it, as a spawn egg's. Upgrade path: the other entity types
+//! and what the kernel runs of saved mobs.
 
 use crate::model::command::Invocation;
+use crate::model::item::SummonData;
 
 use super::Source;
 use crate::kernel::lightning::Cause;
@@ -24,34 +25,32 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
     let entity = i.arg("entity");
     let kind = entity.strip_prefix("minecraft:").unwrap_or(entity);
     let world = by.world.clone();
-    // The only data that means something yet: the horse that waits for a player, and the
-    // goat that screams.
-    let data: String = i.args.get("data").map_or_else(String::new, |d| {
-        d.chars().filter(|c| !c.is_whitespace()).collect()
-    });
-    if data == "{SkeletonTrap:1b}" && kind == "skeleton_horse" {
+    let data = match i.args.get("data").map(|d| SummonData::parse(d)) {
+        None => None,
+        Some(Some(data)) => Some(data),
+        Some(None) => return st.reply(by, "Invalid data"),
+    };
+    let trap = data.as_ref().is_some_and(|d| d.trap);
+    if trap && kind == "skeleton_horse" {
         st.set_trap(&world, at);
-    } else if let ("goat", Some(screams)) = (kind, screaming(&data)) {
-        if !st.summon_goat(&world, at, screams) {
-            return st.reply(by, "Unable to summon entity");
-        }
-    } else if !data.is_empty() {
-        return st.reply(by, "Unable to summon entity: its data is not supported");
     } else if kind == "lightning_bolt" {
+        if data.is_some() {
+            return st.reply(by, "Unable to summon entity: its data is not supported");
+        }
         st.lightning_strikes(&world, at, Cause::Command);
-    } else if st.add_lasting(&world, kind, at, 0.0).is_none() {
-        return st.reply(by, "Unable to summon entity");
+    } else {
+        let Some(id) = st.add_lasting(&world, kind, at, 0.0) else {
+            return st.reply(by, "Unable to summon entity");
+        };
+        if let Some(data) = data {
+            // Both horns first, so that the data may say otherwise.
+            if kind == "goat" {
+                st.horn_goat(id);
+            }
+            st.wear(id, kind, data.nbt);
+        }
     }
     st.success(by, &format!("Summoned new {}", title(kind)));
-}
-
-/// What the data says of a goat's voice, when that is all it says.
-fn screaming(data: &str) -> Option<bool> {
-    match data {
-        "{IsScreamingGoat:1b}" => Some(true),
-        "{IsScreamingGoat:0b}" => Some(false),
-        _ => None,
-    }
 }
 
 /// Whether vanilla lets an entity be summoned at `at`.

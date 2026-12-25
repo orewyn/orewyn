@@ -144,6 +144,9 @@ pub struct Mover {
     pub flight: Option<f32>,
     /// It moves in water as vanilla's fish do, and falls like anything else out of it.
     pub swims: bool,
+    /// It keeps the velocity that its mind gives it in water, as vanilla's squids do, and
+    /// sinks out of it.
+    pub drifts: bool,
     /// The ticks until it may jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -188,6 +191,7 @@ impl Mover {
             drive: None,
             flight: None,
             swims: false,
+            drifts: false,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

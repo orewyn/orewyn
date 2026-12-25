@@ -28,6 +28,8 @@ A replay loads, generates and lights the chunks again, and runs in each tick as 
 
 A replay refuses to run, and names what differs, when a plugin package or a part of the config that decides outputs (`max-players`, `[worlds]`, `[plugins]` without the directory, `[plugin-limits]`, `[events]`) is not the recorded one, or when the protocol version differs. It does not compare the orewyn version: a new build may well differ, and the digests then say where.
 
+The world's own changes replay too: scheduled and random ticks draw only on the world seed, which the recording keeps, the position and the tick ([ADR 0281](../adr/0281-scheduled-and-random-ticks.md)). A test records water that flows, sand that falls, fire that burns and wheat that grows, and replays it (`tests/it/replay/world.rs`).
+
 A tick differs when a plugin depends on something that the inputs do not hold: a counter in a native foundation, the order of a hash map, the time of day. The first differing tick is where that value first mattered.
 
 ## Failed tests

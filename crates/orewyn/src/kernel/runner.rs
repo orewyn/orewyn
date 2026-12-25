@@ -145,6 +145,10 @@ fn start(st: &mut State, world_set: &WorldSet) {
 }
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
+#[expect(
+    clippy::too_many_lines,
+    reason = "one line for each field of the state"
+)]
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     let (catalog, components) = declared::declared(&mut parts);
     let mut st = State {
@@ -208,6 +212,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         consoles: crate::kernel::commands::Consoles::default(),
         locating: None,
         lookups: crate::kernel::commands::Lookups::default(),
+        functions: crate::kernel::commands::function::FunctionState::default(),
         clocks: crate::kernel::clock::Clocks::default(),
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),

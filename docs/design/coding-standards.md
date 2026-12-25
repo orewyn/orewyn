@@ -94,6 +94,14 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: borrow instead of cloning; use `Cow` when a value is usually borrowed and sometimes changed. A `clone()` in a hot path needs a reason.
 - **review**: keep logs out of inner loops; a log line in a hot path is `trace` or `debug`.
 
+## Telemetry
+
+Which signal to use, names, levels, cost and privacy are in [telemetry.md](telemetry.md).
+
+- **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions or `orewyn.*`.
+- **review**: a metric has no attribute whose values grow with players, worlds or time.
+- **review**: a span is an operation, not a function, and none lives as long as a connection.
+
 ## Concurrency and async
 
 - **lint** (clippy's `await_holding_lock`, `await_holding_refcell_ref`, `significant_drop_in_scrutinee`): no lock held across an `.await` or across a whole `match`.

@@ -41,6 +41,7 @@ pub(super) fn time(st: &mut State, by: &Source, i: &Invocation) {
                 "day" => now.day / DAY,
                 _ => now.day % DAY,
             };
+            st.result(value);
             return st.answer(by, &format!("The time is {value}"));
         }
     };

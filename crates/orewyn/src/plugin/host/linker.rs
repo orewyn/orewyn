@@ -1,6 +1,6 @@
 //! Links a component's imports. The host defines no import by name: it
 //! reads what the component asks for and allows only what the manifest
-//! declares and the admin approved.
+//! declares, the admin approved and the contract has.
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -50,7 +50,8 @@ pub fn build(
             continue; // types only
         }
         let (contract, version) = name.split_once('@').unwrap_or((name, ""));
-        allow(manifest, contract, version, name)?;
+        let names: Vec<&str> = funcs.iter().map(|(f, _)| *f).collect();
+        allow(manifest, contract, version, name, &names)?;
         let mut def = linker
             .instance(name)
             .map_err(|e| format!("linking `{name}`: {e}"))?;
@@ -226,3 +227,6 @@ fn log(plugin: &str, params: &[Val], results: &mut [Val]) {
     crate::plugin::logs::line(plugin, *level, msg);
     answer(results, Val::Result(Ok(None)));
 }
+
+#[cfg(test)]
+mod tests;

@@ -5,7 +5,7 @@
 //! A shorn sheep grows its wool back when it eats (`grazing`).
 //!
 //! `ponytail:` a shorn bogged stays shorn, and the flower of a copper golem and the block of
-//! a sulfur cube stay. Upgrade path: the equipment of mobs (issue 680). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
+//! a sulfur cube stay. Upgrade path: taking the saddle and body armour off a mob (issue 1298). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
 //! particle effect of the kernel.
 
 use crate::kernel::item_flow::Cause;
@@ -226,7 +226,7 @@ impl State {
     }
 
     /// Drops one of the item `up` blocks above the feet of a mob.
-    fn drop_off(&mut self, world: &str, [x, y, z]: [f64; 3], up: f64, item: &str) {
+    pub(super) fn drop_off(&mut self, world: &str, [x, y, z]: [f64; 3], up: f64, item: &str) {
         let kind = self.inventories.data.table.get(item);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
             self.making(Cause::Loot, |st| {

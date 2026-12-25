@@ -29,6 +29,7 @@ mod commands;
 mod config;
 mod copies;
 mod copy_ops;
+mod crystal;
 mod death;
 mod difficulty;
 mod drops;
