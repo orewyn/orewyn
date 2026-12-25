@@ -57,10 +57,14 @@ pub struct PlayerData {
     pub exposure: SavedExposure,
 }
 
+#[cfg(feature = "instance")]
+mod bytes;
 mod inventory;
 mod plugin_data;
 mod respawn;
 
+#[cfg(feature = "instance")]
+pub(crate) use bytes::{decode_player, encode_player, player_values, with_player_values};
 use inventory::{read_items, write_items};
 
 fn floats<const N: usize>(
@@ -167,29 +171,48 @@ impl WorldFolder {
         } else {
             NbtCompound::new()
         };
-        let mut abilities = root
-            .get("abilities")
-            .and_then(Nbt::as_compound)
-            .cloned()
-            .unwrap_or_default();
-        abilities.insert("flying", Nbt::Byte(i8::from(data.flying)));
-        root.insert("DataVersion", Nbt::Int(data_version));
-        root.insert("Dimension", Nbt::String(data.dimension.clone()));
-        root.insert("Pos", list(data.position.map(Nbt::Double).to_vec()));
-        root.insert("Rotation", list(data.rotation.map(Nbt::Float).to_vec()));
-        root.insert("playerGameType", Nbt::Int(data.game_type));
-        root.insert("abilities", Nbt::Compound(abilities));
-        root.insert("Health", Nbt::Float(data.health));
-        write_items(&mut root, &data.items);
-        write_experience(&mut root, data.experience);
-        write_book(&mut root, &data.recipes);
-        write_icon(&mut root, &data.waypoint);
-        respawn::write(&mut root, data.respawn.as_ref());
-        write_effects(&mut root, &data.effects, data.absorption);
-        write_food(&mut root, data.food);
-        write_exposure(&mut root, data.exposure);
+        write(&mut root, data, data_version);
         write_gzip_nbt(&path, &root)
     }
+
+    /// The bytes of a player's file, or `None` if the world has none.
+    ///
+    /// # Errors
+    ///
+    /// The file exists but cannot be read.
+    pub fn read_player_bytes(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, AnvilError> {
+        let path = self.player_dat(uuid);
+        match std::fs::read(&path) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(AnvilError::io(&path, e)),
+        }
+    }
+}
+
+/// Puts what orewyn owns into `root` and leaves every other key.
+fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
+    let mut abilities = root
+        .get("abilities")
+        .and_then(Nbt::as_compound)
+        .cloned()
+        .unwrap_or_default();
+    abilities.insert("flying", Nbt::Byte(i8::from(data.flying)));
+    root.insert("DataVersion", Nbt::Int(data_version));
+    root.insert("Dimension", Nbt::String(data.dimension.clone()));
+    root.insert("Pos", list(data.position.map(Nbt::Double).to_vec()));
+    root.insert("Rotation", list(data.rotation.map(Nbt::Float).to_vec()));
+    root.insert("playerGameType", Nbt::Int(data.game_type));
+    root.insert("abilities", Nbt::Compound(abilities));
+    root.insert("Health", Nbt::Float(data.health));
+    write_items(root, &data.items);
+    write_experience(root, data.experience);
+    write_book(root, &data.recipes);
+    write_icon(root, &data.waypoint);
+    respawn::write(root, data.respawn.as_ref());
+    write_effects(root, &data.effects, data.absorption);
+    write_food(root, data.food);
+    write_exposure(root, data.exposure);
 }
 
 #[cfg(test)]

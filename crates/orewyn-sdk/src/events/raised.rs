@@ -10,7 +10,7 @@ use super::block::{
 };
 use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
 use super::change::{
-    PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
+    PlayerGameMode, PlayerJump, PlayerPush, PlayerSettings, PlayerSwapHands, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
 };
 use super::chat::PlayerChat;
@@ -138,6 +138,8 @@ pub enum Raised {
     PlayerJump(PlayerJump),
     /// `orewyn:player/settings`.
     PlayerSettings(PlayerSettings),
+    /// `orewyn:player/push`.
+    PlayerPush(PlayerPush),
     /// `orewyn:player/swap-hands`.
     PlayerSwapHands(PlayerSwapHands),
     /// `orewyn:player/teleport`.

@@ -3,10 +3,10 @@
 
 use std::fmt;
 
-use crate::config::Config;
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
 use crate::plugin::host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
+use crate::{config::Config, instance::player_store};
 
 use super::record::config_digests;
 
@@ -135,7 +135,7 @@ fn start(
     let items = std::sync::Arc::new(
         crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
     );
-    let mut players = crate::instance::player_store::settings(config, chunked.physics, &items)
+    let mut players = player_store::settings(config, chunked.physics, &items, None)
         .map_err(ReplayRunError::Data)?;
     players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);

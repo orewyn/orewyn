@@ -9,6 +9,7 @@ use crate::model::{PlayerCommand, WorldInfo};
 use crate::plugin::contracts::Handle;
 use crate::plugin::{Scope, WorldSelect};
 
+use crate::kernel::changes::pushed;
 use crate::kernel::plugin::{ScopeContext, WorldEvent};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::store::EntityId;
@@ -220,6 +221,11 @@ impl State {
     /// Queues a command for a player's client (and the replay tap); whether it was queued.
     pub(crate) fn send_command(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| format!("command {entity:?} {command:?}"));
-        self.send_unrecorded(entity, command)
+        let push = pushed(&command);
+        let sent = self.send_unrecorded(entity, command);
+        if let Some(push) = push.filter(|_| sent) {
+            self.report(entity, push);
+        }
+        sent
     }
 }

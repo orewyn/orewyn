@@ -1,0 +1,123 @@
+//! The players that this game instance holds in the cluster service: claimed
+//! before they join, saved while they play, released after they leave
+//! ([ADR i1094](../../../../docs/adr/i1094-a-game-instance-holds-its-players.md)).
+
+mod admit;
+mod store;
+mod writer;
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
+
+use tokio::runtime::Handle;
+use tokio::sync::Notify;
+use uuid::Uuid;
+
+use super::Outbox;
+
+/// How long a stop waits for the service to have the last writes.
+const FLUSH: Duration = Duration::from_secs(5);
+
+/// The key of a player in the service.
+fn key(uuid: Uuid) -> String {
+    format!("player/{uuid}")
+}
+
+/// A player that this instance holds.
+struct Hold {
+    /// What it writes with.
+    epoch: u64,
+    /// The player file, or `None` for one who is new.
+    data: Option<Vec<u8>>,
+    /// Counts the changes of `data`.
+    version: u64,
+    /// The `version` that the outbox has.
+    kept: u64,
+    /// The joins that are admitted and that the kernel has not read.
+    coming: u32,
+    /// Whether the kernel has the player.
+    here: bool,
+}
+
+impl Hold {
+    /// Whether nothing of the player is here or coming, so it is released.
+    const fn unused(&self) -> bool {
+        !self.here && self.coming == 0
+    }
+}
+
+/// How the service's bytes are read before a player is let in.
+type Check = Box<dyn Fn(Uuid, &mut Option<Vec<u8>>) -> Result<(), String> + Send + Sync>;
+
+struct Shared {
+    outbox: Outbox,
+    holds: Mutex<BTreeMap<Uuid, Hold>>,
+    /// One claim, save or release of a player at a time.
+    gates: Mutex<BTreeMap<Uuid, Arc<tokio::sync::Mutex<()>>>>,
+    /// Rung when a hold has something to write. What waits is in `holds`, so
+    /// nothing is lost while the outbox is full.
+    changed: Notify,
+    runtime: Handle,
+    /// Set by the store: completes a new player and refuses data that cannot be read.
+    check: std::sync::OnceLock<Check>,
+}
+
+/// Clones share one set of holds.
+#[derive(Clone)]
+pub(in crate::instance) struct PlayerHolds(Arc<Shared>);
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+impl PlayerHolds {
+    /// Must be called on the runtime, which writes for it.
+    pub(in crate::instance) fn new(outbox: Outbox) -> Self {
+        let holds = Self(Arc::new(Shared {
+            outbox,
+            holds: Mutex::default(),
+            gates: Mutex::default(),
+            changed: Notify::new(),
+            runtime: Handle::current(),
+            check: std::sync::OnceLock::new(),
+        }));
+        let writing = holds.clone();
+        tokio::spawn(async move { writing.write().await });
+        let recovering = holds.clone();
+        tokio::spawn(async move { recovering.recover_all().await });
+        holds
+    }
+
+    /// Whether players can be admitted now.
+    pub(in crate::instance) fn available(&self) -> bool {
+        self.0.outbox.linked()
+    }
+
+    fn gate(&self, uuid: Uuid) -> Arc<tokio::sync::Mutex<()>> {
+        let mut gates = lock(&self.0.gates);
+        // Those that nobody uses or waits for.
+        gates.retain(|_, gate| Arc::strong_count(gate) > 1);
+        Arc::clone(gates.entry(uuid).or_default())
+    }
+
+    /// Releases every player, after their last saves, and waits a while for
+    /// the service to have them. Without a link they are sent after a restart.
+    pub(in crate::instance) async fn close(&self) {
+        let held: Vec<Uuid> = {
+            let mut holds = lock(&self.0.holds);
+            for hold in holds.values_mut() {
+                (hold.here, hold.coming) = (false, 0);
+            }
+            holds.keys().copied().collect()
+        };
+        for uuid in held {
+            if let Err(e) = self.settle(uuid).await {
+                tracing::error!(%uuid, "cannot keep the last save of a player: {e:#}");
+            }
+        }
+        if self.available() {
+            let _ = tokio::time::timeout(FLUSH, self.0.outbox.drained()).await;
+        }
+    }
+}
