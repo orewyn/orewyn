@@ -475,7 +475,7 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `variant` | cat, wolf, cow, pig, chicken, frog, zombie nautilus, axolotl, fox, llama, mooshroom, parrot, rabbit, salmon |
 | `color`, `sheared` | sheep; `color` also shulker and horse, `sheared` also bogged |
 | `markings` | horse |
-| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
+| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), nautilus and zombie nautilus (`tamed`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
 | `profession`, `villager_type`, `level` | villager and zombie villager |
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |
