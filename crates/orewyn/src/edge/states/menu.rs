@@ -3,8 +3,6 @@
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 
-use std::borrow::Cow;
-
 use crate::model::{Acted, ClientAction, MENU_TEXT, Menu, MenuClick, MenuId, MenuScreen, MenuText};
 use crate::protocol::generated::play::clientbound::{
     ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen,
@@ -51,7 +49,7 @@ impl MenuView {
             self.container = self.container % LAST_CONTAINER + 1;
             io.send(&OpenScreen {
                 container_id: VarInt(self.container),
-                menu: menu_id(codec, &screen_name(&menu))?,
+                menu: menu_id(codec, &menu.screen_name())?,
                 title: component(&menu.title)?,
             })
             .await?;
@@ -84,6 +82,12 @@ impl MenuView {
     /// The client's screen is gone without a packet, as after a respawn.
     pub(crate) fn forget(&mut self) -> Option<MenuId> {
         self.open.take().map(|o| o.id)
+    }
+
+    /// A window of the kernel takes the screen. Returns the menu that it took it from,
+    /// unless the window shows that same menu.
+    pub(crate) fn taken_over(&mut self, by: Option<&MenuId>) -> Option<MenuId> {
+        self.forget().filter(|old| Some(old) != by)
     }
 
     /// Whether a click or a close of this container ID is meant for the menu.
@@ -195,13 +199,6 @@ impl MenuView {
 
 fn is_anvil(menu: &Menu) -> bool {
     menu.screen == Some(MenuScreen::Anvil)
-}
-
-fn screen_name(menu: &Menu) -> Cow<'static, str> {
-    menu.screen.map_or_else(
-        || Cow::Owned(format!("generic_9x{}", menu.rows)),
-        |s| Cow::Borrowed(s.name()),
-    )
 }
 
 /// Tells the kernel that a menu closed without the client's doing.

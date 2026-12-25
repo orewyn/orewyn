@@ -28,6 +28,7 @@ mod menu;
 mod message_click;
 mod npc;
 mod npc_acts;
+mod open_slots;
 mod packs;
 mod portals;
 mod rest;

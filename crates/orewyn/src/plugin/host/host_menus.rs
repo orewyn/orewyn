@@ -5,10 +5,14 @@
 use std::collections::BTreeSet;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, MenuScreen, PlayerCommand, Station};
+use crate::model::{
+    MENU_ROWS, Menu, MenuId, MenuItem, MenuScreen, OpenSlots, PlayerCommand, Station,
+};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_items;
+
+mod slots;
 
 /// The largest stack that the client draws.
 const MAX_COUNT: u8 = 99;
@@ -57,10 +61,12 @@ pub(crate) fn call(
             screen,
             title: host_items::text(&worlds.item_data().map_err(failed)?.table, title)?,
             items: Vec::new(),
+            open: OpenSlots::default(),
         };
         menu.items = items(worlds, list, menu.slots())?;
-        Ok::<_, ContractError>(PlayerCommand::OpenMenu(Box::new(menu)))
+        Ok::<_, ContractError>(menu)
     };
+    let open = |menu| PlayerCommand::OpenMenu(Box::new(menu));
     let op = match (function, rest) {
         (
             "open",
@@ -76,7 +82,7 @@ pub(crate) fn call(
                     "a menu has 1 to {MENU_ROWS} rows, not {rows}"
                 )));
             }
-            ClientOp::Show(menu(*number, *rows, None, title, list)?)
+            ClientOp::Show(open(menu(*number, *rows, None, title, list)?))
         }
         (
             "open-screen",
@@ -89,7 +95,25 @@ pub(crate) fn call(
         ) => {
             let screen = MenuScreen::of(screen)
                 .ok_or_else(|| failed(format!("no menu screen `{screen}`")))?;
-            ClientOp::Show(menu(*number, 0, Some(screen), title, list)?)
+            ClientOp::Show(open(menu(*number, 0, Some(screen), title, list)?))
+        }
+        (
+            "open-with-slots",
+            [
+                Value::U32(number),
+                Value::Str(screen),
+                Value::Bytes(title),
+                Value::Bytes(list),
+                Value::Bytes(open_slots),
+            ],
+        ) => {
+            let (rows, screen) = slots::screen(screen)?;
+            let mut shown = menu(*number, rows, screen, title, list)?;
+            slots::mark(&mut shown, open_slots)?;
+            ClientOp::Show(open(shown))
+        }
+        ("slot-items", [Value::U32(number)]) => {
+            return slots::items_of(worlds, player, &id(*number));
         }
         ("close", [Value::U32(number)]) => ClientOp::Show(PlayerCommand::CloseMenu(id(*number))),
         ("open-station", [Value::Str(name)]) => ClientOp::Station(
