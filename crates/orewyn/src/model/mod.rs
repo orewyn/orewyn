@@ -36,6 +36,7 @@ mod instance_facts;
 mod interaction;
 pub mod item;
 mod leash;
+pub mod lighting;
 mod link;
 mod live;
 mod live_world;
@@ -88,6 +89,7 @@ mod world;
 mod world_info;
 mod world_set;
 pub mod world_storage;
+pub mod world_upgrade;
 
 mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};

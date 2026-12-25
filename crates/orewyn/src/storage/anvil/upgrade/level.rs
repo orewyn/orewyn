@@ -1,8 +1,8 @@
 //! `level.dat` of an older world: upgrade it and split the saved data out of it, as the
 //! vanilla server does, after the files are where the current version expects them.
 
+use crate::model::world_upgrade::UPGRADE_LEVEL;
 use crate::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::UPGRADE_LEVEL;
 
 use super::{Backup, Upgrade, data_version, layout};
 use crate::storage::anvil::error::AnvilError;

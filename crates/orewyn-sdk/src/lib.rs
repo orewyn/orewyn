@@ -154,7 +154,7 @@ pub mod world;
 pub use ctx::{Ctx, Query};
 pub use error::Error;
 pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests};
-/// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
+/// The chunk model and the bytes that the world generator contract carries (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::BlockPos;

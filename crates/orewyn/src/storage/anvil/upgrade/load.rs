@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::model::world_upgrade::UPGRADE_CHUNK;
 use crate::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::UPGRADE_CHUNK;
 use orewyn_shared::world::{Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::{Backup, Upgrade, data_version, zoom};
