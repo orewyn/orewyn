@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("chunk", true),
         ("block", true),
         ("player", false),
+        ("entity", true),
     ],
 };
 
@@ -56,6 +57,13 @@ pub trait DataRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError>;
+    /// `entity`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn entity(&self, target: Handle, plugin: String, number: u32)
+    -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -85,6 +93,17 @@ impl DataRead for Guard {
     }
     fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError> {
         self.inner.player(uuid)
+    }
+    fn entity(
+        &self,
+        target: Handle,
+        plugin: String,
+        number: u32,
+    ) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.entity(target, plugin, number)
     }
 }
 
@@ -123,6 +142,14 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.player(uuid).map(Value::from)
             }
+            "entity" => {
+                let mut a = Args::new("entity", args);
+                let target = a.handle()?;
+                let plugin = a.string()?;
+                let number = a.u32()?;
+                a.done()?;
+                self.0.entity(target, plugin, number).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -154,6 +181,21 @@ impl DataRead for Proxy {
     }
     fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call("player", vec![Value::from(uuid)])?)
+    }
+    fn entity(
+        &self,
+        target: Handle,
+        plugin: String,
+        number: u32,
+    ) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call(
+            "entity",
+            vec![
+                Value::from(target),
+                Value::from(plugin),
+                Value::from(number),
+            ],
+        )?)
     }
 }
 

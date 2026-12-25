@@ -182,6 +182,8 @@ pub enum Op {
     Data(super::DataWrite),
     /// Sets or removes one value that a plugin stores on a world.
     WorldData(super::WorldWrite),
+    /// Sets or removes one value that a plugin stores on an entity.
+    EntityData(super::EntityWrite),
     /// A value to store on a player, from `host:data/write`.
     PlayerData(super::PlayerWrite),
     /// A change of an entity that is no player, falling block or NPC.

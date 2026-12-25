@@ -21,6 +21,9 @@ pub(in crate::instance::cluster) enum ToService {
     },
     /// A claim of a key, as [`super::ServiceStorage::claim`] takes it.
     Claim { id: u64, key: String },
+    /// A request for every shared entry, and for each one that is written from
+    /// then on.
+    SendShared,
 }
 
 /// What the service instance sends.
@@ -30,4 +33,8 @@ pub(in crate::instance::cluster) enum FromService {
     Written { seq: u64, written: bool },
     /// The answer to the claim `id`.
     Claimed { id: u64, claim: Claim },
+    /// A shared entry of the access lists, as it is now.
+    Shared { key: String, value: Vec<u8> },
+    /// Every entry that the service has has been sent, after [`ToService::SendShared`].
+    AllShared,
 }

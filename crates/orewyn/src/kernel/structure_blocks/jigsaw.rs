@@ -1,7 +1,9 @@
 //! Jigsaw blocks: an operator sets one on its screen and generates from it, as vanilla's
 //! `JigsawBlockEntity` does.
 
-use orewyn_shared::world::behaviour::{BlockView as _, Flags, JigsawStart, Pos, Side};
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::{BlockView as _, DataPacks, Flags, JigsawStart, Pos, Side};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -81,6 +83,8 @@ impl State {
         let Some(front) = front else {
             return;
         };
+        let tests = self.player_settings.tests.clone();
+        let packs = tests.map(|t| -> Arc<dyn DataPacks> { t });
         let start = JigsawStart {
             at: front.from(pos),
             pool: &pool,
@@ -88,6 +92,7 @@ impl State {
             levels,
             keep_jigsaws,
             seed: chunks.seed(),
+            packs: packs.as_ref(),
         };
         let providers = &chunks.providers.blocks;
         let Some(built) = providers.iter().find_map(|p| p.jigsaw(chunks, &start)) else {

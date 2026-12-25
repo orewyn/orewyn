@@ -20,12 +20,14 @@ use pack::Pack;
 
 mod environment;
 mod pack;
+mod packs;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
 /// The longest structure file that is read, compressed.
 const MAX_STRUCTURE_FILE: u64 = 8 * 1024 * 1024;
 
+#[derive(Debug)]
 struct Folder {
     world: PathBuf,
     read_only: bool,
@@ -106,13 +108,18 @@ impl Folder {
         Some(found.and_then(|b| String::from_utf8(b).map_err(std::io::Error::other)))
     }
 
-    /// A saved structure wins over a pack's, as in vanilla.
-    fn resolve(&self, id: &str) -> Option<Structure> {
+    /// The file of the structure `id`, and the path that names it in errors. A saved one wins
+    /// over a pack's, as in vanilla.
+    fn structure_file(&self, id: &str) -> Option<(PathBuf, pack::Found)> {
         let saved = file(Path::new("generated"), id, "structure", "nbt")?;
         let found = Pack::Folder(self.world.clone())
             .read(&saved, MAX_STRUCTURE_FILE)
-            .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE));
-        let Some(found) = found else {
+            .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE))?;
+        Some((saved, found))
+    }
+
+    fn resolve(&self, id: &str) -> Option<Structure> {
+        let Some((path, found)) = self.structure_file(id) else {
             // Built in, unless a file has its name.
             return (id == "minecraft:empty").then(|| Structure {
                 size: [1, 1, 1],
@@ -122,7 +129,7 @@ impl Folder {
         };
         found
             .map_err(anyhow::Error::from)
-            .and_then(|bytes| Ok(parse_structure(&bytes, &saved)?))
+            .and_then(|bytes| Ok(parse_structure(&bytes, &path)?))
             .inspect_err(|e| tracing::warn!("structure `{id}`: {e:#}"))
             .ok()
     }

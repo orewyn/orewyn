@@ -89,6 +89,8 @@ pub struct SavedOwner {
     pub number: u32,
     /// Its components: ID, schema version and row.
     pub components: Vec<(String, u32, Vec<u8>)>,
+    /// What plugins store on it, as `host:data` answers it.
+    pub values: Vec<u8>,
 }
 
 impl SavedEntity {

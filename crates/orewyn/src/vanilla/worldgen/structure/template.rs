@@ -8,8 +8,8 @@ use serde_json::Value;
 
 use super::data::read_json;
 use super::geom::{Direction, Pos};
-use super::json::{full_id, path};
-use crate::vanilla::worldgen::data::DataError;
+use super::json::full_id;
+use crate::vanilla::worldgen::data::{DataError, vanilla_name};
 
 /// One jigsaw block of a template, in template coordinates.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,13 +81,23 @@ impl Template {
     /// # Errors
     /// When the file is malformed.
     pub fn load(root: &Path, id: &str) -> Result<Self, DataError> {
-        let file = root.join(format!("structure/{}.json", path(id)));
+        let Some(name) = vanilla_name(id) else {
+            return Ok(Self::default());
+        };
+        let file = root.join(format!("structure/{name}.json"));
         // Vanilla's own pools name a few templates that the jar lacks; it places nothing
         // for them (`getOrEmpty`).
         if !file.exists() {
             return Ok(Self::default());
         }
-        let json = read_json(&file)?;
+        Self::parse(&read_json(&file)?, id)
+    }
+
+    /// Reads the size and jigsaws of the JSON of the template `id`.
+    ///
+    /// # Errors
+    /// When it is malformed.
+    pub fn parse(json: &Value, id: &str) -> Result<Self, DataError> {
         let bad = || DataError::invalid(format!("template {id}: malformed"));
         let number = |v: &Value| v.as_i64().and_then(|n| i32::try_from(n).ok());
         let size = |i: usize| number(&json["size"][i]).ok_or_else(bad);

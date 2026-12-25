@@ -27,7 +27,7 @@ impl State {
     /// Prepare: presence, movements, then the region map and the partitions.
     pub(crate) fn prepare(&mut self) {
         self.apply_presence();
-        self.kick_unlisted();
+        self.recheck_access();
         self.moves.clear();
         self.tick_melee();
         self.sync_attributes();
