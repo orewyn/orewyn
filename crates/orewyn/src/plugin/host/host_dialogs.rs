@@ -16,7 +16,6 @@ use reader::{Reader, failed};
 fn dialog(
     worlds: &Worlds,
     plugin: &str,
-    commands: bool,
     number: u32,
     definition: &[u8],
 ) -> Result<Dialog, ContractError> {
@@ -26,7 +25,6 @@ fn dialog(
     let items = worlds.item_data().map_err(failed)?;
     let mut parser = Parser {
         plugin,
-        commands,
         items: &items,
         nodes: 0,
         depth: 0,
@@ -44,15 +42,14 @@ fn dialog(
 pub(crate) fn call(
     worlds: &Worlds,
     by: &Sender<'_>,
-    commands: bool,
     function: &str,
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     let command = match (function, rest) {
-        ("show", [Value::U32(number), Value::Bytes(definition)]) => PlayerCommand::ShowDialog(
-            Box::new(dialog(worlds, by.plugin, commands, *number, definition)?),
-        ),
+        ("show", [Value::U32(number), Value::Bytes(definition)]) => {
+            PlayerCommand::ShowDialog(Box::new(dialog(worlds, by.plugin, *number, definition)?))
+        }
         ("close", [Value::U32(number)]) => PlayerCommand::CloseDialog(Some(MenuId {
             plugin: by.plugin.to_owned(),
             number: *number,
@@ -73,14 +70,13 @@ pub(crate) fn call(
 pub(crate) fn screen(
     worlds: &Worlds,
     by: &Sender<'_>,
-    commands: bool,
     contract: &str,
     function: &str,
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     if contract == "host:dialogs/write" {
-        call(worlds, by, commands, function, player, rest)
+        call(worlds, by, function, player, rest)
     } else {
         crate::plugin::host::host_menus::call(worlds, by, function, player, rest)
     }

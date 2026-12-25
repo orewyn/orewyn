@@ -116,7 +116,7 @@ impl Numbered {
         };
         self.nodes.push(CommandNode {
             executable: node.executable,
-            restricted: false,
+            restricted: node.restricted,
             children: PrefixedVec::empty(),
             redirect: None,
             literal,

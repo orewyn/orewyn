@@ -212,8 +212,7 @@ fn shown(
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:resource-packs/write" => host_packs::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
-            let commands = caller.dialog_commands;
-            host_dialogs::screen(worlds, by, commands, contract, function, first, rest)
+            host_dialogs::screen(worlds, by, contract, function, first, rest)
         }
         "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
         _ => host_entities::call(worlds, caller, function, first, rest),

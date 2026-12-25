@@ -9,9 +9,6 @@ use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_dialogs::parse::Parser;
 use crate::plugin::host::host_dialogs::reader::{Reader, failed};
 
-/// The permission that a plugin asks for to let a button run a command.
-pub(super) const COMMANDS: &str = "host:dialogs/commands";
-
 fn limited(text: String, max: usize, what: &str) -> Result<String, ContractError> {
     if text.is_empty() || text.encode_utf16().count() > max {
         return Err(failed(format!("{what} has 1 to {max} characters")));
@@ -63,7 +60,11 @@ impl Parser<'_> {
             2 => ButtonAction::OpenUrl(url(r.string()?)?),
             3 => ButtonAction::Copy(limited(r.string()?, DIALOG_COPY, "a copied text")?),
             4 => ButtonAction::Suggest(line(r.string()?, "a suggested command")?),
-            5 => ButtonAction::Run(self.command(line(r.string()?, "a command")?, inputs)?),
+            5 => {
+                let command = line(r.string()?, "a command")?;
+                template(&command, inputs)?;
+                ButtonAction::Run(command)
+            }
             6 => ButtonAction::Show(Box::new(self.nested(r)?)),
             n => return Err(failed(format!("there is no button action of kind {n}"))),
         };
@@ -72,16 +73,6 @@ impl Parser<'_> {
             tooltip,
             action,
         })
-    }
-
-    fn command(&self, command: String, inputs: &[DialogInput]) -> Result<String, ContractError> {
-        if !self.commands {
-            return Err(failed(format!(
-                "a button that runs a command needs the permission `{COMMANDS}`"
-            )));
-        }
-        template(&command, inputs)?;
-        Ok(command)
     }
 
     /// A button that may be left out.

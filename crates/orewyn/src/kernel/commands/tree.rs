@@ -14,7 +14,8 @@ impl State {
     pub(crate) fn send_tree(&mut self, player: EntityId) {
         let level = self.level_of(player);
         self.send_command(player, PlayerCommand::OperatorLevel(level));
-        let tree = command::tree(&self.specs(level));
+        let mut tree = command::tree(&self.specs(level));
+        command::restrict(&mut tree, &command::tree(&self.specs(0)));
         self.send_command(player, PlayerCommand::CommandTree(tree));
     }
 

@@ -19,7 +19,6 @@ pub(super) struct Parser<'a> {
     /// The plugin.
     pub(super) plugin: &'a str,
     /// Whether a button may run a command.
-    pub(super) commands: bool,
     /// The items there are.
     pub(super) items: &'a ItemData,
     /// The dialogs read so far.
