@@ -54,21 +54,36 @@ impl State {
         }
     }
 
+    /// The filled slots that `take_items` and `count_items` see, holding `item` or anything.
+    fn holding(
+        &mut self,
+        player: EntityId,
+        item: Option<i32>,
+    ) -> impl Iterator<Item = &mut Option<ItemStack>> {
+        let inventory = self.inventory(player);
+        let slots = inventory.own.iter_mut().skip(1);
+        slots.chain([&mut inventory.cursor]).filter(move |slot| {
+            slot.as_ref()
+                .is_some_and(|s| item.is_none_or(|i| s.kind.id == i))
+        })
+    }
+
+    /// How many of `item`, or of anything, the player holds.
+    pub(crate) fn count_items(&mut self, player: EntityId, item: Option<i32>) -> u32 {
+        self.holding(player, item)
+            .filter_map(|slot| slot.as_ref())
+            .map(|s| u32::from(s.count))
+            .sum()
+    }
+
     /// Takes up to `most` items of an ID, or of every ID, from anywhere in the inventory.
     /// Returns how many went.
     pub(crate) fn take_items(&mut self, player: EntityId, item: Option<i32>, most: u32) -> u32 {
-        let inventory = self.inventory(player);
         let mut taken = 0;
-        let slots = inventory.own.iter_mut().skip(1);
-        for slot in slots.chain([&mut inventory.cursor]) {
-            let matches = slot
-                .as_ref()
-                .is_some_and(|s| item.is_none_or(|i| s.kind.id == i));
-            if matches {
-                let count = u8::try_from(most - taken).unwrap_or(u8::MAX);
-                let got = super::click::split(slot, count);
-                taken += got.map_or(0, |s| u32::from(s.count));
-            }
+        for slot in self.holding(player, item) {
+            let count = u8::try_from(most - taken).unwrap_or(u8::MAX);
+            let got = super::click::split(slot, count);
+            taken += got.map_or(0, |s| u32::from(s.count));
         }
         taken
     }

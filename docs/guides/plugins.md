@@ -38,6 +38,7 @@ Permissions in 0.0.2:
 |---|---|
 | `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
+| `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit and the plugins that run. |
 | `host:registry/read` | Reading tags and properties of blocks and items. |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
@@ -60,6 +61,19 @@ The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop
 The instance checks no password and has no TLS. The plugin checks its callers. To reach it from another machine, use a reverse proxy that sends `Host: 127.0.0.1` (nginx does by default), or set `bind`.
 
 A request body is at most 1 MiB and a response body 8 MiB. A plugin has at most 32 requests open; the next gets 503. A request with no response after 30 seconds gets 504.
+
+## Send HTTP
+
+A plugin with the permission `host:http/send` sends requests, such as to a webhook or a vote list. It reaches only the hosts that you list for it in `orewyn.toml`, also when `approve-all-permissions` is on:
+
+```toml
+[plugins."acme:shop"]
+permissions = { approved = ["host:http/send"], hosts = ["discord.com"], private-hosts = ["127.0.0.1:9000"] }
+```
+
+An entry is a host, for port 80 of `http` and 443 of `https`, or `host:port`. A host in `hosts` is reached at public addresses only. Use `private-hosts` for a service on this machine or in your network. A redirect is followed only to a listed host.
+
+A request body and an answer body are at most 1 MiB, a plugin has at most 8 requests open, and a request has 10 seconds. A restart applies a change. The proxy settings of the environment are not used. The SDK side is in [Data](sdk/data.md#send-http).
 
 ## Plugin folders
 
@@ -214,6 +228,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:blocks/read` | `host:blocks/read` | `state-id` and `state-name` (a block state by name, such as `minecraft:oak_log[axis=y]`), `blocks` and `biomes` (many positions in one call), `height` (a heightmap for many columns), `collide` (how far boxes get before the blocks stop them, with the `physics` of the world, at most 65536 swept blocks a call); `light`, `block-entities`; `fetch` (at most 64 chunks a tick, not in decide) makes chunks that are not loaded readable during the next tick. Reads never load a chunk into the world |
 | `host:blocks/write` | `host:blocks/write` | `set` blocks at the end of the tick (a temporary world [loads the chunks that are written](worlds.md#templates-and-copies)), with or without neighbour updates, at most 32768 blocks for each plugin and tick; `set-block-entities` (at most 4 MiB a tick, each compound naming its `id`) and `wake` (one message in the next tick, which the SDK uses to split large builds); `explode` (power at most 16, with or without fire and block damage), `strike-lightning` (harmless or not), `break-naturally`, `bone-meal` and `grow-tree` ([what a plugin causes](sdk/data.md#causing-what-vanilla-causes)) |
 | `host:http/serve` | `host:http/serve` | `respond` to an HTTP request ([Serve HTTP](#serve-http)); decide cannot call it |
+| `host:http/send` | `host:http/send` | `send` an HTTP request; the answer comes in a later tick ([Send HTTP](#send-http)); decide cannot call it |
 | `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line. Decide may call all of them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed); decide may call them |
