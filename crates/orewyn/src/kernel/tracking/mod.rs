@@ -59,6 +59,8 @@ pub(crate) struct Tracking {
     carts: BTreeMap<(String, u64), EntityId>,
     /// The entity ID of each boat, by world and number.
     boats: BTreeMap<(String, u64), EntityId>,
+    /// The boats at the last pass, so that plugins hear which came and went.
+    pub(crate) boats_seen: crate::kernel::boat::Seen,
     /// The entity ID of each placed entity, by world and UUID.
     placed: BTreeMap<(String, [u8; 16]), EntityId>,
     pub(crate) npcs: npcs::NpcViews,

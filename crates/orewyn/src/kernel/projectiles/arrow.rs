@@ -6,9 +6,9 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::launch::{narrow, unit};
 use super::{Shot, Thrown};
 use crate::kernel::melee::Projectile;
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 use crate::model::SoundCategory;
 
 /// Ticks that a stuck arrow shakes.
@@ -87,8 +87,7 @@ impl State {
                 arrow.enchanted.passed.clone_from(&enchanted.passed);
             }
         }
-        if let Some(number) = cart {
-            self.damage_cart(&world, number, Harm::hit(amount, shot.owner));
+        if self.harm_vehicle(&world, target, Harm::hit(amount, shot.owner)) {
             return self.end_or_pierce(id, shot, pierces);
         }
         // ponytail: a mob that has no health only takes the arrow.

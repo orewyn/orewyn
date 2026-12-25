@@ -23,6 +23,7 @@ impl Vehicle for Boat {
             motion: self.velocity,
             rotation: [self.yaw, self.pitch],
             nbt: self.nbt.clone(),
+            leash: self.tied,
         }
     }
 
@@ -32,6 +33,7 @@ impl Vehicle for Boat {
             velocity: saved.motion,
             pitch,
             nbt: saved.nbt.clone(),
+            tied: saved.leash,
             ..Self::at(saved.kind, saved.position, yaw)
         }
     }

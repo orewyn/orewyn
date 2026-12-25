@@ -4,6 +4,7 @@ use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::{BoatKind, SavedBoat};
 
 use super::bad;
+use super::entities::compound::{LEASH, fence};
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::entity::Entity;
 use crate::storage::anvil::error::AnvilError;
@@ -42,6 +43,7 @@ pub(super) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
         motion: entity.base.motion.unwrap_or_default(),
         rotation: entity.base.rotation.unwrap_or_default(),
         nbt: encode_to_vec(&entity.encode()),
+        leash: fence(nbt),
     })
 }
 
@@ -79,5 +81,12 @@ pub(super) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, Anvi
     entity.base.pos = Some(boat.position);
     entity.base.motion = Some(boat.motion);
     entity.base.rotation = Some(boat.rotation);
-    Ok(entity.encode())
+    let mut out = entity.encode();
+    // A leash to another entity has another form, which is written back as it was.
+    if let Some(pos) = boat.leash {
+        out.insert(LEASH, Nbt::IntArray(pos.to_vec()));
+    } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
+        out.remove(LEASH);
+    }
+    Ok(out)
 }

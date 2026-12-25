@@ -6,9 +6,9 @@ use super::launch::Launch;
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::item_events::DAMAGE as DAMAGE_ITEM;
 use crate::kernel::melee::Projectile;
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
@@ -128,10 +128,8 @@ impl State {
             SoundCategory::Neutral,
             (1.0, 1.0),
         );
-        if let Some(number) = self.tracking.cart_number(world, target.0) {
-            self.damage_cart(world, number, Harm::hit(DAMAGE, shot.owner));
-        }
-        // A cart, and a mob that has no health, count as hurt.
+        self.harm_vehicle(world, target, Harm::hit(DAMAGE, shot.owner));
+        // A vehicle, and a mob that has no health, count as hurt.
         let player = self.members.contains_key(&target);
         let mut hurt = true;
         if player || self.mob_at(target).is_some() {

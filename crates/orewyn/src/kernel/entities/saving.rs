@@ -42,7 +42,12 @@ impl State {
     fn entities_by_chunk(&self, world: &str) -> BTreeMap<ChunkPos, Vec<EntityId>> {
         let mut by_chunk: BTreeMap<ChunkPos, Vec<EntityId>> = BTreeMap::new();
         let roots = self.entities.all.iter();
-        for (&id, e) in roots.filter(|(_, e)| e.world == world && e.vehicle.is_none()) {
+        for (&id, e) in roots.filter(|(_, e)| {
+            // One in a boat rides nothing that is saved.
+            e.world == world
+                && e.vehicle
+                    .is_none_or(|v| !self.entities.all.contains_key(&v))
+        }) {
             if self.is_saved(id) {
                 let at = chunk_of(e.position[0], e.position[2]);
                 by_chunk.entry(at).or_default().push(id);

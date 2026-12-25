@@ -32,8 +32,10 @@ impl State {
 
     pub(super) fn add_boats(&mut self, scenes: &mut BTreeMap<String, Scene>) {
         let mut kept = BTreeMap::new();
+        let mut seen = BTreeMap::new();
         for (world, chunks) in &mut self.chunks {
             for (&number, b) in &mut chunks.boats.all {
+                seen.insert((world.clone(), number), (b.kind, b.position));
                 let key = (world.clone(), number);
                 let id = self.tracking.boats.get(&key).copied();
                 let id = id.unwrap_or_else(|| self.store.reserve());
@@ -45,7 +47,8 @@ impl State {
                     i.flags = i.flags | Flags::ON_GROUND;
                 }
                 // Told once: paddles move between ticks, when the client says so.
-                if b.wobble.changed || std::mem::take(&mut b.paddled) {
+                let paddled = std::mem::take(&mut b.paddled);
+                if std::mem::take(&mut b.bubble_changed) || b.wobble.changed || paddled {
                     i.flags = i.flags | Flags::METADATA;
                 }
                 let source = Source::Vehicle(Boats::uuid(world, number), b.kind.id(), b.metadata());
@@ -53,6 +56,7 @@ impl State {
             }
         }
         self.tracking.boats = kept;
+        self.report_boats(seen);
     }
 
     pub(super) fn add_carts(&mut self, scenes: &mut BTreeMap<String, Scene>) {
