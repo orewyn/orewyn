@@ -1,8 +1,10 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
-//! `ponytail:` only mobs and lightning, and of the data only `{SkeletonTrap:1b}` and
+//! `ponytail:` only mobs and lightning, and of the data only `{}`, `{SkeletonTrap:1b}` and
 //! `IsScreamingGoat` of a goat. Upgrade path: the other entity types and the rest of the data of
 //! `summon`.
+
+use orewyn_shared::world::spawning::Looks;
 
 use crate::model::command::Invocation;
 
@@ -33,6 +35,12 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
         st.set_trap(&world, at);
     } else if let ("goat", Some(screams)) = (kind, screaming(&data)) {
         if !st.summon_goat(&world, at, screams) {
+            return st.reply(by, "Unable to summon entity");
+        }
+    } else if data == "{}" {
+        // As vanilla, one summoned with data gets none of the random looks of a new mob.
+        let looks = Some(Looks::default());
+        if st.add_made(&world, kind, at, 0.0, looks).is_none() {
             return st.reply(by, "Unable to summon entity");
         }
     } else if !data.is_empty() {

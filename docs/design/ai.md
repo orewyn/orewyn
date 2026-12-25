@@ -136,10 +136,27 @@ A chunk that the vanilla generator finishes also gets the herds of animals that 
 
 Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR i0683](../adr/i0683-the-spawn-cycle-reads-structures-from-chunk-data.md)).
 
+### Looks of new mobs
+
+A mob that the spawn cycle, a new chunk, a spawner, a spawn egg or `/summon` adds looks as vanilla's `finalizeSpawn` draws it ([ADR i1271](../adr/i1271-spawning-draws-the-looks-of-a-new-mob.md)):
+
+| Mob | Looks |
+|---|---|
+| Cow, pig, chicken, frog, wolf | The variant whose `spawn_conditions` hold in the biome; the wolves of a group share one |
+| Sheep | Vanilla's colour odds for warm, temperate and cold biomes, with one pink sheep in about 610 |
+| Horse, llama | A random colour that the herd shares, and for a horse markings of its own |
+| Rabbit | The coat of the biome, shared by the group |
+| Fox | Snow or red by the biome, shared by the group; from the third on a baby |
+| Parrot | One of five colours |
+
+After the first of its group or herd a mob is a baby with vanilla's chance: 1 in 20 for most animals, 1 in 5 for donkeys, mules and pandas, 1 in 10 for dolphins, 1 in 2 for striders, and always for rabbits, ocelots and polar bears. So one from an egg or a command is grown. `/summon` with the data `{}` gives the plain look, as vanilla draws none for a mob summoned with data. A plugin's mob looks as the plugin says.
+
+Not as in vanilla: cats, axolotls, tropical fish, salmon and pandas get no random looks yet, a baby of a mob without a mind has the box of a grown one, and variants and colours are saved for orewyn, not as `variant` and `Color` for vanilla.
+
 Not built:
 
 - A structure whose start chunk has not been loaded since the instance started is not seen. This takes a small view distance.
-- The random looks, ages and gear of a new mob, which come with each mob.
+- The random gear of a new mob, which comes with each mob.
 - Saving: a natural mob, also an animal of a new chunk, goes when its chunk unloads.
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.

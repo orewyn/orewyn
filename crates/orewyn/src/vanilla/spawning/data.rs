@@ -14,6 +14,7 @@ use super::kinds::Traits;
 use super::light::Light;
 use super::structures::{self, Structure};
 use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
+use super::variants::Variants;
 
 /// One mob type.
 #[derive(Debug)]
@@ -81,6 +82,8 @@ pub(super) struct Data {
     /// The biome names, by biome ID.
     pub biome_names: Vec<String>,
     pub light: Light,
+    /// The variants that are by the biome.
+    pub variants: Variants,
     /// The structures with spawn overrides, by name.
     pub structures: BTreeMap<String, Structure>,
 }
@@ -168,16 +171,19 @@ impl Data {
                 Ok((t, members.iter().filter_map(|n| biomes.id(n)).collect()))
             })
             .collect::<Result<_, SpawnDataError>>()?;
-        let all_biome_tags = every_tag(&minecraft.join("tags/worldgen/biome"), &biome_names)?
-            .into_iter()
-            .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
-            .collect();
+        let all_biome_tags: BTreeMap<String, BTreeSet<u32>> =
+            every_tag(&minecraft.join("tags/worldgen/biome"), &biome_names)?
+                .into_iter()
+                .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
+                .collect();
+        let variants = Variants::load(&minecraft, biomes, &all_biome_tags)?;
         let biomes = biome_names
             .iter()
             .map(|name| biome(&minecraft, name, &kinds))
             .collect::<Result<_, _>>()?;
         Ok(Self {
             light: Light::load(&minecraft)?,
+            variants,
             structures: structures::load(&minecraft, &kinds)?,
             kinds,
             blocks: block_kinds,

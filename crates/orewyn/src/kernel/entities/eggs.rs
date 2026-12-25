@@ -88,6 +88,7 @@ impl State {
             width,
             height,
             rule: None,
+            looks: None,
         };
         let id = self.add_natural(world, seed, &mob, None);
         if size.is_none()

@@ -11,7 +11,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::living_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use orewyn_shared::world::spawning::NewMob;
+use orewyn_shared::world::spawning::{Looks, NewMob};
 
 /// How near a player springs the trap.
 const NEAR: f64 = 10.0;
@@ -29,6 +29,18 @@ impl State {
         position: [f64; 3],
         yaw: f32,
     ) -> Option<EntityId> {
+        self.add_made(world, kind, position, yaw, None)
+    }
+
+    /// [`Self::add_lasting`] with `looks`, instead of those of a new mob.
+    pub(crate) fn add_made(
+        &mut self,
+        world: &str,
+        kind: &str,
+        position: [f64; 3],
+        yaw: f32,
+        looks: Option<Looks>,
+    ) -> Option<EntityId> {
         let (width, height, _) = living_size(kind)?;
         let mob = NewMob {
             kind: kind.to_owned(),
@@ -37,6 +49,7 @@ impl State {
             width: width.into(),
             height: height.into(),
             rule: None,
+            looks,
         };
         let seed = self.chunks.get(world).map_or(0, WorldChunks::seed);
         let id = self.add_natural(world, seed.cast_unsigned(), &mob, None)?;
