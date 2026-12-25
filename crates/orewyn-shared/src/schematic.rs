@@ -21,6 +21,7 @@ use alloc::vec::Vec;
 use crate::world::BlockPos;
 
 mod entities;
+pub use entities::Entity;
 pub(crate) mod gzip;
 pub(crate) mod nbt;
 mod write;
@@ -71,18 +72,6 @@ pub struct BlockEntity {
     /// Its type, such as `minecraft:chest`.
     pub id: String,
     /// Its data, as network NBT: a compound tag with no name.
-    pub data: Vec<u8>,
-}
-
-/// An entity, such as a mob or an item frame.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Entity {
-    /// Where it is, from the schematic's origin.
-    pub pos: [f64; 3],
-    /// Its type, such as `minecraft:item_frame`.
-    pub id: String,
-    /// Its data without `id` and `Pos`, as network NBT: a compound tag with no name. The
-    /// block that a hanging entity occupies is in `block_pos`, from the schematic's origin.
     pub data: Vec<u8>,
 }
 

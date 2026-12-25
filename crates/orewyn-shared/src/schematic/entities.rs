@@ -3,9 +3,21 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::Error;
 use super::nbt::{self, Tag};
 use super::write::compound;
-use super::{Entity, Error};
+
+/// An entity, such as a mob or an item frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entity {
+    /// Where it is, from the schematic's origin.
+    pub pos: [f64; 3],
+    /// Its type, such as `minecraft:item_frame`.
+    pub id: String,
+    /// Its data without `id` and `Pos`, as network NBT: a compound tag with no name. The
+    /// block that a hanging entity occupies is in `block_pos`, from the schematic's origin.
+    pub data: Vec<u8>,
+}
 
 /// One entry of a version 3 file.
 pub(super) fn write(e: &Entity) -> Result<Tag, Error> {

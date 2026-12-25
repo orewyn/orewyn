@@ -55,10 +55,10 @@ impl State {
                 world,
                 at,
                 entities,
-                plugin,
+                ..
             } => {
                 let as_saved = Stamp::default();
-                self.stamp_entities(&world, at, &entities, &as_saved, Some(&plugin));
+                self.stamp_entities(&world, at, &entities, &as_saved, true);
             }
             _ => {}
         }

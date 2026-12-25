@@ -22,44 +22,49 @@ fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
     Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes()
 }
 
-/// Whether a cart or a block in the air is somewhere, and goes somewhere.
-fn finite(thing: &StructureThing) -> bool {
-    let motion = match thing {
-        StructureThing::Cart(e) => e.motion,
-        StructureThing::Fall(e) => e.motion,
-        _ => [0.0; 3],
-    };
-    thing
-        .position()
-        .iter()
-        .chain(&motion)
-        .all(|v| v.is_finite())
+/// Whether it, and what rides it, is somewhere and goes somewhere.
+fn finite(thing: &mut StructureThing) -> bool {
+    let all = |values: &[f64]| values.iter().all(|v| v.is_finite());
+    match thing {
+        StructureThing::Cart(e) => all(&e.position) && all(&e.motion),
+        StructureThing::Fall(e) => all(&e.position) && all(&e.motion),
+        StructureThing::Placed(e) => all(&e.position),
+        StructureThing::Entity(entity) => {
+            let mut finite = true;
+            each_rider(entity, &mut |e| {
+                finite &= all(&e.position) && all(&e.motion);
+                finite &= e.rotation.iter().all(|v| v.is_finite());
+            });
+            finite
+        }
+    }
 }
 
-/// Whether the entity, or one that rides it, is of a plugin other than `by`.
-fn owned_by_another(thing: &mut StructureThing, by: &str) -> bool {
-    let StructureThing::Entity(entity) = thing else {
-        return false;
-    };
-    let mut found = false;
-    each_rider(entity, &mut |e| {
-        let owner = e.state.as_ref().and_then(|s| s.owner.as_ref());
-        found |= owner.is_some_and(|o| o.plugin != by);
-    });
-    found
+/// Whether a plugin with `host:entities/write` alone may not place it: a block in the air
+/// lands and primed TNT explodes, which changes blocks, and a loose item or orb is picked up.
+fn gives(thing: &mut StructureThing) -> bool {
+    match thing {
+        StructureThing::Fall(_) => true,
+        StructureThing::Entity(entity) => {
+            let mut loose = false;
+            each_rider(entity, &mut |e| loose |= e.loose.is_some());
+            loose
+        }
+        _ => false,
+    }
 }
 
 impl State {
     /// Places the entities of `structure` as new ones, flipped and turned like its blocks.
     /// One whose chunk is not loaded is left out, as its blocks wait for it.
-    /// A plugin places those of its own, and those of no plugin.
+    /// `by_plugin` leaves out what changes blocks or gives a player something.
     pub(in crate::kernel) fn stamp_entities(
         &mut self,
         world: &str,
         origin: Pos,
         entities: &[StructureEntity],
         how: &Stamp,
-        plugin: Option<&str>,
+        by_plugin: bool,
     ) {
         let (Some(format), Some(chunks)) = (self.container_format(world), self.chunks.get(world))
         else {
@@ -74,7 +79,7 @@ impl State {
             let Some(mut thing) = format.read_entity(&entity.nbt, &blocks) else {
                 continue;
             };
-            if plugin.is_some_and(|by| owned_by_another(&mut thing, by)) {
+            if by_plugin && gives(&mut thing) {
                 continue;
             }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
@@ -85,8 +90,8 @@ impl State {
                 let at = turned_point(p, how);
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))
             });
-            // A file can hold anything, and only mobs are checked when they are added.
-            if !finite(&thing) {
+            // A file can hold anything.
+            if !finite(&mut thing) {
                 continue;
             }
             let loaded = |c: &WorldChunks| {
@@ -100,7 +105,7 @@ impl State {
                 continue;
             }
             let turned = how.rotation.apply(how.mirror.apply(entity.block));
-            let block = [0, 1, 2].map(|i| origin[i] + turned[i]);
+            let block = [0, 1, 2].map(|i| origin[i].saturating_add(turned[i]));
             match thing {
                 StructureThing::Placed(mut placed) => {
                     placed.uuid = new_uuid(&mut random);
@@ -204,38 +209,5 @@ impl State {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.add_placed(placed);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use orewyn_shared::world::{SavedOwner, SavedState};
-
-    use super::*;
-
-    fn of(plugin: &str) -> SavedEntity {
-        let owner = SavedOwner {
-            plugin: plugin.to_owned(),
-            ..SavedOwner::default()
-        };
-        let state = SavedState {
-            owner: Some(owner),
-            ..SavedState::default()
-        };
-        SavedEntity {
-            state: Some(Box::new(state)),
-            ..SavedEntity::default()
-        }
-    }
-
-    #[test]
-    fn a_plugin_does_not_place_an_entity_that_is_or_carries_one_of_another() {
-        let owned = |entity| owned_by_another(&mut StructureThing::Entity(Box::new(entity)), "a:b");
-        assert!(!owned(of("a:b")));
-        assert!(!owned(SavedEntity::default()));
-        assert!(owned(of("c:d")));
-        let mut ridden = of("a:b");
-        ridden.passengers.push(of("c:d"));
-        assert!(owned(ridden));
     }
 }

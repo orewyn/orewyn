@@ -81,9 +81,10 @@ impl Restore {
 
 impl Ctx {
     /// Places the entities of a [schematic](crate::schematic) as new ones, with `at` as the
-    /// schematic's origin, behind the builds that wait, so build the blocks first. An entity in
-    /// a chunk that is not loaded, one that the instance cannot read and one of another plugin
-    /// are left out. Needs `host:entities/write`.
+    /// schematic's origin, behind the builds that wait, so build the blocks first. They are
+    /// placed as vanilla would load them, without the plugin that spawned them, its components
+    /// and stored values. An entity in a chunk that is not loaded, a falling block, primed TNT
+    /// and a loose item or orb are left out. Needs `host:entities/write`.
     ///
     /// ```
     /// use orewyn::prelude::*;
