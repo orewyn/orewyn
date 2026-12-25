@@ -28,6 +28,7 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`profiles`] | The profiles and skins of players, online or not |
+//! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`] | Advancements |
 //! | [`loot`] | Loot tables |
 //! | [`recipe`] | Recipes |
@@ -102,6 +103,7 @@ pub mod mobs;
 mod npcs;
 pub use npcs::{NpcAnimation, NpcSlot};
 pub mod paths;
+pub mod placeholders;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;

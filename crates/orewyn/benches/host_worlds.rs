@@ -84,6 +84,7 @@ fn run(dir: &std::path::Path, n: usize) {
         scopes: BTreeMap::from([(ID.to_owned(), "world".to_owned())]),
         worlds: BTreeMap::from([(ID.to_owned(), vec!["bench:*".to_owned()])]),
         bands: BTreeMap::new(),
+        hosts: BTreeMap::default(),
         raised: BTreeSet::default(),
         preset: orewyn::config::Preset::None,
     };
