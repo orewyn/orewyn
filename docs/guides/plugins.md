@@ -39,7 +39,7 @@ Permissions in 0.0.2:
 | `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
 | `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
-| `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit and the plugins that run. |
+| `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
 | `host:registry/read` | Reading tags and properties of blocks and items. |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
@@ -233,7 +233,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:blocks/write` | `host:blocks/write` | `set` blocks at the end of the tick (a temporary world [loads the chunks that are written](worlds.md#templates-and-copies)), with or without neighbour updates, at most 32768 blocks for each plugin and tick; `set-block-entities` (at most 4 MiB a tick, each compound naming its `id`) and `wake` (one message in the next tick, which the SDK uses to split large builds); `explode` (power at most 16, with or without fire and block damage), `strike-lightning` (harmless or not), `break-naturally`, `bone-meal` and `grow-tree` ([what a plugin causes](sdk/data.md#causing-what-vanilla-causes)) |
 | `host:http/serve` | `host:http/serve` | `respond` to an HTTP request ([Serve HTTP](#serve-http)); decide cannot call it |
 | `host:http/send` | `host:http/send` | `send` an HTTP request; the answer comes in a later tick ([Send HTTP](#send-http)); decide cannot call it |
-| `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line. Decide may call all of them |
+| `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line; `plugin-versions`: `id version` of each, one on each line; `instance-name`: `cluster.name`, empty when unset. Decide may call all of them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed); decide may call them |
 | `host:placeholders/read` | `host:placeholders/read` | `get`: the named texts that plugins set for a player, at most 64 keys, as the last tick left them; decide may call it ([guide](sdk/data.md#show-other-plugins-values)) |

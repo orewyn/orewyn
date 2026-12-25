@@ -148,7 +148,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: crate::plugin::host::HostServices::unanswered(config.offline_mode()),
+            services: crate::plugin::host::HostServices::unanswered(config),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),

@@ -124,6 +124,7 @@ mod minecarts_damage;
 mod minecarts_tnt;
 mod mineshaft_carts;
 mod mobs;
+mod mobs_breeding;
 mod mobs_vanilla;
 mod model;
 mod movement;
