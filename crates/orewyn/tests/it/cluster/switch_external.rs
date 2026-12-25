@@ -10,7 +10,9 @@ use super::external::{at, external, proxy};
 use super::play::join;
 use super::switch::{ask, switch};
 use crate::common;
+use common::clients::only;
 use common::lists::{Lists, offline, run};
+use common::plugins::start;
 use common::worlds::seen;
 
 /// The scenario of the milestone: an operator of the proxy moves from a game
@@ -75,6 +77,34 @@ async fn a_player_switches_to_an_external_instance_and_back() {
 
     proxy.shutdown().await;
     for instance in games.into_iter().chain([lobby, online]) {
+        instance.shutdown().await;
+    }
+}
+
+/// A plugin of the external instance moves a player, who is no operator, with a
+/// `Connect` on `bungeecord:main`
+/// ([ADR i1192](../../../../docs/adr/i1192-moves-on-the-bungeecord-channel.md)).
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plugin_of_an_external_instance_moves_a_player() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("external-connect");
+    let package = only("test:payloads", "");
+    let lobby = start(&package, &ops.toml()).await;
+    let externals = [("lobby", at(lobby.local_addr()))];
+    let (_package, games, proxy) = proxy(dir.path(), &ops, &externals, "").await;
+    let mut lou = join(proxy.local_addr(), "Lou").await;
+    seen(&mut lou, 400).await;
+
+    ask(&mut lou, "connect game-9", |seen| {
+        format!("{seen:?}").contains("There is no instance named game-9 to move to.")
+    })
+    .await;
+    switch(&mut lou, "connect game-1").await;
+    let got = format!("{:?}", run(&mut lou, "list").await);
+    assert!(got.contains("Lou"), "{got}");
+
+    proxy.shutdown().await;
+    for instance in games.into_iter().chain([lobby]) {
         instance.shutdown().await;
     }
 }
