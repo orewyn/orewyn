@@ -1,6 +1,6 @@
 # 0160. A tick costs what changed, not what is loaded
 
-Status: accepted
+Status: accepted, amended by [i0343](i0343-the-epoch-clock-dozes-between-calls.md) for the epoch clock
 
 ## Context
 

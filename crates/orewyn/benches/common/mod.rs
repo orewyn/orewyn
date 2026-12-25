@@ -28,6 +28,13 @@ pub fn wasm(name: &str) -> Vec<u8> {
     std::fs::read(path).expect("run `cargo xtask plugins` first")
 }
 
+/// A test plugin as `cargo xtask plugins` packs it, with its own manifests.
+pub fn package_bytes(name: &str) -> Vec<u8> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join(format!("../../test/plugins/target/packages/{name}.wasm"));
+    std::fs::read(path).expect("run `cargo xtask plugins` first")
+}
+
 pub fn limits() -> PluginLimits {
     PluginLimits {
         soft_deadline: Duration::from_millis(500),
@@ -125,13 +132,17 @@ pub fn pipeline(
 }
 
 pub fn headless(dir: &Path, cache: &Path, save_every: u64) -> Headless {
+    headless_with(&settings(dir, cache), save_every)
+}
+
+pub fn headless_with(settings: &PluginSettings, save_every: u64) -> Headless {
     let reload = orewyn::config::ReloadSettings {
         save_interval_ticks: save_every,
         state_max_bytes: 64 << 20,
         ..orewyn::config::ReloadSettings::default()
     };
     Host::headless(
-        &settings(dir, cache),
+        settings,
         limits(),
         &one_world(),
         Vec::new(),

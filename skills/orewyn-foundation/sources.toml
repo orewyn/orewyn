@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/t
 
 [fingerprint]
 "crates/orewyn/src/plugin/manifest/kinds.rs" = "2cf11af582df15d3"
-"docs/design/plugins.md" = "92241a65200181dd"
+"docs/design/plugins.md" = "a7aa9f752e53696f"
 "docs/guides/sdk/contracts.md" = "eac3926c1ca5488f"
 "skills/orewyn-foundation/examples/physics/Cargo.toml" = "22bc1266b8112da9"
 "skills/orewyn-foundation/examples/physics/README.md" = "40cabc2d4c291b32"
