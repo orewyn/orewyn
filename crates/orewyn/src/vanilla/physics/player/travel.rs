@@ -221,15 +221,6 @@ impl Step<'_> {
         }
     }
 
-    /// `Squid.travel`: it only moves; out of water gravity pulls it straight down.
-    fn drift(&mut self) {
-        if !self.wet.in_water() {
-            let y = self.body.velocity[1];
-            self.body.velocity = [0.0, (y - self.gravity(y)) * f64::from(0.98_f32), 0.0];
-        }
-        self.shift(self.body.velocity);
-    }
-
     pub(super) fn travel(&mut self, input: [f32; 2]) {
         if self.body.drifts {
             return self.drift();

@@ -1,4 +1,4 @@
-//! Fish: a client sees one swim in its pool, keep away from a player, flop and suffocate on
+//! Fish, and squids in [`squid`]: a client sees one swim in its pool, keep away from a player, flop and suffocate on
 //! land, and stay as it is when `[plugins]` turns it off.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
@@ -13,6 +13,8 @@ use common::building::{joined, registry_id, start};
 use common::mobs::{dropped, spawned as count};
 
 use crate::mobs_hurt::{config, next, spawned};
+
+mod squid;
 
 /// A pool east of Ann, who stands on the floor at the origin, and a cod in it at `x`.
 async fn pool(extra: &str, x: f64) -> (Instance, TestClient, i32) {
