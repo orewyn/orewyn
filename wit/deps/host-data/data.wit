@@ -1,9 +1,10 @@
 package host:data@0.1.0;
 
-/// Reads the values that plugins store on worlds, chunks, blocks and players. Needs the permission
+/// Reads the values that plugins store on worlds, chunks, blocks, players and entities. Needs the permission
 /// `host:data/read`. A read sees the values as the last tick left them and never loads a
 /// chunk: it answers from the loaded and the fetched ones. A player is named by its UUID and is
-/// answered from its saved data, online or not.
+/// answered from its saved data, online or not. An entity of a plugin is named by the ID of that
+/// plugin, empty for the calling one, its world and its number.
 ///
 /// The answer is a binary NBT compound with one entry for each key, `<plugin ID>/<name>`, and
 /// is empty when there is none. An entry is a compound with the value in `v`, and `s` when
@@ -24,9 +25,13 @@ interface read {
 
   /// The values of the player with this UUID, written with or without hyphens.
   player: func(uuid: string) -> result<list<u8>, string>;
+
+  /// The values of the entity that `plugin` spawned with this number.
+  entity: func(target: world-handle, plugin: string, number: u32) -> result<list<u8>, string>;
 }
 
-/// Stores values on worlds, loaded chunks, their blocks and players. Needs the permission
+/// Stores values on worlds, loaded chunks, their blocks, players and
+/// entities of plugins. Needs the permission
 /// `host:data/write`. A write applies after the plugin calls of this tick, in the order asked,
 /// and is saved with its owner. A block loses its values when it becomes another block. A player
 /// takes values when it is online or was saved before.
@@ -34,7 +39,7 @@ interface read {
 /// `entry` is a binary NBT compound as `read` answers one; empty removes the key. A plugin
 /// writes the keys that begin with its own ID, and changes the value of another plugin's key
 /// only when that entry is shared. It cannot remove or share a key that is not its own. A
-/// world, a chunk, a block or a player holds at most 32 KiB, and a chunk with its blocks at most 1 MiB.
+/// world, a chunk, a block, a player or an entity holds at most 32 KiB, and a chunk with its blocks at most 1 MiB.
 ///
 /// orewyn:contract host
 interface write {
@@ -51,4 +56,7 @@ interface write {
 
   /// Sets one key of the player with this UUID.
   set-player: func(uuid: string, key: string, entry: list<u8>) -> result<_, string>;
+
+  /// Sets one key of the entity that `plugin` spawned with this number.
+  set-entity: func(target: world-handle, plugin: string, number: u32, key: string, entry: list<u8>) -> result<_, string>;
 }

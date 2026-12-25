@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-chunk", true),
         ("set-block", true),
         ("set-player", false),
+        ("set-entity", true),
     ],
 };
 
@@ -71,6 +72,19 @@ pub trait DataWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn set_player(&self, uuid: String, key: String, entry: Vec<u8>) -> Result<(), ContractError>;
+    /// `set-entity`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_entity(
+        &self,
+        target: Handle,
+        plugin: String,
+        number: u32,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -115,6 +129,19 @@ impl DataWrite for Guard {
     }
     fn set_player(&self, uuid: String, key: String, entry: Vec<u8>) -> Result<(), ContractError> {
         self.inner.set_player(uuid, key, entry)
+    }
+    fn set_entity(
+        &self,
+        target: Handle,
+        plugin: String,
+        number: u32,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.set_entity(target, plugin, number, key, entry)
     }
 }
 
@@ -162,6 +189,18 @@ impl DynContract for Adapter {
                 let entry = a.bytes()?;
                 a.done()?;
                 self.0.set_player(uuid, key, entry).map(Value::from)
+            }
+            "set-entity" => {
+                let mut a = Args::new("set-entity", args);
+                let target = a.handle()?;
+                let plugin = a.string()?;
+                let number = a.u32()?;
+                let key = a.string()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0
+                    .set_entity(target, plugin, number, key, entry)
+                    .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -222,6 +261,25 @@ impl DataWrite for Proxy {
         from_value(self.0.call(
             "set-player",
             vec![Value::from(uuid), Value::from(key), Value::from(entry)],
+        )?)
+    }
+    fn set_entity(
+        &self,
+        target: Handle,
+        plugin: String,
+        number: u32,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-entity",
+            vec![
+                Value::from(target),
+                Value::from(plugin),
+                Value::from(number),
+                Value::from(key),
+                Value::from(entry),
+            ],
         )?)
     }
 }
