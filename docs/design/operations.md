@@ -12,6 +12,7 @@
 
 - The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.
 - Writes to the service instance go through the outbox of a game instance, a file, so they also survive its restart. Outbox writes have sequence IDs. A repeated write has no effect, and writes arrive in order ([ADR i0278](../adr/i0278-outbox.md)).
+- A game instance claims data that has one writer and releases it after its last write. A new holder gets a higher epoch, so late writes of an earlier one are refused ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)).
 
 ## Security
 

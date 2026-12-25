@@ -7,28 +7,35 @@ pub(super) mod messages;
 mod sqlite;
 mod storage;
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use anyhow::Context as _;
 use tokio::sync::watch;
+use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 pub(in crate::instance) use client::ServiceLink;
 pub(super) use sqlite::open_database;
-pub use storage::{ServiceStorage, WriteId, open_service_storage};
+pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 
 use super::identity;
 use super::protocol::VERSION;
-use super::protocol::{WRITES, decode, encode};
+use super::protocol::{CLAIMS, WRITES, decode, encode};
 use crate::config::{Cluster, Config};
 use crate::net::link::{Incoming, Limits, Link, Listener, Role};
 use messages::{FromService, ToService};
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
+
+/// How long a game instance that is not linked keeps its keys, from the end of
+/// its last link or the start of the service: it may hold writes that have not
+/// arrived. More than a dial that hangs and the longest wait between two dials.
+const RELINK: Duration = Duration::from_secs(25);
 
 /// The names of the linked game instances, one entry for each link.
 type Linked = watch::Sender<Vec<String>>;
@@ -74,6 +81,8 @@ impl Service {
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
+            started: Instant::now(),
+            lost: Arc::default(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         Ok(Self {
@@ -114,6 +123,18 @@ impl Service {
 struct Held {
     linked: Linked,
     storage: Arc<dyn ServiceStorage>,
+    started: Instant,
+    /// When each game instance lost a link.
+    lost: Arc<Mutex<BTreeMap<String, Instant>>>,
+}
+
+impl Held {
+    /// Whether the hold of `game` may be taken over.
+    fn gone(&self, game: &str) -> bool {
+        let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner);
+        let since = lost.get(game).unwrap_or(&self.started);
+        since.elapsed() >= RELINK && !self.linked.borrow().iter().any(|name| name == game)
+    }
 }
 
 async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: TaskTracker) {
@@ -148,10 +169,15 @@ async fn hold(incoming: Incoming, held: Held) {
     let game = link.peer().name.to_string();
     tracing::info!(%game, "game instance linked");
     held.linked.send_modify(|linked| linked.push(game.clone()));
-    match serve(link, &game, held.storage.as_ref()).await {
+    match serve(link, &game, &held).await {
         Ok(()) => tracing::info!(%game, "game instance unlinked"),
         Err(e) => tracing::warn!(%game, "link lost: {e:#}"),
     }
+    // Noted before the name goes, so that no claim sees it gone without a time.
+    held.lost
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(game.clone(), Instant::now());
     held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);
@@ -159,33 +185,46 @@ async fn hold(incoming: Incoming, held: Held) {
     });
 }
 
-/// Makes the writes of one game instance, one at a time and in their order.
-/// A write that the storage fails on ends the link, so that it is sent again.
-async fn serve(link: Link, game: &str, storage: &dyn ServiceStorage) -> anyhow::Result<()> {
+/// Answers one game instance, one message at a time and in their order: a
+/// claim sees the writes that were sent before it. A message that the storage
+/// fails on ends the link, so that a write is sent again.
+async fn serve(link: Link, game: &str, held: &Held) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
     while let Some(message) = receiver.recv().await? {
         anyhow::ensure!(version >= WRITES, "unknown message");
-        let ToService::Write {
-            stream,
-            seq,
-            oldest,
-            key,
-            epoch,
-            value,
-        } = decode(&message)?;
-        // Under the name of the certificate, so that the copy of an outbox
-        // file on another instance is a writer of its own.
-        let writer = format!("{game}/{stream}");
-        let id = WriteId {
-            writer: &writer,
-            seq,
-            oldest,
+        let answer = match decode(&message)? {
+            ToService::Write {
+                stream,
+                seq,
+                oldest,
+                key,
+                epoch,
+                value,
+            } => {
+                // Under the name of the certificate, so that the copy of an
+                // outbox file on another instance is a writer of its own.
+                let writer = format!("{game}/{stream}");
+                let id = WriteId {
+                    writer: &writer,
+                    seq,
+                    oldest,
+                };
+                let written = if value.is_empty() {
+                    held.storage.release(id, &key, epoch).await?
+                } else {
+                    held.storage.put(id, &key, epoch, &value).await?
+                };
+                FromService::Written { seq, written }
+            }
+            ToService::Claim { id, key } => {
+                anyhow::ensure!(version >= CLAIMS, "unknown message");
+                let gone = |holder: &str| held.gone(holder);
+                let claim = held.storage.claim(&key, game, &gone).await?;
+                FromService::Claimed { id, claim }
+            }
         };
-        let written = storage.put(id, &key, epoch, &value).await?;
-        sender
-            .send(encode(&FromService::Written { seq, written })?)
-            .await?;
+        sender.send(encode(&answer)?).await?;
     }
     Ok(())
 }

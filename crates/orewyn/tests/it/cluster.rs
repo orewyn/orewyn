@@ -5,6 +5,7 @@ mod identity;
 mod messages;
 mod modes;
 mod outbox;
+mod ownership;
 mod play;
 mod plugins;
 mod proxies;

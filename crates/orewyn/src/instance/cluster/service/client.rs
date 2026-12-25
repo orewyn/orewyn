@@ -10,7 +10,7 @@ use tokio_util::task::TaskTracker;
 
 use crate::config::{Cluster, Config};
 use crate::instance::cluster::outbox::{Outbox, send};
-use crate::instance::cluster::protocol::WRITES;
+use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::{dial, identity};
 use crate::net::link::{Identity, InstanceName, Link, Role};
 
@@ -88,9 +88,12 @@ async fn keep(target: Target, up: watch::Sender<bool>) {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");
                 let linked = Instant::now();
+                // Before `up`, so that whoever waits for it can claim.
+                outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
                 let ended = serve(link, &outbox, &mut progressed).await;
+                outbox.set_linked(false);
                 up.send_replace(false);
                 let why = ended.err().map(|e| format!("{e:#}")).unwrap_or_default();
                 tracing::warn!(service = %name, why, "service instance unlinked");

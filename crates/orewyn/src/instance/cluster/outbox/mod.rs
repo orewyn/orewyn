@@ -3,17 +3,20 @@
 //! the service instance is away, and is made there once and in order
 //! ([ADR i0278](../../../../docs/adr/i0278-outbox.md)).
 
+mod claim;
 mod send;
 mod store;
 
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context as _, ensure};
-use tokio::sync::{Mutex, Notify, oneshot};
+use tokio::sync::{Mutex, Notify, mpsc, oneshot};
 use tokio_util::sync::{CancellationToken, DropGuard};
 
+use claim::Request;
 pub(in crate::instance::cluster) use send::send;
 use store::Store;
 
@@ -40,6 +43,12 @@ struct Shared {
     stream: String,
     state: Mutex<State>,
     added: Notify,
+    /// The claims on their way to the sender.
+    claims: mpsc::Sender<Request>,
+    /// Held by the sender of the current link.
+    requests: Mutex<mpsc::Receiver<Request>>,
+    /// Whether a link takes claims now.
+    linked: AtomicBool,
     /// Set when the sender has stopped: no answer comes any more.
     stopped: CancellationToken,
 }
@@ -47,6 +56,8 @@ struct Shared {
 struct State {
     /// What the waiting writes take, as [`store::size`] counts it.
     bytes: usize,
+    /// The number of the last write that is kept.
+    last: u64,
     /// Who waits for the answer of a write, by its number.
     waiting: BTreeMap<u64, oneshot::Sender<bool>>,
 }
@@ -62,6 +73,7 @@ impl Shared {
         );
         let seq = self.store.push(key, epoch, value).await?;
         state.bytes = state.bytes.saturating_add(size);
+        state.last = seq;
         let (answer, receiver) = oneshot::channel();
         state.waiting.insert(seq, answer);
         self.added.notify_one();
@@ -70,6 +82,14 @@ impl Shared {
             stopped: self.stopped.clone(),
         })
     }
+}
+
+fn check_key(key: &str) -> anyhow::Result<()> {
+    ensure!(
+        !key.is_empty() && key.len() <= MAX_KEY,
+        "a key has 1 to {MAX_KEY} bytes"
+    );
+    Ok(())
 }
 
 /// The answer to one write, which comes when the service instance has it.
@@ -102,15 +122,25 @@ impl Outbox {
         let (store, stream) = Store::open(path).await?;
         let state = State {
             bytes: store.bytes().await?,
+            last: store.last().await?,
             waiting: BTreeMap::new(),
         };
+        let (claims, requests) = mpsc::channel(claim::WAITING);
         Ok(Self(Arc::new(Shared {
             store,
             stream,
             state: Mutex::new(state),
             added: Notify::new(),
+            claims,
+            requests: Mutex::new(requests),
+            linked: AtomicBool::new(false),
             stopped: CancellationToken::new(),
         })))
+    }
+
+    /// Says whether a link that takes claims is up.
+    pub(in crate::instance::cluster) fn set_linked(&self, linked: bool) {
+        self.0.linked.store(linked, Ordering::Release);
     }
 
     /// Ends every wait for an answer when the guard is dropped: the sender holds it.
@@ -127,14 +157,28 @@ impl Outbox {
     /// The key or the value is empty or too long, the outbox is full, or its
     /// file cannot be written. Nothing is kept then.
     pub async fn put(&self, key: &str, epoch: u64, value: &[u8]) -> anyhow::Result<Delivery> {
-        ensure!(
-            !key.is_empty() && key.len() <= MAX_KEY,
-            "a key has 1 to {MAX_KEY} bytes"
-        );
+        check_key(key)?;
         ensure!(
             !value.is_empty() && value.len() <= MAX_VALUE,
             "a value has 1 to {MAX_VALUE} bytes"
         );
+        self.queue(key, epoch, value).await
+    }
+
+    /// Ends the hold that [`Self::claim`] gave on a key, as
+    /// [`ServiceStorage::release`](super::ServiceStorage::release) does, after
+    /// the writes before it. It is kept as a write is.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::put`].
+    pub async fn release(&self, key: &str, epoch: u64) -> anyhow::Result<Delivery> {
+        check_key(key)?;
+        self.queue(key, epoch, &[]).await
+    }
+
+    /// Keeps a write; an empty value is a release.
+    async fn queue(&self, key: &str, epoch: u64, value: &[u8]) -> anyhow::Result<Delivery> {
         // A task of its own: a caller that gives up midway must not leave a
         // write on disk that is neither counted nor announced to the sender.
         let shared = Arc::clone(&self.0);
