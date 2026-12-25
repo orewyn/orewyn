@@ -80,6 +80,13 @@ impl State {
             .any(|m| m.events.contains_key(event))
     }
 
+    /// Takes what the screen of a block sends. Returns whether the action was that.
+    fn block_screen_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
+        self.test_action(player, action)
+            || self.structure_block_action(player, action)
+            || self.sign_action(player, action)
+    }
+
     /// Takes the queued actions. Moves that nobody watches apply at once, the
     /// last position of a player in a tick wins, and what a packet leaves out
     /// stays. Watched actions raise events in this tick.
@@ -102,10 +109,7 @@ impl State {
             if self.gated(player, &a.action) {
                 continue;
             }
-            if self.item_action(player, &a.action)
-                || self.test_action(player, &a.action)
-                || self.structure_block_action(player, &a.action)
-            {
+            if self.item_action(player, &a.action) || self.block_screen_action(player, &a.action) {
                 continue;
             }
             if self.spectator_action(player, &mut last, &a.action) {

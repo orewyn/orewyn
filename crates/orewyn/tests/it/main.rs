@@ -178,6 +178,7 @@ mod selectors;
 mod session_rules;
 mod shutdown;
 mod signal_blocks;
+mod signs;
 mod sounds;
 mod sounds_items;
 mod spawn_spread;

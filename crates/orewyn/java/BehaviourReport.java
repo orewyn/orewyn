@@ -122,6 +122,11 @@ public final class BehaviourReport {
             .append(named("block.tripwire.detach", SoundEvents.TRIPWIRE_DETACH))
             .append(named("block.tripwire.click_on", SoundEvents.TRIPWIRE_CLICK_ON))
             .append(named("block.tripwire.click_off", SoundEvents.TRIPWIRE_CLICK_OFF))
+            .append(named("item.dye.use", SoundEvents.DYE_USE))
+            .append(named("item.glow_ink_sac.use", SoundEvents.GLOW_INK_SAC_USE))
+            .append(named("item.ink_sac.use", SoundEvents.INK_SAC_USE))
+            .append(named("block.sign.waxed_interact_fail", SoundEvents.WAXED_SIGN_INTERACT_FAIL))
+            .append(named("block.hanging_sign.waxed_interact_fail", SoundEvents.WAXED_HANGING_SIGN_INTERACT_FAIL))
             .append("},\"items\":{");
         boolean first = true;
         for (Item item : BuiltInRegistries.ITEM) {

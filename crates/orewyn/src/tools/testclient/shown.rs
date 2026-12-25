@@ -27,6 +27,9 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         ),
         Clientbound::Waypoint(w) => Seen::Waypoint(Box::new(w.clone())),
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
+        Clientbound::OpenSignEditor(o) => {
+            Seen::SignEditor([o.pos.x(), o.pos.y(), o.pos.z()], o.slot.0 == 1)
+        }
         Clientbound::SystemChat(m) if m.overlay => Seen::ActionBar(markup(&m.content)),
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),

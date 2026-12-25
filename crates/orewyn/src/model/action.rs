@@ -156,6 +156,8 @@ pub enum ClientAction {
     },
     /// A button of a structure block's screen. Not an event.
     SetStructureBlock(Box<crate::model::StructureSubmit>),
+    /// What the sign editor sends. Not an event.
+    SignText(Box<crate::model::SignSubmit>),
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.

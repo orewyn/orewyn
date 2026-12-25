@@ -27,6 +27,8 @@ pub struct Player {
     pub data: std::collections::BTreeMap<i16, i16>,
     /// The level and the points of the last experience bar.
     pub experience: Option<(i32, i32)>,
+    /// Each time the sign editor opened: the sign, and whether on its front.
+    pub editors: Vec<([i32; 3], bool)>,
     /// How many of each item or orb the client saw picked up.
     pub collected: Vec<i32>,
     /// What the client was told about its recipe book.
@@ -57,6 +59,7 @@ impl Player {
             data: std::collections::BTreeMap::new(),
             experience: None,
             attributes: std::collections::BTreeMap::new(),
+            editors: Vec::new(),
             collected: Vec::new(),
             book: Vec::new(),
             sequence: 0,
@@ -84,6 +87,7 @@ impl Player {
                 Seen::Dropped(Dropped::Taken(_, _, amount)) => self.collected.push(amount),
                 Seen::Message(m) => messages.push(m),
                 Seen::Book(b) => self.book.push(b),
+                Seen::SignEditor(pos, front) => self.editors.push((pos, front)),
                 Seen::BlockAck(sequence) => self.acked = sequence,
                 _ => {}
             }

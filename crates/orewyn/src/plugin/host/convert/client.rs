@@ -59,6 +59,15 @@ fn click_mode(mode: ClickMode) -> pe::ClickMode {
     }
 }
 
+/// What a client does with a plugin's menu.
+fn menu(action: &ClientAction) -> pe::ClientAction {
+    match action {
+        ClientAction::MenuClosed(m) => menu_closed(m),
+        ClientAction::MenuText(t) => menu_text(t),
+        _ => pe::ClientAction::Pong(0),
+    }
+}
+
 fn action(action: &ClientAction) -> pe::ClientAction {
     match action {
         ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
@@ -112,8 +121,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
-        ClientAction::MenuClosed(m) => menu_closed(m),
-        ClientAction::MenuText(t) => menu_text(t),
+        c @ (ClientAction::MenuClosed(_) | ClientAction::MenuText(_)) => menu(c),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
@@ -130,6 +138,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
+        | ClientAction::SignText(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)
