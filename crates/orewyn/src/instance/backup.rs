@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 
 use anyhow::Context as _;
 
-use crate::config::Config;
+use crate::config::{BackupSettings, Cluster, Config};
 use crate::instance::first_party;
 use crate::model::backup::{BackupStore, Copying};
 use crate::plugin::host::db::{Database, sqlite_file, sqlite_snapshot};
@@ -18,6 +18,8 @@ use crate::storage::backup::{self, BackupSource, Restored};
 const SAVED: &str = "saved-worlds";
 /// The name of the plugin database in a backup; a schema of its own follows a colon.
 const DATABASE: &str = "database";
+/// The name of the storage of a service instance in a backup.
+const SERVICE: &str = "service";
 
 /// The paths of the saved worlds of the config and of the folder of the saved worlds of
 /// plugins. Worlds that share a save, or whose save is inside another's, are copied once.
@@ -54,6 +56,29 @@ fn sources(config: &Config) -> Vec<BackupSource> {
         }
     }
     sources
+}
+
+/// The database file of a service instance, all that it keeps (`sqlite:storage` is its one
+/// storage).
+pub(in crate::instance) fn service_source(path: &Path) -> BackupSource {
+    BackupSource {
+        worlds: vec![SERVICE.to_owned()],
+        path: path.to_owned(),
+        database: true,
+    }
+}
+
+/// Makes a backup, removes the ones over `backup.keep` and returns its name.
+pub(in crate::instance) fn create(
+    settings: &BackupSettings,
+    sources: &[BackupSource],
+) -> Result<String, String> {
+    let name =
+        backup::create(&settings.folder, sources, &sqlite_snapshot).map_err(|e| e.to_string())?;
+    if let Err(e) = backup::prune(&settings.folder, settings.keep) {
+        tracing::warn!("old backups were not removed: {e}");
+    }
+    Ok(name)
 }
 
 /// The files of the plugin database: the one of a `sqlite:` URL, and `<schema>.db` beside it
@@ -96,16 +121,6 @@ impl Store {
         all.extend(databases(&self.config, schemas.unwrap_or_default()));
         all
     }
-
-    fn create(&self) -> Result<String, String> {
-        let settings = &self.config.backup;
-        let name = backup::create(&settings.folder, &self.all(), &sqlite_snapshot)
-            .map_err(|e| e.to_string())?;
-        if let Err(e) = backup::prune(&settings.folder, settings.keep) {
-            tracing::warn!("old backups were not removed: {e}");
-        }
-        Ok(name)
-    }
 }
 
 /// The thread that copies.
@@ -140,7 +155,7 @@ impl BackupStore for Store {
     fn start(self: Arc<Self>) -> Result<Box<dyn Copying>, String> {
         let copy = std::thread::Builder::new()
             .name("backup".to_owned())
-            .spawn(move || self.create())
+            .spawn(move || create(&self.config.backup, &self.all()))
             .map_err(|e| e.to_string())?;
         Ok(Box::new(Thread(copy)))
     }
@@ -183,13 +198,19 @@ fn locks(source: &BackupSource) -> Vec<PathBuf> {
 
 /// Puts what the backup `name` holds back. The instance must be stopped: the session lock of
 /// each world folder is taken first, so a running one is refused. A world that is one file and
-/// a database have no lock.
+/// a database have no lock. On a service instance it is the storage of the service.
 ///
 /// # Errors
 ///
 /// No such backup, a world is in use, or a file cannot be moved or copied.
 pub fn restore_backup(config: &Config, name: &str) -> anyhow::Result<Vec<Restored>> {
-    let sources = sources(config);
+    // A service instance has no worlds or plugins, whatever its config says of them.
+    let service = matches!(config.cluster, Cluster::Service { .. });
+    let sources = if service {
+        vec![service_source(&config.service.path)]
+    } else {
+        sources(config)
+    };
     // Held until the end, so no instance opens a world meanwhile.
     let _locks = sources
         .iter()
@@ -197,7 +218,7 @@ pub fn restore_backup(config: &Config, name: &str) -> anyhow::Result<Vec<Restore
         .map(|path| SessionLock::acquire(&path))
         .collect::<Result<Vec<_>, _>>()?;
     let target = |id: &str| {
-        if let Some(schema) = id.strip_prefix(DATABASE) {
+        if let Some(schema) = id.strip_prefix(DATABASE).filter(|_| !service) {
             let schema = schema.strip_prefix(':').map(str::to_owned);
             let all = databases(config, schema.into_iter().collect());
             let found = all.into_iter().find(|s| s.worlds.iter().any(|w| w == id));

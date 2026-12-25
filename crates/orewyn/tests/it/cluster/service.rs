@@ -4,8 +4,9 @@ use std::path::Path;
 use std::time::Duration;
 
 use orewyn::config::Config;
-use orewyn::instance::{Instance, Service};
+use orewyn::instance::{Instance, Service, WriteId, open_service_storage, restore_backup};
 use orewyn::net::link::{Role, certs};
+use orewyn::storage::backup;
 
 use crate::common;
 
@@ -54,6 +55,55 @@ async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
     game.shutdown().await;
     until(service.linked().wait_for(Vec::is_empty)).await;
     service.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_restored_backup_holds_the_storage_of_its_time() {
+    let dir = tempfile::tempdir().unwrap();
+    cluster(dir.path());
+    let mut config = service_config(dir.path(), "127.0.0.1:0");
+    let folder = dir.path().join("backups");
+    config.backup.folder.clone_from(&folder);
+    (config.backup.interval, config.backup.keep) = (20, 1);
+    let write = |seq| WriteId {
+        writer: "game-1/a",
+        seq,
+        oldest: 1,
+    };
+    let storage = open_service_storage(&config.service).await.unwrap();
+    assert!(storage.put(write(1), "a", 1, b"one").await.unwrap());
+
+    let service = Service::start(&config).await.unwrap();
+    let first = newer_backup(&folder, None).await;
+    // The next one replaces it, while the storage is open.
+    let second = newer_backup(&folder, Some(&first)).await;
+    service.shutdown().await;
+    assert_eq!(
+        backup::list(&folder).unwrap(),
+        std::slice::from_ref(&second)
+    );
+    assert!(storage.put(write(2), "a", 1, b"two").await.unwrap());
+    storage.close().await.unwrap();
+
+    let done = restore_backup(&config, &second).unwrap();
+    assert!(done[0].previous.as_ref().unwrap().is_file());
+    let storage = open_service_storage(&config.service).await.unwrap();
+    assert_eq!(storage.get("a").await.unwrap().unwrap(), b"one");
+    storage.close().await.unwrap();
+}
+
+/// The newest backup of `folder`, once it is not `last`.
+async fn newer_backup(folder: &Path, last: Option<&str>) -> String {
+    let newer = async {
+        loop {
+            let newest = backup::list(folder).unwrap().pop();
+            if let Some(name) = newest.filter(|name| Some(name.as_str()) != last) {
+                return name;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    };
+    tokio::time::timeout(WAIT, newer).await.unwrap()
 }
 
 /// A game instance that links to the service at `address`.

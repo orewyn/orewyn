@@ -69,10 +69,22 @@ pub enum SignEdit {
     Wax,
 }
 
+/// What a click on one face of a sign runs.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SignClicks {
+    /// The `command` of each line's `run_command` click event, top first.
+    pub commands: Vec<String>,
+    /// The sign's `allow_op_features`: without it the commands do not run.
+    pub allowed: bool,
+}
+
 /// Reads and changes the NBT of a sign's block entity.
 pub trait SignFormat {
     /// What the block entity `nbt` says; empty is a blank sign.
     fn sign_state(&self, nbt: &[u8]) -> SignState;
+
+    /// What a click on a face of the block entity `nbt` runs.
+    fn sign_clicks(&self, nbt: &[u8], front: bool) -> SignClicks;
 
     /// The block entity `old` (empty for none) of the type `block_entity` after `edit`;
     /// `None` if nothing changes.

@@ -42,7 +42,7 @@ pub(crate) fn translated(key: &str, params: Vec<String>) -> PlayerCommand {
     }
 }
 
-fn colored(text: String, color: &str) -> Text {
+pub(super) fn colored(text: String, color: &str) -> Text {
     Text {
         spans: vec![Span {
             text,

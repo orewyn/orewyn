@@ -3,6 +3,7 @@
 //! The contract is shared and routed by block. The kernel owns the changes; a provider reads the
 //! world through [`BlockView`] and returns states. The first-party one is `orewyn::vanilla::blocks`.
 
+mod building;
 mod effects;
 mod fall;
 mod growing;
@@ -16,6 +17,7 @@ mod turn;
 mod use_item;
 mod view;
 
+pub use building::Builds;
 pub use effects::{
     BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Signals, Sound, TRAVEL, Vary,
 };

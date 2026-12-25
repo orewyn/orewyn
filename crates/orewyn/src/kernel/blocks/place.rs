@@ -132,6 +132,9 @@ impl State {
             self.fill_placed(player, pos, state, held);
             self.open_placed_sign(player, pos);
             self.block_deed(player, BlockDeed::Placed, pos, Some(held));
+            if let Some(world) = self.members.get(&player).cloned() {
+                self.build_with_head(&world, pos, state, Some(player));
+            }
         }
         self.swing(player, Hand::Main);
         if !creative {

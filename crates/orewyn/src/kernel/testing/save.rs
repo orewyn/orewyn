@@ -18,7 +18,7 @@ impl State {
         world: &str,
         pos: Pos,
         data: &TestInstance,
-    ) {
+    ) -> bool {
         let test = self.test_definition(data.test.as_deref());
         // The size on the screen, which may have grown past the structure that there is.
         let size = match &test {
@@ -32,7 +32,10 @@ impl State {
         let saved = id.filter(|_| fits).is_some_and(|id| {
             let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i]);
             self.structure_at(world, origin, size, false)
-                .is_some_and(|structure| {
+                .is_some_and(|mut structure| {
+                    if !data.ignore_entities {
+                        structure.entities = self.entities_of(world, origin, size);
+                    }
                     let store = self.player_settings.tests.as_ref();
                     store.is_some_and(|t| t.save(&id, &structure))
                 })
@@ -42,5 +45,6 @@ impl State {
             let key = "test_instance_block.error.unable_to_save";
             self.send_command(player, translated(key, vec![x, y, z]));
         }
+        saved
     }
 }
