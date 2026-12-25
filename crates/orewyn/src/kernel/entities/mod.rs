@@ -23,6 +23,7 @@ pub(crate) mod sizes;
 mod spawning;
 mod values;
 mod walkers;
+mod wounds;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
@@ -86,6 +87,8 @@ pub(crate) struct Entity {
     pub head: Option<f32>,
     /// The age and love of an animal.
     pub life: Life,
+    /// What hits left of it.
+    pub wounds: wounds::Wounds,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
     /// Who holds its leash: a player, or a knot of [`Entities::knots`].
@@ -157,6 +160,7 @@ impl Entity {
             head: None,
             steered: false,
             life: Life::default(),
+            wounds: wounds::Wounds::default(),
             lover: None,
             leash: None,
         }

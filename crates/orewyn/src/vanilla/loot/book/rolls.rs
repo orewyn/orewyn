@@ -14,7 +14,7 @@ use crate::vanilla::loot::random::{LootRandom, RandomSequences};
 use crate::vanilla::worldgen::random::LegacyRandom;
 
 /// The player of a roll, as far as conditions ask.
-fn player<'a>() -> Entity<'a> {
+pub(super) fn player<'a>() -> Entity<'a> {
     Entity {
         entity_type: "minecraft:player",
         living: true,
@@ -36,7 +36,7 @@ impl LootWorld for Water<'_> {
 }
 
 /// A tool from its neutral form.
-fn tool(stack: &LootStack) -> ItemStack {
+pub(super) fn tool(stack: &LootStack) -> ItemStack {
     let mut out = ItemStack::new(id(&stack.item), stack.count);
     out.components.extend(components(&stack.components));
     out
@@ -50,7 +50,7 @@ fn components(json: &str) -> Components {
     entries.map(|(k, v)| (id(&k), Arc::new(v))).collect()
 }
 
-fn neutral(stack: &ItemStack) -> LootStack {
+pub(super) fn neutral(stack: &ItemStack) -> LootStack {
     let components = stack.components.iter();
     let components = components.map(|(k, v)| (k.to_string(), Value::clone(v)));
     LootStack {

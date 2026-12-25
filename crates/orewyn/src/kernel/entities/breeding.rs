@@ -92,7 +92,8 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        if self.members.get(&player) != Some(&e.world) || e.steered || e.owner.is_some() {
+        let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
+        if self.members.get(&player) != Some(&e.world) || own {
             return false;
         }
         let mobs = self
@@ -155,7 +156,7 @@ impl State {
             return;
         };
         let other_lover = other.lover;
-        let ready = |e: &Entity| e.life.love > 0 && e.life.age == 0;
+        let ready = |e: &Entity| e.life.love > 0 && e.life.age == 0 && !e.wounds.is_dying();
         let (Some(first), Some(second)) =
             (self.entities.all.get(&parent), self.entities.all.get(&mate))
         else {
