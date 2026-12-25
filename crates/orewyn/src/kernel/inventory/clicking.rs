@@ -59,6 +59,7 @@ impl State {
         };
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
+        let trade = self.trading(open.as_ref());
         let inventory = self.inventory(player);
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
@@ -69,6 +70,7 @@ impl State {
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
             anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
+            trade,
             targets: &targets,
             creative,
             recipes: &data.recipes,
@@ -121,12 +123,17 @@ impl State {
             spill,
             thrown,
             taken,
+            trade,
             ..
         } = board;
         self.inventory(player).cursor = cursor;
         self.took(player, open, taken.as_ref(), layout, before);
         self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
         self.anvil_used(player, open, paid);
+        if let (Some(Kind::Merchant(villager)), Some(trade)) = (open.map(|o| o.kind), trade) {
+            self.traded(player, villager, trade.offers, &trade.done);
+            self.show_window(player);
+        }
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.

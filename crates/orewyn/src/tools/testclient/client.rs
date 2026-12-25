@@ -47,6 +47,8 @@ pub struct TestClient {
     /// The custom click of the message last received that has one.
     pub(crate) message_click:
         Option<crate::protocol::generated::play::serverbound::CustomClickAction>,
+    /// The list of the villager's screen last shown.
+    pub(crate) merchant: Option<crate::protocol::generated::play::clientbound::MerchantOffers>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
     /// The entity ID that the instance gave this player.
@@ -109,6 +111,7 @@ impl TestClient {
             menu: 0,
             dialog: None,
             message_click: None,
+            merchant: None,
             entity_id: None,
             operator_level: None,
             tree: Vec::new(),

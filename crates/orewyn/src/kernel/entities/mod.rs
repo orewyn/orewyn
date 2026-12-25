@@ -34,6 +34,7 @@ mod shearing;
 pub(crate) mod sizes;
 mod spawning;
 mod taming;
+mod trading;
 mod using;
 mod values;
 mod walkers;
