@@ -197,6 +197,13 @@ impl Worlds {
         true
     }
 
+    /// Whether a live entity or a waiting spawn has the number of `key`.
+    pub(crate) fn number_taken(&self, key: &EntityKey) -> bool {
+        self.queue
+            .lock()
+            .is_ok_and(|q| q.entities.contains_key(key))
+    }
+
     /// Stops counting the entities that are gone.
     pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
         if let Ok(mut q) = self.queue.lock() {

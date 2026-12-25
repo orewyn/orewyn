@@ -5,6 +5,19 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 use super::{Cart, Carts, chunk_at};
 use crate::kernel::chunks::WorldChunks;
 
+impl Cart {
+    fn saved(&self) -> SavedCart {
+        SavedCart {
+            kind: self.kind,
+            position: self.position,
+            motion: self.velocity,
+            rotation: [self.yaw, self.pitch],
+            flipped: self.flipped,
+            nbt: self.nbt.clone(),
+        }
+    }
+}
+
 impl Carts {
     /// Takes up the carts of a chunk that reached `full`. Once a chunk is tracked, the carts
     /// here are the truth and what its data holds is old.
@@ -19,17 +32,27 @@ impl Carts {
                 tracing::warn!("a minecart of chunk {pos:?} lies outside it and is dropped");
                 continue;
             }
-            let [yaw, pitch] = saved.rotation;
-            self.add(Cart {
-                kind: saved.kind,
-                velocity: saved.motion,
-                yaw,
-                pitch,
-                flipped: saved.flipped,
-                nbt: saved.nbt.clone(),
-                ..Cart::at(saved.position)
-            });
+            self.add_saved(saved);
         }
+    }
+
+    /// Adds a cart as chunk data holds it.
+    pub(crate) fn add_saved(&mut self, saved: &SavedCart) {
+        let [yaw, pitch] = saved.rotation;
+        self.add(Cart {
+            kind: saved.kind,
+            velocity: saved.motion,
+            yaw,
+            pitch,
+            flipped: saved.flipped,
+            nbt: saved.nbt.clone(),
+            ..Cart::at(saved.position)
+        });
+    }
+
+    /// Every cart as chunk data holds it.
+    pub(crate) fn all_saved(&self) -> impl Iterator<Item = SavedCart> {
+        self.all.values().map(Cart::saved)
     }
 
     /// Forgets every cart, for a world that goes back to its template. The numbers go on, so
@@ -64,18 +87,7 @@ impl Carts {
             return;
         };
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.minecarts = Some(
-            saved
-                .map(|c| SavedCart {
-                    kind: c.kind,
-                    position: c.position,
-                    motion: c.velocity,
-                    rotation: [c.yaw, c.pitch],
-                    flipped: c.flipped,
-                    nbt: c.nbt.clone(),
-                })
-                .collect(),
-        );
+        chunk.minecarts = Some(saved.map(Cart::saved).collect());
     }
 
     /// Drops the carts of a chunk that left memory.

@@ -9,7 +9,7 @@ use super::bad;
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::error::AnvilError;
 
-mod compound;
+pub(super) mod compound;
 mod state;
 
 /// The key of what only orewyn keeps of an entity. Vanilla leaves it out when it saves.
@@ -31,6 +31,12 @@ fn elsewhere(nbt: &NbtCompound) -> bool {
     ELSEWHERE.contains(&name) || name.ends_with("minecart")
 }
 
+/// The entity of a compound that is one of these kinds.
+pub(super) fn one(nbt: &NbtCompound) -> Option<SavedEntity> {
+    let ours = nbt.get(MARK).is_some() || !elsewhere(nbt);
+    ours.then(|| compound::read(nbt)).flatten()
+}
+
 /// Takes them out of the entity list. One that cannot be read stays where it is.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedEntity>> {
     let Some(Nbt::List(list)) = chunk.get(ENTITIES_KEY) else {
@@ -39,10 +45,7 @@ pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedEntity>> {
     let mut entities = Vec::new();
     let mut others = Vec::new();
     for item in list.items() {
-        let ours = item
-            .as_compound()
-            .filter(|c| c.get(MARK).is_some() || !elsewhere(c));
-        match ours.and_then(compound::read) {
+        match item.as_compound().and_then(one) {
             Some(e) => entities.push(e),
             None => others.push(item.clone()),
         }

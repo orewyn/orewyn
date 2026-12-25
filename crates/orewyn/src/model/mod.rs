@@ -155,7 +155,7 @@ pub use status_effect::{
 };
 pub use structure_block::{
     StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
-    plain_id_part, structure_id,
+    StructureThing, plain_id_part, structure_id,
 };
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
