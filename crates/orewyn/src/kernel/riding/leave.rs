@@ -20,6 +20,12 @@ impl State {
             return;
         };
         let hull = self.entities.riding.hull(vehicle);
+        if self.entities.all.contains_key(&rider) {
+            // ponytail: a mob gets off on top of the vehicle. Upgrade path: the dismount
+            // spots of vanilla's entities.
+            let top = hull.map(|h| [h.position[0], h.position[1] + h.height, h.position[2]]);
+            return self.unseat_mob(rider, top);
+        }
         self.entities.riding.dismount(rider);
         self.forget_fall(rider);
         let (Some(hull), Some(at)) = (hull, self.parts.positions.get(&rider).copied()) else {

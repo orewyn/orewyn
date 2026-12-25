@@ -5,6 +5,7 @@
 //! the food of a mooshroom.
 
 use super::sizes::living_size;
+use crate::kernel::boat;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -69,6 +70,17 @@ impl State {
                 return false;
             }
             (e.position, width, height)
+        } else if let Some((_, number)) = self
+            .tracking
+            .boat_world(target)
+            .filter(|(w, _)| *w == world)
+        {
+            // A leashed boat.
+            let boat = self.chunks.get(&world).and_then(|c| c.boats.get(number));
+            let Some(boat) = boat else {
+                return false;
+            };
+            (boat.position, boat::WIDTH, boat::HEIGHT)
         } else {
             let there = self.members.get(&target).is_some_and(|w| *w == world);
             let Some(at) = self.parts.positions.get(&target).filter(|_| there) else {
@@ -195,6 +207,7 @@ impl State {
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {
             return;
         };
+        self.made_flow(&filled, crate::kernel::item_flow::Cause::Crafted);
         if self.mode_of(player) == GameMode::Creative {
             if !once {
                 self.store_or_drop(player, filled);

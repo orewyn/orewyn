@@ -6,9 +6,9 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use super::step::Blocks;
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::melee::Projectile;
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 
 /// How far above the top of the world a charge bursts by itself.
 const ABOVE_WORLD: i32 = 30;
@@ -87,8 +87,11 @@ impl State {
             };
             self.projectile_hit(target, &blow);
         }
-        if let Some(number) = target.and_then(|t| self.tracking.cart_number(&world, t.0)) {
-            self.damage_cart(&world, number, Harm::hit(DAMAGE, shot.owner));
+        if let Some(target) = target {
+            self.harm_vehicle(&world, target, Harm::hit(DAMAGE, shot.owner));
+        }
+        if let Some(target) = target {
+            self.hit_crystal(&world, target, shot.owner);
         }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)

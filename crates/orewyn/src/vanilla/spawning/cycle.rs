@@ -2,7 +2,7 @@
 //! each chunk that its caps allow.
 
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::spawning::{Cycle, NewMob, SpawnView};
+use orewyn_shared::world::spawning::{Cycle, Group, NewMob, SpawnView};
 use orewyn_shared::world::{ChunkPos, ticks::TickRandom};
 
 use super::Category;
@@ -119,6 +119,7 @@ impl Run<'_> {
         cluster: &mut u32,
     ) -> bool {
         let mut entry: Option<Entry> = None;
+        let mut herd = Group::default();
         let mut max = d2i(f64::from(self.random.next_float() * 4.0).ceil());
         let mut tried = 0;
         while tried < max {
@@ -148,7 +149,7 @@ impl Run<'_> {
             };
             let yaw = self.random.next_float() * 360.0;
             let cost = self.cost(picked, [x, y, z]);
-            self.spawn(kind, picked, cost, feet, yaw);
+            self.spawn(kind, picked, cost, feet, yaw, &mut herd);
             *cluster += 1;
             if *cluster >= kind.traits.cluster {
                 return true;

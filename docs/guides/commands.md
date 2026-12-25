@@ -30,6 +30,9 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
+| `function <name or #tag> [<arguments>]` | 2 | Runs [functions](#functions) of the world's data packs |
+| `return <value>`, `return fail`, `return run <command>` | 2 | Ends a [function](#functions); outside one, `return run` only runs the command |
+| `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
 | `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
@@ -106,13 +109,17 @@ As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector 
 Where orewyn differs:
 
 - `scores`, `advancements`, `nbt` and `predicate` are refused.
-- No entity has a tag or a team yet, so `tag=` and `team=` match everything and a named one nothing.
+- No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
 
+## Tags
+
+A tag marks a player or an entity, and the selector option `tag=` picks by it: `@e[tag=farm]` has the tag, `@e[tag=!farm]` does not, `@e[tag=]` has no tag and `@e[tag=!]` has one. An entity takes at most 1024 tags. They are saved with players and entities as vanilla's `Tags`, so the tags of a vanilla world are there too.
+
 ## Execute
 
-`execute <step>… run <command>` runs a command after its steps, which are vanilla's: `as`, `at`, `positioned [as]`, `rotated [as]`, `facing [entity]`, `align`, `anchored`, `in`, and `if` or `unless` with `entity`, `block`, `blocks`, `biome`, `dimension` or `loaded`. A chain may also end in a condition, which answers whether it holds.
+`execute <step>… run <command>` runs a command after its steps, which are vanilla's: `as`, `at`, `positioned [as]`, `rotated [as]`, `facing [entity]`, `align`, `anchored`, `in`, and `if` or `unless` with `entity`, `block`, `blocks`, `biome`, `dimension`, `loaded` or `function`. A chain may also end in a condition, which answers whether it holds; `function` cannot end one.
 
 ```text
 execute as @a at @s if block ~ ~-1 ~ stone run tp @s ~ ~1 ~
@@ -121,10 +128,31 @@ execute if entity @e[type=item,distance=..5]
 
 As in vanilla, once `as`, `at` or another step with targets has run, failures are not told. Where orewyn differs:
 
-- `on`, `store`, `summon` and `if score`, `data`, `items`, `function` and `predicate` are not there yet.
+- `on`, `store`, `summon` and `if score`, `data`, `items` and `predicate` are not there yet.
 - `if block` and `if blocks` do not compare the data of block entities.
 - One line runs at most 65536 sources through its steps (the game rule `max_command_forks`), and `if blocks` counts as 1024 of them.
 - A plugin's command cannot be run.
+
+## Functions
+
+A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in the folder of the default world; a pack is a folder or a zip file. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
+
+A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at operator level 2, and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
+
+- A **macro** line starts with `$` and takes `$(name)` from the arguments: `function t:greet {who:"Ann",count:3}`. Without them the function does not run.
+- `return <value>` and `return fail` end the function; `function` then answers `Function t:x returned <value>`, `fail` being 0. `return run <command>` returns what the command answers.
+- `execute if function <name or #tag> run …` runs the function and goes on if it returns something other than 0.
+- One call and all it calls run at most `max_command_sequence_length` commands (65536), a game rule of the world; more than 1,048,576 counts as that. All tick and load functions of one tick share one such budget.
+
+A file that cannot be read, or has a line that no command takes, is named in the log and left out; the others load. So is a tag with a required entry that nothing has.
+
+Where orewyn differs ([ADR i1361](../adr/i1361-functions-run-from-a-stack.md)):
+
+- Every pack in the folder counts, whatever the world's list of enabled packs says, a later name winning over an earlier one.
+- A line cannot name a command of a plugin. Arguments that name nothing, such as an unknown item, are found when the line runs, not when the file loads.
+- `function … with block`, `entity` and `storage` are not there yet, and Tab does not complete function names.
+- `return run` answers the count of what `clear`, `list` and `execute if entity` or `blocks` found and the value of `time query` and `gamerule`; every other command answers 1, or 0 when it fails.
+- `execute if function` nests at most 32 deep.
 
 ## Blocks
 

@@ -39,7 +39,8 @@ pub(super) async fn farm(kind: &str, tool: &str, config: &str) -> Farm {
     instance.command(&format!(
         "setblock 3 63 0 dispenser[facing=west]{{Items:[{{Slot:0b,id:\"minecraft:{tool}\",count:1}}]}}"
     ));
-    instance.command(&format!("summon {kind} 2.5 63 0.5"));
+    // With data: a sheep summoned without it has a random colour.
+    instance.command(&format!("summon {kind} 2.5 63 0.5 {{}}"));
     let wanted = entity_kind(kind);
     let of = |o: &Other| match o {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),

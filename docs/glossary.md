@@ -50,6 +50,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
 | Fixer | One step of the upgrade: what changes at one DataVersion. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
+| Hot chunk, warm chunk | A hot chunk has its model in memory. A warm one is held packed, because nothing uses it, and any read makes it hot ([ADR i1434](adr/i1434-a-chunk-nobody-uses-is-held-packed.md)). |
 | Template | A named, read-only world that temporary worlds are created from, declared in config (0.1.3). |
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
@@ -77,6 +78,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
+| Telemetry | The logs, metrics and traces that an instance produces, in the OpenTelemetry model ([telemetry](design/telemetry.md)). |
+| Attribute | A named value on a log line, metric or span. Its name is in the registry. |
+| Span | One timed operation; the spans of one cause form a trace. |
+| OTLP | The OpenTelemetry protocol, over HTTP or gRPC, that sends telemetry to a collector or backend. |
 | Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
 | Tick | One 50 ms step of the kernel loop (20 TPS). |
 | Plugin copy | One instance of a plugin's WebAssembly code with its own memory. A trap replaces it. |

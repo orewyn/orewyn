@@ -9,6 +9,8 @@ impl State {
     /// Returns whether a periodic save was announced.
     pub(super) fn tick_world(&mut self) -> bool {
         let paused = self.pause();
+        // Before anything else of the tick moves, as in vanilla.
+        self.tick_functions(paused);
         if !paused {
             self.tick_clocks();
             self.tick_borders();
@@ -69,6 +71,7 @@ impl State {
         self.tick_flight();
         self.tick_rest();
         self.tick_spread();
+        self.tick_compasses();
         self.tick_advancements();
     }
 

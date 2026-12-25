@@ -52,5 +52,6 @@ fn mob(entity: &NbtCompound, rules: &[&SpawnRule]) -> Option<NewMob> {
         width: 0.0,
         height: 0.0,
         rule: Some(rule),
+        looks: None,
     })
 }

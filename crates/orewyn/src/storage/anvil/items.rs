@@ -12,6 +12,7 @@ use crate::model::item::{
 use crate::wire::{Encode, Nbt, NbtCompound};
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
+pub(crate) use components::decode;
 pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::read_stack;
@@ -30,6 +31,7 @@ mod held;
 mod hive;
 mod jigsaw_block;
 mod loot;
+mod nested;
 mod placed;
 mod potion;
 mod sign;
@@ -41,33 +43,19 @@ mod structure_block;
 mod testing;
 mod washing;
 
-use cooking::{read_campfire, read_used, write_cooking};
+use cooking::{TIMERS, read_campfire, read_used, write_cooking};
 use crafter::{DISABLED, read_disabled, write_disabled};
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;
 
-const TIMERS: [&str; 4] = [
-    "lit_time_remaining",
-    "lit_total_time",
-    "cooking_time_spent",
-    "cooking_total_time",
-];
-
-pub(super) fn decode(nbt: &[u8]) -> NbtCompound {
-    let mut input = nbt;
-    if input.is_empty() {
-        return NbtCompound::new();
-    }
-    NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-        tracing::error!("bad block entity: {e}");
-        NbtCompound::new()
-    })
-}
-
 impl ContainerFormat for VanillaContainers {
     fn read_stack(&self, table: &ItemTable, mut nbt: &[u8]) -> Option<ItemStack> {
         read_stack(table, &NbtCompound::decode_stored(&mut nbt).ok()?)
+    }
+
+    fn contents(&self, table: &ItemTable, components: &[u8]) -> Option<(Vec<u8>, Vec<ItemStack>)> {
+        nested::contents(table, components)
     }
 
     fn dress_stand(
@@ -217,6 +205,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn mapped(&self, components: &[u8]) -> bool {
         held::mapped(components)
+    }
+
+    fn lodestone(&self, components: &[u8]) -> Option<(String, [i32; 3])> {
+        washing::lodestone(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {

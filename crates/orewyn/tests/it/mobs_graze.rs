@@ -44,7 +44,7 @@ async fn pen() -> Pen {
         instance.command(&format!("setblock {x} 63 {z} oak_fence"));
     }
     for _ in 0..SHEEP {
-        instance.command("summon sheep 2.5 63 0.5");
+        instance.command("summon sheep 2.5 63 0.5 {}");
     }
     let kind = entity_kind("sheep");
     let spawned = |got: &[Other]| -> Vec<i32> {

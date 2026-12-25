@@ -119,6 +119,7 @@ impl Packed {
                 Out::Byte => MetadataValue::Byte(i8::from_le_bytes([value.to_le_bytes()[0]])),
                 Out::Int => MetadataValue::Int(value),
                 Out::Bool => MetadataValue::Bool(value != 0),
+                Out::ArmadilloState => MetadataValue::ArmadilloState(value.to_le_bytes()[0]),
             };
             (index, value)
         }));

@@ -1,9 +1,11 @@
 //! What two counts differ by, as flows.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use super::census::{Census, Owner};
 use super::{Cause, Holder, Item, ItemFlow};
+use crate::model::item::ItemData;
 
 /// Items of one kind that went from one owner to another, were made or were destroyed.
 #[derive(Debug)]
@@ -43,6 +45,19 @@ impl Flow {
             count,
             from: from.map(|s| s.holder.clone()),
             to: to.map(|s| s.holder.clone()),
+            cause,
+        }
+    }
+
+    /// `count` of these items, for another cause.
+    fn part(&self, count: u32, cause: Cause) -> Self {
+        Self {
+            world: self.world.clone(),
+            at: self.at,
+            item: self.item.clone(),
+            count,
+            from: self.from.clone(),
+            to: self.to.clone(),
             cause,
         }
     }
@@ -130,7 +145,7 @@ fn moved(from: &Side, to: &Side) -> Cause {
 
 /// What a loss matches a gain of another owner, and what is left is made or destroyed.
 // complexity: 23, from before the limit (#1446)
-pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow) -> Vec<Flow> {
+pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow, items: &ItemData) -> Vec<Flow> {
     let mut flows = Vec::new();
     for (item, change) in changes(last, now, noted) {
         let Change {
@@ -169,5 +184,53 @@ pub(super) fn flows(last: &Census, now: &Census, noted: &ItemFlow) -> Vec<Flow> 
             flows.push(Flow::new(item, to.count, None, Some(to), cause));
         }
     }
+    name_made(&mut flows, noted, items);
     flows
+}
+
+/// Names the gains that are left without a cause: what the game made out of something else,
+/// up to as many as it made; what stays of an item that was used up, such as the bucket of a
+/// lava bucket; and what only changed its components, such as by an anvil or an enchanting
+/// table.
+fn name_made(flows: &mut Vec<Flow>, noted: &ItemFlow, items: &ItemData) {
+    let mut made = noted.made.clone();
+    let mut changed: BTreeMap<(Holder, Arc<str>), u32> = BTreeMap::new();
+    let mut stays: BTreeMap<Arc<str>, u32> = BTreeMap::new();
+    for flow in flows.iter().filter(|f| f.to.is_none()) {
+        if let Some(holder) = &flow.from {
+            let key = (holder.clone(), Arc::clone(&flow.item.0));
+            *changed.entry(key).or_default() += flow.count;
+        }
+        let kind = items.table.get(&flow.item.0);
+        if let Some(left) = kind.and_then(|k| k.remainder.as_deref()) {
+            *stays.entry(Arc::from(left)).or_default() += flow.count;
+        }
+    }
+    // What stays may land with another owner, such as when an inventory is full. A call that
+    // already counted it is not counted twice.
+    for (item, count) in stays {
+        let budget = made.entry(item).or_insert((Cause::Crafted, 0));
+        budget.1 = budget.1.max(count);
+    }
+    let mut left = Vec::new();
+    for flow in flows.iter_mut() {
+        let (None, Some(holder), Cause::Other) = (&flow.from, &flow.to, flow.cause) else {
+            continue;
+        };
+        let mut unnamed = flow.count;
+        let key = (holder.clone(), Arc::clone(&flow.item.0));
+        let in_place = changed.get_mut(&key).map(|n| (Cause::Crafted, n));
+        let by_game = made.get_mut(&flow.item.0).map(|(c, n)| (*c, n));
+        for (cause, budget) in by_game.into_iter().chain(in_place) {
+            let n = unnamed.min(*budget);
+            if n > 0 {
+                *budget -= n;
+                unnamed -= n;
+                left.push(flow.part(n, cause));
+            }
+        }
+        flow.count = unnamed;
+    }
+    flows.retain(|f| f.count > 0);
+    flows.append(&mut left);
 }

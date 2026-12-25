@@ -4,9 +4,9 @@
 use crate::model::item::LoadedProjectile;
 use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
 
-const CHARGED: &str = "minecraft:charged_projectiles";
+pub(super) const CHARGED: &str = "minecraft:charged_projectiles";
 /// Marks a projectile that only a creative player picks up.
-const INTANGIBLE: &str = "minecraft:intangible_projectile";
+pub(super) const INTANGIBLE: &str = "minecraft:intangible_projectile";
 
 fn decode(mut components: &[u8]) -> NbtCompound {
     if components.is_empty() {

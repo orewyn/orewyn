@@ -4,16 +4,18 @@ use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedEntity, SavedPlaced, Stand, normal};
 
+use crate::kernel::crystal;
 use crate::kernel::entities::living_size;
 use crate::kernel::structure_blocks::Stamp;
 
 /// The hit box of an armour stand or a hanging entity of `size` blocks.
-pub(super) fn placed_box(placed: &SavedPlaced, [width, height]: [u8; 2]) -> Aabb {
+pub(crate) fn placed_box(placed: &SavedPlaced, [width, height]: [u8; 2]) -> Aabb {
     let at = placed.position;
     let Some((_, face)) = placed.hangs() else {
         let (width, height) = match &placed.body {
             PlacedBody::Stand(s) if s.flags & Stand::MARKER != 0 => (0.0, 0.0),
             PlacedBody::Stand(s) if s.flags & Stand::SMALL != 0 => (0.25, 0.987_5),
+            PlacedBody::Crystal { .. } => (crystal::SIZE, crystal::SIZE),
             _ => (0.5, 1.975),
         };
         return Aabb::of_entity(at, width, height);

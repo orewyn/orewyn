@@ -31,6 +31,7 @@ mod entity;
 mod environment;
 mod experience;
 mod fake;
+pub mod function;
 mod hash;
 mod http;
 mod instance_facts;
@@ -152,7 +153,7 @@ pub use menu::{
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
-    PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+    BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
