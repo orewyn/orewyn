@@ -47,7 +47,7 @@ pub(super) async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(
 }
 
 /// Moves to another game instance and follows the client there.
-async fn switch(client: &mut TestClient, command: &str) -> Joined {
+pub(super) async fn switch(client: &mut TestClient, command: &str) -> Joined {
     ask(client, command, |seen| *seen == Seen::Reconfigure).await;
     let joined = client.reconfigure().await.unwrap();
     assert!(client.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");

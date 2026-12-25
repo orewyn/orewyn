@@ -117,6 +117,7 @@ impl GameEdge {
             hardcore: std::collections::BTreeSet::new(),
         };
         let parts = Parts {
+            players: None,
             link: self.link.clone(),
             worlds,
             blocks: Arc::clone(&self.front.blocks),

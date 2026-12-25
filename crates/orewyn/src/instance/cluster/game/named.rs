@@ -6,6 +6,7 @@ use std::sync::Arc;
 use uuid::Uuid;
 
 use super::super::protocol::{PlayerCard, PlayerIdentity, ToProxy};
+use super::enter::Entry;
 use super::others::Introductions;
 use super::send::send_commands;
 use super::serve::{Accepted, Players, Stay, lock};
@@ -56,13 +57,29 @@ impl Players {
         };
         let owner = self.owners.claim(self.link, card);
         let others = Introductions::new(self.owners.clone(), self.link);
-        let commands = self.edge.joined(profile, connection);
-        let task = self.commands.spawn(send_commands(
-            session,
-            commands,
-            self.sender.clone(),
-            others,
-        ));
+        let sender = self.sender.clone();
+        let task = match self.holds.clone() {
+            None => {
+                let commands = self.edge.joined(profile, connection);
+                self.commands
+                    .spawn(send_commands(session, commands, sender, others))
+            }
+            Some(holds) => {
+                let entry = Entry {
+                    edge: self.edge.clone(),
+                    profile,
+                    connection,
+                    owners: self.owners.clone(),
+                    owner,
+                };
+                self.commands.spawn(async move {
+                    match entry.enter(&holds, session, &sender).await {
+                        Some(commands) => send_commands(session, commands, sender, others).await,
+                        None => session,
+                    }
+                })
+            }
+        };
         if let Some(old) = self.stays.insert(session, Stay { uuid, owner, task }) {
             self.leave(&old);
         }
@@ -93,6 +110,14 @@ impl Players {
             return;
         };
         connection.remote_ip = remote_ip;
+        // Refused here, so that a player who switches stays where they are.
+        if self.holds.as_ref().is_some_and(|h| !h.available()) {
+            let reason = "Your player data is unavailable: the cluster service is away. Try again.";
+            let decision = LoginDecision::Refuse(Text::plain(reason));
+            let uuid = profile.uuid;
+            self.answer(ToProxy::Login { id, uuid, decision });
+            return;
+        }
         // The bans and whitelist of this instance, which `ban` and `whitelist` change.
         if let Some(refused) = self.access.refusal(profile.uuid, remote_ip) {
             tracing::info!(name = %profile.name, "login refused: {refused:?}");

@@ -48,6 +48,14 @@ impl SeeChanges {
         let _ = ctx.tell(r.event.player, &text);
     }
 
+    #[orewyn::react("orewyn:player/push")]
+    fn push(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPush>) {
+        let [x, y, z] = r.event.velocity;
+        let kind = if r.event.adds { "add" } else { "set" };
+        let text = format!("push {kind} {x:.2} {y:.2} {z:.2}");
+        let _ = ctx.tell(r.event.player, &text);
+    }
+
     #[orewyn::react("orewyn:player/swap-hands")]
     fn swap(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerSwapHands>) {
         let _ = ctx.tell(r.event.player, "swap");

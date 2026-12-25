@@ -15,6 +15,8 @@ pub(crate) struct Places {
     /// Logins that were accepted after the edge stopped waiting for the
     /// answer. The next tick abandons them, so a recording holds that.
     pub unanswered: Vec<Uuid>,
+    /// Those who left in this tick, whom the player store is not told of yet.
+    pub departed: Vec<Uuid>,
 }
 
 impl Places {
@@ -39,5 +41,20 @@ impl State {
     pub(crate) fn taken_places(&self) -> usize {
         let arriving = self.places.pending.keys();
         self.players.len() + arriving.filter(|u| !self.players.contains_key(u)).count()
+    }
+}
+
+impl State {
+    /// Tells the store of those who left, after what plugins stored on them as
+    /// they left.
+    pub(crate) fn let_go(&mut self) {
+        for uuid in std::mem::take(&mut self.places.departed) {
+            // One who is back already is not gone.
+            if !self.players.contains_key(&uuid)
+                && let Some(store) = &self.player_settings.store
+            {
+                store.left(uuid);
+            }
+        }
     }
 }

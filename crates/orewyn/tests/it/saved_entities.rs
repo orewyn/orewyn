@@ -18,6 +18,8 @@ use uuid::Uuid;
 use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
 
+mod unloaded;
+
 const DIMENSION: &str = "minecraft:overworld";
 const COW: Uuid = Uuid::from_u128(0x1036);
 

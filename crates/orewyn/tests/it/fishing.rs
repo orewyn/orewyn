@@ -23,7 +23,11 @@ const LURE: (i32, i32) = (22, 3);
 
 /// Ann at the west end of a pool with a rod in hand, and Bob who watches.
 async fn pool() -> (Instance, Player, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    pool_on(start(&world("survival", 0.5, None), "stone").await).await
+}
+
+/// The same pool on a running instance.
+pub(crate) async fn pool_on(instance: Instance) -> (Instance, Player, TestClient) {
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -34,7 +38,7 @@ async fn pool() -> (Instance, Player, TestClient) {
     (instance, ann, bob)
 }
 
-async fn use_rod(ann: &mut Player, look: (f32, f32), sequence: i32) {
+pub(crate) async fn use_rod(ann: &mut Player, look: (f32, f32), sequence: i32) {
     ann.client
         .use_item(InteractionHand::MainHand, look, sequence)
         .await
