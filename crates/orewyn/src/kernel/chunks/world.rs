@@ -180,14 +180,6 @@ impl WorldChunks {
         (c.status == Status::Full).then(|| Arc::clone(c))
     }
 
-    /// Where the chunks at `full` are.
-    pub(crate) fn full_positions(&self) -> impl Iterator<Item = ChunkPos> {
-        let full = |(&pos, e): (&ChunkPos, &Entry)| {
-            (e.chunk.as_ref()?.status == Status::Full).then_some(pos)
-        };
-        self.entries.iter().filter_map(full)
-    }
-
     /// The chunk at `pos` at any status.
     #[must_use]
     pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {

@@ -6,6 +6,7 @@
 //! is there. The places that act only name a cause.
 
 mod census;
+mod crafted;
 mod diff;
 
 use std::collections::BTreeMap;

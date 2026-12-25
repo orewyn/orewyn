@@ -8,8 +8,7 @@ use crate::model::item::{ContainerData, ItemData, ItemStack, Maps, RecipeBook};
 use crate::model::{ClientAction, Experience, PlayerCommand, SavedItems, SavedPlayer};
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::kernel::store::EntityId;
-use crate::kernel::tick::State;
+use crate::kernel::{store::EntityId, tick::State};
 
 mod allowed;
 mod book;
@@ -156,7 +155,6 @@ pub(crate) struct Inventories {
     pub stands: Stands,
     /// The campfires with food that still cooks.
     pub campfires: BTreeMap<(String, Pos), ContainerData>,
-    /// The count of items, while a plugin listens to their flow.
     pub flow: crate::kernel::item_flow::ItemFlow,
     /// What waits for plugins to decide on it.
     pub asked: crate::kernel::item_events::ItemEvents,
