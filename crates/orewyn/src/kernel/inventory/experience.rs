@@ -1,13 +1,11 @@
 //! The experience of players, and what furnaces owe for what they cooked.
-//!
-//! `ponytail:` a broken furnace drops no experience. Upgrade path: with the loot of issue 247,
-//! which calls [`State::award_experience`] at the block.
 
 use crate::model::item::{ContainerData, ItemStack};
 use crate::model::statistics::StatType;
 use crate::model::{Experience, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
+use std::collections::BTreeMap;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -62,11 +60,17 @@ impl State {
             let amount = i32::from(stack.count.saturating_sub(left));
             self.count(player, StatType::Crafted, &stack.kind.name, amount);
         }
+        let used = std::mem::take(&mut data.recipes_used);
+        self.award_recipes(player, used.iter().map(|u| u.0.as_str()));
+        let points = self.owed_points(pos, used);
+        self.award_at_player(player, points);
+    }
+
+    /// The points that the furnace at `pos` owes for the recipes in `used`.
+    pub(super) fn owed_points(&self, pos: Pos, used: BTreeMap<String, u32>) -> u32 {
         let [x, y, z] = pos.map(|c| i64::from(c).cast_unsigned());
         let mut random = TickRandom::new(&[self.tick, x, y, z]);
         let mut points = 0_u32;
-        let used = std::mem::take(&mut data.recipes_used);
-        self.award_recipes(player, used.iter().map(|u| u.0.as_str()));
         for (recipe, times) in used {
             let value = self
                 .inventories
@@ -78,7 +82,7 @@ impl State {
                 points = points.saturating_add(reward(times, value, &mut random));
             }
         }
-        self.award_at_player(player, points);
+        points
     }
 }
 

@@ -5,6 +5,8 @@
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,
 //! and the middle button in creative mode.
 
+use std::collections::BTreeSet;
+
 use crate::model::item::{ClickMode, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
 mod buttons;
@@ -56,6 +58,8 @@ pub(crate) struct Board<'a> {
     pub items: &'a crate::model::item::ItemTable,
     /// The maps of the save; `None` where none are kept.
     pub maps: Option<&'a dyn Maps>,
+    /// The unlocked recipes, where `limited_crafting` lets a grid make only those.
+    pub unlocked: Option<BTreeSet<String>>,
     /// The new maps of what the click took.
     pub charted: Vec<NewMap>,
     /// What a craft left that has no slot; the caller puts it in the inventory.
