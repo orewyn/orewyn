@@ -1,5 +1,6 @@
 //! Conversions between the SDK's types and the bindings of the world.
 
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -70,7 +71,10 @@ fn text(spans: Vec<p::Span>) -> Text {
         spans
             .into_iter()
             .map(|s| Span {
-                extra: None,
+                extra: s
+                    .extra
+                    .and_then(|b| crate::text::wire::read_parts(&b))
+                    .map(Box::new),
                 text: s.text,
                 color: s.color,
                 style: s.style,
@@ -83,6 +87,7 @@ fn spans(text: Text) -> Vec<p::Span> {
     text.0
         .into_iter()
         .map(|s| p::Span {
+            extra: s.extra.as_deref().map(crate::text::wire::parts),
             text: s.text,
             color: s.color,
             style: s.style,

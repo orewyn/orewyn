@@ -53,6 +53,7 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
         scopes: Default::default(),
         worlds: Default::default(),
         bands: Default::default(),
+        hosts: BTreeMap::default(),
         raised: Default::default(),
         preset: orewyn::config::Preset::None,
     }

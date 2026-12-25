@@ -7,6 +7,7 @@ use crate::common;
 
 use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state, world};
 use common::inventory::{Player, some};
+use common::rcon::Rcon;
 use common::worlds::join;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
@@ -56,6 +57,28 @@ async fn give_click_and_clear_and_the_items_survive_a_restart() {
     instance.command("clear Ann");
     ann.wait(300).await;
     assert_eq!(ann.own.slots, []);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn clear_with_a_count_of_zero_counts_and_takes_nothing() {
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    let config = format!("{}{rcon}", world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+    assert_eq!(
+        admin.run("clear Ann stone 0").await,
+        "No items were found on player Ann"
+    );
+    admin.run("give Ann stone 100").await;
+    assert_eq!(
+        admin.run("clear Ann stone 0").await,
+        "Found 100 matching item(s) on player Ann"
+    );
+    ann.wait(400).await;
+    assert_eq!(ann.own.total(item("stone")), 100);
     instance.shutdown().await;
 }
 

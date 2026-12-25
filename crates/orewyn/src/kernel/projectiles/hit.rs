@@ -63,8 +63,12 @@ impl State {
             Thrown::SplashPotion | Thrown::LingeringPotion => {
                 self.burst(&world, shot, target);
             }
-            // An arrow has a hit of its own.
-            Thrown::Arrow | Thrown::Trident | Thrown::WindCharge | Thrown::Rocket => {}
+            // These have a hit of their own.
+            Thrown::Arrow
+            | Thrown::Trident
+            | Thrown::WindCharge
+            | Thrown::Rocket
+            | Thrown::ExperienceBottle => {}
         }
         self.remove_entity(id);
     }
