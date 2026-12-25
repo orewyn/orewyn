@@ -90,6 +90,9 @@ impl State {
         if let Some(number) = target.and_then(|t| self.tracking.cart_number(&world, t.0)) {
             self.damage_cart(&world, number, Harm::hit(DAMAGE, shot.owner));
         }
+        if let Some(target) = target {
+            self.hit_crystal(&world, target, shot.owner);
+        }
         if let Hit::Block(struck) = hit
             && let Some(chunks) = self.chunks.get(&world)
             && let Some(physics) = chunks.providers.physics.as_ref()

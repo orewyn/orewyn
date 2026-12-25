@@ -17,6 +17,8 @@ pub(crate) trait Vehicle: Sized {
     const SIZE: [f64; 2];
 
     fn position(&self) -> [f64; 3];
+    /// The stored NBT that the running world keeps for it.
+    fn nbt(&self) -> &[u8];
     fn saved(&self) -> Self::Saved;
     fn restored(saved: &Self::Saved) -> Self;
     fn saved_position(saved: &Self::Saved) -> [f64; 3];
@@ -142,7 +144,12 @@ impl<V: Vehicle> Fleet<V> {
     pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
         let [width, height] = V::SIZE;
         let body = |v: &V| Aabb::of_entity(v.position(), width, height);
-        let met = self.all.iter().filter(|(_, v)| body(v).intersects(area));
+        self.take_where(|v| body(v).intersects(area))
+    }
+
+    /// The same for the vehicles that `gone` says so of.
+    pub(crate) fn take_where(&mut self, gone: impl Fn(&V) -> bool) -> Vec<ChunkPos> {
+        let met = self.all.iter().filter(|(_, v)| gone(v));
         let gone: Vec<u64> = met.map(|(&id, _)| id).collect();
         gone.iter()
             .filter_map(|&id| Some(chunk_at(self.take(id)?.position())))

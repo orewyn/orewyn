@@ -60,6 +60,9 @@ impl State {
             };
             self.damage_cart(&world, number, harm);
         }
+        if let Some(target) = target {
+            self.hit_crystal(&world, target, shot.owner);
+        }
         if let Hit::Block(struck) = hit
             && let Some(face) = face(struck, shot.flight.velocity)
         {

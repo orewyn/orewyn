@@ -213,6 +213,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
     };
     disabled.insert(missing.to_owned());
     CommandEnv {
+        functions: Arc::new(crate::instance::functions::of(config)),
         disabled,
         permissions: config.commands.permissions.clone(),
         access,

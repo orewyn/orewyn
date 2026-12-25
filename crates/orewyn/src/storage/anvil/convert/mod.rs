@@ -13,6 +13,7 @@ mod light;
 mod minecart;
 mod noise_biomes;
 mod placed;
+pub(in crate::storage::anvil) use equipment::SLOTS as EQUIPMENT_SLOTS;
 pub(super) use equipment::dress_stand;
 mod plugin_data;
 mod points;

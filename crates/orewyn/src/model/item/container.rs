@@ -84,6 +84,7 @@ pub trait ContainerFormat:
     + crate::model::StructureBlockFormat
     + crate::model::SignFormat
     + super::KeptFormat
+    + super::GearFormat
     + super::HiveFormat
     + super::SpawnerFormat
     + super::AnvilFormat

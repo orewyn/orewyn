@@ -35,6 +35,13 @@ schema = "economy"
 
 A schema is a PostgreSQL schema, a MySQL database, or for SQLite a file `<schema>.db` beside the main one. The instance creates it, so its database user needs that right. Changing a namespace of a plugin that has data starts it with empty tables; rename the tables yourself first. A namespace keeps names apart. It does not stop a plugin from reading other tables, so approve `host:database/use` only for plugins that you trust with the database.
 
+## Rights of the database user
+
+A plugin's SQL runs with the rights of the user in the URL. On SQLite the host refuses the statements that reach another file ([ADR i1413](../adr/i1413-plugin-sql-names-no-file.md)). MySQL and PostgreSQL text is passed on as it is, so give that user rights on its own database or schemas only:
+
+- MySQL and MariaDB: no `FILE` privilege and no administrator account. `FILE` lets `LOAD DATA INFILE`, `SELECT ... INTO OUTFILE` and `LOAD_FILE()` read and write files of the database server.
+- PostgreSQL: not a superuser, and no member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`. Those let `COPY` to or from a file or program, `pg_read_file` and `lo_import` reach the database server.
+
 ## In a plugin
 
 The plugin needs a world-aware plugin world (the feature `world-plugin` or `scoped-plugin` of `orewyn-sdk`).
@@ -42,6 +49,7 @@ The plugin needs a world-aware plugin world (the feature `world-plugin` or `scop
 - `ctx.migrate(&[Migration::new(1, "visits", "CREATE TABLE {{visits}} (n BIGINT NOT NULL)")])`, usually in `#[orewyn::start]`. Pass every migration each time. The instance applies the new ones once, however many instances start. Never edit one that has run; add the next version.
 - `ctx.execute(sql, &params)` runs one statement, `ctx.transaction(statements)` several, all or none.
 - `?` is a parameter and `{{name}}` your table or index `name`.
+- On SQLite, `ATTACH`, `DETACH`, `VACUUM`, `PRAGMA` and `load_extension` are refused, and so are `$`, `@`, `:` and `#` variables. Quote a table or column that has one of these words as its name.
 - Each call returns a `Ticket`. The reply arrives in a later tick at the handler marked `#[orewyn::database]`, with the same ticket. Requests run in the order sent.
 - `Statement::expect(rows)` rolls the transaction back unless that many rows change. Use it where two instances can act at once, such as taking coins only while there are enough.
 - Write SQL that your databases share, or set the `sqlite`, `mysql` or `postgres` text of a migration where they differ.

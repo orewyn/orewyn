@@ -172,9 +172,23 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
 
+## Gear
+
+The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR i1273](../adr/i1273-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
+
+| What | How |
+|---|---|
+| Shown | Every client that sees the mob gets its filled slots, and each change |
+| Protection | Armour points, toughness, knockback resistance and protection enchantments count in a hit, by the stages that players have |
+| Weapon | The held weapon and its sharpness raise what a hit of the mob deals (`kernel::combat::armed_damage`), such as the bite of an angry wolf |
+| Death | With `mob_drops` on, each piece drops by its chance (8.5% for one the mob spawned with, 1% more for each level of looting) when a player hurt the mob a moment ago, damaged at random. A chance over 1 drops the piece whole whoever killed it. Curse of vanishing drops nothing, and a baby drops gear only if it is a monster |
+| Picking up | A mob with `CanPickUpLoot` takes an item within 1 block of its box: armour with more points or toughness, a weapon with more damage, the same item less damaged or with more enchantments, or anything into an empty hand. What it replaces drops by its chance, what it took drops for certain, and it no longer despawns |
+
+Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)), the attribute modifiers of items, the sound of putting a piece on, the item flying to the mob and a plugin's event for a pickup. The mobs that can be hurt, and so protected and made to drop, are those with health ([vanilla mobs](#vanilla-mobs)).
+
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -234,7 +248,11 @@ A sheep eats the short grass, short or tall dry grass or fern that it stands in 
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens; spider eyes for armadillos. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Armadillos
+
+An armadillo is scared by an undead mob, by a player who sprints or rides, and by a hit, within 7 blocks to each side and 2 up and down. It rolls up (10 ticks), hides, and unrolls (30 ticks) once it has seen no danger for 50 ticks, peeking now and then while the danger stays. Rolled up it does not walk, eats no food, loses its love, and takes (damage − 1) / 2. Water, a lead and damage from its surroundings open it, and it runs from the last of these only, not from who hits it. A grown one drops a scute every 5 to 10 minutes (not while `mob_drops` is off) and gives one to a brush. The mind keeps the memory of danger and answers each step of the shell (`Curl` of `orewyn_shared::world::mobs`); the state that clients see is what the kernel reads for the damage ([ADR i1267](../adr/i1267-the-shell-of-an-armadillo.md)).
 
 ### Goats
 
@@ -254,6 +272,7 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
+- An armadillo runs goals and not the brain of `ArmadilloAi`. It takes an undead mob to be as big as a player, and whoever hit it to stay near for 5 seconds. The time to its next scute is not saved, and its state is saved for orewyn, not as `state` for vanilla, though `state` is read from a vanilla world.
 - A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
 - A wolf fights for nobody, and only players anger it. Its anger is not saved, it does not leap at its target, it bites through a corner, and no plugin hears of its bite's attacker. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.

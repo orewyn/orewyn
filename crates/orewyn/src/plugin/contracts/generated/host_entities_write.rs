@@ -25,6 +25,8 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("spawn", true),
         ("restore", true),
+        ("restore-tagged", true),
+        ("remove-restored", true),
         ("teleport", true),
         ("describe", true),
         ("drive", true),
@@ -69,6 +71,26 @@ pub trait EntitiesWrite: Send + Sync {
         z: i32,
         entities: Vec<u8>,
     ) -> Result<(), ContractError>;
+    /// `restore-tagged`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn restore_tagged(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
+        tag: u32,
+    ) -> Result<(), ContractError>;
+    /// `remove-restored`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn remove_restored(&self, target: Handle, tag: u32) -> Result<(), ContractError>;
     /// `teleport`.
     ///
     /// # Errors
@@ -208,6 +230,26 @@ impl EntitiesWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.restore(target, x, y, z, entities)
+    }
+    fn restore_tagged(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
+        tag: u32,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.restore_tagged(target, x, y, z, entities, tag)
+    }
+    fn remove_restored(&self, target: Handle, tag: u32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.remove_restored(target, tag)
     }
     fn teleport(&self, target: Handle, number: u32, pose: String) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
@@ -353,6 +395,26 @@ impl DynContract for Adapter {
                 let entities = a.bytes()?;
                 a.done()?;
                 self.0.restore(target, x, y, z, entities).map(Value::from)
+            }
+            "restore-tagged" => {
+                let mut a = Args::new("restore-tagged", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let entities = a.bytes()?;
+                let tag = a.u32()?;
+                a.done()?;
+                self.0
+                    .restore_tagged(target, x, y, z, entities, tag)
+                    .map(Value::from)
+            }
+            "remove-restored" => {
+                let mut a = Args::new("remove-restored", args);
+                let target = a.handle()?;
+                let tag = a.u32()?;
+                a.done()?;
+                self.0.remove_restored(target, tag).map(Value::from)
             }
             "teleport" => {
                 let mut a = Args::new("teleport", args);
@@ -516,6 +578,33 @@ impl EntitiesWrite for Proxy {
                 Value::from(z),
                 Value::from(entities),
             ],
+        )?)
+    }
+    fn restore_tagged(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
+        tag: u32,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "restore-tagged",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+                Value::from(entities),
+                Value::from(tag),
+            ],
+        )?)
+    }
+    fn remove_restored(&self, target: Handle, tag: u32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "remove-restored",
+            vec![Value::from(target), Value::from(tag)],
         )?)
     }
     fn teleport(&self, target: Handle, number: u32, pose: String) -> Result<(), ContractError> {

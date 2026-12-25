@@ -1,4 +1,4 @@
-//! `end_spike`: the obsidian columns of the End, their cages, and what is under each crystal.
+//! `end_spike`: the obsidian columns of the End, their cages and crystals.
 
 use crate::vanilla::worldgen::math::java;
 use serde_json::Value;
@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::Ctx;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::end::{EndSpike as Spike, spikes};
+use crate::vanilla::worldgen::features::StructureEntity;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::provider::bad;
 use crate::vanilla::worldgen::features::region::Region;
@@ -82,10 +83,11 @@ impl EndSpike {
         if spike.guarded {
             self.cage(ctx.region, spike);
         }
-        // ponytail: the end crystal is an entity and is not spawned; its yaw is still drawn, so
-        // the random stream matches. Upgrade path: the dragon fight (0.3.6) spawns it at
-        // `(center_x + 0.5, height + 1, center_z + 0.5)`.
-        ctx.random.next_float();
+        let yaw = ctx.random.next_float() * 360.0;
+        ctx.region.add_entity(StructureEntity::EndCrystal {
+            block: [spike.center_x, spike.height + 1, spike.center_z],
+            yaw,
+        });
         let (x, y, z) = (spike.center_x, spike.height, spike.center_z);
         ctx.region.set(x, y, z, self.bedrock);
         // `FireBlock.getState` on bedrock is the default fire.

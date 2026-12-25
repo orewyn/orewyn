@@ -46,7 +46,7 @@ fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> O
         match &mut placed.body {
             PlacedBody::Frame(frame) => from_min(&mut frame.block),
             PlacedBody::Painting { block, .. } => from_min(block),
-            PlacedBody::Stand(_) => {}
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {}
         }
     }
     let pos = thing.position();
