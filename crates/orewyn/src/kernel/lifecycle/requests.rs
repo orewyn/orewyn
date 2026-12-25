@@ -34,6 +34,7 @@ impl State {
                     self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
+                Op::WorldData(write) => self.write_world_data(&write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());

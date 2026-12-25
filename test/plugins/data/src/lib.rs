@@ -1,4 +1,4 @@
-//! `test:data` and `test:other`: values that plugins store on chunks, blocks and items.
+//! `test:data` and `test:other`: values that plugins store on worlds, chunks, blocks and items.
 #![no_std]
 extern crate alloc;
 
@@ -60,6 +60,24 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
                 ctx.set_block_data(world, BLOCK, &key, value)?;
             }
             ctx.share_block_data(world, BLOCK, "test:data/open", 1)?;
+        }
+        "world" => {
+            for (key, value) in KEYS.iter().zip(values()) {
+                ctx.set_world_data(world, &format!("test:data/{key}"), value)?;
+            }
+            ctx.share_world_data(world, "test:data/open", 1)?;
+        }
+        "globe" => {
+            let data = ctx.world_data(world)?;
+            let open = data.get("test:data/open").and_then(|v| v.as_int());
+            return Ok(Some(format!(
+                "world [{}] open {open:?}",
+                kept(|k| data.get(k))
+            )));
+        }
+        "huge" => {
+            let big = "x".repeat(40_000);
+            return Ok(Some(said(ctx.set_world_data(world, "test:data/big", big))));
         }
         "read" => {
             let chunk = ctx.chunk_data(world, [0, 0])?;
@@ -143,6 +161,20 @@ impl Keeper {
     }
 }
 
+/// What another plugin may do with the values of the world.
+fn meddle(ctx: &mut Ctx, player: PlayerHandle) {
+    let told = match ctx.world("orewyn:world") {
+        Ok(world) => {
+            let own = said(ctx.set_world_data(world, "test:data/int", 0));
+            let drop = said(ctx.remove_world_data(world, "test:data/open"));
+            let open = said(ctx.set_world_data(world, "test:data/open", 2));
+            format!("{own} | {drop} | {open}")
+        }
+        Err(e) => String::from(e.message()),
+    };
+    let _ = ctx.tell(player, &told);
+}
+
 #[orewyn::plugin(id = "test:other")]
 #[derive(Default)]
 struct Other;
@@ -151,6 +183,9 @@ struct Other;
 impl Other {
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
+        if r.event.message == "meddle" {
+            meddle(ctx, r.event.player);
+        }
         if r.event.message != "try" {
             return;
         }

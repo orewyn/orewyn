@@ -22,11 +22,17 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("chunk", true), ("block", true)],
+    functions: &[("world", true), ("chunk", true), ("block", true)],
 };
 
 /// The contract `host:data/read`.
 pub trait DataRead: Send + Sync {
+    /// `world`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn world(&self, target: Handle) -> Result<Vec<u8>, ContractError>;
     /// `chunk`.
     ///
     /// # Errors
@@ -48,6 +54,12 @@ struct Guard {
 }
 
 impl DataRead for Guard {
+    fn world(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.world(target)
+    }
     fn chunk(&self, target: Handle, x: i32, z: i32) -> Result<Vec<u8>, ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
@@ -68,6 +80,12 @@ pub struct Adapter(pub Arc<dyn DataRead>);
 impl DynContract for Adapter {
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
         match function {
+            "world" => {
+                let mut a = Args::new("world", args);
+                let target = a.handle()?;
+                a.done()?;
+                self.0.world(target).map(Value::from)
+            }
             "chunk" => {
                 let mut a = Args::new("chunk", args);
                 let target = a.handle()?;
@@ -94,6 +112,9 @@ impl DynContract for Adapter {
 pub struct Proxy(pub Arc<dyn DynContract>);
 
 impl DataRead for Proxy {
+    fn world(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("world", vec![Value::from(target)])?)
+    }
     fn chunk(&self, target: Handle, x: i32, z: i32) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call(
             "chunk",

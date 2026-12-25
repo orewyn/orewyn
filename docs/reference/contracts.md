@@ -74,6 +74,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `world(target: Handle) -> Vec<u8>`
 - `chunk(target: Handle, x: i32, z: i32) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
 
@@ -81,6 +82,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `set-world(target: Handle, key: String, entry: Vec<u8>) -> ()`
 - `set-chunk(target: Handle, x: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 - `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 

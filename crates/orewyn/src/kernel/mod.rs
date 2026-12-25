@@ -98,6 +98,7 @@ mod traps;
 mod weather;
 mod world_events;
 mod world_plugin;
+mod world_values;
 mod worlds;
 mod writes;
 

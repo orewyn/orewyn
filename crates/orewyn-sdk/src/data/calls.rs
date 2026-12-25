@@ -11,7 +11,7 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::data::{read, write};
 
-/// The values of a chunk or a block, as the last tick left them.
+/// The values of a world, a chunk or a block, as the last tick left them.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Data(Compound);
 
@@ -59,6 +59,55 @@ fn entry(value: &DataValue, shared: bool) -> Vec<u8> {
 }
 
 impl Ctx {
+    /// The values of a world.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is no live world.
+    pub fn world_data(&self, world: WorldHandle) -> Result<Data, Error> {
+        Data::parse(&read::world(world.to_wit())?)
+    }
+
+    /// Stores a value on a world, for this plugin alone to change. A saved world keeps it
+    /// after a restart.
+    ///
+    /// # Errors
+    ///
+    /// A key of another plugin that is not shared, or a limit.
+    pub fn set_world_data(
+        &mut self,
+        world: WorldHandle,
+        key: &str,
+        value: impl Into<DataValue>,
+    ) -> Result<(), Error> {
+        let entry = entry(&value.into(), false);
+        Ok(write::set_world(world.to_wit(), key, &entry)?)
+    }
+
+    /// As [`Ctx::set_world_data`], and other plugins may change the value.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::set_world_data`].
+    pub fn share_world_data(
+        &mut self,
+        world: WorldHandle,
+        key: &str,
+        value: impl Into<DataValue>,
+    ) -> Result<(), Error> {
+        let entry = entry(&value.into(), true);
+        Ok(write::set_world(world.to_wit(), key, &entry)?)
+    }
+
+    /// Removes a key of this plugin from a world.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::set_world_data`].
+    pub fn remove_world_data(&mut self, world: WorldHandle, key: &str) -> Result<(), Error> {
+        Ok(write::set_world(world.to_wit(), key, &[])?)
+    }
+
     /// The values of the chunk at chunk coordinates `[x, z]`.
     ///
     /// # Errors

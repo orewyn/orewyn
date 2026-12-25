@@ -147,6 +147,8 @@ pub(crate) struct State {
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.
     pub borders: crate::kernel::border::Borders,
+    /// What is left to save of the plugin values of the worlds.
+    pub world_values: crate::kernel::world_values::WorldValues,
     /// The weather of the worlds, and what each player was told of it.
     pub weather: crate::kernel::weather::WorldWeather,
     /// The runs of `pregenerate`.

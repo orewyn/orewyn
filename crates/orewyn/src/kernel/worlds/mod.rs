@@ -122,6 +122,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// The values that plugins store on each world.
+    values: RwLock<BTreeMap<String, Vec<u8>>>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -162,6 +164,7 @@ impl Worlds {
             items: RwLock::default(),
             carried: RwLock::default(),
             entity_views: RwLock::default(),
+            values: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),
@@ -213,8 +216,10 @@ mod offers;
 mod permissions;
 mod plugin_data;
 mod plugin_entities;
+mod world_data;
 pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
+pub use world_data::WorldWrite;
 mod reads;
 mod settings;
 pub use settings::PluginFolder;

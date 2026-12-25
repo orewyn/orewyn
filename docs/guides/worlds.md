@@ -302,6 +302,8 @@ A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chu
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
 
+What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-and-blocks) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
+
 ## A generator that is a plugin
 
 `generator` can also name a plugin that provides `orewyn:world-gen/api`. Copy its package into the plugin folder, and set `generator` to its plugin ID and a `spawn` on the world. A world that names a generator that no plugin provides stops the start. To write one, see the [generators guide](sdk/generators.md); `test/plugins/flat` is the smallest.
