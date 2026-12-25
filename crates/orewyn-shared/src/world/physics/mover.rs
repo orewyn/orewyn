@@ -139,8 +139,11 @@ pub struct Mover {
     pub keys: Keys,
     /// What steers it when it is no player.
     pub drive: Option<Drive>,
-    /// For a mob that flies, its vertical input (`yya`): no gravity pulls it.
+    /// For a mob that flies, its vertical input (`yya`): no gravity pulls it. For a
+    /// swimmer, what it adds to its speed upwards while in water.
     pub flight: Option<f32>,
+    /// It moves in water as vanilla's fish do, and falls like anything else out of it.
+    pub swims: bool,
     /// The ticks until it may jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -184,6 +187,7 @@ impl Mover {
             keys: Keys::default(),
             drive: None,
             flight: None,
+            swims: false,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

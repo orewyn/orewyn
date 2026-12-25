@@ -1,0 +1,134 @@
+//! `orewyn:world/item-flow`: a plugin hears where items come from and where they go, and what it
+//! adds up is what there is (issue #1197).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::Stack;
+use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
+
+use crate::common;
+use common::building::{dig, item, providers, world};
+use common::inventory::Player;
+use common::plugins;
+use common::worlds::join;
+
+/// Where the torch and then the chest stand, beside Ann.
+const BESIDE: [i32; 3] = [1, 63, 0];
+
+/// What the plugin tells since it was last asked.
+async fn report(ann: &mut Player) -> Vec<String> {
+    ann.client.select_slot(0).await.unwrap();
+    ann.wait(200).await;
+    ann.client.select_slot(7).await.unwrap();
+    let mut told = ann.wait(1_000).await;
+    ann.client.select_slot(0).await.unwrap();
+    told.extend(ann.wait(300).await);
+    told
+}
+
+/// Turns one of two logs into planks in the player's own grid.
+async fn craft_planks(instance: &Instance, ann: &mut Player) {
+    instance.command("give Ann oak_log 2");
+    ann.until(|p| p.own.total(item("oak_log")) == 2).await;
+    ann.pick(37).await;
+    ann.click(0, 1, 1, ContainerInput::Pickup).await;
+    ann.pick(37).await;
+    ann.wait(300).await;
+    ann.click(0, 0, 0, ContainerInput::QuickMove).await;
+    ann.until(|p| p.own.total(item("oak_planks")) == 4).await;
+}
+
+async fn mine_torch(instance: &Instance, ann: &mut Player) {
+    instance.command("setblock 1 63 0 torch");
+    ann.wait(300).await;
+    let start = PlayerActionKind::StartDestroyBlock;
+    dig(&mut ann.client, start, BESIDE, 1).await;
+    ann.client.move_to(1.5, 63.0, 0.5).await.unwrap();
+    ann.until(|p| p.own.total(item("torch")) == 1).await;
+    ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
+}
+
+/// Opens a chest that a loot table fills, and returns what is in it.
+async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
+    instance.command("setblock 1 63 0 chest{LootTable:\"minecraft:chests/simple_dungeon\"}");
+    ann.wait(300).await;
+    ann.use_on(BESIDE).await;
+    ann.until(|p| p.open.is_some()).await;
+    let slots = ann.screen().slots.iter().filter(|s| s.0 < 27);
+    let held: Vec<Stack> = slots.map(|s| s.1).collect();
+    ann.close().await;
+    held
+}
+
+#[tokio::test]
+async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
+    let dir = plugins::package_of("orewyn_test_flow");
+    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    common::logs::capture();
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap();
+    let (mut client, _) = join(&instance, "Ann").await;
+    client.move_to(0.5, 63.0, 0.5).await.unwrap();
+    let mut ann = Player::new(client);
+    ann.wait(500).await;
+
+    instance.command("give Ann stone 10");
+    ann.until(|p| p.own.total(item("stone")) == 10).await;
+    craft_planks(&instance, &mut ann).await;
+    mine_torch(&instance, &mut ann).await;
+    let chest = open_loot_chest(&instance, &mut ann).await;
+    ann.client.select_slot(8).await.unwrap();
+    ann.until(|p| p.own.total(item("diamond")) == 3).await;
+    ann.client.select_slot(0).await.unwrap();
+    ann.wait(200).await;
+    // One stone, thrown far enough that Ann does not take it back.
+    dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
+    ann.until(|p| p.own.total(item("stone")) == 9).await;
+
+    let told = report(&mut ann).await;
+    for flow in [
+        "flow Command minecraft:stone 10 nothing>player",
+        "flow Crafted minecraft:oak_log 1 player>nothing",
+        "flow Crafted minecraft:oak_planks 4 nothing>player",
+        "flow Mined minecraft:torch 1 nothing>entity",
+        "flow PickedUp minecraft:torch 1 entity>player",
+        "flow Plugin minecraft:diamond 3 nothing>player",
+        "flow Dropped minecraft:stone 1 player>entity",
+    ] {
+        assert!(told.iter().any(|m| m == flow), "{flow}: {told:#?}");
+    }
+    let loot = |m: &String| m.starts_with("flow Loot ") && m.ends_with("nothing>block");
+    assert!(told.iter().any(loot), "{told:#?}");
+
+    let totals: Vec<(&str, i32)> = told
+        .iter()
+        .filter_map(|m| m.strip_prefix("total minecraft:")?.split_once(' '))
+        .map(|(name, n)| (name, n.parse().unwrap()))
+        .collect();
+    let in_chest = |id| {
+        chest
+            .iter()
+            .filter(|s| s.item == id)
+            .map(|s| s.count)
+            .sum::<i32>()
+    };
+    for &(name, total) in &totals {
+        let id = item(name);
+        let thrown = i32::from(name == "stone");
+        assert_eq!(
+            total,
+            ann.own.total(id) + in_chest(id) + thrown,
+            "{name} {told:#?}"
+        );
+    }
+    for name in ["stone", "oak_log", "oak_planks", "torch", "diamond"] {
+        assert!(totals.iter().any(|t| t.0 == name), "{name} {told:#?}");
+    }
+    for stack in &chest {
+        let known = totals.iter().any(|t| item(t.0) == stack.item);
+        assert!(known, "a chest item has no total: {stack:?} {told:#?}");
+    }
+    instance.shutdown().await;
+}

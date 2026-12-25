@@ -20,10 +20,7 @@ use super::panic::Panic;
 use super::pollinate::Pollinate;
 use super::sit::Sit;
 use super::way::Path;
-use super::{Animal, Body, HiveLife, stroll::Stroll, tempt::Tempt};
-
-/// How far any goal sees players and peers.
-const SEEN: f64 = 16.0;
+use super::{Animal, Body, SEEN, stroll::Stroll, tempt::Tempt};
 
 /// The mind of one animal.
 pub struct Mind {
@@ -81,25 +78,7 @@ impl Mind {
             speed: animal.speed,
             flight: animal.flight,
             goals,
-            body: Body {
-                feet: [0.0; 3],
-                eye_y: 0.0,
-                players: Vec::new(),
-                random,
-                walking: false,
-                wanted: None,
-                look: None,
-                baby: false,
-                in_love: false,
-                hurt: false,
-                peers: Vec::new(),
-                mate: None,
-                sitting: false,
-                owner: None,
-                hive: HiveLife::default(),
-                grazeable: false,
-                graze: None,
-            },
+            body: Body::new(random),
             path: None,
             lay,
             head: Head::default(),
@@ -114,19 +93,17 @@ impl Mind {
         self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
-        let feet = senses.feet;
-        self.body.players.clear();
-        let near = |at: [f64; 3]| {
-            let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
-            far <= SEEN * SEEN
-        };
-        let seen = senses.players.iter().filter(|p| near(p.feet));
-        self.body.players.extend(seen.cloned());
+        self.body.see(senses.feet, senses.players);
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
         self.body.hurt = senses.hurt;
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.mate = None;
         self.body.peers.clear();
+        let feet = senses.feet;
+        let near = |at: [f64; 3]| {
+            let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
+            far <= SEEN * SEEN
+        };
         if senses.baby || senses.in_love {
             let others = senses.peers.iter().filter(|p| p.id != senses.id);
             self.body.peers.extend(others.filter(|p| near(p.feet)));
