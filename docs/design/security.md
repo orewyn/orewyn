@@ -130,6 +130,7 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
 - **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance.
 - **review**: off by default: nothing is copied until a command or `backup.interval` asks.
+- **review**: a service instance takes its backups on the schedule only ([ADR i1127](../adr/i1127-the-service-instance-backs-up-its-storage.md)): no peer of a link can start, list or restore one.
 
 ### Pre-generation
 

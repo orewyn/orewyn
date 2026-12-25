@@ -9,7 +9,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "backup.interval",
-        doc: "Ticks between two scheduled backups of the worlds, the saved worlds of plugins and a SQLite database (72000 is an hour). 0 makes none.",
+        doc: "Ticks between two scheduled backups of the worlds, the saved worlds of plugins and a SQLite database (72000 is an hour). On a service instance, of its storage, with a tick counted as 50 ms. 0 makes none.",
     },
     Key {
         name: "backup.keep",
