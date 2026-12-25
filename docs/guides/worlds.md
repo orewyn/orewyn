@@ -320,7 +320,7 @@ ctx.export_world(lobby, ExportFormat::Schem, "exports/spawn.schem", Some(([0, 60
 | `Slime` | one file | the whole world |
 | `Schem` | one `.schem` file of exactly the region, at most 4194304 blocks | refused |
 
-With a region, the world formats write the chunks that it touches. An export runs beside the tick and a plugin runs one at a time. `ctx.export_status(path)` is `false` while it runs, `true` when it is written, and an error with the reason when it failed. Chunks that the generator has not finished are left out of a Polar file. An Anvil or Slime export holds the entities that are saved with their chunks; a Polar file holds none.
+A `Schem` file also holds the entities that are saved with their chunks and are in a block of the region, with their riders; a hanging one is in the block that it occupies. With a region, the world formats write the chunks that it touches. An export runs beside the tick and a plugin runs one at a time. `ctx.export_status(path)` is `false` while it runs, `true` when it is written, and an error with the reason when it failed. Chunks that the generator has not finished are left out of a Polar file. An Anvil or Slime export holds the entities that are saved with their chunks; a Polar file holds none.
 
 ## Run a plugin in each world
 

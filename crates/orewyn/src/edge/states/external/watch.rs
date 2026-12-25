@@ -1,7 +1,9 @@
 //! The few packets that the proxy reads while it carries a player: those that
 //! move the client between play and configuration, what the client says about
-//! itself, and the command that moves the player on.
+//! itself, and what moves the player on: a command of an operator, or a
+//! message of the instance on the `bungeecord:main` channel.
 
+use super::bungee;
 use crate::model::ClientInfo;
 use crate::protocol::generated::{configuration, play};
 use crate::protocol::{Packet, read_varint};
@@ -24,12 +26,15 @@ pub(super) struct Watch {
     bundling: bool,
 }
 
-/// What the client said that is for the proxy.
+/// What a side said that is for the proxy, and goes no further.
 pub(super) enum Said {
-    /// Move to this instance: `/instance <name>`.
+    /// Move to this instance: `/instance <name>` or a `Connect`.
     Instance(String),
     /// An answer to a cookie request.
     Cookie(Box<play::serverbound::CookieResponse>),
+    /// Another message on the proxy's channel. A client's would pass for one
+    /// of the proxy's answers, and an instance's means nothing to a client.
+    Nothing,
 }
 
 impl Watch {
@@ -44,16 +49,27 @@ impl Watch {
     }
 
     /// Reads a frame of the instance.
-    pub(super) fn instance_sent(&mut self, frame: &[u8]) {
+    pub(super) fn instance_sent(&mut self, frame: &[u8]) -> Option<Said> {
         if !self.in_play() {
-            return;
+            return None;
         }
         let mut body = frame;
-        match read_varint(&mut body) {
-            Ok(play::clientbound::StartConfiguration::ID) => self.leaving = true,
-            Ok(play::clientbound::BundleDelimiter::ID) => self.bundling = !self.bundling,
+        match read_varint(&mut body).ok()? {
+            play::clientbound::StartConfiguration::ID => self.leaving = true,
+            play::clientbound::BundleDelimiter::ID => self.bundling = !self.bundling,
+            id @ play::clientbound::CustomPayload::ID => {
+                let play::Clientbound::CustomPayload(p) =
+                    play::Clientbound::decode(id, body).ok()?
+                else {
+                    return None;
+                };
+                if p.channel.as_str() == bungee::CHANNEL {
+                    return Some(bungee::connect(&p.data).map_or(Said::Nothing, Said::Instance));
+                }
+            }
             _ => {}
         }
+        None
     }
 
     /// Reads a frame of the client, whose settings go into `info`. A packet
@@ -69,6 +85,11 @@ impl Watch {
         if !self.playing {
             let packet = configuration::Serverbound::decode(id, body).ok()?;
             self.playing = matches!(packet, configuration::Serverbound::FinishConfiguration(_));
+            if let configuration::Serverbound::CustomPayload(p) = &packet
+                && p.channel.as_str() == bungee::CHANNEL
+            {
+                return Some(Said::Nothing);
+            }
             configure::note(info, &packet);
             return None;
         }
@@ -80,6 +101,7 @@ impl Watch {
             play::serverbound::ChatCommand::ID,
             play::serverbound::CookieResponse::ID,
             play::serverbound::ClientInformation::ID,
+            play::serverbound::CustomPayload::ID,
         ];
         if !wanted.contains(&id) {
             return None;
@@ -90,6 +112,9 @@ impl Watch {
                 None
             }
             play::Serverbound::CookieResponse(c) => Some(Said::Cookie(Box::new(c))),
+            play::Serverbound::CustomPayload(p) if p.channel.as_str() == bungee::CHANNEL => {
+                Some(Said::Nothing)
+            }
             play::Serverbound::ChatCommand(c) if level >= LEVEL => {
                 let mut words = c.command.as_str().split(' ');
                 match (words.next(), words.next(), words.next()) {
@@ -108,7 +133,7 @@ impl Watch {
 mod tests {
     use super::*;
     use crate::edge::io::payload_into;
-    use crate::protocol::BoundedString;
+    use crate::protocol::{BoundedString, Identifier, RestBytes};
 
     fn frame<P: Packet>(packet: &P) -> Vec<u8> {
         let mut out = Vec::new();
@@ -120,6 +145,36 @@ mod tests {
         frame(&play::serverbound::ChatCommand {
             command: BoundedString::truncated(line),
         })
+    }
+
+    #[test]
+    fn the_channel_of_the_proxy_is_read_from_the_instance_and_kept_from_the_client() {
+        let (mut watch, mut info) = (Watch::default(), ClientInfo::default());
+        let done = frame(&configuration::serverbound::FinishConfiguration);
+        assert!(watch.client_sent(&done, 0, &mut info).is_none());
+
+        let sent = |channel: &str, data: &[u8]| {
+            frame(&play::clientbound::CustomPayload {
+                channel: Identifier::new(channel).unwrap(),
+                data: RestBytes::new(data.to_vec()).unwrap(),
+            })
+        };
+        let connect = b"\0\x07Connect\0\x05lobby";
+        let said = watch.instance_sent(&sent(bungee::CHANNEL, connect));
+        assert!(matches!(said, Some(Said::Instance(name)) if name == "lobby"));
+        // Another message, one that is cut off and no message at all.
+        for data in [&b"\0\x0aGetServers"[..], &connect[..10], b""] {
+            let said = watch.instance_sent(&sent(bungee::CHANNEL, data));
+            assert!(matches!(said, Some(Said::Nothing)));
+        }
+        assert!(watch.instance_sent(&sent("acme:hello", connect)).is_none());
+
+        let forged = frame(&play::serverbound::CustomPayload {
+            channel: Identifier::new(bungee::CHANNEL).unwrap(),
+            data: RestBytes::new(connect.to_vec()).unwrap(),
+        });
+        let said = watch.client_sent(&forged, 4, &mut info);
+        assert!(matches!(said, Some(Said::Nothing)));
     }
 
     #[test]

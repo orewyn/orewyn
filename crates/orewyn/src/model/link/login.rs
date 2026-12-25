@@ -1,4 +1,4 @@
-//! Logins that wait for the kernel's answer, and their end before play.
+//! The status pings and logins that wait for the kernel's answer.
 
 use std::sync::mpsc::TrySendError;
 use std::time::Duration;
@@ -6,8 +6,9 @@ use std::time::Duration;
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
-use super::{EdgeEvent, EdgeLink, LoginEvent};
+use super::{EdgeEvent, EdgeLink, LoginEvent, StatusEvent};
 use crate::model::login::{LoginDecision, LoginRequest};
+use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::text::Text;
 
 /// How much longer than a status ping a login waits for its answer. A login
@@ -18,6 +19,25 @@ const LOGIN_SLACK: Duration = Duration::from_secs(2);
 const LOGIN_WAIT: Duration = Duration::from_secs(5);
 
 impl EdgeLink {
+    /// Raises the status event and waits for the decisions. Returns no
+    /// decisions when the queue is full, the kernel is gone or the wait is over.
+    pub async fn status(&self, request: StatusRequest) -> StatusDecision {
+        let (reply, answer) = oneshot::channel();
+        match self.status.try_send(StatusEvent { request, reply }) {
+            Ok(()) => {}
+            Err(TrySendError::Full(_)) => {
+                tracing::warn!("the status queue is full; answering with the defaults");
+                return StatusDecision::default();
+            }
+            Err(TrySendError::Disconnected(_)) => return StatusDecision::default(),
+        }
+        self.bell.notify_one();
+        match tokio::time::timeout(self.status_wait, answer).await {
+            Ok(Ok(decision)) => decision,
+            Ok(Err(_)) | Err(_) => StatusDecision::default(),
+        }
+    }
+
     /// Raises the login event and waits for the answer. A full queue, a
     /// kernel that is gone or a wait that ends refuses the login: a login
     /// that no plugin could check does not go through.

@@ -55,10 +55,7 @@ pub mod host_structures_query;
 pub mod host_templates_write;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
-pub mod orewyn_lighting_api;
-pub mod orewyn_service_storage_api;
 pub mod orewyn_world_gen_api;
-pub mod orewyn_world_upgrade_api;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
@@ -117,10 +114,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_templates_write::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
-    orewyn_lighting_api::INFO,
-    orewyn_service_storage_api::INFO,
     orewyn_world_gen_api::INFO,
-    orewyn_world_upgrade_api::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
@@ -201,14 +195,7 @@ pub fn provide_dynamic(
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
-        "orewyn:lighting/api" => orewyn_lighting_api::provide_dynamic(reg, plugin, provider),
-        "orewyn:service-storage/api" => {
-            orewyn_service_storage_api::provide_dynamic(reg, plugin, provider)
-        }
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
-        "orewyn:world-upgrade/api" => {
-            orewyn_world_upgrade_api::provide_dynamic(reg, plugin, provider)
-        }
         "test:engine-collision/api" => {
             test_engine_collision_api::provide_dynamic(reg, plugin, provider)
         }

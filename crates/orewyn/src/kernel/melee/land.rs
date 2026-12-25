@@ -28,7 +28,8 @@ impl State {
         let before = living.health;
         let outcome = living.apply(&data, &hit);
         let lost = before - living.health;
-        let died = living.is_dead();
+        let fatal = living.is_dead();
+        let died = fatal && !self.use_totem(blow.target, blow.source.kind);
         // Before the shield can be disabled, which lowers it.
         self.wear_gear(&data, blow, &hit);
         let kind = data.damage_type(blow.source.kind);

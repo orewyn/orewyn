@@ -7660,6 +7660,90 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Places saved entities, such as those of a schematic, as new ones with the
+            /// block `x y z` as their origin, at the end of the tick, after the blocks of
+            /// earlier calls. They are placed as vanilla would load them: what orewyn keeps
+            /// beside vanilla's data, such as the plugin that spawned one, its components
+            /// and stored values, is not restored, and they are not this plugin's to move
+            /// or remove by number. One in a chunk that is not loaded, one that cannot be
+            /// read, a falling block, primed TNT and a loose item or orb are left out.
+            ///
+            /// Each entry is the position from the origin as three little-endian `f64`,
+            /// the length of the type ID as a little-endian `u16`, the ID, the length of
+            /// the data as a little-endian `u32` and the data: a network NBT compound
+            /// without `id` and `Pos`, where a hanging entity has its block, from the
+            /// origin, in `block_pos`. At most 4 MiB and 4096 entities, riders counted,
+            /// for each plugin and tick, with riders stacked at most 4 deep.
+            #[allow(async_fn_in_trait)]
+            pub fn restore(
+                target: WorldHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+                entities: &[u8],
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = entities;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "restore"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, arg6: usize, arg7: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// Puts the entity at `x y z yaw pitch`.
             #[allow(async_fn_in_trait)]
             pub fn teleport(
@@ -32369,8 +32453,8 @@ macro_rules! __export_scoped_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:scoped-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19667] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xce\x98\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19711] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xfa\x98\x01\x01A\x02\
 \x01A\x8d\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -32531,20 +32615,21 @@ outline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npc
 s/write@0.1.0\x05\x14\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
 \x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01\
 p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\0\
-\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x15\x01B\x1f\x02\x03\
-\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-h\
-andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
-\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\
-\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06numbery\x04data\x07\0\x04\
-\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\x05d\
-rive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0a\x01\
-@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06attach\x01\
-\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0c\
-\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\
-\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x01\
+\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x15\x01B!\x02\x03\x02\
+\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handl\
+e\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\x04\
+\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08entiti\
+es\x06\0\x04\x04\0\x07restore\x01\x07\x01@\x03\x06target\x03\x06numbery\x04poses\
+\0\x04\x04\0\x08teleport\x01\x08\x01@\x03\x06target\x03\x06numbery\x04data\x06\0\
+\x04\x04\0\x08describe\x01\x09\x01@\x02\x06target\x03\x06drives\x06\0\x04\x04\0\x05\
+drive\x01\x0a\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0b\x01\
+@\x04\x06target\x03\x06numbery\x09components\x04data\x06\0\x04\x04\0\x06attach\x01\
+\x0c\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0d\
+\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\
+\0\x04show\x01\x0e\x04\0\x0dhide-from-all\x01\x0b\x04\0\x0bshow-to-all\x01\x0b\x01\
 @\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\
-\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06target\x03\x06numbery\x05colors\0\
-\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clear-outline-for-all\x01\x0a\x03\
+\x0f\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\
+\x04\x04\0\x0foutline-for-all\x01\x10\x04\0\x15clear-outline-for-all\x01\x0b\x03\
 \0\x19host:entities/write@0.1.0\x05\x16\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cwo\
 rld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\
 \x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01\
@@ -32844,8 +32929,8 @@ pub use __export_scoped_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19092] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xef\x93\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19136] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x9b\x94\x01\x01A\x02\
 \x01A\x83\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -33006,20 +33091,21 @@ outline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npc
 s/write@0.1.0\x05\x14\x01B\x09\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
 \x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01\
 p}\x01j\x01\x04\x01s\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\x04\0\
-\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x15\x01B\x1f\x02\x03\
-\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-h\
-andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
-\x04\x04\0\x05spawn\x01\x05\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\
-\0\x08teleport\x01\x06\x01p}\x01@\x03\x06target\x03\x06numbery\x04data\x07\0\x04\
-\x04\0\x08describe\x01\x08\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\x05d\
-rive\x01\x09\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0a\x01\
-@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06attach\x01\
-\x0b\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0c\
-\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\
-\0\x04show\x01\x0d\x04\0\x0dhide-from-all\x01\x0a\x04\0\x0bshow-to-all\x01\x0a\x01\
+\x09component\x01\x06\x03\0\x18host:entities/read@0.1.0\x05\x15\x01B!\x02\x03\x02\
+\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handl\
+e\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\x04\
+\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08entiti\
+es\x06\0\x04\x04\0\x07restore\x01\x07\x01@\x03\x06target\x03\x06numbery\x04poses\
+\0\x04\x04\0\x08teleport\x01\x08\x01@\x03\x06target\x03\x06numbery\x04data\x06\0\
+\x04\x04\0\x08describe\x01\x09\x01@\x02\x06target\x03\x06drives\x06\0\x04\x04\0\x05\
+drive\x01\x0a\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0b\x01\
+@\x04\x06target\x03\x06numbery\x09components\x04data\x06\0\x04\x04\0\x06attach\x01\
+\x0c\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0d\
+\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\
+\0\x04show\x01\x0e\x04\0\x0dhide-from-all\x01\x0b\x04\0\x0bshow-to-all\x01\x0b\x01\
 @\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\
-\x0e\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06target\x03\x06numbery\x05colors\0\
-\x04\x04\0\x0foutline-for-all\x01\x0f\x04\0\x15clear-outline-for-all\x01\x0a\x03\
+\x0f\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\
+\x04\x04\0\x0foutline-for-all\x01\x10\x04\0\x15clear-outline-for-all\x01\x0b\x03\
 \0\x19host:entities/write@0.1.0\x05\x16\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cwo\
 rld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\
 \x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01\

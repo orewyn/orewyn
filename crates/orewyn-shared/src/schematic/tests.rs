@@ -156,6 +156,11 @@ fn a_written_schematic_reads_back() {
     s.block_entities.push(BlockEntity {
         pos: [1, 1, 2],
         id: String::from("minecraft:chest"),
+        data: data.clone(),
+    });
+    s.entities.push(Entity {
+        pos: [0.5, 1.0, -0.25],
+        id: String::from("minecraft:cow"),
         data,
     });
     assert_eq!(Schematic::read(&s.write().unwrap()), Ok(s));
@@ -170,4 +175,30 @@ fn a_schematic_that_disagrees_with_itself_is_not_written() {
         Schematic::from_fn([u16::MAX; 3], 1, |_, _, _| "a"),
         Err(Error::TooLarge)
     );
+}
+
+#[test]
+fn an_entity_of_a_version_2_file_keeps_the_keys_beside_its_position() {
+    let double = |v: f64| v.to_be_bytes();
+    let mut pos = vec![6, 0, 0, 0, 3];
+    pos.extend([double(1.5), double(0.0), double(2.0)].concat());
+    let id = [&[0, 13][..], b"minecraft:cow"].concat();
+    let entity = compound(&[named(9, "Pos", &pos), named(8, "Id", &id), int("Age", -100)]);
+    let list = [&[10, 0, 0, 0, 1][..], &entity].concat();
+    let schematic = compound(&[
+        short("Width", 1),
+        short("Height", 1),
+        short("Length", 1),
+        named(10, "Palette", &compound(&[int("minecraft:air", 0)])),
+        bytes("BlockData", &[0]),
+        named(9, "Entities", &list),
+    ]);
+    let s = Schematic::from_nbt(&named(10, "Schematic", &schematic)).unwrap();
+    let data = [vec![10], compound(&[int("Age", -100)])].concat();
+    let cow = Entity {
+        pos: [1.5, 0.0, 2.0],
+        id: String::from("minecraft:cow"),
+        data,
+    };
+    assert_eq!(s.entities, [cow]);
 }

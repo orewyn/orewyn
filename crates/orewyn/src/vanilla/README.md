@@ -71,7 +71,7 @@ Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the
 
 Public API:
 
-- `VanillaLighting`: implements `orewyn_shared::world::provider::Lighting`. `light_chunk(chunk, neighbours)` gives the `ChunkLight` of a chunk from itself and its eight neighbours; a neighbour that is missing counts as a wall. `update(chunks, changed)` gives the light sections that block changes make different.
+- `VanillaLighting`: implements `orewyn::model::lighting::Lighting`. `light_chunk(chunk, neighbours)` gives the `ChunkLight` of a chunk from itself and its eight neighbours; a neighbour that is missing counts as a wall. `update(chunks, changed)` gives the light sections that block changes make different.
 - `LightProps`: the light properties of every block state (emission, dampening, face shapes, air), read from `reports/light.json` row by row (`LightProps::from_report`) or built from a list (`LightProps::from_states`, for tests).
 - `StateLight`, `Mask`: the pieces that `LightProps` is built from.
 

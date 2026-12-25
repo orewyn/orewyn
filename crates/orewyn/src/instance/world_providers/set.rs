@@ -4,10 +4,11 @@ use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::model::lighting::Lighting;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::provider::{Lighting, WorldGenerator};
+use orewyn_shared::world::provider::WorldGenerator;
 
-/// Providers of the world engine contracts, by plugin ID. The server links the first-party ones;
+/// World providers, by plugin ID. The server links the first-party ones;
 /// a test adds its own.
 #[derive(Clone, Default)]
 pub struct WorldProviders {

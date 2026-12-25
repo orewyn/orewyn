@@ -105,7 +105,7 @@ impl State {
             self.join_placed(world, &blocks);
         }
         if how.entities {
-            self.stamp_entities(world, origin, structure, how);
+            self.stamp_entities(world, origin, &structure.entities, how, false);
         }
     }
 

@@ -1,7 +1,7 @@
 //! Chat: the defaults of `orewyn:player/chat` and the delivery of a message
 //! to its recipients ([ADR 0204](../../../docs/adr/0204-unsigned-chat.md)).
 
-use crate::model::{ClientAction, PlayerCommand, Span, Text};
+use crate::model::{ClientAction, Input, PlayerCommand, Span, Text};
 
 use crate::kernel::events::resolve::{Defaults, Resolution};
 use crate::kernel::events::wire::{ClientEvent, Datum};
@@ -88,10 +88,32 @@ impl State {
         }
     }
 
+    /// Shows a line to every player of this instance and, on a game instance
+    /// with a service instance, to the players of the others
+    /// ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md)).
+    fn deliver_to_cluster(&mut self, line: &Text) {
+        self.deliver_chat(&self.everyone(), line);
+        let Some(cluster) = &self.commands.cluster_chat else {
+            return;
+        };
+        let mut line = line.clone();
+        // A click would reach the plugins of the other instance.
+        line.drop_plugin_clicks();
+        if cluster.try_send(line).is_err() {
+            tracing::warn!("a chat line stays on this instance: too many wait");
+        }
+    }
+
+    /// A line of another game instance, which goes no further.
+    pub(crate) fn hear_cluster_chat(&mut self, line: Text) {
+        self.deliver_chat(&self.everyone(), &line);
+        self.note(|| Input::ClusterChat(line));
+    }
+
     /// A message that no plugin watches.
     pub(crate) fn chat_now(&mut self, player: EntityId, message: &str) {
         let line = render(&Text::plain(FORMAT), &self.player_name(player), message);
-        self.deliver_chat(&self.everyone(), &line);
+        self.deliver_to_cluster(&line);
     }
 
     /// A message with the result of its event.
@@ -105,11 +127,8 @@ impl State {
         let (mut message, mut format) = (typed.clone(), Text::plain(FORMAT));
         // Only decided fields are in the result. A set that the decisions
         // emptied has no field either, only its winners.
-        let mut recipients = if res.winners.contains_key("recipients") {
-            Vec::new()
-        } else {
-            self.everyone()
-        };
+        let decided = res.winners.contains_key("recipients");
+        let mut recipients = if decided { Vec::new() } else { self.everyone() };
         for f in &res.fields {
             match (f.field.as_str(), f.values.first()) {
                 ("message", Some(Datum::Str(s))) => message.clone_from(s),
@@ -128,7 +147,12 @@ impl State {
             }
         }
         let line = render(&format, &self.player_name(sender), &message);
-        self.deliver_chat(&recipients, &line);
+        // A plugin that says who reads a line means players of this instance.
+        if decided {
+            self.deliver_chat(&recipients, &line);
+        } else {
+            self.deliver_to_cluster(&line);
+        }
     }
 }
 

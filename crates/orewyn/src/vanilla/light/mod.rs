@@ -20,8 +20,9 @@ mod update;
 
 use std::sync::Arc;
 
+use crate::model::lighting::Lighting;
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::provider::{Lighting, NeighbourRef, WorldCtx};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx};
 use orewyn_shared::world::{Chunk, ChunkLight, LightSection, SectionLight};
 
 pub use props::{DIRECTIONS, LightProps, Mask, StateLight};
