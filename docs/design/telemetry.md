@@ -5,7 +5,7 @@ orewyn describes what it does with logs, metrics and traces in the [OpenTelemetr
 | Part | State |
 |---|---|
 | These conventions | in force |
-| logfmt log, attribute registry and its check | [#1458](https://github.com/orewyn/orewyn/issues/1458) |
+| logfmt log, attribute registry and its check | in force |
 | OpenTelemetry metrics, Prometheus and OTLP | [#1459](https://github.com/orewyn/orewyn/issues/1459) |
 | Traces, and logs over OTLP | [#1460](https://github.com/orewyn/orewyn/issues/1460) |
 | Trace context over the link | [#1461](https://github.com/orewyn/orewyn/issues/1461) |
@@ -32,10 +32,11 @@ Start from the question that somebody will ask.
 The rules of the [OpenTelemetry naming guidelines](https://opentelemetry.io/docs/specs/semconv/general/naming/), as orewyn uses them:
 
 1. **Look in the [semantic conventions](https://opentelemetry.io/docs/specs/semconv/) first.** If they have the attribute, metric or span, use its exact name, unit and meaning.
-2. **Otherwise extend, under `orewyn.`** Never add a name to a namespace of OpenTelemetry (`http.`, `db.`, `otel.` and so on), and never write a bare name such as `world`.
-3. Lower case; dots between namespaces, `snake_case` inside one: `orewyn.loot_table.id`. No version, unit or instance in a name.
-4. Every name is in the registry with a type and a description before it is used. One thing has one name in all three signals.
-5. IDs end in `.id`, names for people in `.name`, a kind from a fixed set in `.type`, `.state` or `.reason`.
+2. **Otherwise extend, under `minecraft.` for the game and its server, `player.` for what players and their clients do, `plugin.` for plugins and `cluster.` for the link between instances.** Another Minecraft server has worlds, ticks and plugins too, so their names do not carry ours. What lies inside something is named inside it: `minecraft.world.region.id`. A test refuses names under `orewyn.`: a name says what a thing is, not whose code it is. Who a player is stays in the standard `user.*`; `client.*` is taken by the conventions. Never write a bare name such as `world`.
+3. **Extend a namespace of the conventions where the name belongs there**: more about who a player is goes under `user.`, more about a connection under `network.`, rather than into a second place for the same thing. First check that the conventions have no name for it, also among those in development, and never give one of their names another meaning. The description in the registry says that the name is ours. `otel.` stays closed: the SDK reads it.
+4. Lower case; dots between namespaces, `snake_case` inside one: `minecraft.loot_table.id`. No version, unit or instance in a name.
+5. Every name is in the registry (`crates/orewyn/src/telemetry/`, [listed here](../reference/telemetry.md)) with a type and a description before it is used. One thing has one name in all three signals.
+6. IDs end in `.id`, names for people in `.name`, a kind from a fixed set in `.type`, `.state` or `.reason`.
 
 ### Attributes taken from the semantic conventions
 
@@ -48,19 +49,24 @@ The rules of the [OpenTelemetry naming guidelines](https://opentelemetry.io/docs
 | `server.address`, `server.port` | Where we listen, or whom we call |
 | `network.io.direction` | `receive` or `transmit` |
 | `file.path` | A file or a folder |
+| `service.peer.name` | Another instance of the cluster |
 | `service.name`, `service.version`, `service.instance.id` | The resource: which instance this is |
 | `http.*`, `url.*`, `db.*`, `rpc.*` | Calls over those protocols, as their conventions say |
 
-### The `orewyn.*` extensions
+### Our extensions
 
 | Namespace | What it describes |
 |---|---|
-| `orewyn.world`, `orewyn.region`, `orewyn.chunk` | Places, by the terms of the [glossary](../glossary.md) |
-| `orewyn.plugin`, `orewyn.event`, `orewyn.component` | Plugins and what they exchange with the host |
-| `orewyn.player`, `orewyn.entity`, `orewyn.block`, `orewyn.item`, `orewyn.loot_table` | Game content; an ID is the Minecraft identifier |
-| `orewyn.tick` | The tick loop |
-| `orewyn.peer` | Another instance of the cluster: its name and role |
-| `orewyn.command`, `orewyn.login`, `orewyn.save`, `orewyn.backup` | Operations |
+| `minecraft.world` | A world, and what lies in it by the terms of the [glossary](../glossary.md): `minecraft.world.region` (a region of the scheduler, not a region file), `minecraft.world.chunk`, `minecraft.world.template`, `minecraft.world.export` |
+| `player` | What a player does or its client asks for: `player.login`, `player.session`. Who it is stays in `user.*` |
+| `minecraft.entity`, `minecraft.block`, `minecraft.item`, `minecraft.loot_table` | Game content; an ID is the Minecraft identifier |
+| `minecraft.advancement`, `minecraft.function`, `minecraft.structure`, `minecraft.test` | Data packs |
+| `plugin` | A plugin, its package, and the events that it gets (`plugin.event`) |
+| `minecraft.tick` | The tick loop |
+| `minecraft.command`, `minecraft.save`, `minecraft.backup` | Operations |
+| `minecraft.access_list`, `minecraft.config`, `minecraft.storage`, `minecraft.packet` | Parts of a server |
+| `minecraft.operation` | Amounts of the operation that the message names: `duration`, `interval`, `limit`, `done`, `total`, `dropped`; times are in seconds |
+| `cluster.call` | A call over the link between two instances |
 
 A new name under one of these needs only its registry entry. A new namespace is added to this table in the same commit.
 
@@ -72,9 +78,10 @@ A new name under one of these needs only its registry entry. A new namespace is 
   // No: the text differs each time, and the world cannot be filtered on.
   tracing::warn!("the weather of `{world}` was not saved: {e}");
   // Yes.
-  tracing::warn!(orewyn.world.id = %world, exception.message = %e, "the weather was not saved");
+  tracing::warn!(minecraft.world.id = %world, exception.message = %e, "the weather was not saved");
   ```
 
+- **A `target` needs braces around the attributes**: `tracing::error!(target: "orewyn::alert", { exception.message = %e }, "reload refused")`.
 - **The level says who must act.**
 
   | Level | Means | Example |
@@ -104,7 +111,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
   | A level that cannot be added up | Gauge | what it is | as fits |
   | How long something takes | Histogram | `.duration` | `s` |
 
-- **Base units**: seconds and bytes, never milliseconds or KiB, in [UCUM](https://ucum.org/) notation. The unit is not in the name. Neither is `total`: the Prometheus exporter adds both, so `orewyn.tick.duration` is served as `orewyn_tick_duration_seconds`.
+- **Base units**: seconds and bytes, never milliseconds or KiB, in [UCUM](https://ucum.org/) notation. The unit is not in the name. Neither is `total`: the Prometheus exporter adds both, so `minecraft.tick.duration` is served as `minecraft_tick_duration_seconds`.
 - **Every attribute value is a time series for ever.** An attribute of a metric comes from a set that is small and does not grow with players or time: a plugin ID, a direction, an `error.type`. Never a player, an address, a position, a message, or the ID of a world, since temporary worlds have a new one each match. Those belong on spans and logs.
 - **One metric for success and failure**, told apart by `error.type`, rather than two metrics.
 - **Read, do not record, on the tick path.** The kernel keeps plain counters and an observable instrument reads them when somebody collects. Recording into a histogram is for things that happen at most a few times a tick.
@@ -113,7 +120,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 ## Traces
 
 - **A span is an operation with a start, an end and a result** that takes long enough to matter: a login, a command, a save, a reload, a query, a request, a phase of a tick. Not a function, not a getter, not a block.
-- **A name is a class, not an occurrence**: `orewyn.login`, never `login of Alex`. What varies is an attribute. Names have the form `orewyn.<thing>.<operation>`; spans of HTTP and databases are named by their conventions.
+- **A name is a class, not an occurrence**: `player.login`, never `login of Alex`. What varies is an attribute. Names have the form `<namespace>.<thing>.<operation>`, or `<namespace>.<operation>`; spans of HTTP and databases are named by their conventions.
 - **Kind**: `server` for work asked for over the network, `client` for a call that we wait for, `internal` for the rest.
 - **Failure**: set `error.type` and the status `error`. Leave the status alone on success. An error that was handled is not one.
 - **Attributes are set at the start** when they are known, since a sampler sees no later ones.
@@ -142,8 +149,8 @@ A new name under one of these needs only its registry entry. A new namespace is 
 
 | Rule | Check |
 |---|---|
-| Every field of a log line or span is in the registry | `cargo xtask check`, step "coding standards" (with [#1458](https://github.com/orewyn/orewyn/issues/1458)) |
+| Every field of a log line or span is in the registry | `cargo xtask check`, step "coding standards" |
 | The reference lists what the code has | `cargo xtask docs --check` |
-| Names have the right form, units are UCUM base units, no metric has an attribute that is not marked for metrics | tests of the registry (with [#1458](https://github.com/orewyn/orewyn/issues/1458) and [#1459](https://github.com/orewyn/orewyn/issues/1459)) |
+| Names have the right form, units are UCUM base units, no metric has an attribute that is not marked for metrics | the tests of `orewyn::telemetry` (units and metric attributes with [#1459](https://github.com/orewyn/orewyn/issues/1459)) |
 | Metrics, traces and OTLP are off by default | `crates/orewyn/tests/it/config/secure_defaults.rs` |
 | Levels, constant messages, what deserves a span | review |

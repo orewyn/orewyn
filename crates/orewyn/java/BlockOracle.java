@@ -240,6 +240,14 @@ final class BlockOracle {
         player.gameMode.useItem(player, oracle.level, stack, InteractionHand.MAIN_HAND);
     }
 
+    /** A command of the server, run at the origin of the case, so that `~` is relative to it. */
+    private void command(String line) {
+        var source = oracle.server.createCommandSourceStack()
+                .withLevel(oracle.level)
+                .withPosition(Vec3.atLowerCornerOf(ORIGIN));
+        oracle.server.getCommands().performPrefixedCommand(source, line);
+    }
+
     /** The player, on fire, is in the block for a moment. */
     private void burn(BlockPos at) {
         player.setRemainingFireTicks(100);
@@ -257,6 +265,10 @@ final class BlockOracle {
             });
             case "air" -> oracle.run(() -> {
                 useInAir(step);
+                return null;
+            });
+            case "command" -> oracle.run(() -> {
+                command(step.get("run").getAsString());
                 return null;
             });
             case "break" -> oracle.run(() -> {

@@ -59,7 +59,11 @@ pub(super) fn fill(
     let filled = match book.fill(loot, free) {
         Ok(filled) => filled,
         Err(why) => {
-            tracing::warn!(%table, "a container has no loot: {why}");
+            tracing::warn!(
+                minecraft.loot_table.id = %table,
+                exception.message = %why,
+                "a container has no loot"
+            );
             return None;
         }
     };

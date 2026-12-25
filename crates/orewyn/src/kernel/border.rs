@@ -40,7 +40,11 @@ impl Borders {
             .map(|s| s.saved.read())
             .transpose()
             .unwrap_or_else(|e| {
-                tracing::warn!("the world border of `{world}` was not read: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the world border was not read"
+                );
                 None
             })
             .flatten()
@@ -121,7 +125,11 @@ impl State {
                 && let Some(border) = self.borders.all.get(&slot.id)
                 && let Err(e) = slot.saved.write(border)
             {
-                tracing::warn!("the world border of `{world}` was not saved: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the world border was not saved"
+                );
                 self.borders.moved.insert(slot.id.clone());
                 failed.push(format!("the world border of {world}"));
             }

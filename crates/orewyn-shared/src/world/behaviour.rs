@@ -32,7 +32,7 @@ pub use placement::{Placed, Placement};
 pub use provider::BlockBehaviour;
 pub use side::Side;
 pub use traits::Traits;
-pub use turn::{DataPacks, JigsawBuild, JigsawStart, Stamps, StructureMirror, StructureRotation};
+pub use turn::{Built, DataPacks, JigsawStart, Stamps, StructureMirror, StructureRotation};
 pub use use_item::{BlockUse, Dispensed, Held, ItemEdit, ItemFacts, ItemUse, Used};
 pub use view::BlockView;
 

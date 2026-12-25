@@ -17,9 +17,6 @@ pub use profile::{Profile, ProfileProperty};
 
 const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
 
-/// The discovery document of the production services.
-pub const DEFAULT_DISCOVERY_URL: &str = "https://discovery.minecraftservices.com/minecraft/client";
-
 /// Why the session check could not answer.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]

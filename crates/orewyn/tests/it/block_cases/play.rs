@@ -111,6 +111,11 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
                 dig(&mut player.client, start, world_pos(*at), player.sequence).await;
             }
             Step::Burn(at) => player.burn(&instance, *at).await,
+            Step::Command { run, .. } => {
+                let [x, y, z] = world_pos([0; 3]);
+                let line = format!("execute positioned {x} {y} {z} run {run}");
+                player.client.command(&line).await.unwrap();
+            }
             Step::Ticks(n) => {
                 for _ in 0..*n {
                     pace.step_block_ticks();

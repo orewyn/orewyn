@@ -96,7 +96,7 @@ impl GameEdge {
 
     /// Gives the game instance no more players: it stops.
     pub(in crate::instance::cluster::proxy) fn drain(&self) {
-        tracing::info!(game = %self.name, "game instance drains");
+        tracing::info!(service.peer.name = %self.name, "game instance drains");
         self.front.shared.set_draining(&self.name, true);
         self.unlink();
     }

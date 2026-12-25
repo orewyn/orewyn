@@ -23,7 +23,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::extract_data::mojang;
 use crate::reference::{data_format, target_version};
-use crate::{flag_value, workspace_root};
+use crate::{flag_value, vanilla, workspace_root};
 
 /// The old versions, besides the release before the current one.
 const OLD_VERSIONS: [&str; 4] = ["1.18.2", "1.19.4", "1.20.6", "1.21.1"];
@@ -46,12 +46,7 @@ fn release(cache: &Path, version: &str, java: Option<&str>) -> Result<Release> {
 }
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
+    vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
     let cache = root.join(".cache");
     std::fs::create_dir_all(&cache)?;

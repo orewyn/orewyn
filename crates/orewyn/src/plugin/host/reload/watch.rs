@@ -45,7 +45,11 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
     }
     let dir = live.settings.dir.clone();
     let mut seen = ctx.initial.clone();
-    tracing::info!(dir = %dir.display(), poll = ?ctx.settings.poll, "watching the plugin directory and the config file for changes");
+    tracing::info!(
+        file.path = %dir.display(),
+        minecraft.operation.interval = ctx.settings.poll.as_secs_f64(),
+        "watching the plugin directory and the config file for changes"
+    );
     let mut changed_at = None;
     let mut polled = clock::now();
     while !stop.load(Ordering::Relaxed) {
@@ -56,7 +60,10 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
             let now = fingerprint(ctx.config_path.as_deref(), &dir);
             if now != seen {
                 seen = now;
-                tracing::info!(dir = %dir.display(), "a change to the plugin files or the config was seen");
+                tracing::info!(
+                    file.path = %dir.display(),
+                    "a change to the plugin files or the config was seen"
+                );
                 changed_at = Some(clock::now());
             }
         }
@@ -87,7 +94,11 @@ fn reload(ctx: &Context, live: &mut Live) {
         }
         Err(why) => {
             let why = why.split_whitespace().collect::<Vec<_>>().join(" ");
-            tracing::error!(target: "orewyn::alert", "reload refused, nothing changed: {why}");
+            tracing::error!(
+                target: "orewyn::alert",
+                { exception.message = %why },
+                "reload refused, nothing changed"
+            );
             return;
         }
     };

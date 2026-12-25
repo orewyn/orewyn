@@ -145,7 +145,7 @@ impl Maps for AnvilMaps {
         let id = number(components(map).get(ID));
         id.is_some_and(|id| {
             let data = self.read(id);
-            data.map_err(|e| tracing::error!("a map was not read: {e}"))
+            data.map_err(|e| tracing::error!(exception.message = %e, "a map was not read"))
                 .is_ok_and(|d| d.is_some())
         })
     }
@@ -158,7 +158,7 @@ impl Maps for AnvilMaps {
         let id = number(kept.get(ID))?;
         let data = self
             .read(id)
-            .map_err(|e| tracing::error!("a map was not read: {e}"))
+            .map_err(|e| tracing::error!(exception.message = %e, "a map was not read"))
             .ok()??;
         let extendable = map.kind.name == "minecraft:filled_map" && scale(&data) < MAX_SCALE;
         if flag(&data, "locked") || (change == MapChange::Scale && !extendable) {
@@ -178,7 +178,7 @@ impl Maps for AnvilMaps {
         };
         let last = self
             .last()
-            .map_err(|e| tracing::error!("the last map ID was not read: {e}"))
+            .map_err(|e| tracing::error!(exception.message = %e, "the last map ID was not read"))
             .ok()?;
         let id = last
             .checked_add(i32::try_from(ahead).ok()?)?

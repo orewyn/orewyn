@@ -1,10 +1,10 @@
 //! How the vanilla blocks of a structure are turned and which of them a load keeps.
 
+mod feature;
 mod jigsaw;
-pub(crate) mod plot;
 
 use orewyn_shared::world::behaviour::{
-    BlockView, JigsawBuild, JigsawStart, Stamps, StructureMirror, StructureRotation,
+    BlockView, Built, JigsawStart, Stamps, StructureMirror, StructureRotation,
 };
 
 use super::VanillaBlocks;
@@ -22,13 +22,26 @@ impl Stamps for VanillaBlocks {
 
     fn kept(&self, count: usize, integrity: f32, seed: i64) -> Vec<bool> {
         let mut random = JavaRandom::new(seed);
+        // Vanilla first picks the palette of the template with the same source, which draws
+        // once even where there is only one.
+        random.next_float();
         (0..count)
             .map(|_| random.next_float() <= integrity)
             .collect()
     }
 
-    fn jigsaw(&self, view: &dyn BlockView, start: &JigsawStart<'_>) -> Option<JigsawBuild> {
+    fn jigsaw(&self, view: &dyn BlockView, start: &JigsawStart<'_>) -> Option<Built> {
         let world = self.world(view);
         jigsaw::generate(world, &self.trees.0, &self.data_dir, start)
+    }
+
+    fn feature(
+        &self,
+        view: &dyn BlockView,
+        name: &str,
+        at: [i32; 3],
+        seed: i64,
+    ) -> Result<Option<Built>, String> {
+        feature::place(self.world(view), &self.trees.0, name, at, seed)
     }
 }

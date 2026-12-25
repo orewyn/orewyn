@@ -10,6 +10,7 @@ use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
 mod entities;
+pub(super) mod from_json;
 pub(super) mod json;
 
 /// The longest name of a block or of a property, and its value.

@@ -224,7 +224,11 @@ async fn deliver(
                     sender.send(encode(&message)?).await?;
                 }
                 Ok(_) => {}
-                Err(RecvError::Lagged(lines)) => tracing::warn!(game, lines, "chat lines or private messages are lost"),
+                Err(RecvError::Lagged(lines)) => tracing::warn!(
+                    service.peer.name = game,
+                    minecraft.operation.dropped = lines,
+                    "chat lines or private messages are lost"
+                ),
                 Err(e @ RecvError::Closed) => return Err(e.into()),
             },
         }

@@ -199,7 +199,7 @@ fn call(
     data.queued += 1;
     if data.queued > data.max_rounds {
         tracing::warn!(
-            plugin = %data.caller.plugin,
+            plugin.id = %data.caller.plugin,
             "a call made more than {} queued calls (`tick.max-call-rounds`); the rest return an error",
             data.max_rounds
         );

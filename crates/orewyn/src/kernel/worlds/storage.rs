@@ -183,8 +183,14 @@ impl Worlds {
     /// Records how the export to `path` ended.
     pub(crate) fn finish_export(&self, path: &str, result: Result<(), String>) {
         match &result {
-            Ok(()) => tracing::info!(path, "world exported"),
-            Err(why) => tracing::error!(path, "the world was not exported: {why}"),
+            Ok(()) => tracing::info!(file.path = path, "world exported"),
+            Err(why) => {
+                tracing::error!(
+                    file.path = path,
+                    exception.message = %why,
+                    "the world was not exported"
+                );
+            }
         }
         if let Ok(mut s) = self.storage.lock()
             && let Some(e) = s.exports.get_mut(path)

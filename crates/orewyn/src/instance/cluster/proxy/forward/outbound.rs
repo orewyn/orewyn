@@ -36,7 +36,7 @@ pub(super) fn take(
             Ok(identity) => identity,
             // Dropping the reply refuses the login.
             Err(e) => {
-                tracing::error!("cannot sign a player's identity: {e}");
+                tracing::error!(exception.message = %e, "cannot sign a player's identity");
                 continue;
             }
         };

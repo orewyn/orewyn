@@ -139,7 +139,10 @@ impl Source {
             }
         }
         for (id, ..) in waiting {
-            tracing::warn!(%id, "advancement left out: its parent is not there");
+            tracing::warn!(
+                minecraft.advancement.id = %id,
+                "advancement left out: its parent is not there"
+            );
         }
         let mut files = Vec::with_capacity(kept.len());
         for (id, body) in kept {

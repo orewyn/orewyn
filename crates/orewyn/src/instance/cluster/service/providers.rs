@@ -81,7 +81,7 @@ async fn run(mut waiting: mpsc::Receiver<Request>, registry: Arc<Registry>, _ker
             answer(request, &result);
         });
         if let Err(e) = done.await {
-            tracing::error!("a cluster call failed: {e}");
+            tracing::error!(exception.message = %e, "a cluster call failed");
         }
     }
 }

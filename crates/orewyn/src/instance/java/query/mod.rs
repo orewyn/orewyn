@@ -114,7 +114,7 @@ pub(crate) async fn serve(socket: UdpSocket, game: Game, stop: CancellationToken
     let tokens = match Tokens::new() {
         Ok(tokens) => tokens,
         Err(e) => {
-            tracing::error!("Query is off: no randomness: {e}");
+            tracing::error!(exception.message = %e, "Query is off: no randomness");
             return;
         }
     };
@@ -134,7 +134,7 @@ pub(crate) async fn serve(socket: UdpSocket, game: Game, stop: CancellationToken
         let (length, from) = match received {
             Ok(received) => received,
             Err(e) => {
-                tracing::debug!("Query receive failed: {e}");
+                tracing::debug!(exception.message = %e, "Query receive failed");
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 continue;
             }
@@ -143,7 +143,7 @@ pub(crate) async fn serve(socket: UdpSocket, game: Game, stop: CancellationToken
         if let Some(answer) = answers.answer(datagram, from, Instant::now()) {
             // UDP may lose it anyway: a full send buffer drops it instead of waiting.
             if let Err(e) = socket.try_send_to(&answer, from) {
-                tracing::debug!("Query answer not sent: {e}");
+                tracing::debug!(exception.message = %e, "Query answer not sent");
             }
         }
     }

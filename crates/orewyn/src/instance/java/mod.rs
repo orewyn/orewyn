@@ -105,6 +105,6 @@ pub(super) async fn listen(
         .behind(&config.proxy_protocol_trusted);
     let addr = listener.local_addr()?;
     let accept = tokio::spawn(accept::run(listener, edge, shutdown.clone(), tasks.clone()));
-    tracing::info!(%addr, "listening");
+    tracing::info!(server.address = %addr.ip(), server.port = addr.port(), "listening");
     Ok((addr, accept))
 }

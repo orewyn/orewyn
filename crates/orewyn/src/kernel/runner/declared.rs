@@ -25,7 +25,10 @@ pub(super) fn declared(parts: &mut KernelParts) -> (Catalog, BTreeMap<PluginId, 
 /// The workers that run plugin calls; one if the pool does not start.
 pub(super) fn pool(workers: usize) -> crate::kernel::tick::pool::Pool {
     crate::kernel::tick::pool::Pool::new(workers).unwrap_or_else(|e| {
-        tracing::error!("the worker pool did not start: {e}; running on one worker");
+        tracing::error!(
+            exception.message = %e,
+            "the worker pool did not start; running on one worker"
+        );
         crate::kernel::tick::pool::Pool::single()
     })
 }

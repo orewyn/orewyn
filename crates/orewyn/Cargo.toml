@@ -11,6 +11,9 @@ default-run = "orewyn"
 
 # One crate, four binaries. A feature selects what a binary links, so the tools
 # never build the instance or Wasmtime (docs/adr/i0313-four-crates.md).
+[package.metadata.standards.unnamed-dependencies]
+proc-macro2 = "xtask turns its span-locations on, which gives syn the lines"
+
 [features]
 default = ["instance", "java"]
 # The Java Edition protocol: the packet codecs, and the edge that takes players.

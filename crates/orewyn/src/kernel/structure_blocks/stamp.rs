@@ -110,7 +110,7 @@ impl State {
     }
 
     /// Writes blocks that were made together, then their block entities.
-    pub(super) fn place_built(
+    pub(in crate::kernel) fn place_built(
         &mut self,
         world: &str,
         blocks: &[(Pos, u32)],

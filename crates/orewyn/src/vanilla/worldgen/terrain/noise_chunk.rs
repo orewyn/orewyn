@@ -64,13 +64,6 @@ impl NoiseChunk {
         self.column_max_ys[x + z * self.volume.size_x]
     }
 
-    /// `maxBlockY` over all columns: the height of the volume that blocks need.
-    #[must_use]
-    pub fn max_block_y(&self) -> i32 {
-        let top = self.column_max_ys.iter().copied().max().unwrap_or(-1);
-        self.volume.min_y + top
-    }
-
     /// `prepareColumn`: the cells of column `(x, z)`, in volume indices, into `column`,
     /// which has the height of the volume.
     pub fn prepare_column(&mut self, x: usize, z: usize, column: &mut NoiseColumn) {

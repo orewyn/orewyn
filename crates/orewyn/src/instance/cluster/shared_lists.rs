@@ -21,7 +21,11 @@ pub(super) async fn forward(outbox: &Outbox, changes: &mut mpsc::Receiver<Vec<Sh
 pub(super) async fn write(outbox: &Outbox, entries: Vec<SharedEntry>) {
     for (key, value) in entries {
         if let Err(e) = outbox.put(&key, EPOCH, &value).await {
-            tracing::warn!(key, "a change of an access list is not shared: {e:#}");
+            tracing::warn!(
+                minecraft.access_list = key,
+                exception.message = %format_args!("{e:#}"),
+                "a change of an access list is not shared"
+            );
         }
     }
 }

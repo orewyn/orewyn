@@ -135,47 +135,28 @@ pub const POI_TYPES: [PoiType; 21] = [
     new!("weaponsmith", 1, 1, &["grindstone"]),
 ];
 
-/// The tags of the registry, with their types.
-const TAGS: [(&str, &[&str]); 3] = [
-    (
-        "acquirable_job_site",
-        &[
-            "armorer",
-            "butcher",
-            "cartographer",
-            "cleric",
-            "farmer",
-            "fisherman",
-            "fletcher",
-            "leatherworker",
-            "librarian",
-            "mason",
-            "shepherd",
-            "toolsmith",
-            "weaponsmith",
-        ],
-    ),
-    ("bee_home", &["beehive", "bee_nest"]),
-    (
-        "village",
-        &[
-            "armorer",
-            "butcher",
-            "cartographer",
-            "cleric",
-            "farmer",
-            "fisherman",
-            "fletcher",
-            "leatherworker",
-            "librarian",
-            "mason",
-            "shepherd",
-            "toolsmith",
-            "weaponsmith",
-            "home",
-            "meeting",
-        ],
-    ),
+/// The types that a villager works at.
+const JOB_SITES: &[&str] = &[
+    "armorer",
+    "butcher",
+    "cartographer",
+    "cleric",
+    "farmer",
+    "fisherman",
+    "fletcher",
+    "leatherworker",
+    "librarian",
+    "mason",
+    "shepherd",
+    "toolsmith",
+    "weaponsmith",
+];
+
+/// The tags of the registry, with their types in one or more lists.
+const TAGS: [(&str, &[&[&str]]); 3] = [
+    ("acquirable_job_site", &[JOB_SITES]),
+    ("bee_home", &[&["beehive", "bee_nest"]]),
+    ("village", &[JOB_SITES, &["home", "meeting"]]),
 ];
 
 /// The type with this ID, such as `minecraft:home`.
@@ -194,7 +175,8 @@ pub fn poi_types(name: &str) -> Option<Vec<&'static PoiType>> {
     };
     let tag = tag.strip_prefix("minecraft:").unwrap_or(tag);
     let (_, members) = TAGS.iter().find(|(known, _)| *known == tag)?;
-    Some(members.iter().filter_map(|m| poi_type(m)).collect())
+    let members = members.iter().copied().flatten();
+    Some(members.filter_map(|m| poi_type(m)).collect())
 }
 
 /// The type of point that a block state is.

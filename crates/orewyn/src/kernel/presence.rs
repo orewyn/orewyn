@@ -24,9 +24,7 @@ impl State {
             (crate::kernel::players::WORLD, 8),
             (POSITION, POSITION_SIZE),
         ] {
-            if let Err(e) = self.store.define(name, size) {
-                tracing::error!("cannot define {name}: {e}");
-            }
+            crate::kernel::component_defs::define(&mut self.store, name, size, None);
         }
         let manifests = self
             .slots
@@ -34,11 +32,7 @@ impl State {
             .map(|s| &s.manifest)
             .chain(self.world_plugins.iter().map(|w| &w.manifest));
         for m in manifests {
-            for (name, def) in &m.components {
-                if let Err(e) = self.store.define(name, def.size as usize) {
-                    tracing::error!(plugin = %m.id, "cannot define {name}: {e}");
-                }
-            }
+            crate::kernel::component_defs::define_all(&mut self.store, m);
         }
     }
 

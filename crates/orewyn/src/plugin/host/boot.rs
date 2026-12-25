@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use crate::config::{PluginLimits, PluginSettings};
 use crate::kernel::replay::Stepper;
-use crate::kernel::{Kernel, KernelStats};
+use crate::kernel::{Kernel, KernelParts, KernelStats};
 use crate::model::{EdgeEvents, WorldSet};
 
 use crate::plugin::host::collect::collect;
@@ -14,7 +14,7 @@ use crate::plugin::host::error::BootError;
 use crate::plugin::host::events::PipelineSettings;
 use crate::plugin::host::native::NativeFoundation;
 use crate::plugin::host::plan::{initial_off, plan};
-use crate::plugin::host::prepare::{Headless, prepare};
+use crate::plugin::host::prepare::{Headless, Prepared, prepare};
 
 /// What started and what did not.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -36,6 +36,33 @@ pub struct Host {
     _engine: Arc<HostEngine>,
 }
 
+/// Builds the kernel parts and gives them the generators, worlds and templates of `pipeline`.
+fn connected(
+    settings: &PluginSettings,
+    limits: PluginLimits,
+    world_set: &WorldSet,
+    natives: Vec<Box<dyn NativeFoundation>>,
+    events: EdgeEvents,
+    tick: std::time::Duration,
+    pipeline: &mut PipelineSettings<'_>,
+) -> Result<(KernelParts, Prepared), BootError> {
+    let (mut parts, prepared) =
+        prepare(settings, limits, world_set, natives, events, tick, pipeline)?;
+    crate::plugin::host::wasm_generator::bind_all(
+        &pipeline.generators,
+        &prepared.registry,
+        &parts.handles,
+    )?;
+    parts.chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
+    parts.templates = std::mem::take(&mut pipeline.templates);
+    crate::plugin::host::preload::load_mob_paths(
+        parts.chunk_worlds.values(),
+        &pipeline.path_report,
+        &parts.worlds,
+    );
+    Ok((parts, prepared))
+}
+
 impl Host {
     /// Loads the plugins and starts the tick loop.
     ///
@@ -55,23 +82,15 @@ impl Host {
         mut pipeline: PipelineSettings<'_>,
     ) -> Result<Self, BootError> {
         let recording = pipeline.recording.take();
-        let chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
-        let templates = std::mem::take(&mut pipeline.templates);
-        let (mut parts, mut prepared) = prepare(
-            settings, limits, world_set, natives, events, tick, &pipeline,
+        let (mut parts, mut prepared) = connected(
+            settings,
+            limits,
+            world_set,
+            natives,
+            events,
+            tick,
+            &mut pipeline,
         )?;
-        crate::plugin::host::wasm_generator::bind_all(
-            &pipeline.generators,
-            &prepared.registry,
-            &parts.handles,
-        )?;
-        crate::plugin::host::preload::load_mob_paths(
-            chunk_worlds.values(),
-            &pipeline.path_report,
-            &parts.worlds,
-        );
-        parts.chunk_worlds = chunk_worlds;
-        parts.templates = templates;
         parts.recording = recording
             .map(|r| r.open(&prepared.packages))
             .transpose()
@@ -107,26 +126,18 @@ impl Host {
         mut pipeline: PipelineSettings<'_>,
         full: bool,
     ) -> Result<Headless, BootError> {
-        let chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
-        let templates = std::mem::take(&mut pipeline.templates);
         let (link, events) =
             crate::model::edge_channel(4096, 256, std::time::Duration::from_secs(1));
         let tick = std::time::Duration::from_millis(50);
-        let (mut parts, mut prepared) = prepare(
-            settings, limits, world_set, natives, events, tick, &pipeline,
+        let (mut parts, mut prepared) = connected(
+            settings,
+            limits,
+            world_set,
+            natives,
+            events,
+            tick,
+            &mut pipeline,
         )?;
-        crate::plugin::host::wasm_generator::bind_all(
-            &pipeline.generators,
-            &prepared.registry,
-            &parts.handles,
-        )?;
-        crate::plugin::host::preload::load_mob_paths(
-            chunk_worlds.values(),
-            &pipeline.path_report,
-            &parts.worlds,
-        );
-        parts.chunk_worlds = chunk_worlds;
-        parts.templates = templates;
         // A replay has no clock to measure the budget against.
         parts.config.reload_budget = None;
         let reload = prepared.reload.take();

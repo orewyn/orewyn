@@ -20,6 +20,7 @@ pub fn run(args: &[String]) -> Result<()> {
         ("contracts.md", contracts()?),
         ("bench.md", bench()),
         ("metrics.md", metrics()),
+        ("telemetry.md", telemetry()),
         ("README.md", index()),
     ]);
     if check {
@@ -45,7 +46,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 fn index() -> String {
     format!(
-        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric of the metrics endpoint\n"
+        "{HEADER}# Reference\n\n- [packets.md](packets.md): every packet of the target release\n- [config.md](config.md): every config key and its default\n- [events.md](events.md): every host event, its fields and merge rules\n- [contracts.md](contracts.md): every platform contract, its version and functions\n- [bench.md](bench.md): the scenario and behaviour formats, and every scenario\n- [metrics.md](metrics.md): every metric of the metrics endpoint\n- [telemetry.md](telemetry.md): every attribute of the log\n"
     )
 }
 
@@ -136,6 +137,35 @@ fn metrics() -> String {
             m.kind.name(),
             m.help
         );
+    }
+    out
+}
+
+/// The attribute registry.
+fn telemetry() -> String {
+    let mut out = format!(
+        "{HEADER}# Telemetry\n\nThe attributes of the log, from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).\n"
+    );
+    for (title, about, extension) in [
+        (
+            "Attributes of the OpenTelemetry semantic conventions",
+            "With the name, type and meaning of [the conventions](https://opentelemetry.io/docs/specs/semconv/registry/attributes/).",
+            false,
+        ),
+        (
+            "Our extensions",
+            "What the conventions have no name for: `minecraft.*` for the game and its server, `player.*` for what players do, `plugin.*` for plugins and `cluster.*` for the link between instances.",
+            true,
+        ),
+    ] {
+        let _ = write!(
+            out,
+            "\n## {title}\n\n{about}\n\n| Name | Type | What it says |\n|---|---|---|\n"
+        );
+        let all = orewyn::telemetry::attributes::ALL.iter();
+        for a in all.filter(|a| a.is_extension() == extension) {
+            let _ = writeln!(out, "| `{}` | {} | {} |", a.name, a.kind.name(), a.about);
+        }
     }
     out
 }

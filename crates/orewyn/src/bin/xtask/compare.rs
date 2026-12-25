@@ -6,10 +6,10 @@
 use std::fs;
 use std::process::Command;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::reference::{data_format, pack, target_version};
-use crate::{flag_value, workspace_root};
+use crate::{vanilla, workspace_root};
 
 /// The settings of the vanilla side; `orewyn-bench` appends the port, the
 /// seed, the distances and the player limit.
@@ -26,12 +26,7 @@ enforce-whitelist=false
 ";
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
+    vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
     let version = target_version(&root)?;
     let jar = root.join(".cache").join(format!("server-{version}.jar"));
@@ -42,9 +37,7 @@ pub fn run(args: &[String]) -> Result<()> {
     );
     let vanilla = root.join("data/vanilla").join(&version);
     let template = root.join(".cache").join(format!("compare-{version}"));
-    if template.exists() {
-        fs::remove_dir_all(&template)?;
-    }
+    vanilla::remove(&template)?;
     pack::write(
         &template.join("world"),
         &vanilla.join("data"),
@@ -60,10 +53,7 @@ pub fn run(args: &[String]) -> Result<()> {
             pack::NAME
         ),
     )?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let java = vanilla::java(args);
     let status = Command::new(env!("CARGO"))
         .current_dir(&root)
         .args(["run", "--quiet", "--profile", "bench", "-p", "orewyn"])
