@@ -65,6 +65,11 @@ impl Front {
         Ok(())
     }
 
+    /// Sets where the players of a lost game instance go.
+    pub(super) fn fallback(&self, order: &[String]) {
+        self.shared.set_fallback(order.to_vec());
+    }
+
     /// Sends each login to the kernel of the proxy's own plugins first.
     pub(super) fn plugins(&self, link: EdgeLink) {
         self.shared.set_proxy(link);
@@ -159,6 +164,13 @@ impl GameEdge {
         Ok(())
     }
 
+    /// Takes the edge away. It comes before the players hear that the link
+    /// ended, so that they see the instance as lost.
+    pub(super) fn unlink(&self) {
+        self.front.shared.set_game(&self.name, None);
+        self.front.shared.directory.forget(&self.name);
+    }
+
     /// The profile properties of one of this proxy's players.
     pub(super) fn properties(&self, uuid: Uuid) -> Vec<ProfileProperty> {
         let edge = self.front.shared.game(&self.name);
@@ -206,7 +218,6 @@ impl GameEdge {
 /// The link is over: no player gets its edge any more.
 impl Drop for GameEdge {
     fn drop(&mut self) {
-        self.front.shared.set_game(&self.name, None);
-        self.front.shared.directory.forget(&self.name);
+        self.unlink();
     }
 }

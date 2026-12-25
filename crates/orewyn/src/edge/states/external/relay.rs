@@ -83,17 +83,19 @@ async fn carry(
     let mut watch = Watch::default();
     let mut switching: Option<Switching> = None;
     loop {
+        // Where a side asked to move to.
+        let mut told = None;
         tokio::select! {
             frame = client.read_frame() => {
                 let level = ctx.settings.access.level(player.profile.id);
-                let mut told = Vec::new();
                 let sent = forward(frame?, client, instance, Some(&mut budget), |frame| {
                     match watch.client_sent(frame, level, &mut player.connection.client) {
                         Some(Said::Cookie(c)) => !switching.as_ref().is_some_and(|s| s.cookie(&c)),
                         Some(Said::Instance(to)) => {
-                            told.push(to);
+                            told.get_or_insert(to);
                             false
                         }
+                        Some(Said::Nothing) => false,
                         None => true,
                     }
                 })
@@ -106,16 +108,15 @@ async fn carry(
                     }
                     return Err(e);
                 }
-                // A second ask while one is pending is dropped, and so is one
-                // whose answer the client could no longer read.
-                if let Some(to) = told.first().filter(|_| switching.is_none() && watch.in_play()) {
-                    switching = ask(client, ctx, (name, to), player).await?;
-                }
             }
             frame = instance.read_frame() => {
-                forward(frame?, instance, client, None, |frame| {
-                    watch.instance_sent(frame);
-                    true
+                forward(frame?, instance, client, None, |frame| match watch.instance_sent(frame) {
+                    Some(Said::Instance(to)) => {
+                        told.get_or_insert(to);
+                        false
+                    }
+                    Some(_) => false,
+                    None => true,
                 })
                 .await?;
             }
@@ -126,6 +127,11 @@ async fn carry(
                     Err(reason) => say(client, &reason).await?,
                 }
             }
+        }
+        // A second ask while one is pending is dropped, and so is one whose
+        // answer the client could no longer read.
+        if let Some(to) = told.filter(|_| switching.is_none() && watch.in_play()) {
+            switching = ask(client, ctx, (name, &to), player).await?;
         }
     }
 }

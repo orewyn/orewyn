@@ -63,13 +63,32 @@ fn found(ctx: &mut Ctx, player: PlayerHandle) -> String {
 }
 
 /// Sends each player who joins one payload, and says why a longer one and a
-/// channel without a namespace are refused.
+/// channel without a namespace are refused. Answers `connect <name>` as a
+/// lobby plugin of Paper does: with a `Connect` on `bungeecord:main`, which it
+/// sends only if the channel was registered.
 #[orewyn::plugin(id = "test:payloads")]
 #[derive(Default)]
 pub(crate) struct Payloads;
 
 #[orewyn::handlers(id = "test:payloads")]
 impl Payloads {
+    #[orewyn::command("connect <name:word>", needs_player)]
+    fn connect(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let channels = ctx.client_info(player)?.channels;
+        if !channels.iter().any(|c| c == "bungeecord:main") {
+            cmd.reply(ctx, "no proxy listens");
+            return Ok(());
+        }
+        let mut data = Vec::new();
+        for text in ["Connect", name] {
+            let length = u16::try_from(text.len()).unwrap_or_default();
+            data.extend_from_slice(&length.to_be_bytes());
+            data.extend_from_slice(text.as_bytes());
+        }
+        ctx.send_payload(player, "bungeecord:main", &data)
+    }
+
     #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {

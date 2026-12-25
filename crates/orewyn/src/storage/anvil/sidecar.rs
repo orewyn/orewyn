@@ -5,11 +5,11 @@
 
 use std::path::Path;
 
+use crate::model::world_upgrade::{UPGRADE_ENTITIES, UPGRADE_OLDEST};
 use crate::storage::anvil::convert::{bad, write_opaque};
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
-use orewyn_shared::world::provider::{UPGRADE_ENTITIES, UPGRADE_OLDEST};
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;

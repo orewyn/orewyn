@@ -511,24 +511,6 @@ Version 0.5.0; implemented by the host.
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
-## `orewyn:lighting/api`
-
-Version 0.1.0; exclusive: one provider.
-
-- `light(target: Handle, chunk: Vec<u8>, neighbours: Vec<u8>) -> Vec<u8>`
-
-## `orewyn:service-storage/api`
-
-Version 0.3.0; exclusive: one provider.
-
-- `open(settings: String) -> ()`
-- `get(key: String) -> Vec<u8>`
-- `put(writer: String, seq: u64, oldest: u64, key: String, epoch: u64, value: Vec<u8>) -> bool`
-- `keys(prefix: String) -> Vec<u8>`
-- `claim(key: String, holder: String, gone: String) -> Vec<u8>`
-- `release(writer: String, seq: u64, oldest: u64, key: String, epoch: u64) -> bool`
-- `close() -> ()`
-
 ## `orewyn:world-gen/api`
 
 Version 0.1.0; exclusive: one provider.
@@ -537,12 +519,6 @@ Version 0.1.0; exclusive: one provider.
 - `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
 - `dimension-types(target: Handle) -> String`
-
-## `orewyn:world-upgrade/api`
-
-Version 0.1.0; shared: many providers.
-
-- `upgrade(kind: String, data_version: i32, nbt: Vec<u8>) -> Vec<u8>`
 
 ## `test:engine-collision/api`
 

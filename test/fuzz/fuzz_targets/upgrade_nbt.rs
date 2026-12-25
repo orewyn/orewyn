@@ -2,7 +2,9 @@
 
 use libfuzzer_sys::fuzz_target;
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::provider::{UPGRADE_BLOCK_ENTITY, UPGRADE_CHUNK, UPGRADE_LEVEL, WorldUpgrader};
+use orewyn::model::world_upgrade::{
+    UPGRADE_BLOCK_ENTITY, UPGRADE_CHUNK, UPGRADE_LEVEL, WorldUpgrader,
+};
 
 // Any bytes as NBT of any kind and any DataVersion: the upgrade never panics.
 fuzz_target!(|data: &[u8]| {

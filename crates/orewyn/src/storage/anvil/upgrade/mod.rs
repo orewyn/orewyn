@@ -1,5 +1,5 @@
 //! Opening worlds of an older `DataVersion`: the layout move, `level.dat`, the backup and
-//! the chunk upgrade. The fixers are the provider of `orewyn:world-upgrade/api`; this module
+//! the chunk upgrade. The fixers are behind the trait `WorldUpgrader`; this module
 //! only says where the data is.
 
 mod backup;
@@ -11,8 +11,8 @@ mod zoom;
 
 use std::sync::Arc;
 
+use crate::model::world_upgrade::WorldUpgrader;
 use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
-use orewyn_shared::world::provider::WorldUpgrader;
 
 use crate::storage::anvil::error::AnvilError;
 
