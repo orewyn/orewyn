@@ -1,0 +1,169 @@
+//! The calls of the world settings, on [`Ctx`].
+
+use alloc::format;
+use alloc::string::{String, ToString};
+use core::fmt::Display;
+
+use super::{BorderHarm, Difficulty, WorldBorder};
+use crate::ctx::Ctx;
+use crate::display::Weather;
+use crate::error::Error;
+use crate::handles::WorldHandle;
+use crate::world::host::worlds::{manage, read};
+
+fn unknown(what: &str, text: &str) -> Error {
+    Error::new(format!("the host gave an unknown {what} `{text}`"))
+}
+
+impl Ctx {
+    /// Sets the time of day in ticks, counted over all days: 0 is sunrise, 6000 noon.
+    /// The game rule `advance_time` says whether it runs. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn set_world_time(&mut self, world: WorldHandle, day_time: u64) -> Result<(), Error> {
+        Ok(manage::set_time(world.to_wit(), day_time)?)
+    }
+
+    /// The weather of a world. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn weather(&self, world: WorldHandle) -> Result<Weather, Error> {
+        let text = read::weather(world.to_wit())?;
+        [Weather::Clear, Weather::Rain, Weather::Thunder]
+            .into_iter()
+            .find(|w| w.name() == text)
+            .ok_or_else(|| unknown("weather", &text))
+    }
+
+    /// Sets the weather of a world for `ticks` ticks; 0 draws a length as `/weather`
+    /// does. It runs on while the game rule `advance_weather` holds. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn set_world_weather(
+        &mut self,
+        world: WorldHandle,
+        weather: Weather,
+        ticks: u32,
+    ) -> Result<(), Error> {
+        Ok(manage::set_weather(world.to_wit(), weather.name(), ticks)?)
+    }
+
+    /// The difficulty of a world. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn difficulty(&self, world: WorldHandle) -> Result<Difficulty, Error> {
+        let text = read::difficulty(world.to_wit())?;
+        Difficulty::parse(&text).ok_or_else(|| unknown("difficulty", &text))
+    }
+
+    /// Sets the difficulty of a world. A hardcore world stays hard. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn set_difficulty(
+        &mut self,
+        world: WorldHandle,
+        difficulty: Difficulty,
+    ) -> Result<(), Error> {
+        Ok(manage::set_difficulty(world.to_wit(), difficulty.name())?)
+    }
+
+    /// The value of a game rule, such as `advance_time`: `true`, `false` or a number.
+    /// Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such rule, or the world has not started yet.
+    pub fn game_rule(&self, world: WorldHandle, name: &str) -> Result<String, Error> {
+        Ok(read::rule(world.to_wit(), name)?)
+    }
+
+    /// Sets a game rule to a `bool` or a number. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such rule or the value does not fit it.
+    pub fn set_game_rule(
+        &mut self,
+        world: WorldHandle,
+        name: &str,
+        value: impl Display,
+    ) -> Result<(), Error> {
+        Ok(manage::set_rule(world.to_wit(), name, &value.to_string())?)
+    }
+
+    /// The world border. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn world_border(&self, world: WorldHandle) -> Result<WorldBorder, Error> {
+        let text = read::border(world.to_wit())?;
+        WorldBorder::parse(&text).ok_or_else(|| unknown("border", &text))
+    }
+
+    /// Moves the centre of the world border. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the centre is too far out.
+    pub fn set_border_center(&mut self, world: WorldHandle, x: f64, z: f64) -> Result<(), Error> {
+        let center = format!("{x} {z}");
+        Ok(manage::set_border_center(world.to_wit(), &center)?)
+    }
+
+    /// Changes the width of the world border over `ticks` ticks; 0 is at once. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the width is under 1 or over vanilla's largest.
+    pub fn set_border_size(
+        &mut self,
+        world: WorldHandle,
+        size: f64,
+        ticks: u64,
+    ) -> Result<(), Error> {
+        Ok(manage::set_border_size(
+            world.to_wit(),
+            &size.to_string(),
+            ticks,
+        )?)
+    }
+
+    /// Sets what the world border does past it and when it warns. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When a number is negative.
+    pub fn set_border_harm(&mut self, world: WorldHandle, harm: BorderHarm) -> Result<(), Error> {
+        let numbers = format!("{} {}", harm.damage_per_block, harm.safe_zone);
+        Ok(manage::set_border_harm(
+            world.to_wit(),
+            &numbers,
+            harm.warning_blocks,
+            harm.warning_ticks,
+        )?)
+    }
+
+    /// Moves the spawn point of a world to `"x y z"`. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the position does not parse.
+    pub fn set_world_spawn(&mut self, world: WorldHandle, position: &str) -> Result<(), Error> {
+        Ok(manage::set_spawn(world.to_wit(), position)?)
+    }
+}

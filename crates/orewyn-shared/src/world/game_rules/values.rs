@@ -1,6 +1,29 @@
 //! The values of every rule of one world.
 
+use alloc::format;
+use alloc::string::String;
+
 use super::{BoolRule, GameRule, IntRule, RuleKind, RuleValue};
+
+impl RuleValue {
+    /// The value that a word names for a rule, as `/gamerule` reads it. The bounds of a
+    /// number are checked by [`GameRules::set`].
+    ///
+    /// # Errors
+    ///
+    /// The word is not of the rule's type, with vanilla's message.
+    pub fn parse(rule: GameRule, word: &str) -> Result<Self, String> {
+        match rule.kind() {
+            RuleKind::Bool { .. } => word.parse().map(Self::Bool).map_err(|_| {
+                format!("Invalid boolean, expected 'true' or 'false' but found '{word}'")
+            }),
+            RuleKind::Int { .. } => word
+                .parse()
+                .map(Self::Int)
+                .map_err(|_| format!("Invalid integer '{word}'")),
+        }
+    }
+}
 
 /// A rule that changed: the event that the change causes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
