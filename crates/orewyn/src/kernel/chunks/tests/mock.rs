@@ -3,8 +3,9 @@ use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::model::lighting::Lighting;
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::provider::{Lighting, NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
     Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
     Step,

@@ -110,11 +110,22 @@ pub(crate) async fn start_proxy(
     games: &str,
     extra: &str,
 ) -> Proxy {
+    proxy_in_cluster(dir, name, games, extra, "").await
+}
+
+/// Like [`start_proxy`], with more lines of its `[cluster]` table.
+pub(super) async fn proxy_in_cluster(
+    dir: &std::path::Path,
+    name: &str,
+    games: &str,
+    extra: &str,
+    cluster: &str,
+) -> Proxy {
     let certificates = dir.display();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let config = Config::from_toml(&format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}mode = \"proxy\"\n\
-         [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n[cluster.games]\n{games}"
+         [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n{cluster}[cluster.games]\n{games}"
     ));
     Proxy::start(&config.unwrap()).await.unwrap()
 }

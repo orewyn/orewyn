@@ -1,9 +1,9 @@
 //! Applies the steps newer than the data, in `DataVersion` order, to one compound.
 
-use crate::wire::NbtCompound;
-use orewyn_shared::world::provider::{
+use crate::model::world_upgrade::{
     UPGRADE_BLOCK_ENTITY, UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_LEVEL,
 };
+use crate::wire::NbtCompound;
 
 use crate::storage::upgrade::fixer::{Apply, FixError, Fixer};
 use crate::storage::upgrade::nbt::each;

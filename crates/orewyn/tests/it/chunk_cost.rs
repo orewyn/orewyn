@@ -20,9 +20,10 @@ use std::io::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use orewyn::model::lighting::Lighting;
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
 use orewyn::vanilla::worldgen::provider::VanillaOverworld;
-use orewyn_shared::world::provider::{Lighting, NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{BiomeRegistry, Chunk, ChunkPos, Dimension, Formats, Status, Strategy};
 
 const SEED: i64 = 1;

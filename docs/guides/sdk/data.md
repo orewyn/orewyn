@@ -348,7 +348,22 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files; [Satchel](https://github.com/orewyn/satchel) places them.
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Satchel](https://github.com/orewyn/satchel) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR i0660](../../adr/i0660-schematics-hold-entities.md)).
+
+## Another NBT format
+
+`orewyn::nbt` is what both readers are built on, for a plugin or a library that reads or writes a format of its own: `nbt::gzip::inflate(bytes, limit)` unwraps a gzip file up to `limit` bytes, `nbt::read` gives the root compound as a `nbt::Tag`, and `nbt::write` with `nbt::gzip::deflate` goes back. `nbt::read_unnamed` reads the network form that block entity data has.
+
+```rust
+use orewyn::nbt::{self, Tag, gzip};
+
+/// The data version of a gzip NBT file of at most 1 MiB.
+fn data_version(file: &[u8]) -> Result<Option<i64>, nbt::Error> {
+    let root = nbt::read(&gzip::inflate(file, 1 << 20)?)?;
+    Ok(root.get("DataVersion").and_then(Tag::int))
+}
+# let _ = data_version;
+```
 
 ## Causing what vanilla causes
 

@@ -6,6 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use super::packages::read;
 use super::plugins::Dir;
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
@@ -15,20 +16,13 @@ pub const ENGINE: &str = "acme:ff";
 /// The ID of the extension that calls both engine contracts.
 pub const CALLER: &str = "acme:ff-caller";
 
-fn read(relative: &str) -> Vec<u8> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .join(relative);
-    std::fs::read(&path)
-        .unwrap_or_else(|_| panic!("{} is missing: run `cargo xtask plugins`", path.display()))
-}
-
 /// The manifest of the template's crate, with the plugin ID of the test.
 fn manifest(crate_dir: &str, id: &str) -> String {
-    let text = String::from_utf8(read(&format!(
-        "templates/foundation/{crate_dir}/orewyn.toml"
-    )))
-    .unwrap();
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../templates/foundation")
+        .join(crate_dir)
+        .join("orewyn.toml");
+    let text = std::fs::read_to_string(path).unwrap();
     orewyn::plugin::documents_from_orewyn_toml(
         &text
             .replace("acme:template-caller", id)

@@ -20,6 +20,7 @@ mod ask;
 mod count;
 mod place;
 mod respawn;
+mod totem;
 
 pub(crate) use ask::DEATH;
 

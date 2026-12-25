@@ -111,7 +111,7 @@ pub(super) const MODULES: [ModuleRule; 37] = [
     ),
     ("storage::file", &[]),
     ("storage::json", &["wire", "storage::upgrade"]),
-    ("storage::upgrade", &["wire", "storage::json"]),
+    ("storage::upgrade", &["model", "wire", "storage::json"]),
     ("storage::zstd", &[]),
     // The benchmark tool and the harness observe through the neutral methods of
     // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
@@ -148,7 +148,7 @@ pub(super) const MODULES: [ModuleRule; 37] = [
             "vanilla::worldgen",
         ],
     ),
-    ("vanilla::light", &[]),
+    ("vanilla::light", &["model"]),
     ("vanilla::loot", &["extraction", "vanilla::worldgen"]),
     ("vanilla::mobs", &["vanilla::mobs::behaviour"]),
     // The behaviours name no mob.

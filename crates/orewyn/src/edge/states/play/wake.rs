@@ -8,7 +8,8 @@ use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::marker;
 
-use super::{PACKETS_PER_WAKE, within_budget};
+use super::PACKETS_PER_WAKE;
+use super::limits::{disconnect, within_budget};
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -16,7 +17,7 @@ use crate::edge::rate::PacketBudget;
 use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
 use crate::edge::states::idle::Idle;
-use crate::edge::states::switch::Switching;
+use crate::edge::states::switch::Moves;
 use crate::edge::states::{budget, health, inbound};
 
 /// What the connection keeps about what its client sends.
@@ -38,7 +39,7 @@ impl Inbound {
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
         (profile, connection): (&Profile, &mut ConnectionInfo),
-        (control, switching): (&mut Control, Option<&Switching>),
+        (control, moves): (&mut Control, &Moves),
         (first, heard): (Serverbound, Instant),
     ) -> Result<(), EdgeError> {
         let mut next = Some(first);
@@ -47,13 +48,19 @@ impl Inbound {
         while let Some(packet) = next {
             within_budget(io, (&mut self.rate, &mut self.idle), &packet, heard).await?;
             health::count(&mut read, &packet, io.read_bytes());
-            if let (Some(moving), Serverbound::CookieResponse(c)) = (switching, &packet) {
-                moving.cookie(c);
+            if let Serverbound::CookieResponse(c) = &packet {
+                moves.cookie(c);
             }
             let op = ctx.settings.access.level(profile.id) > 0;
             let gate = (&mut self.gate, op);
-            if let Some(key) = inbound::answer(io, ctx, profile, gate, control, &packet).await? {
-                super::disconnect(io, key).await;
+            // Nothing can answer for a game instance that is lost.
+            let kick = if moves.lost() {
+                None
+            } else {
+                inbound::answer(io, ctx, profile, gate, control, &packet).await?
+            };
+            if let Some(key) = kick {
+                disconnect(io, key).await;
                 return Err(EdgeError::Refused(key.to_owned()));
             }
             let held = (&mut self.pending, &self.meter);

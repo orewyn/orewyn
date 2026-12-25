@@ -1,9 +1,9 @@
 //! The chunk step that every version shares: the parts of a Slime chunk become the NBT of an
 //! Anvil chunk, which `ChunkCodec` reads. What the model does not hold ends in `Chunk::opaque`.
 
+use crate::model::world_upgrade::UPGRADE_CHUNK;
 use crate::storage::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
 use crate::wire::{Decode as _, Encode as _, Nbt, NbtCompound, NbtList};
-use orewyn_shared::world::provider::UPGRADE_CHUNK;
 use orewyn_shared::world::{Chunk, LIGHT_BYTES};
 
 use super::cursor::{Cursor, parse};

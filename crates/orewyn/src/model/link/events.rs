@@ -114,6 +114,8 @@ pub enum EdgeEvent {
         /// standard input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
+    /// A chat line that another game instance of the cluster showed.
+    ClusterChat(crate::model::Text),
     /// A call of a management client.
     Manage {
         /// What it asks.
