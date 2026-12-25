@@ -1,0 +1,37 @@
+package host:telemetry@0.1.0;
+
+/// What a plugin tells about itself: lines of the log with attributes, metrics and spans. Needs
+/// the permission `host:telemetry/write`.
+///
+/// Every function may be called from any handler, also a decide handler and a job, and none of
+/// them says whether anybody listens. What breaks a rule below is left out, the instance log says
+/// so once for each plugin and rule, and the call still succeeds. It fails only when the bytes
+/// are not of the form of `orewyn-shared::world::telemetry`.
+///
+/// Names are lower case words with `.` and `_`, at most 64 bytes. The host puts the plugin's
+/// namespace before them: `rounds` of `acme:arena` becomes `acme.arena.rounds`. An attribute whose
+/// name is in the registry of the instance, such as `minecraft.world.id`, keeps it. A call has at
+/// most 16 attributes, and a text among them at most 1024 bytes. `plugin.id` is always added.
+///
+/// orewyn:contract host
+interface write {
+  /// Writes a line to the instance log, in the innermost open span. Level: 0 trace, 1 debug,
+  /// 2 info, 3 warn, 4 error. `attributes` is a list of attributes.
+  log: func(level: u8, message: string, attributes: list<u8>) -> result<_, string>;
+
+  /// Records one value of a metric. `measurement` is a measurement.
+  ///
+  /// A plugin has at most 32 metrics. All copies of it together have at most 256 sets of
+  /// attributes; what is above goes into one series with `otel.metric.overflow`. An attribute
+  /// of the registry that may have many values, such as `user.id`, is left out.
+  measure: func(measurement: list<u8>) -> result<_, string>;
+
+  /// Starts a span in the innermost open one, and returns its number. A call has at most 32
+  /// open spans; a span above that gets the number 0 and is not recorded. A span that is open
+  /// when the call ends, ends with it.
+  open-span: func(name: string, attributes: list<u8>) -> result<u32, string>;
+
+  /// Ends a span, and does nothing when it is not open. `error` is the class of the failure, a
+  /// name such as `no_map`, or empty when the operation succeeded.
+  close-span: func(span: u32, error: string, attributes: list<u8>) -> result<_, string>;
+}

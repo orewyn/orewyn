@@ -141,6 +141,10 @@ pub const ALL: &[Attribute] = &[
         "network.peer.port",
         "Port of the other end of a connection.",
     ),
+    text(
+        "plugin.attributes",
+        "What a plugin adds to its own line; written as attributes of their own.",
+    ),
     text("plugin.event.id", "An event of the host or a plugin."),
     text("plugin.event.parent_id", "The event that raised this one."),
     text("plugin.id", "A plugin, such as `acme:arena`.").few(),
@@ -163,6 +167,7 @@ pub const ALL: &[Attribute] = &[
         "service.peer.name",
         "The name of another instance of the cluster.",
     ),
+    text("url.path", "The path of a URL, without its query."),
     text("url.scheme", "The scheme of a URL.").few(),
     text("user.id", "The UUID of a player."),
     text("user.name", "The profile name of a player."),

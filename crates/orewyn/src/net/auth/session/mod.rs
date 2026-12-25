@@ -13,8 +13,11 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::Mutex;
 
+use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
 pub use profile::{Profile, ProfileProperty};
+use tracing::Instrument as _;
+use tracing::field::Empty;
 
 const VERIFY: &str = "/discovery/session/endpoints/verify/uri";
 
@@ -81,13 +84,31 @@ impl SessionService {
         );
         let method = request.method().clone();
         let started = Instant::now();
-        let answer = client.execute(request).await;
+        let span = tracing::info_span!(
+            "http.client.request",
+            otel.name = %method,
+            otel.kind = "client",
+            http.request.method = %method,
+            url.path = url.path(),
+            server.address = server.0,
+            server.port = server.1,
+            http.response.status_code = Empty,
+            error.type = Empty,
+            otel.status_code = Empty,
+        );
+        let answer = client.execute(request).instrument(span.clone()).await;
         let result = match &answer {
             Ok(response) => HttpResult::Status(response.status().as_u16()),
             Err(e) if e.is_timeout() => HttpResult::Failed("timeout"),
             Err(e) if e.is_connect() => HttpResult::Failed("connect"),
             Err(_) => HttpResult::Failed("_OTHER"),
         };
+        match result {
+            HttpResult::Status(status) => {
+                span.record("http.response.status_code", status);
+            }
+            HttpResult::Failed(class) => spans::failed(&span, Some(class)),
+        }
         let server = (server.0.as_str(), server.1);
         self.instruments
             .http_client(started.elapsed(), method.as_str(), server, result);

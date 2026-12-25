@@ -51,6 +51,9 @@ impl State {
         if action.lays {
             self.lay_egg(id);
         }
+        if let Some(fuse) = action.fuse {
+            self.fuse(id, fuse);
+        }
         if let Some(strike) = action.door {
             self.strike_door(id, strike);
         }

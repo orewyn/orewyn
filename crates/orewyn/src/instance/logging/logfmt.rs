@@ -3,12 +3,16 @@
 
 use std::fmt::{self, Write as _};
 
+use opentelemetry::Context;
+use opentelemetry::trace::TraceContextExt as _;
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::fmt::format::Writer;
 use tracing_subscriber::fmt::time::{FormatTime as _, SystemTime};
 use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields};
 use tracing_subscriber::registry::LookupSpan;
+
+use crate::plugin::logs::OwnAttributes;
 
 const RESET: &str = "\u{1b}[0m";
 const DIM: &str = "\u{1b}[2m";
@@ -52,8 +56,27 @@ where
         let mut message = String::new();
         value(&mut message, &fields.message);
         painted(&mut line, &message, ansi.then_some(BOLD));
+        trace(&mut line, ansi)?;
         writeln!(to, "{line}{}", fields.attributes)
     }
+}
+
+/// The trace and the span that the line belongs to, when they are exported.
+fn trace(line: &mut String, ansi: bool) -> fmt::Result {
+    let cx = Context::current();
+    let span = cx.span();
+    let span = span.span_context();
+    if span.is_valid() && span.is_sampled() {
+        for (name, id) in [
+            ("trace_id", span.trace_id().to_string()),
+            ("span_id", span.span_id().to_string()),
+        ] {
+            line.push(' ');
+            key(line, name, ansi);
+            line.write_str(&id)?;
+        }
+    }
+    Ok(())
 }
 
 const fn level_name(level: Level) -> &'static str {
@@ -131,9 +154,9 @@ struct Fields {
 }
 
 impl Fields {
-    fn attribute(&mut self, field: &Field, text: &str) {
+    fn attribute(&mut self, name: &str, text: &str) {
         self.attributes.push(' ');
-        key(&mut self.attributes, field.name(), self.ansi);
+        key(&mut self.attributes, name, self.ansi);
         value(&mut self.attributes, text);
     }
 }
@@ -143,7 +166,17 @@ impl Visit for Fields {
         if field.name() == "message" {
             text.clone_into(&mut self.message);
         } else {
-            self.attribute(field, text);
+            self.attribute(field.name(), text);
+        }
+    }
+
+    fn record_error(&mut self, field: &Field, error: &(dyn std::error::Error + 'static)) {
+        if let Some(own) = error.downcast_ref::<OwnAttributes>() {
+            for (name, value) in &own.0 {
+                self.attribute(name, &value.to_string());
+            }
+        } else {
+            self.record_debug(field, &format_args!("{error}"));
         }
     }
 

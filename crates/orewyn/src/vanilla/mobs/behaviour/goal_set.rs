@@ -14,13 +14,20 @@ use super::look;
 use super::panic::Panic;
 use super::pollinate::Pollinate;
 use super::sit::Sit;
-use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
+use super::swell::Swell;
+use super::{Animal, Body, Hostile, stroll::Stroll, tempt::Tempt};
+
+/// The blocks within which a player draws the eyes of a mob that hunts.
+const HUNTER_LOOK: f64 = 8.0;
 
 /// The goals of one animal.
 pub(super) type Goals = GoalSelector<Body, dyn Goal<Body> + Send>;
 
 /// The goals of a new `animal`.
 pub(super) fn of(animal: &Animal) -> Goals {
+    if let Some(hostile) = animal.hostile {
+        return hunter(animal, hostile);
+    }
     let mut goals = Goals::default();
     if animal.fights.is_some() {
         goals.add_boxed(3, Box::new(Attack));
@@ -54,6 +61,18 @@ pub(super) fn of(animal: &Animal) -> Goals {
             goals.add_boxed(10, Box::new(look::Around::default()));
         }
     }
+    goals
+}
+
+/// The goals of a mob that goes for players, as those of `Creeper`.
+fn hunter(animal: &Animal, hostile: Hostile) -> Goals {
+    let mut goals = Goals::default();
+    goals.add_boxed(2, Box::new(Swell));
+    goals.add_boxed(3, Box::new(Flee::feared(hostile.flee)));
+    goals.add_boxed(4, Box::new(Attack));
+    goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
+    goals.add_boxed(6, Box::new(look::AtPlayer::new(HUNTER_LOOK)));
+    goals.add_boxed(6, Box::new(look::Around::default()));
     goals
 }
 

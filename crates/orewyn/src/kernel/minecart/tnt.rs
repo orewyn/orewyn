@@ -158,6 +158,7 @@ impl Editor<'_> {
             radius,
             decay,
             owner: cart.owner,
+            mob: None,
             respawn_point: false,
             spares_rails: fuse > -1,
             to_blocks: ToBlocks::default(),

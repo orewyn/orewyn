@@ -4,6 +4,7 @@
 #![deny(missing_docs)]
 
 mod alloc_stats;
+mod args;
 mod cluster_certs;
 mod console;
 mod proxy;
@@ -22,7 +23,10 @@ mod offline_cli;
 mod restore_cli;
 
 use alloc_stats::alloc_stats;
+use args::{Args, parse_args};
+use orewyn::instance::otlp::Export;
 use orewyn::instance::{CrashReporter, Instance};
+use tracing::Instrument as _;
 
 const DEFAULT_CONFIG: &str = "orewyn.toml";
 
@@ -35,7 +39,11 @@ async fn main() -> anyhow::Result<()> {
         _ => {}
     }
     if std::env::args().nth(1).as_deref() == Some("convert") {
-        start_log(&LogSettings::default(), &BTreeMap::new());
+        start_log(
+            &LogSettings::default(),
+            &BTreeMap::new(),
+            &Export::default(),
+        );
         return convert_cli::run(std::env::args().skip(2));
     }
     let args = parse_args()?;
@@ -47,8 +55,11 @@ async fn main() -> anyhow::Result<()> {
         || args.replay.is_some()
     {
         config.log.dir = None;
+        (config.otlp.logs, config.otlp.traces) = (false, false);
     }
-    start_log(&config.log, &config.plugins.log_levels);
+    let addresses = config.log.player_addresses;
+    let export = Export::prepare(&config.otlp, &config.instance_name, addresses)?;
+    start_log(&config.log, &config.plugins.log_levels, &export);
     if let Some(from) = config.upgraded_from {
         tracing::warn!(
             file.path = %path.display(),
@@ -76,16 +87,17 @@ async fn main() -> anyhow::Result<()> {
         config.replay.record = true;
         config.replay.path.clone_from(path);
     }
-    run(&config, &args)
-        .await
+    let ran = run(&config, &args, &export).await;
+    if let Err(e) = &ran {
         // The files say why the instance stopped, too.
-        .inspect_err(
-            |e| tracing::error!(exception.message = %format_args!("{e:#}"), "the instance failed"),
-        )
+        tracing::error!(exception.message = %format_args!("{e:#}"), "the instance failed");
+    }
+    export.shutdown().await;
+    ran
 }
 
 /// Runs the instance, the proxy or the service instance until it is told to stop.
-async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
+async fn run(config: &Config, args: &Args, export: &Export) -> anyhow::Result<()> {
     let signals = signals::Signals::catch()?;
     if matches!(config.cluster, Cluster::Proxy { .. }) {
         return proxy::run(config, signals).await;
@@ -96,7 +108,8 @@ async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
     orewyn::instance::metrics::set_alloc_stats(alloc_stats);
     let crashes = CrashReporter::new(config);
     crashes.install();
-    let instance = Instance::start(config).await?;
+    let start = tracing::info_span!(parent: None, "minecraft.server.start");
+    let instance = Instance::start(config).instrument(start).await?;
     crashes.watch(&instance);
     let mut dead = crashes.guard(&instance).context("starting the watchdog")?;
     let metrics_stop = tokio_util::sync::CancellationToken::new();
@@ -124,6 +137,7 @@ async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
             Ok(()) = &mut dead => {
                 // No shutdown: it would wait for the thread that is stuck.
                 console.close();
+                export.shutdown().await;
                 std::process::exit(1);
             }
             Some(typed) = console.typed() => match typed {
@@ -139,7 +153,8 @@ async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
     if let Some(m) = metrics {
         let _ = m.await;
     }
-    instance.shutdown().await;
+    let stop = tracing::info_span!(parent: None, "minecraft.server.stop");
+    instance.shutdown().instrument(stop).await;
     all_saved(&stats)
 }
 
@@ -156,67 +171,6 @@ fn all_saved(stats: &orewyn::kernel::KernelStats) -> anyhow::Result<()> {
     }
 }
 
-struct Args {
-    config: Option<PathBuf>,
-    check_plugins: bool,
-    metrics_out: Option<PathBuf>,
-    record: Option<PathBuf>,
-    replay: Option<PathBuf>,
-    full: bool,
-    upgrade: Option<String>,
-    restore: Option<String>,
-}
-
-/// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
-fn parse_args() -> anyhow::Result<Args> {
-    let mut args = std::env::args().skip(1);
-    let mut out = Args {
-        config: None,
-        check_plugins: false,
-        metrics_out: None,
-        record: None,
-        replay: None,
-        full: false,
-        upgrade: None,
-        restore: None,
-    };
-    let mut upgrade = false;
-    while let Some(a) = args.next() {
-        match a.as_str() {
-            "--config" => {
-                out.config = Some(PathBuf::from(args.next().context("--config needs a file")?));
-            }
-            "--check-plugins" => out.check_plugins = true,
-            "--metrics-out" => {
-                out.metrics_out = Some(PathBuf::from(
-                    args.next().context("--metrics-out needs a file")?,
-                ));
-            }
-            "--record" => {
-                out.record = Some(PathBuf::from(args.next().context("--record needs a file")?));
-            }
-            "replay" => {
-                out.replay = Some(PathBuf::from(args.next().context("replay needs a file")?));
-            }
-            "--full" => out.full = true,
-            "upgrade" => upgrade = true,
-            "restore" => {
-                out.restore = Some(args.next().context("restore needs the name of a backup")?);
-            }
-            "--world" if upgrade => {
-                out.upgrade = Some(args.next().context("--world needs a world ID")?);
-            }
-            _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]"
-            ),
-        }
-    }
-    if upgrade && out.upgrade.is_none() {
-        bail!("upgrade needs --world <id>");
-    }
-    Ok(out)
-}
-
 /// Upgrades every chunk of a world of an older version, with progress in the log.
 fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
     let done = orewyn::instance::upgrade_world(config, world)?;
@@ -230,8 +184,8 @@ fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
 }
 
 /// Secrets never reach the log, and player addresses only on request.
-fn start_log(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>) {
-    orewyn::instance::logging::init(settings, plugins, console::Output);
+fn start_log(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>, export: &Export) {
+    orewyn::instance::logging::init(settings, plugins, export, console::Output);
 }
 
 /// Reads the named file, or `orewyn.toml`. A missing file is created with

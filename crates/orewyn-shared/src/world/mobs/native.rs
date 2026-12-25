@@ -7,6 +7,7 @@ use alloc::string::String;
 
 use super::{DoorStrike, Monster};
 
+use super::Fuse;
 use crate::world::paths::{FoundPath, PathQuery};
 use crate::world::physics::Drive;
 
@@ -112,6 +113,12 @@ pub struct MobSenses<'a> {
     pub threat: Option<[f64; 3]>,
     /// The feet of whom it is angry at.
     pub target: Option<[f64; 3]>,
+    /// It sees whom it goes for now.
+    pub sees_target: bool,
+    /// Something lit its fuse for good, for a mob that explodes.
+    pub ignited: bool,
+    /// The feet of the mobs of its world that it runs from.
+    pub feared: &'a [[f64; 3]],
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
     /// It breaks wooden doors now: one that can, in a hard world.
@@ -199,6 +206,8 @@ pub struct MobAction {
     pub jet: Option<Jet>,
     /// What it does with its shell now.
     pub curl: Option<Curl>,
+    /// What its fuse does now.
+    pub fuse: Option<Fuse>,
 }
 
 /// What one mob keeps from tick to tick.
@@ -226,6 +235,9 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
+    /// Whether a mob of the type explodes beside its target, and so wants to know whether
+    /// it sees it.
+    fn swells(&self, kind: &str) -> bool;
     /// The blocks that a mob of the type gathers nectar from; `None` for one that lives in
     /// no hive.
     fn forages(&self, kind: &str) -> Option<&[&str]>;

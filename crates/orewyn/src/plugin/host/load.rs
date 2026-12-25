@@ -87,6 +87,7 @@ pub fn load(
         let Some(m) = src.manifests.iter().find(|m| &m.id == id) else {
             continue;
         };
+        let load = tracing::info_span!("plugin.load", plugin.id = %id).entered();
         let started = match src.origins.get(id) {
             Some(Origin::Wasm(n)) => {
                 let c = compiled.entry(*n).or_insert_with(|| {
@@ -110,6 +111,7 @@ pub fn load(
             }),
             None => Err("no code was found".to_owned()),
         };
+        drop(load);
         match started {
             Ok(Started::Slot(slot)) => slots.push(slot),
             Ok(Started::World(wp)) => world_plugins.push(wp),

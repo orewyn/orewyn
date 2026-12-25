@@ -14,6 +14,8 @@ struct Running {
     copy: Box<dyn Copying>,
     /// Who asked; `None` for the schedule.
     by: Option<Source>,
+    /// Runs from the save to the end of the copy, over many ticks.
+    span: tracing::Span,
 }
 
 /// A backup that waits for the end of the tick.
@@ -72,6 +74,7 @@ impl State {
     }
 
     fn start_backup(&mut self, store: Arc<dyn BackupStore>, by: Option<Source>) {
+        let span = tracing::info_span!(parent: None, "minecraft.backup");
         if !self.save_now() {
             return self.backup_done(by.as_ref(), Err("not everything was saved".to_owned()));
         }
@@ -81,7 +84,7 @@ impl State {
         match store.start() {
             Ok(copy) => {
                 self.hold_writes(&worlds, true);
-                self.health.backups.running = Some(Running { copy, by });
+                self.health.backups.running = Some(Running { copy, by, span });
             }
             Err(why) => self.backup_done(by.as_ref(), Err(why)),
         }
@@ -100,6 +103,7 @@ impl State {
             std::thread::sleep(Duration::from_millis(50));
         }
         let done = running.copy.wait();
+        let _in = running.span.enter();
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         self.hold_writes(&worlds, false);
         self.backup_done(running.by.as_ref(), done);

@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::tools::harness::scenario::{Plan, world_ids};
+use crate::tools::harness::package::Staged;
+use crate::tools::harness::scenario::{Plan, PlayerStorage, world_ids};
 
 /// The name of the `ops.json` of a run, beside the staged plugins.
 pub const OPS_FILE: &str = "ops.json";
@@ -36,14 +37,14 @@ impl ScopeKind {
 /// 0.0.6 keys `regions.merge-buffer-sections` and `regions.split-delay-ticks`
 /// differ from an admin's defaults
 /// ([ADR 0091](../../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)).
-pub fn text(
-    plan: &Plan,
-    data: &Path,
-    dir: &Path,
-    ids: &[String],
-    tested: &[String],
-    scope: ScopeKind,
-) -> String {
+pub fn text(plan: &Plan, data: &Path, staged: &Staged, scope: ScopeKind) -> String {
+    let Staged {
+        dir,
+        save,
+        ids,
+        test_ids,
+        ..
+    } = staged;
     let data = data.display().to_string();
     let worlds = world_ids(&plan.worlds);
     let ops = dir.join(OPS_FILE).display().to_string();
@@ -56,6 +57,11 @@ pub fn text(
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
+        // Players are saved with the default world, the first.
+        if plan.player_storage == PlayerStorage::DefaultWorld && *w == worlds[0] {
+            let path = save.display().to_string();
+            let _ = writeln!(out, "storage = \"vanilla:anvil\"\npath = {path:?}");
+        }
         let own = plan.generated.iter().find(|(id, ..)| id == w);
         let generator = own.map(|(_, g, _)| g).or(plan.generator.as_ref());
         let flat = plan.arena && own.is_none();
@@ -91,7 +97,7 @@ pub fn text(
     for id in ids {
         let list: Vec<String> = worlds.iter().map(|w| format!("{w:?}")).collect();
         // Only the plugins under test change scope; the others stay at instance scope.
-        let at = if tested.contains(id) {
+        let at = if test_ids.contains(id) {
             scope
         } else {
             ScopeKind::Instance

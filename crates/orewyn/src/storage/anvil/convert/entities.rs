@@ -43,6 +43,12 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedEntity> {
     ours.then(|| compound::read(nbt)).flatten()
 }
 
+/// The entity that the network NBT of one holds.
+#[must_use]
+pub fn saved_mob(mut nbt: &[u8]) -> Option<SavedEntity> {
+    one(&NbtCompound::decode_stored(&mut nbt).ok()?)
+}
+
 /// Takes them out of the entity list. One that cannot be read stays where it is.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedEntity>> {
     let Some(Nbt::List(list)) = chunk.get(ENTITIES_KEY) else {

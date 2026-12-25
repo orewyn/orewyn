@@ -2,12 +2,14 @@
 
 use crate::world::physics::Drive;
 
+mod fuse;
 mod life;
 mod monster;
 mod native;
 mod tame;
 mod wire;
 
+pub use fuse::Fuse;
 pub use life::Life;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
 pub use native::{

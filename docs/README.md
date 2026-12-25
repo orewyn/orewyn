@@ -13,6 +13,7 @@
 Design topics:
 
 - [overview.md](design/overview.md): scope and goals
+- [core.md](design/core.md): what belongs in orewyn and what belongs in a plugin
 - [principles.md](design/principles.md): principles and engineering rules
 - [coding-standards.md](design/coding-standards.md): how the Rust is written, and the check behind each rule
 - [architecture.md](design/architecture.md): cluster, core, and the crates of 0.0.1
@@ -45,8 +46,8 @@ Design topics:
 
 Guides:
 
-- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
-- [telemetry.md](guides/telemetry.md): logs and metrics with Prometheus or an OpenTelemetry collector, and what to watch
+- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [telemetry](guides/sdk/telemetry.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
+- [telemetry.md](guides/telemetry.md): logs, metrics and traces with Prometheus or an OpenTelemetry collector, and what to watch
 - [operations.md](guides/operations.md): the log, the plugin profiler, RCON, the management protocol, crash reports and redaction
 - [replay.md](guides/replay.md): record ticks and run them again
 - [reference-chunks.md](guides/reference-chunks.md): record chunks from the vanilla server for the parity check

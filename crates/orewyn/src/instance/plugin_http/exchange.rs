@@ -8,7 +8,15 @@ use http_body_util::{BodyExt as _, Full, Limited};
 use hyper::body::{Bytes, Incoming};
 use hyper::header::{HOST, HeaderName, HeaderValue};
 use hyper::{Request, Response, StatusCode};
+use opentelemetry::propagation::TextMapPropagator as _;
+use opentelemetry_http::HeaderExtractor;
+use opentelemetry_sdk::propagation::TraceContextPropagator;
 use orewyn_shared::world::http;
+use tracing::Instrument as _;
+use tracing::field::Empty;
+use tracing_opentelemetry::OpenTelemetrySpanExt as _;
+
+use crate::telemetry::spans;
 
 /// Time to send the body.
 const BODY_TIMEOUT: Duration = Duration::from_secs(10);
@@ -24,15 +32,31 @@ pub(super) struct Exchange {
 impl Exchange {
     pub(super) async fn answer(&self, request: Request<Incoming>) -> Response<Full<Bytes>> {
         let (started, method) = (Instant::now(), request.method().clone());
-        let response = match self.ask(request).await {
+        let span = tracing::info_span!(
+            parent: None,
+            "http.server.request",
+            otel.name = %method,
+            otel.kind = "server",
+            http.request.method = %method,
+            url.scheme = "http",
+            url.path = request.uri().path(),
+            http.response.status_code = Empty,
+            error.type = Empty,
+            otel.status_code = Empty,
+        );
+        // The trace of the caller goes on here.
+        let caller = TraceContextPropagator::new().extract(&HeaderExtractor(request.headers()));
+        let _ = span.set_parent(caller);
+        let response = match self.ask(request).instrument(span.clone()).await {
             Ok(response) => written(response),
             Err(status) => written(http::Response::new(status.as_u16())),
         };
-        self.link.instruments.http_server(
-            started.elapsed(),
-            method.as_str(),
-            response.status().as_u16(),
-        );
+        let status = response.status();
+        span.record("http.response.status_code", status.as_u16());
+        spans::failed(&span, status.is_server_error().then_some("server_error"));
+        self.link
+            .instruments
+            .http_server(started.elapsed(), method.as_str(), status.as_u16());
         response
     }
 

@@ -43,6 +43,10 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
+        let slayer = killer
+            .and_then(|k| self.entities.all.get(&k))
+            .and_then(|k| k.kind.info())
+            .map(|k| format!("minecraft:{}", k.name));
         let loot = EntityLoot {
             world,
             world_seed: chunks.seed(),
@@ -51,6 +55,7 @@ impl State {
                 .and_then(|bits| DYES.get(usize::from(bits.cast_unsigned() & 0x0f)).copied()),
             sheared: sheep.is_some_and(|bits| bits & 0x10 != 0),
             on_fire: e.wounds.exposure.burning(),
+            killer: slayer.as_deref(),
             tool: held.as_ref(),
         };
         let stacks = book.entity_drops(loot).unwrap_or_else(|why| {

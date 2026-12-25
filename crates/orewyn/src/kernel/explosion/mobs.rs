@@ -22,14 +22,18 @@ pub(super) fn damage_type(blast: Blast) -> &'static str {
 
 /// The blow of an explosion on one of what it reaches.
 pub(super) fn blow_of(blast: Blast, kind: DamageKind, target: EntityId, damage: f32) -> Blow {
-    let cause = blast.owner.map_or(Cause::Environment, |_| Cause::Player);
+    let cause = match (blast.owner, blast.mob) {
+        (Some(_), _) => Cause::Player,
+        (None, Some(_)) => Cause::Mob,
+        (None, None) => Cause::Environment,
+    };
     let source = Source {
         cause,
         position: Some(blast.center),
         ..Source::environment(kind)
     };
     let mut blow = Blow::new(target, source, damage);
-    blow.attacker = blast.owner;
+    blow.attacker = blast.owner.or(blast.mob);
     blow
 }
 
@@ -45,7 +49,7 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|(_, e)| e.world == world)
+            .filter(|&(&id, e)| e.world == world && blast.mob != Some(id))
             .filter_map(|(&id, e)| {
                 let (width, height) = mob_size(e)?;
                 let body = Aabb::of_entity(e.position, width, height);

@@ -27,7 +27,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use orewyn_shared::world::structures::ChunkStructures;
-use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Compound, Preset, SavedPlaced};
+use orewyn_shared::world::{
+    BiomeRegistry, BlockRegistry, Compound, Preset, SavedEntity, SavedPlaced,
+};
 
 use crate::vanilla::worldgen::blending::OldTerrain;
 use crate::vanilla::worldgen::features::{Decoration, FeatureWorld, PackedChunk};
@@ -79,7 +81,7 @@ pub struct VanillaGenerator {
     encode_entity: Option<EncodeBlockEntity>,
     /// Turns the NBT of a template entity into the chunk model.
     read_entity: Option<ReadPlacedEntity>,
-    keep_entities: Option<KeepEntities>,
+    read_mob: Option<ReadSavedMob>,
     /// Undecorated chunks, shared by the workers: each is read by the decoration of the 9
     /// chunks around it, and its terrain costs far more than keeping it.
     terrain: memo::Memo<Key3, PackedChunk>,
@@ -106,8 +108,8 @@ pub type EncodeBlockEntity = fn(&Compound) -> Vec<u8>;
 /// Reads the network NBT of a placed entity into the chunk model.
 pub type ReadPlacedEntity = fn(&[u8]) -> Option<SavedPlaced>;
 
-/// Adds the data of entities to the entity list in the opaque part of a chunk.
-pub type KeepEntities = fn(&mut Vec<u8>, &[Vec<u8>]) -> Result<(), String>;
+/// Reads the network NBT of a template mob into the chunk model.
+pub type ReadSavedMob = fn(&[u8]) -> Option<SavedEntity>;
 
 /// `vanilla:overworld`, the generator that [`VanillaGenerator::new`] makes.
 pub type VanillaOverworld = VanillaGenerator;
@@ -137,7 +139,7 @@ impl VanillaGenerator {
             encode: None,
             encode_entity: None,
             read_entity: None,
-            keep_entities: None,
+            read_mob: None,
             terrain: memo::Memo::new(KEPT_TERRAIN),
             decorations: memo::Memo::new(KEPT_DECORATIONS),
             preset: Preset::Normal,
@@ -168,10 +170,10 @@ impl VanillaGenerator {
         self
     }
 
-    /// Keeps the mobs of structure templates in their chunks, with `keep`.
+    /// Reads the mobs of structure templates with `read`, without which they are left out.
     #[must_use]
-    pub fn keeping_mobs(mut self, keep: KeepEntities) -> Self {
-        self.keep_entities = Some(keep);
+    pub fn placing_mobs(mut self, read: ReadSavedMob) -> Self {
+        self.read_mob = Some(read);
         self
     }
 

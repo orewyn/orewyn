@@ -11,6 +11,8 @@ pub(crate) const STRUCTURES: &str = "host:structures/query";
 
 /// The contract that the linker answers with the render thread.
 pub(crate) const IMAGES: &str = "host:images/render";
+/// The contract that the linker answers with the telemetry of the plugin.
+pub(crate) const TELEMETRY: &str = "host:telemetry/write";
 pub(crate) const JOBS: &str = "host:jobs/run";
 
 /// The contract that the linker answers with the link to the service instance. Its
@@ -28,6 +30,7 @@ pub(crate) const INSTANCE: &str = "host:instance/read";
 /// Each host contract with the permission that its manifest must ask for.
 pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:log/log", "host:log/write"),
+    (TELEMETRY, "host:telemetry/write"),
     ("host:worlds/read", "host:worlds/read"),
     ("host:worlds/manage", "host:worlds/manage"),
     ("host:players/message", "host:players/message"),
@@ -101,6 +104,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:placeholders/read"
             | "host:rays/query"
             | REGISTRY
+            | TELEMETRY
             | INSTANCE
     )
 }

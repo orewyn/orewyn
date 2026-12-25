@@ -123,6 +123,7 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         manifest: code.manifest.clone(),
         limits,
         max_rounds: code.max_rounds,
+        telemetry: Arc::clone(&code.telemetry),
         clock: Arc::clone(&code.clock),
         state_max: code.state_max,
     });

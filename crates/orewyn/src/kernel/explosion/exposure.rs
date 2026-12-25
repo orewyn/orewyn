@@ -3,7 +3,9 @@
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
-/// Whether the segment from `from` to `to` meets `b`.
+/// Whether the segment from `from` to `to` meets `b` before it ends: one that only ends on
+/// a face of `b` does not, as in vanilla's `AABB.clip`. A creeper explodes right on the top
+/// face of the floor that it stands on.
 fn meets(b: &Aabb, from: [f64; 3], to: [f64; 3]) -> bool {
     let mut span = (0.0_f64, 1.0_f64);
     for a in 0..3 {
@@ -17,7 +19,7 @@ fn meets(b: &Aabb, from: [f64; 3], to: [f64; 3]) -> bool {
         let (near, far) = ((b.min[a] - from[a]) / along, (b.max[a] - from[a]) / along);
         span = (span.0.max(near.min(far)), span.1.min(near.max(far)));
     }
-    span.0 <= span.1
+    span.0 <= span.1 && span.0 < 1.0
 }
 
 #[allow(
@@ -103,4 +105,19 @@ pub(super) fn seen(
         return 0.0;
     }
     f32::from(open) / f32::from(all)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_segment_that_ends_on_a_box_does_not_meet_it() {
+        let floor = Aabb {
+            min: [0.0, 62.0, 0.0],
+            max: [1.0, 63.0, 1.0],
+        };
+        assert!(!meets(&floor, [0.5, 64.5, 0.5], [0.5, 63.0, 0.5]));
+        assert!(meets(&floor, [0.5, 64.5, 0.5], [0.5, 62.9, 0.5]));
+    }
 }

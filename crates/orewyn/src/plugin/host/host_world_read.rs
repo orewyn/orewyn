@@ -14,6 +14,13 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed("the world is gone"));
     }
+    // Plugins ask this often: it copies no ID and no row.
+    if function == "player-count" {
+        return worlds
+            .player_count(h)
+            .map(Value::U32)
+            .ok_or_else(|| failed("not a live world handle"));
+    }
     let (id, row) = worlds
         .row_of(h)
         .ok_or_else(|| failed("not a live world handle"))?;
@@ -33,7 +40,6 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
             "{} {} {}",
             row.spawn.0, row.spawn.1, row.spawn.2
         ))),
-        "player-count" => Ok(Value::U32(row.players)),
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }

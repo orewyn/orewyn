@@ -471,6 +471,15 @@ Version 0.1.0; implemented by the host.
 
 - `nearest(target: Handle, structure: String, position: Vec<u8>, radius: u32) -> u64`
 
+## `host:telemetry/write`
+
+Version 0.1.0; implemented by the host.
+
+- `log(level: u8, message: String, attributes: Vec<u8>) -> ()`
+- `measure(measurement: Vec<u8>) -> ()`
+- `open-span(name: String, attributes: Vec<u8>) -> u32`
+- `close-span(span: u32, error: String, attributes: Vec<u8>) -> ()`
+
 ## `host:templates/write`
 
 Version 0.1.0; implemented by the host.
@@ -555,3 +564,4 @@ Version 1.0.0; exclusive: one provider.
 
 - `where-is(who: Handle) -> String`
 - `answer-for(target: Handle) -> String`
+- `players(target: Handle, times: u32) -> u32`

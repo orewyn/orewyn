@@ -81,8 +81,8 @@ A request body and an answer body are at most 1 MiB, a plugin has at most 8 requ
 
 ```
 plugins/
-  assay.wasm
-  orewyn.assay/
+  greeter.wasm
+  acme.greeter/
     config.toml
   acme.guard.fly/
     config.toml
@@ -141,7 +141,7 @@ A plugin that only fails to load (it imports something its manifest does not dec
 
 ## The plugins in this repository
 
-The crates in `test/plugins/` are fixtures of the tests, not plugins to install. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in its own repository.
+The crates in `test/plugins/` are fixtures of the tests, not plugins to install.
 
 ## Build the test plugins
 
@@ -154,7 +154,7 @@ The command builds the test plugins for `wasm32-wasip2` and writes packages to `
 
 ## Write a plugin
 
-Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it, and so is the anti-cheat [assay](https://github.com/orewyn/assay). Most test plugins in `test/plugins/*` use `orewyn_shared::guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn_shared::guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
+Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it. Most test plugins in `test/plugins/*` use `orewyn_shared::guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn_shared::guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
 ## Scope and worlds
 

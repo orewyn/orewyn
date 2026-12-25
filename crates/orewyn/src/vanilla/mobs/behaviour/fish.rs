@@ -200,6 +200,7 @@ impl MobMind for FishMind {
             door: None,
             jet: None,
             curl: None,
+            fuse: None,
         }
     }
 }

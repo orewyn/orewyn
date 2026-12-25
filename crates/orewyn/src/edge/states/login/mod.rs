@@ -3,6 +3,7 @@
 
 mod cookies;
 mod forwarded;
+mod measured;
 mod online;
 mod outcome;
 mod refusal;
@@ -34,11 +35,12 @@ const OPTION_COMPRESSION: i8 = 2;
 use refusal::{access_reason, refusal, refused};
 pub(crate) use slot::LoginSlot;
 
+pub(crate) use measured::measured;
 use outcome::carry;
 pub(crate) use outcome::{Carried, LoggedIn, Outcome};
 
 /// Runs the login from the handshake to `login_acknowledged`.
-pub(crate) async fn run(
+async fn run(
     mut io: Io<marker::Login>,
     hello: &Intention,
     mut connection: ConnectionInfo,

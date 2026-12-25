@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use crate::tools::harness::package;
 use crate::tools::harness::run::RunResult;
-use crate::tools::harness::scenario::{Action, Plan, Scripted, world_ids};
+use crate::tools::harness::scenario::{Action, Plan, PlayerStorage, Scripted, world_ids};
 use crate::tools::harness::verdict;
 use crate::tools::harness::view::View;
 
@@ -85,6 +85,15 @@ impl Scenario {
         S: Into<String>,
     {
         self.plan.worlds = worlds.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// The instance keeps its players, as one with a saved default world does, so that a
+    /// plugin can store values on them (`ctx.player_data`). Each run starts with players
+    /// who were never there; values stay across [`Scenario::reload_at`].
+    #[must_use]
+    pub const fn keep_players(mut self) -> Self {
+        self.plan.player_storage = PlayerStorage::DefaultWorld;
         self
     }
 

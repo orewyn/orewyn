@@ -16,9 +16,14 @@ use crate::kernel::combat::Difficulty;
 use crate::kernel::path::{PathType, PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::MetadataValue;
 
 mod act;
+mod fuse;
 mod threats;
+
+/// The metadata index of a creeper that was lit.
+pub(crate) const IGNITED: u8 = 18;
 
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
@@ -138,6 +143,7 @@ impl State {
         let owners = self.owners_in_sight(ids, &players);
         let threats = self.threats(ids);
         let undead = self.undead(world);
+        let feared = self.cats(world);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
             .filter_map(|&id| {
@@ -146,6 +152,7 @@ impl State {
             })
             .collect();
         let targets = self.targets_in_sight(ids, &players);
+        let seen = self.seen_by_swellers(ids);
         let hard = self.difficulty_of(world) == Difficulty::Hard;
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
@@ -190,6 +197,9 @@ impl State {
                     owner: owners.get(&id).copied(),
                     threat: threats.get(&id).copied(),
                     target: targets.get(&id).copied(),
+                    sees_target: seen.contains(&id),
+                    ignited: e.metadata.contains(&(IGNITED, MetadataValue::Bool(true))),
+                    feared: &feared,
                     forage: forage.get(&id).copied(),
                     breaks_doors: hard && e.breaks_doors,
                 };

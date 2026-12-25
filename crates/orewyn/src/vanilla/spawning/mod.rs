@@ -23,7 +23,6 @@ mod spawner;
 mod structures;
 mod tags;
 mod tally;
-mod template_mobs;
 #[cfg(test)]
 mod tests;
 mod variants;
@@ -33,7 +32,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::spawning::{
-    ChunkBounds, Cycle, Fate, Group, Looks, NewMob, SpawnRule, SpawnView, Spawning, Watched,
+    ChunkBounds, Cycle, Fate, Group, Looks, NewMob, SpawnView, Spawning, Watched,
 };
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, ChunkPos};
 
@@ -151,10 +150,6 @@ impl Spawning for VanillaSpawning {
 
     fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob> {
         generation::run(self, view, cycle, chunk)
-    }
-
-    fn structure_mobs(&self, opaque: &[u8], rules: &[&SpawnRule]) -> Vec<NewMob> {
-        template_mobs::read(opaque, rules)
     }
 
     fn fate(&self, kind: &str, mob: &Watched) -> Fate {

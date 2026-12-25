@@ -16,10 +16,12 @@ pub(crate) fn outside_region(
     if caller.region == 0 {
         return Ok(());
     }
-    let own = (caller.world.clone().unwrap_or_default(), caller.region);
+    let own = caller.world.as_deref().unwrap_or_default();
     for a in args {
         if let Value::Handle(h) = a
-            && worlds.region_of(*h).is_some_and(|r| r != own)
+            && worlds
+                .region_of(*h)
+                .is_some_and(|(w, r)| w != own || r != caller.region)
         {
             return Err(failed("outside-region"));
         }

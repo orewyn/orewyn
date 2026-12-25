@@ -5,11 +5,17 @@
 use std::collections::BTreeMap;
 use std::io::IsTerminal as _;
 
+use opentelemetry_sdk::trace::SdkTracer;
+use tracing::Subscriber;
+use tracing_subscriber::Layer;
+use tracing_subscriber::filter::filter_fn;
 use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt as _;
+use tracing_subscriber::registry::LookupSpan;
 use tracing_subscriber::util::SubscriberInitExt as _;
 
 use crate::config::{LogColor, LogLevel, LogSettings};
+use crate::instance::otlp::Export;
 use crate::instance::redact::Redacted;
 
 mod file;
@@ -33,15 +39,39 @@ fn coloured(color: LogColor) -> bool {
     }
 }
 
+/// Hands our own spans to `tracer`. A dependency's spans have names that the
+/// reference does not list.
+fn spans<S>(tracer: SdkTracer) -> impl Layer<S>
+where
+    S: Subscriber + for<'a> LookupSpan<'a>,
+{
+    tracing_opentelemetry::layer()
+        .with_tracer(tracer)
+        .with_level(false)
+        .with_location(false)
+        .with_target(false)
+        .with_threads(false)
+        .with_tracked_inactivity(false)
+        .with_filter(filter_fn(|meta| {
+            meta.is_span() && meta.target().starts_with("orewyn")
+        }))
+}
+
 /// Starts the log of this process. `plugins` holds the `log-level` of each
 /// plugin that has one. A directory that cannot be written costs the files,
 /// not the instance.
-pub fn init<W>(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>, console: W)
-where
+///
+/// `export` takes the lines and the spans that go to a collector.
+pub fn init<W>(
+    settings: &LogSettings,
+    plugins: &BTreeMap<String, LogLevel>,
+    export: &Export,
+    console: W,
+) where
     W: for<'w> MakeWriter<'w> + Send + Sync + 'static,
 {
     let env = std::env::var("RUST_LOG").ok();
-    let (filter, bad_env) = levels::Levels::new(settings.level, env.as_deref(), plugins);
+    let (levels, bad_env) = levels::Levels::new(settings.level, env.as_deref(), plugins);
     let files = settings
         .dir
         .as_deref()
@@ -53,7 +83,6 @@ where
     };
     let addresses = settings.player_addresses;
     tracing_subscriber::registry()
-        .with(filter)
         .with(
             tracing_subscriber::fmt::layer()
                 .event_format(Logfmt)
@@ -61,14 +90,22 @@ where
                 .with_writer(Redacted {
                     to: console,
                     addresses,
-                }),
+                })
+                .with_filter(levels.clone()),
         )
         .with(files.map(|to| {
             tracing_subscriber::fmt::layer()
                 .event_format(Logfmt)
                 .with_ansi(false)
                 .with_writer(Redacted { to, addresses })
+                .with_filter(levels.clone())
         }))
+        .with(
+            export
+                .records()
+                .map(|records| records.with_filter(levels.to_collector())),
+        )
+        .with(export.tracer().map(spans))
         .init();
     if addresses {
         tracing::warn!("log.player-addresses is on: the log shows the addresses of players");

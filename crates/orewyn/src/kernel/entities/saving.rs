@@ -29,7 +29,8 @@ impl State {
             return;
         };
         for (pos, stored) in chunks.take_arrived() {
-            let dormant = stored
+            let dormant = self
+                .settle_structure(world, pos, stored)
                 .into_iter()
                 .filter_map(|saved| self.revive_entity(world, Some(pos), saved).err().flatten())
                 .map(|kept| *kept)
@@ -103,6 +104,7 @@ impl State {
         }
         // A chunk that was generated for them is saved before the next tick, which would
         // have brought its animals.
+        self.take_up_entities(world);
         self.populate_new_chunks();
         self.stow_entities(world);
     }

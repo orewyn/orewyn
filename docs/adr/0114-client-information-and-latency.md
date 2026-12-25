@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-An anti-cheat plugin reads what the client said about itself (brand, `minecraft:register` channels, settings), the connection's latency and whether the player flies ([milestone 0.0.10](../milestones/0.0.10.md)). The edge sees these; plugins run on the kernel. A read that went straight to the edge's state would differ between a run and its replay ([ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md)).
+A plugin reads what the client said about itself (brand, `minecraft:register` channels, settings), the connection's latency and whether the player flies ([milestone 0.0.10](../milestones/0.0.10.md)). The edge sees these; plugins run on the kernel. A read that went straight to the edge's state would differ between a run and its replay ([ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md)).
 
 ## Decision
 

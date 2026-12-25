@@ -1,8 +1,9 @@
 //! Benchmark: one empty contract call through the registry, to a native
 //! provider and to a WebAssembly provider, and one call to the same
 //! WebAssembly provider at instance scope and at world scope, where the
-//! registry routes it by handle. Run with `cargo bench -p orewyn-host --bench
-//! calls` after `cargo xtask plugins`.
+//! registry routes it by handle; then what one host call of the plugin adds,
+//! in time and in allocations. Run with `cargo bench -p orewyn --bench calls`
+//! after `cargo xtask plugins`.
 
 #![allow(
     clippy::disallowed_methods,
@@ -28,6 +29,11 @@ use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle};
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
+use std::alloc::System;
+
+#[global_allocator]
+static GLOBAL: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 struct Greeter;
 
@@ -98,7 +104,7 @@ fn scoped(scope: &str) {
     let dir = temp(scope);
     let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
         [scaling]\nsafe = [\"instance\", \"world\"]\n\
-        [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
+        [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_world_api_provider", manifest);
     let mut settings = settings(&dir, std::path::Path::new(""));
     settings.scopes = BTreeMap::from([("bench:api".to_owned(), scope.to_owned())]);
@@ -114,8 +120,30 @@ fn scoped(scope: &str) {
     time(&format!("{scope:<8} scope    "), || {
         black_box(api.answer_for(black_box(world)).expect("an answer"));
     });
+    host_calls(scope, api.as_ref(), world);
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// What one `host:worlds/read.player-count` adds to a contract call: the time,
+/// and the allocations of the host, from calls that make 0 and 1,000 of them.
+fn host_calls(scope: &str, api: &dyn world_api::WorldApiApi, world: Handle) {
+    const EACH: u32 = 1_000;
+    let measure = |times: u32| {
+        let region = Region::new(GLOBAL);
+        let started = Instant::now();
+        for _ in 0..200 {
+            black_box(api.players(black_box(world), times).expect("a count"));
+        }
+        (started.elapsed(), region.change().allocations)
+    };
+    measure(EACH);
+    let (none, none_allocations) = measure(0);
+    let (some, some_allocations) = measure(EACH);
+    let calls = f64::from(200 * EACH);
+    let ns = some.saturating_sub(none).as_nanos() as f64 / calls;
+    let allocations = some_allocations.saturating_sub(none_allocations) as f64 / calls;
+    println!("{scope:<8} host call: {ns:.0} ns, {allocations:.2} allocations per call");
 }
 
 fn main() {

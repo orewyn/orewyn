@@ -4,7 +4,7 @@ Status: superseded by [0580](0580-a-folder-for-each-plugin.md)
 
 ## Context
 
-A plugin needs values that the admin sets: an anti-cheat plugin's thresholds, a lobby's spawn text ([milestone 0.0.10](../milestones/0.0.10.md)). Plugins have no files ([principles](../design/principles.md)), and the instance config already has a table for each plugin ID.
+A plugin needs values that the admin sets: a moderation plugin's thresholds, a lobby's spawn text ([milestone 0.0.10](../milestones/0.0.10.md)). Plugins have no files ([principles](../design/principles.md)), and the instance config already has a table for each plugin ID.
 
 ## Decision
 

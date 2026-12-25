@@ -2,11 +2,11 @@
 
 use crate::vanilla::worldgen::math::java;
 use orewyn_shared::world::{
-    CartKind, Chunk, Compound, Frame, PlacedBody, SavedCart, SavedPlaced, Tag, hanging_middle,
-    hanging_rotation,
+    CartKind, Chunk, Compound, Frame, PlacedBody, SavedCart, SavedEntity, SavedPlaced, Tag,
+    hanging_middle, hanging_rotation,
 };
 
-use super::{EncodeBlockEntity, ReadPlacedEntity};
+use super::{EncodeBlockEntity, ReadPlacedEntity, ReadSavedMob};
 use crate::vanilla::worldgen::features::{ChunkData, StructureEntity};
 
 /// Writes the entities that structures placed into `chunk`: each chest minecart where vanilla
@@ -35,7 +35,7 @@ pub(super) fn write(
                 placed.extend(read.and_then(|read| armor_stand(block, nbt, encode, read)));
             }
             StructureEntity::EndCrystal { block, yaw } => placed.push(end_crystal(block, yaw)),
-            // Kept by `mobs`, into what the chunk model keeps unread.
+            // Read by `mobs`.
             StructureEntity::Mob { .. } => {}
         }
     }
@@ -45,14 +45,22 @@ pub(super) fn write(
     }
 }
 
-/// The data of the mobs of templates, which storage keeps in the entity list of their chunk
-/// and the spawning of the world reads.
-pub(super) fn mobs(data: &ChunkData, encode: EncodeBlockEntity) -> Vec<Vec<u8>> {
+/// The mobs of templates, which the running world takes up with their chunk. As in vanilla,
+/// a structure's mob is persistent: it neither despawns nor counts towards a cap.
+pub(super) fn mobs(
+    data: &ChunkData,
+    encode: EncodeBlockEntity,
+    read: ReadSavedMob,
+) -> Vec<SavedEntity> {
     data.entities()
         .iter()
         .filter_map(|entity| match entity {
-            StructureEntity::Mob { nbt, .. } => Some(mob_data(nbt, encode)),
+            StructureEntity::Mob { nbt, .. } => read(&mob_data(nbt, encode)),
             _ => None,
+        })
+        .map(|mob| SavedEntity {
+            persistent: true,
+            ..mob
         })
         .collect()
 }

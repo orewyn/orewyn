@@ -50,7 +50,9 @@ impl State {
             return;
         }
         let owner = tame.map(|t| t.owner);
-        let range = self.monster_of(victim).map_or(CALL[0], |m| m.follow_range);
+        let monster = self.monster_of(victim);
+        let alerts = monster.is_none_or(|m| m.alerts);
+        let range = monster.map_or(CALL[0], |m| m.follow_range);
         let near = |at: [f64; 3]| {
             (at[0] - position[0]).abs() <= range
                 && (at[1] - position[1]).abs() <= CALL[1]
@@ -63,6 +65,7 @@ impl State {
             .filter(|&(&id, e)| id != victim && e.world == world && e.kind == kind)
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
+            .filter(|_| alerts)
             .map(|(&id, _)| id)
             .collect();
         called.push(victim);

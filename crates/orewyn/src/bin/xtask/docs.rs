@@ -142,8 +142,20 @@ fn metrics() -> String {
 /// The attribute registry.
 fn telemetry() -> String {
     let mut out = format!(
-        "{HEADER}# Telemetry\n\nThe attributes of the log and of the [metrics](metrics.md), from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).\n"
+        "{HEADER}# Telemetry\n\nThe spans of the traces, and the attributes of the log, the [metrics](metrics.md) and the spans, from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).\n"
     );
+    out.push_str("\n## Spans\n\nTraces are off by default ([guide](../guides/telemetry.md#traces)). A span without a parent is the root of a trace.\n\n| Name | Kind | Parent | What it covers |\n|---|---|---|---|\n");
+    for s in orewyn::telemetry::spans::ALL {
+        let parent = Some(s.parent).filter(|p| !p.is_empty());
+        let parent = parent.map(|p| format!("`{p}`")).unwrap_or_default();
+        let _ = writeln!(
+            out,
+            "| `{}` | {} | {parent} | {} |",
+            s.name,
+            s.kind.name(),
+            s.about
+        );
+    }
     for (title, about, extension) in [
         (
             "Attributes of the OpenTelemetry semantic conventions",

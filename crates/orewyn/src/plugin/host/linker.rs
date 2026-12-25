@@ -3,20 +3,22 @@
 //! declares, the admin approved and the contract has.
 
 use std::sync::Arc;
-use std::sync::atomic::Ordering;
 
 use crate::kernel::Worlds;
 use crate::plugin::Manifest;
-use crate::plugin::contracts::{ContractError, Registry};
+use crate::plugin::contracts::Registry;
 use wasmtime::Engine;
-use wasmtime::component::types::{ComponentFunc, ComponentItem};
-use wasmtime::component::{Component, Linker, LinkerInstance, Type, Val};
+use wasmtime::component::types::{ComponentFunc, ComponentInstance, ComponentItem};
+use wasmtime::component::{Component, Linker, Type, Val};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
+use crate::plugin::host::host_telemetry;
 use crate::plugin::host::services::HostServices;
-use crate::plugin::host::val::{answer, result_val, to_value};
+use crate::plugin::host::val::answer;
+
+mod imports;
 
 /// The contract of the log import.
 const LOG: &str = "host:log/log";
@@ -26,7 +28,6 @@ const LOG: &str = "host:log/log";
 /// # Errors
 ///
 /// A reason that names the import that the plugin may not use.
-// complexity: 28, from before the limit (#1446)
 pub fn build(
     engine: &Engine,
     component: &Component,
@@ -40,18 +41,12 @@ pub fn build(
         let ComponentItem::ComponentInstance(inst) = item.ty else {
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
-        let funcs: Vec<(&str, ComponentFunc)> = inst
-            .exports(engine)
-            .filter_map(|(n, i)| match i.ty {
-                ComponentItem::ComponentFunc(ty) => Some((n, ty)),
-                _ => None,
-            })
-            .collect();
+        let funcs: Vec<(&str, ComponentFunc)> = functions(engine, &inst).collect();
         if funcs.is_empty() {
             continue; // types only
         }
         let (contract, version) = name.split_once('@').unwrap_or((name, ""));
-        let names: Vec<&str> = funcs.iter().map(|(f, _)| *f).collect();
+        let names: Vec<&str> = funcs.iter().map(|(n, _)| *n).collect();
         allow(manifest, contract, version, name, &names)?;
         let mut def = linker
             .instance(name)
@@ -65,6 +60,8 @@ pub fn build(
                     log(&plugin, p, r);
                     Ok(())
                 })
+            } else if contract == host_api::TELEMETRY {
+                host_telemetry::link(&mut def, &f, &ty)
             } else if contract == host_api::DATABASE {
                 let queue = services.database.queue(manifest)?;
                 crate::plugin::host::host_database::link(&mut def, &f, queue, services, worlds)
@@ -83,26 +80,27 @@ pub fn build(
             } else if contract == host_api::HTTP_SEND {
                 crate::plugin::host::host_fetch::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
-                crate::plugin::host::host_bytes::link(&mut def, contract, &f, worlds)
-                    .unwrap_or_else(|| link_host(&mut def, contract, &f, worlds))
+                imports::link_host(&mut def, contract, &f, &ty, worlds)
             } else {
-                let (reg, c, fname) = (Arc::clone(registry), contract.to_owned(), f.clone());
-                let worlds = Arc::clone(worlds);
-                def.func_new(&f, move |mut cx, _, p, r| {
-                    let deciding = cx.data().deciding;
-                    let answered = if deciding && !is_read_only(&c, &fname) {
-                        Err(host_api::read_only_error(&c, &fname))
-                    } else {
-                        call(&reg, &worlds, &mut cx, &c, &fname, p)
-                    };
-                    answer(r, result_val(answered));
-                    Ok(())
-                })
+                imports::link_contract(&mut def, contract, &f, &ty, registry, worlds)
             };
             result.map_err(|e| format!("linking `{name}`: {e}"))?;
         }
     }
     Ok(linker)
+}
+
+/// The functions of an interface, without its types.
+fn functions<'a>(
+    engine: &'a Engine,
+    interface: &'a ComponentInstance,
+) -> impl Iterator<Item = (&'a str, ComponentFunc)> {
+    interface
+        .exports(engine)
+        .filter_map(|(name, item)| match item.ty {
+            ComponentItem::ComponentFunc(ty) => Some((name, ty)),
+            _ => None,
+        })
 }
 
 /// Refuses an import that does not answer with the one `result` of every contract
@@ -115,7 +113,7 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
     }
 }
 
-/// The imports of a job: the log, and a trap for everything else, so that a job sees no
+/// The imports of a job: the log and the telemetry, and a trap for everything else, so that a job sees no
 /// world and changes nothing
 /// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 ///
@@ -128,8 +126,18 @@ pub(crate) fn build_job(
     plugin: &str,
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
-    for (name, _) in component.component_type().imports(engine) {
-        if name.split_once('@').map(|(c, _)| c) != Some(LOG) {
+    for (name, item) in component.component_type().imports(engine) {
+        let contract = name.split_once('@').map(|(c, _)| c);
+        if contract == Some(host_api::TELEMETRY) {
+            let ComponentItem::ComponentInstance(inst) = &item.ty else {
+                continue;
+            };
+            let mut def = linker.instance(name)?;
+            for (function, ty) in functions(engine, inst) {
+                host_telemetry::link(&mut def, function, &ty)?;
+            }
+        }
+        if contract != Some(LOG) {
             continue;
         }
         let plugin = plugin.to_owned();
@@ -140,83 +148,6 @@ pub(crate) fn build_job(
     }
     linker.define_unknown_imports_as_traps(component)?;
     Ok(linker)
-}
-
-/// Defines a function of a host contract, with dynamic values.
-fn link_host(
-    def: &mut LinkerInstance<'_, Ctx>,
-    contract: &str,
-    function: &str,
-    worlds: &Arc<Worlds>,
-) -> wasmtime::Result<()> {
-    let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
-    def.func_new(function, move |cx, _, p, r| {
-        let args = p
-            .iter()
-            .map(to_value)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ContractError::BadCall);
-        let answered = args.and_then(|a| host_api::checked(&worlds, cx.data(), &c, &f, &a));
-        answer(r, result_val(answered));
-        Ok(())
-    })
-}
-
-fn is_read_only(contract: &str, function: &str) -> bool {
-    crate::plugin::read_only_calls()
-        .iter()
-        .any(|(c, f)| c == contract && f == function)
-}
-
-/// A call from a plugin copy to the provider of a contract.
-///
-/// A call from a region copy to a provider that is not at region scope is a
-/// queued call: it counts as one round, and the time that the provider
-/// takes does not count towards the caller's deadline
-/// ([ADR 0068](../../../docs/adr/0068-queued-calls-run-in-the-documented-order.md)).
-fn call(
-    reg: &Registry,
-    worlds: &Worlds,
-    cx: &mut wasmtime::StoreContextMut<'_, Ctx>,
-    contract: &str,
-    function: &str,
-    params: &[Val],
-) -> Result<crate::plugin::contracts::Value, ContractError> {
-    let args = params
-        .iter()
-        .map(to_value)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(ContractError::BadCall)?;
-    host_api::outside_region(worlds, &cx.data().caller, &args)?;
-    let provider = reg
-        .dynamic(contract)
-        .ok_or_else(|| ContractError::Unavailable(contract.to_owned()))?;
-    let queued = cx.data().caller.region != 0 && !provider.at_region_scope();
-    if !queued {
-        return provider.call(function, args);
-    }
-    let data = cx.data_mut();
-    data.queued += 1;
-    if data.queued > data.max_rounds {
-        tracing::warn!(
-            plugin.id = %data.caller.plugin,
-            "a call made more than {} queued calls (`tick.max-call-rounds`); the rest return an error",
-            data.max_rounds
-        );
-        return Err(ContractError::Failed(format!(
-            "call-rounds: more than {} queued calls in one call",
-            data.max_rounds
-        )));
-    }
-    let before = data.ticks.load(Ordering::Relaxed);
-    let result = provider.call(function, args);
-    let data = cx.data_mut();
-    let now = data.ticks.load(Ordering::Relaxed);
-    // The caller was suspended while the provider ran.
-    data.deadline_at += now.saturating_sub(before);
-    let left = data.deadline_at.saturating_sub(now).max(1);
-    cx.set_epoch_deadline(left);
-    result
 }
 
 fn log(plugin: &str, params: &[Val], results: &mut [Val]) {

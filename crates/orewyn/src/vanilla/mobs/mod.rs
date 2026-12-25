@@ -15,6 +15,7 @@ mod bee;
 pub mod behaviour;
 mod chicken;
 mod cow;
+mod creeper;
 mod fish;
 mod goat;
 mod mooshroom;
@@ -30,11 +31,12 @@ use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs};
 use behaviour::{Animal, FishMind, Hunter, Mind, SquidMind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 10] = [
+const MOBS: [(&str, Animal); 11] = [
     ("armadillo", armadillo::ARMADILLO),
     ("bee", bee::BEE),
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
+    ("creeper", creeper::CREEPER),
     ("goat", goat::GOAT),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),
@@ -127,11 +129,17 @@ impl NativeMobs for VanillaMobs {
 
     fn bite(&self, kind: &str) -> Option<f32> {
         let hunts = self.hunter(kind).map(|h| h.damage);
-        hunts.or_else(|| Some(self.animal(kind)?.fights?.damage))
+        let animal = self.animal(kind);
+        // A creeper goes for players and never bites them.
+        let creeper = animal.and_then(|a| a.hostile).map(|_| 0.0);
+        hunts.or(creeper).or_else(|| Some(animal?.fights?.damage))
     }
 
     fn monster(&self, kind: &str) -> Option<Monster> {
-        Some(self.hunter(kind)?.monster)
+        let hostile = self.animal(kind).and_then(|a| a.hostile);
+        hostile
+            .map(|h| h.monster)
+            .or_else(|| Some(self.hunter(kind)?.monster))
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {
@@ -139,7 +147,11 @@ impl NativeMobs for VanillaMobs {
     }
 
     fn leashes(&self, kind: &str) -> bool {
-        self.animal(kind).is_some()
+        self.animal(kind).is_some_and(|a| a.hostile.is_none())
+    }
+
+    fn swells(&self, kind: &str) -> bool {
+        self.animal(kind).is_some_and(|a| a.hostile.is_some())
     }
 
     fn forages(&self, kind: &str) -> Option<&[&str]> {

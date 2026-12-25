@@ -145,6 +145,7 @@ impl State {
     /// Saves what a stop saves, between a `saving` and a `saved` notification,
     /// and returns what was not written besides chunks and players.
     pub(crate) fn save_all(&mut self) -> Vec<String> {
+        let _save = tracing::info_span!(parent: None, "minecraft.save").entered();
         self.finish_backup();
         self.notify(Notice::Saving);
         self.save_players();

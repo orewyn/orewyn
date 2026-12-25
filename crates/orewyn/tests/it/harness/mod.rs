@@ -7,6 +7,7 @@ mod common;
 mod faults;
 mod images;
 mod paths;
+mod players;
 mod rays;
 mod scenarios;
 mod sensors;

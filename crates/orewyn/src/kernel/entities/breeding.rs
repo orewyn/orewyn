@@ -70,6 +70,7 @@ impl State {
         if !self.snip(player, EntityId(target), hand, queued)
             && !self.use_leash(player, EntityId(target), hand, queued)
             && !self.handwork(player, EntityId(target), hand, queued)
+            && !self.light_creeper(player, EntityId(target), hand, queued)
             && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)

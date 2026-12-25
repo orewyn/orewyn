@@ -23,4 +23,5 @@ pub(super) const ARMADILLO: Animal = Animal {
     hive: false,
     curls: true,
     hare: None,
+    hostile: None,
 };
