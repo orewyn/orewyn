@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::provider::WorldCtx;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, SavedEntity, Status};
 
 use super::Providers;
 use super::entry::Entry;
@@ -44,8 +44,7 @@ pub struct WorldChunks {
     /// A backup copies the files: nothing is written until it is done.
     pub(crate) backing_up: bool,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
-    /// The block entities that went with their blocks in this tick, for what the blocks drop.
-    pub(super) taken: BTreeMap<BlockPos, Vec<u8>>,
+    pub(super) taken: BTreeMap<BlockPos, Vec<u8>>, // gone with blocks that broke this tick
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
@@ -92,6 +91,11 @@ pub struct WorldChunks {
     pub(crate) carts: Carts,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
+    /// The chunks whose stored entities the kernel has still to take up.
+    pub(super) arrived: Vec<ChunkPos>,
+    /// The chunks whose entity list the kernel writes, each with the stored ones that it
+    /// does not run.
+    pub(super) populated: BTreeMap<ChunkPos, Vec<SavedEntity>>,
     /// Draws what vanilla draws from the random source of a level for explosions.
     pub(crate) blasts: crate::kernel::path::JavaRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
@@ -150,6 +154,8 @@ impl WorldChunks {
             taken: BTreeMap::new(),
             carts: Carts::default(),
             placed: BTreeSet::new(),
+            arrived: Vec::new(),
+            populated: BTreeMap::new(),
             blasts: crate::kernel::path::JavaRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
@@ -197,17 +203,28 @@ impl WorldChunks {
     /// One tick. `viewers` are the chunks that players stand in; each holds the tickets of its
     /// view square. Jobs run on the pool and their results are applied before this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
+        let (mut report, gone) = self.advance_tick(pool, viewers);
+        self.unload_and_save(pool, gone, &mut report);
+        report
+    }
+
+    /// The first half of [`Self::tick`]: the report so far, and the chunks that are due to
+    /// leave. The kernel writes their entities into them before [`Self::unload_and_save`].
+    pub(crate) fn advance_tick(
+        &mut self,
+        pool: &Pool,
+        viewers: &[ChunkPos],
+    ) -> (Report, Vec<ChunkPos>) {
         self.tick += 1;
         self.set_viewers(viewers);
         self.load(pool);
         self.advance(pool);
-        let mut report = Report {
+        let report = Report {
             ready: std::mem::take(&mut self.ready).into_iter().collect(),
             unloaded: Vec::new(),
             generated: std::mem::take(&mut self.generated).into_iter().collect(),
         };
-        self.unload_and_save(pool, &mut report);
-        report
+        (report, self.leaving_now())
     }
 
     /// Books a chunk that changed: whether it still has steps to take, and whether it is new at
@@ -226,15 +243,8 @@ impl WorldChunks {
             self.open_falls(pos);
             self.open_carts(pos);
             self.open_placed(pos);
+            self.open_entities(pos);
             self.open_circuits(pos);
-        }
-    }
-
-    /// Marks a chunk as changed, so that it is saved again.
-    pub(crate) fn touch(&mut self, pos: ChunkPos) {
-        if let Some(e) = self.entries.get_mut(&pos) {
-            e.version += 1;
-            e.written = true;
         }
     }
 }

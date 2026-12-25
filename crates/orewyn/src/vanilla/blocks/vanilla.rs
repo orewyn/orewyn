@@ -1,6 +1,6 @@
 //! The provider and how it is loaded.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orewyn_shared::world::BiomeRegistry;
@@ -19,6 +19,8 @@ use crate::vanilla::worldgen::features::flag;
 pub struct VanillaBlocks {
     pub(super) data: Data,
     pub(super) trees: Trees,
+    /// `data/vanilla/<version>`, which jigsaw blocks read pools and templates from.
+    pub(super) data_dir: PathBuf,
     /// The hooks of the blocks that change the world themselves.
     pub(super) live: Option<Arc<dyn LiveBlocks>>,
 }
@@ -33,6 +35,7 @@ impl VanillaBlocks {
         Ok(Self {
             data: Data::load(vanilla_dir)?,
             trees: Trees::load(vanilla_dir)?,
+            data_dir: vanilla_dir.to_path_buf(),
             live: None,
         })
     }

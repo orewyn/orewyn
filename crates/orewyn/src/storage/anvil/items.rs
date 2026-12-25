@@ -27,6 +27,7 @@ mod crafter;
 mod crossbow;
 mod display;
 mod held;
+mod jigsaw_block;
 mod loot;
 mod placed;
 mod potion;

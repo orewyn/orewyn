@@ -744,7 +744,7 @@ safe = ["world", "region"]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
 [plugin.events."orewyn:player/damage"]
-decide = { damage = ["modify"] }
+decide = { damage = ["modify"], cancel = ["cancel"] }
 
 [[plugin]]
 id = "test:links"

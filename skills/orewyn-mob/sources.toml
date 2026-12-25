@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/mobs.md", "crates/orewyn-sdk/src/mobs.rs", "template
 
 [fingerprint]
 "crates/orewyn-sdk/src/mobs.rs" = "450747af39f66482"
-"docs/guides/sdk/mobs.md" = "29b7656229f3c82f"
+"docs/guides/sdk/mobs.md" = "f1677d16313a4062"
 "skills/orewyn-mob/examples/herd/Cargo.toml" = "d6776b08d693a63c"
 "skills/orewyn-mob/examples/herd/README.md" = "a949777af3fc4c9c"
 "skills/orewyn-mob/examples/herd/clippy.toml" = "ed22a16db49a56e0"
@@ -18,4 +18,4 @@ sources = ["docs/guides/sdk/mobs.md", "crates/orewyn-sdk/src/mobs.rs", "template
 "templates/mob/orewyn.toml" = "d4520ef479033af7"
 "templates/mob/src/lib.rs" = "e4e19a2c3075e34a"
 "templates/mob/src/worm.rs" = "dc38528460edd792"
-"templates/mob/tests/scenario.rs" = "15f8bca3c3867bc9"
+"templates/mob/tests/scenario.rs" = "527fc98bc0c8c908"

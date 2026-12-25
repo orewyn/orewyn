@@ -70,6 +70,7 @@ pub(super) fn generate(
                         Rc::new(JigsawStructurePiece {
                             piece,
                             waterlogging,
+                            keep_jigsaws: false,
                         })
                     })
                     .collect(),

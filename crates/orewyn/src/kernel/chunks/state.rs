@@ -98,9 +98,26 @@ impl State {
         }
         let mut viewers = self.viewer_chunks();
         let mut counts = Vec::new();
-        for (id, chunks) in &mut self.chunks {
+        let ids: Vec<String> = self.chunks.keys().cloned().collect();
+        for id in &ids {
             let at = viewers.remove(id).unwrap_or_default();
-            let report = chunks.tick(&self.pool, &at);
+            let Some(chunks) = self.chunks.get_mut(id) else {
+                continue;
+            };
+            let (mut report, gone) = chunks.advance_tick(&self.pool, &at);
+            let stows = chunks.saves_now() || !gone.is_empty();
+            self.take_up_entities(id);
+            if stows {
+                self.stow_entities(id);
+            }
+            let Some(chunks) = self.chunks.get_mut(id) else {
+                continue;
+            };
+            chunks.unload_and_save(&self.pool, gone, &mut report);
+            self.drop_stored_entities(id, &report.unloaded);
+            let Some(chunks) = self.chunks.get(id) else {
+                continue;
+            };
             if chunks.ran > 0 && self.tap.is_some() {
                 counts.push((id.clone(), chunks.ran));
             }
@@ -151,6 +168,10 @@ impl State {
 
     /// Saves every changed chunk, at shutdown.
     pub(crate) fn flush_chunks(&mut self) {
+        let ids: Vec<String> = self.chunks.keys().cloned().collect();
+        for id in &ids {
+            self.stow_entities(id);
+        }
         for (id, chunks) in &mut self.chunks {
             let took = chunks.flush(&self.pool);
             if !chunks.is_empty() {

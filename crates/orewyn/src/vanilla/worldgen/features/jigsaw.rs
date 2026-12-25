@@ -58,6 +58,8 @@ pub(crate) struct JigsawStructurePiece {
     pub(crate) piece: Piece,
     /// The structure's `liquid_settings`.
     pub(crate) waterlogging: bool,
+    /// The jigsaws stay, as a jigsaw block may ask.
+    pub(crate) keep_jigsaws: bool,
 }
 
 /// What every element of one piece is placed with.
@@ -65,6 +67,7 @@ struct Spot<'a> {
     piece: &'a Piece,
     site: &'a Site,
     waterlogging: bool,
+    keep_jigsaws: bool,
 }
 
 /// `StructurePoolElement.place`; false stops a list element.
@@ -80,6 +83,7 @@ fn place_element(ctx: &mut Ctx<'_>, element: &Element, spot: &Spot) -> Result<bo
                 waterlogging: settings.waterlogging.unwrap_or(spot.waterlogging),
                 reference: spot.site.pivot,
                 random: PlaceRandom::Position,
+                keep_jigsaws: spot.keep_jigsaws,
                 ..Placement::new(spot.piece.rotation, &settings.processors)
             };
             place(ctx, &loaded, spot.piece.position, &placement)
@@ -110,6 +114,7 @@ impl StructurePiece for JigsawStructurePiece {
             piece: &self.piece,
             site,
             waterlogging: self.waterlogging,
+            keep_jigsaws: self.keep_jigsaws,
         };
         place_element(ctx, &self.piece.element, &spot)?;
         Ok(())

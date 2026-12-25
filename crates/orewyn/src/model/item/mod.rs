@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod book;
 mod brewing;
@@ -89,6 +89,12 @@ impl ItemStack {
             c.insert("components", Nbt::Compound(components));
         }
         c
+    }
+
+    /// The network NBT of [`Self::to_nbt`].
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        encode_to_vec(&self.to_nbt())
     }
 
     /// `count` of an item without changed components. The count is cut to the item's limit,
