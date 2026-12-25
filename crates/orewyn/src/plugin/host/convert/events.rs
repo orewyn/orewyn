@@ -1,5 +1,6 @@
 //! The event types of the pipeline, between the kernel and the WIT records.
 
+use super::life::life_to_wit;
 use crate::kernel::events::wire::{
     ApplyRequest, Batch, BatchDecisions, Body, Datum, Decision, FieldResult, Modifier, Op,
     Reaction, Step,
@@ -90,6 +91,7 @@ fn body_to_wit(b: &Body) -> wit::Body {
         Body::Portal(p) => wit::Body::Portal(portal_to_wit(p)),
         Body::Lightning(c) => wit::Body::Lightning(lightning_to_wit(c)),
         Body::Rest(call) => rest_to_wit(call),
+        Body::Life(call) => life_to_wit(call),
         Body::Change(call) => change_to_wit(call),
         Body::Item(call) => item_to_wit(call),
         Body::Build(call) => build_to_wit(call),

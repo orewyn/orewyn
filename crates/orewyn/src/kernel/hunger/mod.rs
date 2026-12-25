@@ -77,6 +77,13 @@ impl State {
 
     /// Tells the client its health and food.
     pub(crate) fn send_vitals(&mut self, player: EntityId) {
+        // A death that the plugins decide shows no death screen before they did.
+        if self.fighter(player).living.is_dead()
+            && !self.deaths.has_died(player)
+            && self.watched(crate::kernel::death::DEATH)
+        {
+            return;
+        }
         let fighter = self.fighter(player);
         let health = fighter.living.health.max(0.0);
         let data = fighter.hunger.food;

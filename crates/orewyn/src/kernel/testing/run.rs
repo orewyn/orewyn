@@ -9,6 +9,7 @@ use super::place::around;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::Setting;
 use crate::model::{
     Message, PlayerCommand, Span, TestBlockMode, TestDefinition, TestInstance, TestProgress, Text,
 };
@@ -20,6 +21,8 @@ pub(crate) struct TestRun {
     /// The tick of the test; below 0 while it is set up.
     pub(super) tick: i32,
     pub(super) test: Arc<TestDefinition>,
+    /// What puts back what its environment changed.
+    pub(super) restore: Vec<Setting>,
 }
 
 /// How a test ended.
