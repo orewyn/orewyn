@@ -7,15 +7,16 @@ use std::sync::atomic::Ordering;
 
 use crate::kernel::Worlds;
 use crate::plugin::Manifest;
-use crate::plugin::contracts::{ContractError, Registry};
-use wasmtime::Engine;
-use wasmtime::component::types::ComponentItem;
+use crate::plugin::contracts::{ContractError, Registry, Value};
+use wasmtime::component::types::{ComponentFunc, ComponentItem};
 use wasmtime::component::{Component, Linker, LinkerInstance, Val};
+use wasmtime::{AsContextMut, Engine, StoreContextMut};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::services::HostServices;
+use crate::plugin::host::typed;
 use crate::plugin::host::val::{result_val, to_value};
 
 /// The contract of the log import.
@@ -39,10 +40,12 @@ pub fn build(
         let ComponentItem::ComponentInstance(inst) = item.ty else {
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
-        let funcs: Vec<&str> = inst
+        let funcs: Vec<(&str, ComponentFunc)> = inst
             .exports(engine)
-            .filter(|(_, i)| matches!(i.ty, ComponentItem::ComponentFunc(_)))
-            .map(|(n, _)| n)
+            .filter_map(|(n, i)| match i.ty {
+                ComponentItem::ComponentFunc(ty) => Some((n, ty)),
+                _ => None,
+            })
             .collect();
         if funcs.is_empty() {
             continue; // types only
@@ -52,7 +55,7 @@ pub fn build(
         let mut def = linker
             .instance(name)
             .map_err(|e| format!("linking `{name}`: {e}"))?;
-        for f in funcs {
+        for (f, ty) in funcs {
             let f = f.to_owned();
             let result = if contract == LOG {
                 let plugin = manifest.id.to_string();
@@ -78,20 +81,9 @@ pub fn build(
             } else if contract == host_api::HTTP_SEND {
                 crate::plugin::host::host_fetch::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
-                crate::plugin::host::host_bytes::link(&mut def, contract, &f, worlds)
-                    .unwrap_or_else(|| link_host(&mut def, contract, &f, worlds))
+                link_host(&mut def, contract, &f, &ty, worlds)
             } else {
-                let (reg, c, fname) = (Arc::clone(registry), contract.to_owned(), f.clone());
-                let worlds = Arc::clone(worlds);
-                def.func_new(&f, move |mut cx, _, p, r| {
-                    let deciding = cx.data().deciding;
-                    r[0] = result_val(if deciding && !is_read_only(&c, &fname) {
-                        Err(host_api::read_only_error(&c, &fname))
-                    } else {
-                        call(&reg, &worlds, &mut cx, &c, &fname, p)
-                    });
-                    Ok(())
-                })
+                link_contract(&mut def, contract, &f, &ty, registry, worlds)
             };
             result.map_err(|e| format!("linking `{name}`: {e}"))?;
         }
@@ -126,23 +118,76 @@ pub(crate) fn build_job(
     Ok(linker)
 }
 
-/// Defines a function of a host contract, with dynamic values.
+/// Defines a function of a host contract: with static types when its signature has them, else
+/// with dynamic values.
 fn link_host(
     def: &mut LinkerInstance<'_, Ctx>,
     contract: &str,
     function: &str,
+    ty: &ComponentFunc,
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
+    // A plugin imports the call: from the next tick there is something to hit.
+    if (contract, function) == ("host:rays/query", "trace") {
+        worlds.want_targets();
+    }
+    if matches!(
+        (contract, function),
+        ("host:data/read", "any-entity") | ("host:data/write", "set-any-entity")
+    ) {
+        worlds.want_named_entities();
+    }
     let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
-    def.func_new(function, move |cx, _, p, r| {
-        let args = p
-            .iter()
-            .map(to_value)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ContractError::BadCall);
-        r[0] = result_val(args.and_then(|a| host_api::checked(&worlds, cx.data(), &c, &f, &a)));
+    let answer = move |cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
+        host_api::checked(&worlds, cx.data(), &c, &f, args)
+    };
+    if let Some(linked) = typed::link(def, function, ty, answer.clone()) {
+        return linked;
+    }
+    def.func_new(function, move |mut cx, _, p, r| {
+        r[0] = result_val(values(p).and_then(|a| answer(cx.as_context_mut(), &a)));
         Ok(())
     })
+}
+
+/// Defines a function of a plugin's contract, which its provider answers.
+fn link_contract(
+    def: &mut LinkerInstance<'_, Ctx>,
+    contract: &str,
+    function: &str,
+    ty: &ComponentFunc,
+    registry: &Arc<Registry>,
+    worlds: &Arc<Worlds>,
+) -> wasmtime::Result<()> {
+    let read_only = is_read_only(contract, function);
+    let (reg, c, f) = (
+        Arc::clone(registry),
+        contract.to_owned(),
+        function.to_owned(),
+    );
+    let worlds = Arc::clone(worlds);
+    let answer = move |mut cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
+        if cx.data().deciding && !read_only {
+            return Err(host_api::read_only_error(&c, &f));
+        }
+        call(&reg, &worlds, &mut cx, &c, &f, args)
+    };
+    if let Some(linked) = typed::link(def, function, ty, answer.clone()) {
+        return linked;
+    }
+    def.func_new(function, move |mut cx, _, p, r| {
+        r[0] = result_val(values(p).and_then(|a| answer(cx.as_context_mut(), &a)));
+        Ok(())
+    })
+}
+
+/// The arguments of a call with dynamic values.
+fn values(params: &[Val]) -> Result<Vec<Value>, ContractError> {
+    params
+        .iter()
+        .map(to_value)
+        .collect::<Result<_, _>>()
+        .map_err(ContractError::BadCall)
 }
 
 fn is_read_only(contract: &str, function: &str) -> bool {
@@ -160,23 +205,18 @@ fn is_read_only(contract: &str, function: &str) -> bool {
 fn call(
     reg: &Registry,
     worlds: &Worlds,
-    cx: &mut wasmtime::StoreContextMut<'_, Ctx>,
+    cx: &mut StoreContextMut<'_, Ctx>,
     contract: &str,
     function: &str,
-    params: &[Val],
-) -> Result<crate::plugin::contracts::Value, ContractError> {
-    let args = params
-        .iter()
-        .map(to_value)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(ContractError::BadCall)?;
-    host_api::outside_region(worlds, &cx.data().caller, &args)?;
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    host_api::outside_region(worlds, &cx.data().caller, args)?;
     let provider = reg
         .dynamic(contract)
         .ok_or_else(|| ContractError::Unavailable(contract.to_owned()))?;
     let queued = cx.data().caller.region != 0 && !provider.at_region_scope();
     if !queued {
-        return provider.call(function, args);
+        return provider.call(function, args.to_vec());
     }
     let data = cx.data_mut();
     data.queued += 1;
@@ -192,7 +232,7 @@ fn call(
         )));
     }
     let before = data.ticks.load(Ordering::Relaxed);
-    let result = provider.call(function, args);
+    let result = provider.call(function, args.to_vec());
     let data = cx.data_mut();
     let now = data.ticks.load(Ordering::Relaxed);
     // The caller was suspended while the provider ran.

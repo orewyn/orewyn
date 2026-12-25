@@ -114,13 +114,22 @@ impl SharedHandles {
     /// What a live handle refers to.
     #[must_use]
     pub fn target(&self, handle: Handle) -> Option<Target> {
+        self.with_target(handle, Target::clone)
+    }
+
+    /// Looks at what a live handle refers to, without copying it: a world's ID is a `String`.
+    /// `look` runs under the lock of the table, so it must not ask the table again.
+    pub(crate) fn with_target<R>(
+        &self,
+        handle: Handle,
+        look: impl FnOnce(&Target) -> R,
+    ) -> Option<R> {
         let t = self.0.read().ok()?;
         let (generation, target) = t.slots.get(handle.slot as usize)?;
-        if *generation == handle.generation {
-            target.clone()
-        } else {
-            None
-        }
+        (*generation == handle.generation)
+            .then_some(target.as_ref())
+            .flatten()
+            .map(look)
     }
 
     /// The entity of a live player handle.
@@ -144,6 +153,6 @@ impl SharedHandles {
 
 impl HandleCheck for SharedHandles {
     fn is_valid(&self, handle: Handle) -> bool {
-        self.target(handle).is_some()
+        self.with_target(handle, |_| ()).is_some()
     }
 }

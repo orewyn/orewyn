@@ -10,11 +10,11 @@ use wasmtime::component::{Component, Func, Instance, Linker, Val};
 use wasmtime::{Engine, Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
-use crate::plugin::host::byte_calls;
 use crate::plugin::host::clock::Clock;
 use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
+use crate::plugin::host::typed;
 use crate::plugin::host::val::{from_result_val, to_val};
 
 /// What every copy of one plugin ID shares.
@@ -37,12 +37,21 @@ pub struct Shared {
     pub state_max: usize,
 }
 
+/// A function that a copy exports, resolved once.
+#[derive(Clone, Copy)]
+struct Export {
+    func: Func,
+    /// The call with static types, if the signature has one.
+    typed: Option<typed::Invoke>,
+}
+
 /// A live copy.
 pub struct Copy {
     pub(crate) store: Store<Ctx>,
     pub(crate) instance: Instance,
     entry: Extension,
-    funcs: BTreeMap<(String, String), Func>,
+    /// The exports that were called, by contract and function.
+    exports: BTreeMap<String, BTreeMap<String, Export>>,
     pub(crate) shared: Arc<Shared>,
 }
 
@@ -119,7 +128,7 @@ impl Copy {
             store,
             instance,
             entry,
-            funcs: BTreeMap::new(),
+            exports: BTreeMap::new(),
             shared: Arc::clone(shared),
         })
     }
@@ -194,12 +203,12 @@ impl Copy {
         function: &str,
         args: &[Value],
     ) -> Result<Value, ContractError> {
-        let func = self.func(contract, version, function)?;
-        crate::plugin::host::val::fits(&func.ty(&self.store), args)?;
+        let Export { func, typed } = self.export(contract, version, function)?;
         let _running = arm(&mut self.store, &self.shared);
-        if let Some(result) = byte_calls::call(func, &mut self.store, args) {
+        if let Some(result) = typed.and_then(|call| call(func, &mut self.store, args)) {
             return result;
         }
+        crate::plugin::host::val::fits(&func.ty(&self.store), args)?;
         let params: Vec<Val> = args.iter().map(to_val).collect();
         let mut results = vec![Val::Bool(false)];
         func.call(&mut self.store, &params, &mut results)
@@ -207,15 +216,14 @@ impl Copy {
         from_result_val(&results[0])
     }
 
-    fn func(
+    fn export(
         &mut self,
         contract: &str,
         version: &str,
         function: &str,
-    ) -> Result<Func, ContractError> {
-        let key = (contract.to_owned(), function.to_owned());
-        if let Some(f) = self.funcs.get(&key) {
-            return Ok(*f);
+    ) -> Result<Export, ContractError> {
+        if let Some(export) = self.exports.get(contract).and_then(|c| c.get(function)) {
+            return Ok(*export);
         }
         let bad = || ContractError::BadCall(format!("the plugin exports no {contract}.{function}"));
         let inst = self
@@ -226,11 +234,16 @@ impl Copy {
             .instance
             .get_export_index(&mut self.store, Some(&inst), function)
             .ok_or_else(bad)?;
-        let f = self
+        let func = self
             .instance
             .get_func(&mut self.store, idx)
             .ok_or_else(bad)?;
-        self.funcs.insert(key, f);
-        Ok(f)
+        let typed = typed::invoker(&func.ty(&self.store));
+        let export = Export { func, typed };
+        self.exports
+            .entry(contract.to_owned())
+            .or_default()
+            .insert(function.to_owned(), export);
+        Ok(export)
     }
 }
