@@ -5,6 +5,7 @@
 //! `ponytail:` no mobs ride, nothing pushes a boat, no bubble columns and no leashes, and only
 //! blows of players hurt one. Upgrade path: boats as entities of the kernel's entity store.
 
+mod dispenser;
 mod drive;
 mod float;
 mod ground;

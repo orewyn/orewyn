@@ -68,6 +68,7 @@ mod death;
 mod dispensed_data;
 mod dispensed_equipment;
 mod dispensed_fireballs;
+mod dispensed_gear;
 mod dispensed_shears;
 mod dispensers;
 mod displays;

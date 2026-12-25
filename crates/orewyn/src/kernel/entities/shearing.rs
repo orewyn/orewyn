@@ -58,7 +58,7 @@ fn block(pos: Pos) -> Aabb {
 
 impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
-    fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
+    pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
         let block = block(pos);
         let mobs = self.entities.all.iter().filter(|(_, e)| {
             e.world == world

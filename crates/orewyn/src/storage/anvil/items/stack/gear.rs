@@ -1,7 +1,7 @@
 //! The equipment of a mob in vanilla's NBT: `equipment`, `drop_chances` and `CanPickUpLoot`.
 
 use super::read_stack;
-use crate::model::item::{DROP_CHANCE, Gear, GearFormat, ItemTable};
+use crate::model::item::{DROP_CHANCE, Gear, GearFormat, ItemTable, Mount};
 use crate::storage::anvil::convert::EQUIPMENT_SLOTS;
 use crate::storage::anvil::items::VanillaContainers;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
@@ -9,6 +9,12 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 const EQUIPMENT: &str = "equipment";
 const CHANCES: &str = "drop_chances";
 const PICKS_UP: &str = "CanPickUpLoot";
+const CHEST: &str = "ChestedHorse";
+
+/// The keys of `equipment`, in the order of [`Gear::items`].
+fn keys() -> impl Iterator<Item = &'static str> {
+    EQUIPMENT_SLOTS.into_iter().chain(["body", "saddle"])
+}
 
 impl GearFormat for VanillaContainers {
     fn gear(&self, table: &ItemTable, mut nbt: &[u8]) -> Option<Gear> {
@@ -17,6 +23,22 @@ impl GearFormat for VanillaContainers {
 
     fn with_gear(&self, nbt: &[u8], gear: &Gear) -> Vec<u8> {
         write(nbt, gear)
+    }
+
+    fn mount(&self, mut nbt: &[u8]) -> Mount {
+        let entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+        let set = |key| matches!(entity.get(key), Some(Nbt::Byte(v)) if *v != 0);
+        Mount {
+            tame: set("Tame"),
+            owned: entity.get("Owner").is_some(),
+            chest: set(CHEST),
+        }
+    }
+
+    fn with_chest(&self, mut nbt: &[u8]) -> Vec<u8> {
+        let mut entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+        entity.insert(CHEST, Nbt::Byte(1));
+        encode_to_vec(&entity)
     }
 }
 
@@ -28,7 +50,7 @@ fn read(table: &ItemTable, entity: &NbtCompound) -> Option<Gear> {
         picks_up: matches!(entity.get(PICKS_UP), Some(Nbt::Byte(1))),
         ..Gear::default()
     };
-    for (index, key) in EQUIPMENT_SLOTS.iter().enumerate() {
+    for (index, key) in keys().enumerate() {
         if let Some(stack) = equipment.and_then(|e| e.get(key)) {
             gear.items[index] = Some(read_stack(table, stack.as_compound()?)?);
         }
@@ -39,17 +61,17 @@ fn read(table: &ItemTable, entity: &NbtCompound) -> Option<Gear> {
     (gear.picks_up || gear.items.iter().any(Option::is_some)).then_some(gear)
 }
 
-/// Writes `gear` into an entity. The slots that orewyn does not run, such as `saddle` and `body`, stay as they are.
+/// Writes `gear` into an entity.
 fn write(mut bytes: &[u8], gear: &Gear) -> Vec<u8> {
     let empty = bytes.is_empty();
     let mut entity = NbtCompound::decode_stored(&mut bytes).unwrap_or_default();
     let compound = |key| entity.get(key).and_then(Nbt::as_compound).cloned();
     let mut equipment = compound(EQUIPMENT).unwrap_or_default();
     let mut chances = compound(CHANCES).unwrap_or_default();
-    for (index, key) in EQUIPMENT_SLOTS.iter().enumerate() {
+    for (index, key) in keys().enumerate() {
         match &gear.items[index] {
             Some(stack) => {
-                equipment.insert(*key, Nbt::Compound(stack.to_nbt()));
+                equipment.insert(key, Nbt::Compound(stack.to_nbt()));
             }
             None => {
                 equipment.remove(key);
@@ -59,7 +81,7 @@ fn write(mut bytes: &[u8], gear: &Gear) -> Vec<u8> {
         if chance.to_bits() == DROP_CHANCE.to_bits() {
             chances.remove(key);
         } else {
-            chances.insert(*key, Nbt::Float(chance));
+            chances.insert(key, Nbt::Float(chance));
         }
     }
     for (key, value) in [(EQUIPMENT, equipment), (CHANCES, chances)] {
