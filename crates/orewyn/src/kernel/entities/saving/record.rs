@@ -24,6 +24,7 @@ impl State {
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
             && e.shot.as_ref().is_none_or(|s| s.is_saved())
+            && !e.wounds.is_dying()
             && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
 
@@ -45,6 +46,7 @@ impl State {
             persistent: is_mob(kind) && e.natural.is_none(),
             leash: self.tied_to(e),
             life: e.life,
+            health: e.wounds.health,
             loose: e.loose.as_ref().map(record_loose),
             shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
             state: Some(Box::new(self.record_state(id, e))),
@@ -92,8 +94,8 @@ impl State {
                         (name.to_owned(), version, row.to_vec())
                     })
                     .collect(),
-                values: e.values.clone(),
             }),
+            values: e.values.clone(),
         }
     }
 

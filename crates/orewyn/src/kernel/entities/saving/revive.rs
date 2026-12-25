@@ -82,9 +82,6 @@ impl State {
             entity.velocity = shot.velocity();
             entity.shot = Some(shot);
         }
-        if let Some(owner) = owner {
-            entity.values.clone_from(&owner.values);
-        }
         if let Some(key) = key {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);
@@ -200,6 +197,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
     }));
     if let Some(state) = &saved.state {
         entity.data = state.data;
+        entity.values.clone_from(&state.values);
         entity.steered = state.steered;
         let synced: Vec<Metadata> = serde_json::from_slice(&state.synced).unwrap_or_default();
         entity.metadata = synced;
@@ -217,6 +215,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.grown_to(saved.life);
     }
     entity.life = saved.life;
+    entity.wounds.health = saved.health.filter(|h| *h > 0.0);
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {
         Some(state) => state.natural.map(|n| Natural {

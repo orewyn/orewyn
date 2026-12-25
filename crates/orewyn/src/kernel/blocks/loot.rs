@@ -34,8 +34,8 @@ impl State {
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);
         }
-        for (world, (kind, at)) in releases {
-            self.release_from_bucket(&world, kind, at);
+        for (world, released) in releases {
+            self.release_from_bucket(&world, &released);
         }
     }
 

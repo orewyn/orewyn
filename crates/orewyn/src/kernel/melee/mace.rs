@@ -34,14 +34,15 @@ pub(super) fn smash_bonus(data: &CombatData, on: &[Enchantment], fallen: f64) ->
 impl State {
     /// What a smash that hurt does beside: the attacker lands softly, those around the
     /// target are thrown, and Wind Burst lifts the attacker again.
-    pub(super) fn after_smash(&mut self, attacker: EntityId, target: EntityId) {
-        let (Some(at), Some(data)) = (
-            self.parts.positions.get(&target).copied(),
-            self.player_settings.combat.clone(),
-        ) else {
+    pub(in crate::kernel) fn after_smash(
+        &mut self,
+        attacker: EntityId,
+        target: EntityId,
+        (at, on_ground): ([f64; 3], bool),
+    ) {
+        let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
-        let at = at.block();
         let height = self.parts.positions.get(&attacker).map_or(at[1], |p| p.y);
         let fallen = self.fighter(attacker).peak.take();
         let fallen = fallen.map_or(0.0, |peak| (peak - height).max(0.0));
@@ -57,7 +58,6 @@ impl State {
         let Some(world) = self.members.get(&attacker).cloned() else {
             return;
         };
-        let on_ground = self.bodies.get(&target).is_some_and(|b| b.on_ground);
         let sound = match (on_ground, fallen > 5.0) {
             (false, _) => "item.mace.smash_air",
             (true, false) => "item.mace.smash_ground",

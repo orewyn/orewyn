@@ -71,6 +71,7 @@ fn ask<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> Op
         item: &stack.kind.name,
         from: pos,
         facing,
+        components: &stack.components,
     })
 }
 
@@ -111,6 +112,7 @@ fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side) -> bool {
         rotation: [yaw(facing), 0.0],
         body: PlacedBody::Stand(Box::default()),
         nbt: Vec::new(),
+        values: Vec::new(),
     };
     let added = store.chunks().is_some_and(|c| c.add_placed(entity));
     if added {

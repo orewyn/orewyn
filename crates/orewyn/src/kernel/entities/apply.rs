@@ -23,7 +23,7 @@ impl Entities {
         self.all.get_mut(&id).map(|e| (id, e))
     }
 
-    fn get_off(&mut self, rider: EntityId) {
+    pub(super) fn get_off(&mut self, rider: EntityId) {
         let Some(vehicle) = self.all.get_mut(&rider).and_then(|e| e.vehicle.take()) else {
             return;
         };

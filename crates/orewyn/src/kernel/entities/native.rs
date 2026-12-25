@@ -76,7 +76,7 @@ impl State {
             .all
             .iter()
             .filter(|(_, e)| e.world == world && e.living.is_some() && e.owner.is_none())
-            .filter(|(_, e)| !e.steered)
+            .filter(|(_, e)| !e.steered && !e.wounds.is_dying())
             .filter(|(_, e)| e.vehicle.is_none() && self.simulates(e))
             .filter_map(|(&id, e)| Some((id, e.kind.info()?.name, e.uuid.as_u64_pair().1)))
             .collect();
@@ -180,6 +180,7 @@ impl State {
                         .and_then(|k| peers.get(k.name))
                         .map_or(&[], Vec::as_slice),
                     leash: held.get(&id).copied(),
+                    hurt: e.wounds.panics(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }

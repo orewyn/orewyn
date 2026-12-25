@@ -73,6 +73,7 @@ impl State {
     /// dispensed fire charge to be this.
     fn fireball_lights(&mut self, world: &str, block: Pos, face: Side) {
         let burnt = Dispensed {
+            components: &[],
             item: "minecraft:fire_charge",
             from: block,
             facing: face,
