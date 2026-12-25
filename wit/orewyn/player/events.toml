@@ -54,6 +54,10 @@ timeout = "open"
 [event."orewyn:player/pong"]
 world = true
 
+# No field: what was counted has happened.
+[event."orewyn:player/connection"]
+world = true
+
 [event."orewyn:player/swing"]
 world = true
 

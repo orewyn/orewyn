@@ -67,6 +67,11 @@ impl State {
         [body.yaw, body.pitch] = e.rotation;
         let drive = body.drive.unwrap_or_default();
         physics.live(&Loaded(Some(chunks)), body, drive);
+        // A chicken flaps as it falls, as `Chicken.aiStep`.
+        let flaps = e.kind.info().is_some_and(|k| k.name == "chicken");
+        if flaps && !body.on_ground && body.velocity[1] < 0.0 {
+            body.velocity[1] *= 0.6;
+        }
         (e.position, e.velocity) = (body.pos, body.velocity);
         e.on_ground = body.on_ground;
     }

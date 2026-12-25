@@ -467,12 +467,49 @@ interface events {
     item: string,
   }
 
+  /// How healthy one player's connection was since the last tick that had any
+  /// figures: the body of `orewyn:player/connection`. Every count saturates.
+  record connection-health {
+    /// Packets that say where the player is or looks.
+    moves: u32,
+    /// Packets that act in the world: swing, attack, use, dig and input.
+    actions: u32,
+    /// Packets about a screen: the inventory, containers, menus and dialogs.
+    screens: u32,
+    /// Chat messages, commands and requests for completions.
+    chat: u32,
+    /// Answers to what the instance asked, such as keep-alives and teleports.
+    replies: u32,
+    /// Every other packet.
+    other: u32,
+    /// The bytes of those packets, after decompression.
+    bytes: u32,
+    /// The most packets that were read together.
+    burst: u32,
+    /// Moves that were dropped: the client had not yet taken its new position.
+    stale-moves: u32,
+    /// Keep-alive answers that were dropped: nothing asked for them.
+    unasked-replies: u32,
+    /// Packets that were dropped: a value is not a finite number.
+    invalid: u32,
+    /// The share of the packet budget that is used up, 0 to 100.
+    budget-used: u32,
+    /// The round trip of the last answered keep-alive, in milliseconds.
+    round-trip-ms: option<u32>,
+    /// How long the keep-alive that is not answered yet has waited, in
+    /// milliseconds; 0 when none waits.
+    waiting-ms: u32,
+  }
+
   /// Something a client did. Each case is an event of its own.
   variant client-action {
     /// `orewyn:player/move`.
     movement(movement),
     /// `orewyn:player/pong`: the id of the ping it answers.
     pong(s32),
+    /// `orewyn:player/connection`: at most one a tick for each player, in the
+    /// ticks in which the client sent something.
+    connection(connection-health),
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     swing,
     /// `orewyn:player/attack`: who or what is hit.

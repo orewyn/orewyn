@@ -199,13 +199,18 @@ A sheep eats the short grass, short or tall dry grass or fern that it stands in 
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Chickens
+
+A grown chicken lays an egg after 6,000 to 12,000 ticks and starts to wait anew: what `minecraft:gameplay/chicken_lay` gives for its variant, a white egg, a brown one of the warm kind or a blue one of the cold kind, with the sound of laying. It lays nothing while the game rule `mob_drops` is off. The mind counts the wait and says when (`MobAction::lays`); the kernel drops the egg. A falling chicken keeps 0.6 of its speed of falling in each tick.
 
 The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
 
 Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
+- The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
 - A wolf has no anger: it cannot be hurt and fights for nobody. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.

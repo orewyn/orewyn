@@ -19,4 +19,5 @@ pub(super) const WOLF: Animal = Animal {
     food: &[],
     tamed_by: Some("minecraft:bone"),
     grazes: false,
+    lays: false,
 };

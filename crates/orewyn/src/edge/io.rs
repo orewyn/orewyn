@@ -58,6 +58,8 @@ pub struct Io<S> {
     conn: Connection,
     /// The packet being encoded, kept so that sending allocates nothing.
     payload: Vec<u8>,
+    /// The bytes of the last packet read with [`Io::next`] or [`Io::buffered`].
+    read: usize,
     state: PhantomData<S>,
 }
 
@@ -95,6 +97,7 @@ impl<S> Io<S> {
         Self {
             conn,
             payload: Vec::new(),
+            read: 0,
             state: PhantomData,
         }
     }
@@ -167,7 +170,14 @@ impl<S> Io<S> {
         &mut self,
         decode: fn(i32, &[u8]) -> DecodeResult<T>,
     ) -> Result<T, EdgeError> {
-        parse(&self.conn.read_frame().await?, decode)
+        let frame = self.conn.read_frame().await?;
+        self.read = frame.len();
+        parse(&frame, decode)
+    }
+
+    /// The bytes of the last packet of play, with its ID.
+    pub(crate) const fn read_bytes(&self) -> usize {
+        self.read
     }
 
     /// The next packet if it has arrived already.
@@ -176,7 +186,10 @@ impl<S> Io<S> {
         decode: fn(i32, &[u8]) -> DecodeResult<T>,
     ) -> Result<Option<T>, EdgeError> {
         match self.conn.buffered_frame()? {
-            Some(frame) => parse(&frame, decode).map(Some),
+            Some(frame) => {
+                self.read = frame.len();
+                parse(&frame, decode).map(Some)
+            }
             None => Ok(None),
         }
     }

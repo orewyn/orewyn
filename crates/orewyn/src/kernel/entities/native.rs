@@ -218,7 +218,7 @@ impl State {
         }
     }
 
-    /// Carries out what a mob chose.
+    /// Does what the mind of `id` chose in this tick.
     fn act(&mut self, id: EntityId, action: MobAction) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -237,6 +237,9 @@ impl State {
         }
         if let Some(step) = action.graze {
             self.graze(id, step);
+        }
+        if action.lays {
+            self.lay_egg(id);
         }
     }
 }

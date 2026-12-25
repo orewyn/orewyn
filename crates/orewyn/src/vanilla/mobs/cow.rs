@@ -14,4 +14,5 @@ pub(super) const COW: Animal = Animal {
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
     grazes: false,
+    lays: false,
 };

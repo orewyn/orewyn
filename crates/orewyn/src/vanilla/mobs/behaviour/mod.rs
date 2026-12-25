@@ -8,6 +8,7 @@ mod graze;
 mod ground;
 mod head;
 mod hover;
+mod lay;
 mod leash;
 mod look;
 mod mind;
@@ -50,6 +51,8 @@ pub struct Animal {
     pub tamed_by: Option<&'static str>,
     /// Whether it eats grass.
     pub grazes: bool,
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.

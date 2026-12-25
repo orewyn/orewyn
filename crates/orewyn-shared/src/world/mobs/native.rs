@@ -104,6 +104,8 @@ pub struct MobAction {
     pub flight: Option<f32>,
     /// The peer that it has a baby with now.
     pub mate: Option<u128>,
+    /// It lays an egg now.
+    pub lays: bool,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
     /// The step of eating grass that it takes in this tick.

@@ -19,4 +19,5 @@ pub(super) const PIG: Animal = Animal {
         "minecraft:carrot_on_a_stick",
     ],
     grazes: false,
+    lays: false,
 };
