@@ -68,7 +68,8 @@ impl Stands {
 
 impl State {
     /// Tells of each potion that a click took out of a bottle slot, as vanilla's
-    /// `PotionSlot`. `data` is the stand before `changes`.
+    /// `PotionSlot`. `data` is the stand before `changes`. A potion that the cursor
+    /// swapped for what it held was not taken, as in vanilla.
     pub(super) fn brewed_deeds(
         &mut self,
         player: EntityId,
@@ -80,6 +81,9 @@ impl State {
             let Some((_, had)) = had.filter(|had| left.as_ref() != Some(&had.1)) else {
                 continue;
             };
+            if left.is_some() && self.inventory(player).cursor.as_ref() == Some(had) {
+                continue;
+            }
             let format = self.inventories.data.format.as_ref();
             let potion = format.and_then(|f| f.potion(&had.components).potion);
             if let Some(potion) = potion {

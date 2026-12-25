@@ -33,14 +33,19 @@ async fn enchant(instance: &Instance, ann: &mut Player) {
     ann.close().await;
 }
 
-/// Takes a potion out of a bottle slot of a brewing stand.
-async fn take_potion(instance: &Instance, ann: &mut Player) {
+/// Places a brewing stand with a potion in its first bottle slot, and opens it.
+async fn open_stand(instance: &Instance, ann: &mut Player) {
     instance.command(
         "setblock 2 63 0 brewing_stand{Items:[{Slot:0b,id:\"minecraft:potion\",count:1,\
          components:{\"minecraft:potion_contents\":{potion:\"minecraft:swiftness\"}}}]}",
     );
     ann.wait(400).await;
     ann.use_on([2, 63, 0]).await;
+}
+
+/// Takes a potion out of a bottle slot of a brewing stand.
+async fn take_potion(instance: &Instance, ann: &mut Player) {
+    open_stand(instance, ann).await;
     let window = ann.window();
     ann.click(window, 0, 0, ContainerInput::QuickMove).await;
     ann.wait(400).await;
@@ -115,4 +120,28 @@ async fn enchanting_brewing_effects_and_crossbows_earn_advancements() {
     ] {
         earned(&saved, advancement, criterion);
     }
+}
+
+#[tokio::test]
+async fn swapping_a_potion_on_the_cursor_takes_none() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("give Ann potion");
+    ann.wait(300).await;
+    ann.client.select_slot(8).await.unwrap();
+    open_stand(&instance, &mut ann).await;
+    let window = ann.window();
+    // The first hotbar slot of the window, then the first bottle slot.
+    ann.click(window, 32, 0, ContainerInput::Pickup).await;
+    ann.click(window, 0, 0, ContainerInput::Pickup).await;
+    ann.wait(400).await;
+    ann.close().await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let saved = saved(&folder);
+    let advancement = &saved["minecraft:nether/brew_potion"];
+    assert!(advancement.is_null(), "{advancement:#}");
 }
