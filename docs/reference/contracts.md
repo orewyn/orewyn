@@ -77,6 +77,7 @@ Version 0.1.0; implemented by the host.
 - `world(target: Handle) -> Vec<u8>`
 - `chunk(target: Handle, x: i32, z: i32) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `player(uuid: String) -> Vec<u8>`
 
 ## `host:data/write`
 
@@ -85,6 +86,7 @@ Version 0.1.0; implemented by the host.
 - `set-world(target: Handle, key: String, entry: Vec<u8>) -> ()`
 - `set-chunk(target: Handle, x: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 - `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
+- `set-player(uuid: String, key: String, entry: Vec<u8>) -> ()`
 
 ## `host:database/query`
 
@@ -380,6 +382,21 @@ Version 0.1.0; implemented by the host.
 - `offer(player: Handle, pack: u8, url: String, sha1: String, required: bool, prompt: Vec<u8>) -> ()`
 - `remove(player: Handle, pack: u8) -> ()`
 
+## `host:saved-worlds/delete`
+
+Version 0.1.0; implemented by the host.
+
+- `delete-world(world_name: String) -> ()`
+
+## `host:saved-worlds/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `create(world_name: String, spawn: String, generator: String, seed: String) -> Handle`
+- `load(world_name: String) -> Handle`
+- `copy(source: String, target: String) -> ()`
+- `all() -> String`
+
 ## `host:schedule/timers`
 
 Version 0.1.0; implemented by the host.
@@ -482,6 +499,15 @@ Version 0.5.0; implemented by the host.
 Version 0.1.0; exclusive: one provider.
 
 - `light(target: Handle, chunk: Vec<u8>, neighbours: Vec<u8>) -> Vec<u8>`
+
+## `orewyn:service-storage/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `open(settings: String) -> ()`
+- `get(key: String) -> Vec<u8>`
+- `put(key: String, epoch: u64, value: Vec<u8>) -> ()`
+- `close() -> ()`
 
 ## `orewyn:world-gen/api`
 

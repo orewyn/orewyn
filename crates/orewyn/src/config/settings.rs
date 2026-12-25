@@ -46,6 +46,8 @@ pub struct Config {
     pub mode: Mode,
     /// The `mode` key and the `[cluster]` table.
     pub cluster: crate::config::cluster::Cluster,
+    /// The `[service]` table.
+    pub service: crate::config::service::ServiceSettings,
     pub compression: Compression,
     pub allow_transfers: bool,
     pub join: crate::config::join::JoinSettings,
@@ -207,6 +209,7 @@ impl Config {
             database: crate::config::database::settings(f.database, |name| {
                 std::env::var(name).ok()
             })?,
+            service: crate::config::service::settings(f.service)?,
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,

@@ -1,0 +1,19 @@
+# Creates, loads, copies, unloads and deletes saved worlds on command, for the saved world tests.
+[[plugin]]
+id = "test:saved-worlds"
+version = "1.0.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:worlds/read",
+    "host:worlds/manage",
+    "host:saved-worlds/manage",
+    "host:saved-worlds/delete",
+    "host:blocks/read",
+    "host:blocks/write",
+    "host:data/read",
+    "host:data/write",
+    "host:display/write",
+    "host:players/message",
+]

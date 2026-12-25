@@ -20,11 +20,11 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use self::front::Front;
-use super::identity;
-use super::protocol::{VERSION, Voucher};
+use super::protocol::Voucher;
+use super::{dial, identity};
 use crate::config::{Cluster, Config};
 use crate::model::{EdgeLink, edge_channel};
-use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
+use crate::net::link::{Identity, InstanceName, Role};
 use crate::plugin::host::{Host, LoadReport};
 
 /// The first and the longest wait before a game instance is dialled again.
@@ -177,7 +177,7 @@ async fn keep(
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
     while !linked.is_closed() {
-        match dial(&identity, &name, &address).await {
+        match dial(&identity, &name, Role::Game, &address).await {
             Ok(link) => {
                 wait = RETRY.0;
                 tracing::info!(game = %name, "game instance linked");
@@ -211,22 +211,5 @@ async fn keep(
         }
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(RETRY.1);
-    }
-}
-
-/// Resolves the address and opens the link, to the first address that answers.
-async fn dial(identity: &Identity, name: &InstanceName, address: &str) -> anyhow::Result<Link> {
-    let limits = Limits::default();
-    let mut last = None;
-    let addresses: Vec<_> = tokio::net::lookup_host(address).await?.collect();
-    for addr in addresses {
-        match connect(addr, identity, name, Role::Game, VERSION, limits).await {
-            Ok(link) => return Ok(link),
-            Err(e) => last = Some(e),
-        }
-    }
-    match last {
-        Some(e) => Err(e.into()),
-        None => anyhow::bail!("{address} names no address"),
     }
 }

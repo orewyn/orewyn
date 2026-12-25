@@ -130,6 +130,14 @@ impl PlayerStore for DetachedPlayers {
     fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {
         Ok(())
     }
+
+    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        self.0.plugin_data(uuid)
+    }
+
+    fn set_plugin_data(&self, _uuid: Uuid, _data: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// `inner`, writing nothing.

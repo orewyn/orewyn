@@ -22,7 +22,7 @@ pub struct ConfigFile {
     pub config_version: u32,
     /// What this instance is in a cluster.
     pub mode: crate::config::cluster::InstanceMode,
-    /// The cluster of a proxy or game instance.
+    /// The cluster of an instance that is not standalone.
     pub cluster: crate::config::cluster::ClusterFile,
     /// IP address to listen on.
     pub bind: String,
@@ -131,6 +131,8 @@ pub struct ConfigFile {
     pub events: EventsFile,
     /// The database that plugins share.
     pub database: crate::config::database::DatabaseFile,
+    /// The storage of a service instance.
+    pub service: crate::config::service::ServiceFile,
     /// Recording for deterministic replay.
     pub replay: crate::config::replay::ReplayFile,
     /// How worlds split into regions.
@@ -211,6 +213,7 @@ impl Default for ConfigFile {
             plugin_reload: crate::config::reload::ReloadFile::default(),
             events: EventsFile::default(),
             database: crate::config::database::DatabaseFile::default(),
+            service: crate::config::service::ServiceFile::default(),
             replay: crate::config::replay::ReplayFile::default(),
             regions: crate::config::regions::RegionsFile::default(),
             tick: crate::config::regions::TickFile::default(),
