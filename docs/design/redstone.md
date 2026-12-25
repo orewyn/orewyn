@@ -45,6 +45,8 @@ behaviour is not built:
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
+| Carved pumpkin | Where the air in front completes a snow, iron or copper golem, the blocks go and the golem appears ([golems](#golems-and-the-wither)). Else it is put on as armour | Stays |
+| Wither skeleton skull | Is set on the soul sand or soil of a wither's body in front, and as the third skull makes the wither. Else it is put on as armour. A peaceful world builds none | Stays |
 | Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
 | Spawn egg | Its mob appears in front | Stays |
 | Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
@@ -67,6 +69,19 @@ knows despawns like any other; the rest stay. A peaceful world keeps the egg of 
 
 The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680), and a
 test lists them. Cases: `tests/vanilla/transfer`.
+
+## Golems and the wither
+
+A player who sets the last block, or a dispenser, builds what vanilla's patterns name, turned any
+way that they are turned in: a carved pumpkin or jack o'lantern on two snow blocks, on a T of
+iron blocks with air beside its foot and above its arms, or on a block of copper, which leaves a
+copper chest of the same weathering; and three wither skeleton skulls on a T of soul sand or soil.
+The blocks go with vanilla's break effects and the mob appears. No wither is built in a peaceful
+world, and a player builds nothing out of blocks that they may not change. Commands, pistons and
+plugins that set the last block build nothing. A copper golem takes no weathering, its chest
+joins no chest beside it, the wither has no invulnerable start, and no advancement hears of the
+summoning. The code is `vanilla::blocks::families::golem`, behind `Builds` of the block
+providers.
 
 ## The crafter
 

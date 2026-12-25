@@ -89,6 +89,7 @@ mod game_rules_player;
 mod game_tests;
 mod gate;
 mod gestures;
+mod golems;
 mod growth;
 mod hardcore;
 mod harness;
