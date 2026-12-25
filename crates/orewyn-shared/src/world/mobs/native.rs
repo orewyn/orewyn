@@ -100,7 +100,8 @@ pub struct MobAction {
     pub head: [f32; 2],
     /// The inputs that move it.
     pub drive: Drive,
-    /// The vertical input of a mob that flies; `None` for one that gravity pulls.
+    /// The vertical input of a mob that flies, or the speed that a swimmer adds upwards;
+    /// `None` for one that gravity pulls.
     pub flight: Option<f32>,
     /// The peer that it has a baby with now.
     pub mate: Option<u128>,
