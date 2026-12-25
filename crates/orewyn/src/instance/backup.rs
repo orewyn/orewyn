@@ -107,7 +107,8 @@ pub(crate) fn store(config: &Config) -> Arc<dyn BackupStore> {
 }
 
 /// Puts the worlds of the backup `name` back. The instance must be stopped: the session lock
-/// of each world is taken first, so a running one is refused.
+/// of each world folder is taken first, so a running one is refused. A world that is one file
+/// has no lock.
 ///
 /// # Errors
 ///
@@ -117,9 +118,12 @@ pub fn restore_backup(config: &Config, name: &str) -> anyhow::Result<Vec<Restore
     if sources.is_empty() {
         bail!("the config has no saved world to restore");
     }
-    for source in sources.iter().filter(|s| s.path.is_dir()) {
-        SessionLock::acquire(&source.path.join("session.lock"))?;
-    }
+    // Held until the end, so no instance opens a world meanwhile.
+    let _locks = sources
+        .iter()
+        .filter(|s| s.path.is_dir())
+        .map(|s| SessionLock::acquire(&s.path.join("session.lock")))
+        .collect::<Result<Vec<_>, _>>()?;
     let target = |id: &str| {
         let source = sources.iter().find(|s| s.worlds.iter().any(|w| w == id));
         source.map(|s| s.path.clone())

@@ -124,7 +124,7 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 
 - **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
 - **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
-- **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link.
+- **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
 - **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance.
 - **review**: off by default: nothing is copied until a command or `backup.interval` asks.

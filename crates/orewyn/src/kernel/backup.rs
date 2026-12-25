@@ -3,6 +3,7 @@
 //! copy is done no chunk of a copied world is written: changes wait in memory.
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::kernel::commands::Source;
 use crate::kernel::tick::State;
@@ -91,6 +92,11 @@ impl State {
         let Some(running) = self.health.backups.running.take() else {
             return;
         };
+        while !running.copy.is_done() {
+            // The watchdog must not take the wait for a tick that is stuck.
+            self.stats.liveness.beat();
+            std::thread::sleep(Duration::from_millis(50));
+        }
         let done = running.copy.wait();
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         self.hold_writes(&worlds, false);

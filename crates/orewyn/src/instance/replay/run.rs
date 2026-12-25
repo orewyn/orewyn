@@ -160,7 +160,6 @@ fn start(
                 // ponytail: nor chunk tickets and world values; the header could record them.
                 tickets: std::collections::BTreeMap::new(),
                 world_values: std::collections::BTreeMap::new(),
-                // A replay runs no pre-generation of the file beside it.
                 pregeneration: None,
                 backups: None,
                 seeds: chunked.seeds,

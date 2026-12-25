@@ -160,6 +160,10 @@ impl State {
             if active.run.paused || active.finished() || !chunks.keeps_generated() {
                 continue;
             }
+            // What a held world generates cannot unload, so the run waits for the copy.
+            if chunks.backing_up {
+                continue;
+            }
             active.advance(chunks);
             if active.finished() {
                 tracing::info!(target: "orewyn::console", "Finished pregenerating {world}: {}", active.progress());

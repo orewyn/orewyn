@@ -84,12 +84,11 @@ pub fn create(folder: &Path, sources: &[BackupSource]) -> io::Result<String> {
 fn write(into: &Path, sources: &[BackupSource]) -> io::Result<()> {
     std::fs::create_dir(into)?;
     let mut manifest = Manifest { copy: Vec::new() };
-    for (index, source) in sources.iter().enumerate() {
-        if !source.path.exists() {
-            continue;
-        }
-        let name = index.to_string();
-        copy::tree(&source.path, &into.join(&name))?;
+    for source in sources.iter().filter(|s| s.path.exists()) {
+        // Numbered by the place in the manifest, which is how a restore finds it.
+        let name = manifest.copy.len().to_string();
+        // The `path` may be a link to another disk.
+        copy::tree(&source.path.canonicalize()?, &into.join(&name))?;
         manifest.copy.push(Copied {
             name,
             worlds: source.worlds.clone(),
@@ -173,6 +172,8 @@ pub fn restore(
         };
         // Never a path from the file: the copy is named by its place in the list.
         let from = backup.join(index.to_string());
+        // A `path` that is a link stays one: what it points at is replaced.
+        let path = path.canonicalize().unwrap_or(path);
         let previous = set_aside(&path, name)?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
