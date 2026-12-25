@@ -13,7 +13,7 @@ use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::Library;
 
 /// The tree features of world generation.
-pub(crate) struct Trees(pub(super) Arc<Library>);
+pub(crate) struct Trees(pub(crate) Arc<Library>);
 
 impl Trees {
     /// The library of the data directory, which world generation shares.

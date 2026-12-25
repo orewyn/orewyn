@@ -3,12 +3,12 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::rc::Rc;
 
+use super::Ground;
 use super::Piece;
 use super::alias::Aliases;
 use super::space::Free;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
-use crate::vanilla::worldgen::structure::context::Context;
 use crate::vanilla::worldgen::structure::geom::{BBox, Rotation, add, sub};
 use crate::vanilla::worldgen::structure::heights::Surface;
 use crate::vanilla::worldgen::structure::pool::{Element, ElementKind};
@@ -23,8 +23,8 @@ pub(super) struct State {
 }
 
 /// One start being grown.
-pub(super) struct Assembly<'c, 'a> {
-    pub(super) ctx: &'c Context<'a>,
+pub(super) struct Assembly<'c> {
+    pub(super) ground: &'c dyn Ground,
     pub(super) aliases: Aliases,
     pub(super) random: LegacyRandom,
     pub(super) max_depth: i32,
@@ -48,7 +48,7 @@ pub(super) struct Source {
     base_height: Option<i32>,
 }
 
-impl Assembly<'_, '_> {
+impl Assembly<'_> {
     pub(super) fn place_children(&mut self, state: State) -> Result<(), DataError> {
         let Some(piece) = self.pieces.get(state.piece) else {
             return Ok(());
@@ -60,10 +60,10 @@ impl Assembly<'_, '_> {
             piece.bbox,
             piece.ground_level_delta,
         );
-        let jigsaws = self
-            .ctx
-            .library
-            .jigsaws(&element, position, rotation, &mut self.random)?;
+        let jigsaws =
+            self.ground
+                .library()
+                .jigsaws(&element, position, rotation, &mut self.random)?;
         let mut inside = None;
         for jigsaw in jigsaws {
             let target = add(jigsaw.pos, jigsaw.front.step());
@@ -96,7 +96,7 @@ impl Assembly<'_, '_> {
 
     /// The elements to try for a jigsaw of pool `id`, in order; `None` skips the jigsaw.
     fn candidates(&mut self, id: &str, depth: i32) -> Result<Option<Vec<Rc<Element>>>, DataError> {
-        let library = &self.ctx.library;
+        let library = self.ground.library();
         let id = self.aliases.lookup(id);
         let empty = "minecraft:empty";
         let Some(pool) = library.pool(id)? else {
@@ -152,7 +152,7 @@ impl Assembly<'_, '_> {
             if !hack_box.contains(add(j.pos, j.front.step())) {
                 continue;
             }
-            let library = &self.ctx.library;
+            let library = self.ground.library();
             let id = self.aliases.lookup(&j.pool);
             let Some(pool) = library.pool(id)? else {
                 continue;
@@ -169,8 +169,7 @@ impl Assembly<'_, '_> {
             return h;
         }
         let [x, _, z] = source.jigsaw.pos;
-        let ctx = self.ctx;
-        let h = ctx.heights.first_free(ctx.terrain, x, z, Surface::World);
+        let h = self.ground.first_free(x, z, Surface::World);
         source.base_height = Some(h);
         h
     }
@@ -183,7 +182,7 @@ impl Assembly<'_, '_> {
         element: &Rc<Element>,
         rotation: Rotation,
     ) -> Result<bool, DataError> {
-        let library = &self.ctx.library;
+        let library = self.ground.library();
         let jigsaws = library.jigsaws(element, [0; 3], rotation, &mut self.random)?;
         let hack_box = library.bounding_box(element, [0; 3], rotation)?;
         let expand_to = self.expansion(&jigsaws, &hack_box)?;
@@ -193,8 +192,8 @@ impl Assembly<'_, '_> {
             }
             let raw_position = sub(source.target, jigsaw.pos);
             let raw = self
-                .ctx
-                .library
+                .ground
+                .library()
                 .bounding_box(element, raw_position, rotation)?;
             let delta = source.local_y - jigsaw.pos[1] + source.jigsaw.front.step()[1];
             let both_rigid = source.rigid && element.rigid;

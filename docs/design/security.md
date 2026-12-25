@@ -8,6 +8,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 
 | Who | What they control | What they must not reach |
 |---|---|---|
+| 2026-12-25 | The `set_jigsaw_block` and `jigsaw_generate` play packets, new packet handlers | Identifiers and texts are bounded by the generated codec; the kernel acts only for a creative player of operator level 2 or more on a jigsaw block; the pool is checked to be an ID that cannot leave its folder before a file is read, and only the vanilla data is read; levels are clamped to 0 to 20 and pieces stay within 128 blocks, which bounds what one press copies and writes, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed pool is logged, with its ID. |
 | A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
 | A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |

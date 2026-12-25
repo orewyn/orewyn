@@ -68,6 +68,7 @@ impl Processor {
                 let name = ctx.region.shared.registry.name(info.state);
                 (!names.contains(&name)).then_some(info)
             }
+            Self::ReplaceJigsaws if placement.keep_jigsaws => Some(info),
             Self::ReplaceJigsaws => replace_jigsaw(&ctx.region.shared.registry, info),
             Self::Gravity { map, offset } => {
                 info.pos[1] = ctx.region.height(*map, x, z) + offset + info.relative[1];
