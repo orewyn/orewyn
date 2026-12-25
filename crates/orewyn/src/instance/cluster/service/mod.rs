@@ -6,6 +6,7 @@ mod backup;
 mod client;
 mod link;
 pub(super) mod messages;
+mod peers;
 mod providers;
 mod sqlite;
 mod storage;
@@ -29,9 +30,9 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 use super::identity;
 use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
-use crate::model::Text;
 use crate::net::link::{Incoming, Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
+use peers::Peers;
 use providers::Calls;
 
 /// The wait after a failed accept, such as when no file handle is free.
@@ -48,8 +49,6 @@ const CHANGES: usize = 1024;
 /// The players wanted elsewhere that a link can fall behind by. One that is
 /// left out is asked for again with the next claim.
 const WANTED: usize = 256;
-/// The chat lines that a link can fall behind by before it misses some.
-const CHAT: usize = 256;
 
 /// The names of the linked game instances, one entry for each link.
 type Linked = watch::Sender<Vec<String>>;
@@ -104,7 +103,7 @@ impl Service {
             changed: broadcast::channel(CHANGES).0,
             calls,
             wanted: broadcast::channel(WANTED).0,
-            chat: broadcast::channel(CHAT).0,
+            peers: Peers::new(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -168,9 +167,8 @@ struct Held {
     calls: Calls,
     /// The holder and key of each claim of a joining player that is held.
     wanted: broadcast::Sender<(String, String)>,
-    /// The chat lines, each with the game instance that sent it, for every
-    /// link.
-    chat: broadcast::Sender<(String, Text)>,
+    /// Chat and private messages between the game instances.
+    peers: Peers,
 }
 
 impl Held {
@@ -226,6 +224,9 @@ async fn hold(incoming: Incoming, held: Held) {
     held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);
+        }
+        if !linked.contains(&game) {
+            held.peers.gone(&game);
         }
     });
 }

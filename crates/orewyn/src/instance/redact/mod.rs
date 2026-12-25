@@ -12,6 +12,7 @@ use std::sync::{Mutex, PoisonError};
 
 use std::net::Ipv4Addr;
 mod addresses;
+mod cluster;
 mod config;
 mod folder;
 
@@ -110,10 +111,8 @@ pub fn replay(tick: &mut TickRecord) {
                 *line = text(line);
                 continue;
             }
-            Input::ClusterChat(line) => {
-                for span in &mut line.spans {
-                    span.text = text(&span.text);
-                }
+            Input::Said(said) => {
+                cluster::redact(said);
                 continue;
             }
             Input::Acted(acted) => {
