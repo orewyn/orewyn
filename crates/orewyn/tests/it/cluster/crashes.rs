@@ -17,7 +17,7 @@ use crate::common;
 use common::lists::{Lists, offline, run};
 
 /// A linked game instance on a runtime of its own, whose end is its kill.
-async fn killable(
+pub(super) async fn killable(
     dir: &Path,
     name: &'static str,
     extra: &str,

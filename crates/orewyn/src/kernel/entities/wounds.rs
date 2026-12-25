@@ -11,6 +11,7 @@ pub(crate) use blow::mob_size;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::Deed;
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
 const PANIC: u8 = 40;
@@ -59,8 +60,12 @@ impl State {
         }
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
         let riders = e.riders.clone();
+        let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
         let credited = e.wounds.credit > 0;
         self.tracking.status(world.clone(), id, DIES);
+        if let Some((killer, kind)) = killer.zip(kind) {
+            self.deed(killer, || Deed::Killed(kind));
+        }
         self.release(id);
         // A body is not saved, so nothing may stay on it.
         for rider in riders {

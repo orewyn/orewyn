@@ -1,5 +1,6 @@
-//! What shears and a brush take from the mobs in a block, as `Shearable` and
-//! `Armadillo.brushOffScute` of 26.4.1 ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
+//! What shears and a brush take from a mob, as `Shearable` and `Armadillo.brushOffScute` of
+//! 26.4.1: by hand (`handwork`) or from a dispenser
+//! ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 //!
 //! `ponytail:` a shorn sheep or bogged stays shorn, and the flower of a copper golem and the
 //! block of a sulfur cube stay. Upgrade path: the goal that eats grass, and the equipment of
@@ -93,15 +94,17 @@ impl State {
         });
         let ends: Vec<EntityId> = knots.chain(holders).chain(mobs.iter().copied()).collect();
         for id in ends {
-            if self.cut_leashes(world, pos, id) {
+            if self.cut_leashes(world, pos, id, None) {
                 return true;
             }
         }
-        mobs.into_iter().any(|id| self.shear(world, id))
+        mobs.into_iter()
+            .any(|id| self.shear(world, id, SoundCategory::Block))
     }
 
-    /// Returns whether the mob was ready for shears.
-    fn shear(&mut self, world: &str, id: EntityId) -> bool {
+    /// Takes from the mob what shears take, with its sound in the category of what holds
+    /// them. Returns whether the mob was ready for them.
+    pub(super) fn shear(&mut self, world: &str, id: EntityId, by: SoundCategory) -> bool {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
@@ -118,7 +121,7 @@ impl State {
                 if baby || wool & SHORN.1 != 0 {
                     return false;
                 }
-                self.mob_sound(world, at, "entity.sheep.shear");
+                self.sound_near(world, at, "entity.sheep.shear", by, (1.0, 1.0));
                 let colour = usize::from(wool.cast_unsigned() & 0x0f);
                 let dye = crate::model::appearance::DYES.get(colour);
                 for _ in 0..=random.next_below(3) {
@@ -133,7 +136,7 @@ impl State {
                 if worn & PUMPKIN.1 == 0 {
                     return false;
                 }
-                self.mob_sound(world, at, "entity.snow_golem.shear");
+                self.sound_near(world, at, "entity.snow_golem.shear", by, (1.0, 1.0));
                 self.redress(id, PUMPKIN.0, MetadataValue::Byte(worn & !PUMPKIN.1));
                 self.drop_off(world, at, eyes, "minecraft:carved_pumpkin");
             }
@@ -143,21 +146,28 @@ impl State {
                 {
                     return false;
                 }
-                self.mob_sound(world, at, "entity.bogged.shear");
+                self.sound_near(world, at, "entity.bogged.shear", by, (1.0, 1.0));
                 for _ in 0..2 {
                     let brown = random.next_below(2) == 0;
                     self.drop_off(world, at, height, mushroom(brown));
                 }
                 self.redress(id, BOGGED_SHORN, MetadataValue::Bool(true));
             }
-            "mooshroom" if !baby => self.shear_mooshroom(world, id, at, height),
+            "mooshroom" if !baby => self.shear_mooshroom(world, id, at, height, by),
             _ => return false,
         }
         true
     }
 
     /// The mooshroom turns into a cow, which keeps its name, and leaves five mushrooms.
-    fn shear_mooshroom(&mut self, world: &str, id: EntityId, at: [f64; 3], height: f64) {
+    fn shear_mooshroom(
+        &mut self,
+        world: &str,
+        id: EntityId,
+        at: [f64; 3],
+        height: f64,
+        by: SoundCategory,
+    ) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
@@ -171,7 +181,7 @@ impl State {
             .cloned()
             .collect();
         let life = e.life;
-        self.mob_sound(world, at, "entity.mooshroom.shear");
+        self.sound_near(world, at, "entity.mooshroom.shear", by, (1.0, 1.0));
         if let Some(cow) = self.turn_into(id, "cow")
             && let Some(cow) = self.entities.all.get_mut(&cow)
         {
@@ -186,14 +196,20 @@ impl State {
     /// A brush takes a scute from the first grown armadillo in the block. Returns whether
     /// there is one.
     pub(crate) fn brush_mobs(&mut self, world: &str, pos: Pos) -> bool {
-        let found = self.mobs_in(world, pos).into_iter().find_map(|id| {
-            let e = self.entities.all.get(&id)?;
-            let armadillo = e.kind.info()?.name == "armadillo" && !e.life.is_baby();
-            armadillo.then_some(e.position)
-        });
-        let Some(at) = found else {
+        let mobs = self.mobs_in(world, pos);
+        mobs.into_iter().any(|id| self.brush(world, id))
+    }
+
+    /// Takes a scute from a grown armadillo. Returns whether the mob is one.
+    pub(super) fn brush(&mut self, world: &str, id: EntityId) -> bool {
+        let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
+        let armadillo = e.kind.info().is_some_and(|k| k.name == "armadillo");
+        if !armadillo || e.life.is_baby() {
+            return false;
+        }
+        let at = e.position;
         self.drop_off(world, at, 0.0, "minecraft:armadillo_scute");
         // The armadillo's own sound, not one of blocks.
         let neutral = SoundCategory::Neutral;
@@ -205,10 +221,6 @@ impl State {
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.describe(vec![(index, value)]);
         }
-    }
-
-    fn mob_sound(&mut self, world: &str, at: [f64; 3], name: &str) {
-        self.sound_near(world, at, name, SoundCategory::Block, (1.0, 1.0));
     }
 
     /// Drops one of the item `up` blocks above the feet of a mob.

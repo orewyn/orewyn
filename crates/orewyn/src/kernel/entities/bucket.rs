@@ -39,17 +39,13 @@ impl State {
         if mode == GameMode::Spectator {
             return false;
         }
-        self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
+        let water = self
+            .used_item(player, hand, queued)
+            .filter(|(_, item)| item == WATER_BUCKET);
+        let Some((slot, _)) = water else {
+            return false;
         };
-        let held = self.inventory(player).own.get(slot);
-        let water = held
-            .and_then(Option::as_ref)
-            .is_some_and(|s| *s.kind.name == *WATER_BUCKET);
-        let Some(e) = self.entities.all.get(&target).filter(|_| water) else {
+        let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
         if self.members.get(&player) != Some(&e.world) {

@@ -11,16 +11,14 @@ mod nbt_values;
 mod run;
 mod walk;
 
+use crate::model::world_upgrade::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_LEVEL, WorldUpgrader};
 use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
-use orewyn_shared::world::provider::{
-    UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_LEVEL, WorldUpgrader,
-};
 
 pub(crate) use block_entities::util::list as nbt_list;
 pub use fixer::FixError;
 
 /// The oldest `DataVersion` that is upgraded: 1.18.
-pub const OLDEST: i32 = orewyn_shared::world::provider::UPGRADE_OLDEST;
+pub const OLDEST: i32 = crate::model::world_upgrade::UPGRADE_OLDEST;
 
 /// Why an upgrade failed.
 #[derive(Debug, thiserror::Error)]
@@ -52,7 +50,7 @@ pub enum UpgradeError {
     Nbt(String),
 }
 
-/// The first-party provider of `orewyn:world-upgrade/api`.
+/// `vanilla:upgrade`, the built-in upgrader.
 #[derive(Debug, Clone, Copy)]
 pub struct VanillaUpgrade {
     target: i32,
