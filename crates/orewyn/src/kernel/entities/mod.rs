@@ -15,6 +15,7 @@ mod bucket;
 mod clicks;
 mod eggs;
 mod grids;
+mod handwork;
 mod leash;
 mod living;
 mod native;

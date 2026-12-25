@@ -98,8 +98,15 @@ impl State {
     }
 
     /// Cuts the leash of `id` and those that it holds, as vanilla's shears do, with their
-    /// snip at `pos`. Returns whether there were any.
-    pub(crate) fn cut_leashes(&mut self, world: &str, pos: Pos, id: EntityId) -> bool {
+    /// snip at `pos` in the category of who cuts, else of the holder. Returns whether there
+    /// were any.
+    pub(crate) fn cut_leashes(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        id: EntityId,
+        by: Option<SoundCategory>,
+    ) -> bool {
         let mut tied = self.led_by(id);
         let leashed = self
             .entities
@@ -114,12 +121,12 @@ impl State {
         if !tied.is_empty() {
             let [x, y, z] = pos.map(f64::from);
             let at = [x + 0.5, y + 0.5, z + 0.5];
-            // The holder's own category.
-            let category = if self.members.contains_key(&id) {
+            let holder = if self.members.contains_key(&id) {
                 SoundCategory::Player
             } else {
                 SoundCategory::Neutral
             };
+            let category = by.unwrap_or(holder);
             self.sound_near(world, at, "item.shears.snip", category, (1.0, 1.0));
         }
         !tied.is_empty()
