@@ -7,7 +7,7 @@
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
 | Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash | Proxy health check, lost link | Players on that instance | The proxy moves players to another instance or a holding world, if one exists. |
-| Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. |
+| Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. The newest login of a player wins across them ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
 
 - The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.

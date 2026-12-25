@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use tokio_util::sync::CancellationToken;
 use uuid::Uuid;
 
 use super::super::protocol::PlayerCard;
@@ -17,6 +18,8 @@ struct Held {
 struct Holder {
     link: u64,
     card: PlayerCard,
+    /// Cancelled when a newer login ends this stay.
+    replaced: CancellationToken,
 }
 
 /// The kernel knows a player by UUID alone, so a late leave of an earlier stay
@@ -37,14 +40,34 @@ impl Owners {
         held.next
     }
 
-    /// Makes a new stay on `link` the owner of the player of `card`, and names it.
-    pub(super) fn claim(&self, link: u64, mut card: PlayerCard) -> u64 {
+    /// Makes a new stay on `link` the owner of the player of `card`, names it,
+    /// and says when a newer login ends it. A stay of another proxy ends so:
+    /// that proxy does not know of this one.
+    pub(super) fn claim(&self, link: u64, mut card: PlayerCard) -> (u64, CancellationToken) {
         let stay = self.number();
         card.stay = stay;
-        self.held()
-            .by_player
-            .insert(card.uuid, Holder { link, card });
-        stay
+        let replaced = CancellationToken::new();
+        let holder = Holder {
+            link,
+            card,
+            replaced: replaced.clone(),
+        };
+        let old = self.held().by_player.insert(holder.card.uuid, holder);
+        if let Some(old) = old.filter(|old| old.link != link) {
+            old.replaced.cancel();
+        }
+        (stay, replaced)
+    }
+
+    /// Ends the stay of `player`, who logged in on another instance. `left`
+    /// runs before any new stay of them can join.
+    pub(super) fn end(&self, player: Uuid, left: impl FnOnce()) {
+        let mut held = self.held();
+        if let Some(old) = held.by_player.remove(&player) {
+            // Before the kernel lets go, which the stay's task waits for.
+            old.replaced.cancel();
+            left();
+        }
     }
 
     /// The card of a player whom another link than `link` holds.
@@ -118,13 +141,31 @@ mod tests {
     fn a_late_leave_of_an_earlier_stay_does_nothing() {
         let owners = Owners::default();
         let player = Uuid::from_u128(1);
-        let first = owners.claim(1, card(player));
-        let second = owners.claim(2, card(player));
+        let (first, replaced) = owners.claim(1, card(player));
+        let (second, newer) = owners.claim(2, card(player));
+        assert!(replaced.is_cancelled());
+        assert!(!newer.is_cancelled());
         assert_eq!(owners.elsewhere(1, player).map(|c| c.stay), Some(second));
         assert_eq!(owners.elsewhere(2, player), None);
         assert!(!owners.owns(player, first));
         assert!(!owners.release(player, first));
         assert!(owners.release(player, second));
         assert!(!owners.release(player, second));
+    }
+
+    #[test]
+    fn a_login_elsewhere_ends_the_stay_once() {
+        let owners = Owners::default();
+        let player = Uuid::from_u128(1);
+        // A proxy ends its own earlier connection itself.
+        let (_, earlier) = owners.claim(1, card(player));
+        let (stay, replaced) = owners.claim(1, card(player));
+        assert!(!earlier.is_cancelled());
+        let mut left = 0;
+        owners.end(player, || left += 1);
+        owners.end(player, || left += 1);
+        assert_eq!(left, 1);
+        assert!(replaced.is_cancelled());
+        assert!(!owners.owns(player, stay));
     }
 }
