@@ -52,6 +52,9 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
 /// The checks that need no tests: format, lints, generated code, standards.
 fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool) -> Result<()> {
     cargo(root, "format", &["fmt", "--all", "--check"])?;
+    // These read the files and build nothing, so they fail first.
+    crate::layering::run()?;
+    standards::check(root, members, full)?;
     if let Some(packages) = scope.packages() {
         let mut args = vec!["clippy"];
         args.extend(packages);
@@ -72,9 +75,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;
-    crate::skills::check_all()?;
-    crate::layering::run()?;
-    standards::check(root, members, full)
+    crate::skills::check_all()
 }
 
 fn cargo(root: &Path, name: &str, args: &[&str]) -> Result<()> {

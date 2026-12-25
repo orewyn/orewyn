@@ -22,7 +22,6 @@ impl State {
         self.drop_stranded_riders();
     }
 
-    // complexity: 21, from before the limit (#1446)
     fn tick_boats_of(&mut self, world: &str) {
         let numbers: Vec<(u64, Option<EntityId>)> = match self.chunks.get(world) {
             Some(c) => c
