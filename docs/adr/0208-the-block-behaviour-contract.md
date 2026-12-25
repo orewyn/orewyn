@@ -1,6 +1,6 @@
 # 0208. The block behaviour contract
 
-Status: accepted
+Status: accepted; [ADR i1532](i1532-plugins-give-blocks-their-behaviour.md) says how a plugin gives blocks their behaviour
 
 ## Context
 
