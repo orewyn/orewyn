@@ -53,7 +53,7 @@ pub enum PluginEntry {
     /// `"a:b" = true`.
     Toggle(bool),
     /// `[plugins."a:b"]`.
-    Table(PluginTable),
+    Table(Box<PluginTable>),
 }
 
 /// The table form of a plugin key.
@@ -85,12 +85,18 @@ pub struct PluginTable {
     pub database: Option<crate::config::database::NamespaceFile>,
 }
 
-/// `permissions.approved`.
+/// `permissions.approved` and where the plugin may send requests.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct ApprovedFile {
     /// The approved permissions, such as `host:players/read`.
     pub approved: Vec<String>,
+    /// Where `host:http/send` may go: `host` for the port of the scheme, or
+    /// `host:port`. Only public addresses.
+    pub hosts: Vec<String>,
+    /// As `hosts`, for a service in a private network or on this machine.
+    #[serde(rename = "private-hosts")]
+    pub private_hosts: Vec<String>,
 }
 
 /// The plugin settings, checked.
@@ -109,6 +115,8 @@ pub struct PluginSettings {
     pub toggles: BTreeMap<String, bool>,
     /// The approved permissions of each plugin ID.
     pub approved: BTreeMap<String, BTreeSet<String>>,
+    /// Where each plugin ID may send requests.
+    pub hosts: BTreeMap<String, Hosts>,
     /// The plugin IDs that may have the call limits that their manifest asks for.
     pub raised: BTreeSet<String>,
     /// The scope of each plugin ID that has one: `instance`, `world` or `region`.
@@ -123,6 +131,25 @@ pub struct PluginSettings {
     pub preset: Preset,
     /// The `database` table of each plugin ID that has one.
     pub namespaces: BTreeMap<String, crate::config::database::NamespaceFile>,
+}
+
+/// The hosts that a plugin may send requests to, in lower case.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Hosts {
+    /// Reached at public addresses only.
+    pub public: BTreeSet<String>,
+    /// Reached at any address.
+    pub private: BTreeSet<String>,
+}
+
+impl Hosts {
+    fn of(f: &ApprovedFile) -> Self {
+        let lower = |l: &[String]| l.iter().map(|h| h.to_ascii_lowercase()).collect();
+        Self {
+            public: lower(&f.hosts),
+            private: lower(&f.private_hosts),
+        }
+    }
 }
 
 /// `[plugins] preset`.
@@ -156,6 +183,7 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
     let mut toggles = BTreeMap::new();
     let mut approved = BTreeMap::new();
     let mut raised = BTreeSet::new();
+    let mut hosts = BTreeMap::new();
     let mut scopes = BTreeMap::new();
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
@@ -189,6 +217,7 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
                 if t.raise_limits {
                     raised.insert(id.clone());
                 }
+                hosts.insert(id.clone(), Hosts::of(&t.permissions));
                 approved.insert(id, t.permissions.approved.into_iter().collect());
             }
         }
@@ -200,6 +229,7 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
         approve_all: f.approve_all_permissions,
         toggles,
         approved,
+        hosts,
         raised,
         scopes,
         worlds,

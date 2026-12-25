@@ -27,6 +27,7 @@ fn place(m: &Manifest, preset: Preset, scope: Option<&str>) -> Placement {
         scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
+        hosts: BTreeMap::new(),
         raised: std::collections::BTreeSet::default(),
         preset,
     };
