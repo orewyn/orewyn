@@ -5,7 +5,6 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use super::writer::Write;
 use super::{PlayerHolds, lock};
 use crate::config::Config;
 use crate::model::item::ItemData;
@@ -77,14 +76,9 @@ impl ClusterPlayers {
         if data.len() > MAX_DATA {
             return Err(format!("the player data is over {MAX_DATA} bytes"));
         }
-        let save = Write::Save {
-            uuid,
-            epoch: hold.epoch,
-            data: data.clone(),
-        };
-        let queued = self.holds.0.writes.try_send(save);
-        queued.map_err(|_| "too many writes to the cluster service wait")?;
         hold.data = Some(data);
+        hold.version += 1;
+        self.holds.0.changed.notify_one();
         Ok(())
     }
 }
@@ -124,11 +118,10 @@ impl PlayerStore for ClusterPlayers {
     }
 
     fn left(&self, uuid: Uuid) {
-        let mut holds = lock(&self.holds.0.holds);
-        if let Some(hold) = holds.get_mut(&uuid) {
+        if let Some(hold) = lock(&self.holds.0.holds).get_mut(&uuid) {
             hold.here = false;
         }
-        self.holds.drop_unused(&mut holds, uuid);
+        self.holds.0.changed.notify_one();
     }
 
     fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {

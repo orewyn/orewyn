@@ -122,3 +122,10 @@ pub(super) fn load(
         players: holds,
     })
 }
+
+/// Says why each plugin that is off is off.
+pub(crate) fn log_disabled(host: &Host) {
+    for (plugin, why) in &host.report().disabled {
+        tracing::info!(%plugin, "plugin is off: {why}");
+    }
+}

@@ -1,13 +1,11 @@
 //! Claiming a player before it joins, and giving up what a crash or a lost
 //! answer left held.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::writer::Write;
 use super::{Hold, PlayerHolds, key, lock};
 use crate::instance::cluster::Claim;
 
@@ -39,23 +37,33 @@ impl Admission {
 impl Drop for Admission {
     fn drop(&mut self) {
         if !self.joined {
-            let mut holds = lock(&self.holds.0.holds);
-            if let Some(hold) = holds.get_mut(&self.uuid) {
+            if let Some(hold) = lock(&self.holds.0.holds).get_mut(&self.uuid) {
                 hold.coming = hold.coming.saturating_sub(1);
             }
-            self.holds.drop_unused(&mut holds, self.uuid);
+            self.holds.0.changed.notify_one();
+        }
+    }
+}
+
+/// A claim on its way. Dropped before it has a hold, because it failed or the
+/// player left, it may still have been made: claim again, then release.
+struct Claiming {
+    holds: PlayerHolds,
+    uuid: Uuid,
+    kept: bool,
+}
+
+impl Drop for Claiming {
+    fn drop(&mut self) {
+        if !self.kept {
+            let (holds, uuid) = (self.holds.clone(), self.uuid);
+            let recover = async move { holds.recover(uuid).await };
+            self.holds.0.runtime.spawn(recover);
         }
     }
 }
 
 impl PlayerHolds {
-    fn gate(&self, uuid: Uuid) -> Arc<tokio::sync::Mutex<()>> {
-        let mut gates = lock(&self.0.gates);
-        // Those that nobody uses or waits for.
-        gates.retain(|_, gate| Arc::strong_count(gate) > 1);
-        Arc::clone(gates.entry(uuid).or_default())
-    }
-
     /// Counts one more join of a player that is held already.
     fn again(&self, uuid: Uuid) -> bool {
         let mut holds = lock(&self.0.holds);
@@ -70,34 +78,29 @@ impl PlayerHolds {
     /// Why the player cannot join, as they are told.
     pub(in crate::instance) async fn admit(&self, uuid: Uuid) -> Result<Admission, &'static str> {
         let gate = self.gate(uuid);
-        let held = gate.lock().await;
-        let admission = || Admission {
+        let _held = gate.lock().await;
+        if !self.again(uuid) {
+            let mut claiming = Claiming {
+                holds: self.clone(),
+                uuid,
+                kept: false,
+            };
+            self.take(uuid).await?;
+            claiming.kept = true;
+        }
+        Ok(Admission {
             holds: self.clone(),
             uuid,
             joined: false,
-        };
-        if self.again(uuid) {
-            return Ok(admission());
-        }
-        let taken = self.take(uuid).await;
-        drop(held);
-        match taken {
-            Ok(()) => Ok(admission()),
-            Err(why) => {
-                // The claim may have been made: claim again, then release.
-                let holds = self.clone();
-                tokio::spawn(async move { holds.recover(uuid).await });
-                Err(why)
-            }
-        }
+        })
     }
 
     async fn take(&self, uuid: Uuid) -> Result<(), &'static str> {
-        let (noted, done) = tokio::sync::oneshot::channel();
-        let note = Write::Note { uuid, noted };
-        self.0.writes.send(note).await.map_err(|_| AWAY)?;
         // A hold that is not on disk would outlast a crash.
-        done.await.map_err(|_| AWAY)?;
+        if let Err(e) = self.0.outbox.note_hold(&key(uuid)).await {
+            tracing::error!(%uuid, "cannot note a held player: {e:#}");
+            return Err(AWAY);
+        }
         let deadline = Instant::now() + WAIT;
         let mut wait = RETRY.0;
         loop {
@@ -127,6 +130,8 @@ impl PlayerHolds {
         let hold = Hold {
             epoch,
             data,
+            version: 0,
+            kept: 0,
             coming: 1,
             here: false,
         };
@@ -160,18 +165,23 @@ impl PlayerHolds {
                 if lock(&self.0.holds).contains_key(&uuid) {
                     return;
                 }
-                match self.0.outbox.claim(&key(uuid)).await {
-                    Ok(Claim::Taken { epoch, .. }) => return self.release(uuid, epoch),
-                    // Another instance took it over: nothing is held here.
-                    Ok(Claim::Held { .. }) => {
-                        let _ = self.0.writes.send(Write::Forget { uuid }).await;
-                        return;
-                    }
+                match self.give_back(uuid).await {
+                    Ok(()) => return,
                     Err(e) => tracing::debug!(%uuid, "a player is not given back yet: {e:#}"),
                 }
             }
             tokio::time::sleep(wait).await;
             wait = (wait * 2).min(RETRY.1);
+        }
+    }
+}
+
+impl PlayerHolds {
+    async fn give_back(&self, uuid: Uuid) -> anyhow::Result<()> {
+        match self.0.outbox.claim(&key(uuid)).await? {
+            Claim::Taken { epoch, .. } => self.release(uuid, epoch).await,
+            // Another instance took it over: nothing is held here.
+            Claim::Held { .. } => self.0.outbox.drop_hold(&key(uuid)).await,
         }
     }
 }

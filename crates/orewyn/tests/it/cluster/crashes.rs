@@ -92,7 +92,7 @@ async fn a_restarted_instance_gives_back_what_it_held_when_it_was_killed() {
     proxy.shutdown().await;
 
     // Linked again, it would keep `Ann` for ever if it forgot that it held them.
-    let (_again, _first) = killable(dir.path(), "game-1", &extra, &address).await;
+    let (again, _first) = killable(dir.path(), "game-1", &extra, &address).await;
     let lines = served(dir.path(), "game-2", &address);
     let second = start_game(dir.path(), "game-2", &extra, &lines, "").await;
     service_linked(&second).await;
@@ -101,7 +101,7 @@ async fn a_restarted_instance_gives_back_what_it_held_when_it_was_killed() {
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "held for ever");
     proxy.shutdown().await;
     second.shutdown().await;
-    _again.shutdown_background();
+    again.shutdown_background();
     service.shutdown().await;
 }
 

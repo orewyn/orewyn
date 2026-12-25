@@ -6,7 +6,7 @@ mod operators;
 #[cfg(feature = "java")]
 pub(crate) use front::random_uuid;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
-pub(crate) use load::off_the_runtime;
+pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
 
 use crate::instance::{cluster, commands, folder_watch, replay};
@@ -242,12 +242,5 @@ impl Instance {
         self.service_end.close().await;
         // After the last save, which its clients are told of.
         self.admin.shutdown_management().await;
-    }
-}
-
-/// Says why each plugin that is off is off.
-pub(crate) fn log_disabled(host: &Host) {
-    for (plugin, why) in &host.report().disabled {
-        tracing::info!(%plugin, "plugin is off: {why}");
     }
 }

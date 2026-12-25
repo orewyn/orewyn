@@ -10,7 +10,7 @@ A player keeps their inventory and position when they switch instance, a killed 
 
 - A game instance with `cluster.service` keeps the key `player/<uuid>`. Its value is the player file of the vanilla format, whole, so keys that orewyn does not know and the values of plugins travel with it.
 - The instance claims the player before the join reaches the kernel, and the kernel reads the claimed value from memory. A player held by another instance is asked for again for up to 40 seconds, longer than a lost instance keeps its keys.
-- Saves and the release go to the outbox in order. The release follows the last save, so the next holder reads it.
+- Saves and the release go to the outbox in order. The release follows the last save, so the next holder reads it. A save that the outbox refuses, such as a full one, is tried again, and the player is not released before.
 - A login is refused while the service is not linked, before a switching player leaves where they are. A join whose claim fails is kicked with the reason.
 - The outbox file notes each player that may be held. After a crash, or a claim without an answer, the instance claims the player again and releases it.
 - A stop releases every player and waits up to 5 seconds for the service, and ends the link last.
@@ -27,7 +27,7 @@ The [questions of security.md](../design/security.md#before-you-merge-a-change):
 - Panics: data that cannot be read refuses the join and is not written over.
 - Default: nothing to configure.
 - Logs: UUIDs, instance names and errors. No player data.
-- The writer's queue holds 4096 writes. A full one fails a save, which the next one repeats; a release waits for room.
+- Nothing is queued: each held player has its latest save and at most one release waiting, so memory follows the players held.
 
 ## Consequences
 

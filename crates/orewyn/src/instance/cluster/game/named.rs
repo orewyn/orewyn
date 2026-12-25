@@ -69,6 +69,8 @@ impl Players {
                     edge: self.edge.clone(),
                     profile,
                     connection,
+                    owners: self.owners.clone(),
+                    owner,
                 };
                 self.commands.spawn(async move {
                     match entry.enter(&holds, session, &sender).await {
