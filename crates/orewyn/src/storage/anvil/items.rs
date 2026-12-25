@@ -50,7 +50,7 @@ const TIMERS: [&str; 4] = [
     "cooking_total_time",
 ];
 
-fn decode(nbt: &[u8]) -> NbtCompound {
+pub(super) fn decode(nbt: &[u8]) -> NbtCompound {
     let mut input = nbt;
     if input.is_empty() {
         return NbtCompound::new();

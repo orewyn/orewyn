@@ -26,6 +26,8 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// The maps that a cartography table scales and locks; `None` where none are kept.
     pub maps: Option<Arc<dyn crate::model::item::Maps>>,
+    /// The test instances of the data packs; `None` where no folder holds any.
+    pub tests: Option<Arc<dyn crate::model::GameTests>>,
     /// The advancements, if the data has any.
     pub advancements: Option<Arc<dyn crate::model::Advancements>>,
     /// The items and recipes of the data.
@@ -44,6 +46,7 @@ impl Default for PlayerSettings {
             physics: BTreeMap::new(),
             store: None,
             maps: None,
+            tests: None,
             advancements: None,
             items: Arc::default(),
             combat: None,

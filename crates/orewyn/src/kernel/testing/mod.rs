@@ -1,44 +1,54 @@
 //! Test blocks and test instance blocks, as vanilla's screens edit them and its game test
 //! framework runs a test.
 //!
-//! `ponytail:` data packs are not loaded, so the only test instance is vanilla's own
-//! `minecraft:always_pass`, a function test in an empty structure, which never reads a test
-//! block. Upgrade path: test instances from data packs, with the block based runner.
+//! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
+//! function test that is built in. `ponytail:` an environment changes nothing, and a
+//! structure is placed unturned and without its entities.
 
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ContainerFormat;
-use crate::model::{ClientAction, GameMode, TestBlockMode, TestDescription, TestInstance};
+use crate::model::{
+    ClientAction, GameMode, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
+};
 
+mod buttons;
+mod place;
 mod run;
+mod save;
 
 pub(crate) use run::TestRun;
 
-/// A test instance that the instance knows.
-struct Known {
-    id: &'static str,
-    function: &'static str,
-    structure: &'static str,
-    environment: &'static str,
-    /// The structure's size. Each of its blocks is air.
-    size: [i32; 3],
-    /// The ticks before the test starts.
-    setup_ticks: u8,
+const ALWAYS_PASS: &str = "minecraft:always_pass";
+
+/// What a test block takes and gives while a test runs.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct TestSignal {
+    /// A start block that triggered, which gives a signal.
+    pub(crate) source: bool,
+    /// Whether a signal reached it at the last look.
+    pub(crate) input: bool,
+    /// Whether it triggered and the test has not seen it.
+    pub(crate) triggered: bool,
 }
 
-const ALWAYS_PASS: Known = Known {
-    id: "minecraft:always_pass",
-    function: "minecraft:always_pass",
-    structure: "minecraft:empty",
-    environment: "minecraft:default",
-    size: [1, 1, 1],
-    setup_ticks: 1,
-};
-
-fn known(test: Option<&str>) -> Option<&'static Known> {
-    (test == Some(ALWAYS_PASS.id)).then_some(&ALWAYS_PASS)
+fn always_pass() -> TestDefinition {
+    TestDefinition {
+        id: ALWAYS_PASS.to_owned(),
+        function: Some(ALWAYS_PASS.to_owned()),
+        environment: "minecraft:default".to_owned(),
+        structure_id: "minecraft:empty".to_owned(),
+        structure: Some(Structure {
+            size: [1, 1, 1],
+            blocks: Vec::new(),
+        }),
+        setup_ticks: 1,
+        max_ticks: 1,
+        required: false,
+        sky_access: false,
+    }
 }
 
 /// The block entity that a test block or test instance block named `name` has when it is set.
@@ -49,20 +59,22 @@ pub(crate) fn born(
 ) -> Option<Vec<u8>> {
     match name {
         "minecraft:test_instance_block" => Some(format.test_instance(&TestInstance::default())),
-        "minecraft:test_block" => {
-            let mode = state.pairs().find(|p| p.0 == "mode").map(|p| p.1);
-            let mode = [
-                TestBlockMode::Start,
-                TestBlockMode::Log,
-                TestBlockMode::Fail,
-                TestBlockMode::Accept,
-            ]
-            .into_iter()
-            .find(|m| Some(m.name()) == mode)?;
-            Some(format.test_block(mode, "", false))
-        }
+        "minecraft:test_block" => Some(format.test_block(mode_of(state)?, "", false)),
         _ => None,
     }
+}
+
+/// The mode of a test block's state.
+fn mode_of(state: &orewyn_shared::world::StateInfo) -> Option<TestBlockMode> {
+    let mode = state.pairs().find(|p| p.0 == "mode").map(|p| p.1);
+    [
+        TestBlockMode::Start,
+        TestBlockMode::Log,
+        TestBlockMode::Fail,
+        TestBlockMode::Accept,
+    ]
+    .into_iter()
+    .find(|m| Some(m.name()) == mode)
 }
 
 impl State {
@@ -108,16 +120,28 @@ impl State {
         let Some(state) = state else {
             return;
         };
+        if let Some(chunks) = self.chunks.get_mut(world) {
+            chunks.live.test_blocks.remove(&pos);
+        }
         self.write_blocks(world, &[(pos, state)], true);
         let nbt = format.test_block(mode, message, false);
         self.write_block_entities(world, vec![(pos, nbt)]);
     }
 
-    fn describe_test(test: Option<&str>) -> Option<TestDescription> {
-        known(test).map(|k| TestDescription {
-            function: k.function.to_owned(),
-            structure: k.structure.to_owned(),
-            environment: k.environment.to_owned(),
-        })
+    /// The test instance named `test`.
+    fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
+        let id = test?;
+        if id == ALWAYS_PASS {
+            return Some(always_pass());
+        }
+        self.player_settings.tests.as_ref()?.find(id)
+    }
+
+    fn describe_test(test: &TestDefinition) -> TestDescription {
+        TestDescription {
+            function: test.function.clone(),
+            structure: test.structure_id.clone(),
+            environment: test.environment.clone(),
+        }
     }
 }
