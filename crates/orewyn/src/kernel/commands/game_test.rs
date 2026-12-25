@@ -65,7 +65,7 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
         return Err(NOT_LOADED.to_owned());
     }
     let format = st
-        .test_format(&by.world)
+        .container_format(&by.world)
         .ok_or("This world keeps no block entities")?;
     let data = TestInstance {
         test: Some(id),

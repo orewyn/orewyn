@@ -50,6 +50,7 @@ mod sounds;
 mod statistics;
 pub(crate) mod status;
 mod status_effects;
+mod structure_block;
 pub(crate) mod switch;
 mod testing;
 mod time;

@@ -93,6 +93,7 @@ mod spectate;
 mod statistics;
 mod stats;
 mod store;
+pub(crate) mod structure_blocks;
 mod targets;
 pub(crate) mod testing;
 mod tick;

@@ -1,9 +1,8 @@
 //! `vanilla:blocks`, the first-party provider of `orewyn:block-behaviour/api`: which state an item
-//! places, how a block reacts to its neighbours, and what it needs to stand on.
-//! The rules are one module for each family of blocks, chosen by the Java class of a block
-//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and any
-//! missing behaviour's milestone; a test keeps it complete. The support rules of plants are world
-//! generation's (`crate::vanilla::worldgen`): one source.
+//! places, how a block reacts to its neighbours, and what it needs to stand on. The rules are one
+//! module for each family of blocks, chosen by the Java class of a block
+//! (`reports/block_classes.json`). `coverage.txt` lists every class with its family and any missing
+//! behaviour's milestone; a test keeps it complete. Plants stand by world generation's rules.
 
 mod biomes;
 mod data;
@@ -15,6 +14,7 @@ mod level;
 mod lightning;
 mod look;
 mod sounds;
+mod stamps;
 mod ticking;
 mod transform;
 mod uses;

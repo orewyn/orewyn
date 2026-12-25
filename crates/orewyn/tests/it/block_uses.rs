@@ -17,7 +17,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockUse, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Stamps,
+    Traits, Used,
 };
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickPriority, TickRandom};
 
@@ -35,6 +36,8 @@ struct Fluids {
 }
 
 impl orewyn_shared::world::behaviour::Grows for Fluids {}
+
+impl Stamps for Fluids {}
 
 impl BlockBehaviour for Fluids {
     fn claims(&self, block: &str) -> bool {
