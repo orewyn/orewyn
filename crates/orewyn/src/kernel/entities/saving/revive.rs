@@ -1,6 +1,6 @@
 //! Makes an entity of the running world from what a chunk holds.
 
-use orewyn_shared::world::{ChunkPos, SavedEntity, SavedLoose, SavedOwner};
+use orewyn_shared::world::{ChunkPos, SavedEntity, SavedOwner};
 use uuid::Uuid;
 
 use super::record::is_mob;
@@ -172,25 +172,6 @@ impl State {
                 .components
                 .iter()
                 .all(|(name, version, _)| self.component_version(name) == Some(*version))
-    }
-
-    fn revive_loose(&self, loose: &SavedLoose) -> Option<Loose> {
-        let content = if loose.item.is_empty() {
-            Content::Orb(loose.value)
-        } else {
-            let items = self.worlds.item_data().ok()?;
-            Content::Item(
-                items
-                    .format
-                    .as_ref()?
-                    .read_stack(&items.table, &loose.item)?,
-            )
-        };
-        Some(Loose {
-            content,
-            age: loose.age,
-            delay: loose.delay,
-        })
     }
 
     /// The stored UUID, or a new one when a live entity has it, as in a second copy of a

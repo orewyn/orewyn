@@ -103,6 +103,25 @@ impl State {
         let mut manifests = slots.chain(self.world_plugins.iter().map(|w| &w.manifest));
         manifests.find_map(|m| m.components.get(name).map(|c| c.version))
     }
+
+    pub(super) fn revive_loose(&self, loose: &SavedLoose) -> Option<Loose> {
+        let content = if loose.item.is_empty() {
+            Content::Orb(loose.value)
+        } else {
+            let items = self.worlds.item_data().ok()?;
+            Content::Item(
+                items
+                    .format
+                    .as_ref()?
+                    .read_stack(&items.table, &loose.item)?,
+            )
+        };
+        Some(Loose {
+            content,
+            age: loose.age,
+            delay: loose.delay,
+        })
+    }
 }
 
 fn record_loose(loose: &Loose) -> SavedLoose {
