@@ -21,6 +21,9 @@ impl State {
                         seq,
                         command: match &action {
                             ClientAction::Command(line) => self.command_call(entity, line),
+                            ClientAction::SignCommand(c) => {
+                                self.sign_command_call(entity, c.sign, &c.line)
+                            }
                             _ => None,
                         },
                         target: match action {
@@ -46,6 +49,10 @@ impl State {
                 Some(player) => self.run_command(Some(player), line),
                 None => Ok(()),
             };
+        }
+        // Only plugins act on these.
+        if only_plugins(&e.action) {
+            return Ok(());
         }
         let Some(player) = self.handles.resolve(e.player) else {
             return Ok(());
@@ -101,6 +108,10 @@ impl State {
 
     /// A cancelled move sets the client back to where the kernel has it.
     pub(crate) fn cancel_action(&mut self, e: &ClientEvent) {
+        // A cancel only keeps these from the plugins.
+        if only_plugins(&e.action) {
+            return;
+        }
         let Some(player) = self.handles.resolve(e.player) else {
             return;
         };
@@ -138,4 +149,12 @@ impl State {
         }
         self.set_back(player);
     }
+}
+
+/// Whether nothing of the instance itself follows from an action.
+fn only_plugins(action: &ClientAction) -> bool {
+    matches!(
+        action,
+        ClientAction::SignCommand(_) | ClientAction::CustomClick(_)
+    )
 }

@@ -18,6 +18,7 @@ use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
+use super::custom_click::PlayerCustomClick;
 use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
 use super::effect::PlayerEffectChange;
@@ -90,6 +91,8 @@ pub enum Raised {
     PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/custom-click`.
+    PlayerCustomClick(PlayerCustomClick),
     /// `orewyn:player/message-click`.
     PlayerMessageClick(PlayerMessageClick),
     /// `orewyn:player/resource-pack`.

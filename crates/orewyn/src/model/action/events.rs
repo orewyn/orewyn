@@ -31,7 +31,8 @@ impl ClientAction {
             Self::ContainerClose(_) => Some("orewyn:player/container-close"),
             Self::ResourcePack(_) => Some("orewyn:player/resource-pack"),
             Self::Chat(_) => Some("orewyn:player/chat"),
-            Self::Command(_) => Some("orewyn:player/command"),
+            Self::Command(_) | Self::SignCommand(_) => Some("orewyn:player/command"),
+            Self::CustomClick(_) => Some("orewyn:player/custom-click"),
             Self::Confirmed(_)
             | Self::RequestStatistics
             | Self::Respawn

@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use crate::edge::context::EdgeContext;
+use crate::edge::directory::Directory;
 use crate::edge::sessions::Sessions;
 use crate::edge::throttle::LoginThrottle;
 use crate::model::EdgeLink;
@@ -25,6 +26,8 @@ pub(crate) struct Shared {
     next_entity_id: AtomicI32,
     /// The edge of each linked game instance, by its name.
     games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+    /// On a proxy, who is listed on which game instance.
+    pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
 }
@@ -37,6 +40,7 @@ impl Shared {
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),
+            directory: Directory::default(),
             proxy: OnceLock::new(),
         }
     }

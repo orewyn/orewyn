@@ -5,6 +5,21 @@ use uuid::Uuid;
 
 use super::{GameMode, Text};
 
+/// A player of a game instance, as the player list of a proxy names them on its other
+/// game instances ([ADR i1135](../../../../docs/adr/i1135-one-player-list-for-a-proxy.md)).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct ListedPlayer {
+    /// The entry as everyone sees it.
+    pub entry: TabListing,
+    /// Their name.
+    pub name: String,
+    /// The profile properties, such as the skin textures.
+    pub properties: Vec<SkinProperty>,
+}
+
+/// A profile property: its name, value and signature.
+pub type SkinProperty = (String, String, Option<String>);
+
 /// One entry as a client shows it.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct TabListing {
