@@ -32,6 +32,10 @@ logging-extension = ["orewyn-shared/logging-extension"]
 world-plugin = ["orewyn-shared/world-plugin"]
 scoped-plugin = ["orewyn-shared/scoped-plugin"]
 
+# `chunks::BlockRegistry::from_report`, for a plugin that reads the block report from
+# `vanilla_data`, such as a world generator. It adds serde and serde_json to the component.
+report = ["orewyn-shared/report"]
+
 # The plugin test harness, `orewyn::test`. A plugin turns it on in its
 # dev-dependencies; it links the instance, so it never goes into the component.
 test = ["dep:instance"]

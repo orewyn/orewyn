@@ -34,10 +34,10 @@ scoped-plugin = ["dep:wit-bindgen"]
 runtime = ["dep:dlmalloc"]
 
 [dependencies]
-serde = { workspace = true, features = ["derive"], optional = true }
+serde = { workspace = true, features = ["alloc", "derive"], optional = true }
 libm = { workspace = true }
 miniz_oxide = { workspace = true }
-serde_json = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["alloc"], optional = true }
 thiserror = { workspace = true }
 wit-bindgen = { workspace = true, features = ["macros", "bitflags"], optional = true }
 
