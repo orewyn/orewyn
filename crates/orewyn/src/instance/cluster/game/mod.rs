@@ -1,5 +1,6 @@
 //! The link listener of a game instance.
 
+mod drain;
 mod enter;
 mod listing;
 mod named;
@@ -17,6 +18,7 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+pub(crate) use self::drain::Drain;
 use self::owners::Owners;
 use super::protocol::{Gate, VERSION, ViewSource};
 use super::{PlayerHolds, identity};
@@ -33,7 +35,7 @@ pub(crate) async fn accept_proxies(
     member: &Member,
     listen: SocketAddr,
     shutdown: CancellationToken,
-    tasks: TaskTracker,
+    (tasks, drain): (TaskTracker, Drain),
     kernel: (EdgeLink, Arc<Access>, Option<PlayerHolds>, ViewSource),
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
@@ -61,6 +63,7 @@ pub(crate) async fn accept_proxies(
         owners,
         gate,
         view: kernel.3,
+        drain,
     };
     let accept = tokio::spawn(async move {
         loop {
@@ -92,6 +95,8 @@ struct Kernel {
     owners: Owners,
     gate: Gate,
     view: ViewSource,
+    /// Set off before the instance stops.
+    drain: Drain,
 }
 
 /// Holds one link until the proxy ends it or the instance stops.

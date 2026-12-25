@@ -4,6 +4,7 @@ mod certs;
 mod chat;
 mod contracts;
 mod crashes;
+mod drain;
 mod external;
 mod failover;
 mod identity;

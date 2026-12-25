@@ -12,6 +12,7 @@ use uuid::Uuid;
 use super::super::PlayerHolds;
 use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy, ViewSource};
 use super::Kernel;
+use super::drain::Leaving;
 use super::listing;
 use super::owners::Owners;
 use super::send::send;
@@ -45,6 +46,7 @@ pub(super) struct Players {
     /// The proxy, whose key its identities are signed with.
     pub(super) proxy: Peer,
     pub(super) gate: Gate,
+    pub(super) leaving: Leaving,
     /// Whether a refused identity has been warned of.
     pub(super) warned: bool,
     pub(super) sender: LinkSender,
@@ -74,6 +76,7 @@ pub(super) async fn serve(
         owners,
         gate,
         view,
+        drain,
     }: Kernel,
 ) -> Result<(), String> {
     let mut players = Players {
@@ -84,6 +87,7 @@ pub(super) async fn serve(
         owners,
         proxy,
         gate,
+        leaving: drain.link(),
         warned: false,
         sender,
         stays: BTreeMap::new(),
@@ -112,6 +116,7 @@ impl Players {
         let mut shown = None;
         let mut look = tokio::time::interval(CHECK);
         loop {
+            self.leaving.settle(self.stays.is_empty());
             tokio::select! {
                 message = receiver.recv() => {
                     let Some(bytes) = message.map_err(|e| e.to_string())? else {
@@ -126,6 +131,7 @@ impl Players {
                     }
                 }
                 Some(_) = self.requests.join_next() => {}
+                () = self.leaving.due() => self.leaving.ask(&self.sender).await,
                 _ = look.tick() => {
                     let now = view.now();
                     // A view that found no room is tried again.

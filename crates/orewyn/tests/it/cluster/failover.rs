@@ -23,7 +23,7 @@ use common::lists::{Lists, offline, run};
 const STATED: Duration = Duration::from_secs(60);
 
 /// Follows a client that was moved, and returns what it was told before.
-async fn moved(client: &mut TestClient) -> String {
+pub(super) async fn moved(client: &mut TestClient) -> String {
     let started = Instant::now();
     let mut told = String::new();
     loop {

@@ -70,7 +70,7 @@ impl Front {
         config: &Config,
         parts: Parts<'_>,
         shutdown: &CancellationToken,
-        tasks: &TaskTracker,
+        (tasks, drain): (&TaskTracker, &cluster::Drain),
     ) -> anyhow::Result<Listening> {
         match self {
             #[cfg(feature = "java")]
@@ -90,7 +90,7 @@ impl Front {
                     member,
                     *listen,
                     shutdown.clone(),
-                    tasks.clone(),
+                    (tasks.clone(), drain.clone()),
                     (parts.link, parts.access, parts.players, view),
                 )
                 .await?;
