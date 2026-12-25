@@ -96,6 +96,8 @@ pub struct MobSenses<'a> {
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// The feet of the player who hurt it a moment ago.
+    pub threat: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
 }
@@ -122,6 +124,15 @@ pub enum Graze {
     Bites,
 }
 
+/// What a squid does with its speed in water, as `Squid.aiStep` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Jet {
+    /// It pushes off with this velocity.
+    Push([f64; 3]),
+    /// It glides and slows down.
+    Glide,
+}
+
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobAction {
@@ -146,6 +157,10 @@ pub struct MobAction {
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
+    /// What it does with its speed, for a mob that moves by jets.
+    pub jet: Option<Jet>,
+    /// Its tentacles start a new stroke, which its clients must hear of.
+    pub stroke: bool,
 }
 
 /// What one mob keeps from tick to tick.

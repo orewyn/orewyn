@@ -120,10 +120,13 @@ impl State {
             last_hurt: mob.living.last_hurt,
             panic: if panics { PANIC } else { e.wounds.panic },
             credit: if by_player { CREDIT } else { e.wounds.credit },
+            by: blow.attacker.filter(|_| by_player).or(e.wounds.by),
+            dark: e.wounds.dark,
             dead: dies.then_some(0),
             exposure: e.wounds.exposure,
         };
         e.life.love = 0;
+        let before = e.velocity;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);
         }
@@ -144,6 +147,9 @@ impl State {
         self.wear_weapon(blow);
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
+        }
+        if by_player {
+            self.squirt(blow.target, before);
         }
         if dies {
             self.kill_mob(blow.target, blow.attacker);

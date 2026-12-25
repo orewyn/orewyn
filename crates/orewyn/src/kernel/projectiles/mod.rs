@@ -34,6 +34,7 @@ mod riptide;
 mod rocket;
 mod rocket_burst;
 mod saving;
+mod particles;
 mod sound;
 mod step;
 mod strike;

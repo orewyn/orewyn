@@ -9,7 +9,7 @@ mod wire;
 
 pub use life::Life;
 pub use native::{
-    Graze, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
+    Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
     MobWorld, NativeMobs,
 };
 pub use tame::Tame;

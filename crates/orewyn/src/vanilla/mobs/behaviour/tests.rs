@@ -76,6 +76,7 @@ fn alone() -> MobSenses<'static> {
         hurt: false,
         sitting: false,
         owner: None,
+        threat: None,
         forage: None,
     }
 }

@@ -18,6 +18,9 @@ use crate::kernel::tick::State;
 /// water.
 const FISH: [&str; 4] = ["cod", "pufferfish", "salmon", "tropical_fish"];
 
+/// The walkers that move by jets and suffocate out of water, as `Squid` of 26.4.1.
+pub(super) const SQUIDS: [&str; 2] = ["glow_squid", "squid"];
+
 /// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
 #[must_use]
 pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
@@ -37,6 +40,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
     };
     let mut body = Mover::at(build, position);
     body.swims = FISH.contains(&name);
+    body.drifts = SQUIDS.contains(&name);
     Some(body)
 }
 

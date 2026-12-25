@@ -147,6 +147,16 @@ impl State {
             .collect()
     }
 
+    /// The feet of the player who hurt each mob, while it remembers them.
+    fn threats(&self, ids: &[EntityId]) -> BTreeMap<EntityId, [f64; 3]> {
+        ids.iter()
+            .filter_map(|&id| {
+                let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
+                Some((id, self.parts.positions.get(&by)?.block()))
+            })
+            .collect()
+    }
+
     fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
         let forage = self.foraging(world, ids);
         let players = self.noticed(world);
@@ -166,6 +176,7 @@ impl State {
             }
         }
         let owners = self.owners_in_sight(ids, &players);
+        let threats = self.threats(ids);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
             .filter_map(|&id| {
@@ -211,6 +222,7 @@ impl State {
                     hurt: e.wounds.panics(),
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    threat: threats.get(&id).copied(),
                     forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
