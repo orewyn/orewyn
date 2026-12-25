@@ -68,7 +68,10 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         let manifests = crate::plugin::manifests_from_wasm(&bytes)
             .map_err(|e| format!("{}: {e}", path.display()))?;
         for m in &manifests {
-            ids.push(m.id.to_string());
+            // Two packages with one plugin make one config table: the instance refuses them.
+            if !ids.contains(&m.id.to_string()) {
+                ids.push(m.id.to_string());
+            }
             if test_path.as_deref() == Some(path.as_path()) {
                 test_ids.push(m.id.to_string());
                 declared.extend(m.scaling.safe.iter().filter(|s| *s != "instance").cloned());
@@ -113,4 +116,23 @@ pub fn touched(bytes: &[u8], n: u64) -> Vec<u8> {
     out.extend_from_slice(name);
     out.extend_from_slice(&data);
     out
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "a test")]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_plugin_of_two_packages_has_one_config_table() {
+        let manifest = "id = \"test:twice\"\nversion = \"0.1.0\"\nkind = \"extension\"\n";
+        let wasm = crate::plugin::wasm_with_manifests(b"\0asm\x01\0\0\0", manifest);
+        let path = std::env::temp_dir().join(format!("orewyn-twice-{}.wasm", std::process::id()));
+        fs::write(&path, wasm).unwrap();
+        let mut plan = Plan::new("twice");
+        plan.packages = vec![path.clone(), path.clone()];
+        let staged = stage(&plan);
+        fs::remove_file(&path).unwrap();
+        assert_eq!(staged.unwrap().ids, ["test:twice"]);
+    }
 }
