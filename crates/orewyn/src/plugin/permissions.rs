@@ -21,13 +21,15 @@ impl Approvals {
     }
 }
 
-/// The permissions the manifest asks for that the admin has not approved.
+/// The permissions and cluster services that the manifest asks for and the admin has
+/// not approved. A cluster service is approved under its contract's name.
 #[must_use]
 pub fn missing_approvals(manifest: &Manifest, approvals: &Approvals) -> Vec<String> {
-    manifest
-        .permissions
+    let asked = &manifest.permissions;
+    asked
         .request
         .iter()
+        .chain(&asked.cluster_services)
         .filter(|p| !approvals.has(&manifest.id, p))
         .cloned()
         .collect()

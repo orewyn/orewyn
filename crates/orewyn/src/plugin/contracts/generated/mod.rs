@@ -11,6 +11,7 @@ pub mod host_blocks_write;
 pub mod host_bus_send;
 pub mod host_clients_manage;
 pub mod host_clients_read;
+pub mod host_cluster_services;
 pub mod host_data_read;
 pub mod host_data_write;
 pub mod host_database_query;
@@ -73,6 +74,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_bus_send::INFO,
     host_clients_manage::INFO,
     host_clients_read::INFO,
+    host_cluster_services::INFO,
     host_data_read::INFO,
     host_data_write::INFO,
     host_database_query::INFO,
@@ -133,6 +135,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
 /// # Errors
 ///
 /// Fails if the contract is unknown or exclusive and provided already.
+#[allow(clippy::too_many_lines, reason = "one arm for each contract")]
 pub fn provide_dynamic(
     reg: &Registry,
     contract: &str,
@@ -146,6 +149,7 @@ pub fn provide_dynamic(
         "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
         "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
+        "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
         "host:data/read" => host_data_read::provide_dynamic(reg, plugin, provider),
         "host:data/write" => host_data_write::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),

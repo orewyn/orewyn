@@ -133,6 +133,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
         "rendered" => handlers.push(quote! { fn rendered(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::images::Rendered) { self.#name(ctx, reply); } }),
         "job" => handlers.push(quote! { fn job(&mut self, ctx: &mut ::orewyn::Ctx, input: &[u8]) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx, input) } }),
         "job_done" => handlers.push(quote! { fn job_done(&mut self, ctx: &mut ::orewyn::Ctx, done: &::orewyn::jobs::Done) { self.#name(ctx, done); } }),
+        "cluster_done" => handlers.push(quote! { fn cluster_done(&mut self, ctx: &mut ::orewyn::Ctx, answer: &::orewyn::cluster::Answer) { self.#name(ctx, answer); } }),
         "located" => handlers.push(quote! { fn located(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::structures::Located) { self.#name(ctx, reply); } }),
         "pathed" => handlers.push(quote! { fn pathed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::paths::Pathed) { self.#name(ctx, reply); } }),
         "sensed" => handlers.push(quote! { fn sensed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::sensors::Sensing) { self.#name(ctx, reply); } }),

@@ -1,0 +1,58 @@
+//! What an item says of the entity that it becomes.
+
+use super::ItemStack;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+
+/// The `entity_data` of a spawn egg or an armour stand, with the item's custom name as the
+/// entity's.
+#[derive(Debug)]
+pub(crate) struct ItemEntity {
+    /// The entity as network NBT.
+    pub nbt: Vec<u8>,
+    /// The type that it names, without `minecraft:`.
+    pub kind: Option<String>,
+    /// Whether it has a custom name.
+    pub named: bool,
+}
+
+impl ItemStack {
+    fn component(&self, key: &str) -> Option<Nbt> {
+        let components = NbtCompound::decode_stored(&mut &*self.components).ok()?;
+        components.get(key).cloned()
+    }
+
+    /// What the item says of its entity; `None` if it has neither data nor a name.
+    pub(crate) fn entity_data(&self) -> Option<ItemEntity> {
+        let data = self.component("minecraft:entity_data");
+        let name = self.component("minecraft:custom_name");
+        if data.is_none() && name.is_none() {
+            return None;
+        }
+        let mut entity = data
+            .and_then(|d| d.as_compound().cloned())
+            .unwrap_or_default();
+        if let Some(name) = name {
+            entity.insert("CustomName", name);
+        }
+        let id = entity.get("id").and_then(Nbt::as_str);
+        Some(ItemEntity {
+            kind: id.map(|id| id.strip_prefix("minecraft:").unwrap_or(id).to_owned()),
+            named: entity.get("CustomName").is_some(),
+            nbt: encode_to_vec(&entity),
+        })
+    }
+
+    /// The entity NBT of the chick that this egg hatches, unless it is a temperate one.
+    pub(crate) fn chick_data(&self) -> Option<Vec<u8>> {
+        let variant = match self.component("minecraft:chicken/variant") {
+            Some(named) => named.as_str()?.to_owned(),
+            None => match &*self.kind.name {
+                "minecraft:blue_egg" => "minecraft:cold".to_owned(),
+                "minecraft:brown_egg" => "minecraft:warm".to_owned(),
+                _ => return None,
+            },
+        };
+        let entity = NbtCompound::new().with("variant", Nbt::String(variant.clone()));
+        (variant != "minecraft:temperate").then(|| encode_to_vec(&entity))
+    }
+}

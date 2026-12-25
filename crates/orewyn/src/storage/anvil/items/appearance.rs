@@ -5,12 +5,14 @@
 //! of a copper golem are not shown, and a changed size does not change its box. Upgrade
 //! path: the equipment packet, and metadata values for the references and states.
 
+use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::held::encoded;
 use super::{VanillaContainers, decode, stack::int};
 use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
 use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
+use crate::storage::anvil::convert::stand_with;
 use crate::wire::{Nbt, NbtCompound};
 
 mod bucket;
@@ -35,6 +37,10 @@ impl AppearanceFormat for VanillaContainers {
         looks(kind, &c, &mut out);
         own_flags(kind, &c, &mut out);
         out.finish()
+    }
+
+    fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced> {
+        stand_with(stand, &decode(data))
     }
 }
 

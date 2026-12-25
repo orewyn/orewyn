@@ -24,7 +24,7 @@ impl Thrown {
     pub(super) fn of_item(item: &str) -> Option<Self> {
         match item {
             "minecraft:snowball" => Some(Self::Snowball),
-            "minecraft:egg" => Some(Self::Egg),
+            "minecraft:egg" | "minecraft:blue_egg" | "minecraft:brown_egg" => Some(Self::Egg),
             "minecraft:ender_pearl" => Some(Self::EnderPearl),
             "minecraft:wind_charge" => Some(Self::WindCharge),
             "minecraft:splash_potion" => Some(Self::SplashPotion),

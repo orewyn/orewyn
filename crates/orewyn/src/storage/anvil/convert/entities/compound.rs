@@ -4,7 +4,7 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::{SavedEntity, SavedLoose};
 
-use super::{MARK, state};
+use super::{MARK, shot, state};
 use crate::storage::anvil::convert::bad;
 use crate::storage::anvil::entity::{Entity, ExperienceOrb, Family, Item};
 use crate::storage::anvil::error::AnvilError;
@@ -74,6 +74,7 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
             _ => None,
         },
         loose,
+        shot: shot::read(id, nbt).map(Box::new),
         state: nbt
             .get(MARK)
             .and_then(Nbt::as_compound)
@@ -145,7 +146,11 @@ pub(in crate::storage::anvil::convert) fn write(
     }
     out.remove(MARK);
     if let Some(state) = &saved.state {
-        out.insert(MARK, Nbt::Compound(state::write(state, what)?));
+        let mut mark = state::write(state, what)?;
+        if let Some(flying) = &saved.shot {
+            shot::write(flying, &mut out, &mut mark, what)?;
+        }
+        out.insert(MARK, Nbt::Compound(mark));
     }
     Ok(out)
 }
@@ -163,7 +168,7 @@ fn keep<T: Default + PartialEq>(field: &mut Option<T>, value: T, new: bool) {
     }
 }
 
-fn stored(mut bytes: &[u8], what: &str) -> Result<NbtCompound, AnvilError> {
+pub(super) fn stored(mut bytes: &[u8], what: &str) -> Result<NbtCompound, AnvilError> {
     NbtCompound::decode_stored(&mut bytes).map_err(|e| bad(what, format!("an entity: {e}")))
 }
 

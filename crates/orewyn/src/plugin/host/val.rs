@@ -1,7 +1,8 @@
 //! Wasmtime component values and contract values.
 
 use crate::plugin::contracts::{ContractError, Handle, Value};
-use wasmtime::component::Val;
+use wasmtime::component::types::ComponentFunc;
+use wasmtime::component::{Type, Val};
 
 /// A contract argument from a component value.
 pub fn to_value(v: &Val) -> Result<Value, String> {
@@ -39,6 +40,40 @@ fn handle_of(fields: &[(String, Val)]) -> Result<Handle, String> {
         (Some(slot), Some(generation)) => Ok(Handle { slot, generation }),
         _ => Err("a record that is not a handle".to_owned()),
     }
+}
+
+/// Refuses arguments that are not the types of the function: Wasmtime would fail
+/// the call, which counts as a trap of the provider.
+///
+/// # Errors
+///
+/// [`ContractError::BadCall`] with what does not fit.
+pub(crate) fn fits(function: &ComponentFunc, args: &[Value]) -> Result<(), ContractError> {
+    let params: Vec<Type> = function.params().map(|(_, ty)| ty).collect();
+    let fit = params.len() == args.len()
+        && params.iter().zip(args).all(|pair| match pair {
+            (Type::Bool, Value::Bool(_))
+            | (Type::U8, Value::U8(_))
+            | (Type::U16, Value::U16(_))
+            | (Type::U32, Value::U32(_))
+            | (Type::U64, Value::U64(_))
+            | (Type::S32, Value::S32(_))
+            | (Type::S64, Value::S64(_))
+            | (Type::String, Value::Str(_))
+            // A handle is the one record that crosses a contract.
+            | (Type::Record(_), Value::Handle(_)) => true,
+            (Type::List(list), Value::Bytes(_)) => matches!(list.ty(), Type::U8),
+            _ => false,
+        });
+    if fit {
+        return Ok(());
+    }
+    let handle = params.iter().any(|p| matches!(p, Type::Record(_)));
+    Err(ContractError::BadCall(if handle {
+        "the function takes a handle, or other arguments than these".to_owned()
+    } else {
+        "the function takes other arguments than these".to_owned()
+    }))
 }
 
 /// A component value from a contract value.

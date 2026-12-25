@@ -99,7 +99,14 @@ pub fn problems(manifest: &Manifest, imports: &[String]) -> Vec<String> {
         if name.starts_with("orewyn:") || name == "host:types/handles" {
             continue;
         }
-        if let Some((_, permission)) = HOST_CONTRACTS.iter().find(|(c, _)| c == name) {
+        if name == "host:cluster/services" {
+            if manifest.permissions.cluster_services.is_empty() {
+                out.push(format!(
+                    "{}: the component imports `{name}`, but orewyn.toml lists no contract in [plugin.permissions] cluster-services; add the contracts that it calls",
+                    manifest.id
+                ));
+            }
+        } else if let Some((_, permission)) = HOST_CONTRACTS.iter().find(|(c, _)| c == name) {
             if !manifest.permissions.request.contains(*permission) {
                 out.push(format!(
                     "{}: the component imports `{name}`, but orewyn.toml does not ask for the permission `{permission}`; add it to [plugin.permissions] request",

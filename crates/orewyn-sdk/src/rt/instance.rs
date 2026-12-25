@@ -43,6 +43,8 @@ pub trait Instance: Any {
     fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error>;
     /// See [`Handlers::job_done`].
     fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done);
+    /// See [`Handlers::cluster_done`].
+    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::cluster::Answer);
     /// See [`Handlers::settings_changed`].
     fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged);
     /// See [`Handlers::profiled`].
@@ -118,6 +120,9 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     }
     fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done) {
         Handlers::job_done(self, ctx, done);
+    }
+    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::cluster::Answer) {
+        Handlers::cluster_done(self, ctx, answer);
     }
     fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged) {
         Handlers::settings_changed(self, ctx, changed);
