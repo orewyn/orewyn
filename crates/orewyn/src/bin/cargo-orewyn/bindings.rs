@@ -74,7 +74,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
             .any(|m| !m.permissions.cluster_services.is_empty())
     {
         "world-plugin"
-    } else if wants("host:log/write") {
+    } else if wants("host:log/write") || wants("host:telemetry/write") {
         "logging-extension"
     } else {
         "extension"

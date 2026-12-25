@@ -161,6 +161,12 @@ pub const ALL: &[Span] = &[
         "The start of one plugin.",
     ),
     span(
+        "plugin.operation",
+        Kind::Internal,
+        "plugin.call",
+        "An operation of a plugin's own, by `orewyn::telemetry`. Its name at the collector is the plugin's namespace and the name that the plugin gave it, such as `acme.arena.round.start`. In a job it is the root of a trace.",
+    ),
+    span(
         "plugin.reload",
         Kind::Internal,
         "",
@@ -175,7 +181,7 @@ pub fn find(name: &str) -> Option<&'static Span> {
 }
 
 /// Marks `span` as failed with a class of failure, if there is one.
-pub fn failed(span: &tracing::Span, error: Option<&'static str>) {
+pub fn failed(span: &tracing::Span, error: Option<&str>) {
     if let Some(class) = error {
         span.record("error.type", class);
         span.record("otel.status_code", "ERROR");

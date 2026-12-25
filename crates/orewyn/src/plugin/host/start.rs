@@ -81,6 +81,7 @@ pub(crate) fn code(
         manifest: manifest.clone(),
         limits: limits_of(env, manifest),
         max_rounds: env.max_rounds,
+        telemetry: Arc::clone(&env.services.telemetry),
         clock: env.engine.clock(),
         state_max: env.state_max,
     }))
