@@ -138,6 +138,7 @@ impl MobMind for SquidMind {
             jet,
             hop: None,
             curl: None,
+            fuse: None,
             bites: false,
         }
     }

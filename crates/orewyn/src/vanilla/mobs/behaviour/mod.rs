@@ -26,6 +26,7 @@ mod pollinate;
 mod sit;
 mod squid;
 mod stroll;
+mod swell;
 mod tempt;
 #[cfg(test)]
 mod tests;
@@ -78,6 +79,17 @@ pub struct Animal {
     pub curls: bool,
     /// What a rabbit does that the others do not.
     pub hare: Option<Hare>,
+    /// What a mob does that goes for players on its own.
+    pub hostile: Option<Hostile>,
+}
+
+/// A creeper goes for players, swells beside them and runs from cats.
+#[derive(Debug, Clone, Copy)]
+pub struct Hostile {
+    /// What the kernel needs to know of it.
+    pub monster: Monster,
+    /// The speed modifier of running from a cat or an ocelot.
+    pub flee: f32,
 }
 
 /// A rabbit hops, runs from players and follows no grown one.

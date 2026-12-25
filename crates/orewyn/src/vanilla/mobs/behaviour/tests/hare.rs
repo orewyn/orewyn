@@ -11,6 +11,7 @@ const RABBIT: Animal = Animal {
         breed: 0.8,
         look: 10.0,
     }),
+    hostile: None,
     ..ANIMAL
 };
 

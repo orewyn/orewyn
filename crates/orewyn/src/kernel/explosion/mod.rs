@@ -30,6 +30,8 @@ pub(crate) struct Blast {
     pub decay: bool,
     /// The player who caused it.
     pub owner: Option<EntityId>,
+    /// The mob that explodes, which its own explosion spares.
+    pub mob: Option<EntityId>,
     /// The explosion of a bed or an anchor: it sets fire and kills in its own words.
     pub respawn_point: bool,
     /// The explosion of a lit TNT minecart: it leaves rails and what they lie on.
@@ -62,7 +64,7 @@ impl State {
         }
     }
 
-    fn explode(&mut self, world: &str, blast: Blast) {
+    pub(crate) fn explode(&mut self, world: &str, blast: Blast) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

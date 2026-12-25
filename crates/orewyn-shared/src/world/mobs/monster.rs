@@ -25,4 +25,6 @@ pub struct Monster {
     pub undead: bool,
     /// Daylight sets it on fire.
     pub burns: bool,
+    /// One that is hurt calls the others of its kind near it.
+    pub alerts: bool,
 }

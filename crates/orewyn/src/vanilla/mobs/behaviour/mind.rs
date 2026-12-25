@@ -13,6 +13,7 @@ use super::head::Head;
 use super::hop::Hop;
 use super::lay::Lay;
 use super::leash;
+use super::swell::Charge;
 use super::way::Path;
 use super::{Body, SEEN};
 
@@ -32,6 +33,8 @@ pub struct Mind {
     pub(super) curling: Option<Curling>,
     /// The hops of one that hops.
     hop: Option<Hop>,
+    /// The fuse of one that explodes.
+    pub(super) charge: Option<Charge>,
     head: Head,
     jaws: Jaws,
     breach: Breach,
@@ -64,7 +67,10 @@ impl Mind {
         // One that rolls up runs from its surroundings only, not from who hits it.
         self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
-        self.body.target = senses.target;
+        (self.body.target, self.body.sees_target) = (senses.target, senses.sees_target);
+        self.body.ignited = senses.ignited;
+        self.body.feared.clear();
+        self.body.feared.extend_from_slice(senses.feared);
         self.body.breaks_doors = senses.breaks_doors;
         self.body.mate = None;
         self.body.peers.clear();
@@ -137,7 +143,9 @@ impl MobMind for Mind {
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
         let mate = self.body.mate.take();
         let lays = self.shed(&senses);
-        let bites = self.jaws.tick(&self.body, senses.size);
+        // One that explodes does not bite.
+        let bites = self.charge.is_none() && self.jaws.tick(&self.body, senses.size);
+        let fuse = self.swell(&senses);
         if senses.baby {
             drive.speed *= self.baby_speed;
         }
@@ -157,6 +165,7 @@ impl MobMind for Mind {
             graze: self.body.graze.take(),
             jet: None,
             curl,
+            fuse,
         }
     }
 }

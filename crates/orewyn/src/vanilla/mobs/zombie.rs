@@ -21,5 +21,6 @@ pub(super) const ZOMBIE: Hunter = Hunter {
         experience: [5, 12],
         undead: true,
         burns: true,
+        alerts: true,
     },
 };

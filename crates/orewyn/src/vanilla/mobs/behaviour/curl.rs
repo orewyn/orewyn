@@ -146,6 +146,7 @@ impl Mind {
             bites: false,
             jet: None,
             curl,
+            fuse: None,
         }
     }
 

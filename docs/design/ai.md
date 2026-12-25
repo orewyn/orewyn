@@ -211,7 +211,7 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -274,6 +274,12 @@ A monster goes for players on sight ([ADR i1284](../adr/i1284-a-monster-s-target
 A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
 
 Not yet as in vanilla: it goes for no villager, golem or turtle egg, calls no reinforcements, is born with no armour, wears its helmet out in no sun, drowns into no drowned, and whether it is a baby or breaks doors is not saved. The chance to break doors is that of the lowest local difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)). No recording of vanilla is compared with it.
+
+### Creepers
+
+A creeper goes for players as a zombie does, within 16 blocks, and calls no other creeper ([ADR i1288](../adr/i1288-a-creeper-s-fuse-counts-in-its-mind.md)). Within 3 blocks of its target it stands still, hisses and swells for 30 ticks; past 7 blocks, or out of sight, the swelling runs back down. Then it explodes with radius 3, or 6 when charged by lightning or `powered`: it takes blocks unless `mob_griefing` is off, their loot decays by `mob_explosion_drop_decay`, and the death message names it. Flint and steel or a fire charge lights it for good. It runs from cats and ocelots within 6 blocks. It has 20 health, leaves 5 experience and gunpowder, and a music disc when a skeleton kills it, which no skeleton can yet.
+
+Not yet as in vanilla: it does not leap at its target, leaves no cloud of its own effects, `ignited` of `/summon` and of a saved world is not read, and a charged one knocks no head off a mob.
 
 ### Grazing
 
