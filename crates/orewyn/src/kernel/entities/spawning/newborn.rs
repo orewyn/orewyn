@@ -1,9 +1,9 @@
 //! The animals that appear with newly generated chunks
 //! ([ADR i0682](../../../../../../docs/adr/i0682-animals-of-new-chunks.md)).
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::SPAWN_MOBS;
-use orewyn_shared::world::spawning::{Category, Cycle, NewMob, SpawnRule};
+use orewyn_shared::world::spawning::{Cycle, NewMob};
+use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use crate::kernel::tick::State;
 
@@ -27,8 +27,6 @@ impl State {
                 if animals {
                     self.populate(&world, pos);
                 }
-                // The mobs of a structure come with it, whatever the game rules say.
-                self.settle_structure(&world, pos);
             }
         }
     }
@@ -62,44 +60,57 @@ impl State {
         }
     }
 
-    /// Spawns the mobs of plugins that the structure templates of a new chunk hold
+    /// What of the stored entities of a chunk that arrived is still to be taken up as it
+    /// is. Those of a newly generated chunk are the mobs of its structure templates: one that
+    /// a plugin's spawn rule looks like appears as that plugin's mob instead, once while the
+    /// instance runs
     /// ([ADR i0209](../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
-    /// As in vanilla they are persistent: they neither despawn nor count towards a cap.
-    fn settle_structure(&mut self, world: &str, pos: ChunkPos) {
-        let Some(view) = self.chunks.get(world) else {
-            return;
+    pub(in crate::kernel) fn settle_structure(
+        &mut self,
+        world: &str,
+        pos: ChunkPos,
+        stored: Vec<SavedEntity>,
+    ) -> Vec<SavedEntity> {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return stored;
         };
-        let (Some(spawning), Some(chunk)) = (&view.providers.spawning, view.full(pos)) else {
-            return;
-        };
-        let plugins = self.spawn_rules(world);
-        let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
-        if declared.is_empty() {
-            return;
+        if !chunks.newborn.contains(&pos) {
+            return stored;
         }
-        let new: Vec<(NewMob, (String, Category))> = spawning
-            .structure_mobs(&chunk.opaque, &declared)
-            .into_iter()
-            .filter_map(|mob| {
-                let &(id, rule) = plugins.get(mob.rule?)?;
-                Some((mob, (id.to_owned(), rule.category)))
-            })
-            .collect();
-        let seed = view.seed().cast_unsigned();
-        let first = !new.is_empty()
-            && self
-                .chunks
-                .get_mut(world)
-                .is_some_and(|c| c.settled.insert(pos));
-        if !first {
-            return;
+        // A chunk that was unloaded unchanged is generated again with the same mobs. A
+        // vanilla one left with it, so it comes again; a plugin's mob stayed.
+        let first = chunks.settled.insert(pos);
+        let seed = chunks.seed().cast_unsigned();
+        let mut vanilla = Vec::new();
+        let mut taken = Vec::new();
+        let rules = self.spawn_rules(world);
+        for saved in stored {
+            let kind = saved.kind.strip_prefix("minecraft:").unwrap_or(&saved.kind);
+            // Of two rules for one type, that of the plugin whose ID sorts first counts.
+            let rule = rules.iter().find(|(_, rule)| rule.looks == kind);
+            let Some(&(id, rule)) = rule else {
+                vanilla.push(saved);
+                continue;
+            };
+            let mob = NewMob {
+                kind: kind.to_owned(),
+                position: saved.position,
+                yaw: saved.rotation[0],
+                // A mob of a structure is persistent, so it has no body of the spawn cycle.
+                width: 0.0,
+                height: 0.0,
+                rule: None,
+                looks: None,
+            };
+            taken.push((mob, (id.to_owned(), rule.category)));
         }
-        for (mob, by) in new {
+        for (mob, by) in taken.into_iter().filter(|_| first) {
             if let Some(id) = self.add_natural(world, seed, &mob, Some(by))
                 && let Some(entity) = self.entities.all.get_mut(&id)
             {
                 entity.natural = None;
             }
         }
+        vanilla
     }
 }

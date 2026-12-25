@@ -207,10 +207,4 @@ pub trait Spawning: Send + Sync {
     /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives
     /// the seed, the time and the border; its players, mobs and chunks are not read.
     fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob>;
-
-    /// The mobs that the structure templates of a new chunk hold, from the opaque part of
-    /// that chunk. Only a mob that one of `rules` looks like appears, as that rule's.
-    fn structure_mobs(&self, _opaque: &[u8], _rules: &[&SpawnRule]) -> Vec<NewMob> {
-        Vec::new()
-    }
 }

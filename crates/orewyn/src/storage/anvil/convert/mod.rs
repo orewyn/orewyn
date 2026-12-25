@@ -27,6 +27,7 @@ use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
+pub use entities::saved_mob;
 pub(super) use extras::write_opaque;
 pub use placed::placed_entity;
 pub(in crate::storage::anvil) use placed::stand_with;

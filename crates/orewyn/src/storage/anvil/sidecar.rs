@@ -6,8 +6,7 @@
 use std::path::Path;
 
 use crate::model::world_upgrade::{UPGRADE_ENTITIES, UPGRADE_OLDEST};
-use crate::storage::anvil::convert::{bad, write_opaque};
-use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::poi::Point;
 
@@ -20,32 +19,6 @@ use crate::storage::anvil::world::{Regions, WorldFolder};
 pub use orewyn_shared::world::provider::ENTITIES_KEY;
 /// The key of a chunk's points of interest: the `Sections` compound of a POI chunk.
 pub const POI_KEY: &str = "orewyn:poi";
-
-/// Adds `entities`, each a compound of network NBT, to the entity list in the opaque part of
-/// a chunk.
-///
-/// # Errors
-/// When the opaque part or an entity is not NBT, or the entity list holds other things.
-pub fn add_entities(opaque: &mut Vec<u8>, entities: &[Vec<u8>]) -> Result<(), AnvilError> {
-    if entities.is_empty() {
-        return Ok(());
-    }
-    let mut out = NbtCompound::new();
-    write_opaque(opaque, &mut out, "a new chunk")?;
-    let mut items = match out.get(ENTITIES_KEY) {
-        Some(Nbt::List(list)) => list.items().to_vec(),
-        _ => Vec::new(),
-    };
-    for entity in entities {
-        let read = NbtCompound::decode_stored(&mut entity.as_slice())
-            .map_err(|e| bad("a new chunk", e.to_string()))?;
-        items.push(Nbt::Compound(read));
-    }
-    let list = NbtList::new(items).map_err(|e| bad("a new chunk", e.to_string()))?;
-    out.insert(ENTITIES_KEY, Nbt::List(list));
-    *opaque = encode_to_vec(&out);
-    Ok(())
-}
 
 /// The entity and POI regions of one dimension.
 pub(crate) struct Sidecars {
