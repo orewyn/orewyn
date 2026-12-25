@@ -48,6 +48,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+- `host:jobs/run` runs a long calculation beside the tick, in a fresh copy of the plugin that sees no world; the result arrives like a bus message ([ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
@@ -236,7 +237,7 @@ An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The r
 | Plugin feature | Result |
 |---|---|
 | Event listeners, commands, config, inventories, permissions | Converts |
-| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async tasks become host tasks. |
+| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async calculations become jobs (`host:jobs/run`, [ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)); async input and output become host calls that answer later. |
 | JDBC | Converts. Calls go to a host database service. |
 | Background threads | Needs a fix |
 | Heavy reflection | Needs a fix |

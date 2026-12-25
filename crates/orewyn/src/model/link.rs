@@ -98,6 +98,8 @@ pub enum EdgeEvent {
     Located(Box<crate::model::reply::HostReply>),
     /// A picture of a plugin was drawn.
     Rendered(Box<crate::model::reply::HostReply>),
+    /// A job of a plugin ended.
+    Computed(Box<crate::model::reply::HostReply>),
     /// The profile service answered a plugin.
     Profiled(Box<crate::model::reply::HostReply>),
     /// An HTTP request for a plugin.

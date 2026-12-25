@@ -39,6 +39,10 @@ pub trait Instance: Any {
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located);
     /// Gives the plugin a rendered picture.
     fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered);
+    /// See [`Handlers::job`].
+    fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error>;
+    /// See [`Handlers::job_done`].
+    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done);
     /// See [`Handlers::profiled`].
     fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled);
     /// See [`Handlers::http`].
@@ -104,6 +108,12 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
 
     fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered) {
         Handlers::rendered(self, ctx, reply);
+    }
+    fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
+        Handlers::job(self, ctx, input)
+    }
+    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done) {
+        Handlers::job_done(self, ctx, done);
     }
     fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled) {
         Handlers::profiled(self, ctx, reply);

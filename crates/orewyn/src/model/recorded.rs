@@ -68,6 +68,8 @@ pub enum Input {
     Located(Box<HostReply>),
     /// A picture of a plugin was drawn; a replay draws nothing.
     Rendered(Box<HostReply>),
+    /// A job of a plugin ended.
+    Computed(Box<HostReply>),
     /// A profile lookup of a plugin ended; a replay asks nobody.
     Profiled(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
@@ -154,6 +156,12 @@ impl EdgeLink {
             Input::Rendered(reply) => {
                 if self.rendered(reply).is_err() {
                     tracing::warn!("a replayed picture found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Computed(reply) => {
+                if self.computed(reply).is_err() {
+                    tracing::warn!("a replayed job result found the queue full");
                 }
                 Fed::Nothing
             }

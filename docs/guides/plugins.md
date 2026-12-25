@@ -95,6 +95,7 @@ Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of le
 [plugin-limits]
 soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
+job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
 traps-before-disable = 3    # then the plugin and its hard dependents are turned off
 ```

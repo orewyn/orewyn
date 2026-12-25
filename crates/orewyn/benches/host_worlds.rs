@@ -39,6 +39,7 @@ fn limits() -> PluginLimits {
         max_copies: 256,
         bus_payload_bytes: 65_536,
         bus_messages_per_tick: 1024,
+        job_deadline: Duration::from_secs(10),
     }
 }
 

@@ -92,6 +92,7 @@ fn main() {
         max_copies: 256,
         bus_payload_bytes: 65_536,
         bus_messages_per_tick: 1024,
+        job_deadline: Duration::from_secs(10),
     };
     let (link, events) = orewyn::model::edge_channel(4096, 8, Duration::from_secs(5));
     let host = Host::start(

@@ -27,6 +27,7 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`jobs`] | Long calculations beside the tick |
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`] | Advancements |
@@ -95,6 +96,7 @@ pub mod images;
 pub mod instance;
 pub mod inventory;
 pub mod items;
+pub mod jobs;
 pub mod loot;
 pub mod manifest;
 pub mod menus;

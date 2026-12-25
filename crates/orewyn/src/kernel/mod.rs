@@ -76,6 +76,7 @@ mod rays;
 pub mod region;
 pub mod reload;
 pub mod replay;
+mod replies;
 mod rest;
 mod rules;
 mod runner;
@@ -119,6 +120,13 @@ pub const SENSORS_SENDER: &str = "host:sensors";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
+
+/// The sender of the message that carries the result of a job to the copy that started it.
+pub const JOBS_SENDER: &str = "host:jobs";
+/// The sender of the one message that a job copy gets: its input.
+pub const JOB_INPUT_SENDER: &str = "host:jobs/run";
+/// The event that a job copy raises with its result.
+pub const JOB_DONE_EVENT: &str = "host:jobs/done";
 
 /// The sender of the message that carries a profile to a copy.
 pub const PROFILES_SENDER: &str = "host:profiles";

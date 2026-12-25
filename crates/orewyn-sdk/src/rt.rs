@@ -17,6 +17,7 @@ use crate::scope::Scope;
 use crate::world::orewyn::plugin::types as t;
 
 mod instance;
+mod job;
 mod queries;
 #[cfg(orewyn_scoped)]
 pub mod scoped;
@@ -116,6 +117,9 @@ pub fn tick(input: t::TickInput) -> Result<t::TickOutput, String> {
         ctx.tick = input.tick;
         ctx.commands.clear();
         ctx.writes.clear();
+        if let Some(output) = job::run_if_asked(inst, ctx, &input.messages) {
+            return Ok(output);
+        }
         queries::update(ctx, input.queries);
         ctx.messages = input
             .messages
@@ -170,6 +174,8 @@ fn run_systems(
             }
         } else if m.from_world == crate::profiles::SENDER {
             inst.profiled(ctx, &crate::profiles::reply(m.seq, &m.payload));
+        } else if m.from_world == crate::jobs::SENDER {
+            inst.job_done(ctx, &crate::jobs::done(m.seq, &m.payload));
         } else if m.from_world == crate::images::SENDER {
             inst.rendered(ctx, &crate::images::reply(m.seq, &m.payload));
         } else if m.from_world == crate::http::SENDER {

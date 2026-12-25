@@ -69,6 +69,8 @@ pub fn build(
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
             } else if contract == host_api::IMAGES {
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
+            } else if contract == host_api::JOBS {
+                crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
             } else if contract == host_api::PROFILES {
                 crate::plugin::host::host_profiles::link(&mut def, &f, services, worlds)
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
@@ -90,6 +92,33 @@ pub fn build(
             result.map_err(|e| format!("linking `{name}`: {e}"))?;
         }
     }
+    Ok(linker)
+}
+
+/// The imports of a job: the log, and a trap for everything else, so that a job sees no
+/// world and changes nothing
+/// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+///
+/// # Errors
+///
+/// When Wasmtime refuses a definition.
+pub(crate) fn build_job(
+    engine: &Engine,
+    component: &Component,
+    plugin: &str,
+) -> wasmtime::Result<Linker<Ctx>> {
+    let mut linker: Linker<Ctx> = Linker::new(engine);
+    for (name, _) in component.component_type().imports(engine) {
+        if name.split_once('@').map(|(c, _)| c) != Some(LOG) {
+            continue;
+        }
+        let plugin = plugin.to_owned();
+        linker.instance(name)?.func_new("log", move |_, _, p, r| {
+            log(&plugin, p, r);
+            Ok(())
+        })?;
+    }
+    linker.define_unknown_imports_as_traps(component)?;
     Ok(linker)
 }
 

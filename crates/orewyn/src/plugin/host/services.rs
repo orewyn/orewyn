@@ -6,6 +6,7 @@ use crate::kernel::PluginFolder;
 
 use crate::plugin::host::db::PluginDb;
 use crate::plugin::host::host_profiles::PluginProfiles;
+use crate::plugin::host::jobs::JobPool;
 use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
 
@@ -22,6 +23,8 @@ pub struct HostServices {
     pub structures: Locator,
     /// `host:images`.
     pub images: Renderer,
+    /// `host:jobs`.
+    pub jobs: JobPool,
     /// `host:profiles`.
     pub profiles: PluginProfiles,
     /// Told each setting of each plugin folder as it is read, so that the

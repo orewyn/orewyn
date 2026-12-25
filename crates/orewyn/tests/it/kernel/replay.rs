@@ -83,6 +83,7 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
         | Input::Located(_)
         | Input::Looked { .. }
         | Input::Rendered(_)
+        | Input::Computed(_)
         | Input::Profiled(_)
         | Input::Http(_)
         | Input::Management(_) => 0,
