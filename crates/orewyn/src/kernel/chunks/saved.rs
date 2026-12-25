@@ -5,17 +5,18 @@
 //! it, the record that makes it a saved world.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use orewyn_shared::world::DimensionType;
 use orewyn_shared::world::provider::WorldStorage;
 use serde::{Deserialize, Serialize};
 
+use crate::model::values::SavedValues;
 use crate::plugin::PluginId;
 
 mod files;
-use files::{RECORD, copy_files, real, remove};
+use files::{RECORD, copy_files, real, remove, scan};
 
 /// How a saved world is made.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -29,6 +30,9 @@ pub struct Record {
     pub seed: i64,
 }
 
+/// Where the plugin values of a world in `folder` are kept, read-only unless the last is true.
+pub type ValuesOf = fn(PathBuf, String, bool) -> Arc<dyn SavedValues>;
+
 /// The folder of saved worlds, and what they are stored with.
 pub struct SavedWorlds {
     folder: PathBuf,
@@ -38,6 +42,7 @@ pub struct SavedWorlds {
     pub storage: Arc<dyn WorldStorage>,
     /// Their dimension type.
     pub dimension: DimensionType,
+    values: ValuesOf,
     /// Whether the folder is written: a replay writes nothing.
     writes: bool,
     /// The saved worlds, read at the start and kept in step, so that a replay lists what it
@@ -63,6 +68,7 @@ impl SavedWorlds {
         max: usize,
         storage: Arc<dyn WorldStorage>,
         dimension: DimensionType,
+        values: ValuesOf,
         writes: bool,
         taken: &[PathBuf],
     ) -> Self {
@@ -71,11 +77,12 @@ impl SavedWorlds {
             max,
             storage,
             dimension,
+            values,
             writes,
             worlds: BTreeMap::new(),
         };
         let taken: Vec<PathBuf> = taken.iter().map(|p| real(p)).collect();
-        for id in saved.scan() {
+        for id in scan(&saved.folder) {
             let Ok(dir) = saved.dir(&id).map(|d| real(&d)) else {
                 continue;
             };
@@ -111,34 +118,20 @@ impl SavedWorlds {
             .ok_or_else(|| format!("`{id}` is not an ID of a saved world"))
     }
 
+    /// The plugin values of a world.
+    ///
+    /// # Errors
+    ///
+    /// The ID cannot name a saved world.
+    pub fn values(&self, id: &str) -> Result<Arc<dyn SavedValues>, String> {
+        let dimension = self.dimension.id.clone();
+        Ok((self.values)(self.dir(id)?, dimension, self.writes))
+    }
+
     /// The IDs of the saved worlds.
     #[must_use]
     pub fn ids(&self) -> BTreeSet<String> {
         self.worlds.keys().cloned().collect()
-    }
-
-    /// The folders with a record.
-    fn scan(&self) -> Vec<String> {
-        let names = |dir: &Path| {
-            std::fs::read_dir(dir)
-                .into_iter()
-                .flatten()
-                .flatten()
-                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
-                .filter_map(|e| e.file_name().into_string().ok())
-                .collect::<Vec<_>>()
-        };
-        let mut ids = Vec::new();
-        for namespace in names(&self.folder) {
-            let dir = self.folder.join(&namespace);
-            for name in names(&dir) {
-                let id = format!("{namespace}:{name}");
-                if valid_saved_id(&id) && dir.join(&name).join(RECORD).is_file() {
-                    ids.push(id);
-                }
-            }
-        }
-        ids
     }
 
     fn read(&self, id: &str) -> Result<Record, String> {

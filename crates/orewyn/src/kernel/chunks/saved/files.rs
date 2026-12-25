@@ -8,6 +8,30 @@ pub(super) const RECORD: &str = "orewyn-world.toml";
 /// The lock of the storage that holds a world open; never copied.
 const LOCK: &str = "session.lock";
 
+/// The IDs of the folders with a record.
+pub(super) fn scan(folder: &Path) -> Vec<String> {
+    let names = |dir: &Path| {
+        std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect::<Vec<_>>()
+    };
+    let mut ids = Vec::new();
+    for namespace in names(folder) {
+        let dir = folder.join(&namespace);
+        for name in names(&dir) {
+            let id = format!("{namespace}:{name}");
+            if super::valid_saved_id(&id) && dir.join(&name).join(RECORD).is_file() {
+                ids.push(id);
+            }
+        }
+    }
+    ids
+}
+
 /// The path with its links followed, or made absolute when it is not there.
 pub(super) fn real(path: &Path) -> PathBuf {
     std::fs::canonicalize(path)

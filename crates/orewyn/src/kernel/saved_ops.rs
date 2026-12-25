@@ -102,6 +102,8 @@ impl State {
             self.worlds.publish_generator(searchable);
         }
         self.chunks.insert(id.to_owned(), chunks);
+        let values = self.saved_store()?.values(id)?;
+        self.commands.world_values.insert(id.to_owned(), values);
         let info = WorldInfo {
             id: id.to_owned(),
             spawn: (x, y, z),
@@ -117,15 +119,23 @@ impl State {
             return Ok(());
         };
         chunks.flush(&self.pool);
-        match chunks.unsaved() {
-            0 => Ok(()),
-            n => Err(format!("{n} chunks of `{id}` could not be saved")),
+        let unsaved = chunks.unsaved();
+        if unsaved > 0 {
+            return Err(format!("{unsaved} chunks of `{id}` could not be saved"));
         }
+        // None when they could not be read: the file is not written over.
+        if let Some(values) = self.commands.world_values.get(id) {
+            values
+                .write(&self.worlds.values_of(id))
+                .map_err(|e| format!("the plugin values of `{id}` could not be saved: {e}"))?;
+        }
+        Ok(())
     }
 
     /// Ends the use of the storage of a saved world that unloaded.
     pub(crate) fn close_saved(&mut self, id: &str) {
         self.worlds.set_written(id, false);
+        self.commands.world_values.remove(id);
         if let Some(store) = &self.templates.saved
             && let Err(why) = store.storage.close(id)
         {

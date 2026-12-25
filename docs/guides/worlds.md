@@ -242,7 +242,7 @@ let island = ctx.create_saved_world("acme:island-1", &orewyn::SavedWorldOptions:
 - A name is `namespace:name` without `/`. The config's worlds, the default world among them, and temporary worlds are not saved worlds, so these calls cannot delete them.
 - Each is an Anvil folder `<saved-folder>/<namespace>/<name>` with `orewyn-world.toml` beside it. `[worlds] saved-folder` (`worlds/saved`) and `max-saved` (64; 0 turns them off) limit them. The folder is read at the start.
 - As in every world with storage, a write of blocks reaches only loaded chunks: write when a player is near, or after `keep_chunk`.
-- A saved world is an overworld. Its time, weather, game rules and border are not kept.
+- A saved world is an overworld. It keeps the [values plugins store](sdk/data.md#values-on-items-worlds-chunks-and-blocks) on it, its chunks and its blocks, and a copy takes them along. Its time, weather, game rules and border are not kept.
 - A world whose generator is gone does not load ([ADR i0545](../adr/i0545-saved-worlds-record-themselves.md)).
 
 ## Save and export a world from a plugin

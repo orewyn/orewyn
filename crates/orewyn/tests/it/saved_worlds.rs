@@ -66,13 +66,24 @@ async fn a_saved_world_is_there_after_a_restart() {
     let (instance, mut ann) = start(tmp.path()).await;
     run(&mut ann, "sw create test:a", "done").await;
     write_gold(&mut ann, "test:a", 1).await;
+    run(&mut ann, "sw note test:a 7", "done").await;
+    // The values of a world are written when it unloads, and go with a copy.
+    run(&mut ann, "sw go orewyn:lobby", "done").await;
+    run(&mut ann, "sw unload test:a", "done").await;
+    run(&mut ann, "sw load test:a", "done").await;
+    run(&mut ann, "sw read test:a", "note: 7").await;
+    run(&mut ann, "sw note test:a 8", "done").await;
+    run(&mut ann, "sw copy test:a test:b", "done").await;
     instance.shutdown().await;
 
     let (instance, mut ann) = start(tmp.path()).await;
-    run(&mut ann, "sw list", "saved: [test:a]").await;
+    run(&mut ann, "sw list", "saved: [test:a test:b]").await;
     run(&mut ann, "sw load test:a", "done").await;
     run(&mut ann, "sw go test:a", "done").await;
     expect(&mut ann, [1, 70, 1], GOLD).await;
+    run(&mut ann, "sw read test:a", "note: 8").await;
+    run(&mut ann, "sw load test:b", "done").await;
+    run(&mut ann, "sw read test:b", "note: 8").await;
     instance.shutdown().await;
 }
 

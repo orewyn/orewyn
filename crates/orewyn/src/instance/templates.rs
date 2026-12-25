@@ -4,6 +4,8 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::kernel::{SavedWorlds, Settings, Template, TemplateWorlds};
+use crate::model::values::SavedValues;
+use crate::storage::anvil::AnvilValues;
 use anyhow::Context as _;
 use orewyn_shared::world::DimensionType;
 
@@ -65,6 +67,14 @@ pub(crate) fn open(
     Ok(out)
 }
 
+fn values(folder: PathBuf, dimension: String, writes: bool) -> Arc<dyn SavedValues> {
+    Arc::new(AnvilValues {
+        folder,
+        dimension,
+        read_only: !writes,
+    })
+}
+
 /// The saved worlds of plugins, stored by the first-party Anvil storage.
 fn saved(
     sh: &Shared<'_>,
@@ -92,6 +102,7 @@ fn saved(
             worlds.max_saved,
             storage,
             dimension.clone(),
+            values,
             !replay,
             &taken,
         )

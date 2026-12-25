@@ -3,6 +3,8 @@
 
 use orewyn::prelude::*;
 
+const NOTE: &str = "test:saved-worlds/note";
+
 #[orewyn::plugin(id = "test:saved-worlds")]
 #[derive(Default)]
 struct Saved;
@@ -64,6 +66,28 @@ impl Saved {
     #[orewyn::command("sw delete <name:word>")]
     fn delete(&mut self, ctx: &mut Ctx, _cmd: &Command, name: &str) -> Result<Text, Error> {
         done(ctx.delete_saved_world(name))
+    }
+
+    /// Keeps a value on the world, or says the one it has.
+    #[orewyn::command("sw note <name:word> <value:int>")]
+    fn note(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        name: &str,
+        value: i32,
+    ) -> Result<Text, Error> {
+        let world = ctx.world(name)?;
+        done(ctx.set_world_data(world, NOTE, value))
+    }
+
+    #[orewyn::command("sw read <name:word>")]
+    fn read(&mut self, ctx: &mut Ctx, _cmd: &Command, name: &str) -> Result<Text, Error> {
+        let world = ctx.world(name)?;
+        Ok(match ctx.world_data(world)?.get(NOTE) {
+            Some(DataValue::Int(value)) => text!("note: {value}"),
+            _ => text!("no note"),
+        })
     }
 
     #[orewyn::command("sw list")]

@@ -12,6 +12,8 @@ request = [
     "host:saved-worlds/delete",
     "host:blocks/read",
     "host:blocks/write",
+    "host:data/read",
+    "host:data/write",
     "host:display/write",
     "host:players/message",
 ]
