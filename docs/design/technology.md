@@ -10,6 +10,7 @@ The core is Rust. Plugins are WebAssembly components on Wasmtime, with contracts
 | Plugin tier 2 | WebAssembly components | Default for all other plugins |
 | Plugin tier 3 | External services over the network | Cluster services, web panel, chat bridges |
 | Contracts | One WIT set for tiers 1 and 2 | A plugin can move from WebAssembly to native code if profiling shows a need. Needs the platform's own code generator. |
+| Telemetry | OpenTelemetry, written with `tracing` and exported over OTLP or to Prometheus | One model for logs, metrics and traces that every backend reads ([telemetry.md](telemetry.md), [ADR i1457](../adr/i1457-opentelemetry-for-logs-metrics-and-traces.md)) |
 
 Go was not selected:
 

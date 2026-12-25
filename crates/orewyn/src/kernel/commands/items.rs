@@ -40,6 +40,7 @@ pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
                 break;
             };
             st.player_flow(player, Some(&kind.name), Cause::Command);
+            st.command_made(&stack);
             // What does not fit is dropped, and is as new.
             st.making(Cause::Command, |st| st.store_or_drop(player, stack));
             left -= u32::from(take);

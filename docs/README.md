@@ -32,6 +32,7 @@ Design topics:
 - [loot.md](design/loot.md): the vanilla loot table engine and how plugins edit its tables (0.5.0, in progress)
 - [security.md](design/security.md): the threat model, the security rules and their checks, the secure defaults, what later milestones must keep
 - [operations.md](design/operations.md): failure handling, security, versioning, proxy
+- [telemetry.md](design/telemetry.md): logs, metrics and traces: which to use, what to name things, what they may cost
 - [parity.md](design/parity.md): parity tiers and success metrics
 - [performance.md](design/performance.md): stressors, the benchmark tool and its gate (run by hand)
 - [terrain-generation-speed.md](design/terrain-generation-speed.md): the floor of vanilla terrain generation and the ranked plan to 1 ms a chunk

@@ -66,6 +66,29 @@ async fn hit_a(kind: &str, instance: &Instance, ann: &mut TestClient, id: i32) -
     seen
 }
 
+/// Goes after the only animal of `kind`, one that a single swing kills, until it is gone: it
+/// may walk out of reach before a swing lands.
+pub(crate) async fn hunt(
+    kind: &str,
+    instance: &Instance,
+    ann: &mut TestClient,
+    id: i32,
+) -> Vec<Other> {
+    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&id));
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !seen.iter().any(gone) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.others_for(BETWEEN_SWINGS).await.unwrap());
+        if !seen.contains(&Other::Signalled(id, 3)) {
+            instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
+            seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+            ann.attack(id).await.unwrap();
+        }
+    }
+    seen
+}
+
 #[tokio::test]
 async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
     let (instance, mut ann, cow) = ranch(&config(None)).await;
@@ -162,15 +185,9 @@ async fn a_dead_chicken_drops_what_it_has() {
     instance.command("summon chicken 1.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
     let chicken = spawned(&seen, "chicken")[0];
-    ann.others_for(BETWEEN_SWINGS).await.unwrap();
 
     // It has 4 health, so one swing of the sword kills it.
-    ann.attack(chicken).await.unwrap();
-    let seen = next(&mut ann, |s| {
-        s.iter()
-            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&chicken)))
-    })
-    .await;
+    let seen = hunt("chicken", &instance, &mut ann, chicken).await;
     assert!(seen.contains(&Other::Signalled(chicken, 3)), "{seen:#?}");
     assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
     instance.shutdown().await;

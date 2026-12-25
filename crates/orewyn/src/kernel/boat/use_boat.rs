@@ -136,7 +136,11 @@ impl State {
             Vec::new()
         };
         let kind = self.inventories.data.table.get(boat.kind.id());
-        stacks.extend(kind.filter(|_| item).and_then(|k| ItemStack::new(k, 1)));
+        let own = kind.filter(|_| item).and_then(|k| ItemStack::new(k, 1));
+        if let Some(own) = &own {
+            self.made_flow(own, crate::kernel::item_flow::Cause::Loot);
+        }
+        stacks.extend(own);
         for stack in stacks {
             self.drop_from_block(world, at, stack);
         }

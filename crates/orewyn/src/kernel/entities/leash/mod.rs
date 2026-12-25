@@ -140,6 +140,7 @@ impl State {
         let (world, at) = (e.world.clone(), crate::kernel::drops::block_of(e.position));
         let kind = self.inventories.data.table.get(LEAD);
         if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
             self.drop_from_block(&world, at, stack);
         }
     }
