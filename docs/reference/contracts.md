@@ -233,6 +233,12 @@ Version 0.1.0; implemented by the host.
 - `set-container(target: Handle, x: i32, y: i32, z: i32, items: Vec<u8>) -> ()`
 - `clear-container(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
+## `host:jobs/run`
+
+Version 0.1.0; implemented by the host.
+
+- `start(input: Vec<u8>) -> u64`
+
 ## `host:log/log`
 
 Version 0.2.0; implemented by the host.
@@ -262,6 +268,7 @@ Version 0.1.0; implemented by the host.
 - `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
 - `equip(target: Handle, npc: u32, items: Vec<u8>) -> ()`
+- `look(target: Handle, npc: u32, kind: String, data: Vec<u8>) -> ()`
 - `name-shown(target: Handle, npc: u32, shown: bool) -> ()`
 - `viewer-skin(target: Handle, npc: u32, on: bool) -> ()`
 - `animate(target: Handle, npc: u32, animation: String) -> ()`

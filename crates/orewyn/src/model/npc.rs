@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use crate::model::Equipped;
+use crate::model::{Equipped, Metadata, MetadataValue, Pose, Stance, Text};
 
 /// A signed `textures` property of a game profile. A client shows the skin of
 /// another player only with a signature that Mojang made.
@@ -15,8 +15,41 @@ pub struct NpcSkin {
     pub signature: String,
 }
 
+/// The entity that an NPC appears as, and how it looks
+/// ([ADR i0543](../../../docs/adr/i0543-npcs-of-any-entity-kind.md)).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct NpcForm {
+    /// Its ID in `minecraft:entity_type`; `None` is a player.
+    pub kind: Option<u16>,
+    /// The extra number of its spawn: the block state of a falling block.
+    pub data: i32,
+    /// The `minecraft:scale` of a living entity.
+    pub scale: f32,
+    /// The pose it keeps.
+    pub pose: Option<Pose>,
+    /// The entity data that differs from the kind's defaults.
+    pub metadata: Vec<Metadata>,
+}
+
+impl Default for NpcForm {
+    fn default() -> Self {
+        Self {
+            kind: None,
+            data: 0,
+            scale: 1.0,
+            pose: None,
+            metadata: Vec::new(),
+        }
+    }
+}
+
+/// The indices of an entity's name, of whether it shows, and of its pose.
+const CUSTOM_NAME: u8 = 2;
+const CUSTOM_NAME_VISIBLE: u8 = 3;
+const POSE: u8 = 6;
+
 /// What an NPC looks like. A change of it spawns the NPC again.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct NpcLook {
     /// The name above its head.
     pub name: String,
@@ -28,6 +61,43 @@ pub struct NpcLook {
     pub name_shown: bool,
     /// Whether each viewer sees it in the viewer's own skin, in place of `skin`.
     pub viewer_skin: bool,
+    /// The entity it appears as.
+    pub form: NpcForm,
+}
+
+impl NpcLook {
+    /// The entity data of the NPC when it sneaks or not. A player carries its
+    /// name in its profile, another entity in its data.
+    #[must_use]
+    pub fn metadata(&self, sneaking: bool) -> Vec<Metadata> {
+        let form = &self.form;
+        let mut values = if form.kind.is_none() {
+            let stance = Stance {
+                sneaking,
+                ..Stance::default()
+            };
+            stance.metadata()
+        } else {
+            let pose = if sneaking {
+                Pose::Crouching
+            } else {
+                Pose::Standing
+            };
+            let mut values = vec![(POSE, MetadataValue::Pose(pose))];
+            if self.name_shown {
+                let name = Text::plain(self.name.clone());
+                values.push((CUSTOM_NAME, MetadataValue::OptionalText(name)));
+                values.push((CUSTOM_NAME_VISIBLE, MetadataValue::Bool(true)));
+            }
+            values
+        };
+        let pose = form.pose.map(|p| (POSE, MetadataValue::Pose(p)));
+        for (index, value) in form.metadata.iter().cloned().chain(pose) {
+            values.retain(|(i, _)| *i != index);
+            values.push((index, value));
+        }
+        values
+    }
 }
 
 /// An NPC in a world.

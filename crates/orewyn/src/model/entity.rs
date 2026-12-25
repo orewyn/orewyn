@@ -4,10 +4,8 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use crate::model::Text;
 use crate::model::item::ItemStack;
-use crate::model::npc::NpcLook;
-use crate::model::tracking::Stance;
+use crate::model::{EntityLook, Hooked, Text};
 
 /// An angle in degrees as the protocol's byte, vanilla's `Mth.packDegrees`.
 #[allow(
@@ -33,6 +31,32 @@ pub enum Pose {
     Crouching,
     /// Lying in a bed.
     Sleeping,
+    /// Spinning with a Riptide trident.
+    SpinAttack,
+    /// A goat or frog about to jump.
+    LongJumping,
+    /// Falling over dead.
+    Dying,
+    /// A croaking frog.
+    Croaking,
+    /// A frog catching with its tongue.
+    UsingTongue,
+    /// Sitting, as a camel does.
+    Sitting,
+    /// A roaring warden or ravager.
+    Roaring,
+    /// A sniffing warden or sniffer.
+    Sniffing,
+    /// A warden coming out of the ground.
+    Emerging,
+    /// Digging into the ground.
+    Digging,
+    /// A breeze sliding.
+    Sliding,
+    /// A breeze shooting.
+    Shooting,
+    /// A breeze inhaling.
+    Inhaling,
 }
 
 /// One value of an entity's synchronised data.
@@ -54,6 +78,19 @@ pub enum MetadataValue {
     Text(Text),
     /// A block state ID, of a block display.
     BlockState(i32),
+    /// A name that an entity may lack, such as its custom name.
+    OptionalText(Text),
+    /// An entry of a synchronised registry by name, such as a cow's variant.
+    Variant(VariantRegistry, Arc<str>),
+    /// A villager's type, profession and level, by their numbers.
+    Villager {
+        /// The number in `minecraft:villager_type`.
+        kind: u8,
+        /// The number in `minecraft:villager_profession`.
+        profession: u8,
+        /// From 1 (novice) to 5 (master).
+        level: u8,
+    },
     /// Three numbers, such as the scale of a display.
     Vector([f32; 3]),
     /// A rotation as a quaternion `[x, y, z, w]`.
@@ -81,44 +118,43 @@ pub enum MetadataValue {
     Hooked(Option<Hooked>),
 }
 
-/// An entity by what a client's ID for it comes from.
+/// The registry of a [`MetadataValue::Variant`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Hooked {
-    /// Anything that is no player, by kernel ID.
-    Object(u64),
-    /// A player.
-    Player(Uuid),
+pub enum VariantRegistry {
+    /// `minecraft:cat_variant`.
+    Cat,
+    /// `minecraft:chicken_variant`.
+    Chicken,
+    /// `minecraft:cow_variant`.
+    Cow,
+    /// `minecraft:frog_variant`.
+    Frog,
+    /// `minecraft:pig_variant`.
+    Pig,
+    /// `minecraft:wolf_variant`.
+    Wolf,
+    /// `minecraft:zombie_nautilus_variant`.
+    ZombieNautilus,
+}
+
+impl VariantRegistry {
+    /// Its registry, without `minecraft:`.
+    #[must_use]
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Cat => "cat_variant",
+            Self::Chicken => "chicken_variant",
+            Self::Cow => "cow_variant",
+            Self::Frog => "frog_variant",
+            Self::Pig => "pig_variant",
+            Self::Wolf => "wolf_variant",
+            Self::ZombieNautilus => "zombie_nautilus_variant",
+        }
+    }
 }
 
 /// The index of a value in the data of its entity type, and the value.
 pub type Metadata = (u8, MetadataValue);
-
-/// What an entity is.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub enum EntityLook {
-    /// A player; the edge knows its profile.
-    Player(Stance),
-    /// An NPC.
-    Npc(Arc<NpcLook>, Stance),
-    /// Anything else, by its ID in `minecraft:entity_type`.
-    Object {
-        /// The type.
-        kind: u16,
-        /// The type's extra number of a spawn, such as the block state of a falling block.
-        data: i32,
-        /// The values that differ from the type's defaults.
-        metadata: Vec<Metadata>,
-    },
-    /// An object whose spawn names the player that it belongs to, such as a fishing bobber.
-    Owned {
-        /// The type.
-        kind: u16,
-        /// The player.
-        owner: Uuid,
-        /// The values that differ from the type's defaults.
-        metadata: Vec<Metadata>,
-    },
-}
 
 /// An entity that came into view.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]

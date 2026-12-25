@@ -11,7 +11,7 @@ use uuid::Uuid;
 use super::deliver::Outbox;
 use super::scene::{Player, Scene, input, turned};
 use super::source::Source;
-use crate::kernel::entity_tracking::{Flags, Tracker};
+use crate::kernel::entity_tracking::{EntityKind, Flags, Tracker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{NpcGesture, NpcKey};
@@ -55,11 +55,11 @@ impl NpcViews {
     }
 
     /// The look of the NPC that is shown as `entity`.
-    pub(super) fn look(&self, entity: EntityId) -> Option<&NpcLook> {
-        let mut shown = self.shown.values();
+    pub(super) fn look(&self, entity: EntityId) -> Option<(Uuid, &NpcLook)> {
+        let mut shown = self.shown.iter();
         shown
-            .find(|(id, ..)| *id == entity)
-            .map(|(_, look, _)| &**look)
+            .find(|(_, (id, ..))| *id == entity)
+            .map(|(uuid, (_, look, _))| (*uuid, &**look))
     }
 }
 
@@ -97,7 +97,9 @@ impl State {
                 let kept_npc = (id, Arc::clone(&npc.look), npc.equipment.clone());
                 kept.insert(*uuid, kept_npc);
                 let [yaw, pitch] = npc.rotation;
-                let mut i = turned(input(id, "player", npc.position), yaw, pitch);
+                let kind = npc.look.form.kind.and_then(|k| EntityKind(k).info());
+                let kind = kind.map_or("player", |k| k.name);
+                let mut i = turned(input(id, kind, npc.position), yaw, pitch);
                 i.flags = Flags::ON_GROUND;
                 scene.add(i, Source::Npc(*uuid, npc.clone()));
             }
@@ -118,10 +120,16 @@ impl State {
         }
         let gestures = self.tracking.npcs.gestures.iter();
         for ((key, ..), gesture) in gestures.filter(|((key, ..), _)| key.world == world) {
-            let uuid = self.npcs.uuid(&key.world, &key.plugin, key.number);
-            let Some(id) = uuid.and_then(|uuid| self.tracking.npcs.id(uuid)) else {
+            let Some(uuid) = self.npcs.uuid(&key.world, &key.plugin, key.number) else {
                 continue;
             };
+            let Some(id) = self.tracking.npcs.id(uuid) else {
+                continue;
+            };
+            // A client can only swing the arm of a living entity.
+            if matches!(gesture, NpcGesture::Swing(_)) && !self.npcs.is_living(uuid) {
+                continue;
+            }
             let (only, what) = match *gesture {
                 NpcGesture::Swing(hand) => (None, Tracked::Swing { id: id.0, hand }),
                 NpcGesture::Hurt => {

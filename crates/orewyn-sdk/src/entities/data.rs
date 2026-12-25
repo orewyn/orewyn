@@ -159,8 +159,8 @@ impl EntityData {
         self.set("glowing", Tag::Byte(glowing.into()))
     }
 
-    /// The bytes that `host:entities/write.describe` takes.
-    fn to_bytes(&self) -> Result<Vec<u8>, Error> {
+    /// The values, with the item and the text style packed.
+    pub(crate) fn compound(&self) -> Result<Compound, Error> {
         let mut values = self.values.clone();
         if let Some(item) = &self.item {
             let mut packed = Vec::new();
@@ -170,7 +170,12 @@ impl EntityData {
         if let Some(style) = self.style {
             values.insert("style_flags".into(), Tag::Byte(style));
         }
-        Ok(binary::write(&values))
+        Ok(values)
+    }
+
+    /// The bytes that `host:entities/write.describe` takes.
+    fn to_bytes(&self) -> Result<Vec<u8>, Error> {
+        Ok(binary::write(&self.compound()?))
     }
 }
 

@@ -141,7 +141,7 @@ fn value(worlds: &Worlds, form: &Form, tag: &Tag) -> Option<MetadataValue> {
 }
 
 /// The values of one `describe` of an entity of this type.
-pub(super) fn metadata(
+pub(crate) fn metadata(
     worlds: &Worlds,
     kind: &str,
     data: &[u8],

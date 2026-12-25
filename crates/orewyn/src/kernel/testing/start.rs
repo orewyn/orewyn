@@ -32,7 +32,7 @@ impl State {
         // A run of another block goes on, as in vanilla.
         self.stop_test(world, Some(pos));
         if let Some(structure) = &test.structure {
-            self.place_test(world, pos, structure);
+            self.place_test(world, pos, structure, test.rotation);
         }
         let status = TestProgress::Cleared;
         let data = TestInstance {
@@ -56,9 +56,9 @@ impl State {
         };
         self.stop_tests();
         let restore = self.apply_environment(world, &test.conditions);
-        self.place_test(world, pos, structure);
+        self.place_test(world, pos, structure, test.rotation);
         if !test.sky_access {
-            self.encase_test(world, pos, structure.size);
+            self.encase_test(world, pos, test.rotation.size(structure.size));
         }
         let status = TestProgress::Running;
         let data = TestInstance {
