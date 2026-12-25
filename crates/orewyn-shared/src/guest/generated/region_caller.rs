@@ -1765,7 +1765,9 @@ pub mod host {
             }
             #[allow(unused_unsafe, clippy::all)]
             /// What the player's body does, as `key=value` lines: `sneaking`, `sprinting`,
-            /// `swimming` and `gliding` (`true` or `false`), as of the start of this tick.
+            /// `swimming`, `gliding` and `using-item` (`true` or `false`), as of the
+            /// start of this tick. `using-item` is eating, drinking, drawing a bow,
+            /// crossbow or trident, or blocking with a shield.
             #[allow(async_fn_in_trait)]
             pub fn stance(
                 player: PlayerHandle,
