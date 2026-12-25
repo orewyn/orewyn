@@ -30,13 +30,16 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(9);
+pub const VERSION: Version = Version(10);
+
+/// The first version of a service link with claims and releases.
+pub(crate) const CLAIMS: Version = Version(9);
 
 /// The first version of a service link that takes writes.
 pub(crate) const WRITES: Version = Version(8);
 
 /// The first version of a service link that takes calls of cluster-scope contracts.
-pub(crate) const CALLS: Version = Version(9);
+pub(crate) const CALLS: Version = Version(10);
 
 /// The most cluster calls of one link that wait for their answer. A game
 /// instance keeps to it, and the service instance ends a link that does not.

@@ -3,6 +3,7 @@
 //! an input of a tick, so a replay needs no network
 //! ([ADR i0426](../../../../docs/adr/i0426-offline-players-by-name.md)).
 
+use crate::kernel::commands::Heard;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use tokio::sync::oneshot;
@@ -131,6 +132,10 @@ impl State {
     /// Keeps the line that just ran if it waits for a name.
     pub(super) fn wait_for_name(&mut self, by: &Source, line: &str) {
         let wanted = self.lookups.wanted.take();
+        // `ponytail:` a sign's command that names a player whom no one has seen does not
+        // run again after the lookup, as it would at the player's own level. Upgrade path:
+        // keep the whole source with the waiting line.
+        let wanted = wanted.filter(|_| by.heard != Heard::Nothing);
         self.lookups.started = wanted.is_some();
         let (Some(name), Some(directory)) = (wanted, &self.commands.directory) else {
             return;

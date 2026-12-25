@@ -4,5 +4,6 @@
 //! flies (arrows, thrown items) and lightning. Upgrade path: with their saved form.
 
 mod collect;
+mod discard;
 mod place;
 mod shape;

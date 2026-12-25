@@ -4,12 +4,12 @@ use crate::world::prelude::*;
 use crate::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::{
-    BlockUse, BlockView, Dispensed, Effect, Fall, Grows, ItemUse, Landing, Lid, Lightning,
+    BlockUse, BlockView, Builds, Dispensed, Effect, Fall, Grows, ItemUse, Landing, Lid, Lightning,
     LiveBlocks, Placed, Placement, Pos, Side, Sound, Stamps, Traits, Used,
 };
 
 /// The typed form of `orewyn:block-behaviour/api`.
-pub trait BlockBehaviour: Grows + Stamps + Send + Sync {
+pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
     /// Whether this provider answers for the block, such as `minecraft:oak_stairs`.
     fn claims(&self, block: &str) -> bool;
 

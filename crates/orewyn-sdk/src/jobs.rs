@@ -39,7 +39,7 @@
 //!     #[orewyn::job_done]
 //!     fn done(&mut self, ctx: &mut Ctx, done: &Done) {
 //!         if let Ok(result) = &done.result {
-//!             ctx.info(&String::from_utf8_lossy(result));
+//!             ctx.info(String::from_utf8_lossy(result));
 //!         }
 //!     }
 //! }

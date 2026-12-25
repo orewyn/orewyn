@@ -43,6 +43,7 @@ impl ClientAction {
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)
+            | Self::SignText(_)
             | Self::Jigsaw(_)
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }

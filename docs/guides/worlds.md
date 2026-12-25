@@ -118,7 +118,7 @@ keep     = 10        # the oldest are removed
 - A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. 
 - It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
 - It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
-- It does not include plugin state in memory or the cluster storage.
+- It does not include plugin state in memory. A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
 - Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. The other small files, such as a player who leaves, are still written, so they can be a moment newer than the chunks.
 - A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
 - Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
@@ -179,7 +179,9 @@ A side is at most 48 blocks. With **Include entities** on, a save takes every en
 
 An operator in creative mode sets a jigsaw block on its screen. **Generate** grows pieces from its pool, as vanilla does: the first piece has a jigsaw named as the block's target, in front of the block and one block lower, so under a block that faces up it takes the block's place. The slider sets how many pieces deep it grows, at most 128 blocks from the first piece. With **Keep jigsaws** off, the jigsaws of the pieces turn into their final states.
 
-Unlike vanilla ([ADR i0419](../adr/i0419-jigsaw-blocks-grow-from-the-vanilla-pools.md)): only the template pools and structures of the vanilla data are read, not those of data packs or of `<world>/generated`; a piece that follows the terrain follows the world as it is; pieces bring no entities; and only chunks that are loaded are written.
+**Data packs**: a pool of `<world>/datapacks/<pack>/data/<namespace>/worldgen/template_pool/` of the default world grows as a vanilla one does, and one with the name of a vanilla pool wins over it. So do processor lists in `worldgen/processor_list/` and structures in `structure/`. A structure that a structure block saved, in `<world>/generated` or by redstone only until the next restart, wins over a pack's. A change to these files counts from the next press. A structure of a pack is at most 48 blocks a side, with 256 jigsaws and 16 palettes, and a pool at most 4096 entries, counted by weight.
+
+Unlike vanilla ([ADR i1106](../adr/i1106-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; pieces bring no entities; and only chunks that are loaded are written.
 
 ## Entity and point of interest files
 
@@ -395,7 +397,7 @@ A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chu
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
 
-What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-blocks-and-players) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
+What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
 
 ## A generator that is a plugin
 

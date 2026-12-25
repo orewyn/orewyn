@@ -9,6 +9,8 @@ pub enum Seen {
     /// `start_configuration`: the client forgot its world. Follow it with
     /// [`crate::tools::testclient::TestClient::reconfigure`].
     Reconfigure,
+    /// The sign editor opened: the sign, and whether on its front.
+    SignEditor([i32; 3], bool),
     /// A world change: `respawn`, the spawn position, and level chunks load start.
     Respawn {
         /// The dimension name.

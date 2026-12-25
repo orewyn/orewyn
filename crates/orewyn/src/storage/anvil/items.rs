@@ -31,6 +31,7 @@ mod jigsaw_block;
 mod loot;
 mod placed;
 mod potion;
+mod sign;
 mod slots;
 mod stack;
 mod stored;

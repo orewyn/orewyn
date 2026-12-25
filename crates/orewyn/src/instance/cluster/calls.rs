@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use tokio::sync::mpsc::Receiver;
 
-use super::protocol::OPEN_CALLS;
+use super::protocol::{CALLS, OPEN_CALLS, encode};
 use super::service::messages::ToService;
 use crate::model::{EdgeLink, HostReply};
+use crate::net::link::LinkSender;
 use crate::plugin::host::{ClusterCall, ClusterCalls, MAX_CALL_BYTES};
 use orewyn_shared::world::cluster::{ClusterError, decode_answer, encode_answer};
 
@@ -72,6 +73,24 @@ impl Calls {
     pub(super) async fn unavailable(&self, reply: HostReply, why: &str) {
         let answer = Err(ClusterError::Unavailable(why.to_owned()));
         self.deliver(reply, encode_answer(&answer)).await;
+    }
+
+    /// Sends `call` over the link, or answers it here when the link cannot
+    /// take it. Says whether the link still takes messages.
+    pub(super) async fn forward(
+        &mut self,
+        call: ClusterCall,
+        sender: &LinkSender,
+    ) -> anyhow::Result<bool> {
+        if sender.version() < CALLS {
+            self.unavailable(call.reply, "the service instance is too old")
+                .await;
+            return Ok(true);
+        }
+        match self.sending(call).await {
+            Some(message) => Ok(sender.send(encode(&message)?).await.is_ok()),
+            None => Ok(true),
+        }
     }
 
     /// The message that carries `call`, which now waits for its answer, or

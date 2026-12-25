@@ -77,6 +77,7 @@ impl State {
             let chunk = self.chunks.get(&world).and_then(|c| c.full(pos));
             self.worlds.publish_chunks(&world, chunk, &[]);
         }
+        self.send_sign_editors();
         let acks = std::mem::take(&mut self.blocks.acks);
         for (player, mut sequence) in acks {
             if let Some(waiting) = self.blocks.asked.first_waiting(player)

@@ -20,7 +20,7 @@ pub(super) use game::accept_proxies;
 pub use outbox::{Delivery, Outbox};
 pub use proxy::Proxy;
 pub(super) use service::ServiceLink;
-pub use service::{Service, ServiceStorage, WriteId, open_service_storage};
+pub use service::{Claim, Service, ServiceStorage, WriteId, open_service_storage};
 
 /// Stops the config of an instance with no worlds from starting one.
 pub(super) fn refuse_without_worlds(config: &Config) -> anyhow::Result<()> {
