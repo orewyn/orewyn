@@ -275,7 +275,7 @@ const LINE: &str = "Coins: {test:economy/balance|0} Rank: {test:missing/rank|non
 let line = ctx.fill_placeholders(player, LINE);
 ```
 
-`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage.
+`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [Satchel](https://github.com/orewyn/satchel/blob/main/docs/guides/satchel.md#values-of-other-plugins): the value cannot add a tag.
 
 ## Serve HTTP
 

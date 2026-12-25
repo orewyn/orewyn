@@ -1,12 +1,56 @@
 //! A native flat generator for tests: bedrock at the bottom of the dimension and 126 blocks of
 //! stone above it. Without sky light, each chunk also has a glowstone lamp on the floor.
 
+use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
+
+use orewyn::config::Config;
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
     BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan,
 };
+
+/// An instance's config for one world of `storage` at `path`, which this generator makes.
+pub fn config(storage: &str, path: &Path) -> Config {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
+         [worlds]\nview-distance = 2\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nstorage = \"{storage}\"\n\
+         path = {:?}\n",
+        path.display()
+    );
+    Config::from_toml(&text).expect("test config")
+}
+
+/// Runs the world with a flat generator of these blocks, and returns the blocks that a client
+/// sees at (5, -64, 5) and (5, 0, 5).
+pub async fn visit(storage: &str, path: &Path, flat: Arc<Flat>) -> [Option<u32>; 2] {
+    let providers = WorldProviders::default().generator("test:flat", flat);
+    let instance = Instance::start_full(&config(storage, path), Vec::new(), None, &providers)
+        .await
+        .expect("instance starts");
+    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
+    assert!(matches!(
+        client.login("Steve", |_, _| {}).await.unwrap(),
+        LoginOutcome::Finished(_)
+    ));
+    client.configure(None).await.unwrap();
+    client.join().await.unwrap();
+    let got = client
+        .wait_for_chunks(25, Duration::from_secs(30))
+        .await
+        .unwrap();
+    assert!(got, "{:#?}", super::logs::lines());
+    let seen = [client.block_at(5, -64, 5), client.block_at(5, 0, 5)];
+    drop(client);
+    instance.shutdown().await;
+    seen
+}
 
 pub struct Flat {
     pub bedrock: u32,

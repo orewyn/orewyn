@@ -175,7 +175,9 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
 
-Not yet as in vanilla: no hive, pollination, crop growth or sting; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
+A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR i1236](../adr/i1236-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch.
+
+Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee holds still at its flower and remembers no hive beyond its last look around; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
 
 ### Hits
 

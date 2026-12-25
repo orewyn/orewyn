@@ -32,6 +32,7 @@ pub(crate) mod reference;
 mod replay;
 mod selector;
 mod skills;
+mod slime_tool;
 mod standards;
 mod templates;
 mod upgrades;
@@ -99,6 +100,7 @@ tasks:
   projectile-record [options]  throw the projectile cases in the vanilla server and write their recordings
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>, --java <path>  as for capture
+  slime-tool [--java <path>] fetch the Slime tool that the tests of slime:storage check against
   components-record [options] record what vanilla saves and sends for each item component
       --version <id>, --java <path>  as for extract-data
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
@@ -148,6 +150,7 @@ fn main() -> Result<()> {
         "query-record" => query::run(rest),
         "selector-record" => selector::run(rest),
         "components-record" => components::run(rest),
+        "slime-tool" => slime_tool::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "parity" => parity::run(rest),
