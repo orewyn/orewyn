@@ -81,7 +81,7 @@ impl Others {
                 Tracked::Update(update) => self.update(io, ctx, &update).await?,
                 Tracked::Waypoint(change) => waypoint::send(io, *change).await?,
                 Tracked::Passengers { vehicle, riders } => {
-                    self.seat(io, vehicle, &riders).await?;
+                    self.seat(io, vehicle, &riders, viewer.entity_id).await?;
                 }
                 Tracked::Leash { id, holder } => self.leash(io, ctx, id, holder).await?,
                 Tracked::Stance { uuid, stance } => {

@@ -29,6 +29,7 @@ mod block_ticks;
 mod block_uses;
 mod blocks;
 mod blocks_light;
+mod boats;
 mod bows;
 mod brewing;
 mod buckets;

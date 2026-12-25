@@ -14,6 +14,7 @@ mod prelude {
 pub mod anvil;
 pub mod behaviour;
 mod bits;
+mod boat;
 pub mod border;
 mod chunk;
 pub mod cluster;
@@ -62,6 +63,7 @@ pub mod ticks;
 pub mod weather;
 
 pub use bits::{BitStorage, pack, unpack};
+pub use boat::{BOATS, BoatKind, SavedBoat};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
 pub use entity::{

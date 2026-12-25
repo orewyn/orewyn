@@ -139,6 +139,7 @@ impl State {
     /// Takes a leaving player out of its world.
     pub(crate) fn leave(&mut self, entity: EntityId) {
         self.forget_rest(entity);
+        self.entities.riding.dismount(entity);
         self.forget_spread(entity);
         self.rules.forget_player(entity);
         self.entities.drops.forget(entity);

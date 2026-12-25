@@ -11,6 +11,19 @@ use crate::kernel::tick::pool::Pool;
 type Found = Result<Vec<Option<Arc<Chunk>>>, String>;
 
 impl WorldChunks {
+    /// The chunk at `pos` if it is at `full`.
+    #[must_use]
+    pub fn full(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
+        let c = self.entries.get(&pos)?.chunk.as_ref()?;
+        (c.status == Status::Full).then(|| Arc::clone(c))
+    }
+
+    /// The chunk at `pos` at any status.
+    #[must_use]
+    pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
+        self.entries.get(&pos)?.chunk.clone()
+    }
+
     /// The `full` chunk at each position: the loaded one, else the template's in a copy, else
     /// the stored one. `None` for a chunk that none of them has. Nothing is generated, nothing
     /// enters the world, and nothing is saved.

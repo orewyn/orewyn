@@ -6,12 +6,12 @@ use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::Allowed;
-use super::cart::FIRST_WINDOW;
 use super::click::Drag;
 use super::container::Kind;
 use super::layout::Open;
 use super::payment::PAYMENT;
 use super::plugin_menu;
+use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -60,7 +60,7 @@ impl State {
             used: pos,
             kind,
             at,
-            cart: None,
+            vehicle: None,
             free: false,
             choice: None,
         });
@@ -80,7 +80,7 @@ impl State {
 
     /// Moves the lid of a screen that one player no longer has open.
     fn shut(&mut self, open: &Open) {
-        if open.cart.is_some() || open.free {
+        if open.vehicle.is_some() || open.free {
             return;
         }
         let viewers = self.viewers(&open.world, &open.at);
@@ -98,7 +98,7 @@ impl State {
     /// The block of the open container window `window`.
     pub(crate) fn open_block(&self, player: EntityId, window: i32) -> Option<Pos> {
         let open = self.inventories.players.get(&player)?.open.as_ref()?;
-        (open.window == window && open.cart.is_none() && !open.free).then_some(open.used)
+        (open.window == window && open.vehicle.is_none() && !open.free).then_some(open.used)
     }
 
     /// Empties the cursor and the crafting grids into the inventory and closes the container
@@ -136,7 +136,7 @@ impl State {
         if let Some(open) = &open {
             self.shut(open);
             // ponytail: plugins hear of the screens of blocks only, as they see no carts.
-            if open.cart.is_none() && !open.free {
+            if open.vehicle.is_none() && !open.free {
                 let closed = OpenedContainer {
                     window: open.window,
                     block: open.used,

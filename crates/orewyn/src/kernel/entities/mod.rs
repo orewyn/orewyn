@@ -191,6 +191,8 @@ pub(crate) struct Entities {
     pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
+    /// Who sits on which vehicle that is no entity here, such as a boat.
+    pub riding: crate::kernel::riding::Riding,
     /// The leash knots that players tied; each goes when nothing is tied to it.
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.

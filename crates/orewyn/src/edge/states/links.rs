@@ -21,12 +21,16 @@ impl Others {
         &self,
         io: &mut Io<marker::Play>,
         vehicle: u64,
-        riders: &[u64],
+        riders: &[Option<u64>],
+        own: i32,
     ) -> Result<(), EdgeError> {
         let Some(&(vehicle, _)) = self.shown.get(&vehicle) else {
             return Ok(());
         };
-        let known = |id: &u64| self.shown.get(id).map(|&(id, _)| VarInt(id));
+        let known = |rider: &Option<u64>| match rider {
+            Some(id) => self.shown.get(id).map(|&(id, _)| VarInt(id)),
+            None => Some(VarInt(own)),
+        };
         let passengers = PrefixedVec::new(riders.iter().filter_map(known).collect())
             .map_err(|_| EdgeError::Setup("passengers".into()))?;
         io.send(&SetPassengers {
