@@ -4,11 +4,11 @@
 mod cookies;
 mod forwarded;
 mod online;
+mod outcome;
 mod refusal;
 mod route;
 pub(crate) mod slot;
 
-use std::net::IpAddr;
 use std::sync::Arc;
 
 use crate::model::{ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile};
@@ -26,7 +26,6 @@ use serde_json::Value;
 use crate::edge::context::{Auth, EdgeContext};
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
-use crate::edge::states::external::{self, Relayed};
 use crate::edge::text::{plain, translate};
 
 /// Flag of `login_finished`: turn on compression.
@@ -35,29 +34,8 @@ const OPTION_COMPRESSION: i8 = 2;
 use refusal::{access_reason, refusal, refused};
 pub(crate) use slot::LoginSlot;
 
-/// Where a login ends up.
-pub(crate) enum Outcome {
-    /// On a game instance, or on this instance.
-    Game(Box<LoggedIn>),
-    /// On an external instance of a proxy, which the proxy only carries.
-    External(Box<Relayed>),
-}
-
-/// A player who finished login.
-pub(crate) struct LoggedIn {
-    /// The connection, now in the configuration state.
-    pub io: Io<marker::Configuration>,
-    /// Who the player is.
-    pub profile: Profile,
-    /// Where the player is, if a proxy said so.
-    pub forwarded_ip: Option<IpAddr>,
-    /// The player's place until play.
-    pub slot: LoginSlot,
-    /// The edge of the game instance that serves the player from here on.
-    pub ctx: Arc<EdgeContext>,
-    /// The player's place on a proxy, until the connection ends.
-    pub place: Option<LoginSlot>,
-}
+use outcome::carry;
+pub(crate) use outcome::{Carried, LoggedIn, Outcome};
 
 /// Runs the login from the handshake to `login_acknowledged`.
 pub(crate) async fn run(
@@ -130,8 +108,8 @@ pub(crate) async fn run(
     let ctx = match to {
         route::To::Game(ctx) => ctx,
         route::To::External(to) => {
-            let relayed = external::join(io, ctx, hello, &profile, to, place).await?;
-            return Ok(Outcome::External(Box::new(relayed)));
+            let connection = request.connection;
+            return carry(io, ctx, hello, (profile, connection, place), to).await;
         }
     };
     let wanted = ctx.link.wanted_cookies();

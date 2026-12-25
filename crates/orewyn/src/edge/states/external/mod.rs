@@ -2,26 +2,30 @@
 //! speaks the Java protocol. The proxy logs in there as the player's client
 //! would, gives the client the profile that the instance answers with, and
 //! then carries the packets both ways
-//! ([ADR i0271](../../../../../../docs/adr/i0271-external-instances.md)).
+//! ([ADR i0271](../../../../../../docs/adr/i0271-external-instances.md)). A
+//! player can move to and from it
+//! ([ADR i0273](../../../../../../docs/adr/i0273-switching-to-external-instances.md)).
 
 mod login;
 mod relay;
+mod watch;
 
 use std::sync::Arc;
+use std::time::Duration;
 
-pub(crate) use relay::relay;
+pub(crate) use relay::{Carried, relay};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
-use crate::edge::states::login::slot::LoginSlot;
 use crate::edge::states::login::{disconnect, finish};
 use crate::edge::text::plain;
-use crate::net::Connection;
+use crate::model::{ClientInfo, ConnectionInfo, Text};
 use crate::net::auth::session::Profile;
-use crate::protocol::Uuid;
+use crate::net::{Connection, NetError};
 use crate::protocol::generated::handshake::serverbound::Intention;
-use crate::protocol::marker;
+use crate::protocol::generated::types::Intent;
+use crate::protocol::{BoundedString, VarInt, marker};
 
 /// The external instance that a player goes to.
 pub(crate) struct External {
@@ -35,10 +39,64 @@ pub(crate) struct External {
 pub(crate) struct Relayed {
     client: Connection,
     instance: Connection,
-    /// The player's ID on the proxy, which the instance may not share.
-    player: Uuid,
-    /// The player's place on the proxy, until the connection ends.
-    _place: Option<LoginSlot>,
+    /// The instance's name in `cluster.external`.
+    name: String,
+}
+
+/// An external instance that took a player who moves there, and whose login
+/// waits for the client to leave its world.
+pub(crate) struct LoggedIn {
+    name: String,
+    pending: login::Pending,
+}
+
+impl LoggedIn {
+    /// Ends the login for a client that is in configuration, and tells the
+    /// instance what the client said about itself: a client says it only when
+    /// it first joins.
+    pub(crate) async fn arrive(
+        self,
+        io: Io<marker::Configuration>,
+        client: &ClientInfo,
+    ) -> Result<Relayed, NetError> {
+        let mut instance = self.pending.acknowledge().await?;
+        login::introduce(&mut instance, client).await?;
+        Ok(Relayed {
+            client: io.into_connection(frame_limit::PLAY),
+            instance,
+            name: self.name,
+        })
+    }
+}
+
+/// Logs a player who is on another instance in on the external one.
+pub(crate) async fn log_in(
+    name: String,
+    address: &str,
+    player: &Profile,
+    connection: &ConnectionInfo,
+    timeout: Duration,
+) -> Result<LoggedIn, Text> {
+    let hello = Intention {
+        protocol_version: VarInt(connection.protocol),
+        host_name: BoundedString::truncated(&connection.host),
+        port: connection.port,
+        intention: Intent::Login,
+    };
+    match tokio::time::timeout(timeout, login::run(address, &hello, player)).await {
+        Ok(Ok(joined)) => Ok(LoggedIn {
+            pending: joined.pending,
+            name,
+        }),
+        Ok(Err(e)) => {
+            tracing::warn!(name = %player.name, instance = %name, "cannot join: {e}");
+            Err(e.told(&name))
+        }
+        Err(_) => {
+            tracing::warn!(name = %player.name, instance = %name, "cannot join: no answer in {timeout:?}");
+            Err(Text::plain(format!("The instance {name} does not answer.")))
+        }
+    }
 }
 
 /// Logs the player in on `to` and ends the login of the client with the
@@ -49,7 +107,6 @@ pub(crate) async fn join(
     hello: &Intention,
     player: &Profile,
     to: External,
-    place: Option<LoginSlot>,
 ) -> Result<Relayed, EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
     let logged_in = tokio::time::timeout(timeout, login::run(&to.address, hello, player)).await;
@@ -73,7 +130,6 @@ pub(crate) async fn join(
     Ok(Relayed {
         client: client.into_connection(frame_limit::PLAY),
         instance,
-        player: player.id,
-        _place: place,
+        name: to.name,
     })
 }

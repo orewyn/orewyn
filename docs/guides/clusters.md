@@ -67,7 +67,11 @@ In the server's `server.properties`, set `online-mode=false`: the proxy has chec
 
 The server sees the proxy's address, and gives each player an offline UUID and no skin, so `ops.json`, bans and player data there go by the offline UUID. Forwarding the real identity to Paper is [#272](https://github.com/orewyn/orewyn/issues/272).
 
-A player stays on an external instance until they disconnect; switching is [#273](https://github.com/orewyn/orewyn/issues/273). There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
+There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
+
+A player moves to and from an external instance on the same connection, as between game instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server cannot move a player yet.
+
+The external instance logs the player in again at each move, so its own data for the player is what it saved last. What that instance refuses, such as a ban or a full server, is told to the player, who stays where they are.
 
 ## The service instance
 

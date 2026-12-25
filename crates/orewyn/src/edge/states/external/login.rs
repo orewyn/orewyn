@@ -4,9 +4,12 @@ use serde_json::Value;
 use tokio::net::TcpStream;
 
 use crate::edge::io::{frame_limit, payload_into};
+use crate::edge::states::client_info;
 use crate::edge::text::plain;
+use crate::model::{ClientInfo, Text};
 use crate::net::auth::session::Profile;
 use crate::net::{Connection, ConnectionConfig, NetError};
+use crate::protocol::generated::configuration::serverbound::{ClientInformation, CustomPayload};
 use crate::protocol::generated::handshake::serverbound::Intention;
 use crate::protocol::generated::login::Clientbound;
 use crate::protocol::generated::login::serverbound::{
@@ -14,7 +17,9 @@ use crate::protocol::generated::login::serverbound::{
 };
 use crate::protocol::generated::types::{GameProfile, Intent};
 use crate::protocol::marker::Serverbound;
-use crate::protocol::{BoundedString, DecodeError, Packet, Uuid, read_varint};
+use crate::protocol::{
+    BoundedString, DecodeError, Identifier, Packet, RestBytes, Uuid, read_varint, write_str,
+};
 
 /// Flag of `apply_options`: turn on encryption.
 const OPTION_ENCRYPTION: i8 = 1;
@@ -43,6 +48,42 @@ impl Failure {
             Self::Refused(reason) => reason.clone(),
             _ => plain(&format!("Cannot join the instance {name}.")),
         }
+    }
+}
+
+impl Failure {
+    /// What a player who is in play reads: the plain or translated reason of
+    /// the instance.
+    pub(super) fn told(&self, name: &str) -> Text {
+        let shown = self.shown(name);
+        let part = |key| shown.get(key).and_then(Value::as_str);
+        part("translate")
+            .map(Text::translated)
+            .or_else(|| part("text").or_else(|| shown.as_str()).map(Text::plain))
+            .unwrap_or_else(|| Text::plain(format!("Cannot join the instance {name}.")))
+    }
+}
+
+/// Sends what a client says about itself at its first join: its brand, its
+/// plugin channels and its settings.
+pub(super) async fn introduce(conn: &mut Connection, client: &ClientInfo) -> Result<(), NetError> {
+    let mut brand = Vec::new();
+    if !client.brand.is_empty() {
+        write_str(&mut brand, &client.brand);
+    }
+    let channels = client.channels.join("\0").into_bytes();
+    for (channel, data) in [("brand", brand), ("register", channels)] {
+        if let (false, Ok(channel), Ok(data)) = (
+            data.is_empty(),
+            Identifier::minecraft(channel),
+            RestBytes::new(data),
+        ) {
+            send(conn, &CustomPayload { channel, data }).await?;
+        }
+    }
+    match client_info::wire(client) {
+        Some(information) => send(conn, &ClientInformation { information }).await,
+        None => Ok(()),
     }
 }
 
