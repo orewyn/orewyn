@@ -6,7 +6,7 @@
 //! damage event for every living entity, then the statistics (#931).
 
 use super::effects::show;
-use super::{CREDIT, PANIC, Wounds, undead};
+use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -103,9 +103,10 @@ impl State {
             head_yaw: 0.0,
             raised_shield: None,
         };
+        let amount = self.past_shell(blow.target, blow.amount);
         let Some(hit) = mob
             .living
-            .prepare(data, blow.source, blow.amount, &stance, difficulty)
+            .prepare(data, blow.source, amount, &stance, difficulty)
         else {
             return false;
         };
@@ -135,6 +136,11 @@ impl State {
                 PANIC
             } else {
                 e.wounds.panic
+            },
+            attacked: if blow.attacker.is_some() {
+                ATTACKED
+            } else {
+                e.wounds.attacked
             },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
