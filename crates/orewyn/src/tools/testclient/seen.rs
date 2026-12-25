@@ -54,10 +54,11 @@ pub enum Seen {
         /// Fade in, stay and fade out.
         times: (i32, i32, i32),
     },
+    /// The title was taken off; whether the times were reset too.
+    TitlesCleared(bool),
     /// The instance disconnected the client.
     Disconnected(String),
-    /// A teleport outside a world change: a setback. The client does not
-    /// confirm it; call [`TestClient::confirm_teleport`].
+    /// A setback teleport. Confirm it with [`TestClient::confirm_teleport`].
     Teleport {
         /// The teleport ID.
         id: i32,

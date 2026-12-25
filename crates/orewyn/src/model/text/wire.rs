@@ -133,7 +133,7 @@ fn click(tag: u8, value: &[u8]) -> Result<Click, String> {
 }
 
 /// What the client accepts where a player could have typed it.
-fn chat_string(value: &[u8]) -> Result<String, String> {
+pub(super) fn chat_string(value: &[u8]) -> Result<String, String> {
     let text = utf8(value)?;
     if text.chars().any(|c| c.is_control() || c == '§') {
         return Err("a command or an insertion has no control characters and no `§`".to_owned());
@@ -141,7 +141,7 @@ fn chat_string(value: &[u8]) -> Result<String, String> {
     Ok(text)
 }
 
-fn url(value: &[u8]) -> Result<String, String> {
+pub(super) fn url(value: &[u8]) -> Result<String, String> {
     let url = utf8(value)?;
     let web = url.starts_with("https://") || url.starts_with("http://");
     if !web || url.chars().any(|c| c.is_control() || c.is_whitespace()) {
@@ -151,7 +151,7 @@ fn url(value: &[u8]) -> Result<String, String> {
 }
 
 /// A name with its namespace, `minecraft` when none is written.
-fn identifier(value: &[u8]) -> Result<String, String> {
+pub(super) fn identifier(value: &[u8]) -> Result<String, String> {
     let name = utf8(value)?;
     let full = if name.contains(':') {
         name
@@ -164,7 +164,7 @@ fn identifier(value: &[u8]) -> Result<String, String> {
     Ok(full)
 }
 
-fn item(mut value: &[u8], known: KnownItem<'_>) -> Result<Hover, String> {
+pub(super) fn item(mut value: &[u8], known: KnownItem<'_>) -> Result<Hover, String> {
     let count = take(&mut value, 1)?[0];
     let id = identifier(value)?;
     if !(1..=MAX_COUNT).contains(&count) {

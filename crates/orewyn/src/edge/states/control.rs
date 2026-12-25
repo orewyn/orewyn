@@ -218,6 +218,7 @@ impl Control {
             c @ (PlayerCommand::ActionBar(_)
             | PlayerCommand::Title { .. }
             | PlayerCommand::ClearTitle
+            | PlayerCommand::TitlePart(_)
             | PlayerCommand::BossBar { .. }
             | PlayerCommand::RemoveBossBar(_)
             | PlayerCommand::SystemMessage { .. }) => display::show(io, &mut self.bars, &c).await,

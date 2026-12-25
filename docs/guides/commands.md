@@ -21,6 +21,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `me <action>` | 0 | Says what you do |
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message, also [across a cluster](clusters.md#private-messages) |
 | `say <message>` | 2 | Says something to everyone |
+| `tellraw <players> <component>` | 2 | Sends a [text component](#text-components) to the chat |
+| `title <players> title|subtitle|actionbar <component>`, `title <players> times <fade in> <stay> <fade out>`, `title <players> clear|reset` | 2 | Shows [titles](#text-components) and the line above the hotbar. A subtitle shows with the next title; `reset` also restores the default times |
+| `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
+| `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
@@ -65,6 +69,22 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+
+## Text components
+
+`tellraw` and `title` take a component written as in vanilla: a word or a quoted string, a list, or a compound such as `{text:"Hello",color:"gold",bold:true}`. JSON works too.
+
+```text
+tellraw @a ["",{text:"Join ",color:"gray"},{text:"the arena",color:"gold",click_event:{action:"run_command",command:"/instance arena"}}]
+```
+
+Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `italic`, `underlined`, `strikethrough`, `obfuscated`, `insertion`, `font`, `shadow_color` as one number, the click actions `run_command`, `suggest_command`, `open_url` and `copy_to_clipboard`, and the hover actions `show_text` and `show_item`. Refused, with a message: `selector`, `score` and `nbt` components and the other click and hover actions.
+
+## Sounds
+
+A sound is a name of vanilla or of a resource pack, `entity.experience_orb.pickup`; the source is the volume slider it is under, `master` without one. Without players it plays for you, without a place where the command runs. A volume above 1 carries farther, 16 blocks each. A player farther away hears nothing, or with a min volume hears it that loud from 2 blocks towards the place.
+
+Unlike vanilla, Tab does not complete sound names, and the source of `stopsound` is not completed.
 
 ## Status effects
 

@@ -12,6 +12,7 @@ pub mod behaviour;
 mod chicken;
 mod cow;
 mod fish;
+mod goat;
 mod mooshroom;
 mod pig;
 mod sheep;
@@ -22,10 +23,11 @@ use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 use behaviour::{Animal, FishMind, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 7] = [
+const MOBS: [(&str, Animal); 8] = [
     ("bee", bee::BEE),
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
+    ("goat", goat::GOAT),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),
     ("sheep", sheep::SHEEP),

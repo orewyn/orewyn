@@ -13,8 +13,8 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
 use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
-use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::{Entity, goats};
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
@@ -208,7 +208,10 @@ impl State {
             return;
         };
         let counted = fallen * landing.shorter + landing.extra;
-        let damage = fall_damage(&mob.living, counted, landing.softer);
+        let mut damage = fall_damage(&mob.living, counted, landing.softer);
+        if kind == Some("goat") {
+            damage -= goats::FALL_REDUCTION;
+        }
         if damage > 0.0 {
             self.hurt_mob(&data, id, landing.kind, damage);
         }
