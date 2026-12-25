@@ -1,12 +1,33 @@
-//! The loot of a container: `LootTable` and `LootTableSeed` of its block entity, and the
-//! stacks that a table gives, in NBT.
+//! The loot of a container: `LootTable` and `LootTableSeed` of its block entity, the
+//! stacks that a table gives, in NBT, and what a broken block keeps of its block entity.
 
-use crate::model::item::{ItemStack, ItemTable};
+use crate::model::item::{ItemStack, ItemTable, KeptFormat};
 use crate::wire::{Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
-use super::{int, read_stack};
+use super::{VanillaContainers, decode, held, int, read_stack};
 use crate::storage::json::{from_json, to_json};
+
+impl KeptFormat for VanillaContainers {
+    fn entity_components(&self, table: &ItemTable, nbt: &[u8]) -> (Vec<u8>, String) {
+        let components = held::picked(table, nbt, &[], true);
+        let json = to_json(&Nbt::Compound(decode(&components))).to_string();
+        (components, json)
+    }
+
+    fn keep_exact(&self, rolled: &[u8], kept: &[u8]) -> Vec<u8> {
+        let (mut out, kept) = (decode(rolled), decode(kept));
+        for (key, value) in kept.iter() {
+            if out.get(key).is_some() {
+                out.insert(key, value.clone());
+            }
+        }
+        if out.iter().next().is_none() {
+            return Vec::new();
+        }
+        held::encoded(&out)
+    }
+}
 
 /// The loot table and seed of a block entity, and the block entity without them.
 pub(super) fn take(mut c: NbtCompound) -> Option<(String, i64, Vec<u8>)> {
@@ -74,6 +95,6 @@ mod tests {
             .with("LootTableSeed", Nbt::Long(-3));
         let (table, seed, rest) = take(chest).unwrap();
         assert_eq!((table.as_str(), seed), ("minecraft:chests/x", -3));
-        assert_eq!(take(super::super::decode(&rest)), None);
+        assert_eq!(take(decode(&rest)), None);
     }
 }

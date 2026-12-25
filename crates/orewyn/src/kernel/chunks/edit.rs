@@ -179,7 +179,9 @@ impl WorldChunks {
         let names = (registry.block_name(old), registry.block_name(state));
         if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
-            chunk.block_entities.remove(&at);
+            if let Some(gone) = chunk.block_entities.remove(&at) {
+                self.taken.insert(at, gone.nbt);
+            }
             if let Some(entity) = self.live.takes_up(at, &registry, state) {
                 chunk.block_entities.insert(at, entity);
             }

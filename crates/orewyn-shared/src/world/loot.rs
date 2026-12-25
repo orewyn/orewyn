@@ -45,6 +45,9 @@ pub struct BlockLoot<'a> {
     pub by_player: bool,
     /// The radius of the explosion that took it, where its loot decays.
     pub explosion_radius: Option<f32>,
+    /// What the block entity of the block gives an item, as a JSON object of components;
+    /// the table says which of them the drop keeps.
+    pub block_entity: Option<&'a str>,
 }
 
 /// The experience that breaking a block gives: `least`, and a number below each of
