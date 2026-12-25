@@ -132,7 +132,8 @@ impl Store for Running<'_> {
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
-        let (reaction, held) = ask(self.state.chunks.get_mut(self.world)?, used)?;
+        let (mut reaction, held) = ask(self.state.chunks.get_mut(self.world)?, used)?;
+        reaction.release_with(used.components);
         self.react(reaction);
         Some(held)
     }

@@ -11,6 +11,7 @@
 
 mod apply;
 mod breeding;
+mod bucket;
 mod clicks;
 mod eggs;
 mod grids;

@@ -1,5 +1,6 @@
 //! The one path that changes blocks: players, plugins and neighbour updates all go through it.
 
+use orewyn_shared::world::ticks::Released;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{BlockLevel, BlockView, Flags, Pos, Side};
@@ -28,7 +29,7 @@ pub(crate) struct Changed {
     /// Mobs that blocks let appear and that are not there yet.
     pub spawns: Vec<(&'static str, [f64; 3], f32)>,
     /// Mobs that left a bucket and are not there yet.
-    pub releases: Vec<(&'static str, [f64; 3])>,
+    pub releases: Vec<Released>,
     /// Moving blocks that moved on, for the entities in their way.
     pub pushes: Vec<Push>,
     /// Explosions that are due.

@@ -34,6 +34,8 @@ pub struct Dispensed<'a> {
     pub from: Pos,
     /// Which way it faces.
     pub facing: Side,
+    /// The components of the item, as network NBT.
+    pub components: &'a [u8],
 }
 
 /// A click on a block with whatever the player holds, such as on a door.
