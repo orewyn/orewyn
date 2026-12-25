@@ -62,6 +62,9 @@ async fn a_load_places_every_entity_that_the_box_met() {
         assert!(new[0].position.0 > 10.0, "{kind}: {new:?}");
     }
     let new = new_ones(&ann, &old, "armor_stand");
-    assert_eq!(new[0].position, (17.2, 63.0, 1.5));
+    // The client learns of a move in steps of 1/4096.
+    let (x, y, z) = new[0].position;
+    assert!((x - 17.2).abs() < 0.001, "{x}");
+    assert_eq!((y, z), (63.0, 1.5));
     instance.shutdown().await;
 }
