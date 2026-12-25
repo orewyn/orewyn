@@ -19,6 +19,8 @@ write = ["acme:template/seen"]
 
 `ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
+The same permission gives `ctx.running_plugin_versions()`, the ID and version of each plugin that runs (a reloaded plugin shows its new version), and `ctx.instance_name()`, the [`cluster.name`](../../reference/config.md) of the instance. Set the name on a standalone instance too when several instances share a database, so a plugin can tell their rows apart; it is empty when unset.
+
 With the same permission a plugin reads more about the instance:
 
 | Call | Gives |
@@ -199,6 +201,37 @@ fn drawn(ctx: &mut Ctx, picture: &Rendered) {
 ```
 
 To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
+
+## Run long work beside the tick
+
+A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_job(&input)` (permission `host:jobs/run`) hands a long calculation to the job pool instead and returns a ticket. The `#[orewyn::job]` method gets the input and returns the result, and the result arrives in a later tick at `#[orewyn::job_done]`.
+
+The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
+
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR i0507](../../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+
+```rust
+use orewyn::jobs::Done;
+use orewyn::prelude::*;
+
+fn plan(ctx: &mut Ctx, size: u32) -> Result<(), Error> {
+    ctx.start_job(&size.to_le_bytes())?;
+    Ok(())
+}
+
+// In `#[orewyn::handlers]`, marked `#[orewyn::job]`: no host calls here.
+fn maze(_ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
+    Ok(input.to_vec())
+}
+
+// Marked `#[orewyn::job_done]`.
+fn planned(ctx: &mut Ctx, done: &Done) {
+    match &done.result {
+        Ok(maze) => ctx.info(format!("a maze of {} bytes", maze.len())),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
 
 ## Look up profiles
 

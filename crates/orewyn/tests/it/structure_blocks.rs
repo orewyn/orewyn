@@ -7,6 +7,8 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 
+mod signals;
+
 use common::building::{joined, place, start, state_of, world};
 use common::lists::Lists;
 use common::worlds::{message, seen};
@@ -37,6 +39,7 @@ fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlo
 fn pair() -> Structure {
     Structure {
         size: [2, 1, 1],
+        entities: Vec::new(),
         blocks: vec![
             block([0, 0, 0], "oak_stairs", &[("facing", "east")]),
             block([1, 0, 0], "stone", &[]),
@@ -145,6 +148,7 @@ async fn a_placed_block_joins_the_blocks_around_it() {
     let (instance, mut ann, folder) = placed("structure-join").await;
     let fence = Structure {
         size: [1, 1, 1],
+        entities: Vec::new(),
         blocks: vec![block([0, 0, 0], "oak_fence", &[])],
     };
     write_structure(&file(&folder, "fence"), &fence, 1).unwrap();

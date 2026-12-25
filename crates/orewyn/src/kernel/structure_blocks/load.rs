@@ -4,7 +4,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::Stamp;
 use crate::kernel::tick::State;
-use crate::model::{StructureMode, StructureSettings};
+use crate::model::{Structure, StructureMode, StructureSettings};
 
 impl State {
     /// Loads for the block at `pos`; the message key of how it went. A structure of another
@@ -29,6 +29,18 @@ impl State {
             self.write_structure_block(world, pos, &sized);
             return "structure_block.load_prepare";
         }
+        self.place_loaded(world, pos, settings, &structure);
+        "structure_block.load_success"
+    }
+
+    /// Places `structure` as the load block at `pos` says.
+    pub(super) fn place_loaded(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        settings: &StructureSettings,
+        structure: &Structure,
+    ) {
         let origin = [0, 1, 2].map(|i| pos[i] + settings.offset[i]);
         let how = Stamp {
             mirror: settings.mirror,
@@ -40,8 +52,8 @@ impl State {
                 seed => seed,
             },
             strict: settings.strict,
+            entities: !settings.ignore_entities,
         };
-        self.stamp_structure(world, origin, &structure, &how);
-        "structure_block.load_success"
+        self.stamp_structure(world, origin, structure, &how);
     }
 }

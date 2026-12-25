@@ -27,19 +27,18 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`jobs`] | Long calculations beside the tick |
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
-//! | [`advancements`] | Advancements |
-//! | [`progress`] | A player's advancements, statistics and toasts |
-//! | [`loot`] | Loot tables |
-//! | [`recipe`] | Recipes |
+//! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
+//! | [`loot`], [`recipe`] | Loot tables and recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
 //! | [`resource_packs`] | Resource packs offered in play |
 //! | [`items`] | Item stacks with names, lore, heads and model data |
 //! | [`inventory`] | What players carry and what containers hold |
-//! | [`menus`] | Chest screens with named items |
+//! | [`menus`] | Menus with named items, and stations with no block |
 //! | [`hooks`] | Save, restore, merge and split hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components, the `text!` macro, `mini`, `legacy`, `gradient` |
@@ -96,6 +95,7 @@ pub mod images;
 pub mod instance;
 pub mod inventory;
 pub mod items;
+pub mod jobs;
 pub mod loot;
 pub mod manifest;
 pub mod menus;
@@ -198,20 +198,20 @@ pub mod prelude {
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
         PlayerDamage, PlayerDamageItem, PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
         PlayerEffectChange, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity,
-        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMessageClick,
-        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
-        PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
-        PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide,
-        PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock,
-        PlayerWake, PortalKind, Reaction, RecipeLoad, SampleEntry, StatisticChange, StatusPing,
-        StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent,
-        WorldEventKind, WorldSetting,
+        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText,
+        PlayerMessageClick, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock,
+        PlayerPong, PlayerPortal, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
+        PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport,
+        PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+        PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
+        RecipeLoad, SampleEntry, StatisticChange, StatusPing, StatusView, Step, TargetEntity,
+        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
     pub use crate::inventory::Container;
     pub use crate::items::{Item, slot};
-    pub use crate::menus::{Menu, MenuItem};
+    pub use crate::menus::{Menu, MenuItem, Screen, Station};
     pub use crate::messages::Message;
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};

@@ -132,6 +132,8 @@ pub trait BlockLevel: BlockView {
     fn test_powered(&self, _pos: Pos) -> bool {
         false
     }
+    /// The signal into the structure block at `pos` is `powered` now.
+    fn structure_input(&mut self, _pos: Pos, _powered: bool) {}
     /// The signal into the test block at `pos` is `powered` now.
     fn test_input(&mut self, _pos: Pos, _powered: bool) {}
     /// The output that the comparator at `pos` stores; 0 for a new one.

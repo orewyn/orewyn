@@ -20,9 +20,10 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
         workers: 0,
         ..config.regions
     };
-    // The hard deadline is wall-clock time, so it decides no output that a replay can repeat.
+    // The deadlines are wall-clock time, so they decide no output that a replay can repeat.
     let limits = crate::config::PluginLimits {
         hard_deadline: std::time::Duration::ZERO,
+        job_deadline: std::time::Duration::ZERO,
         ..config.plugin_limits
     };
     let mut worlds = config.worlds.clone();

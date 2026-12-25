@@ -148,7 +148,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: crate::plugin::host::HostServices::unanswered(config.offline_mode()),
+            services: crate::plugin::host::HostServices::unanswered(config),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 clocks: std::collections::BTreeMap::new(),
@@ -160,8 +160,8 @@ fn start(
                 // ponytail: nor chunk tickets and world values; the header could record them.
                 tickets: std::collections::BTreeMap::new(),
                 world_values: std::collections::BTreeMap::new(),
-                // A replay runs no pre-generation of the file beside it.
                 pregeneration: None,
+                backups: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
                 ..crate::instance::commands::env(

@@ -1,0 +1,24 @@
+package host:jobs@0.1.0;
+
+/// Runs a long calculation beside the tick. Needs the permission `host:jobs/run`.
+///
+/// orewyn:contract host
+interface run {
+  /// Starts a job with `input`, at most 1 MiB, and returns its ticket.
+  ///
+  /// The job is a fresh copy of the calling plugin's code on a thread of its own: `init` runs,
+  /// `start` does not, it shares no memory with any other copy, and every host import except
+  /// the log traps, so it sees no world and changes nothing. It gets one `tick` whose only
+  /// message is from `host:jobs/run`, with the ticket as sequence number and `input` as
+  /// payload. It answers by raising `host:jobs/done`, whose payload is one byte, 0 for a
+  /// result or 1 for an error, then the result (at most 1 MiB) or the error text
+  /// (cut to 4 KiB).
+  ///
+  /// The caller gets the answer in a later tick as a bus message from `host:jobs` whose
+  /// sequence number is the ticket, with a payload of the same form. A job that runs longer
+  /// than `plugin-limits.job-deadline-ms`, uses more memory than a copy may, or traps gives an
+  /// error. A trap in a job does not count towards `traps-before-disable`.
+  ///
+  /// A plugin has at most 4 jobs open. A decide handler cannot call it.
+  start: func(input: list<u8>) -> result<u64, string>;
+}

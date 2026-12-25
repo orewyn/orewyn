@@ -2,9 +2,6 @@
 //! vanilla's `StructureBlockEntity` does
 //! ([ADR i1029](../../../../../docs/adr/i1029-structure-blocks.md)).
 //!
-//! `ponytail:` a redstone signal does not press the buttons, and structures keep no
-//! entities. Upgrade path: the neighbour updates of the block, and the entity codec.
-
 use orewyn_shared::world::StateInfo;
 use orewyn_shared::world::behaviour::Pos;
 
@@ -17,7 +14,9 @@ use crate::model::{
 };
 
 mod detect;
+mod entities;
 mod load;
+mod redstone;
 mod save;
 mod stamp;
 

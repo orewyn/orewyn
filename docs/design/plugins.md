@@ -33,6 +33,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:dialogs/write` shows any vanilla dialog; a click that answers is the `dialog-answer` event, taken only for a dialog that was shown. A button that runs a command runs it as the player and needs no permission of its own: the client asks first when the command needs an operator level ([ADR i0443](../adr/i0443-plugin-dialogs.md), [ADR i0561](../adr/i0561-every-kind-of-dialog.md), [ADR i0979](../adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)).
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR i0442](../adr/i0442-plugin-resource-packs.md)).
 - 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
+- `host:menus/write` also shows menus on other vanilla screens, raises `menu-text` for the anvil's field and opens stations with no block ([ADR i1013](../adr/i1013-menu-screens-and-stations.md)).
 - `host:inventory/read` and `host:inventory/write` read and change what players carry and what containers hold, and `host:menus@0.2.0` shows any item component ([ADR i0440](../adr/i0440-plugins-change-inventories.md)).
 - `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR i0194](../adr/i0194-plugin-entities.md)).
 - `host:entities/write.describe` sets the entity data of display and interaction entities as named values that the host checks against the type ([ADR i0189](../adr/i0189-display-entity-data.md)).
@@ -49,6 +50,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+- `host:jobs/run` runs a long calculation beside the tick, in a fresh copy of the plugin that sees no world; the result arrives like a bus message ([ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 - `host:http/send` lets a plugin send HTTP requests to the hosts that the admin lists for it ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
@@ -116,7 +118,7 @@ network          = false
 cluster-services = ["player-data"]
 ```
 
-- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service.
+- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service. Planned: the role `service`, for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 
@@ -169,8 +171,9 @@ interface api {
 ```
 
 - Each function returns a result. If the provider fails, the caller gets an error. The instance continues.
-- Arguments use typed handles, not raw IDs. The host checks that each handle is valid.
+- At instance scope, arguments use typed handles, not raw IDs. The host checks that each handle is valid.
 - Instance-scope calls are synchronous. Cluster-scope calls resolve at the next tick by default. A call marked immediate does not wait for the tick: on one instance, it runs when the callee copy is free; across instances, it is sent at once and its result returns as an event. Replay records the results of immediate calls, because their timing is not deterministic.
+- Planned: the provider of a cluster-scope contract runs once for the cluster, on the service instance. Its arguments are plain values, not handles, and a call without a link fails ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - A plugin handles one call at a time. A call cannot enter a plugin that is in a call. Use events for callbacks.
 - A plugin can call only the contracts in its manifest.
 
@@ -238,7 +241,7 @@ An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The r
 | Plugin feature | Result |
 |---|---|
 | Event listeners, commands, config, inventories, permissions | Converts |
-| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async tasks become host tasks. |
+| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async calculations become jobs (`host:jobs/run`, [ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)); async input and output become host calls that answer later. |
 | JDBC | Converts. Calls go to a host database service. |
 | Background threads | Needs a fix |
 | Heavy reflection | Needs a fix |

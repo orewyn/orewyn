@@ -5,8 +5,10 @@
 //! `ponytail:` on the tick thread, as the movement of living entities is, with the mind of a
 //! mob kept in memory only. Upgrade path: a system for each region on the pool.
 
+use std::collections::BTreeMap;
+
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::mobs::{MobAction, MobPlayer, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use crate::kernel::path::{PathWorld, Scratch, query};
@@ -128,6 +130,17 @@ impl State {
             .chunks
             .get(world)
             .and_then(|c| c.providers.physics.clone());
+        let mut peers: BTreeMap<&str, Vec<MobPeer>> = BTreeMap::new();
+        for e in ids.iter().filter_map(|id| self.entities.all.get(id)) {
+            if let Some(kind) = e.kind.info() {
+                peers.entry(kind.name).or_default().push(MobPeer {
+                    id: e.uuid.as_u128(),
+                    feet: e.position,
+                    baby: e.life.is_baby(),
+                    in_love: e.life.love > 0,
+                });
+            }
+        }
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let Ok(minds) = self.entities.minds.get_mut() else {
             return;
@@ -151,6 +164,14 @@ impl State {
                     size: [body.build.width, body.build.heights[0], body.build.eyes[0]],
                     on_ground: e.on_ground,
                     players: &players,
+                    id: e.uuid.as_u128(),
+                    baby: e.life.is_baby(),
+                    in_love: e.life.love > 0,
+                    peers: e
+                        .kind
+                        .info()
+                        .and_then(|k| peers.get(k.name))
+                        .map_or(&[], Vec::as_slice),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
@@ -164,6 +185,9 @@ impl State {
             e.head = Some(action.head[0]);
             if let Some(body) = &mut e.living {
                 body.drive = Some(action.drive);
+            }
+            if let Some(mate) = action.mate {
+                self.breed(id, mate);
             }
         }
     }
