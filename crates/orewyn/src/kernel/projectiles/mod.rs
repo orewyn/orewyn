@@ -39,6 +39,7 @@ mod step;
 mod strike;
 mod struck;
 mod stuck;
+mod targets;
 mod thrown;
 mod trident;
 mod wind;
