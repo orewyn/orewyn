@@ -58,12 +58,17 @@ async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
 
 /// A game instance that links to the service at `address`.
 pub(super) async fn start_game(dir: &Path, address: &str) -> Instance {
+    start_named(dir, "game-1", address).await
+}
+
+/// A game instance called `name`, which links to the service at `address`.
+pub(super) async fn start_named(dir: &Path, name: &str, address: &str) -> Instance {
     common::start(&format!(
-        "mode = \"game\"\n[cluster]\nname = \"game-1\"\ncertificates = '{}'\n\
+        "mode = \"game\"\n[cluster]\nname = \"{name}\"\ncertificates = '{}'\n\
          listen = \"127.0.0.1:0\"\noutbox = '{}'\n\
          [cluster.service]\nservice-1 = \"{address}\"\n",
         dir.display(),
-        dir.join("outbox.db").display(),
+        dir.join(format!("{name}.db")).display(),
     ))
     .await
 }

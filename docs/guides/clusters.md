@@ -83,6 +83,8 @@ While the service is down, game instances start and play goes on. They dial agai
 
 What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Nothing in orewyn writes to the service yet; a program that embeds the instance does with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
 
+A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
+
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
 ## What players see
