@@ -6,7 +6,7 @@ use crate::link::common;
 
 use std::time::Duration;
 
-use common::{Cluster, listener, open};
+use common::{Cluster, listener, open, speaking};
 use orewyn::net::link::{Identity, Limits, Link, LinkError, Listener, Role, TrySendError};
 
 struct Pair {
@@ -20,7 +20,7 @@ async fn pair(limits: Limits) -> Pair {
     let game = cluster.identity("game-1", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
     Pair {
-        listener: listener(&game, 1, limits).await,
+        listener: listener(&game, speaking(1), limits).await,
         proxy,
         game,
     }
@@ -28,7 +28,7 @@ async fn pair(limits: Limits) -> Pair {
 
 impl Pair {
     async fn open(&self, limits: Limits) -> (Link, Link) {
-        let (a, b) = open(&self.listener, &self.proxy, &self.game, 1, limits).await;
+        let (a, b) = open(&self.listener, &self.proxy, &self.game, speaking(1), limits).await;
         (a.unwrap(), b.unwrap())
     }
 }
@@ -123,14 +123,15 @@ async fn a_listener_over_its_links_says_full() {
     };
     let pair = pair(one).await;
     let first = pair.open(Limits::default()).await;
-    let (dialed, _) = open(&pair.listener, &pair.proxy, &pair.game, 1, one).await;
+    let (dialed, _) = open(&pair.listener, &pair.proxy, &pair.game, speaking(1), one).await;
     assert!(matches!(dialed, Err(LinkError::Full)));
     drop(first);
     // The tasks of the first link end on their own time, so try until then.
     let retry = async {
         loop {
             let limits = Limits::default();
-            let (dialed, _) = open(&pair.listener, &pair.proxy, &pair.game, 1, limits).await;
+            let (dialed, _) =
+                open(&pair.listener, &pair.proxy, &pair.game, speaking(1), limits).await;
             match dialed {
                 Ok(_) => break,
                 Err(e) => assert!(matches!(e, LinkError::Full), "{e}"),

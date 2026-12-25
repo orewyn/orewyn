@@ -66,15 +66,6 @@ impl State {
         };
         let hive = name.and_then(crate::kernel::hives::entity_of).is_some();
         let kept = |s: &ItemStack| format.keeps_bees(&s.components);
-        if hive {
-            for s in drops {
-                eprintln!(
-                    "DBG drop {} {:?}",
-                    s.kind.name,
-                    String::from_utf8_lossy(&s.components)
-                );
-            }
-        }
         if hive && !drops.iter().any(kept) {
             self.empty_hive(world, pos);
         }
@@ -123,11 +114,6 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
-        eprintln!(
-            "DBG tool {:?}",
-            held.as_ref()
-                .map(|h| (h.item.clone(), h.components.clone()))
-        );
         let kept = chunks
             .broken_entity(pos)
             .map(|nbt| format.entity_components(&data.table, nbt));

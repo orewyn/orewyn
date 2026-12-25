@@ -186,9 +186,11 @@ impl MobMind for FishMind {
         let eye_y = y + f64::from(senses.size[2]);
         let (yaw, head) = self.head.turn(&senses, None, eye_y, yaw, walks);
         MobAction {
+            hop: None,
             yaw,
             head,
             drive,
+            bites: false,
             mate: None,
             lays: false,
             teleport: None,
@@ -212,6 +214,7 @@ mod tests {
         let mut stroll = Stroll::new(1.0);
         let mut avoid = Avoid::default();
         let near = MobPlayer {
+            harmless: false,
             id: 1,
             feet: [3.0, 0.0, 0.0],
             eye_y: 1.6,

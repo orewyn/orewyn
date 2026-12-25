@@ -6,7 +6,7 @@ use crate::link::common;
 
 use std::time::{Duration, SystemTime};
 
-use common::{Cluster, listener, open};
+use common::{Cluster, listener, open, speaking};
 use orewyn::net::link::token::{ReplayGuard, TokenError, Window};
 use orewyn::net::link::{Limits, Link, Role};
 
@@ -24,14 +24,15 @@ async fn a_replayed_identity_is_refused_also_on_a_new_link() {
     let cluster = Cluster::new();
     let game = cluster.identity("game-1", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
-    let listener = listener(&game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
     let start = SystemTime::now();
     let before = start - Duration::from_secs(10);
     let mut guard = ReplayGuard::new(game.name().clone(), Window::default(), before).unwrap();
     let token = proxy.signer().sign(game.name(), PLAYER, start).unwrap();
 
     for attempt in 0..2 {
-        let (dialed, accepted) = open(&listener, &proxy, &game, 1, Limits::default()).await;
+        let (dialed, accepted) =
+            open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
         let (peer, got) = send(dialed.unwrap(), accepted.unwrap(), token.clone()).await;
         let verdict = guard.verify(&peer, &got, SystemTime::now());
         if attempt == 0 {
@@ -50,8 +51,8 @@ async fn old_changed_misdirected_and_foreign_tokens_are_refused() {
     let game = cluster.identity("game-1", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
     let second = cluster.identity("proxy-2", Role::Proxy);
-    let listener = listener(&game, 1, Limits::default()).await;
-    let (dialed, accepted) = open(&listener, &proxy, &game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
+    let (dialed, accepted) = open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
     let (dialed, accepted) = (dialed.unwrap(), accepted.unwrap());
     let (from_proxy, from_game) = (accepted.peer().clone(), dialed.peer().clone());
 
@@ -98,8 +99,8 @@ async fn a_restart_does_not_let_a_token_in_again() {
     let cluster = Cluster::new();
     let game = cluster.identity("game-1", Role::Game);
     let proxy = cluster.identity("proxy-1", Role::Proxy);
-    let listener = listener(&game, 1, Limits::default()).await;
-    let (_dialed, accepted) = open(&listener, &proxy, &game, 1, Limits::default()).await;
+    let listener = listener(&game, speaking(1), Limits::default()).await;
+    let (_dialed, accepted) = open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
     let from_proxy = accepted.unwrap().peer().clone();
 
     // The proxy's clock runs ahead by less than the allowed skew.

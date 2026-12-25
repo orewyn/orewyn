@@ -11,11 +11,13 @@ mod independence;
 mod lints;
 mod locks;
 mod naming;
+mod releases;
 mod skips;
 mod test_layout;
 
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use toml::Table;
@@ -24,11 +26,13 @@ use crate::workspace::Member;
 
 pub(crate) use locks::sync as sync_locks;
 
-/// Runs every standards check and reports all problems at once.
-pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
+/// Runs every standards check and reports all problems at once. The `full`
+/// check also fails on what it cannot find out.
+pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, test \
-         layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel)"
+         layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel, the oldest \
+         link version)"
     );
     let mut problems = Vec::new();
     for member in members {
@@ -50,6 +54,7 @@ pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
     skips::check(root, members, &mut problems)?;
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
+    releases::check(root, full, &mut problems)?;
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",
@@ -57,6 +62,16 @@ pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Git in `root`, also from a hook, which names its own repository in the environment.
+fn git(root: &Path) -> Command {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(root);
+    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
+        command.env_remove(name);
+    }
+    command
 }
 
 /// Reads and parses one manifest.

@@ -19,6 +19,8 @@ pub struct MobPlayer {
     pub eye_y: f64,
     /// The items in its main and off hand.
     pub held: [Option<String>; 2],
+    /// No shy mob runs from them: they are in creative mode, or the world is peaceful.
+    pub harmless: bool,
 }
 
 /// Another mob of the same kind.
@@ -96,6 +98,8 @@ pub struct MobSenses<'a> {
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// The feet of whom it is angry at.
+    pub target: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
 }
@@ -135,8 +139,12 @@ pub struct MobAction {
     pub mate: Option<u128>,
     /// It lays an egg now.
     pub lays: bool,
+    /// It hops now, with this jump strength.
+    pub hop: Option<f32>,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
+    /// It bites whom it is angry at now.
+    pub bites: bool,
     /// The hive that it goes into now.
     pub enter: Option<[i32; 3]>,
     /// It gathered nectar now.
@@ -158,8 +166,12 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
     /// Whether the item is food that a mob of the type breeds and grows by.
     fn eats(&self, kind: &str, item: &str) -> bool;
-    /// The `max_health` of a mob of the type; `None` for one that cannot be hurt.
-    fn health(&self, kind: &str) -> Option<f32>;
+    /// The `max_health` of a mob of the type, which some have more of when tamed; `None`
+    /// for one that cannot be hurt.
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32>;
+    /// The `attack_damage` of a mob that turns on whoever hurts it; `None` for one that
+    /// does not.
+    fn bite(&self, kind: &str) -> Option<f32>;
     /// The item that tames a mob of the type; `None` for one that cannot be tamed.
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.

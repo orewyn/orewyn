@@ -83,7 +83,7 @@ impl State {
     }
 
     /// The name of an entity, as chat and `name=` have it.
-    pub(in crate::kernel::commands) fn entity_name(&self, id: EntityId) -> String {
+    pub(in crate::kernel) fn entity_name(&self, id: EntityId) -> String {
         match self.entities.all.get(&id).and_then(|e| e.kind.info()) {
             // `ponytail:` the ID in words, not the translated name of the item or the mob.
             // Upgrade path: a translatable span.

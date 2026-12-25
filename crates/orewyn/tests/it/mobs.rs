@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod fly;
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;

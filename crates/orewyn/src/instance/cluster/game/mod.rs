@@ -21,7 +21,7 @@ use tokio_util::task::TaskTracker;
 pub(crate) use self::drain::Drain;
 use self::owners::Owners;
 use super::protocol::{Gate, ViewSource};
-use super::{PlayerHolds, identity, version_of};
+use super::{PlayerHolds, identity, versions_of};
 use crate::config::Member;
 use crate::model::EdgeLink;
 use crate::model::access::Access;
@@ -44,7 +44,7 @@ pub(crate) async fn accept_proxies(
         listen,
         &identity,
         &[Role::Proxy],
-        version_of(member),
+        versions_of(member),
         Limits::default(),
     )
     .await

@@ -7,15 +7,17 @@ use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 mod blow;
+mod effects;
 mod exposure;
 mod loot;
 
 pub(crate) use blow::mob_size;
+pub(crate) use effects::undead;
 
 use crate::kernel::combat::Exposure;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::Deed;
+use crate::model::{Deed, Effects};
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
 const PANIC: u8 = 40;
@@ -29,7 +31,7 @@ const POOF: i8 = 60;
 const SALT: u64 = 0x0064_6965;
 
 /// What hits left of a mob.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Wounds {
     /// Its health; `None` for one that was never hurt.
     pub health: Option<f32>,
@@ -43,6 +45,10 @@ pub(crate) struct Wounds {
     dead: Option<u8>,
     /// Its fire, air, cold and fall.
     pub exposure: Exposure,
+    /// Its status effects.
+    pub effects: Effects,
+    /// Its yellow hearts.
+    pub absorption: f32,
 }
 
 impl Wounds {
