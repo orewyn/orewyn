@@ -5,7 +5,8 @@
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as `tests/movement` of orewyn/assay (ADR 0640).
 //! `cargo xtask combat-record` records melee fights (ADR 0220),
-//! `cargo xtask food-record` hunger, eating and healing, and
+//! `cargo xtask food-record` hunger, eating and healing,
+//! `cargo xtask anvil-record` what an anvil makes, and
 //! `cargo xtask projectile-record` the flights of projectiles, and
 //! `cargo xtask ray-record` what rays hit among blocks.
 
@@ -107,6 +108,11 @@ pub fn combat(args: &[String]) -> Result<()> {
         "CombatOracle",
         &["crates/orewyn/tests/vanilla/combat"],
     )
+}
+
+/// Records what an anvil makes of two inputs (ADR i1222).
+pub fn anvil(args: &[String]) -> Result<()> {
+    record(args, "AnvilOracle", &["crates/orewyn/tests/vanilla/anvil"])
 }
 
 /// Records hunger, eating and healing on each difficulty.

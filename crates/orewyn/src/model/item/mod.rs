@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
+mod anvil;
 mod book;
 mod brewing;
 mod container;
@@ -27,6 +28,7 @@ mod station;
 mod tool;
 mod window;
 
+pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
 pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,

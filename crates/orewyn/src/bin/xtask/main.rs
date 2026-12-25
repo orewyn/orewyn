@@ -93,6 +93,7 @@ tasks:
   movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
   combat-record [options]    fight the combat cases in the vanilla server and write their recordings
   food-record [options]      starve, feed and heal a vanilla player and write the recordings
+  anvil-record [options]     work the anvil cases on a vanilla anvil and write the recordings
   falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
   lightning-record [options] strike lightning in the vanilla server and write the recordings
   projectile-record [options]  throw the projectile cases in the vanilla server and write their recordings
@@ -142,6 +143,7 @@ fn main() -> Result<()> {
         "projectile-record" => behaviour::projectile(rest),
         "combat-record" => behaviour::combat(rest),
         "food-record" => behaviour::food(rest),
+        "anvil-record" => behaviour::anvil(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
         "selector-record" => selector::run(rest),

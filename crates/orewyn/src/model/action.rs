@@ -119,6 +119,8 @@ pub enum ClientAction {
         /// Which button.
         button: i32,
     },
+    /// The text of the name field of an anvil block. Not an event.
+    AnvilName(String),
     /// The powers chosen on a beacon's screen. Not an event.
     SetBeacon {
         /// The first power.
