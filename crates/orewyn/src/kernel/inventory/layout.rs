@@ -40,6 +40,8 @@ pub(crate) struct Open {
     pub at: Vec<Pos>,
     /// The minecart whose screen it is, which has no blocks.
     pub cart: Option<u64>,
+    /// A plugin opened it, so no block stands behind it.
+    pub free: bool,
     /// The recipe that the player chose on a stonecutter.
     pub choice: Option<u16>,
 }

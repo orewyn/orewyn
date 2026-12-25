@@ -12,7 +12,7 @@ impl State {
         if !paused {
             self.tick_clocks();
             self.tick_borders();
-            self.tick_debug_info();
+            self.tick_client_rules();
             self.autosave_values();
             self.tick_weather();
         }
@@ -49,6 +49,7 @@ impl State {
         self.tick_detectors();
         self.tick_spawning();
         self.tick_native_mobs();
+        self.tick_life();
         self.tick_living();
         self.tick_drops();
         self.tick_lightning();
@@ -61,6 +62,7 @@ impl State {
         self.tick_hunger();
         self.tick_flight();
         self.tick_rest();
+        self.tick_spread();
         self.tick_advancements();
     }
 

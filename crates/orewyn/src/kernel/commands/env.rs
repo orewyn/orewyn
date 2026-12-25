@@ -37,6 +37,8 @@ pub struct CommandEnv {
     pub world_values: BTreeMap<String, Arc<dyn SavedValues>>,
     /// Where the runs of `pregenerate` are kept; `None` keeps them until the instance stops.
     pub pregeneration: Option<Arc<dyn SavedRuns>>,
+    /// The backups of the worlds; `None` makes none.
+    pub backups: Option<Arc<dyn crate::model::backup::BackupStore>>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
     pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The block entity type of each block that has one, for the data of `setblock`

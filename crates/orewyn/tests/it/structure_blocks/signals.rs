@@ -1,12 +1,15 @@
 //! What a redstone signal, a strict load and the entities of a box do.
 
-use orewyn::model::Structure;
+use std::collections::BTreeSet;
+
+use orewyn::model::{Structure, StructureEntity};
 use orewyn::storage::anvil::{read_structure, write_structure};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, PlayerActionKind, Rotation, StructureMode, StructureUpdateType,
 };
 use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
 use super::{AT, block, file, loaded, placed, press, said, screen};
 use crate::common::building::{dig, item, place, state_of};
@@ -149,5 +152,45 @@ async fn a_save_keeps_entities_and_a_load_places_them_turned() {
     let (_, old_yaw, _) = before[1];
     assert!(((yaw - old_yaw).rem_euclid(360.0) - 90.0).abs() < 2.0);
     assert_eq!((frame.0.floor(), frame.2.floor(), face), (5.0, 2.0, 4));
+    instance.shutdown().await;
+}
+
+/// A structure of one painting of two blocks, facing south, with no UUID, as tools write it.
+fn painting() -> Structure {
+    let at = [0.0, 0.5, 0.5].map(Nbt::Double).to_vec();
+    let mut nbt = Vec::new();
+    NbtCompound::default()
+        .with("id", Nbt::String("minecraft:painting".to_owned()))
+        .with("Pos", Nbt::List(NbtList::new(at).unwrap()))
+        .with("block_pos", Nbt::IntArray(vec![0, 0, 0]))
+        .with("facing", Nbt::Byte(0))
+        .with("variant", Nbt::String("minecraft:pool".to_owned()))
+        .encode(&mut nbt);
+    Structure {
+        size: [1, 1, 1],
+        blocks: Vec::new(),
+        entities: vec![StructureEntity { block: [0; 3], nbt }],
+    }
+}
+
+#[tokio::test]
+async fn an_entity_without_a_uuid_is_placed_anew_each_time_and_saved_across_chunks() {
+    let (instance, mut ann, folder) = placed("structure-painting").await;
+    write_structure(&file(&folder, "painting"), &painting(), 1).unwrap();
+    // The last block of a chunk: the middle of the painting is in the next one.
+    let mut load = screen(StructureMode::Load, "acme:painting", [1, 1, 1]);
+    load.offset_x = 14;
+    load.flags.ignore_entities = false;
+    press(&mut ann, StructureUpdateType::LoadArea, &load).await;
+    press(&mut ann, StructureUpdateType::LoadArea, &load).await;
+    let uuids: BTreeSet<_> = ann.entities().map(|e| format!("{:?}", e.uuid)).collect();
+    assert_eq!(uuids.len(), 2, "{uuids:?}");
+
+    let mut save = screen(StructureMode::Save, "acme:edge", [1, 1, 1]);
+    save.offset_x = 14;
+    save.flags.ignore_entities = false;
+    press(&mut ann, StructureUpdateType::SaveArea, &save).await;
+    let saved = read_structure(&file(&folder, "edge")).unwrap();
+    assert_eq!(saved.entities.len(), 2);
     instance.shutdown().await;
 }

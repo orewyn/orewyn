@@ -99,6 +99,38 @@ pregenerate cancel
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
 
+## Back up and restore
+
+```text
+backup          # back up what is saved now
+backup list     # the backups that there are, the oldest first
+```
+
+`backup` needs operator level 4. At the end of the tick the instance saves everything, as `save-all` does, and then copies the worlds and the database beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+
+```toml
+[backup]
+folder   = "backups"
+interval = 72000     # ticks, an hour; 0, the default, makes none
+keep     = 10        # the oldest are removed
+```
+
+- A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. 
+- It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
+- It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
+- It does not include plugin state in memory or the cluster storage.
+- Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. The other small files, such as a player who leaves, are still written, so they can be a moment newer than the chunks.
+- A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
+- Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
+
+To restore, stop the instance and run:
+
+```sh
+orewyn restore <name> --config orewyn.toml
+```
+
+Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+
 ## Hardcore worlds
 
 ```toml
@@ -145,7 +177,7 @@ A side is at most 48 blocks. With **Include entities** on, a save takes every en
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. A mob is shown without its variants (age, colour and so on), which are kept. Arrows and other things in flight are not saved, nor is an entity that is in a chunk which is not loaded. orewyn keeps every other entity, such as a display of a vanilla world, as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world is shown without its other variants, such as colour, which are kept. Arrows and other things in flight are not saved, nor is an entity that is in a chunk which is not loaded. orewyn keeps every other entity, such as a display of a vanilla world, as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. With the generator `vanilla:overworld`, new terrain next to the old chunks blends with them as in vanilla, so there are no cliffs or cut biomes where the two meet. Chunks that the old version left half made keep their terrain ([what differs](../adr/i0422-blending-with-old-chunks.md#consequences)). A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.

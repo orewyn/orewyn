@@ -46,7 +46,9 @@ mod reports;
 mod run;
 mod scenario;
 mod scenario_api;
+mod scenario_arena;
 mod scenario_people;
+mod sighting;
 mod steps;
 mod verdict;
 mod view;
@@ -57,9 +59,12 @@ pub use config::ScopeKind;
 pub use observe::{Difference, Observation, ObservationLog};
 pub use scenario::Action;
 pub use scenario_api::Scenario;
+pub use sighting::Sighting;
 pub use view::View;
 
 /// One import for a plugin's tests.
 pub mod prelude {
-    pub use crate::tools::harness::{Action, Face, ObservationLog, Scenario, ScopeKind, View};
+    pub use crate::tools::harness::{
+        Action, Face, ObservationLog, Scenario, ScopeKind, Sighting, View,
+    };
 }

@@ -39,6 +39,9 @@ impl State {
         if let Some(cart) = open.cart {
             return self.cart_in_reach(player, &open.world, cart);
         }
+        if open.free {
+            return self.members.get(&player) == Some(&open.world);
+        }
         let same = self.members.get(&player) == Some(&open.world)
             && self
                 .container_at(&open.world, open.used)

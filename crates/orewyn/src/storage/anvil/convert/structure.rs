@@ -4,7 +4,7 @@ use orewyn_shared::world::BlockRegistry;
 
 use super::{entities, falling, minecart, placed};
 use crate::model::StructureThing;
-use crate::wire::NbtCompound;
+use crate::wire::{Nbt, NbtCompound};
 
 const WHAT: &str = "a structure";
 
@@ -13,6 +13,10 @@ pub(in crate::storage::anvil) fn structure_entity(
     mut nbt: NbtCompound,
     blocks: &BlockRegistry,
 ) -> Option<StructureThing> {
+    // A file needs no UUID, as vanilla gives each placed copy a new one.
+    if nbt.get("UUID").is_none() {
+        nbt.insert("UUID", Nbt::IntArray(vec![0; 4]));
+    }
     if let Some(entity) = entities::one(&nbt) {
         return Some(StructureThing::Entity(Box::new(entity)));
     }

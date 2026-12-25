@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
     Abilities, BodyChange, ClientInfo, GameMode, NamedSound, PlayerAdvancements, PlayerCommand,
-    Stance, Text, Vitals,
+    Stance, Station, Text, Vitals,
 };
 use crate::plugin::contracts::Handle;
 
@@ -97,6 +97,8 @@ pub enum ClientOp {
     /// Something to show the client that changes no state of the kernel:
     /// an action bar, a title.
     Show(PlayerCommand),
+    /// Open a working station with no block.
+    Station(Station),
     /// Play a sound that comes from another entity; the kernel names it when it applies.
     Sound(SoundSource, NamedSound),
     /// Change the player's body.

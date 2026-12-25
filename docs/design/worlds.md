@@ -69,7 +69,7 @@ Not built: other entities that step on the ore, and a click with a held item tha
 
 ## Sounds and block effects
 
-Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, a particle 32, and an end portal that opens is heard everywhere. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
+Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, a particle 32, and an end portal that opens is heard everywhere, unless the game rule `global_sound_events` of its world is off. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
 
 | What happens | What others get |
 |---|---|

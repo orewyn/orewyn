@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -35,6 +36,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.piston.MovingPistonBlock;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -90,17 +93,71 @@ public final class MovementOracle {
             }
         }
         Steered body = spec.has("mob") ? Puppet.of(level, spec) : new Walker(level, spec);
+        Pistons pistons = Pistons.of(level, spec, (Entity) body, placed);
         List<String> moves = new ArrayList<>();
         for (JsonElement e : spec.getAsJsonArray("keys")) {
             JsonObject part = e.getAsJsonObject();
             for (int i = 0; i < part.get("ticks").getAsInt(); i++) {
                 body.press(part, i == 0);
+                pistons.step(moves.size());
                 body.step();
                 moves.add(body.line());
             }
         }
+        pistons.done();
         placed.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16));
         return moves;
+    }
+
+    /**
+     * The blocks that a case has pistons move: each of {@code pistons} puts a moving block at
+     * {@code at} before the tick {@code tick}, on its way in the direction {@code facing}. The level
+     * is frozen, so their block entities are ticked here, as the client ticks them.
+     */
+    private record Pistons(ServerLevel level, JsonObject spec, Entity walker, List<BlockPos> placed,
+            List<PistonMovingBlockEntity> moving) {
+        static Pistons of(ServerLevel level, JsonObject spec, Entity walker, List<BlockPos> placed) {
+            // A moving block only pushes the entities that are in the level.
+            if (spec.has("pistons") && !level.addFreshEntity(walker)) {
+                throw new IllegalStateException("the walker did not join the level");
+            }
+            return new Pistons(level, spec, walker, placed, new ArrayList<>());
+        }
+
+        void step(int tick) {
+            if (!spec.has("pistons")) {
+                return;
+            }
+            for (PistonMovingBlockEntity block : moving) {
+                if (!block.isRemoved()) {
+                    PistonMovingBlockEntity.tick(level, block.getBlockPos(), block.getBlockState(), block);
+                }
+            }
+            for (JsonElement e : spec.getAsJsonArray("pistons")) {
+                JsonObject piston = e.getAsJsonObject();
+                if (piston.get("tick").getAsInt() == tick) {
+                    start(piston);
+                }
+            }
+        }
+
+        private void start(JsonObject piston) {
+            BlockPos at = pos(piston.getAsJsonArray("at"));
+            Direction facing = Direction.byName(piston.get("facing").getAsString());
+            BlockState state = Blocks.MOVING_PISTON.defaultBlockState().setValue(MovingPistonBlock.FACING, facing);
+            level.setBlock(at, state, 2 | 16);
+            PistonMovingBlockEntity block = new PistonMovingBlockEntity(
+                    at, state, parse(level, piston.get("moved").getAsString()), facing, true, false);
+            level.setBlockEntity(block);
+            moving.add(block);
+            placed.add(at);
+        }
+
+        void done() {
+            if (spec.has("pistons")) {
+                walker.discard();
+            }
+        }
     }
 
     private static BlockPos pos(JsonArray a) {
@@ -133,6 +190,15 @@ public final class MovementOracle {
         void step();
 
         String line();
+    }
+
+    /**
+     * One tick as a level runs it. Without the common part the old position stays at the start,
+     * and a player that stands still touches every block on the straight way from there.
+     */
+    private static void levelTick(Entity entity) {
+        entity.commonTick();
+        entity.tick();
     }
 
     private static final Gson GSON = new Gson();
@@ -216,7 +282,7 @@ public final class MovementOracle {
 
         @Override
         public void step() {
-            tick();
+            levelTick(this);
         }
 
         /** A long fall would leave a dead mob, which does not move. */
@@ -268,7 +334,7 @@ public final class MovementOracle {
 
         @Override
         public void step() {
-            tick();
+            levelTick(this);
         }
 
         @Override

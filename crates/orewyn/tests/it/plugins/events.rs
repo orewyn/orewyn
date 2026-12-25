@@ -10,7 +10,8 @@ use std::time::Duration;
 use common::clients::{SCOPES, only};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 #[tokio::test]
 async fn a_plugin_sees_moves_and_a_cancelled_one_sets_the_player_back() {
@@ -75,5 +76,48 @@ async fn a_plugin_sends_a_payload_and_is_told_why_one_is_refused() {
     assert_eq!(told.len(), 2, "{got:?}");
     assert!(format!("{told:?}").contains("at most 32767 bytes, not 32768"));
     assert!(format!("{told:?}").contains("is not a `namespace:path`"));
+    instance.shutdown().await;
+}
+
+/// Whether `test:moves` reads that the player uses an item, asked by a turn.
+async fn uses(ann: &mut TestClient, yaw: f32) -> bool {
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    ann.look(yaw, 0.0).await.unwrap();
+    let told = format!("{:?}", seen(ann, 600).await);
+    assert!(told.contains("has no physics"), "no answer: {told}");
+    told.contains("has no physics using")
+}
+
+#[tokio::test]
+async fn a_plugin_reads_that_a_player_uses_an_item_until_it_lets_go_or_switches() {
+    let survival = TWO_WORLDS.replace("spectator", "survival");
+    let instance = plugins::start(&only("test:moves", ""), &survival).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    // The hotbar slots 0 to 2, and arrows for the bow.
+    for item in ["shield", "golden_apple", "bow", "arrow 8"] {
+        instance.command(&format!("give Ann {item}"));
+    }
+    seen(&mut ann, 600).await;
+    let (mut yaw, mut sequence) = (0.0, 0);
+    for slot in 0..3 {
+        ann.select_slot(slot).await.unwrap();
+        // Uses the item, lets go, uses it again and switches away without a release.
+        for release in [true, false] {
+            sequence += 1;
+            ann.use_item(InteractionHand::MainHand, (0.0, 0.0), sequence)
+                .await
+                .unwrap();
+            yaw += 10.0;
+            assert!(uses(&mut ann, yaw).await, "slot {slot}");
+            if release {
+                sequence += 1;
+                ann.release_use_item(sequence).await.unwrap();
+            } else {
+                ann.select_slot(8).await.unwrap();
+            }
+            yaw += 10.0;
+            assert!(!uses(&mut ann, yaw).await, "slot {slot}, release {release}");
+        }
+    }
     instance.shutdown().await;
 }

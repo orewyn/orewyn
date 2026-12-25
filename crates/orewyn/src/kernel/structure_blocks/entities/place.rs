@@ -47,6 +47,7 @@ impl State {
             return;
         };
         let seed = chunks.seed().cast_unsigned();
+        let now = chunks.now().cast_unsigned();
         let Some(blocks) = chunks.registry_arc() else {
             return;
         };
@@ -54,7 +55,10 @@ impl State {
             let Some(mut thing) = format.read_entity(&entity.nbt, &blocks) else {
                 continue;
             };
-            let mut random = TickRandom::new(&[seed, COPY, self.tick, index]);
+            // Two loads in one tick, or after a restart, must not give one UUID twice.
+            self.blocks.copied_entities += 1;
+            let copy = self.blocks.copied_entities;
+            let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
             moved(&mut thing, |p| {
                 let at = turned_point(p, how);
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))

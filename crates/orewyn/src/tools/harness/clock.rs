@@ -44,6 +44,19 @@ impl Grid {
         self.first + step.saturating_sub(1) * STEP_TICKS
     }
 
+    /// The step whose last tick is `tick`, when it is one.
+    pub const fn closes(&self, tick: u64) -> Option<u64> {
+        let Some(since) = tick.checked_sub(self.first) else {
+            return None;
+        };
+        let step = since / STEP_TICKS;
+        if since % STEP_TICKS == 0 && step >= 1 && step <= self.steps {
+            Some(step)
+        } else {
+            None
+        }
+    }
+
     /// The last tick of the run: two steps after the last one.
     pub const fn end(&self) -> u64 {
         self.first + (self.steps + 2) * STEP_TICKS
@@ -61,5 +74,9 @@ mod tests {
         assert_eq!(steps, [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4]);
         assert_eq!(grid.step_of(grid.before(3)), 2);
         assert_eq!(grid.step_of(grid.before(3) + 1), 3);
+        let closed: Vec<(u64, u64)> = (50..=70)
+            .filter_map(|t| Some((t, grid.closes(t)?)))
+            .collect();
+        assert_eq!(closed, [(56, 1), (59, 2), (62, 3), (65, 4)]);
     }
 }

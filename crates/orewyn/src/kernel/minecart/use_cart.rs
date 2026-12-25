@@ -30,10 +30,7 @@ impl State {
         let [x, y, z] = pos.map(f64::from);
         let lift = if track.ascending.is_some() { 0.5 } else { 0.0 };
         let position = [x + 0.5, y + 0.0625 + lift, z + 0.5];
-        let mut cart = Cart::at(position);
-        cart.kind = kind;
-        chunks.carts.add(cart);
-        chunks.touch(super::chunk_at(position));
+        chunks.add_cart(position, kind);
         true
     }
 
@@ -51,10 +48,21 @@ impl State {
 
     /// Whether the eyes of the player are near enough to the box of the cart.
     fn reaches_cart(&self, player: EntityId, cart: &Cart) -> bool {
+        self.reaches_box(player, cart.position, WIDTH, HEIGHT)
+    }
+
+    /// Whether the eyes of the player are near enough to the box of an entity at `position`.
+    pub(crate) fn reaches_box(
+        &self,
+        player: EntityId,
+        position: [f64; 3],
+        width: f64,
+        height: f64,
+    ) -> bool {
         let Some(at) = self.parts.positions.get(&player) else {
             return false;
         };
-        let body = Aabb::of_entity(cart.position, WIDTH, HEIGHT);
+        let body = Aabb::of_entity(position, width, height);
         let eyes = [at.x, at.y + EYES, at.z];
         let away: f64 = (0..3)
             .map(|a| {

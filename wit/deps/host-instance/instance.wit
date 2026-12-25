@@ -28,4 +28,12 @@ interface read {
   /// The IDs of the plugins that run, sorted, one on each line. A plugin that
   /// is turned off, also after traps, is not in it.
   plugins: func() -> result<string, string>;
+
+  /// The plugins of `plugins` with their versions, such as `acme:kit 1.2.0`,
+  /// sorted by ID, one on each line. After a reload it holds the new version.
+  plugin-versions: func() -> result<string, string>;
+
+  /// The name of the instance, as `cluster.name` sets it; empty when the
+  /// config sets none.
+  instance-name: func() -> result<string, string>;
 }

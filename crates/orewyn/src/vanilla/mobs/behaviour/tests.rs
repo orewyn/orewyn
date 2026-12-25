@@ -5,11 +5,15 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod family;
+
 const ANIMAL: Animal = Animal {
     speed: 0.25,
     stroll: 1.0,
     tempt: 1.2,
     food: &["minecraft:wheat"],
+    follow_parent: 1.25,
+    feeds: &["minecraft:wheat"],
 };
 
 /// A floor at y = 62, under water where `flooded`.
@@ -41,18 +45,27 @@ impl MobWorld for Floor {
     }
 }
 
+/// A grown animal at the middle of the floor, with no other.
+fn alone() -> MobSenses<'static> {
+    MobSenses {
+        feet: [0.5, 63.0, 0.5],
+        yaw: 0.0,
+        size: [0.9, 1.4, 1.3],
+        on_ground: true,
+        players: &[],
+        id: 1,
+        baby: false,
+        in_love: false,
+        peers: &[],
+    }
+}
+
 /// The actions of 4,000 ticks of a mob that stays at the middle of the floor.
 fn ticks(floor: &mut Floor, players: &[MobPlayer]) -> Vec<MobAction> {
     let mut mind = Mind::new(ANIMAL, 7);
     (0..4_000)
         .map(|_| {
-            let senses = MobSenses {
-                feet: [0.5, 63.0, 0.5],
-                yaw: 0.0,
-                size: [0.9, 1.4, 1.3],
-                on_ground: true,
-                players,
-            };
+            let senses = MobSenses { players, ..alone() };
             mind.tick(senses, floor)
         })
         .collect()
@@ -131,11 +144,9 @@ fn a_walking_mob_keeps_its_way_while_it_looks_behind() {
 
     for _ in 0..4_000 {
         let senses = MobSenses {
-            feet: [0.5, 63.0, 0.5],
             yaw,
-            size: [0.9, 1.4, 1.3],
-            on_ground: true,
             players: &behind,
+            ..alone()
         };
         let action = mind.tick(senses, &mut floor);
         yaw = action.yaw;

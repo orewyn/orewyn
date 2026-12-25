@@ -19,7 +19,8 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
-        let passing = |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud");
+        let passing =
+            |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
         e.shot.is_none() && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
 
@@ -39,6 +40,7 @@ impl State {
             rotation: e.rotation,
             on_ground: e.on_ground,
             persistent: is_mob(kind) && e.natural.is_none(),
+            life: e.life,
             loose: e.loose.as_ref().map(record_loose),
             state: Some(Box::new(self.record_state(id, e))),
             passengers,

@@ -60,6 +60,7 @@ impl State {
             kind,
             at,
             cart: None,
+            free: false,
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
@@ -78,7 +79,7 @@ impl State {
 
     /// Moves the lid of a screen that one player no longer has open.
     fn shut(&mut self, open: &Open) {
-        if open.cart.is_some() {
+        if open.cart.is_some() || open.free {
             return;
         }
         let viewers = self.viewers(&open.world, &open.at);
@@ -96,7 +97,7 @@ impl State {
     /// The block of the open container window `window`.
     pub(crate) fn open_block(&self, player: EntityId, window: i32) -> Option<Pos> {
         let open = self.inventories.players.get(&player)?.open.as_ref()?;
-        (open.window == window && open.cart.is_none()).then_some(open.used)
+        (open.window == window && open.cart.is_none() && !open.free).then_some(open.used)
     }
 
     /// Empties the cursor and the crafting grids into the inventory and closes the container
@@ -128,7 +129,7 @@ impl State {
         if let Some(open) = &open {
             self.shut(open);
             // ponytail: plugins hear of the screens of blocks only, as they see no carts.
-            if open.cart.is_none() {
+            if open.cart.is_none() && !open.free {
                 let closed = OpenedContainer {
                     window: open.window,
                     block: open.used,

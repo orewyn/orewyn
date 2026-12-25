@@ -46,6 +46,8 @@ pub struct Config {
     pub mode: Mode,
     /// The `mode` key and the `[cluster]` table.
     pub cluster: crate::config::cluster::Cluster,
+    /// `cluster.name` as written, in every mode; empty when unset.
+    pub instance_name: String,
     /// The `[service]` table.
     pub service: crate::config::service::ServiceSettings,
     pub compression: Compression,
@@ -98,6 +100,7 @@ pub struct Config {
     pub reload: crate::config::reload::ReloadSettings,
     pub events: crate::config::events::EventSettings,
     pub database: crate::config::database::DatabaseSettings,
+    pub backup: crate::config::backup::BackupSettings,
     pub replay: crate::config::replay::ReplaySettings,
     pub regions: crate::config::regions::RegionSettings,
     /// The file that the config was read from; `None` for text or defaults.
@@ -136,19 +139,17 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
-        let ip: IpAddr = f
-            .bind
-            .parse()
-            .map_err(|_| value("bind", format!("{:?} is not an IP address", f.bind)))?;
-        let compression = compression(f.compression_threshold)?;
+        let bind = crate::config::network::bind(&f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
-        let join = crate::config::join::settings(&f.join)?;
         let sessions = crate::config::sessions::settings(&f)?;
         let play = crate::config::play::settings(&f)?;
+        let worlds = worlds::settings(f.worlds.clone())?;
+        let backup = crate::config::backup::settings(&f.backup, &worlds)?;
         Ok(Self {
             cluster: crate::config::cluster::settings(&f)?,
-            bind: SocketAddr::new(ip, f.port),
+            instance_name: f.cluster.name.clone(),
+            bind,
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
             max_players: f.max_players,
@@ -157,9 +158,9 @@ impl Config {
             } else {
                 Mode::Offline
             },
-            compression,
+            compression: compression(f.compression_threshold)?,
             allow_transfers: f.allow_transfers,
-            join,
+            join: crate::config::join::settings(&f.join)?,
             max_connections: positive("max-connections", f.max_connections)?,
             max_connections_per_address: positive(
                 "max-connections-per-address",
@@ -202,7 +203,8 @@ impl Config {
             forwarding: crate::config::forwarding::settings(f.forwarding)?,
             plugin_limits: limits::limits(&f.plugin_limits)?,
             reload: crate::config::reload::settings(&f.plugin_reload)?,
-            worlds: worlds::settings(f.worlds)?,
+            backup,
+            worlds,
             templates: templates::settings(f.templates)?,
             plugins: plugins::settings(f.plugins, f.mode)?,
             events: crate::config::events::settings(f.events)?,

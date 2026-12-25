@@ -40,6 +40,7 @@ impl State {
                 PlayerCommand::GameMode(mode, abilities)
             }
             ClientOp::Show(command) => command,
+            ClientOp::Station(station) => return self.open_station(entity, station),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Statistic {
                 kind,

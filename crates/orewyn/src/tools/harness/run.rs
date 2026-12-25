@@ -12,7 +12,7 @@ use crate::tools::harness::config::{self, ScopeKind};
 use crate::tools::harness::join;
 use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
-use crate::tools::harness::reports::{read_blocks, read_items};
+use crate::tools::harness::reports::{read_blocks, read_entity_kinds, read_items};
 use crate::tools::harness::scenario::{Persona, Plan};
 use crate::tools::harness::steps::{self, Steps};
 use crate::tools::harness::wait;
@@ -62,6 +62,7 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         joined: Arc::default(),
         blocks: Arc::new(read_blocks(&config.data_dir)?),
         items: Arc::new(read_items(&config.data_dir)?),
+        kinds: Arc::new(read_entity_kinds(&config.data_dir)?),
         persona: Persona::default(),
     };
     if let Some(step) = plan.reload_at {

@@ -41,6 +41,8 @@ pub struct WorldChunks {
     pub(super) settings: Settings,
     /// Whether changed chunks are saved between ticks.
     pub(crate) autosave: bool,
+    /// A backup copies the files: nothing is written until it is done.
+    pub(crate) backing_up: bool,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
@@ -126,6 +128,7 @@ impl WorldChunks {
             pipeline,
             settings,
             autosave: true,
+            backing_up: false,
             entries: BTreeMap::new(),
             viewers: Vec::new(),
             kept: super::kept::Kept::default(),

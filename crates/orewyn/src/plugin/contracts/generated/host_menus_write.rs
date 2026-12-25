@@ -22,7 +22,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[("open", true), ("close", true)],
+    functions: &[
+        ("open", true),
+        ("open-screen", true),
+        ("open-station", true),
+        ("close", true),
+    ],
 };
 
 /// The contract `host:menus/write`.
@@ -40,6 +45,25 @@ pub trait MenusWrite: Send + Sync {
         title: Vec<u8>,
         items: Vec<u8>,
     ) -> Result<(), ContractError>;
+    /// `open-screen`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_screen(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `open-station`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_station(&self, player: Handle, station: String) -> Result<(), ContractError>;
     /// `close`.
     ///
     /// # Errors
@@ -68,6 +92,25 @@ impl MenusWrite for Guard {
         }
         self.inner.open(player, menu, rows, title, items)
     }
+    fn open_screen(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.open_screen(player, menu, screen, title, items)
+    }
+    fn open_station(&self, player: Handle, station: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.open_station(player, station)
+    }
     fn close(&self, player: Handle, menu: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -93,6 +136,25 @@ impl DynContract for Adapter {
                 self.0
                     .open(player, menu, rows, title, items)
                     .map(Value::from)
+            }
+            "open-screen" => {
+                let mut a = Args::new("open-screen", args);
+                let player = a.handle()?;
+                let menu = a.u32()?;
+                let screen = a.string()?;
+                let title = a.bytes()?;
+                let items = a.bytes()?;
+                a.done()?;
+                self.0
+                    .open_screen(player, menu, screen, title, items)
+                    .map(Value::from)
+            }
+            "open-station" => {
+                let mut a = Args::new("open-station", args);
+                let player = a.handle()?;
+                let station = a.string()?;
+                a.done()?;
+                self.0.open_station(player, station).map(Value::from)
             }
             "close" => {
                 let mut a = Args::new("close", args);
@@ -127,6 +189,31 @@ impl MenusWrite for Proxy {
                 Value::from(title),
                 Value::from(items),
             ],
+        )?)
+    }
+    fn open_screen(
+        &self,
+        player: Handle,
+        menu: u32,
+        screen: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "open-screen",
+            vec![
+                Value::from(player),
+                Value::from(menu),
+                Value::from(screen),
+                Value::from(title),
+                Value::from(items),
+            ],
+        )?)
+    }
+    fn open_station(&self, player: Handle, station: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "open-station",
+            vec![Value::from(player), Value::from(station)],
         )?)
     }
     fn close(&self, player: Handle, menu: u32) -> Result<(), ContractError> {

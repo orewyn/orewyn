@@ -176,6 +176,11 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.metadata.push((CONTENT, value));
     }
     entity.loose = loose;
+    if saved.life.is_baby() {
+        // Its box and what clients see follow its age.
+        entity.grown_to(saved.life);
+    }
+    entity.life = saved.life;
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {
         Some(state) => state.natural.map(|n| Natural {

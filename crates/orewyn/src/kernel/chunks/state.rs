@@ -5,13 +5,17 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::Preset;
+use orewyn_shared::world::behaviour::BlockView as _;
+use orewyn_shared::world::game_rules::SPECTATORS_GENERATE_CHUNKS;
 use orewyn_shared::world::provider::WorldCtx;
 
 use super::Providers;
 use super::settings::Settings;
 use super::world::{Report, WorldChunks};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::world_events;
+use crate::model::GameMode;
 
 /// What changed in a tick, by world.
 pub(crate) type Reports = BTreeMap<String, Report>;
@@ -135,7 +139,9 @@ impl State {
     pub(crate) fn viewer_chunks(&self) -> BTreeMap<String, Vec<ChunkPos>> {
         let mut viewers: BTreeMap<String, Vec<ChunkPos>> = BTreeMap::new();
         for (entity, world) in &self.members {
-            if let Some(p) = self.parts.positions.get(entity) {
+            if let Some(p) = self.parts.positions.get(entity)
+                && !self.generates_nothing(*entity, world)
+            {
                 let at = chunk_of(p.x, p.z);
                 viewers.entry(world.clone()).or_default().push(at);
             }
@@ -144,6 +150,20 @@ impl State {
             viewers.entry(world.to_owned()).or_default().push(at);
         }
         viewers
+    }
+
+    /// Whether a spectator wants no chunks of its own, by `spectators_generate_chunks`. It
+    /// sees those that others keep loaded, as in vanilla.
+    fn generates_nothing(&self, player: EntityId, world: &str) -> bool {
+        let spectator = self
+            .worlds
+            .client_of(player)
+            .is_some_and(|c| c.mode == GameMode::Spectator);
+        spectator
+            && self
+                .chunks
+                .get(world)
+                .is_some_and(|c| !c.game_rules().bool(SPECTATORS_GENERATE_CHUNKS))
     }
 
     /// Saves every changed chunk, at shutdown.

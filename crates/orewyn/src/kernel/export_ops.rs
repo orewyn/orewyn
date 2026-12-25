@@ -11,6 +11,8 @@ use crate::kernel::worlds::ExportRequest;
 
 impl State {
     pub(crate) fn save_world(&mut self, world: &str) {
+        // A save that a plugin asks for is not left for later.
+        self.finish_backup();
         self.stow_entities(world);
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.flush(&self.pool);

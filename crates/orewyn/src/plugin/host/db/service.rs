@@ -1,6 +1,6 @@
 //! The database as the host sees it: one queue for each plugin.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -48,6 +48,8 @@ pub struct Database {
     limits: Limits,
     runtime: Handle,
     pools: Mutex<BTreeMap<Option<String>, Arc<OnceCell<Pool>>>>,
+    /// The schemas of the plugins that have a queue, connected or not.
+    schemas: Mutex<BTreeSet<String>>,
 }
 
 type Done = Box<dyn FnOnce(Reply) + Send>;
@@ -75,6 +77,15 @@ impl Queue {
     }
 }
 
+impl std::fmt::Debug for Database {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Not the URL, which can hold a password.
+        f.debug_struct("Database")
+            .field("kind", &self.kind)
+            .finish_non_exhaustive()
+    }
+}
+
 impl Database {
     /// A database that connects when the first request needs it.
     ///
@@ -89,6 +100,7 @@ impl Database {
             limits,
             runtime,
             pools: Mutex::default(),
+            schemas: Mutex::default(),
         }))
     }
 
@@ -96,6 +108,10 @@ impl Database {
     /// migrations is kept under the plugin's ID.
     #[must_use]
     pub fn queue(self: &Arc<Self>, plugin: String, namespace: Namespace) -> Queue {
+        if let Some(schema) = namespace.schema() {
+            let mut schemas = self.schemas.lock().unwrap_or_else(PoisonError::into_inner);
+            schemas.insert(schema.to_owned());
+        }
         let (jobs, mut inbox) = mpsc::channel::<(Request, Done)>(self.limits.waiting);
         let db = Arc::clone(self);
         // The task ends when the queue is dropped and its jobs are done.
@@ -119,6 +135,13 @@ impl Database {
             }
         });
         Queue { jobs }
+    }
+
+    /// The schemas of the plugins that have a queue.
+    #[must_use]
+    pub fn schemas(&self) -> BTreeSet<String> {
+        let schemas = self.schemas.lock().unwrap_or_else(PoisonError::into_inner);
+        schemas.clone()
     }
 
     async fn answer(&self, plugin: &str, ns: &Namespace, request: Request) -> Reply {

@@ -55,6 +55,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `pardon <name>`, `pardon-ip <address>` | 3 | Lifts a ban |
 | `whitelist on|off|list|reload|add <name>|remove <name>` | 3 | Manages the whitelist |
 | `op <name>`, `deop <name>` | 3 | Gives operator level `op-permission-level` (4 by default) or takes it |
+| `backup`, `backup list` | 4 | [Backs up the saved worlds](worlds.md#back-up-and-restore) |
 | `pregenerate start <radius> [<x> <z>]`, `pregenerate start border`, `pregenerate pause|resume|cancel|status` | 4 | [Generates your world ahead of its players](worlds.md#generate-a-world-ahead-of-its-players) |
 | `profiler start|stop` | 4 | [Measures what each plugin costs](operations.md#plugin-profiler) |
 | `stop` | 4 | Stops the instance |
@@ -98,7 +99,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 - `on`, `store`, `summon` and `if score`, `data`, `items`, `function` and `predicate` are not there yet.
 - `if block` and `if blocks` do not compare the data of block entities.
-- One line runs at most 65536 sources through its steps, and `if blocks` counts as 1024 of them.
+- One line runs at most 65536 sources through its steps (the game rule `max_command_forks`), and `if blocks` counts as 1024 of them.
 - A plugin's command cannot be run.
 
 ## Blocks

@@ -133,6 +133,8 @@ pub struct ConfigFile {
     pub database: crate::config::database::DatabaseFile,
     /// The storage of a service instance.
     pub service: crate::config::service::ServiceFile,
+    /// Copies of the saved worlds.
+    pub backup: crate::config::backup::BackupFile,
     /// Recording for deterministic replay.
     pub replay: crate::config::replay::ReplayFile,
     /// How worlds split into regions.
@@ -214,6 +216,7 @@ impl Default for ConfigFile {
             events: EventsFile::default(),
             database: crate::config::database::DatabaseFile::default(),
             service: crate::config::service::ServiceFile::default(),
+            backup: crate::config::backup::BackupFile::default(),
             replay: crate::config::replay::ReplayFile::default(),
             regions: crate::config::regions::RegionsFile::default(),
             tick: crate::config::regions::TickFile::default(),

@@ -11,7 +11,7 @@
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
 
 - The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.
-- Outbox writes have sequence IDs. A repeated write has no effect.
+- Writes to the service instance go through the outbox of a game instance, a file, so they also survive its restart. Outbox writes have sequence IDs. A repeated write has no effect, and writes arrive in order ([ADR i0278](../adr/i0278-outbox.md)).
 
 ## Security
 

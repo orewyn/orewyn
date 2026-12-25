@@ -4,7 +4,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "four independent bits of the client's state"
+    reason = "independent bits of the client's state"
 )]
 pub struct Stance {
     /// Holds the sneak key.
@@ -15,6 +15,8 @@ pub struct Stance {
     pub swimming: bool,
     /// Glides with an elytra.
     pub gliding: bool,
+    /// Eats, drinks, draws a bow, crossbow or trident, or blocks with a shield.
+    pub using_item: bool,
 }
 
 #[cfg_attr(
@@ -32,6 +34,7 @@ impl Stance {
             sprinting: on("sprinting"),
             swimming: on("swimming"),
             gliding: on("gliding"),
+            using_item: on("using-item"),
         }
     }
 }
