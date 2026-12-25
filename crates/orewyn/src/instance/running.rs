@@ -40,6 +40,8 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
 pub struct Instance {
     addr: SocketAddr,
     shutdown: CancellationToken,
+    /// Whether the link to the service instance is up.
+    service: tokio::sync::watch::Receiver<bool>,
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
@@ -97,8 +99,9 @@ impl Instance {
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {
-        cluster::refuse_proxy(config)?;
+        cluster::refuse_without_worlds(config)?;
         let front = Front::prepare(config)?;
+        let service = cluster::ServiceLink::prepare(config)?;
         let access = Arc::new(commands::access(config)?);
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
@@ -147,11 +150,13 @@ impl Instance {
             accept,
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
+        let service = service.start(&shutdown, &tasks);
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {
             addr,
             shutdown,
+            service,
             tasks,
             accept,
             host,
@@ -194,6 +199,13 @@ impl Instance {
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
         self.addr
+    }
+
+    /// Whether this game instance is linked to the service instance of
+    /// `cluster.service`, and every change. Always `false` without one.
+    #[must_use]
+    pub fn service_linked(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.service.clone()
     }
 
     /// Stops accepting, ends every connection, and waits for them to close.

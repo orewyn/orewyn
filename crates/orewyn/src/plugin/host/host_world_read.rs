@@ -22,6 +22,8 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
         "kind" => Ok(Value::Str(
             if row.persistent {
                 "persistent"
+            } else if row.saved {
+                "saved"
             } else {
                 "temporary"
             }

@@ -74,7 +74,7 @@ impl Front {
             #[cfg(feature = "java")]
             Self::Players(java) => java.open(config, parts, shutdown, tasks).await,
             Self::Proxies => {
-                let Cluster::Game { member, listen } = &config.cluster else {
+                let Cluster::Game { member, listen, .. } = &config.cluster else {
                     anyhow::bail!("only a game instance listens for proxies");
                 };
                 let view = cluster::protocol::ViewSource {

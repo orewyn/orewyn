@@ -70,6 +70,8 @@ pub enum Op {
         /// What its chunks are made of.
         from: CopyRequest,
     },
+    /// A change of the saved worlds, from `host:saved-worlds/manage` or `host:saved-worlds/delete`.
+    Saved(super::SavedOp),
     /// A setting of a world, from `host:worlds/manage`.
     Setting {
         /// The world ID.

@@ -15,7 +15,7 @@ interface read {
   /// The ID of a world.
   id: func(target: world-handle) -> result<string, string>;
 
-  /// `persistent` or `temporary`.
+  /// `persistent`, `temporary` or `saved`.
   kind: func(target: world-handle) -> result<string, string>;
 
   /// The spawn point as `x y z`.
@@ -63,7 +63,8 @@ interface manage {
   /// `orewyn:world/reset`.
   reset: func(target: world-handle) -> result<_, string>;
 
-  /// Unloads a temporary world. Its players go to the default world.
+  /// Unloads a temporary or saved world. Its players go to the default world. A saved world
+  /// writes its changes first, and stays loaded if it cannot.
   unload: func(target: world-handle) -> result<_, string>;
 
   /// The settings below apply at the end of the tick, also to a world that this tick
