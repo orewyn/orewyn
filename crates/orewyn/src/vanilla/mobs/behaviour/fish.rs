@@ -25,14 +25,19 @@ const SWIM: u32 = 40;
 const PANIC: f32 = 1.25;
 /// `AvoidEntityGoal`: the range, and the speed far from the player and near.
 const AVOIDS: f64 = 8.0;
-const AWAY: [f32; 2] = [1.4, 1.6];
+const AWAY: [f32; 2] = [1.6, 1.4];
 const NEAR: f64 = 7.0;
 /// The blocks to each side, and up and down, of where it flees to.
 const FLEE: [i32; 2] = [16, 7];
 const TRIES: usize = 10;
 
 /// Keeps away from the nearest player.
-struct Avoid;
+#[derive(Default)]
+struct Avoid {
+    /// Where it may flee to and how fast. Kept until it starts, since what it interrupts
+    /// asks the mob to stop first.
+    flight: (Vec<[i32; 3]>, f32),
+}
 
 impl Goal<Body> for Avoid {
     fn flags(&self) -> Flags {
@@ -57,7 +62,7 @@ impl Goal<Body> for Avoid {
                 far([f64::from(x) + 0.5, 0.0, f64::from(z) + 0.5]) > far(body.feet)
             })
             .collect();
-        body.wanted = Some(Wanted::Stroll(targets, speed));
+        self.flight = (targets, speed);
         true
     }
 
@@ -66,6 +71,8 @@ impl Goal<Body> for Avoid {
     }
 
     fn start(&mut self, body: &mut Body) {
+        let (targets, speed) = std::mem::take(&mut self.flight);
+        body.wanted = Some(Wanted::Stroll(targets, speed));
         body.walking = true;
     }
 
@@ -100,7 +107,7 @@ impl FishMind {
     pub fn new(seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
         goals.add_boxed(0, Box::new(Panic::new(PANIC)));
-        goals.add_boxed(2, Box::new(Avoid));
+        goals.add_boxed(2, Box::new(Avoid::default()));
         goals.add_boxed(4, Box::new(Stroll::every(1.0, SWIM)));
         Self {
             goals,
@@ -191,5 +198,34 @@ impl MobMind for FishMind {
             teleport: None,
             graze: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orewyn_shared::world::mobs::MobPlayer;
+
+    use super::*;
+
+    #[test]
+    fn a_fish_that_is_swimming_still_flees_a_player_who_comes() {
+        let mut mind = FishMind::new(0);
+        mind.body.walking = true;
+        let mut stroll = Stroll::new(1.0);
+        let mut avoid = Avoid::default();
+        let near = MobPlayer {
+            id: 1,
+            feet: [3.0, 0.0, 0.0],
+            eye_y: 1.6,
+            held: [None, None],
+        };
+        mind.body.see([0.0; 3], &[near]);
+
+        // As the selector takes over: asks, stops the other goal, starts.
+        assert!(avoid.can_use(&mut mind.body));
+        stroll.stop(&mut mind.body);
+        avoid.start(&mut mind.body);
+
+        assert!(matches!(mind.body.wanted, Some(Wanted::Stroll(..))));
     }
 }
