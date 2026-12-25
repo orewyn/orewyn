@@ -1,38 +1,65 @@
 //! Carries the packets of a player on an external instance both ways. The
-//! proxy does not read them: each side compresses with its own threshold.
+//! proxy reads only the few that [`Watch`] names; each side compresses with
+//! its own threshold.
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use tokio_util::sync::CancellationToken;
+
 use super::Relayed;
+use super::watch::{Said, Watch};
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
+use crate::edge::io::{Io, payload_into};
 use crate::edge::rate::PacketBudget;
+use crate::edge::states::switch::{self, Next, Switching};
+use crate::edge::states::world;
+use crate::model::{ConnectionInfo, Text};
 use crate::net::Connection;
-use crate::protocol::Uuid;
+use crate::net::auth::session::Profile;
+use crate::protocol::marker;
 
-/// Serves the player until a side closes, the player logs in again or the
-/// proxy shuts down.
-pub(crate) async fn relay(relayed: Relayed, ctx: &Arc<EdgeContext>) -> Result<(), EdgeError> {
+/// The player whom the proxy carries.
+pub(crate) struct Carried<'a> {
+    pub(crate) profile: &'a Profile,
+    /// Keeps what the client says about itself, for the next instance.
+    pub(crate) connection: &'a mut ConnectionInfo,
+    /// Cancelled when the player logs in again on another connection.
+    pub(crate) replaced: CancellationToken,
+}
+
+/// Serves the player until a side closes, the player logs in again, the proxy
+/// shuts down, or the player is to move: then this returns the client, still
+/// in play, and where it goes.
+pub(crate) async fn relay(
+    relayed: Relayed,
+    ctx: &Arc<EdgeContext>,
+    mut player: Carried<'_>,
+) -> Result<Option<(Io<marker::Play>, Next)>, EdgeError> {
     let Relayed {
         mut client,
         mut instance,
-        player,
-        _place,
+        name,
     } = relayed;
-    let (session, ()) = ctx.shared.sessions.begin(player, Uuid::nil(), || ());
-    let replaced = session.replaced();
     let _online = ctx.shared.join();
-    let budget = PacketBudget::new(ctx.settings.max_packets_per_second, Instant::now());
+    let replaced = player.replaced.clone();
     let result = tokio::select! {
-        r = carry(&mut client, &mut instance, budget) => r,
-        () = replaced.cancelled() => Ok(()),
+        r = carry(&mut client, &mut instance, ctx, &name, &mut player) => r,
+        () = replaced.cancelled() => Ok(None),
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
-    session.end(|| ());
-    // What the instance said last, such as why it ends, still reaches the client.
-    tokio::join!(client.shutdown_and_drain(), instance.shutdown());
-    result
+    match result {
+        Ok(Some(next)) => {
+            instance.shutdown().await;
+            Ok(Some((Io::carried(client), next)))
+        }
+        end => {
+            // What the instance said last, such as why it ends, still reaches the client.
+            tokio::join!(client.shutdown_and_drain(), instance.shutdown());
+            end.map(|_| None)
+        }
+    }
 }
 
 /// The bytes queued to a side that are written before more are read. A small
@@ -42,17 +69,35 @@ const BATCH: usize = 64 * 1024;
 /// How long an instance that no longer takes packets has to say why.
 const LAST_WORDS: Duration = Duration::from_secs(1);
 
-/// Moves packets until a side fails. A write that waits holds back the reads,
-/// so a slow side slows the other down and nothing piles up.
+/// Moves packets until a side fails or the player moves. A write that waits
+/// holds back the reads, so a slow side slows the other down and nothing piles
+/// up.
 async fn carry(
     client: &mut Connection,
     instance: &mut Connection,
-    mut budget: PacketBudget,
-) -> Result<(), EdgeError> {
+    ctx: &EdgeContext,
+    name: &str,
+    player: &mut Carried<'_>,
+) -> Result<Option<Next>, EdgeError> {
+    let mut budget = PacketBudget::new(ctx.settings.max_packets_per_second, Instant::now());
+    let mut watch = Watch::default();
+    let mut switching: Option<Switching> = None;
     loop {
         tokio::select! {
             frame = client.read_frame() => {
-                let sent = forward(frame?, client, instance, Some(&mut budget)).await;
+                let level = ctx.settings.access.level(player.profile.id);
+                let mut told = Vec::new();
+                let sent = forward(frame?, client, instance, Some(&mut budget), |frame| {
+                    match watch.client_sent(frame, level, &mut player.connection.client) {
+                        Some(Said::Cookie(c)) => !switching.as_ref().is_some_and(|s| s.cookie(&c)),
+                        Some(Said::Instance(to)) => {
+                            told.push(to);
+                            false
+                        }
+                        None => true,
+                    }
+                })
+                .await;
                 if let Err(e) = sent {
                     // An instance that kicks a player or stops closes while
                     // the client still sends: its reason is still to be read.
@@ -61,28 +106,74 @@ async fn carry(
                     }
                     return Err(e);
                 }
+                // A second ask while one is pending is dropped, and so is one
+                // whose answer the client could no longer read.
+                if let Some(to) = told.first().filter(|_| switching.is_none() && watch.in_play()) {
+                    switching = ask(client, ctx, (name, to), player).await?;
+                }
             }
             frame = instance.read_frame() => {
-                forward(frame?, instance, client, None).await?;
+                forward(frame?, instance, client, None, |frame| {
+                    watch.instance_sent(frame);
+                    true
+                })
+                .await?;
+            }
+            answer = switch::answer(&mut switching), if switching.is_some() && watch.movable() => {
+                switching = None;
+                match answer {
+                    Ok(next) => return Ok(Some(next)),
+                    Err(reason) => say(client, &reason).await?,
+                }
             }
         }
     }
+}
+
+/// Starts a move from the external instance `here`.
+async fn ask(
+    client: &mut Connection,
+    ctx: &EdgeContext,
+    (here, to): (&str, &str),
+    player: &Carried<'_>,
+) -> Result<Option<Switching>, EdgeError> {
+    match switch::start(ctx, Some(here), to, player.profile, player.connection) {
+        Ok(moving) => {
+            for request in moving.requests() {
+                let mut payload = Vec::new();
+                payload_into(&mut payload, &request);
+                client.write_frame(&payload).await?;
+            }
+            Ok(Some(moving))
+        }
+        Err(why) => say(client, &why).await.map(|()| None),
+    }
+}
+
+/// Puts a message of the proxy into the chat of a client in play.
+async fn say(client: &mut Connection, text: &Text) -> Result<(), EdgeError> {
+    let mut payload = Vec::new();
+    payload_into(&mut payload, &world::system_chat(text)?);
+    client.write_frame(&payload).await?;
+    Ok(())
 }
 
 /// Carries what `from` still sends until it closes.
 async fn drain(from: &mut Connection, to: &mut Connection) -> Result<(), EdgeError> {
     loop {
         let frame = from.read_frame().await?;
-        forward(frame, from, to, None).await?;
+        forward(frame, from, to, None, |_| true).await?;
     }
 }
 
-/// Queues `first` and every frame that arrived with it, and writes them.
+/// Queues `first` and every frame that arrived with it, and writes them. A
+/// frame that `carried` returns `false` for is the proxy's and goes no further.
 async fn forward(
     first: Vec<u8>,
     from: &mut Connection,
     to: &mut Connection,
     mut budget: Option<&mut PacketBudget>,
+    mut carried: impl FnMut(&[u8]) -> bool,
 ) -> Result<(), EdgeError> {
     let mut frame = Some(first);
     while let Some(payload) = frame {
@@ -93,12 +184,14 @@ async fn forward(
                 per_second: budget.per_second(),
             });
         }
-        if !to.can_frame(&payload) {
-            return Err(EdgeError::Unexpected("a packet too long to carry"));
-        }
-        to.queue_frame(&payload);
-        if to.queued() >= BATCH {
-            to.flush().await?;
+        if carried(&payload) {
+            if !to.can_frame(&payload) {
+                return Err(EdgeError::Unexpected("a packet too long to carry"));
+            }
+            to.queue_frame(&payload);
+            if to.queued() >= BATCH {
+                to.flush().await?;
+            }
         }
         frame = from.buffered_frame()?;
     }
