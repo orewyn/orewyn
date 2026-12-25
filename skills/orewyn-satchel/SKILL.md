@@ -97,7 +97,7 @@ assert!(Schematic::read(b"not gzip").is_err());
 
 ## Player NPCs
 
-`orewyn::satchel::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A lookup gives a player's skin (`ctx.look_up_profile`, see orewyn-extension). A click on one is `orewyn:player/npc-click` (`PlayerNpcClick`), so a shop or selector can stand on one; dressing and animating it (`ctx.equip_npc`, `animate_npc`, `turn_npc`, `show_npc_name`, `npc_viewer_skin`) is in orewyn-extension.
+`orewyn::satchel::npc::Npc` is a player entity that no client controls. `ctx.spawn_npc(world, number, &npc)` spawns or changes it and needs `host:npcs/write`; `ctx.remove_npc(world, number)` removes it. Spawn a plugin's NPCs whenever it starts: the same number never doubles. `skin(value, signature)` takes a signed Mojang `textures` property; without it the skin is a default one. A lookup gives a player's skin (`ctx.look_up_profile`, see orewyn-extension). A hit or use of one is `orewyn:player/attack` or `interact-entity` (`HitTarget::Entity` with your plugin ID and the number), so a shop or selector can stand on one; dressing and animating it (`ctx.equip_npc`, `animate_npc`, `turn_npc`, `show_npc_name`, `npc_viewer_skin`) is in orewyn-extension.
 
 ```rust,fn
 use orewyn::satchel::geom::Vec3;
@@ -109,7 +109,7 @@ assert_eq!(guide.name, "Guide");
 
 ## Formatted text
 
-`orewyn::text::mini` parses MiniMessage-style tags, `orewyn::text::legacy` parses `&` codes, and `orewyn::text::gradient` colours each character along `orewyn::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `orewyn-extension`); `ctx.tell` drops the styles. A `Text` also takes clicks (`run_command`, `suggest_command`, `open_url`, `copy_to_clipboard`), `hover(text)`, `hover_item(id, count)`, `insertion`, `font` and `shadow`, and `Text::translate(key, args)` and `Text::keybind(binding)` make parts that the client fills in. Event texts (MOTD, chat format, kick message) keep colours and styles only.
+`orewyn::text::mini` parses MiniMessage-style tags, `orewyn::text::legacy` parses `&` codes, and `orewyn::text::gradient` colours each character along `orewyn::text::Rgb` stops. All three give a `Text`; unknown tags stay as text. Show it with `ctx.tell_styled`, `ctx.action_bar` or `ctx.title` (`host:display/write`, see `orewyn-extension`); `ctx.tell` drops the styles. A `Text` also takes clicks (`run_command`, `suggest_command`, `open_url`, `copy_to_clipboard`), `hover(text)`, `hover_item(id, count)`, `insertion`, `font` and `shadow`, and `Text::translate(key, args)` and `Text::keybind(binding)` make parts that the client fills in. Event texts (MOTD, chat format, refusal reason) carry these parts too, and a reaction reads them.
 
 ```rust,fn
 let motd = orewyn::text::mini("<gold>Welcome</gold> <gradient:red:blue>home</gradient>");

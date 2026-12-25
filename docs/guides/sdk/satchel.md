@@ -64,7 +64,7 @@ fn guide(ctx: &mut Ctx, world: WorldHandle, player_eyes: Vec3) -> Result<(), Err
 - Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. Get them from a [profile lookup](data.md#look-up-profiles), or put both strings in the plugin or in its settings.
 - A player sees the NPCs of its world within the view distance. They are not in the tab list.
 - `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
-- A click on an NPC is the event [`orewyn:player/npc-click`](events.md), with `plugin`, `npc`, `hand` and `attack` (a hit, not a use). Compare `plugin` with your own ID. A client that uses an NPC may try each hand, so a use can arrive twice. A click from farther than 8 blocks or from a spectator is dropped.
+- A hit or a use of an NPC is the event [`orewyn:player/attack` or `interact-entity`](events.md#fights), with an `Entity` target that has your plugin ID and the NPC's number.
 
 The NPC can also be dressed and animated. All of this needs `host:npcs/write`, does nothing for a number with no NPC, and the settings stay when you spawn the number again.
 
@@ -113,7 +113,7 @@ The status ping's MOTD takes a `Text` now; `ctx.tell_styled`, `ctx.title`, `ctx.
 
 ## Clicks, hovers, translations and fonts
 
-A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does.
+A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does. The texts of events carry the parts too, such as the MOTD, a chat format and the reason of a refused login, and a reaction reads them ([ADR i0965](../../adr/i0965-parts-in-event-texts.md)).
 
 ```rust
 use orewyn::text::{Rgb, Text};

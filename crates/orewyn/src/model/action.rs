@@ -61,12 +61,13 @@ pub enum ClientAction {
     Respawn,
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     Swing,
-    /// `orewyn:player/attack`: a melee hit on another player, by its stable kernel ID.
+    /// `orewyn:player/attack`: a melee hit on a player or an entity, by its stable kernel ID.
     Attack {
         /// Who is hit.
         target: u64,
     },
-    /// A player used an entity, by its stable kernel ID. Not an event.
+    /// `orewyn:player/interact-entity`: a player used a player or an entity, by its stable
+    /// kernel ID.
     UseEntity {
         /// What is used.
         target: u64,
@@ -185,8 +186,6 @@ pub enum ClientAction {
     MenuClick(MenuClick),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
-    /// `orewyn:player/npc-click`: a hit or a use of a plugin's NPC.
-    NpcClick(NpcClick),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
     /// `orewyn:player/resource-pack`: the status of a plugin's pack.
@@ -209,19 +208,6 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
-}
-
-/// A click on an NPC.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct NpcClick {
-    /// The plugin that spawned the NPC.
-    pub plugin: String,
-    /// The plugin's number for it.
-    pub number: u32,
-    /// The hand; a hit is always with the main hand.
-    pub hand: Hand,
-    /// Whether it was a hit, not a use.
-    pub attack: bool,
 }
 
 /// An action of one player.

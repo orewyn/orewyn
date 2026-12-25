@@ -54,14 +54,6 @@ impl NpcViews {
         self.shown.get(&uuid).map(|(id, ..)| *id)
     }
 
-    /// The NPC that is shown as `entity`.
-    pub(crate) fn uuid(&self, entity: EntityId) -> Option<Uuid> {
-        let mut shown = self.shown.iter();
-        shown
-            .find(|(_, (id, ..))| *id == entity)
-            .map(|(uuid, _)| *uuid)
-    }
-
     /// The look of the NPC that is shown as `entity`.
     pub(super) fn look(&self, entity: EntityId) -> Option<&NpcLook> {
         let mut shown = self.shown.values();

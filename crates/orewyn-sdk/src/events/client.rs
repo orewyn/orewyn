@@ -15,7 +15,6 @@ use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
 };
-use super::npc;
 use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
 use super::resource_pack;
 use crate::cmd::{Arg, Entity, Profile};
@@ -63,7 +62,8 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         pe::ClientAction::SwapHands => {
             Raised::PlayerSwapHands(PlayerSwapHands { player, seq: c.seq })
         }
-        pe::ClientAction::Attack(target) => super::damage::attack(player, c.seq, target),
+        pe::ClientAction::Attack(target) => super::hit::attack(player, c.seq, target),
+        pe::ClientAction::InteractEntity(used) => super::hit::interact(player, c.seq, used),
         pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
             player,
             seq: c.seq,
@@ -105,7 +105,6 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
-        pe::ClientAction::NpcClick(n) => npc::raised(player, c.seq, n),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {

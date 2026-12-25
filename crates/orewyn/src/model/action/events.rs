@@ -12,6 +12,7 @@ impl ClientAction {
             Self::Swing => Some("orewyn:player/swing"),
             Self::SwapHands => Some("orewyn:player/swap-hands"),
             Self::Attack { .. } => Some("orewyn:player/attack"),
+            Self::UseEntity { .. } => Some("orewyn:player/interact-entity"),
             Self::Dig(_) => Some("orewyn:player/dig"),
             Self::UseOnBlock(_) => Some("orewyn:player/use-on-block"),
             Self::UseItem(_) => Some("orewyn:player/use-item"),
@@ -20,7 +21,6 @@ impl ClientAction {
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
             Self::CommandSuggest(_) => Some("orewyn:player/command-suggest"),
-            Self::NpcClick(_) => Some("orewyn:player/npc-click"),
             Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
             Self::ContainerClick(_) | Self::PlaceRecipe(_) => Some("orewyn:player/container-click"),
             Self::ContainerOpen(_) => Some("orewyn:player/container-open"),
@@ -34,7 +34,6 @@ impl ClientAction {
             | Self::RequestStatistics
             | Self::Respawn
             | Self::Suggest { .. }
-            | Self::UseEntity { .. }
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }

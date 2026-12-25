@@ -33,12 +33,12 @@ mod custom;
 mod damage;
 mod decisions;
 mod dialog;
+mod hit;
 mod interaction;
 mod item;
 mod lightning;
 mod login;
 mod loot;
-mod npc;
 mod player;
 mod portal;
 mod raised;
@@ -73,9 +73,10 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
-pub use damage::{DAMAGE_FIELDS, PlayerAttack, PlayerDamage};
+pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
@@ -85,7 +86,6 @@ pub use item::{
 };
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
-pub use npc::PlayerNpcClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,

@@ -157,18 +157,6 @@ interface events {
     values: list<tuple<string, dialog-value>>,
   }
 
-  /// A hit or a use of an NPC of `host:npcs`.
-  record npc-click {
-    /// The ID of the plugin that spawned the NPC.
-    plugin: string,
-    /// The plugin's number for it, in the player's world.
-    npc: u32,
-    /// The hand. A hit is with the main hand.
-    hand: hand,
-    /// Whether it was a hit, not a use.
-    attack: bool,
-  }
-
   /// What a client says happened to a resource pack.
   enum pack-state {
     loaded,
@@ -385,6 +373,29 @@ interface events {
     item: string,
   }
 
+  /// An entity that is not a player: what a player hits or uses.
+  record target-entity {
+    /// Its type, without `minecraft:`, such as `item_frame`.
+    kind: string,
+    /// The plugin that spawned it, or empty.
+    plugin: string,
+    /// That plugin's number for it, or 0.
+    number: u32,
+    position: position,
+  }
+
+  /// What a player hits or uses.
+  variant hit-target {
+    player(player-handle),
+    entity(target-entity),
+  }
+
+  /// A player using an entity: the body of `orewyn:player/interact-entity`.
+  record entity-use {
+    target: hit-target,
+    hand: hand,
+  }
+
   /// A player about to use a bucket or light something: the body of
   /// `orewyn:player/use-bucket` and `orewyn:player/ignite`.
   record use-request {
@@ -405,8 +416,10 @@ interface events {
     pong(s32),
     /// `orewyn:player/swing`: the client swung its arm at nothing.
     swing,
-    /// `orewyn:player/attack`: the player who is hit.
-    attack(player-handle),
+    /// `orewyn:player/attack`: who or what is hit.
+    attack(hit-target),
+    /// `orewyn:player/interact-entity`.
+    interact-entity(entity-use),
     /// `orewyn:player/dig`.
     dig(dig),
     /// `orewyn:player/use-on-block`.
@@ -423,8 +436,6 @@ interface events {
     menu-closed(menu-closed),
     /// `orewyn:player/dialog-answer`.
     dialog-answer(dialog-answer),
-    /// `orewyn:player/npc-click`.
-    npc-click(npc-click),
     /// `orewyn:player/resource-pack`.
     resource-pack(resource-pack),
     /// `orewyn:player/chat`: the message as the player typed it.

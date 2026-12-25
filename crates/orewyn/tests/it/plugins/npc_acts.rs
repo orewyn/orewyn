@@ -1,5 +1,5 @@
-//! `host:npcs` beyond standing there: an NPC is clicked, dressed and animated
-//! (ADR i0530).
+//! `host:npcs` beyond standing there: an NPC is dressed and animated (ADR i0530).
+//! Hits and uses of one are in `melee/hits.rs`.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -9,8 +9,7 @@ use std::time::Duration;
 
 use common::clients::{SCOPES, only};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, next_seen, others_until};
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use common::worlds::{TWO_WORLDS, join, others_until};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 /// The entity that the client shows the NPC as, once it does.
@@ -62,46 +61,6 @@ fn head(seen: &[Other], npc: i32) -> Option<f32> {
         Other::HeadTurned(id, yaw) if *id == npc => Some(*yaw),
         _ => None,
     })
-}
-
-#[tokio::test]
-async fn a_click_on_an_npc_reaches_the_plugin_with_the_hand() {
-    // `TWO_WORLDS` has its players in spectator mode, which uses nothing.
-    let survival = TWO_WORLDS.replace("spectator", "survival");
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:npc-acts", scope), &survival).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let npc = npc_of(&mut ann).await;
-        ann.attack(npc).await.unwrap();
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("test:npc-acts 1 Hand::Main true".into()),
-            "{scope}"
-        );
-        ann.use_entity(npc, InteractionHand::OffHand).await.unwrap();
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("test:npc-acts 1 Hand::Off false".into()),
-            "{scope}"
-        );
-        // Out of reach: a client that claims a click from there is not believed.
-        ann.move_to(40.5, 64.0, 0.5).await.unwrap();
-        ann.attack(npc).await.unwrap();
-        let heard = ann.next_seen(Duration::from_millis(500)).await.unwrap();
-        assert!(!matches!(heard, Some(Seen::Message(_))), "{heard:?}");
-        instance.shutdown().await;
-    }
-}
-
-#[tokio::test]
-async fn a_spectator_clicks_no_npc() {
-    let instance = plugins::start(&only("test:npc-acts", ""), TWO_WORLDS).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let npc = npc_of(&mut ann).await;
-    ann.attack(npc).await.unwrap();
-    let heard = ann.next_seen(Duration::from_millis(500)).await.unwrap();
-    assert!(!matches!(heard, Some(Seen::Message(_))), "{heard:?}");
-    instance.shutdown().await;
 }
 
 #[tokio::test]

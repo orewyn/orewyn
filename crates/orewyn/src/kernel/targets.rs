@@ -1,0 +1,62 @@
+//! What the client's entity ID stands for, as plugins learn it.
+
+use crate::kernel::events::wire::{HitTarget, TargetEntity};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// The player or entity that `player` hits or uses, by its kernel ID. `None` for what
+    /// is gone or what nobody can hit, such as a falling block.
+    pub(crate) fn hit_target(&mut self, player: EntityId, target: u64) -> Option<HitTarget> {
+        if let Some(hit) = self.players.values().copied().find(|p| p.0 == target) {
+            return Some(HitTarget::Player(self.handles.ensure(hit)));
+        }
+        let world = self.members.get(&player)?;
+        let id = EntityId(target);
+        self.spawned_target(world, id)
+            .or_else(|| self.placed_target(world, id))
+            .or_else(|| self.cart_target(world, target))
+            .or_else(|| self.npc_target(world, id))
+            .map(HitTarget::Entity)
+    }
+
+    fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
+        let e = self.entities.all.get(&id).filter(|e| e.world == world)?;
+        let owner = e.owner.as_ref();
+        Some(TargetEntity {
+            kind: e.kind.info()?.name.to_owned(),
+            plugin: owner.map(|k| k.plugin.clone()).unwrap_or_default(),
+            number: owner.map_or(0, |k| k.number),
+            position: e.position,
+        })
+    }
+
+    fn cart_target(&self, world: &str, target: u64) -> Option<TargetEntity> {
+        let number = self.tracking.cart_number(world, target)?;
+        let cart = self.chunks.get(world)?.carts.get(number)?;
+        Some(vanilla(cart.kind.id(), cart.position))
+    }
+
+    fn npc_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
+        let (plugin, number, npc) = self
+            .npcs
+            .keyed(world)
+            .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))
+            .map(|(plugin, number, _, npc)| (plugin, number, npc))?;
+        Some(TargetEntity {
+            plugin: plugin.to_owned(),
+            number,
+            ..vanilla("player", npc.position)
+        })
+    }
+}
+
+/// An entity that no plugin spawned.
+pub(super) fn vanilla(kind: &str, position: [f64; 3]) -> TargetEntity {
+    TargetEntity {
+        kind: kind.strip_prefix("minecraft:").unwrap_or(kind).to_owned(),
+        plugin: String::new(),
+        number: 0,
+        position,
+    }
+}

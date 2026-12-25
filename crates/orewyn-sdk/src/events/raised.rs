@@ -18,8 +18,9 @@ use super::command::{PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
-use super::damage::{PlayerAttack, PlayerDamage};
+use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
+use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
     PlayerUseOnBlock,
@@ -27,7 +28,6 @@ use super::interaction::{
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
-use super::npc::PlayerNpcClick;
 use super::player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
@@ -55,6 +55,8 @@ pub enum Raised {
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
     PlayerAttack(PlayerAttack),
+    /// `orewyn:player/interact-entity`.
+    PlayerInteractEntity(PlayerInteractEntity),
     /// `orewyn:player/damage`.
     PlayerDamage(PlayerDamage),
     /// A step of digging a block.
@@ -81,8 +83,6 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
-    /// `orewyn:player/npc-click`.
-    PlayerNpcClick(PlayerNpcClick),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
     /// `orewyn:player/resource-pack`.

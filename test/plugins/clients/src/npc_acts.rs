@@ -10,8 +10,7 @@ fn actor() -> Npc {
     Npc::new("Actor", Vec3::new(2.5, 64.0, 0.5)).skin("c2tpbg==", "c2lnbmVk")
 }
 
-/// Spawns an NPC when the first player joins, acts on it when told to and says
-/// who clicks it.
+/// Spawns an NPC when the first player joins, and acts on it when told to.
 #[orewyn::plugin(id = "test:npc-acts")]
 #[derive(Default)]
 pub struct Actor {
@@ -38,16 +37,6 @@ impl Actor {
         {
             self.world = Some(world);
         }
-    }
-
-    #[orewyn::react("orewyn:player/npc-click")]
-    fn clicked(&mut self, ctx: &mut Ctx, click: &Reaction<PlayerNpcClick>) {
-        let event = click.event;
-        let text = format!(
-            "{} {} {:?} {}",
-            event.plugin, event.npc, event.hand, event.attack
-        );
-        let _ = ctx.tell(event.player, &text);
     }
 
     #[orewyn::command("act dress")]

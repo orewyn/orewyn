@@ -4,16 +4,11 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::kernel::store::EntityId;
-use crate::model::{ClientAction, GameMode, Hand, Npc, NpcClick};
+use crate::model::Npc;
 use uuid::Uuid;
 
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{NpcChange, NpcKey};
-
-/// How far from its feet to a player's a click on an NPC counts: the reach of a creative
-/// client and the height of both, with room for what moved since the packet.
-const CLICK_RANGE: f64 = 8.0;
 
 /// The NPCs of one world, by plugin and number.
 type InWorld = BTreeMap<(String, u32), (Uuid, Npc)>;
@@ -52,11 +47,10 @@ impl Npcs {
         })
     }
 
-    /// The plugin, number and NPC with this UUID in a world.
-    fn keyed(&self, world: &str, uuid: Uuid) -> Option<(&(String, u32), &Npc)> {
-        let mut npcs = self.0.get(world)?.iter();
-        npcs.find(|(_, (id, _))| *id == uuid)
-            .map(|(key, (_, npc))| (key, npc))
+    /// The NPCs of a world with their plugin, its number for them and their UUID.
+    pub(crate) fn keyed(&self, world: &str) -> impl Iterator<Item = (&str, u32, Uuid, &Npc)> {
+        let npcs = self.0.get(world).into_iter().flatten();
+        npcs.map(|((plugin, number), (uuid, npc))| (plugin.as_str(), *number, *uuid, npc))
     }
 
     /// The NPCs of a world with their UUIDs.
@@ -115,40 +109,5 @@ impl State {
             NpcChange::ViewerSkin(on) => Arc::make_mut(&mut npc.look).viewer_skin = on,
             NpcChange::Gesture(gesture) => self.tracking.npcs.gesture(key.clone(), gesture),
         }
-    }
-
-    /// The click on an NPC that a hit or a use of an entity is, when its target is an NPC
-    /// within reach of the player.
-    pub(crate) fn npc_click(
-        &self,
-        player: EntityId,
-        action: &ClientAction,
-    ) -> Option<ClientAction> {
-        // As vanilla, a spectator uses nothing.
-        let mode = self.worlds.client_of(player).map(|c| c.mode);
-        if mode == Some(GameMode::Spectator) {
-            return None;
-        }
-        let (target, hand, attack) = match *action {
-            ClientAction::Attack { target } => (target, Hand::Main, true),
-            ClientAction::UseEntity { target, hand } => (target, hand, false),
-            _ => return None,
-        };
-        let uuid = self.tracking.npcs.uuid(EntityId(target))?;
-        let (key, npc) = self.npcs.keyed(self.members.get(&player)?, uuid)?;
-        let at = self.parts.positions.get(&player)?.block();
-        let square: f64 = at
-            .iter()
-            .zip(npc.position)
-            .map(|(a, b)| (a - b).powi(2))
-            .sum();
-        (square <= CLICK_RANGE * CLICK_RANGE).then(|| {
-            ClientAction::NpcClick(NpcClick {
-                plugin: key.0.clone(),
-                number: key.1,
-                hand,
-                attack,
-            })
-        })
     }
 }
