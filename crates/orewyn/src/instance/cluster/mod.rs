@@ -3,6 +3,7 @@
 //! are in [`protocol`].
 
 mod game;
+mod outbox;
 pub mod protocol;
 mod proxy;
 mod service;
@@ -13,9 +14,10 @@ use crate::config::{Cluster, Config, Member};
 use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
 
 pub(super) use game::accept_proxies;
+pub use outbox::{Delivery, Outbox};
 pub use proxy::Proxy;
 pub(super) use service::ServiceLink;
-pub use service::{Service, ServiceStorage, open_service_storage};
+pub use service::{Service, ServiceStorage, WriteId, open_service_storage};
 
 /// Stops the config of an instance with no worlds from starting one.
 pub(super) fn refuse_without_worlds(config: &Config) -> anyhow::Result<()> {

@@ -1,4 +1,4 @@
-//! `backup`: copies the saved worlds, and lists the copies.
+//! `backup`: copies what is saved, and lists the copies.
 
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
@@ -17,8 +17,8 @@ pub(super) fn backup(st: &mut State, by: &Source, i: &Invocation) {
             Err(why) => st.reply(by, &format!("The backups cannot be read: {why}")),
         };
     }
-    if store.worlds().is_empty() {
-        return st.reply(by, "No world is saved, so there is nothing to back up");
+    if store.is_empty() {
+        return st.reply(by, "Nothing is saved, so there is nothing to back up");
     }
     if st.health.backups.busy() {
         return st.reply(by, "A backup runs already");

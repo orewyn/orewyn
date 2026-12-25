@@ -11,7 +11,7 @@ use crate::kernel::tick::State;
 impl State {
     /// What a broken container held drops where it stood. A shulker box drops as one item with
     /// its contents, as in vanilla: always in survival, and in creative only if it has
-    /// something to keep.
+    /// something to keep. A furnace also drops the experience that it owes.
     pub(crate) fn empty_container(&mut self, world: &str, pos: Pos, creative: bool) {
         let Some((kind, _)) = self.container_at(world, pos) else {
             return;
@@ -25,8 +25,13 @@ impl State {
         } else if kind.entity().is_some() {
             // A chest that nobody opened still has only the name of its loot table.
             self.unpack_loot(world, pos, kind);
-            for (_, stack) in self.read_container(world, pos).items {
+            let data = self.read_container(world, pos);
+            for (_, stack) in data.items {
                 self.drop_from_block(world, pos, stack);
+            }
+            if matches!(kind, Kind::Furnace(_)) {
+                let points = self.owed_points(pos, data.recipes_used);
+                self.drop_experience(world, pos, points);
             }
         }
     }

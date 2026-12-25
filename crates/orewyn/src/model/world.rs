@@ -61,6 +61,8 @@ pub enum PlayerCommand {
     OperatorLevel(u8),
     /// Whether the debug screen hides coordinates and the like (`reduced_debug_info`).
     ReducedDebugInfo(bool),
+    /// Whether only unlocked recipes can be crafted (`limited_crafting`).
+    LimitedCrafting(bool),
     /// The completions that the client asked for.
     Suggestions {
         /// The ID of the request.

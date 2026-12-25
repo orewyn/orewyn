@@ -10,6 +10,7 @@ mod namespace;
 mod plugins;
 mod rewrite;
 mod service;
+mod snapshot;
 mod url;
 
 pub use error::Error;
@@ -17,4 +18,5 @@ pub use namespace::Namespace;
 pub use orewyn_shared::world::db::{Migration, Output, Reply, Request, Sql, Statement, Value};
 pub use plugins::PluginDb;
 pub use service::{Database, Limits, Queue};
+pub use snapshot::{sqlite_file, sqlite_snapshot};
 pub use url::Kind;
