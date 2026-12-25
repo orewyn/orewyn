@@ -61,15 +61,9 @@ pub(crate) fn seen(open: &mut i32, packet: &Clientbound) -> Option<Seen> {
             *open = s.container_id.0;
             // `generic_9x1` to `generic_9x6` are the first six menus.
             if s.menu.0 < 6 {
-                Seen::MenuOpened {
-                    rows: s.menu.0 + 1,
-                    title: markup(&s.title),
-                }
+                Seen::MenuOpened(s.menu.0 + 1, markup(&s.title))
             } else {
-                Seen::MenuScreenOpened {
-                    screen: s.menu.0,
-                    title: markup(&s.title),
-                }
+                Seen::MenuScreenOpened(s.menu.0, markup(&s.title))
             }
         }
         Clientbound::ContainerSetContent(c) => {

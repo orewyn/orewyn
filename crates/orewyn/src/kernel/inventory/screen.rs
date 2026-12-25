@@ -1,8 +1,8 @@
 //! Opening, clicking and closing inventory screens.
 
+use crate::model::Deed;
 use crate::model::item::ItemStack;
 use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
-use crate::model::{Deed, Station};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::Allowed;
@@ -64,34 +64,6 @@ impl State {
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
-        self.show_window(player);
-    }
-
-    /// Opens a working station for a plugin, with no block: what it holds goes back to the
-    /// player when it closes, and no `container-open` or `container-close` is raised.
-    pub(crate) fn open_station(&mut self, player: EntityId, station: Station) {
-        let Some(world) = self.members.get(&player).cloned() else {
-            return;
-        };
-        self.close_screen(player, false);
-        let inventory = self.inventory(player);
-        inventory.windows = (inventory.windows + 1) % 100;
-        inventory.open = Some(Open {
-            window: FIRST_WINDOW + inventory.windows,
-            world,
-            used: [0; 3],
-            kind: match station {
-                Station::Crafting => Kind::Crafting,
-                Station::Stonecutter => Kind::Stonecutter,
-                Station::Cartography => Kind::Cartography,
-                Station::Smithing => Kind::Smithing,
-                Station::EnderChest => Kind::Ender,
-            },
-            at: Vec::new(),
-            cart: None,
-            free: true,
-            choice: None,
-        });
         self.show_window(player);
     }
 

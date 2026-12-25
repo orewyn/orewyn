@@ -188,20 +188,10 @@ pub enum Seen {
     Weather(u8, f32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
+    /// A menu on another screen than a chest: its menu registry ID and title.
+    MenuScreenOpened(i32, String),
     /// A menu screen opened: its rows of 9 slots and its title as markup.
-    MenuScreenOpened {
-        /// The ID of the screen in the menu registry.
-        screen: i32,
-        /// The title as markup.
-        title: String,
-    },
-    /// A menu on a chest screen opened.
-    MenuOpened {
-        /// Rows.
-        rows: i32,
-        /// The title.
-        title: String,
-    },
+    MenuOpened(i32, String),
     /// The items of the open menu, when they are sent.
     MenuItems(Vec<crate::tools::testclient::menu::ShownItem>),
     /// The instance closed the menu.

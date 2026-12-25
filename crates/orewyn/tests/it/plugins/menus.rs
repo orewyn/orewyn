@@ -11,10 +11,7 @@ use common::worlds::{TWO_WORLDS, join, next_seen, seen};
 use orewyn::tools::testclient::{Seen, ShownItem};
 
 fn opened() -> Seen {
-    Seen::MenuOpened {
-        rows: 2,
-        title: "Shop".into(),
-    }
+    Seen::MenuOpened(2, "Shop".into())
 }
 
 /// The shop's items, with `bread` loaves. The IDs are of the item registry.
@@ -100,13 +97,10 @@ async fn a_plugin_opens_every_vanilla_screen() {
     let (mut ann, _) = join(&instance, "Ann").await;
     for (screen, slots) in KINDS {
         assert_eq!(
-            next(&mut ann).await,
-            Seen::MenuScreenOpened {
-                screen,
-                title: "Kind".into(),
-            }
+            next_seen(&mut ann).await,
+            Seen::MenuScreenOpened(screen, "Kind".into())
         );
-        let got = next(&mut ann).await;
+        let got = next_seen(&mut ann).await;
         let Seen::MenuItems(items) = &got else {
             panic!("no items in {got:?}");
         };
@@ -119,7 +113,7 @@ async fn a_plugin_opens_every_vanilla_screen() {
         ann.click_menu(i16::try_from(slots - 1).unwrap(), 0)
             .await
             .unwrap();
-        next(&mut ann).await;
+        next_seen(&mut ann).await;
     }
     instance.shutdown().await;
 }
@@ -137,19 +131,22 @@ async fn a_plugin_hears_what_is_typed_in_an_anvil() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:anvil", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
-        next(&mut ann).await;
-        assert_eq!(names(&next(&mut ann).await), [(0, "Name".to_owned())]);
+        next_seen(&mut ann).await;
+        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
         ann.type_in_menu("Bob").await.unwrap();
         // The contents go again first, which takes away what the client made up.
-        assert_eq!(names(&next(&mut ann).await), [(0, "Name".to_owned())]);
-        assert_eq!(next(&mut ann).await, Seen::Message("typed 1 Bob".into()));
+        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
         assert_eq!(
-            names(&next(&mut ann).await),
+            next_seen(&mut ann).await,
+            Seen::Message("typed 1 Bob".into())
+        );
+        assert_eq!(
+            names(&next_seen(&mut ann).await),
             [(0, "Name".to_owned()), (2, "Bob".to_owned())]
         );
         // Longer than vanilla's anvil takes: not heard.
         ann.type_in_menu(&"a".repeat(51)).await.unwrap();
-        next(&mut ann).await;
+        next_seen(&mut ann).await;
         assert_eq!(seen(&mut ann, 500).await, []);
         instance.shutdown().await;
     }

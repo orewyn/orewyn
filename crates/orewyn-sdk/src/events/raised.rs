@@ -29,11 +29,9 @@ use super::interaction::{
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
+use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
 use super::message_click::PlayerMessageClick;
-use super::player::{
-    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMove,
-    PlayerPong,
-};
+use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 use super::recipe::RecipeLoad;
