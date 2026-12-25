@@ -9,6 +9,13 @@ use crate::plugin::host::bindings::orewyn::player::events as pe;
 /// The events that the kernel raises for container screens.
 pub(super) fn screen(action: &ClientAction) -> pe::ClientAction {
     match action {
+        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
+            window: c.window,
+            block: c.block.map(block),
+            slot: c.slot,
+            button: c.button,
+            mode: click_mode(c.mode),
+        }),
         ClientAction::ContainerOpen(at) => pe::ClientAction::ContainerOpen(block(*at)),
         // A click in the recipe book is a click that fills the first input slot.
         ClientAction::PlaceRecipe(p) => pe::ClientAction::ContainerClick(pe::ContainerClick {

@@ -82,6 +82,7 @@ pub trait ContainerFormat:
     + Sync
     + crate::model::TestFormat
     + crate::model::StructureBlockFormat
+    + crate::model::SignFormat
     + super::KeptFormat
     + crate::model::JigsawBlockFormat
 {

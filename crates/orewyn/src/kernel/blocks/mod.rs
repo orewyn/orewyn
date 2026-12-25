@@ -43,6 +43,7 @@ pub(crate) mod pistons;
 mod place;
 mod protect;
 mod put;
+mod sign;
 pub(crate) use place::side;
 mod reach;
 pub(crate) mod react;
@@ -76,12 +77,17 @@ pub(crate) struct Blocks {
     pub(crate) deferred: Vec<react::Deferred>,
     /// Breaks and placements that wait for plugins.
     pub(crate) asked: asked::Asked,
+    /// The sign that each player's editor is open on; one for each player.
+    editing: BTreeMap<EntityId, (String, Pos)>,
+    /// The sign editors to open once the blocks of the tick are sent.
+    editors: Vec<(EntityId, Pos, bool)>,
 }
 
 impl Blocks {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.digging.remove(&player);
         self.acks.remove(&player);
+        self.editing.remove(&player);
     }
 }
 

@@ -45,7 +45,12 @@ impl State {
         }
     }
 
-    pub(crate) fn reaches(&mut self, player: EntityId, [x, y, z]: Pos) -> bool {
+    pub(crate) fn reaches(&mut self, player: EntityId, pos: Pos) -> bool {
+        self.within(player, pos, REACH)
+    }
+
+    /// Whether the player's eyes are within `far` of the block.
+    pub(super) fn within(&self, player: EntityId, [x, y, z]: Pos, far: f64) -> bool {
         let Some(p) = self.parts.positions.get(&player) else {
             return false;
         };
@@ -54,6 +59,6 @@ impl State {
             (low - eye).max(eye - low - 1.0).max(0.0)
         };
         let (dx, dy, dz) = (off(p.x, x), off(p.y + EYES, y), off(p.z, z));
-        dx * dx + dy * dy + dz * dz <= REACH * REACH
+        dx * dx + dy * dy + dz * dz <= far * far
     }
 }
