@@ -1,0 +1,89 @@
+//! The compound of one placed entity, as it goes to disk.
+
+use crate::wire::{Nbt, NbtCompound};
+use orewyn_shared::world::{PlacedBody, SavedPlaced};
+
+use super::super::bad;
+use super::super::equipment::worn;
+use super::{FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES};
+use crate::storage::anvil::entity::{ArmorStand, Entity, Family, ItemFrame, Painting};
+use crate::storage::anvil::error::AnvilError;
+
+/// The loaded compound as it was, or that of an entity the running world made, with what
+/// plugins store on it now.
+pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
+    let mut out = unmarked(placed, what)?;
+    if placed.values.is_empty() {
+        out.remove(VALUES);
+    } else {
+        let bytes = placed.values.iter().map(|b| b.cast_signed()).collect();
+        out.insert(VALUES, Nbt::ByteArray(bytes));
+    }
+    Ok(out)
+}
+
+fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
+    if !placed.nbt.is_empty() {
+        return NbtCompound::decode_stored(&mut placed.nbt.as_slice())
+            .map_err(|e| bad(what, format!("a placed entity: {e}")));
+    }
+    let (id, family) = family(&placed.body);
+    let mut entity = Entity {
+        id: Some(id.to_owned()),
+        family,
+        ..Entity::default()
+    };
+    entity.base.uuid = Some(uuid_ints(placed.uuid));
+    entity.base.pos = Some(placed.position);
+    entity.base.motion = Some([0.0; 3]);
+    entity.base.rotation = Some(placed.rotation);
+    Ok(entity.encode())
+}
+
+/// The fields of an entity as placing it makes it: a plain stand, an empty frame.
+fn family(body: &PlacedBody) -> (&'static str, Family) {
+    match body {
+        PlacedBody::Stand(s) => {
+            let stand = ArmorStand {
+                equipment: worn(s),
+                ..ArmorStand::default()
+            };
+            (STAND, Family::ArmorStand(Box::new(stand)))
+        }
+        PlacedBody::Frame(f) => {
+            // The stack of a frame that generation hung. Bytes that do not read leave it empty.
+            let item = (!f.item.is_empty())
+                .then(|| NbtCompound::decode_stored(&mut f.item.as_slice()).ok())
+                .flatten();
+            let frame = ItemFrame {
+                block_pos: Some(f.block),
+                facing: i8::try_from(f.facing).ok(),
+                item,
+                ..ItemFrame::default()
+            };
+            let id = if f.glowing { GLOW_FRAME } else { FRAME };
+            (id, Family::ItemFrame(Box::new(frame)))
+        }
+        PlacedBody::Painting {
+            block,
+            facing,
+            variant,
+        } => {
+            let flat = FLAT.iter().position(|f| f == facing);
+            let painting = Painting {
+                block_pos: Some(*block),
+                facing: flat.and_then(|f| i8::try_from(f).ok()),
+                variant: Some(variant.clone()),
+            };
+            (PAINTING, Family::Painting(Box::new(painting)))
+        }
+    }
+}
+
+pub(super) fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
+    let mut out = [0; 4];
+    for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
+        *out = i32::from_be_bytes(*part);
+    }
+    out
+}

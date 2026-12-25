@@ -4,8 +4,8 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use super::nbt::{self, Tag};
-use super::{BlockEntity, Error, MAX_VOLUME, Schematic, gzip};
+use super::{BlockEntity, Error, MAX_VOLUME, Schematic};
+use crate::nbt::{self, Tag, gzip};
 
 impl Schematic {
     /// A schematic of `size` (width, height, length) with the block state that `block` gives
