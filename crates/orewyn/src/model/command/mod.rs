@@ -16,7 +16,7 @@ pub use fits::ticks;
 pub use matching::{Invocation, Mismatch, matches};
 pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};
 pub use suggest::{Completing, Suggestions, completing, suggest};
-pub use tree::{Node, NodeKind, Redirect, tree};
+pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
