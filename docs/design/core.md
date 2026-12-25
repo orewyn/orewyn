@@ -1,0 +1,48 @@
+# What the core is
+
+orewyn is only the core: what every game needs, whatever it is. It is complete without any plugin, and it knows no plugin by name. Everything that only vanilla survival needs belongs in plugins outside this repository, built with the public SDK ([ADR i1525](../adr/i1525-orewyn-is-only-the-core.md)).
+
+## Where a behaviour belongs
+
+Ask in this order. The first yes decides.
+
+1. **Does the client work it out by itself, or does the protocol need it?** Core. Movement, placing a block, swinging a boat and moving an item in a screen go wrong when the instance disagrees with the client.
+2. **Would a minigame with no survival in it miss it?** Core. Think of an arena, a race, a build contest and a bed war.
+3. **Is it an engine that several plugins need, and that only the instance can run well?** The engine is core, with no content in it. The rules and data that make it vanilla are a plugin's.
+4. Otherwise it is a plugin's.
+
+An engine without a plugin does nothing: the spawn cycle spawns no mob, the crafting grid matches no recipe, the food bar stays full and the sun stands still.
+
+## The line
+
+| Area | Core | Plugins |
+|---|---|---|
+| Clients | Protocol, login, proxy, cluster | |
+| Worlds | Storage formats, upgrades, light, templates, a flat world, the contract for generators | The vanilla generators, their structures and features |
+| Movement | Physics, collision, move checks, riding, boats, elytra | Rails and minecarts |
+| Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | Growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
+| Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, anvils and beacons |
+| Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
+| Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
+| Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders | The mind of a mob, breeding, taming, trading, hives |
+| Services for mobs | Paths, sensors, movement, the spawn cycle with its caps and despawning | Which mob spawns where, spawners |
+| Loot | The loot engine, what a broken block drops | What structure chests, fishing, vaults and brushing give |
+| Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |
+| Time and weather | The time and weather of a world as values that are set and shown, game rules, the border | The day cycle, weather that changes by itself, sleeping through the night |
+| Travel | Moving a player between worlds, the portal event | Building, lighting and linking portals |
+| Commands | The registry, permissions, argument types and selectors; the commands that operate the instance: `help`, `list`, `stop`, `op`, `deop`, `kick`, bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout` | The vanilla commands that change a game, such as `give`, `fill`, `time` and `execute`; functions and command blocks |
+
+## Rules
+
+- The core never names, links to or tests against a plugin outside this repository. What it lacks for one, it gets as a general capability in the SDK.
+- Vanilla parity stays the goal of what is core: physics, combat and light are still held to recordings.
+- A plugin that brings vanilla behaviour gets no private access. It uses the contracts that every author has.
+- New survival behaviour is not added here.
+
+## Today
+
+The code does not follow the line yet. `orewyn::vanilla` holds nearly all of the right column, and `orewyn::kernel` holds parts of it (`commands`, `hunger`, `clock`, `hives`, `beacons`, `rest`, `portals`, `minecart`, the stations in `inventory`, breeding and trading in `entities`). It leaves in this order, in the milestone [orewyn is only the core](https://github.com/orewyn/orewyn/milestone/19):
+
+1. Each part gets a switch in `[plugins]`, and a test plays with all of them off ([#1526](https://github.com/orewyn/orewyn/issues/1526)).
+2. The SDK gets what the parts need: the vanilla data ([#1528](https://github.com/orewyn/orewyn/issues/1528)), whole generators ([#1529](https://github.com/orewyn/orewyn/issues/1529)), many mobs ([#1530](https://github.com/orewyn/orewyn/issues/1530)) with bodies ([#1531](https://github.com/orewyn/orewyn/issues/1531)), block behaviour ([#1532](https://github.com/orewyn/orewyn/issues/1532), [#1533](https://github.com/orewyn/orewyn/issues/1533)), stations ([#1534](https://github.com/orewyn/orewyn/issues/1534)), commands ([#1543](https://github.com/orewyn/orewyn/issues/1543)) and hunger ([#1544](https://github.com/orewyn/orewyn/issues/1544)).
+3. A part is removed here once a plugin passes the same recordings ([#1535](https://github.com/orewyn/orewyn/issues/1535) to [#1540](https://github.com/orewyn/orewyn/issues/1540), [#1542](https://github.com/orewyn/orewyn/issues/1542)). Until then the native code stays and works.

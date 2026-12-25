@@ -1,0 +1,226 @@
+//! The entities by ID, and for each role that a step of the tick asks for, the IDs of those
+//! that have it ([ADR i1515](../../../../../docs/adr/i1515-entities-indexed-by-role.md)).
+//!
+//! An entity that is handed out to be changed is looked at again before the next answer, so no
+//! caller keeps the index.
+
+use std::collections::{BTreeMap, BTreeSet, btree_map};
+
+use orewyn_shared::world::mobs::Life;
+
+use super::Entity;
+use crate::kernel::store::EntityId;
+
+/// What a step of the tick asks entities for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Role {
+    /// Moves by physics.
+    Living,
+    /// An item or orb that lies loose.
+    Loose,
+    /// Thrown, and flying.
+    Shot,
+    /// Spawned by the cycle.
+    Natural,
+    /// Has health.
+    Wounded,
+    /// Has a status effect.
+    Affected,
+    /// Has an age or love.
+    Aging,
+    /// Angry at someone.
+    Angry,
+    /// Picks up what lies loose.
+    PicksUp,
+    /// Hangs on a leash.
+    Leashed,
+    /// Carries riders.
+    Ridden,
+}
+
+const ROLES: [Role; 11] = [
+    Role::Living,
+    Role::Loose,
+    Role::Shot,
+    Role::Natural,
+    Role::Wounded,
+    Role::Affected,
+    Role::Aging,
+    Role::Angry,
+    Role::PicksUp,
+    Role::Leashed,
+    Role::Ridden,
+];
+
+impl Role {
+    fn holds(self, e: &Entity) -> bool {
+        match self {
+            Self::Living => e.living.is_some(),
+            Self::Loose => e.loose.is_some(),
+            Self::Shot => e.shot.is_some(),
+            Self::Natural => e.natural.is_some(),
+            Self::Wounded => e.wounds.health.is_some(),
+            Self::Affected => e.wounds.effects.iter().next().is_some(),
+            Self::Aging => e.life != Life::default(),
+            Self::Angry => e.anger.is_some(),
+            Self::PicksUp => e.gear.as_ref().is_some_and(|g| g.picks_up),
+            Self::Leashed => e.leash.is_some(),
+            Self::Ridden => !e.riders.is_empty(),
+        }
+    }
+}
+
+/// The roles of an entity, a bit for each.
+fn roles_of(e: &Entity) -> u16 {
+    let held = ROLES.iter().filter(|r| r.holds(e));
+    held.fold(0, |mask, &r| mask | 1 << r as u16)
+}
+
+/// The entities, in the order of their IDs.
+#[derive(Debug, Default)]
+pub(crate) struct Table {
+    rows: BTreeMap<EntityId, Entity>,
+    /// The roles under which each entity is indexed.
+    indexed: BTreeMap<EntityId, u16>,
+    sets: [BTreeSet<EntityId>; ROLES.len()],
+    /// Those handed out to be changed since the index was last right.
+    dirty: Vec<EntityId>,
+    /// All of them were handed out.
+    all_dirty: bool,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "called as the map of entities that it stands for"
+)]
+impl Table {
+    pub(crate) fn insert(&mut self, id: EntityId, entity: Entity) {
+        self.rows.insert(id, entity);
+        self.reindex(id);
+    }
+
+    pub(crate) fn remove(&mut self, id: &EntityId) -> Option<Entity> {
+        let gone = self.rows.remove(id);
+        self.reindex(*id);
+        gone
+    }
+
+    pub(crate) fn get(&self, id: &EntityId) -> Option<&Entity> {
+        self.rows.get(id)
+    }
+
+    pub(crate) fn get_mut(&mut self, id: &EntityId) -> Option<&mut Entity> {
+        let entity = self.rows.get_mut(id)?;
+        if self.dirty.last() != Some(id) {
+            self.dirty.push(*id);
+        }
+        Some(entity)
+    }
+
+    pub(crate) fn contains_key(&self, id: &EntityId) -> bool {
+        self.rows.contains_key(id)
+    }
+
+    pub(crate) fn iter(&self) -> btree_map::Iter<'_, EntityId, Entity> {
+        self.rows.iter()
+    }
+
+    pub(crate) fn values(&self) -> btree_map::Values<'_, EntityId, Entity> {
+        self.rows.values()
+    }
+
+    pub(crate) fn values_mut(&mut self) -> btree_map::ValuesMut<'_, EntityId, Entity> {
+        self.all_dirty = true;
+        self.rows.values_mut()
+    }
+
+    /// Every entity, to change what no [`Role`] reads, such as where it is.
+    pub(crate) fn iter_mut_in_place(&mut self) -> btree_map::IterMut<'_, EntityId, Entity> {
+        self.rows.iter_mut()
+    }
+
+    /// The entities that have `role`, in the order of their IDs.
+    pub(crate) fn with(&mut self, role: Role) -> Vec<EntityId> {
+        self.refresh();
+        let ids: Vec<EntityId> = self.sets[role as usize].iter().copied().collect();
+        debug_assert!(
+            ids.iter().eq(self
+                .rows
+                .iter()
+                .filter(|(_, e)| role.holds(e))
+                .map(|(id, _)| id)),
+            "the index of {role:?} is behind the entities"
+        );
+        ids
+    }
+
+    /// As [`Table::with`], for a caller that may not change the table: it looks at those
+    /// handed out since the index was last right.
+    pub(crate) fn peek(&self, role: Role) -> Vec<EntityId> {
+        let holds = |id: &EntityId| self.rows.get(id).is_some_and(|e| role.holds(e));
+        if self.all_dirty {
+            return self.rows.keys().copied().filter(holds).collect();
+        }
+        let mut ids: Vec<EntityId> = self.sets[role as usize].iter().copied().collect();
+        ids.extend(&self.dirty);
+        ids.sort_unstable();
+        ids.dedup();
+        ids.retain(holds);
+        ids
+    }
+
+    fn refresh(&mut self) {
+        if std::mem::take(&mut self.all_dirty) {
+            self.dirty.clear();
+            self.dirty.extend(self.rows.keys());
+        }
+        let mut dirty = std::mem::take(&mut self.dirty);
+        while let Some(id) = dirty.pop() {
+            self.reindex(id);
+        }
+        // The buffer is kept, so that a tick does not allocate it again.
+        self.dirty = dirty;
+    }
+
+    fn reindex(&mut self, id: EntityId) {
+        let now = self.rows.get(&id).map_or(0, roles_of);
+        let before = self.indexed.get(&id).copied().unwrap_or(0);
+        if now == before {
+            return;
+        }
+        for (set, bit) in self.sets.iter_mut().zip(0..) {
+            match (before >> bit & 1, now >> bit & 1) {
+                (0, 1) => set.insert(id),
+                (1, 0) => set.remove(&id),
+                _ => false,
+            };
+        }
+        if now == 0 {
+            self.indexed.remove(&id);
+        } else {
+            self.indexed.insert(id, now);
+        }
+    }
+}
+
+impl<'a> IntoIterator for &'a Table {
+    type Item = (&'a EntityId, &'a Entity);
+    type IntoIter = btree_map::Iter<'a, EntityId, Entity>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.rows.iter()
+    }
+}
+
+impl<'a> IntoIterator for &'a mut Table {
+    type Item = (&'a EntityId, &'a mut Entity);
+    type IntoIter = btree_map::IterMut<'a, EntityId, Entity>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.all_dirty = true;
+        self.rows.iter_mut()
+    }
+}
+
+#[cfg(test)]
+mod tests;

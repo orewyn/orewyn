@@ -1,6 +1,6 @@
 # i0209. A structure template spawns the plugin mob that looks like its mob
 
-Status: accepted
+Status: accepted. Where the data lies and what a mob that no rule looks like does is replaced by [ADR i1499](i1499-template-mobs-are-entities-of-the-new-chunk.md).
 
 ## Context
 

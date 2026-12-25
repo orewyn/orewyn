@@ -5,6 +5,7 @@
 //! `ponytail:` kept in memory only, so a restart calms every mob. Upgrade path: vanilla's
 //! `anger_end_time` and `angry_at` of the entity.
 
+use crate::kernel::entities::Role;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::{MobPlayer, Monster};
@@ -50,7 +51,9 @@ impl State {
             return;
         }
         let owner = tame.map(|t| t.owner);
-        let range = self.monster_of(victim).map_or(CALL[0], |m| m.follow_range);
+        let monster = self.monster_of(victim);
+        let alerts = monster.is_none_or(|m| m.alerts);
+        let range = monster.map_or(CALL[0], |m| m.follow_range);
         let near = |at: [f64; 3]| {
             (at[0] - position[0]).abs() <= range
                 && (at[1] - position[1]).abs() <= CALL[1]
@@ -63,6 +66,7 @@ impl State {
             .filter(|&(&id, e)| id != victim && e.world == world && e.kind == kind)
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
+            .filter(|_| alerts)
             .map(|(&id, _)| id)
             .collect();
         called.push(victim);
@@ -150,12 +154,12 @@ impl State {
 
     /// Counts the anger down, and calms those whose target can no longer be attacked.
     pub(crate) fn tick_anger(&mut self) {
-        let angry: Vec<(EntityId, Anger)> = self
-            .entities
-            .all
-            .iter()
+        let angry = self.entities.all.with(Role::Angry);
+        let angry: Vec<(EntityId, Anger)> = angry
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| self.simulates(e))
-            .filter_map(|(&id, e)| Some((id, e.anger?)))
+            .filter_map(|(id, e)| Some((id, e.anger?)))
             .collect();
         for (id, anger) in angry {
             let lasts = anger.left > 1 && self.may_go_for(id, anger.at);

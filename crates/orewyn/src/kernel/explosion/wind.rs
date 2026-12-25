@@ -39,6 +39,7 @@ impl State {
             radius,
             decay: false,
             owner,
+            mob: None,
             respawn_point: false,
             spares_rails: false,
             to_blocks: ToBlocks::default(),

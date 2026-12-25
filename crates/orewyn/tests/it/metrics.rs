@@ -7,7 +7,10 @@
     reason = "tests fail loudly"
 )]
 
+mod collector;
+mod of_plugins;
 mod otlp;
+mod traces;
 
 use crate::common;
 

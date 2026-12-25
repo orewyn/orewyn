@@ -91,6 +91,8 @@ pub struct Ctx {
     pub queued: u32,
     /// Most calls to another scope in one call (`tick.max-call-rounds`).
     pub max_rounds: u32,
+    /// The spans that this call has open.
+    pub spans: crate::plugin::host::telemetry::OpenSpans,
     /// The epoch counter of the engine.
     pub ticks: std::sync::Arc<std::sync::atomic::AtomicU64>,
     /// The epoch at which the current call passes its deadline.

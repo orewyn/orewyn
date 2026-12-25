@@ -320,6 +320,8 @@ What the measurements say:
 - The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
 
+Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
+
 ### The tick under load
 
 `cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).

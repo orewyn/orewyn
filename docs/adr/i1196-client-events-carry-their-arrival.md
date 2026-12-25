@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin's time is the tick, so two clicks 5 ms apart and two clicks 45 ms apart look the same. A check for automated or too fast input has to tell them apart ([anti-cheat design](https://github.com/orewyn/assay/blob/main/docs/design/anticheat-learning.md#host-and-sdk-gaps)). A tick's output must not depend on the clock, or a replay differs ([ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md)).
+A plugin's time is the tick, so two clicks 5 ms apart and two clicks 45 ms apart look the same. A check for automated or too fast input has to tell them apart. A tick's output must not depend on the clock, or a replay differs ([ADR 0059](0059-the-replay-boundary-at-the-kernels-input.md)).
 
 ## Decision
 

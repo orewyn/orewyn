@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod creepers;
+mod curl;
 mod fly;
 mod gear;
 mod trading;

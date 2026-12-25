@@ -3,7 +3,7 @@
 use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{ClusterCalls, HostServices, JobPool, Locator, Renderer};
-use crate::plugin::host::{PluginFetch, PluginProfiles};
+use crate::plugin::host::{PluginFetch, PluginProfiles, PluginTelemetry};
 use std::sync::Arc;
 
 use crate::config::Config;
@@ -130,6 +130,7 @@ pub(crate) fn services(
             crate::instance::plugin_fetch::of(config.plugins.hosts.clone()),
             link.clone(),
         ),
+        telemetry: Arc::new(PluginTelemetry::new(&link.instruments)),
     }))
 }
 

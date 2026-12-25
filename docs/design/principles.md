@@ -17,6 +17,14 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 - **Fail fast**: stop at the first bad input with a clear reason.
 - **Least privilege**: private by default, the smallest public API.
 
+## Standalone
+
+orewyn is complete on its own; plugins and the SDK are additions to it ([ADR i1524](../adr/i1524-orewyn-is-standalone.md)).
+
+- An instance runs and is fully tested with no plugin installed beyond the fixtures of its own tests.
+- Nothing here depends on or knows about a particular plugin or product built on orewyn: not in code, tests, config or docs.
+- What a plugin needs becomes a generic host capability, described by what it does, never by who asked for it.
+
 ## Idiomatic Rust
 
 - Follow the Rust API Guidelines and the [coding standards](coding-standards.md), which name the check behind each rule. `clippy::pedantic` is on; allow a lint only with `reason = "..."`.

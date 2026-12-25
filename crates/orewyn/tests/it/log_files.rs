@@ -13,7 +13,7 @@ use crate::common::worlds::TWO_WORLDS;
 
 /// Runs the binary with `toml`, types `typed` and then `stop` at its console,
 /// and returns what it printed.
-async fn run(dir: &Path, toml: &str, typed: &str) -> String {
+pub(crate) async fn run(dir: &Path, toml: &str, typed: &str) -> String {
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, toml).unwrap();
     let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_orewyn"))

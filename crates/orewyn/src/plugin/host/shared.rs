@@ -8,6 +8,7 @@ use wasmtime::component::{Component, Linker};
 use crate::config::PluginLimits;
 use crate::plugin::host::clock::Clock;
 use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::telemetry::PluginTelemetry;
 
 /// What every copy of one plugin ID shares.
 pub struct Shared {
@@ -23,6 +24,8 @@ pub struct Shared {
     pub limits: PluginLimits,
     /// Most calls to another scope in one call.
     pub max_rounds: u32,
+    /// What the copies record.
+    pub telemetry: Arc<PluginTelemetry>,
     /// The clock of the engine.
     pub clock: Arc<Clock>,
     /// Most bytes that one save may return.
@@ -43,6 +46,7 @@ impl Shared {
             manifest: self.manifest.clone(),
             limits,
             max_rounds: self.max_rounds,
+            telemetry: Arc::clone(&self.telemetry),
             clock: Arc::clone(&self.clock),
             state_max: self.state_max,
         })

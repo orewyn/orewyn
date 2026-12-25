@@ -4,6 +4,7 @@
 //! `ponytail:` on the tick thread and in no replay, as loose entities are; they do not push
 //! each other. Upgrade path: a system for each region on the pool.
 
+use crate::kernel::entities::Role;
 use std::sync::Arc;
 
 use orewyn_shared::world::physics::{Build, MoveEffects, Mover};
@@ -62,13 +63,11 @@ fn move_effects(effects: &Effects) -> MoveEffects {
 impl State {
     /// Moves the mobs that a player keeps active, in the order of their IDs.
     pub(crate) fn tick_living(&mut self) {
-        let active: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.living.is_some() && e.vehicle.is_none() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut active = self.entities.all.with(Role::Living);
+        active.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| e.vehicle.is_none() && self.simulates(e))
+        });
         for id in active {
             self.step_living(id);
         }

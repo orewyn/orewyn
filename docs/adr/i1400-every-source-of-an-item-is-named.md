@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A duplication check ([orewyn/assay#21](https://github.com/orewyn/assay/issues/21)) needs to know that a gain with no source is one that no rule makes. Under [i1197](i1197-item-flow-is-a-count-of-the-owners.md) the crafter, the dispenser and an item taken out of a shulker box all looked like that.
+A duplication check needs to know that a gain with no source is one that no rule makes. Under [i1197](i1197-item-flow-is-a-count-of-the-owners.md) the crafter, the dispenser and an item taken out of a shulker box all looked like that.
 
 ## Decision
 

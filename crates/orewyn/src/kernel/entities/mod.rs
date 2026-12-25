@@ -24,6 +24,7 @@ mod grids;
 mod handwork;
 mod hopping;
 mod hunting;
+mod igniting;
 mod laying;
 mod leash;
 mod living;
@@ -37,6 +38,7 @@ mod shearing;
 pub(crate) mod sizes;
 mod spawning;
 mod sunburn;
+mod table;
 mod tags;
 mod taming;
 mod trading;
@@ -59,6 +61,7 @@ use orewyn_shared::world::physics::Mover;
 pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub(crate) use sizes::{living_size, target_size};
+pub(crate) use table::Role;
 use uuid::Uuid;
 pub(crate) use zombies::Doors;
 
@@ -185,7 +188,7 @@ impl Entity {
 /// Every such entity, and what changed about the rides.
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
-    pub all: BTreeMap<EntityId, Entity>,
+    pub all: table::Table,
     /// The tags of these and of the players.
     pub tags: tags::Tags,
     /// The minds of the vanilla mobs that act.

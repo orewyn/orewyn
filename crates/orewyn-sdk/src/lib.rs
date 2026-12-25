@@ -18,6 +18,7 @@
 //! | [`components`] | Typed slices over query columns, write columns |
 //! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
+//! | [`telemetry`] | A logger, a meter and a tracer |
 //! | [`messages`] | The host message bus |
 //! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
 //! | [`schedule`] | Timers: run a handler later or on a repeat |
@@ -126,6 +127,8 @@ pub mod sensors;
 pub mod settings;
 pub mod storage;
 pub mod structures;
+#[cfg(orewyn_log)]
+pub mod telemetry;
 pub mod temporary;
 pub mod world_settings;
 /// The plugin test harness: scenarios, observations and scope comparison.

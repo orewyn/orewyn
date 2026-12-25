@@ -1,6 +1,6 @@
 # 0670. The vanilla mobs and their shared behaviours are a native module
 
-Status: accepted
+Status: accepted, to be superseded by [ADR i1525](i1525-orewyn-is-only-the-core.md) when the mobs leave this repository
 
 ## Context
 

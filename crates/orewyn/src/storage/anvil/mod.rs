@@ -43,7 +43,7 @@ pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use container::{RegionContainer, RegionFormat};
 pub(crate) use convert::structure_compound;
-pub use convert::{ChunkCodec, Registries, placed_entity};
+pub use convert::{ChunkCodec, Registries, placed_entity, saved_mob};
 pub use error::AnvilError;
 pub use items::VanillaContainers;
 pub use level::LevelInfo;
@@ -60,7 +60,7 @@ pub use saved::{
     AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather,
     END_CLOCK, OVERWORLD_CLOCK,
 };
-pub use sidecar::{ENTITIES_KEY, POI_KEY, add_entities};
+pub use sidecar::{ENTITIES_KEY, POI_KEY};
 pub use storage::AnvilStorage;
 pub use structures::structures_opaque;
 pub use template::from_json::parse_structure_json;

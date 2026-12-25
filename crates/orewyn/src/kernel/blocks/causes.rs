@@ -80,6 +80,7 @@ impl State {
                     radius: power as f32 / 100.0,
                     decay: false,
                     owner: None,
+                    mob: None,
                     respawn_point: false,
                     spares_rails: false,
                     to_blocks: ToBlocks {

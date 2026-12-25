@@ -59,6 +59,15 @@ pub(crate) struct Persona {
     pub(crate) watches_entities: bool,
 }
 
+/// Where the instance of a run keeps its players.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PlayerStorage {
+    /// Nowhere: the worlds are not saved.
+    None,
+    /// With the default world, which is saved.
+    DefaultWorld,
+}
+
 /// The inputs of a run. A run is deterministic: the same scenario gives the
 /// same observation log.
 #[derive(Debug, Clone)]
@@ -78,6 +87,7 @@ pub struct Plan {
     pub(crate) generated: Vec<(String, String, i64)>,
     pub(crate) players: Vec<String>,
     pub(crate) personas: BTreeMap<String, Persona>,
+    pub(crate) player_storage: PlayerStorage,
     /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
     pub(crate) settings: Vec<(String, String, String)>,
     pub(crate) steps: u64,
@@ -99,6 +109,7 @@ impl Plan {
             arena: false,
             generated: Vec::new(),
             players: Vec::new(),
+            player_storage: PlayerStorage::None,
             personas: BTreeMap::new(),
             settings: Vec::new(),
             steps: 10,

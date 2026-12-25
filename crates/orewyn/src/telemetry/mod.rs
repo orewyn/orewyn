@@ -6,5 +6,6 @@
 pub mod attributes;
 mod instruments;
 pub mod metrics;
+pub mod spans;
 
 pub use instruments::{HttpResult, Instruments, LoginTimer};

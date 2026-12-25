@@ -8,7 +8,7 @@ interface run {
   ///
   /// The job is a fresh copy of the calling plugin's code on a thread of its own: `init` runs,
   /// `start` does not, it shares no memory with any other copy, and every host import except
-  /// the log traps, so it sees no world and changes nothing. It gets one `tick` whose only
+  /// the log and the telemetry traps, so it sees no world and changes nothing. It gets one `tick` whose only
   /// message is from `host:jobs/run`, with the ticket as sequence number and `input` as
   /// payload. It answers by raising `host:jobs/done`, whose payload is one byte, 0 for a
   /// result or 1 for an error, then the result (at most 1 MiB) or the error text

@@ -80,6 +80,7 @@ impl State {
             radius: RADIUS,
             decay,
             owner: None,
+            mob: None,
             respawn_point: true,
             spares_rails: false,
             to_blocks: ToBlocks::default(),

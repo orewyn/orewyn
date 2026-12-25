@@ -176,12 +176,14 @@ impl State {
     }
 
     pub(crate) fn run_tick(&mut self) {
+        let _tick = tracing::info_span!(parent: None, "minecraft.tick", minecraft.tick.number = self.tick + 1).entered();
         self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
         self.apply_added_keys();
-        self.prepare();
+        tracing::info_span!("minecraft.tick.prepare").in_scope(|| self.prepare());
+        let events = tracing::info_span!("minecraft.tick.events").entered();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);
         let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
@@ -211,8 +213,10 @@ impl State {
                 }
             })
             .collect();
-        let autosave = self.tick_world();
-        self.run_systems();
+        drop(events);
+        let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
+        tracing::info_span!("minecraft.tick.systems").in_scope(|| self.run_systems());
+        let send = tracing::info_span!("minecraft.tick.send").entered();
         self.settle_traps();
         self.apply_requests();
         self.let_go();
@@ -223,12 +227,15 @@ impl State {
         self.tick_senses();
         self.track_entities();
         self.count_item_flow();
+        drop(send);
+        let save = tracing::info_span!("minecraft.tick.save").entered();
         self.autosave_players();
         self.end_autosave(autosave);
         self.periodic_saves();
         self.watch_saves();
         // Last, so a backup holds the worlds as this tick leaves them.
         self.tick_backup();
+        drop(save);
         self.close_tap();
         self.mark_tick();
         self.publish_gauges();

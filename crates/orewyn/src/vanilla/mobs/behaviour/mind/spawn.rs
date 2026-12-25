@@ -10,6 +10,7 @@ use crate::vanilla::mobs::behaviour::goal_set::{self, Goals};
 use crate::vanilla::mobs::behaviour::head::Head;
 use crate::vanilla::mobs::behaviour::hop::Hop;
 use crate::vanilla::mobs::behaviour::lay::Lay;
+use crate::vanilla::mobs::behaviour::swell::Charge;
 use crate::vanilla::mobs::behaviour::way::FOLLOW_RANGE;
 use crate::vanilla::mobs::behaviour::{Animal, Body, Hunter};
 
@@ -19,13 +20,23 @@ impl Mind {
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
+        let spawned = Self::with(goal_set::of(&animal), random, animal.speed, seed);
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a follow range is a few blocks"
+        )]
+        let follow_range = animal
+            .hostile
+            .map_or(spawned.follow_range, |h| h.monster.follow_range as f32);
         Self {
+            follow_range,
+            charge: animal.hostile.map(|_| Charge::default()),
             grazes: animal.grazes,
             flight: animal.flight,
             lay,
             curling: animal.curls.then(Curling::default),
             hop: animal.hare.map(|_| Hop::default()),
-            ..Self::with(goal_set::of(&animal), random, animal.speed, seed)
+            ..spawned
         }
     }
 
@@ -60,6 +71,7 @@ impl Mind {
             lay: None,
             curling: None,
             hop: None,
+            charge: None,
             head: Head::default(),
             jaws: Jaws::default(),
             breach: Breach::default(),

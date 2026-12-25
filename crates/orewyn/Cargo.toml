@@ -47,6 +47,7 @@ instance = [
     "dep:tokio-rustls",
     "dep:tokio-tungstenite",
     "dep:tokio-util",
+    "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
 ]
@@ -83,11 +84,11 @@ zip = { workspace = true }
 getrandom = { workspace = true }
 lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 md-5 = { workspace = true }
-opentelemetry = { workspace = true, features = ["metrics"] }
+opentelemetry = { workspace = true, features = ["logs", "metrics", "trace"] }
 opentelemetry-http = { workspace = true, features = ["reqwest"], optional = true }
-opentelemetry-otlp = { workspace = true, features = ["grpc-tonic", "http-proto", "internal-logs", "metrics", "tls-aws-lc", "tls-roots"], optional = true }
+opentelemetry-otlp = { workspace = true, features = ["grpc-tonic", "http-proto", "internal-logs", "logs", "metrics", "tls-aws-lc", "tls-roots", "trace"], optional = true }
 opentelemetry-prometheus = { workspace = true, optional = true }
-opentelemetry_sdk = { workspace = true, features = ["internal-logs", "metrics"], optional = true }
+opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
@@ -139,6 +140,7 @@ time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }
 tokio-tungstenite = { workspace = true, features = ["handshake"], optional = true }
 tokio-util = { workspace = true, features = ["rt"], optional = true }
+tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
 x25519-dalek = { workspace = true, features = ["static_secrets"], optional = true }
@@ -161,7 +163,7 @@ orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "h
 orewyn-shared = { path = "../orewyn-shared", features = ["logging-extension"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 # An OpenTelemetry collector, to receive what an instance pushes.
-opentelemetry-proto = { workspace = true, features = ["gen-tonic", "metrics"] }
+opentelemetry-proto = { workspace = true, features = ["gen-tonic", "logs", "metrics", "trace"] }
 prost = { workspace = true }
 tonic = { workspace = true, features = ["codegen", "router", "server", "transport"] }
 proptest = { workspace = true }

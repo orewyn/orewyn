@@ -8,9 +8,8 @@ use tracing::field::{Field, Visit};
 use tracing::level_filters::LevelFilter;
 use tracing::subscriber::Interest;
 use tracing::{Event, Metadata, Subscriber};
-use tracing_subscriber::Layer;
 use tracing_subscriber::filter::Targets;
-use tracing_subscriber::layer::Context;
+use tracing_subscriber::layer::{Context, Filter};
 
 use crate::config::LogLevel;
 use crate::plugin::logs::TARGET;
@@ -18,10 +17,24 @@ use crate::plugin::logs::TARGET;
 /// The attribute that names the plugin of a line.
 const PLUGIN: &str = "plugin.id";
 
-/// The filter of every output.
+/// The crates that carry telemetry to the collector.
+const CARRIERS: [&str; 7] = [
+    "h2",
+    "hyper",
+    "opentelemetry",
+    "reqwest",
+    "rustls",
+    "tonic",
+    "tower",
+];
+
+/// The filter of every output. It takes log lines and no spans.
+#[derive(Clone)]
 pub(super) struct Levels {
     instance: Targets,
     plugins: BTreeMap<String, LevelFilter>,
+    /// Whether the lines of [`CARRIERS`] are taken.
+    carriers: bool,
 }
 
 impl Levels {
@@ -41,7 +54,21 @@ impl Levels {
             .iter()
             .map(|(id, level)| (id.clone(), filter(*level)))
             .collect();
-        (Self { instance, plugins }, bad_env)
+        let levels = Self {
+            instance,
+            plugins,
+            carriers: true,
+        };
+        (levels, bad_env)
+    }
+
+    /// The same levels for the output that goes to the collector. A line
+    /// about a push would cause the next push, and so on for ever.
+    pub(super) fn to_collector(&self) -> Self {
+        Self {
+            carriers: false,
+            ..self.clone()
+        }
     }
 
     /// The level of `plugin`: its own, else that of the nearest ID above it.
@@ -56,7 +83,10 @@ impl Levels {
     }
 
     fn instance_takes(&self, meta: &Metadata<'_>) -> bool {
-        self.instance.would_enable(meta.target(), meta.level())
+        let carrier = || CARRIERS.iter().any(|c| meta.target().starts_with(c));
+        meta.is_event()
+            && self.instance.would_enable(meta.target(), meta.level())
+            && (self.carriers || !carrier())
     }
 }
 
@@ -83,8 +113,8 @@ impl Visit for PluginField {
     }
 }
 
-impl<S: Subscriber> Layer<S> for Levels {
-    fn register_callsite(&self, meta: &'static Metadata<'static>) -> Interest {
+impl<S: Subscriber> Filter<S> for Levels {
+    fn callsite_enabled(&self, meta: &'static Metadata<'static>) -> Interest {
         // A plugin's line is decided by which plugin wrote it.
         if meta.target() == TARGET {
             Interest::sometimes()
@@ -95,11 +125,11 @@ impl<S: Subscriber> Layer<S> for Levels {
         }
     }
 
-    fn enabled(&self, meta: &Metadata<'_>, _: Context<'_, S>) -> bool {
+    fn enabled(&self, meta: &Metadata<'_>, _: &Context<'_, S>) -> bool {
         meta.target() == TARGET || self.instance_takes(meta)
     }
 
-    fn event_enabled(&self, event: &Event<'_>, _: Context<'_, S>) -> bool {
+    fn event_enabled(&self, event: &Event<'_>, _: &Context<'_, S>) -> bool {
         let meta = event.metadata();
         if meta.target() != TARGET {
             return true;
@@ -125,6 +155,7 @@ impl<S: Subscriber> Layer<S> for Levels {
 pub(super) mod tests {
     use std::sync::{Arc, Mutex, PoisonError};
 
+    use tracing_subscriber::Layer as _;
     use tracing_subscriber::layer::SubscriberExt as _;
 
     use super::*;
@@ -161,10 +192,11 @@ pub(super) mod tests {
         let (levels, _) = Levels::new(LogLevel::Info, env, &plugins);
         let sink = Sink::default();
         let to = sink.clone();
-        let subscriber = tracing_subscriber::registry().with(levels).with(
+        let subscriber = tracing_subscriber::registry().with(
             tracing_subscriber::fmt::layer()
                 .with_ansi(false)
-                .with_writer(move || to.clone()),
+                .with_writer(move || to.clone())
+                .with_filter(levels),
         );
         tracing::subscriber::with_default(subscriber, || {
             line("a:quiet", 2, "quiet-info");
