@@ -4,12 +4,12 @@
 //! Each is a folder `<namespace>/<name>` under `worlds.saved-folder`: an Anvil world and, beside
 //! it, the record that makes it a saved world.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use orewyn_shared::world::DimensionType;
-use orewyn_shared::world::provider::WorldStorage;
 use serde::{Deserialize, Serialize};
 
 use crate::model::values::SavedValues;

@@ -2,12 +2,12 @@
 //! as a read-only storage that an [`Exporter`] converts from
 //! ([ADR 0631](../../../../docs/adr/0631-exporting-and-writing-worlds.md)).
 
+use crate::model::world_storage::{WorldMeta, WorldStorage};
+use orewyn_shared::world::provider::OldChunks;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Status};
 
 use super::world::WorldChunks;
@@ -111,6 +111,8 @@ struct Source {
 fn refused<T>() -> Result<T, String> {
     Err("an export source is read only".into())
 }
+
+impl OldChunks for Source {}
 
 impl WorldStorage for Source {
     fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {

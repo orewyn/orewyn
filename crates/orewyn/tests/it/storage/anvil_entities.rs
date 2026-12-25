@@ -2,13 +2,13 @@
 //! one becomes.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orewyn::storage::anvil::{AnvilStorage, Compression, Upgrade, WorldFolder};
 use orewyn::storage::upgrade::VanillaUpgrade;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{ChunkPos, Preset};
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};

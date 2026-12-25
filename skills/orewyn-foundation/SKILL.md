@@ -64,7 +64,7 @@ A handler on `orewyn:status/ping` has no world, so a plugin that has one cannot 
 
 ## Not for storage, lighting or upgrades
 
-Do not write a provider of `orewyn:world-storage/api`, `orewyn:lighting/api`, `orewyn:world-upgrade/api` or `orewyn:service-storage/api`. The host binds no plugin to them: a world that names a plugin in `storage` or `lighting` does not start. They leave the WIT before 1.0 ([ADR i1169](../../docs/adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
+Do not write a storage plugin: there is no storage contract, and a world can use only the built-in storages ([ADR i1169](../../docs/adr/i1169-storage-is-not-a-plugin-contract.md)). Do not write a provider of `orewyn:lighting/api`, `orewyn:world-upgrade/api` or `orewyn:service-storage/api`. The host binds no plugin to them: a world that names a plugin in `lighting` does not start. They leave the WIT before 1.0 ([ADR i1175](../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
 
 ## Does not cover
 
