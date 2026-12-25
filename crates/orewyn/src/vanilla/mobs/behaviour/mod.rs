@@ -6,6 +6,7 @@ mod follow_owner;
 mod follow_parent;
 mod ground;
 mod head;
+mod hover;
 mod lay;
 mod leash;
 mod look;
@@ -16,6 +17,7 @@ mod stroll;
 mod tempt;
 #[cfg(test)]
 mod tests;
+mod way;
 
 pub use mind::Mind;
 
@@ -27,6 +29,9 @@ use orewyn_shared::world::ticks::TickRandom;
 pub struct Animal {
     /// The `max_health` attribute; `None` for one that cannot be hurt.
     pub health: Option<f32>,
+    /// The `flying_speed` attribute of a mob that flies. Such a mob hovers about, and
+    /// has no goals of panic, strolling or looking, as `Bee` has none.
+    pub flight: Option<f32>,
     /// The speed modifier of running away when hurt.
     pub panic: f32,
     /// The `movement_speed` attribute.
@@ -41,10 +46,10 @@ pub struct Animal {
     pub follow_parent: f32,
     /// The items that it breeds and grows by.
     pub feeds: &'static [&'static str],
-    /// Whether a grown one lays an egg from time to time.
-    pub lays: bool,
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.
@@ -52,6 +57,9 @@ pub struct Animal {
 enum Wanted {
     /// The first of these blocks that it can stand on, near its own.
     Stroll(Vec<[i32; 3]>, f32),
+    /// Somewhere in the air above the ground under the first of these blocks that has
+    /// ground under it, else the first that is air; with how far above the ground.
+    Hover(Vec<([i32; 3], i32)>),
     /// The feet of someone.
     Follow([f64; 3], f32),
     /// Nowhere: stop.

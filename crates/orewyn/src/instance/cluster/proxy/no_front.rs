@@ -37,6 +37,8 @@ impl Front {
 
     pub(super) fn fallback(&self, _: &[String]) {}
 
+    pub(super) fn successor(&self, _: Option<&(String, u16)>) {}
+
     pub(super) fn external(
         &self,
         _: &BTreeMap<String, ExternalFile>,

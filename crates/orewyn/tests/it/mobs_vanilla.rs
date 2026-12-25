@@ -1,5 +1,5 @@
 //! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
-//! where it is when `[plugins]` turns it off.
+//! where it is when `[plugins]` turns it off. A bee does so in the air.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -59,8 +59,8 @@ async fn places(
     places
 }
 
-/// Holds `food` and waits for the animal to come and stop.
-async fn comes_for(animal: &str, food: &str) {
+/// Holds `food` and waits for the animal to come and stop, no closer than `closest`.
+async fn comes_for(animal: &str, food: &str, closest: f64) {
     let (instance, mut ann, id) = animal_and_player(animal, "").await;
     ann.set_creative_slot(HOTBAR, item(food)).await.unwrap();
 
@@ -72,30 +72,52 @@ async fn comes_for(animal: &str, food: &str) {
     // It waits at 2.5 blocks and does not walk into the player.
     let after = places(&mut ann, id, Duration::from_secs(2), |_| false).await;
     for (x, _, z) in after {
-        assert!((x - 0.5).hypot(z - 0.5) > 1.2, "{animal}: {x} {z}");
+        assert!((x - 0.5).hypot(z - 0.5) > closest, "{animal}: {x} {z}");
     }
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_cow_and_a_mooshroom_come_for_wheat() {
-    comes_for("cow", "wheat").await;
-    comes_for("mooshroom", "wheat").await;
+    comes_for("cow", "wheat", 1.2).await;
+    comes_for("mooshroom", "wheat", 1.2).await;
 }
 
 #[tokio::test]
 async fn a_sheep_comes_for_wheat() {
-    comes_for("sheep", "wheat").await;
+    comes_for("sheep", "wheat", 1.2).await;
 }
 
 #[tokio::test]
 async fn a_pig_comes_for_a_carrot_on_a_stick() {
-    comes_for("pig", "carrot_on_a_stick").await;
+    comes_for("pig", "carrot_on_a_stick", 1.2).await;
+}
+
+#[tokio::test]
+async fn a_bee_comes_for_a_flower() {
+    // It glides on in the air after it stops flying, so it comes closer.
+    comes_for("bee", "poppy", 0.3).await;
+}
+
+#[tokio::test]
+async fn a_bee_flies_about_and_stays_off_the_ground() {
+    let (instance, mut ann, bee) = animal_and_player("bee", "").await;
+
+    let way = places(&mut ann, bee, Duration::from_secs(30), |_| false).await;
+
+    // The floor is at 63: it was well above it, far from where it began, and still is.
+    let left = |&(x, _, z): &(f64, f64, f64)| (x - 8.5).hypot(z - 0.5) > 3.0;
+    assert!(way.iter().any(left), "{way:?}");
+    let later = &way[way.len() / 2..];
+    let aloft = later.iter().filter(|p| p.1 > 63.5).count();
+    assert!(aloft * 4 > later.len() * 3, "{later:?}");
+    assert!(way.iter().all(|p| p.1 < 72.0), "{way:?}");
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_chicken_comes_for_seeds() {
-    comes_for("chicken", "wheat_seeds").await;
+    comes_for("chicken", "wheat_seeds", 1.2).await;
 }
 
 #[tokio::test]

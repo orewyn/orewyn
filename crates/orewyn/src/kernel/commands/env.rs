@@ -21,9 +21,9 @@ pub struct CommandEnv {
     pub permissions: BTreeMap<String, u8>,
     /// The operators, bans and whitelist.
     pub access: Arc<Access>,
-    /// Takes the chat lines that the other game instances of the cluster
-    /// show; `None` without a service instance.
-    pub cluster_chat: Option<tokio::sync::mpsc::Sender<crate::model::Text>>,
+    /// Takes what this instance says to the other game instances of the
+    /// cluster; `None` without a service instance.
+    pub cluster: Option<tokio::sync::mpsc::Sender<crate::model::ClusterSaid>>,
     /// Spawn points that `setworldspawn` moved.
     pub spawns: Spawns,
     /// The clock of each world that is saved.
