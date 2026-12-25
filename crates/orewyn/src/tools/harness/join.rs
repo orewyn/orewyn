@@ -22,8 +22,9 @@ pub struct Players {
     pub grid: Grid,
 }
 
-/// Logs the players in one after another, holds the tick loop, lets them join one after
-/// another, and releases the loop.
+/// Logs the players in one after another, holds the tick loop, lets them reach play one
+/// after another, and releases the loop: the next tick takes them all. A join ends only
+/// then, since a client gets nothing of the world before the kernel has taken its player.
 ///
 /// # Errors
 ///
@@ -56,11 +57,16 @@ pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<P
     wait::until("the tick loop to hold", || stats.pace().is_held()).await?;
     let grid = Grid::new(stats.ticks(), plan.steps);
     let _ = shared.grid.set(grid);
-    for (i, go) in gates.into_iter().enumerate() {
+    let before = instance.joins_queued();
+    for (queued, go) in (before + 1..).zip(gates) {
         let _ = go.send(());
-        count(&shared.joined, i + 1, "a player to join").await?;
+        wait::until("a player to reach play", || {
+            instance.joins_queued() >= queued
+        })
+        .await?;
     }
     stats.pace().release();
+    count(&shared.joined, plan.players.len(), "a player to join").await?;
     Ok(Players {
         senders,
         tasks,

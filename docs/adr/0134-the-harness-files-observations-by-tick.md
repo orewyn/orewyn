@@ -11,7 +11,7 @@ A scenario step is three server ticks. The harness filed each observation under 
 The kernel has controls that nothing uses unless a harness asks (`KernelStats::pace`):
 
 - A mark at the end of every tick: each player in play gets `PlayerCommand::TickEnd`, which the edge sends as the `minecraft:ping` packet. It is on the same queue as every other command, so what a client reads after mark N belongs to a later tick.
-- A hold between two ticks: the harness logs the players in, holds the loop at a multiple of 20 ticks, lets the players join one by one and releases it. They all join in the next tick.
+- A hold between two ticks: the harness logs the players in, holds the loop at a multiple of 20 ticks, lets the players reach play one by one and releases it. The kernel takes them all in the next tick, and their joins end then: a client gets nothing of the world before.
 - A gate on a tick: the loop does not run the first tick of the reload step before it has applied a reload set, and reports the outcome.
 
 The harness derives steps from ticks only (`orewyn-sdk-test`, `clock.rs`).

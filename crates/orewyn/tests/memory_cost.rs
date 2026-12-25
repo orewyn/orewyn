@@ -6,7 +6,12 @@
 //!
 //! One test only: the counting allocator counts every thread of the test binary.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::print_stderr,
+    reason = "tests fail loudly and print what they measure"
+)]
 
 use std::alloc::System;
 use std::path::{Path, PathBuf};

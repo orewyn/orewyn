@@ -1,10 +1,5 @@
 //! A second process cannot open a world that another process holds.
-#![allow(
-    missing_docs,
-    clippy::unwrap_used,
-    clippy::print_stdout,
-    reason = "a test file; the child prints to say it holds the lock"
-)]
+#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
