@@ -209,6 +209,7 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         minecarts: None,
         // ponytail: nor the placed entities or minecarts. Upgrade path: the same contract.
         placed: None,
+        entities: None,
         // ponytail: nor the claims of points of interest. Upgrade path: the POI contract for
         // plugins.
         claims: BTreeMap::new(),

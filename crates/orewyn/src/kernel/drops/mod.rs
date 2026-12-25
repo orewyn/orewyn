@@ -1,9 +1,6 @@
 //! Items and experience orbs that lie loose in a world
 //! ([ADR i0188](../../../../../docs/adr/i0188-loose-items-and-orbs.md)). Each is an entity of
 //! [`crate::kernel::entities`] with a [`Loose`] part, so clients see it through entity tracking.
-//!
-//! `ponytail:` not saved: a stop loses what lies loose, which vanilla would keep for up to
-//! five minutes. Upgrade path: the entity files of issue 191.
 
 mod experience;
 mod merge;
@@ -26,7 +23,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The metadata index of the stack of an item and of the value of an orb.
-const CONTENT: u8 = 8;
+pub(crate) const CONTENT: u8 = 8;
 /// Ticks before a player can pick up what a player threw, and what a block dropped.
 const THROWN_DELAY: u32 = 40;
 const BLOCK_DELAY: u32 = 10;

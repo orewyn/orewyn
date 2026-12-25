@@ -177,7 +177,7 @@ A side is at most 48 blocks. With **Include entities** on, a save takes the armo
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. orewyn keeps every other entity as it is and does not run it yet. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world is shown without its other variants, such as colour, which are kept. Arrows and other things in flight are not saved, nor is an entity that is in a chunk which is not loaded. orewyn keeps every other entity, such as a display of a vanilla world, as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 ## Open a world of an older version
 
 Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. With the generator `vanilla:overworld`, new terrain next to the old chunks blends with them as in vanilla, so there are no cliffs or cut biomes where the two meet. Chunks that the old version left half made keep their terrain ([what differs](../adr/i0422-blending-with-old-chunks.md#consequences)). A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
@@ -243,7 +243,7 @@ A Polar template differs from an Anvil one in two ways. It keeps no spawn point,
 
 - A template over `max-chunks` stops the start, with its size and the limit. The count is of stored chunks. A chunk that vanilla did not finish (below status `full`) is not part of the template.
 - A storage that cannot open a world read-only cannot hold a template.
-- Armour stands, item frames, glow item frames and paintings of an Anvil or Slime template are in its copies; a Polar file holds none. Other entities in a template are ignored.
+- Armour stands, item frames, glow item frames and paintings of an Anvil or Slime template are in its copies; a Polar file holds none. Its copies also have its mobs, items, orbs and plugin entities, each with a new UUID where another copy has the same one.
 
 A plugin with `host:worlds/manage` creates a copy. With the SDK:
 
@@ -311,7 +311,7 @@ ctx.export_world(lobby, ExportFormat::Schem, "exports/spawn.schem", Some(([0, 60
 | `Slime` | one file | the whole world |
 | `Schem` | one `.schem` file of exactly the region, at most 4194304 blocks | refused |
 
-With a region, the world formats write the chunks that it touches. An export runs beside the tick and a plugin runs one at a time. `ctx.export_status(path)` is `false` while it runs, `true` when it is written, and an error with the reason when it failed. Chunks that the generator has not finished are left out of a Polar file. Of the entities, an Anvil or Slime export holds falling blocks, armour stands, item frames and paintings; the others are not exported yet, and a Polar file holds none.
+With a region, the world formats write the chunks that it touches. An export runs beside the tick and a plugin runs one at a time. `ctx.export_status(path)` is `false` while it runs, `true` when it is written, and an error with the reason when it failed. Chunks that the generator has not finished are left out of a Polar file. An Anvil or Slime export holds the entities that are saved with their chunks; a Polar file holds none.
 
 ## Run a plugin in each world
 

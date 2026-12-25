@@ -43,6 +43,8 @@ Both are in `orewyn::kernel` and run in every tick, after the changes of the tic
 
 Armour stands, item frames, glow item frames and paintings are not entities of the store. They are chunk data, like block entities, in `Chunk::placed`: typed fields and the original NBT, which is written back verbatim. They load, unload, are saved and are copied with their chunk, and tracking gives each a client-visible ID while the chunk is loaded ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). Plugins do not see them.
 
+The other entities of the store that are no player or NPC are saved with their chunk: the kernel writes them into `Chunk::entities` before a save or an unload, and takes them up when the chunk loads ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)).
+
 ## Determinism
 
 The same inputs give the same world. Tier 1 parity and deterministic replay need this.

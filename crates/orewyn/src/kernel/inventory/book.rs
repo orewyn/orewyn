@@ -3,6 +3,10 @@
 
 use std::sync::Arc;
 
+use std::collections::BTreeSet;
+
+use orewyn_shared::world::game_rules::LIMITED_CRAFTING;
+
 use crate::model::item::{BookKind, BookSettings, BookUpdate, ItemData, RecipeBook};
 use crate::model::{ClientAction, Deed, PlayerCommand};
 
@@ -72,6 +76,16 @@ impl State {
                 replace: true,
             },
         );
+    }
+
+    /// What the grid of `player` may make, where the `limited_crafting` of its world is on.
+    pub(super) fn unlocked_only(&mut self, player: EntityId) -> Option<BTreeSet<String>> {
+        let world = self.members.get(&player)?.clone();
+        if !self.rules_of(&world).bool(LIMITED_CRAFTING) {
+            return None;
+        }
+        // ponytail: a copy for each click and view. Upgrade path: the book behind an `Arc`.
+        Some(self.inventory(player).book.known.clone())
     }
 
     /// Unlocks the recipes of these names, and returns how many were new. A name that the

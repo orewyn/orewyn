@@ -13,6 +13,7 @@ impl State {
     pub(crate) fn save_world(&mut self, world: &str) {
         // A save that a plugin asks for is not left for later.
         self.finish_backup();
+        self.stow_entities(world);
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.flush(&self.pool);
         }
@@ -27,6 +28,7 @@ impl State {
     /// Takes the chunks of an export and writes them on a thread of their own.
     pub(crate) fn export_world(&mut self, world: &str, request: ExportRequest) {
         let path = request.path.clone();
+        self.stow_entities(world);
         let started = self.export_job(world, request).and_then(|(exporter, job)| {
             let worlds = Arc::clone(&self.worlds);
             // ponytail: a stop of the instance ends a running export. Upgrade path: join the
