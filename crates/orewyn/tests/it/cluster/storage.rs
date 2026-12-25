@@ -75,7 +75,6 @@ fn value(round: u64) -> Vec<u8> {
 
 /// Run as a child: rewrites four keys over and over, and names each round that is written.
 #[tokio::test]
-#[allow(clippy::print_stdout, reason = "the parent reads the rounds")]
 async fn writer() {
     let Ok(path) = std::env::var("OREWYN_CRASH_STORAGE") else {
         return;

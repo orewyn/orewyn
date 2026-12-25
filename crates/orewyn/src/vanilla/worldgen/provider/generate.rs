@@ -113,7 +113,11 @@ impl WorldGenerator for VanillaGenerator {
         match found {
             Ok(found) => found,
             Err(e) => {
-                eprintln!("{}: the spawn search failed: {e}", self.stem.id);
+                tracing::error!(
+                    minecraft.world.id = %self.stem.id,
+                    exception.message = %e,
+                    "the spawn search failed"
+                );
                 None
             }
         }

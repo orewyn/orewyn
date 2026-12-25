@@ -76,6 +76,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - A function that has to score more, such as one that copies the order of Java's checks, says so on the line above it: `// complexity: 24, <reason>`. The number is its score, so it can only go down.
 - **`cargo xtask check`**: code is written once. Twelve or more equal lines in two places of a crate move to a function that both call. Tests may repeat their setup. A copy that has to stay says why on the line above it: `// copy: <reason>`.
 - **`cargo xtask check`**: nothing stands in the code that nothing uses. The compiler warns of unused private items; the check finds a `pub` item whose name stands nowhere else, and a dependency that the crate never names. Remove it: git keeps it. A crate for plugin authors has `public-api = true` in `[package.metadata.standards]`, and `unnamed-dependencies` in the same table gives the reason for a dependency that no code names.
+- **lint** (`branches_sharing_code`, `equatable_if_let`, `single_option_map`, `unused_peekable`, `trait_duplication_in_bounds`, `type_repetition_in_bounds`): no line that stands in both branches, no pattern where a comparison does, no function that only maps an `Option` its caller could map, and no bound stated twice.
 - **review**: the simplest design that meets the need ([principles](principles.md#principles)): no option, trait, layer or parameter for a use that does not exist yet.
 
 ## Errors and panics
@@ -89,7 +90,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 - **lint** (`mem_forget`): never `mem::forget`. **review**: never `Box::leak` for a set that can grow without limit.
 - **lint** (`clone_on_ref_ptr`): clone a shared pointer as `Arc::clone(&x)`, so a cheap pointer copy never looks like a deep copy and a deep copy never hides as a cheap one.
-- **lint** (`redundant_clone`, `needless_collect`, pedantic's `needless_pass_by_value`, `large_types_passed_by_value`, `large_futures`, `large_stack_arrays`): no copy, collection or large move that the code does not need.
+- **lint** (`redundant_clone`, `needless_collect`, pedantic's `needless_pass_by_value`, `large_types_passed_by_value`, `large_futures`, `large_stack_arrays`, `large_stack_frames`): no copy, collection or large move that the code does not need.
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
@@ -103,6 +104,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
+- **lint** (`iter_on_single_items`, `iter_on_empty_collections`, `needless_type_cast`, `read_zero_byte_vec`, `unnecessary_struct_initialization`): no array, cast or copy of a struct made only to be taken apart again, and no read into a buffer of no length.
 - **review**: borrow instead of cloning; use `Cow` when a value is usually borrowed and sometimes changed. A `clone()` in a hot path needs a reason.
 - **review**: keep logs out of inner loops; a log line in a hot path is `trace` or `debug`.
 
@@ -110,6 +112,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 Which signal to use, names, levels, cost and privacy are in [telemetry.md](telemetry.md).
 
+- **lint** (`print_stdout`, `print_stderr`): a library logs with `tracing` and never prints, so that an admin finds every message in the log. Command-line tools, benches and the code that reports a broken log print, each with a reasoned `allow`; tests may print (`clippy.toml`).
 - **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions, or one of our namespaces (`minecraft`, `player`, `plugin`, `cluster`).
 - **review**: a metric has no attribute whose values grow with players, worlds or time.
 - **review**: a span is an operation, not a function, and none lives as long as a connection.
@@ -133,7 +136,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 - **review**: a test waits for what must happen, never for a fixed time (`next_seen` and `others_until` in `tests/it/common`): a busy machine answers later than any window. A plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
-- Tests may `unwrap`, `expect` and `panic` (`clippy.toml`); a test file states that with a reasoned `allow`.
+- Tests may `unwrap`, `expect`, `panic` and print (`clippy.toml`); a test file states that with a reasoned `allow`.
 - **review**: a test writes only to temporary folders and `target/`, never into the checkout. A config default that names a relative file, such as `user-cache-file`, is set by the shared test setup (`tests/it/common`).
 
 ## Not enforced yet
@@ -146,7 +149,6 @@ These rules are measured and wanted, but turning them on today would touch too m
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
-| No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools. Done: `orewyn::kernel` |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
 | The same lints for the other `test/plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 

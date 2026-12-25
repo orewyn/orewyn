@@ -4,6 +4,8 @@
 //!
 //! Usage: `capture <address> <output file> [seconds of play]`
 
+#![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
+
 use std::error::Error;
 use std::net::SocketAddr;
 use std::path::PathBuf;

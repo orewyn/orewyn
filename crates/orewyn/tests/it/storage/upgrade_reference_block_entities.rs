@@ -3,9 +3,8 @@
 //! passes.
 #![expect(
     clippy::unwrap_used,
-    clippy::print_stderr,
     clippy::panic,
-    reason = "a test reports through panics and messages"
+    reason = "a test reports through panics"
 )]
 
 use crate::storage::common::layout::upgrade_files;
