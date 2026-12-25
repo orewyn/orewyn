@@ -4,6 +4,7 @@ use super::behaviour::Animal;
 
 pub(super) const PIG: Animal = Animal {
     health: Some(10.0),
+    fights: None,
     flight: None,
     panic: 1.25,
     speed: 0.25,
@@ -21,4 +22,5 @@ pub(super) const PIG: Animal = Animal {
     ],
     grazes: false,
     lays: false,
+    hare: None,
 };

@@ -1,6 +1,5 @@
-//! What the kernel asks the edge to do for a player in play: world changes,
-//! messages, and the client changes of `host:clients` (kick, setback,
-//! game mode, abilities)
+//! What the kernel asks the edge to do for a player in play: world changes, messages, and
+//! the client changes of `host:clients` (kick, setback, game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
 use crate::model::{Abilities, GameMode, PlayerCommand, WorldInfo};
@@ -167,6 +166,7 @@ impl Control {
         match command {
             PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
+            PlayerCommand::MoveVehicle(at) => world::move_vehicle(io, at).await,
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
             c @ (PlayerCommand::Teleport { .. } | PlayerCommand::Revive { .. }) => {
                 self.put(io, ctx, player, c).await

@@ -5,7 +5,8 @@
 //! `ponytail:` no plugin hears of the damage, and no kill is counted. Upgrade path: the
 //! damage event for every living entity, then the statistics (#931).
 
-use super::{CREDIT, PANIC, Wounds};
+use super::effects::show;
+use super::{CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -24,7 +25,7 @@ pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
 /// A mob that can be hit.
 pub(crate) struct Target {
     pub(crate) world: String,
-    pub(super) living: Living,
+    pub(crate) living: Living,
     pub(crate) position: [f64; 3],
     on_ground: bool,
 }
@@ -71,9 +72,18 @@ impl State {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
-        let max = mobs.health(e.kind.info()?.name)?;
-        let mut living = Living::new(max, Traits::default());
+        let name = e.kind.info()?.name;
+        let max = mobs.health(name, e.tame.is_some())?;
+        let traits = Traits {
+            inverted_heal_and_harm: undead(name),
+            ..Traits::default()
+        };
+        let mut living = Living::new(max, traits);
+        // Health boost raises the maximum, so the effects come first.
+        living.effects.clone_from(&e.wounds.effects);
+        let max = living.max_health();
         living.health = e.wounds.health.map_or(max, |h| h.min(max));
+        living.absorption = e.wounds.absorption;
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         Some(Target {
@@ -111,6 +121,7 @@ impl State {
         let dies = mob.living.is_dead();
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
+        let fights_back = self.fights_back(blow.target);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
             return false;
         };
@@ -118,11 +129,19 @@ impl State {
             health: Some(mob.living.health),
             invulnerable: mob.living.invulnerable_ticks,
             last_hurt: mob.living.last_hurt,
-            panic: if panics { PANIC } else { e.wounds.panic },
+            // A mob that fights back does not run from its attacker.
+            panic: if panics && !(blow.attacker.is_some() && fights_back) {
+                PANIC
+            } else {
+                e.wounds.panic
+            },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
             exposure: e.wounds.exposure,
+            effects: mob.living.effects.clone(),
+            absorption: mob.living.absorption,
         };
+        show(e, &mob.living);
         e.life.love = 0;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);
@@ -147,6 +166,8 @@ impl State {
         }
         if dies {
             self.kill_mob(blow.target, blow.attacker);
+        } else if let Some(attacker) = blow.attacker {
+            self.provoke(blow.target, attacker);
         }
         true
     }

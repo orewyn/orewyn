@@ -146,7 +146,7 @@ impl State {
         }
     }
 
-    /// The blocks, minecarts, stands and frames of the loaded chunks.
+    /// The blocks, minecarts, boats, stands and frames of the loaded chunks.
     fn count_chunks(
         &self,
         census: &mut Census,
@@ -177,6 +177,11 @@ impl State {
                     cart.position,
                     held.iter().map(|(_, s)| s),
                 );
+            }
+            for (id, boat) in chunks.boats.iter() {
+                let holder = Holder::Entity(crate::kernel::boat::Boats::uuid(world, id));
+                let held = boat.contents(items).items;
+                census.add(holder, world, boat.position, held.iter().map(|(_, s)| s));
             }
             let Some(format) = &items.format else {
                 continue;

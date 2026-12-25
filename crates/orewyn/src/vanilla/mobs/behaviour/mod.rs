@@ -1,15 +1,18 @@
 //! What the vanilla mobs share, one module each. A mob is an [`Animal`]: the numbers and the
 //! food that differ. Nothing here names a mob.
 
+mod anger;
 mod body;
 mod breed;
 mod fish;
+mod flee;
 mod follow_owner;
 mod follow_parent;
 mod graze;
 mod ground;
 mod head;
 mod home;
+mod hop;
 mod hover;
 mod lay;
 mod leash;
@@ -34,6 +37,8 @@ use body::{Body, SEEN};
 pub struct Animal {
     /// The `max_health` attribute; `None` for one that cannot be hurt.
     pub health: Option<f32>,
+    /// What a mob that turns on whoever hurts it does then.
+    pub fights: Option<Fights>,
     /// The `flying_speed` attribute of a mob that flies. Such a mob hovers about, and
     /// has no goals of panic, strolling or looking, as `Bee` has none.
     pub flight: Option<f32>,
@@ -59,6 +64,28 @@ pub struct Animal {
     pub grazes: bool,
     /// Whether a grown one lays an egg from time to time.
     pub lays: bool,
+    /// What a rabbit does that the others do not.
+    pub hare: Option<Hare>,
+}
+
+/// A rabbit hops, runs from players and follows no grown one.
+#[derive(Debug, Clone, Copy)]
+pub struct Hare {
+    /// The speed modifier of running from a player.
+    pub flee: f32,
+    /// The speed modifier of walking to a mate.
+    pub breed: f32,
+    /// The blocks within which a player draws its eyes.
+    pub look: f64,
+}
+
+/// The numbers of a mob that turns on whoever hurts it.
+#[derive(Debug, Clone, Copy)]
+pub struct Fights {
+    /// The `attack_damage` attribute.
+    pub damage: f32,
+    /// The `max_health` of a tamed one.
+    pub tamed_health: f32,
 }
 
 /// Where a goal wants the mob to walk.

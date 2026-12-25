@@ -40,7 +40,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if !fast && scope.tests_anything() {
         suite::tools_installed(&root)?;
     }
-    static_checks(&root, &members, &scope)?;
+    static_checks(&root, &members, &scope, !changed && !fast)?;
     if !fast {
         // Only the full check on main needs the parity recordings.
         suite::run(&root, &scope, !changed)?;
@@ -50,7 +50,7 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
 }
 
 /// The checks that need no tests: format, lints, generated code, standards.
-fn static_checks(root: &Path, members: &[Member], scope: &Selection) -> Result<()> {
+fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool) -> Result<()> {
     cargo(root, "format", &["fmt", "--all", "--check"])?;
     if let Some(packages) = scope.packages() {
         let mut args = vec!["clippy"];
@@ -74,7 +74,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection) -> Result<(
     crate::guides::check()?;
     crate::skills::check_all()?;
     crate::layering::run()?;
-    standards::check(root, members)
+    standards::check(root, members, full)
 }
 
 fn cargo(root: &Path, name: &str, args: &[&str]) -> Result<()> {

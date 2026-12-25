@@ -32,7 +32,10 @@ impl State {
             return;
         };
         let kind = data.damage_type(blow.source.kind).map(|k| k.name.as_str());
-        let direct = matches!(kind, Some("player_attack" | "mace_smash" | "spear"));
+        let direct = matches!(
+            kind,
+            Some("player_attack" | "mace_smash" | "spear" | "mob_attack")
+        );
         // An arrow returns thorns too; nothing else that hurts is an attack.
         if !direct && kind != Some("arrow") {
             return;

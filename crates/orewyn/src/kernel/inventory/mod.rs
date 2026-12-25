@@ -16,7 +16,6 @@ pub(crate) mod anvil;
 mod book;
 mod brewing;
 mod campfire;
-mod cart;
 pub(crate) mod click;
 mod clicking;
 mod consume;
@@ -47,12 +46,14 @@ mod spots;
 mod station;
 pub(crate) mod transfer;
 mod valid;
+mod vehicle;
 mod view;
 
 pub(crate) use brewing::Stands;
 pub(crate) use furnace::Furnaces;
 use layout::Open;
 pub(crate) use outside::Before;
+pub(crate) use vehicle::Holding;
 
 /// The slots of the player's window: result, grid, armour, main, hotbar, off hand.
 pub(crate) const OWN: usize = 46;

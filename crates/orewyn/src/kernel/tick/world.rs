@@ -40,6 +40,7 @@ impl State {
     fn simulate(&mut self) {
         self.tick_portals();
         self.push_carts();
+        self.tick_boats();
         self.find_touching();
         self.shut_lost_lids();
         self.tick_blocks();
@@ -49,7 +50,9 @@ impl State {
         self.tick_detectors();
         self.tick_spawning();
         self.tick_wounds();
+        self.tick_mob_effects();
         self.tick_leashes();
+        self.tick_anger();
         self.tick_native_mobs();
         self.tick_life();
         self.tick_living();

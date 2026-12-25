@@ -62,14 +62,6 @@ impl Cart {
         }
     }
 
-    /// A blow of `amount` that does not take the cart away (`VehicleEntity.hurtServer`).
-    pub(super) fn hurt(&mut self, amount: f32) {
-        self.hurt_dir = -self.hurt_dir;
-        self.hurt_time = 10;
-        self.damage += amount * 10.0;
-        self.changed = true;
-    }
-
     pub(super) const fn fuse(&self) -> Option<i16> {
         match self.kind {
             CartKind::Tnt { fuse, .. } => Some(fuse),

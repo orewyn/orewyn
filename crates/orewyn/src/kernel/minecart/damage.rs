@@ -6,13 +6,13 @@ use orewyn_shared::world::game_rules::ENTITY_DROPS;
 
 use super::{Cart, HEIGHT, WIDTH, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Blow;
 use crate::model::GameMode;
 use crate::model::item::ItemStack;
 
-/// The damage above which a cart breaks.
-const BREAKS_AT: f32 = 40.0;
 /// What a cart is inside of by less than this, it only touches.
 const TOUCH: f64 = 1.0e-5;
 
@@ -39,31 +39,19 @@ impl Harm {
     }
 }
 
-/// What is left of a harmed cart.
-enum Outcome {
-    Stays,
-    /// Gone, with what it held but without its item.
-    Discarded,
-    /// Broken into its item.
-    Destroyed,
-}
-
 impl Editor<'_> {
-    fn harm_cart(&mut self, number: u64, cart: &mut Cart, harm: Harm, creative: bool) -> Outcome {
-        cart.hurt(harm.amount);
+    fn harm_cart(&mut self, number: u64, cart: &mut Cart, harm: Harm, creative: bool) -> Blow {
+        let blow = cart.wobble.hurt(harm.amount, creative);
         let tnt = cart.fuse().is_some();
         let lights = tnt && harm.ignites;
-        if !lights && !creative && cart.damage <= BREAKS_AT {
-            return Outcome::Stays;
-        }
-        if creative && !lights {
-            return Outcome::Discarded;
+        if !lights && blow != Blow::Destroyed {
+            return blow;
         }
         if tnt && (harm.ignites || cart.moves_hard()) {
             self.wreck_tnt_cart(number, cart, harm.by);
-            return Outcome::Stays;
+            return Blow::Stays;
         }
-        Outcome::Destroyed
+        Blow::Destroyed
     }
 
     /// Fire and lava that the cart stands in hurt it. One that this breaks is left for the
@@ -99,10 +87,7 @@ impl Editor<'_> {
                 ignites: true,
                 ..Harm::default()
             };
-            if matches!(
-                self.harm_cart(number, cart, harm, false),
-                Outcome::Destroyed
-            ) {
+            if matches!(self.harm_cart(number, cart, harm, false), Blow::Destroyed) {
                 self.changed.wrecked.push(number);
                 break;
             }
@@ -134,9 +119,9 @@ impl State {
         chunks.carts.put(number, cart);
         self.keep_cart_changes(world);
         match outcome {
-            Outcome::Stays => {}
-            Outcome::Discarded => self.remove_cart(world, number, false),
-            Outcome::Destroyed => self.remove_cart(world, number, true),
+            Blow::Stays => {}
+            Blow::Discarded => self.remove_cart(world, number, false),
+            Blow::Destroyed => self.remove_cart(world, number, true),
         }
     }
 
@@ -171,7 +156,7 @@ impl State {
     // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path:
     // the random source of vanilla's drops.
     fn drop_contents(&mut self, world: &str, cart: u64, at: Pos) {
-        self.unpack_cart_loot(world, cart);
+        self.unpack_vehicle_loot(world, Holding::Cart(cart));
         let held = self.chunks.get(world).and_then(|c| c.carts.get(cart));
         let held = held.filter(|c| c.holds().is_some());
         let data = held.map(|c| c.contents(&self.inventories.data));

@@ -9,6 +9,7 @@
 //!
 //! `ponytail:` the caller moves the others.
 
+mod anger;
 mod apply;
 mod breeding;
 mod bucket;
@@ -18,10 +19,12 @@ mod goats;
 mod grazing;
 mod grids;
 mod handwork;
+mod hopping;
 mod laying;
 mod leash;
 mod living;
 mod native;
+mod noticed;
 mod op;
 mod plugins;
 mod saving;
@@ -100,6 +103,8 @@ pub(crate) struct Entity {
     pub tame: Option<Tame>,
     /// What hits left of it.
     pub wounds: wounds::Wounds,
+    /// Whom it is angry at.
+    pub anger: Option<anger::Anger>,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
     /// Who holds its leash: a player, or a knot of [`Entities::knots`].
@@ -174,6 +179,7 @@ impl Entity {
             tame: None,
             wounds: wounds::Wounds::default(),
             lover: None,
+            anger: None,
             leash: None,
         }
     }
@@ -192,6 +198,8 @@ pub(crate) struct Entities {
     pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
+    /// Who sits on which vehicle that is no entity here, such as a boat.
+    pub riding: crate::kernel::riding::Riding,
     /// The leash knots that players tied; each goes when nothing is tied to it.
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.

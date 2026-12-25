@@ -8,6 +8,7 @@ use super::behaviour::Animal;
 
 pub(super) const GOAT: Animal = Animal {
     health: Some(10.0),
+    fights: None,
     flight: None,
     panic: 2.0,
     speed: 0.2,
@@ -19,5 +20,6 @@ pub(super) const GOAT: Animal = Animal {
     food: &["minecraft:wheat"],
     grazes: false,
     lays: false,
+    hare: None,
     hive: false,
 };

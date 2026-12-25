@@ -3,6 +3,7 @@
 use crate::model::Text;
 
 use super::Open;
+use crate::kernel::inventory::Holding;
 use crate::kernel::inventory::container::Kind;
 
 /// The screen's name in the menu registry and its title. The edge looks up the ID, so no
@@ -14,8 +15,11 @@ pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
     use crate::model::item::CookingKind;
     let (name, title) = match open.kind {
         Kind::Rows(_) if open.at.len() == 2 => ("generic_9x6", "Large Chest"),
-        Kind::Rows(_) if open.cart.is_some() => ("generic_9x3", "Minecart with Chest"),
-        Kind::Hopper if open.cart.is_some() => ("hopper", "Minecart with Hopper"),
+        Kind::Rows(_) if matches!(open.vehicle, Some(Holding::Boat(_))) => {
+            ("generic_9x3", "Boat with Chest")
+        }
+        Kind::Rows(_) if open.vehicle.is_some() => ("generic_9x3", "Minecart with Chest"),
+        Kind::Hopper if open.vehicle.is_some() => ("hopper", "Minecart with Hopper"),
         Kind::Rows("minecraft:barrel") => ("generic_9x3", "Barrel"),
         Kind::Rows(_) => ("generic_9x3", "Chest"),
         Kind::Ender => ("generic_9x3", "Ender Chest"),
