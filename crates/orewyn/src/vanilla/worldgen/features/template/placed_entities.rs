@@ -3,7 +3,7 @@
 //! ([ADR i0209](../../../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
 //! Cushions are left out.
 
-use orewyn_shared::world::{Compound, Tag};
+use orewyn_shared::world::{Compound, Tag, normal};
 use serde_json::Value;
 
 use super::bad;
@@ -66,12 +66,49 @@ pub(super) fn place(ctx: &mut Ctx, entities: &[Entity], at: [i32; 3], placement:
         {
             *yaw = turn(*yaw, placement);
         }
+        hang(&mut nbt, block, placement);
         ctx.region.add_entity(if entity.stand {
             StructureEntity::ArmorStand { block, nbt }
         } else {
             StructureEntity::Mob { block, nbt }
         });
     }
+}
+
+/// The faces that a painting's `facing` counts: south, west, north and east.
+const FLAT: [u8; 4] = [3, 4, 2, 5];
+
+/// Moves an item frame or a painting to `block`, and turns the face that it hangs on.
+fn hang(nbt: &mut Compound, block: [i32; 3], placement: &Placement) {
+    let Some(Tag::String(id)) = nbt.get("id") else {
+        return;
+    };
+    match id.as_str() {
+        "minecraft:item_frame" | "minecraft:glow_item_frame" => {
+            if let Some(Tag::Byte(face)) = nbt.get_mut("Facing") {
+                *face = turned_face(face.cast_unsigned(), placement).cast_signed();
+            }
+        }
+        "minecraft:painting" => {
+            if let Some(Tag::Byte(side)) = nbt.get_mut("facing")
+                && let Some(&face) = FLAT.get(usize::from(side.cast_unsigned()))
+            {
+                let turned = turned_face(face, placement);
+                let at = FLAT.iter().position(|f| *f == turned);
+                *side = at.and_then(|at| i8::try_from(at).ok()).unwrap_or(*side);
+            }
+        }
+        _ => return,
+    }
+    nbt.insert("block_pos".into(), Tag::IntArray(block.to_vec()));
+}
+
+/// The face that `HangingEntity.rotate`, then `mirror`, make of `face`.
+fn turned_face(face: u8, placement: &Placement) -> u8 {
+    let turned = placement
+        .mirror
+        .apply(placement.rotation.apply(normal(face)));
+    (0..6).find(|&to| normal(to) == turned).unwrap_or(face)
 }
 
 /// `StructureTemplate.transform` of a point: as of a block, but about the middle of blocks.
@@ -110,7 +147,7 @@ fn turn(yaw: f32, placement: &Placement) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{Placement, Rotation, transform, turn};
+    use super::{Placement, Rotation, transform, turn, turned_face};
 
     #[test]
     fn points_and_yaws_turn_as_vanillas_do() {
@@ -124,5 +161,7 @@ mod tests {
         assert_eq!(transform(at, &ccw), [1.25, 1.0, -1.5]);
         assert!((turn(90.0, &ccw) - 360.0).abs() < f32::EPSILON);
         assert!((turn(45.0, &turned(Rotation::None)) - 45.0).abs() < f32::EPSILON);
+        // North turns to east; up stays up.
+        assert_eq!([turned_face(2, &cw), turned_face(1, &cw)], [5, 1]);
     }
 }
