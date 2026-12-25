@@ -95,7 +95,7 @@ pub use dialog::{
     DialogButton, DialogInput, DialogKind, DialogValue, InputKind, Multiline,
 };
 pub use difficulty::Difficulty;
-pub use directory::{Directory, Lookup, ProfileSource, Who, valid_name};
+pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
 pub use earned::{
     AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
 };

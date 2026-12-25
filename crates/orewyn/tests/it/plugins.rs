@@ -20,6 +20,7 @@ mod environment;
 mod events;
 mod facts;
 mod fake_blocks;
+mod fetch;
 mod foundation;
 mod generator;
 mod graph;
