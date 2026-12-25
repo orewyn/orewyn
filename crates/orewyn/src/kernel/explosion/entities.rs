@@ -76,6 +76,7 @@ impl State {
         };
         self.push_loose(world, blast, &*physics, None);
         self.hurt_carts(world, blast, &*physics);
+        self.hurt_boats(world, blast, &*physics);
         self.break_crystals(world, blast, &*physics);
         self.hurt_mobs(world, blast, &*physics);
         self.hurt_players(world, blast, &*physics)
