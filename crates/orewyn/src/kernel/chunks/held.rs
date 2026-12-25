@@ -91,7 +91,7 @@ impl WorldChunks {
         out
     }
 
-    fn failed(&self, pos: ChunkPos) -> bool {
+    pub(super) fn failed(&self, pos: ChunkPos) -> bool {
         self.entries.get(&pos).is_some_and(|e| e.failed)
     }
 }

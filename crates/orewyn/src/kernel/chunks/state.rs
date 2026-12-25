@@ -101,6 +101,8 @@ impl State {
         let ids: Vec<String> = self.chunks.keys().cloned().collect();
         for id in &ids {
             let at = viewers.remove(id).unwrap_or_default();
+            // Before the chunks move: one that is pinned must not be among those that leave.
+            self.hold_stray_entities(id);
             let Some(chunks) = self.chunks.get_mut(id) else {
                 continue;
             };
@@ -170,7 +172,7 @@ impl State {
     pub(crate) fn flush_chunks(&mut self) {
         let ids: Vec<String> = self.chunks.keys().cloned().collect();
         for id in &ids {
-            self.stow_entities(id);
+            self.settle_entities(id);
         }
         for (id, chunks) in &mut self.chunks {
             let took = chunks.flush(&self.pool);
