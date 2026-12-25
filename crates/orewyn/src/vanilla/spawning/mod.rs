@@ -18,6 +18,7 @@ mod pick;
 mod place;
 mod plugin;
 mod rules;
+mod spawner;
 mod structures;
 mod tags;
 mod tally;
@@ -114,6 +115,17 @@ impl Spawning for VanillaSpawning {
         } else {
             1
         }
+    }
+
+    fn spawner_allows(
+        &self,
+        view: &dyn SpawnView,
+        cycle: &Cycle<'_>,
+        kind: &str,
+        feet: [f64; 3],
+        custom: bool,
+    ) -> bool {
+        spawner::allows(self, view, cycle, kind, feet, custom)
     }
 
     fn size(&self, kind: &str) -> Option<(f64, f64)> {
