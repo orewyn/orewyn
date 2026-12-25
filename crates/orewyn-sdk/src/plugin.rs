@@ -87,6 +87,9 @@ pub trait Handlers {
     /// A file of the plugin's folder changed ([`crate::settings`]).
     fn settings_changed(&mut self, _ctx: &mut Ctx, _changed: &crate::settings::SettingsChanged) {}
 
+    /// The answer of an HTTP request of this copy ([`crate::http`]).
+    fn http_reply(&mut self, _ctx: &mut Ctx, _reply: &crate::http::Reply) {}
+
     /// An HTTP request for this plugin.
     fn http(&mut self, _ctx: &mut Ctx, _request: &crate::http::Incoming) {}
 

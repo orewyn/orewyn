@@ -102,6 +102,8 @@ pub enum EdgeEvent {
     Profiled(Box<crate::model::reply::HostReply>),
     /// The folder of a plugin changed on disk.
     Folder(Box<crate::model::FolderChange>),
+    /// An HTTP request of a plugin was answered.
+    Fetched(Box<crate::model::reply::HostReply>),
     /// An HTTP request for a plugin.
     Http(Box<crate::model::http::HttpCall>),
 }

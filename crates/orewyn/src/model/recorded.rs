@@ -72,6 +72,8 @@ pub enum Input {
     Rendered(Box<HostReply>),
     /// A profile lookup of a plugin ended; a replay asks nobody.
     Profiled(Box<HostReply>),
+    /// An HTTP request of a plugin was answered; a replay sends nothing.
+    Fetched(Box<HostReply>),
     /// An HTTP request that reached a plugin, its secret headers redacted.
     Http(Box<orewyn_shared::world::http::Request>),
     /// A call of a management client.
@@ -93,6 +95,13 @@ pub enum Fed {
 }
 
 impl EdgeLink {
+    fn feed_folder(&self, change: crate::model::FolderChange) -> Fed {
+        if !self.folder(change) {
+            tracing::warn!("a replayed folder change found the queue full");
+        }
+        Fed::Nothing
+    }
+
     /// Feeds a recorded input to the kernel, as the edge did when it was
     /// recorded, and returns where the answer arrives. A replay uses this
     /// instead of a connection.
@@ -147,15 +156,16 @@ impl EdgeLink {
                 }
                 Fed::Nothing
             }
-            Input::Folder(change) => {
-                if !self.folder(*change) {
-                    tracing::warn!("a replayed folder change found the queue full");
-                }
-                Fed::Nothing
-            }
+            Input::Folder(change) => self.feed_folder(*change),
             Input::Profiled(reply) => {
                 if self.profiled(reply).is_err() {
                     tracing::warn!("a replayed profile found the queue full");
+                }
+                Fed::Nothing
+            }
+            Input::Fetched(reply) => {
+                if self.fetched(reply).is_err() {
+                    tracing::warn!("a replayed HTTP answer found the queue full");
                 }
                 Fed::Nothing
             }

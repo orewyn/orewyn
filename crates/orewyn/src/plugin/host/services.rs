@@ -5,6 +5,7 @@
 use crate::kernel::PluginFolder;
 
 use crate::plugin::host::db::PluginDb;
+use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
@@ -24,6 +25,8 @@ pub struct HostServices {
     pub images: Renderer,
     /// `host:profiles`.
     pub profiles: PluginProfiles,
+    /// `host:http/send`.
+    pub fetch: PluginFetch,
     /// Told each setting of each plugin folder as it is read, so that the
     /// instance can keep a secret out of its logs.
     pub setting_read: Option<fn(key: &str, value: &str)>,

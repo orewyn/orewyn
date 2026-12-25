@@ -60,7 +60,9 @@ pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
 pub use plugin_values::{add_key, plugin_tree, plugin_values};
-pub use plugins::{ApprovedFile, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset};
+pub use plugins::{
+    ApprovedFile, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset,
+};
 pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;
 pub use regions::{RegionSettings, RegionsFile, TickFile};
