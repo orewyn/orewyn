@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use crate::sounds::{heard, id as id_of, sound, varied};
 use common::building::{assert_blocks, dig, joined, place, start, state_of, world};
+use common::movement::PATIENCE;
 use common::worlds::seen;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -148,21 +149,33 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
 }
 
 /// Where the client last saw the item that was dropped since `known` was found.
-async fn item_at(client: &mut TestClient, known: &mut Option<(i32, f64)>) -> f64 {
-    for other in client.others_for(Duration::from_secs(2)).await.unwrap() {
-        match other {
-            Other::Spawned {
-                id, position, kind, ..
-            } if kind == id_of("minecraft:entity_type", "item") => {
-                *known = Some((id, position.0));
+/// Watches it for two seconds, the time it takes to come to rest, and again
+/// until `there` holds for where it lies.
+async fn item_at(
+    client: &mut TestClient,
+    known: &mut Option<(i32, f64)>,
+    there: impl Fn(f64) -> bool,
+) -> f64 {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    loop {
+        for other in client.others_for(Duration::from_secs(2)).await.unwrap() {
+            match other {
+                Other::Spawned {
+                    id, position, kind, ..
+                } if kind == id_of("minecraft:entity_type", "item") => {
+                    *known = Some((id, position.0));
+                }
+                Other::Moved { id, position, .. } if known.is_some_and(|k| k.0 == id) => {
+                    *known = Some((id, position.0));
+                }
+                _ => {}
             }
-            Other::Moved { id, position, .. } if known.is_some_and(|k| k.0 == id) => {
-                *known = Some((id, position.0));
-            }
-            _ => {}
+        }
+        let found = known.is_some_and(|k| there(k.1));
+        if found || tokio::time::Instant::now() >= deadline {
+            return known.expect("an item").1;
         }
     }
-    known.expect("an item").1
 }
 
 /// An item that lies in front of a piston is carried on by it.
@@ -178,13 +191,15 @@ async fn a_piston_pushes_a_loose_item() {
     dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     ann.move_to(10.5, 63.0, 2.5).await.unwrap();
     let mut item = None;
-    let before = item_at(&mut ann, &mut item).await;
-    assert!((4.0..5.0).contains(&before), "the item lies at {before}");
+    let in_front = |x| (4.0..5.0).contains(&x);
+    let before = item_at(&mut ann, &mut item, in_front).await;
+    assert!(in_front(before), "the item lies at {before}");
 
     instance.command("setblock 3 63 2 piston[facing=east]");
     instance.command("setblock 2 63 2 redstone_block");
-    let after = item_at(&mut ann, &mut item).await;
-    assert!(after >= 5.0, "the item was left at {after}");
+    let pushed = |x| x >= 5.0;
+    let after = item_at(&mut ann, &mut item, pushed).await;
+    assert!(pushed(after), "the item was left at {after}");
     instance.shutdown().await;
 }
 
