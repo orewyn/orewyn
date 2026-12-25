@@ -23,8 +23,11 @@ use crate::edge::states::external;
 use crate::edge::states::login::LoginSlot;
 use crate::edge::states::{budget, client_info, world};
 
+mod moves;
 mod pending;
+mod rescue;
 
+pub(super) use moves::Moves;
 pub(super) use pending::{Switching, start};
 
 /// Where the player goes: an instance that accepted them.

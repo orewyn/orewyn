@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and the players of a lost game instance [move to another one](#when-a-game-instance-is-lost). [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -160,7 +160,7 @@ A plugin that lists the role `service` runs once for the cluster, here, and the 
 
 ## What players see
 
-A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link disconnects its players.
+A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link [moves its players](#when-a-game-instance-is-lost) to another instance.
 
 | Set on the proxy | Set on the game instance |
 |---|---|
@@ -217,6 +217,24 @@ An operator of level 2 moves players to another game instance, by its name in `c
 ```
 
 The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+
+## When a game instance is lost
+
+A proxy counts a game instance as lost when their link ends: at once when its process dies or closes the link, and after 30 seconds without a byte when it hangs or the network fails. Its players stay connected. They read that the instance is gone, and the proxy asks other instances to take them until one does:
+
+```toml
+# orewyn.toml of the proxy
+[cluster]
+fallback = ["game-2", "holding"]
+```
+
+The names are of `cluster.games` or `cluster.external`, tried in this order and then again from the start. Without `fallback`, every linked game instance is tried by name. A player whom no instance takes within 60 seconds is disconnected with a reason. An instance that refuses them, such as by its whitelist or player limit, is passed over, and the lost instance takes them back if the list names it and it links again in time.
+
+The new instance checks the player as at [a move](#move-players), and the plugins of the proxy are not asked. With a [service instance](#players-across-instances) the player arrives with what was last saved, once the service has not heard from the lost instance for 25 seconds. Without one, they have what the new instance knows of them.
+
+A **holding world** is an ordinary game instance that does nothing else: a small world, last in `fallback`, with no `[cluster.service]`, so it takes players at once. Players then wait there until they or a plugin move on.
+
+A game instance that stops cleanly disconnects its players itself, and they are not moved: draining is [#281](https://github.com/orewyn/orewyn/issues/281). Players on an external instance that is lost are disconnected.
 
 ## Players across instances
 
