@@ -136,6 +136,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `otlp.endpoint` | `""` | URL of the collector, such as `https://collector.example:4318`; `/v1/metrics` is added for `http`. Empty takes the variable `OTEL_EXPORTER_OTLP_ENDPOINT`, or else `http://localhost:4318` (`http`) or `http://localhost:4317` (`grpc`). Credentials go into the variable `OTEL_EXPORTER_OTLP_HEADERS`, never here. |
 | `otlp.protocol` | `"http"` | `http` (protobuf over HTTP) or `grpc`. |
 | `otlp.metrics-interval-ms` | `60000` | Milliseconds between two pushes of the metrics. At least 1000. |
+| `otlp.logs` | `false` | Push the log to the collector, with the levels of `[log]`. The console and the files go on. |
+| `otlp.traces` | `false` | Push traces to the collector: logins, commands, saves, reloads, requests and slow ticks. See [the list of spans](telemetry.md#spans). |
+| `otlp.traces-sample-ratio` | `1.0` | The share of the operations that are traced, from 0 to 1. Slow ticks are always traced. |
+| `otlp.slow-tick-ms` | `50` | A tick is traced when it takes at least this many milliseconds; 0 traces all 20 a second. |
 | `management.enabled` | `false` | Serve the Minecraft Server Management Protocol: JSON-RPC 2.0 over WebSocket (vanilla: `management-server-enabled`). |
 | `management.bind` | `"127.0.0.1"` | IP address of the management protocol (vanilla: `management-server-host`). |
 | `management.port` | `25585` | TCP port of the management protocol (vanilla: `management-server-port`, which defaults to a random port). |

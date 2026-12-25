@@ -163,6 +163,7 @@ pub const ALL: &[Attribute] = &[
         "service.peer.name",
         "The name of another instance of the cluster.",
     ),
+    text("url.path", "The path of a URL, without its query."),
     text("url.scheme", "The scheme of a URL.").few(),
     text("user.id", "The UUID of a player."),
     text("user.name", "The profile name of a player."),

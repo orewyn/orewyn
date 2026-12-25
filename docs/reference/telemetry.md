@@ -2,7 +2,33 @@
 
 # Telemetry
 
-The attributes of the log and of the [metrics](metrics.md), from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).
+The spans of the traces, and the attributes of the log, the [metrics](metrics.md) and the spans, from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).
+
+## Spans
+
+Traces are off by default ([guide](../guides/telemetry.md#traces)). A span without a parent is the root of a trace.
+
+| Name | Kind | Parent | What it covers |
+|---|---|---|---|
+| `db.client.request` | client |  | A request of a plugin to its database, with the wait for a connection. Its name at the collector is the operation, `batch` or `migrate`. |
+| `http.client.request` | client | `player.login` | A request to the Minecraft session service. Its name at the collector is the method. |
+| `http.server.request` | server |  | A request to the HTTP listener of the plugins, in the trace of the caller if it sent a `traceparent`. Its name at the collector is the method. |
+| `minecraft.backup` | internal |  | A backup, from the save before it to the end of the copy. |
+| `minecraft.command.execute` | internal |  | A command of a player, the console, RCON or a sign. |
+| `minecraft.save` | internal |  | A save of everything: on request, before a backup and at the stop. |
+| `minecraft.server.start` | internal |  | The start, up to the open port. |
+| `minecraft.server.stop` | internal |  | The stop, with the last save. |
+| `minecraft.tick` | internal |  | One tick. Exported with all that is in it when it took at least `otlp.slow-tick-ms`. |
+| `minecraft.tick.events` | internal | `minecraft.tick` | The events of the tick and the plugins that handle them. |
+| `minecraft.tick.prepare` | internal | `minecraft.tick` | What clients did, and the map of the regions. |
+| `minecraft.tick.save` | internal | `minecraft.tick` | The periodic saves and the backup. |
+| `minecraft.tick.send` | internal | `minecraft.tick` | The requests of the plugins, and what the clients are told. |
+| `minecraft.tick.systems` | internal | `minecraft.tick` | The systems of the plugins. |
+| `minecraft.tick.worlds` | internal | `minecraft.tick` | The worlds: chunks, blocks, entities and weather. |
+| `player.login` | server |  | A login, from the handshake to the proof of who the player is. |
+| `plugin.call` | internal | `minecraft.tick` | One tick call of one copy of a plugin. |
+| `plugin.load` | internal | `minecraft.server.start` | The start of one plugin. |
+| `plugin.reload` | internal |  | A reload between two ticks. |
 
 ## Attributes of the OpenTelemetry semantic conventions
 
@@ -26,6 +52,7 @@ With the name, type and meaning of [the conventions](https://opentelemetry.io/do
 | `server.address` | string | The address that an instance listens on, or that it calls. |
 | `server.port` | int | The port that an instance listens on, or that it calls. |
 | `service.peer.name` | string | The name of another instance of the cluster. |
+| `url.path` | string | The path of a URL, without its query. |
 | `url.scheme` | string | The scheme of a URL. |
 | `user.id` | string | The UUID of a player. |
 | `user.name` | string | The profile name of a player. |

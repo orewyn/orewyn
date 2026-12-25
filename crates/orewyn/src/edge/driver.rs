@@ -194,10 +194,15 @@ async fn until_asked(
         }
         handshake::Next::Login(io, hello) => {
             let mut connection = connection_info(&hello, remote_ip);
-            let timer = ctx.link.instruments.login();
-            let outcome = login::run(io, &hello, connection.clone(), admission, ctx).await;
-            timer.ended(outcome.as_ref().err().map(EdgeError::class));
-            let player = match outcome? {
+            let outcome = Box::pin(login::measured(
+                io,
+                &hello,
+                connection.clone(),
+                admission,
+                ctx,
+            ))
+            .await?;
+            let player = match outcome {
                 login::Outcome::Game(player) => *player,
                 login::Outcome::External(there) => {
                     return Ok(Some(Asked::External(there)));

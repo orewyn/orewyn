@@ -75,10 +75,16 @@ impl State {
                 entities: &self.entities,
                 tick: self.tick,
             };
+            // The workers of the pool do not know the span that waits for them.
+            let phase = tracing::Span::current();
             let results = self.pool.map_paced(&mut self.pace, &mut units, |lane| {
                 lane.jobs
                     .iter_mut()
                     .map(|job| {
+                        let id = job.slot.id();
+                        let call =
+                            tracing::info_span!(parent: &phase, "plugin.call", plugin.id = %id);
+                        let _in = call.enter();
                         let started = crate::kernel::replay::clock::now();
                         (view.run(job), started.elapsed())
                     })

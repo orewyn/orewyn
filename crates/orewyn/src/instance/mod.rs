@@ -26,7 +26,7 @@ mod java;
 pub mod logging;
 mod management;
 pub mod metrics;
-mod otlp;
+pub mod otlp;
 mod places;
 mod player_store;
 mod plugin_fetch;

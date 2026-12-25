@@ -7,7 +7,9 @@
     reason = "tests fail loudly"
 )]
 
+mod collector;
 mod otlp;
+mod traces;
 
 use crate::common;
 

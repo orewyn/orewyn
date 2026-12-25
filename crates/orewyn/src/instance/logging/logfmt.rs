@@ -3,6 +3,8 @@
 
 use std::fmt::{self, Write as _};
 
+use opentelemetry::Context;
+use opentelemetry::trace::TraceContextExt as _;
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::fmt::format::Writer;
@@ -52,8 +54,27 @@ where
         let mut message = String::new();
         value(&mut message, &fields.message);
         painted(&mut line, &message, ansi.then_some(BOLD));
+        trace(&mut line, ansi)?;
         writeln!(to, "{line}{}", fields.attributes)
     }
+}
+
+/// The trace and the span that the line belongs to, when they are exported.
+fn trace(line: &mut String, ansi: bool) -> fmt::Result {
+    let cx = Context::current();
+    let span = cx.span();
+    let span = span.span_context();
+    if span.is_valid() && span.is_sampled() {
+        for (name, id) in [
+            ("trace_id", span.trace_id().to_string()),
+            ("span_id", span.span_id().to_string()),
+        ] {
+            line.push(' ');
+            key(line, name, ansi);
+            line.write_str(&id)?;
+        }
+    }
+    Ok(())
 }
 
 const fn level_name(level: Level) -> &'static str {

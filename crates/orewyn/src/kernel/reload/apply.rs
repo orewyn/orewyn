@@ -48,8 +48,15 @@ impl State {
             return false;
         };
         let ReloadRequest { plan, reply } = request;
+        let span = tracing::info_span!(
+            parent: None,
+            "plugin.reload",
+            otel.status_code = tracing::field::Empty,
+        );
+        let _in = span.enter();
         let outcome = self.apply_reload(plan);
         if let Err(why) = &outcome {
+            span.record("otel.status_code", "ERROR");
             tracing::error!(
                 target: "orewyn::alert",
                 { exception.message = %why },

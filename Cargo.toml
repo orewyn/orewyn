@@ -79,6 +79,7 @@ toml = "1.2.3"
 toml_edit = "0.25.22"
 tonic = { version = "0.14.1", default-features = false }
 tracing = "0.1.45"
+tracing-opentelemetry = { version = "0.34.0", default-features = false }
 tracing-subscriber = "0.3.20"
 trybuild = "1.0"
 ureq = "3.6.0"

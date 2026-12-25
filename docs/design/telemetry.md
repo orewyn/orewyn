@@ -7,7 +7,7 @@ orewyn describes what it does with logs, metrics and traces in the [OpenTelemetr
 | These conventions | in force |
 | logfmt log, attribute registry and its check | in force |
 | OpenTelemetry metrics, Prometheus and OTLP | in force |
-| Traces, and logs over OTLP | [#1460](https://github.com/orewyn/orewyn/issues/1460) |
+| Traces, and logs over OTLP | in force |
 | Trace context over the link | [#1461](https://github.com/orewyn/orewyn/issues/1461) |
 | Metrics and spans of plugins | [#1462](https://github.com/orewyn/orewyn/issues/1462) |
 
@@ -121,12 +121,14 @@ A new name under one of these needs only its registry entry. A new namespace is 
 ## Traces
 
 - **A span is an operation with a start, an end and a result** that takes long enough to matter: a login, a command, a save, a reload, a query, a request, a phase of a tick. Not a function, not a getter, not a block.
+- **Every span is in `telemetry/spans.rs`** with its kind and parent, and has its name as a literal: `tracing::info_span!(parent: None, "minecraft.save")`. Fields that are known later start as `Empty`.
 - **A name is a class, not an occurrence**: `player.login`, never `login of Alex`. What varies is an attribute. Names have the form `<namespace>.<thing>.<operation>`, or `<namespace>.<operation>`; spans of HTTP and databases are named by their conventions.
 - **Kind**: `server` for work asked for over the network, `client` for a call that we wait for, `internal` for the rest.
 - **Failure**: set `error.type` and the status `error`. Leave the status alone on success. An error that was handled is not one.
 - **Attributes are set at the start** when they are known, since a sampler sees no later ones.
 - **No span lives as long as a connection.** A trace is exported when its spans end, so a span of hours is one that nobody sees. A session is a login trace, then traces of what the player did.
 - **Work that a tick runs on its own account**, such as a command or a save, is a root span and not a child of the tick: ticks are exported only when they are slow.
+- **A tick is exported only when it was slow**, so a span inside it must end before it. What outlives a tick is a root span.
 - **Across threads and instances** the context is handed over explicitly. A span is never held over an `.await` with `enter`; use `Instrument`.
 - **Spans never cross into plugin code.** The call of a plugin has a span on the host's side.
 
@@ -150,7 +152,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 
 | Rule | Check |
 |---|---|
-| Every field of a log line or span is in the registry | `cargo xtask check`, step "coding standards" |
+| Every span, and every field of a log line or span, is in the registry | `cargo xtask check`, step "coding standards" |
 | The reference lists what the code has | `cargo xtask docs --check` |
 | Names have the right form, units are UCUM base units, no metric has an attribute that is not marked for metrics | the tests of `orewyn::telemetry` |
 | Metrics, traces and OTLP are off by default | `crates/orewyn/tests/it/config/secure_defaults.rs` |
