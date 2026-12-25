@@ -144,10 +144,7 @@ impl State {
             let ridden = self.entities.all.get(&id);
             let vehicle =
                 ridden.and_then(|e| e.vehicle.or_else(|| (!e.riders.is_empty()).then_some(id)));
-            let slots = match source {
-                Some(Source::Npc(_, npc)) => npc.equipment.clone(),
-                _ => self.tracking.bodies.filled(id),
-            };
+            let slots = self.slots_seen(id, source);
             for &client in report.appeared(entry) {
                 out.then(client, Tracked::Spawn(Box::new(spawn.clone())));
                 if !slots.is_empty() {

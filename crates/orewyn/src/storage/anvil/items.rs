@@ -5,13 +5,12 @@
 //! An item that the data does not have is left out, with a warning.
 
 use super::{block_data, convert::dress_stand};
-use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
-
 use crate::model::item::{
     ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
     PlacedBlock, PotionContents,
 };
 use crate::wire::{Encode, Nbt, NbtCompound};
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
@@ -27,6 +26,7 @@ mod cooking;
 mod crafter;
 mod crossbow;
 mod display;
+mod gear;
 mod held;
 mod hive;
 mod jigsaw_block;

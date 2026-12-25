@@ -14,6 +14,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod record;
 mod revive;
 
+pub(crate) use record::is_mob;
+
 use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use crate::kernel::chunks::{WorldChunks, chunk_of};

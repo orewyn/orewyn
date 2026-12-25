@@ -1,7 +1,7 @@
 //! What an item says of the entity that it becomes.
 
 use super::ItemStack;
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec, snbt};
 
 /// The `entity_data` of a spawn egg or an armour stand, with the item's custom name as the
 /// entity's.
@@ -13,6 +13,26 @@ pub(crate) struct ItemEntity {
     pub kind: Option<String>,
     /// Whether it has a custom name.
     pub named: bool,
+}
+
+/// The data that `summon` gives an entity.
+#[derive(Debug)]
+pub(crate) struct SummonData {
+    /// The data as network NBT.
+    pub nbt: Vec<u8>,
+    /// It is a skeleton horse that waits for a player, as `SkeletonTrap`.
+    pub trap: bool,
+}
+
+impl SummonData {
+    /// The data of its SNBT `text`; `None` for text that is no compound.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let data = snbt::parse(text).ok()?;
+        Some(Self {
+            trap: data.get("SkeletonTrap") == Some(&Nbt::Byte(1)),
+            nbt: encode_to_vec(&data),
+        })
+    }
 }
 
 impl ItemStack {
