@@ -1,6 +1,9 @@
 //! Events whose body is bytes.
 
-use super::{AdvancementLoad, AdvancementReward, Event, LootLoad, Raised, RecipeLoad};
+use super::{
+    AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, Event, LootLoad,
+    Raised, RecipeLoad, StatisticChange,
+};
 use alloc::vec::Vec;
 
 /// An event with a payload of bytes: one of the platform's, or a plugin's own.
@@ -11,6 +14,15 @@ pub(super) fn custom(event: &str, payload: Vec<u8>) -> Raised {
         AdvancementLoad::NAME => Some(Raised::AdvancementLoad(AdvancementLoad)),
         AdvancementReward::NAME => {
             AdvancementReward::from_payload(&payload).map(Raised::AdvancementReward)
+        }
+        AdvancementDone::NAME => {
+            AdvancementDone::from_payload(&payload).map(Raised::AdvancementDone)
+        }
+        AdvancementRevoke::NAME => {
+            AdvancementRevoke::from_payload(&payload).map(Raised::AdvancementRevoke)
+        }
+        StatisticChange::NAME => {
+            StatisticChange::from_payload(&payload).map(Raised::StatisticChange)
         }
         _ => None,
     };

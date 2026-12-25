@@ -69,6 +69,7 @@ mod places;
 mod player_settings;
 mod plugin;
 mod plugin_input;
+mod plugin_progress;
 mod presence;
 mod profiler;
 pub mod projectiles;
@@ -169,7 +170,7 @@ pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
     ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder,
-    Sender, Sent, WorldLimits, WorldRow, Worlds, check_template_path,
+    Sender, Sent, Shared, WorldLimits, WorldRow, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
