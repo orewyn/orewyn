@@ -11,12 +11,14 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use orewyn::chunks::BlockPos;
-use orewyn::events::{HitTarget, PlayerChat, PlayerInteractEntity, Reaction, WorldEvent};
 use orewyn::data::EntityName;
+use orewyn::events::{HitTarget, PlayerChat, PlayerInteractEntity, Reaction, WorldEvent};
 use orewyn::prelude::*;
 
 const BLOCK: [i32; 3] = [0, 62, 0];
 const CHEST: BlockPos = BlockPos { x: 2, y: 63, z: 0 };
+/// The block that a piston pushes.
+const PUSHED: [i32; 3] = [4, 63, 4];
 const KEYS: [&str; 7] = ["bool", "int", "float", "text", "bytes", "list", "group"];
 
 /// One value of each kind, in the order of [`KEYS`].
@@ -50,6 +52,72 @@ fn said(result: Result<(), Error>) -> String {
 
 fn gem(value: i64) -> Item {
     Item::new("paper").with_data("test:data/int", value)
+}
+
+/// Four sheets of paper that hold one value of each kind.
+fn full() -> Item {
+    KEYS.iter()
+        .zip(values())
+        .fold(Item::new("paper").count(4), |item, (key, value)| {
+            item.with_data(&format!("test:data/{key}"), value)
+        })
+}
+
+/// `count [kinds kept]` of each stack, by slot.
+fn holding(slots: &[(u8, Item)]) -> String {
+    let each: Vec<String> = slots
+        .iter()
+        .map(|(_, item)| format!("{}x[{}]", item.amount(), kept(|k| item.data(k))))
+        .collect();
+    each.join(" ")
+}
+
+/// The words about the values that the tests of items and moved blocks ask for.
+fn about_kept(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    player: PlayerHandle,
+    word: &str,
+) -> Result<Option<String>, Error> {
+    Ok(match word {
+        "full" => {
+            ctx.give_items(player, &[full()])?;
+            None
+        }
+        "holds" => Some(holding(&ctx.inventory(player)?)),
+        "stash" => {
+            let chest = ctx.block_state("minecraft:chest")?;
+            ctx.set_blocks(world, &[([CHEST.x, CHEST.y, CHEST.z], chest)], false)?;
+            ctx.set_container(world, CHEST, &[(0, Some(full()))])?;
+            None
+        }
+        "stashed" => Some(holding(&ctx.container(world, CHEST)?.slots)),
+        // Another kind than the one stored, and a key that nothing is stored under.
+        "mistype" => {
+            let data = ctx.chunk_data(world, [0, 0])?;
+            let number = data.get("test:data/text").and_then(|v| v.as_int());
+            let text = data
+                .get("test:data/int")
+                .and_then(|v| v.as_text().map(ToOwned::to_owned));
+            let absent = data.get("test:data/absent");
+            Some(format!("{number:?} {text:?} {absent:?}"))
+        }
+        "cbig" => {
+            let big = "x".repeat(40_000);
+            Some(said(ctx.set_chunk_data(world, [0, 0], "test:data/big", big)))
+        }
+        "gmark" => {
+            ctx.set_block_data(world, PUSHED, "test:data/int", 1)?;
+            None
+        }
+        "gread" => {
+            let at = |x| ctx.block_data(world, [x, PUSHED[1], PUSHED[2]]);
+            let values = [at(PUSHED[0])?, at(PUSHED[0] + 1)?]
+                .map(|d| d.get("test:data/int").and_then(|v| v.as_int()));
+            Some(format!("{values:?}"))
+        }
+        _ => None,
+    })
 }
 
 /// The words about a player, each followed by its UUID.
@@ -129,7 +197,12 @@ fn mark(ctx: &mut Ctx, used: &PlayerInteractEntity) -> Result<(), Error> {
     }
     let world = ctx.world("orewyn:world")?;
     for (key, value) in KEYS.iter().zip(values()) {
-        ctx.set_entity_data(world, EntityName::Uuid(entity.uuid), &format!("test:data/{key}"), value)?;
+        ctx.set_entity_data(
+            world,
+            EntityName::Uuid(entity.uuid),
+            &format!("test:data/{key}"),
+            value,
+        )?;
     }
     ctx.share_entity_data(world, EntityName::Uuid(entity.uuid), "test:data/open", 1)?;
     ctx.tell(used.player, &format!("marked {:x}", entity.uuid))
@@ -220,7 +293,7 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
             let chest = ctx.container(world, CHEST)?;
             return Ok(Some(listed(&chest.slots)));
         }
-        _ => {}
+        _ => return about_kept(ctx, world, player, word),
     }
     Ok(None)
 }
@@ -277,7 +350,9 @@ impl Keeper {
         if core::mem::take(&mut self.tag)
             && let Ok(world) = ctx.world("orewyn:world")
         {
-            if let Err(e) = ctx.set_entity_data(world, EntityName::Uuid(entity.uuid), "test:data/int", 1) {
+            if let Err(e) =
+                ctx.set_entity_data(world, EntityName::Uuid(entity.uuid), "test:data/int", 1)
+            {
                 ctx.warn(e.message());
             }
         }
@@ -340,8 +415,18 @@ impl Other {
             let uuid = u128::from_str_radix(uuid, 16).unwrap_or_default();
             let told = match ctx.world("orewyn:world") {
                 Ok(world) => {
-                    let own = said(ctx.set_entity_data(world, EntityName::Uuid(uuid), "test:data/int", 0));
-                    let open = said(ctx.set_entity_data(world, EntityName::Uuid(uuid), "test:data/open", 2));
+                    let own = said(ctx.set_entity_data(
+                        world,
+                        EntityName::Uuid(uuid),
+                        "test:data/int",
+                        0,
+                    ));
+                    let open = said(ctx.set_entity_data(
+                        world,
+                        EntityName::Uuid(uuid),
+                        "test:data/open",
+                        2,
+                    ));
                     format!("{own} | {open}")
                 }
                 Err(e) => String::from(e.message()),

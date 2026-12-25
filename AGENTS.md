@@ -64,6 +64,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Lock files of the plugin crates | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check with the real client | `cargo xtask client-check --accept-eula --java <Java 25>` ([guide](docs/guides/client-check.md); needs Xvfb, a Vulkan driver and network) |
 | Screenshot a running instance with the real client | `cargo xtask screenshot --accept-eula --java <Java 25>` ([guide](docs/guides/screenshot.md)) |
+| Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/redstone/cases` or `tests/blocks/cases`) |

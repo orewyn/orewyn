@@ -477,7 +477,9 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 # let _ = claim;
 ```
 
-Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
+
+Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md).
 
 ## Entities of a plugin
 
