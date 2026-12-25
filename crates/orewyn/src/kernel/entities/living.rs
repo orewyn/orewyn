@@ -9,7 +9,7 @@ use std::sync::Arc;
 use orewyn_shared::world::physics::{Build, MoveEffects, Mover};
 
 use super::sizes::living_size;
-use super::walkers::WALKERS;
+use super::walkers::{FLYERS, WALKERS};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -90,7 +90,10 @@ impl State {
         (body.pos, body.velocity) = (e.position, e.velocity);
         [body.yaw, body.pitch] = e.rotation;
         body.effects = move_effects(&e.wounds.effects);
-        let drive = body.drive.unwrap_or_default();
+        let mut drive = body.drive.unwrap_or_default();
+        if !body.swims && !e.kind.info().is_some_and(|k| FLYERS.contains(&k.name)) {
+            drive.flight = None;
+        }
         let from = body.pos[1];
         physics.live(&Loaded(Some(chunks)), body, drive);
         // A chicken flaps as it falls, as `Chicken.aiStep`.

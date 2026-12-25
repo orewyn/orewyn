@@ -9,7 +9,7 @@ use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, GoalSelector, is_full_tick};
 use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{PathMode, PathQuery};
-use orewyn_shared::world::physics::Drive;
+use orewyn_shared::world::physics::{BUOYANCY, Drive};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::head::Head;
@@ -149,17 +149,13 @@ impl FishMind {
         let step = (path.age < STUCK)
             .then(|| path.walk.steer(senses.feet, width, speed))
             .flatten();
-        let (Some((yaw, mut drive)), Some(to)) = (step, path.walk.ahead(width)) else {
+        let Some((yaw, mut drive)) = step else {
             self.path = None;
             return None;
         };
         self.speed = speed;
         drive.jump = false;
-        let way: [f64; 3] = std::array::from_fn(|i| to[i] - senses.feet[i]);
-        let far = way.iter().map(|v| v * v).sum::<f64>().sqrt();
-        #[expect(clippy::cast_possible_truncation, reason = "a part of 1")]
-        let up = (way[1] / far.max(1.0e-5)) as f32;
-        Some((yaw, drive, speed * up * 0.1))
+        Some((yaw, drive, path.walk.lift(senses.feet, width, speed)))
     }
 }
 
@@ -181,11 +177,12 @@ impl MobMind for FishMind {
         }
         let step = self.steer(&senses);
         let walks = step.is_some();
-        let (yaw, drive, lift) = step.unwrap_or_else(|| (senses.yaw, Drive::default(), 0.0));
+        let (yaw, mut drive, lift) = step.unwrap_or_else(|| (senses.yaw, Drive::default(), 0.0));
         // Its eyes under water, it holds itself up against its own sinking.
         let [x, y, z] = senses.feet;
         let eyes = block_of([x, y + f64::from(senses.size[2]), z]);
-        let buoyancy = if world.water(eyes) { 0.005 } else { 0.0 };
+        let buoyancy = if world.water(eyes) { BUOYANCY } else { 0.0 };
+        drive.flight = Some(lift + buoyancy);
         let eye_y = y + f64::from(senses.size[2]);
         let (yaw, head) = self.head.turn(&senses, None, eye_y, yaw, walks);
         MobAction {
@@ -193,7 +190,6 @@ impl MobMind for FishMind {
             yaw,
             head,
             drive,
-            flight: Some(lift + buoyancy),
             bites: false,
             mate: None,
             lays: false,
