@@ -39,6 +39,8 @@ pub struct ClusterFile {
     pub listen: String,
     /// The game instances of a proxy: name to `host:port`.
     pub games: BTreeMap<String, String>,
+    /// The external instances of a proxy, by name.
+    pub external: BTreeMap<String, ExternalFile>,
     /// The service instance of a game instance: name to `host:port`, at most one.
     pub service: BTreeMap<String, String>,
     /// Where a game instance keeps the writes that wait for the service instance.
@@ -52,10 +54,19 @@ impl Default for ClusterFile {
             certificates: "cluster-certs".to_owned(),
             listen: "127.0.0.1:25566".to_owned(),
             games: BTreeMap::new(),
+            external: BTreeMap::new(),
             service: BTreeMap::new(),
             outbox: "outbox.db".to_owned(),
         }
     }
+}
+
+/// One entry of `[cluster.external]`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExternalFile {
+    /// Its `host:port`.
+    pub address: String,
 }
 
 /// Who this instance is in its cluster.
@@ -78,6 +89,8 @@ pub enum Cluster {
         member: Member,
         /// Name to `host:port`, at least one.
         games: BTreeMap<String, String>,
+        /// External instances: name to `host:port`.
+        external: BTreeMap<String, String>,
     },
     /// Accepts links from proxies.
     Game {
@@ -132,6 +145,10 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         f.mode != InstanceMode::Game && !table.service.is_empty(),
         "cluster.service",
     )?;
+    refuse(
+        f.mode != InstanceMode::Proxy && !table.external.is_empty(),
+        "cluster.external",
+    )?;
     // An instance with no worlds has none of these listeners.
     let refuse_admin = || {
         refuse(f.metrics.enabled, "metrics.enabled")?;
@@ -144,13 +161,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         InstanceMode::Standalone => Cluster::Standalone,
         InstanceMode::Proxy => {
             refuse_admin()?;
-            if table.games.is_empty() {
-                return Err(bad("cluster.games", "a proxy needs a game instance"));
-            }
-            Cluster::Proxy {
-                member: member()?,
-                games: table.games.clone(),
-            }
+            proxy(table, member()?)?
         }
         InstanceMode::Game => {
             refuse(f.query.enabled, "query.enabled")?;
@@ -177,6 +188,24 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     })
 }
 
+fn proxy(table: &ClusterFile, member: Member) -> Result<Cluster, ConfigError> {
+    if table.games.is_empty() {
+        return Err(bad("cluster.games", "a proxy needs a game instance"));
+    }
+    if table.external.keys().any(|n| table.games.contains_key(n)) {
+        return Err(bad("cluster.external", "a name is in `cluster.games` too"));
+    }
+    Ok(Cluster::Proxy {
+        member,
+        games: table.games.clone(),
+        external: table
+            .external
+            .iter()
+            .map(|(name, e)| (name.clone(), e.address.clone()))
+            .collect(),
+    })
+}
+
 /// The keys of the table, a group of [`crate::config::KEYS`].
 pub(crate) const KEYS: &[Key] = &[
     Key {
@@ -194,6 +223,10 @@ pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "cluster.games",
         doc: "The game instances of a proxy, each as `name = \"host:port\"`.",
+    },
+    Key {
+        name: "cluster.external",
+        doc: "The external instances of a proxy, Paper or vanilla servers, each as a table `[cluster.external.<name>]` with `address = \"host:port\"`. A proxy plugin sends a player to one by its name. A name must not be in `cluster.games` too. The instance must run with `online-mode=false` and must be reachable by the proxy only.",
     },
     Key {
         name: "cluster.service",

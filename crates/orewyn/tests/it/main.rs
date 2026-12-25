@@ -13,6 +13,7 @@ mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
+mod arrow_effects;
 mod backups;
 mod beacons;
 mod beds;

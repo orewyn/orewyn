@@ -96,9 +96,8 @@ fn shot_sound(kind: Thrown, random: &mut TickRandom) -> (&'static str, (f32, f32
 impl State {
     /// Shoots what `stack` is out of the front of the dispenser at `pos`.
     ///
-    /// `ponytail:` a tipped or spectral arrow gives no effect, an ice ball hurts like a
-    /// snowball and a blue or brown egg hatches a plain chicken. Upgrade path: the effects of
-    /// projectiles (issue 680).
+    /// `ponytail:` an ice ball hurts like a snowball and a blue or brown egg hatches a plain
+    /// chicken. Upgrade path: the variants of projectiles (issue 680).
     pub(crate) fn dispense_shot(
         &mut self,
         world: &str,
@@ -125,8 +124,15 @@ impl State {
             Thrown::SmallFireball => (None, vec![(SHARED, MetadataValue::Byte(ON_FIRE))]),
             _ => (None, vec![(ITEM, MetadataValue::Item(one.clone()))]),
         };
-        let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
-            .then(|| Box::new(self.potion_of(&one)));
+        let potion = match kind {
+            Thrown::SplashPotion | Thrown::LingeringPotion => Some(Box::new(self.potion_of(&one))),
+            Thrown::Arrow => {
+                let ammo = self.ammo(Some(&one));
+                metadata.extend(ammo.metadata());
+                ammo.potion
+            }
+            _ => None,
+        };
         let config = Config::of(kind);
         self.projectiles.made += 1;
         let made = self.projectiles.made;

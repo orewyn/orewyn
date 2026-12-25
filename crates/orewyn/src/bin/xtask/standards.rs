@@ -7,6 +7,7 @@
 mod adr;
 mod deps;
 mod file_length;
+mod independence;
 mod lints;
 mod locks;
 mod naming;
@@ -27,7 +28,7 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, test \
-         layout, ADR numbers, lock files, plugin READMEs, recording skips, the name)"
+         layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel)"
     );
     let mut problems = Vec::new();
     for member in members {
@@ -48,6 +49,7 @@ pub(crate) fn check(root: &Path, members: &[Member]) -> Result<()> {
     locks::check(root, &mut problems)?;
     skips::check(root, members, &mut problems)?;
     naming::check(root, &mut problems)?;
+    independence::check(root, &mut problems)?;
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",

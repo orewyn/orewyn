@@ -153,9 +153,12 @@ impl BackupStore for Store {
     }
 
     fn start(self: Arc<Self>) -> Result<Box<dyn Copying>, String> {
+        let sources = self.all();
+        // Here, on the tick thread, where nothing writes.
+        backup::pin(&sources).map_err(|e| e.to_string())?;
         let copy = std::thread::Builder::new()
             .name("backup".to_owned())
-            .spawn(move || create(&self.config.backup, &self.all()))
+            .spawn(move || create(&self.config.backup, &sources))
             .map_err(|e| e.to_string())?;
         Ok(Box::new(Thread(copy)))
     }

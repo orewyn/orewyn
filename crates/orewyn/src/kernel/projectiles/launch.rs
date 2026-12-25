@@ -48,6 +48,8 @@ fn aim(yaw: f32, pitch: f32, lift: f32, speed: f64, random: &mut TickRandom) -> 
 /// What a player is about to send into the air.
 pub(super) struct Launch {
     pub kind: Thrown,
+    /// Its entity type.
+    pub entity: &'static str,
     /// `[yaw, pitch]`.
     pub look: [f32; 2],
     /// Degrees to turn the way aside, as for the outer arrows of Multishot.
@@ -130,6 +132,7 @@ impl State {
         };
         let launch = Launch {
             kind,
+            entity: kind.entity(),
             look,
             turn: 0.0,
             inherits: true,
@@ -168,7 +171,7 @@ impl State {
             _ => BELOW_EYES,
         };
         let start = [at[0], at[1] + eyes - below, at[2]];
-        let entity_kind = EntityKind::by_name(launch.kind.entity())?;
+        let entity_kind = EntityKind::by_name(launch.entity)?;
         self.projectiles.made += 1;
         let made = self.projectiles.made;
         let mut random = TickRandom::new(&[self.tick, SALT, made]);

@@ -169,7 +169,7 @@ impl State {
         };
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let target = Editor::new(chunks, changed).struck(struck, shot.flight.is_arrow());
-        if shot.potion.as_ref().is_some_and(|p| p.is_water()) {
+        if shot.arrow.is_none() && shot.potion.as_ref().is_some_and(|p| p.is_water()) {
             self.douse_fires(world, struck, shot.flight.velocity);
         }
         if let Some(owner) = shot.owner.filter(|_| target) {

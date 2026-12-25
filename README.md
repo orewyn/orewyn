@@ -34,7 +34,7 @@ A world can also be stored in one [Polar](docs/guides/worlds.md#polar-worlds) or
 
 ## Build
 
-You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. One dependency lives in a SHA-256 git repository, which released Cargo cannot fetch yet: run `sh tools/sha256-cargo.sh` once before the first build ([why](docs/adr/0605-satchel-in-its-own-repository.md)). Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
+You need [rustup](https://rustup.rs) (or `brew install rustup`); a Rust from another package manager cannot add the plugin target. The toolchain version is pinned in `rust-toolchain.toml`, so rustup installs the right one for you. Building the plugins also needs the `wasm32-wasip2` target. `rust-toolchain.toml` lists it, but a toolchain that rustup installed earlier lacks it: run `rustup target add wasm32-wasip2` once.
 
 ```sh
 git clone https://github.com/orewyn/orewyn.git
@@ -85,7 +85,7 @@ Offline mode (`online-mode = false`) skips the Mojang session check. Use it only
 ## Chat and commands
 
 Players chat and run vanilla's commands; the operators, bans and whitelist use vanilla's files. See [docs/guides/commands.md](docs/guides/commands.md).
-To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn's own proxy takes players to its game instances and moves them between them without a reconnect; it is not finished ([clusters](docs/guides/clusters.md)).
+To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn's own proxy takes players to its game instances and moves them between them without a reconnect. A proxy plugin can also send a player to a Paper or vanilla server ([external instances](docs/guides/clusters.md#external-instances)). The proxy is not finished ([clusters](docs/guides/clusters.md)).
 
 ## Plugins
 
