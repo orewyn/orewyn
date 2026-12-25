@@ -121,7 +121,9 @@ pub(in crate::storage::anvil::convert) fn write(
     }
     if saved.loose.is_none() {
         for (key, value) in [(AGE, saved.life.age), (LOVE, saved.life.love.into())] {
-            if value != 0 || out.get(key).is_some() {
+            // A tadpole counts its age up by itself, so what it was read with stays.
+            let own = key == AGE && saved.kind == "tadpole";
+            if !own && (value != 0 || out.get(key).is_some()) {
                 out.insert(key, Nbt::Int(value));
             }
         }

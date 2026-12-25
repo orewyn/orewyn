@@ -158,6 +158,18 @@ pub struct Change {
     pub blocks: Vec<(Pos, u32)>,
 }
 
+/// A mob that leaves a bucket.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Released {
+    /// The kind without the namespace.
+    pub kind: &'static str,
+    /// Where it appears.
+    pub at: [f64; 3],
+    /// The components of the bucket's item, as network NBT. The kernel fills them in: a
+    /// block provider knows the item by name only.
+    pub components: Vec<u8>,
+}
+
 /// What a tick of a block, or a use of an item, does. The kernel sets `blocks`, then
 /// `changes`, then schedules the ticks.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -186,8 +198,17 @@ pub struct Reaction {
     pub gives: Vec<String>,
     /// Mobs that appear: the kind without the namespace, where, and the yaw.
     pub spawns: Vec<(&'static str, [f64; 3], f32)>,
-    /// Mobs that leave a bucket, which never despawn: the kind without the namespace and where.
-    pub releases: Vec<(&'static str, [f64; 3])>,
+    /// Mobs that leave a bucket, which never despawn.
+    pub releases: Vec<Released>,
     /// The food that the player who clicked eats, by its name without the namespace.
     pub eats: Option<&'static str>,
+}
+
+impl Reaction {
+    /// Gives the mobs that leave a bucket what the item of that bucket holds.
+    pub fn release_with(&mut self, components: &[u8]) {
+        for released in &mut self.releases {
+            released.components = components.to_vec();
+        }
+    }
 }

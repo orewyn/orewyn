@@ -49,7 +49,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod plugin_folder;
-pub use appearance::AppearanceFormat;
+pub use appearance::{AppearanceFormat, Bucketed};
 pub(crate) use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;

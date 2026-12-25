@@ -28,6 +28,7 @@ mod blocks;
 mod blocks_light;
 mod bows;
 mod brewing;
+mod buckets;
 mod cargo_orewyn;
 mod cauldrons;
 mod chat;

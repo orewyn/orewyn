@@ -71,6 +71,7 @@ fn ask<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> Op
         item: &stack.kind.name,
         from: pos,
         facing,
+        components: &stack.components,
     })
 }
 
