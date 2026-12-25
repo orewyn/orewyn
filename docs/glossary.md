@@ -11,6 +11,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Game instance | An instance that runs worlds and plugins. |
 | Proxy instance | An instance that accepts client connections and routes them to game instances. |
 | Service instance | An instance that keeps the data that the instances of a cluster share. |
+| Outbox | The file of a game instance in which writes to the service instance wait until the service has made them, once and in order. |
 | Epoch | The number of a writer of the service storage; a write with an older one than the stored one is refused. |
 | Tracking | Deciding which entities each player sees and what to tell them when one changes. |
 | Watcher | A player as tracking sees it: a position and a view distance. |

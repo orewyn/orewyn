@@ -42,6 +42,8 @@ pub struct Instance {
     shutdown: CancellationToken,
     /// Whether the link to the service instance is up.
     service: tokio::sync::watch::Receiver<bool>,
+    /// The writes that wait for the service instance.
+    outbox: Option<cluster::Outbox>,
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
@@ -101,7 +103,7 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
         let front = Front::prepare(config)?;
-        let service = cluster::ServiceLink::prepare(config)?;
+        let service = cluster::ServiceLink::prepare(config).await?;
         let access = Arc::new(commands::access(config)?);
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
@@ -150,6 +152,7 @@ impl Instance {
             accept,
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
+        let outbox = service.outbox();
         let service = service.start(&shutdown, &tasks);
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
@@ -157,6 +160,7 @@ impl Instance {
             addr,
             shutdown,
             service,
+            outbox,
             tasks,
             accept,
             host,
@@ -206,6 +210,13 @@ impl Instance {
     #[must_use]
     pub fn service_linked(&self) -> tokio::sync::watch::Receiver<bool> {
         self.service.clone()
+    }
+
+    /// Where a game instance writes to the service instance of
+    /// `cluster.service`; `None` without one.
+    #[must_use]
+    pub fn outbox(&self) -> Option<cluster::Outbox> {
+        self.outbox.clone()
     }
 
     /// Stops accepting, ends every connection, and waits for them to close.

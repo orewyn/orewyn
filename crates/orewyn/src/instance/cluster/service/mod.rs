@@ -3,6 +3,7 @@
 //! ([ADR i0274](../../../../docs/adr/i0274-service-instance-and-its-storage.md)).
 
 mod client;
+pub(super) mod messages;
 mod sqlite;
 mod storage;
 
@@ -16,12 +17,15 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 pub(in crate::instance) use client::ServiceLink;
-pub use storage::{ServiceStorage, open_service_storage};
+pub(super) use sqlite::open_database;
+pub use storage::{ServiceStorage, WriteId, open_service_storage};
 
 use super::identity;
 use super::protocol::VERSION;
+use super::protocol::{WRITES, decode, encode};
 use crate::config::{Cluster, Config};
-use crate::net::link::{Incoming, Limits, Listener, Role};
+use crate::net::link::{Incoming, Limits, Link, Listener, Role};
+use messages::{FromService, ToService};
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -67,7 +71,11 @@ impl Service {
         let (set, linked) = watch::channel(Vec::new());
         let shutdown = CancellationToken::new();
         let tasks = TaskTracker::new();
-        tasks.spawn(accept(listener, set, shutdown.clone(), tasks.clone()));
+        let held = Held {
+            linked: set,
+            storage: Arc::clone(&storage),
+        };
+        tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         Ok(Self {
             addr,
             storage,
@@ -101,7 +109,14 @@ impl Service {
     }
 }
 
-async fn accept(listener: Listener, linked: Linked, stop: CancellationToken, tasks: TaskTracker) {
+/// What each link needs.
+#[derive(Clone)]
+struct Held {
+    linked: Linked,
+    storage: Arc<dyn ServiceStorage>,
+}
+
+async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: TaskTracker) {
     loop {
         let incoming = tokio::select! {
             () = stop.cancelled() => break,
@@ -109,9 +124,9 @@ async fn accept(listener: Listener, linked: Linked, stop: CancellationToken, tas
         };
         match incoming {
             Ok(incoming) => {
-                let (linked, stop) = (linked.clone(), stop.clone());
+                let (held, stop) = (held.clone(), stop.clone());
                 tasks.spawn(async move {
-                    stop.run_until_cancelled(hold(incoming, linked)).await;
+                    stop.run_until_cancelled(hold(incoming, held)).await;
                 });
             }
             Err(e) => {
@@ -123,7 +138,7 @@ async fn accept(listener: Listener, linked: Linked, stop: CancellationToken, tas
 }
 
 /// Holds one link until the game instance ends it.
-async fn hold(incoming: Incoming, linked: Linked) {
+async fn hold(incoming: Incoming, held: Held) {
     let address = incoming.address();
     let link = match incoming.handshake().await {
         Ok(link) => link,
@@ -132,17 +147,45 @@ async fn hold(incoming: Incoming, linked: Linked) {
     };
     let game = link.peer().name.to_string();
     tracing::info!(%game, "game instance linked");
-    let (_sender, mut receiver) = link.split();
-    linked.send_modify(|linked| linked.push(game.clone()));
-    // No service has a message yet, so a message ends the link.
-    match receiver.recv().await {
-        Ok(None) => tracing::info!(%game, "game instance unlinked"),
-        Ok(Some(_)) => tracing::warn!(%game, "link ended: unknown message"),
-        Err(e) => tracing::warn!(%game, "link lost: {e}"),
+    held.linked.send_modify(|linked| linked.push(game.clone()));
+    match serve(link, &game, held.storage.as_ref()).await {
+        Ok(()) => tracing::info!(%game, "game instance unlinked"),
+        Err(e) => tracing::warn!(%game, "link lost: {e:#}"),
     }
-    linked.send_modify(|linked| {
+    held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);
         }
     });
+}
+
+/// Makes the writes of one game instance, one at a time and in their order.
+/// A write that the storage fails on ends the link, so that it is sent again.
+async fn serve(link: Link, game: &str, storage: &dyn ServiceStorage) -> anyhow::Result<()> {
+    let version = link.version();
+    let (sender, mut receiver) = link.split();
+    while let Some(message) = receiver.recv().await? {
+        anyhow::ensure!(version >= WRITES, "unknown message");
+        let ToService::Write {
+            stream,
+            seq,
+            oldest,
+            key,
+            epoch,
+            value,
+        } = decode(&message)?;
+        // Under the name of the certificate, so that the copy of an outbox
+        // file on another instance is a writer of its own.
+        let writer = format!("{game}/{stream}");
+        let id = WriteId {
+            writer: &writer,
+            seq,
+            oldest,
+        };
+        let written = storage.put(id, &key, epoch, &value).await?;
+        sender
+            .send(encode(&FromService::Written { seq, written })?)
+            .await?;
+    }
+    Ok(())
 }

@@ -41,6 +41,8 @@ pub struct ClusterFile {
     pub games: BTreeMap<String, String>,
     /// The service instance of a game instance: name to `host:port`, at most one.
     pub service: BTreeMap<String, String>,
+    /// Where a game instance keeps the writes that wait for the service instance.
+    pub outbox: String,
 }
 
 impl Default for ClusterFile {
@@ -51,6 +53,7 @@ impl Default for ClusterFile {
             listen: "127.0.0.1:25566".to_owned(),
             games: BTreeMap::new(),
             service: BTreeMap::new(),
+            outbox: "outbox.db".to_owned(),
         }
     }
 }
@@ -84,6 +87,8 @@ pub enum Cluster {
         listen: SocketAddr,
         /// The name and `host:port` of the service instance, if the cluster has one.
         service: Option<(String, String)>,
+        /// The file of the writes that wait for it.
+        outbox: PathBuf,
     },
     /// Accepts links from game instances.
     Service {
@@ -152,10 +157,14 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
             if table.service.len() > 1 {
                 return Err(bad("cluster.service", "names one service instance at most"));
             }
+            if table.outbox.is_empty() {
+                return Err(bad("cluster.outbox", "names a file"));
+            }
             Cluster::Game {
                 member: member()?,
                 listen,
                 service: table.service.clone().pop_first(),
+                outbox: PathBuf::from(&table.outbox),
             }
         }
         InstanceMode::Service => {
@@ -189,6 +198,10 @@ pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "cluster.service",
         doc: "The service instance that a game instance links to, as one `name = \"host:port\"`. Empty for none.",
+    },
+    Key {
+        name: "cluster.outbox",
+        doc: "The file where a game instance with a `cluster.service` keeps the writes that wait for the service instance. It is created when missing. Each instance needs its own, on a local disk.",
     },
 ];
 
