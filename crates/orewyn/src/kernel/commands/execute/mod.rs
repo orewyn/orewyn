@@ -2,6 +2,7 @@
 
 mod conditions;
 
+use crate::kernel::commands::Heard;
 use orewyn_shared::world::game_rules::MAX_COMMAND_FORKS;
 
 use crate::model::command::{ArgKind, Invocation, Op, Step, parse_chain};
@@ -106,7 +107,7 @@ impl State {
                 continue;
             };
             let mut next = by.clone();
-            next.forked = true;
+            next.heard = next.heard.max(Heard::NoFailures);
             match step.op {
                 Op::As => next.executor = Some(target),
                 Op::At => {

@@ -1,6 +1,7 @@
 //! Signs by hand, as vanilla's `SignBlock` and `SignBlockEntity`: a placed sign opens its
 //! editor, a click edits it again, dyes, ink sacs and honeycomb change it.
 
+mod click;
 mod face;
 
 use orewyn_shared::world::behaviour::{Effect, Pos};
@@ -162,6 +163,7 @@ impl State {
             self.block_sound(&world, pos, sound, 1.0);
             return Some(BlockDeed::ItemUsedOn);
         }
+        let ran = self.click_sign(player, &world, pos, front);
         if state.waxed {
             let sound = if hanging {
                 "block.hanging_sign.waxed_interact_fail"
@@ -169,6 +171,7 @@ impl State {
                 "block.sign.waxed_interact_fail"
             };
             self.block_sound(&world, pos, sound, 1.0);
+        } else if ran {
         } else if free && face.editable {
             self.open_editor(player, world, pos, front);
         } else {

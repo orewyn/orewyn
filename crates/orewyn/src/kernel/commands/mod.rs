@@ -51,7 +51,7 @@ pub use env::CommandEnv;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
-pub(crate) use source::Source;
+pub(crate) use source::{Heard, Source};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -122,6 +122,17 @@ impl State {
             }
         }
         self.run_from(&source, line)
+    }
+
+    /// Runs the command of a clicked sign.
+    pub(crate) fn run_sign_command(&mut self, player: EntityId, pos: [i32; 3], line: &str) {
+        let source = self.sign_source(player, pos);
+        // `ponytail:` only built-in commands, as a plugin's command is an event of the line
+        // that a player typed. Upgrade path: that of `execute` below.
+        if self.parse_inner(&source, line).is_ok() {
+            // Nobody is told why it failed.
+            let _ = self.run_from(&source, line);
+        }
     }
 
     /// Runs a line that was sent. If it waits for a name, all of it runs again later.
