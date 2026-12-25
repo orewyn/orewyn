@@ -33,7 +33,7 @@ async fn lists(client: &mut TestClient, wanted: &str, present: bool) {
 /// Runs a command that moves the player until the client sees `wanted`. A game
 /// instance that just started takes no identity for a few seconds, so the first
 /// tries may fail.
-async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(&Seen) -> bool) {
+pub(super) async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(&Seen) -> bool) {
     let started = Instant::now();
     loop {
         client.command(command).await.unwrap();

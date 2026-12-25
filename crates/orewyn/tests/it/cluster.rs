@@ -7,6 +7,7 @@ mod modes;
 mod outbox;
 mod ownership;
 mod play;
+mod player_list;
 mod plugins;
 mod proxies;
 mod service;

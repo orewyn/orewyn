@@ -10,6 +10,7 @@ use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
 use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy, ViewSource};
+use super::listing;
 use super::owners::Owners;
 use super::send::send;
 use crate::model::access::Access;
@@ -80,7 +81,15 @@ pub(super) async fn serve(
         waiting: Arc::new(Semaphore::new(WAITING_REQUESTS)),
         accepted: Arc::default(),
     };
-    let ended = players.run(&mut receiver, &view).await;
+    let (list, owners, sender) = (
+        players.edge.listed_players(),
+        players.owners.clone(),
+        players.sender.clone(),
+    );
+    let ended = tokio::select! {
+        ended = players.run(&mut receiver, &view) => ended,
+        () = listing::publish(list, owners, sender) => Ok(()),
+    };
     players.end().await;
     ended
 }
