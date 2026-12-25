@@ -1,5 +1,6 @@
 //! The link listener of a game instance.
 
+mod enter;
 mod named;
 mod others;
 mod owners;
@@ -16,8 +17,8 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use self::owners::Owners;
-use super::identity;
 use super::protocol::{Gate, VERSION, ViewSource};
+use super::{PlayerHolds, identity};
 use crate::config::Member;
 use crate::model::EdgeLink;
 use crate::model::access::Access;
@@ -32,7 +33,7 @@ pub(crate) async fn accept_proxies(
     listen: SocketAddr,
     shutdown: CancellationToken,
     tasks: TaskTracker,
-    kernel: (EdgeLink, Arc<Access>, ViewSource),
+    kernel: (EdgeLink, Arc<Access>, Option<PlayerHolds>, ViewSource),
 ) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
     let identity = identity(member, Role::Game)?;
     let gate = Gate::new(identity.name().clone())?;
@@ -47,7 +48,14 @@ pub(crate) async fn accept_proxies(
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "listening for proxies");
-    let kernel = (kernel.0, kernel.1, Owners::default(), gate, kernel.2);
+    let kernel = Kernel {
+        edge: kernel.0,
+        access: kernel.1,
+        players: kernel.2,
+        owners: Owners::default(),
+        gate,
+        view: kernel.3,
+    };
     let accept = tokio::spawn(async move {
         loop {
             let incoming = tokio::select! {
@@ -68,12 +76,20 @@ pub(crate) async fn accept_proxies(
     Ok((addr, accept))
 }
 
+/// What the links of a game instance share.
+#[derive(Clone)]
+struct Kernel {
+    edge: EdgeLink,
+    access: Arc<Access>,
+    /// Who a cluster service keeps.
+    players: Option<PlayerHolds>,
+    owners: Owners,
+    gate: Gate,
+    view: ViewSource,
+}
+
 /// Holds one link until the proxy ends it or the instance stops.
-async fn hold(
-    incoming: Incoming,
-    kernel: (EdgeLink, Arc<Access>, Owners, Gate, ViewSource),
-    shutdown: CancellationToken,
-) {
+async fn hold(incoming: Incoming, kernel: Kernel, shutdown: CancellationToken) {
     let address = incoming.address();
     let link = tokio::select! {
         () = shutdown.cancelled() => return,
