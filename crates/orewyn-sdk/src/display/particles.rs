@@ -3,8 +3,9 @@
 
 use alloc::vec::Vec;
 
-use crate::satchel::fx::{Data, Dot, Frame, Particle};
-use crate::satchel::geom::Vec3;
+use crate::particles::{Data, Dot, Frame, Particle};
+use crate::text::Rgb;
+use crate::vec3::Vec3;
 
 /// The most particles one host call takes.
 const CALL: usize = 2048;
@@ -24,27 +25,32 @@ fn real(out: &mut Vec<u8>, v: f32) {
     out.extend_from_slice(&v.to_le_bytes());
 }
 
+/// `0xRRGGBB`.
+fn rgb(Rgb(r, g, b): Rgb) -> u32 {
+    u32::from_be_bytes([0, r, g, b])
+}
+
 fn data(out: &mut Vec<u8>, data: Data, origin: Vec3) {
     let dust = |scale: f32| scale.clamp(0.01, 4.0);
     match data {
         Data::Dust { color, scale } => {
             out.push(1);
-            word(out, color.rgb());
+            word(out, rgb(color));
             real(out, dust(scale));
         }
         Data::Transition { from, to, scale } => {
             out.push(2);
-            word(out, from.rgb());
-            word(out, to.rgb());
+            word(out, rgb(from));
+            word(out, rgb(to));
             real(out, dust(scale));
         }
         Data::Tint { color, alpha } => {
             out.push(3);
-            word(out, u32::from(alpha) << 24 | color.rgb());
+            word(out, u32::from(alpha) << 24 | rgb(color));
         }
         Data::Spell { color, power } => {
             out.push(4);
-            word(out, 0xff00_0000 | color.rgb());
+            word(out, 0xff00_0000 | rgb(color));
             real(out, power);
         }
         Data::Block(state) => {
@@ -66,10 +72,10 @@ fn data(out: &mut Vec<u8>, data: Data, origin: Vec3) {
         } => {
             out.push(8);
             vector(out, target - origin);
-            word(out, color.rgb());
+            word(out, rgb(color));
             word(out, ticks);
         }
-        _ => out.push(0),
+        Data::None => out.push(0),
     }
 }
 
@@ -114,13 +120,11 @@ pub(super) fn calls(frame: &Frame) -> impl Iterator<Item = Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::satchel::fx::Color;
-
     #[test]
     fn a_frame_over_one_call_is_split_and_an_empty_one_makes_none() {
         let mut frame = Frame::new();
         assert_eq!(calls(&frame).count(), 0);
-        let dust = Particle::dust(Color::WHITE, 1.0);
+        let dust = Particle::dust(Rgb(255, 255, 255), 1.0);
         for _ in 0..=CALL {
             frame.push(&dust, Vec3::default(), Vec3::default());
         }

@@ -46,7 +46,11 @@ impl State {
             self.ignite(blow.target, seconds);
         }
         if kind == Some("mace_smash") {
-            self.after_smash(attacker, blow.target);
+            let at = self.parts.positions.get(&blow.target).map(Position::block);
+            let on_ground = self.bodies.get(&blow.target).is_some_and(|b| b.on_ground);
+            if let Some(at) = at {
+                self.after_smash(attacker, blow.target, (at, on_ground));
+            }
         }
         let worn: Vec<(EquipmentSlot, Enchantment)> = ARMOR
             .into_iter()

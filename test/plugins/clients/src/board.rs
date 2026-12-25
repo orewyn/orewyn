@@ -2,9 +2,9 @@
 //! both 5 ticks later and takes both away 10 ticks later.
 
 use orewyn::display::Who;
+use orewyn::particles::{Data, Frame, Particle};
 use orewyn::prelude::*;
-use orewyn::satchel::fx::{Color, Data, Frame, Particle};
-use orewyn::satchel::geom::Vec3;
+use orewyn::text::Rgb;
 
 use crate::joined;
 
@@ -180,7 +180,7 @@ impl Particles {
 fn frame() -> Frame {
     let mut frame = Frame::new();
     let still = Vec3::default();
-    let dust = Particle::dust(Color::hex(0xff_0000), 2.0);
+    let dust = Particle::dust(Rgb(255, 0, 0), 2.0);
     frame.push(&dust, Vec3::new(1.5, 66.0, 2.5), still);
     let flame = Particle::new("flame");
     frame.push(&flame, Vec3::new(2.5, 66.0, 2.5), Vec3::new(0.0, 0.5, 0.0));

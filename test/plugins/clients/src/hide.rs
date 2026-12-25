@@ -3,8 +3,6 @@
 
 use orewyn::display::board::Team;
 use orewyn::prelude::*;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 /// Answers the `vis` commands.
 #[orewyn::plugin(id = "test:hide")]

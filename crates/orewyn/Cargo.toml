@@ -65,7 +65,6 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest"]
 
 [dependencies]
-satchel = { workspace = true }
 orewyn-shared = { path = "../orewyn-shared" }
 anyhow = { workspace = true }
 bytes = { workspace = true }

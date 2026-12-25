@@ -184,6 +184,12 @@ impl<S> Io<S> {
         self.conn.enable_encryption(keys);
     }
 
+    /// Gives up the states, for a connection whose packets are only carried on.
+    pub(crate) fn into_connection(mut self, frame_limit: usize) -> Connection {
+        self.conn.set_frame_limit(frame_limit);
+        self.conn
+    }
+
     /// Moves to the next state, whose frames may have up to `frame_limit` bytes.
     pub(crate) fn into_state<T>(mut self, frame_limit: usize) -> Io<T> {
         self.conn.set_frame_limit(frame_limit);

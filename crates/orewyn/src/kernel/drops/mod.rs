@@ -200,6 +200,17 @@ impl State {
             f64::from(y) + within() - 0.125,
             f64::from(z) + within(),
         ];
+        self.pop_item(world, position, stack);
+    }
+
+    /// Drops a stack at `position`, where a mob died.
+    pub(crate) fn drop_from_mob(&mut self, world: &str, position: [f64; 3], stack: ItemStack) {
+        self.pop_item(world, position, stack);
+    }
+
+    /// Puts an item on its way with vanilla's small hop.
+    fn pop_item(&mut self, world: &str, position: [f64; 3], stack: ItemStack) {
+        let mut random = self.drop_random();
         let velocity = [
             unit(&mut random) * 0.2 - 0.1,
             0.2,

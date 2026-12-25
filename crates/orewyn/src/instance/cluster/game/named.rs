@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::super::protocol::{PlayerCard, PlayerIdentity, ToProxy};
@@ -55,14 +56,19 @@ impl Players {
             properties,
             skin_parts: connection.client.skin_parts,
         };
-        let owner = self.owners.claim(self.link, card);
+        let (owner, replaced) = self.owners.claim(self.link, card);
         let others = Introductions::new(self.owners.clone(), self.link);
         let sender = self.sender.clone();
         let task = match self.holds.clone() {
             None => {
-                let commands = self.edge.joined(profile, connection);
+                // Not after a newer join from another link, which the kernel
+                // would then take for the older one.
+                let commands = self
+                    .owners
+                    .while_owner(uuid, owner, || self.edge.joined(profile, connection))
+                    .unwrap_or_else(|| mpsc::channel(1).1);
                 self.commands
-                    .spawn(send_commands(session, commands, sender, others))
+                    .spawn(send_commands(session, commands, sender, others, replaced))
             }
             Some(holds) => {
                 let entry = Entry {
@@ -71,10 +77,13 @@ impl Players {
                     connection,
                     owners: self.owners.clone(),
                     owner,
+                    replaced: replaced.clone(),
                 };
                 self.commands.spawn(async move {
                     match entry.enter(&holds, session, &sender).await {
-                        Some(commands) => send_commands(session, commands, sender, others).await,
+                        Some(commands) => {
+                            send_commands(session, commands, sender, others, replaced).await
+                        }
                         None => session,
                     }
                 })

@@ -52,6 +52,11 @@ impl Front {
         })
     }
 
+    /// Lets plugins send players to these external instances.
+    pub(super) fn external(&self, external: std::collections::BTreeMap<String, String>) {
+        self.shared.set_external(external);
+    }
+
     /// Sends each login to the kernel of the proxy's own plugins first.
     pub(super) fn plugins(&self, link: EdgeLink) {
         self.shared.set_proxy(link);

@@ -123,9 +123,13 @@ impl State {
         let shooting = self.shooting(&bow);
         let endless = self.game_mode(player) == GameMode::Creative;
         let slot = self.inventory(player).arrow_slot();
-        // A creative player and Infinity keep the arrow, and the shot one gives nobody
-        // an arrow.
-        let kept = endless || (shooting.infinite && slot.is_some());
+        let stack = slot.and_then(|at| self.inventory(player).own.get(at).cloned().flatten());
+        // A creative player and Infinity, which keeps only plain arrows, keep the arrow,
+        // and the shot one gives nobody an arrow.
+        let plain = stack
+            .as_ref()
+            .is_some_and(|s| s.kind.name == "minecraft:arrow");
+        let kept = endless || (shooting.infinite && plain);
         let item = match slot {
             Some(at) if !kept => self.inventory(player).take_one(at),
             _ if kept => None,
@@ -134,12 +138,15 @@ impl State {
         let critical = power >= 1.0;
         let flags = if critical { CRITICAL } else { 0 };
         let enchanted = Enchanted::of(&shooting);
+        let ammo = self.ammo(stack.as_ref());
         let mut metadata = enchanted.metadata();
         metadata.push((FLAGS, MetadataValue::Byte(flags)));
+        metadata.extend(ammo.metadata());
         let mut launched = 0;
         for turn in turns(shooting.projectiles, shooting.spread) {
             let launch = Launch {
                 kind: Thrown::Arrow,
+                entity: ammo.entity,
                 look,
                 turn,
                 inherits: true,
@@ -155,7 +162,7 @@ impl State {
                     crossbow: false,
                     enchanted: enchanted.clone(),
                 }),
-                potion: None,
+                potion: ammo.potion.clone(),
                 lift: 0.0,
                 sound: (1.0, shot_pitch, SoundCategory::Player),
             };

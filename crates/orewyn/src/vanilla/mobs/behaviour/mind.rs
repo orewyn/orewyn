@@ -10,6 +10,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::breed::Breed;
 use super::follow_parent::FollowParent;
 use super::leash;
+use super::panic::Panic;
 use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
@@ -59,6 +60,7 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
+        goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
         goals.add_boxed(2, Box::new(Breed::default()));
         goals.add_boxed(3, Box::new(Tempt::new(animal.food, animal.tempt)));
         goals.add_boxed(4, Box::new(FollowParent::new(animal.follow_parent)));
@@ -78,6 +80,7 @@ impl Mind {
                 look: None,
                 baby: false,
                 in_love: false,
+                hurt: false,
                 peers: Vec::new(),
                 mate: None,
             },
@@ -101,6 +104,7 @@ impl Mind {
         let seen = senses.players.iter().filter(|p| near(p.feet));
         self.body.players.extend(seen.cloned());
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
+        self.body.hurt = senses.hurt;
         self.body.mate = None;
         self.body.peers.clear();
         if senses.baby || senses.in_love {

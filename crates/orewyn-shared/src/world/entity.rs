@@ -28,6 +28,8 @@ pub struct SavedEntity {
     pub leash: Option<[i32; 3]>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
+    /// The health of a mob that was hurt, as vanilla's `Health`.
+    pub health: Option<f32>,
     /// What a dropped item or an experience orb holds.
     pub loose: Option<SavedLoose>,
     /// What only orewyn keeps; `None` for an entity that another program wrote.
@@ -107,6 +109,7 @@ impl SavedEntity {
 impl PartialEq for SavedEntity {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
+            && self.health.map(f32::to_bits) == other.health.map(f32::to_bits)
             && (&self.kind, self.uuid, &self.loose, self.life, self.leash)
                 == (
                     &other.kind,

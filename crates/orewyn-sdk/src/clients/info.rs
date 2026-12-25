@@ -1,5 +1,6 @@
 //! What a client said about itself, and the connection's latency.
 
+use crate::npcs::Skin;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
@@ -26,7 +27,7 @@ pub struct ClientInfo {
     pub skin_parts: u8,
     /// The signed skin the player joined with; `None` without one, as in offline mode
     /// without proxy forwarding.
-    pub skin: Option<satchel::npc::Skin>,
+    pub skin: Option<Skin>,
     /// `left` or `right`.
     pub main_hand: String,
     /// Whether the client filters text.
@@ -56,12 +57,10 @@ impl ClientInfo {
                 "chat-colors" => c.chat_colors = v == "true",
                 "skin-parts" => c.skin_parts = v.parse().unwrap_or(0),
                 "skin" => {
-                    c.skin = v
-                        .split_once(' ')
-                        .map(|(value, signature)| satchel::npc::Skin {
-                            value: value.to_string(),
-                            signature: signature.to_string(),
-                        });
+                    c.skin = v.split_once(' ').map(|(value, signature)| Skin {
+                        value: value.to_string(),
+                        signature: signature.to_string(),
+                    });
                 }
                 "main-hand" => c.main_hand = v.to_string(),
                 "text-filtering" => c.text_filtering = v == "true",
