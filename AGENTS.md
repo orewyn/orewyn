@@ -70,6 +70,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record vanilla lightning cases | `cargo xtask lightning-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/lightning/cases`) |
 | Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn/tests/edge/components/cases.txt`) |
 | Record vanilla melee fights | `cargo xtask combat-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/combat/cases`) |
+| Record vanilla anvil results | `cargo xtask anvil-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/anvil/cases`) |
 | Record vanilla hunger, eating and healing | `cargo xtask food-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/food/cases`) |
 | Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |

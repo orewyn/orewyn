@@ -12,14 +12,13 @@ use command::{command, suggest};
 use screen::screen;
 use target::target_to_wit;
 
+use super::events::handle_to_wit;
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
 use crate::model::health::ConnectionHealth;
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
-
-use super::events::handle_to_wit;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 
 fn hand(h: Hand) -> pe::Hand {
@@ -115,6 +114,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClosed(_)
         | ClientAction::UseEntity { .. }
         | ClientAction::ContainerButton { .. }
+        | ClientAction::AnvilName(_)
         | ClientAction::SetBeacon { .. }
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }

@@ -30,7 +30,8 @@ pub(crate) fn targets(
             | Kind::Cartography
             | Kind::Smithing
             | Kind::Grindstone
-            | Kind::Loom => from + 1 < upper,
+            | Kind::Loom
+            | Kind::Anvil => from + 1 < upper,
             _ => false,
         };
         return if input {
@@ -67,6 +68,7 @@ pub(crate) fn targets(
         Kind::Beacon if stack.count == 1 && is_one_of(stack, &PAYMENT_ITEMS) => {
             std::iter::once(0).chain(other).collect()
         }
+        Kind::Anvil => [0, 1].into_iter().chain(other).collect(),
         Kind::Smithing => {
             let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
             place.map_or(other, |at| vec![at])

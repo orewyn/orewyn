@@ -91,6 +91,10 @@ impl MenuView {
     }
 
     /// Whether a click or a close of this container ID is meant for the menu.
+    pub(crate) fn is_open(&self) -> bool {
+        self.open.is_some()
+    }
+
     pub(crate) fn is_for(&self, container: i32) -> bool {
         self.open.is_some() && container == self.container
     }
@@ -183,18 +187,22 @@ impl MenuView {
         let Some(menu) = self.open.as_ref().filter(|m| is_anvil(m)) else {
             return Ok(None);
         };
-        // What vanilla's anvil filters and refuses.
-        let text: String = text
-            .chars()
-            .filter(|c| *c >= ' ' && *c != '\u{a7}' && *c != '\u{7f}')
-            .collect();
-        let typed = (text.chars().count() <= MENU_TEXT).then(|| MenuText {
+        let typed = anvil_name(text).map(|text| MenuText {
             menu: menu.id.clone(),
             text,
         });
         self.send_contents(io, codec, lower).await?;
         Ok(typed)
     }
+}
+
+/// The typed text as vanilla's anvil filters it; `None` where it refuses it.
+pub(super) fn anvil_name(text: &str) -> Option<String> {
+    let text: String = text
+        .chars()
+        .filter(|c| *c >= ' ' && *c != '\u{a7}' && *c != '\u{7f}')
+        .collect();
+    (text.chars().count() <= MENU_TEXT).then_some(text)
 }
 
 fn is_anvil(menu: &Menu) -> bool {
