@@ -1,7 +1,7 @@
 //! What plugins ask about NPCs, and how many each may have.
 
 use crate::kernel::store::EntityId;
-use crate::model::{Equipped, Hand, Npc};
+use crate::model::{Equipped, Hand, Npc, NpcForm};
 use crate::plugin::contracts::Handle;
 
 use super::{Op, Sender, Worlds, lock_err};
@@ -36,6 +36,8 @@ pub enum NpcGesture {
 pub enum NpcChange {
     /// What it holds and wears; the slots left out are empty.
     Equip(Vec<Equipped>),
+    /// The entity it appears as, and how that looks.
+    Form(NpcForm),
     /// Whether its name shows.
     NameShown(bool),
     /// Whether each viewer sees it in the viewer's own skin.

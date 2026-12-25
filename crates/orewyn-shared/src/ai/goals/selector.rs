@@ -2,6 +2,7 @@
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
+use core::marker::PhantomData;
 
 use super::{Flag, Flags, Goal};
 
@@ -16,15 +17,16 @@ pub const fn is_full_tick(age: u32, entity_id: u32) -> bool {
     age <= 1 || age.wrapping_add(entity_id).is_multiple_of(2)
 }
 
-struct Slot<C: ?Sized> {
+struct Slot<C: ?Sized, G: ?Sized> {
     id: GoalId,
     priority: i32,
     flags: Flags,
     running: bool,
-    goal: Box<dyn Goal<C>>,
+    goal: Box<G>,
+    context: PhantomData<fn(&mut C)>,
 }
 
-impl<C: ?Sized> Slot<C> {
+impl<C: ?Sized, G: Goal<C> + ?Sized> Slot<C, G> {
     fn start(&mut self, context: &mut C) {
         if !self.running {
             self.running = true;
@@ -40,16 +42,17 @@ impl<C: ?Sized> Slot<C> {
     }
 }
 
-/// The goals of one mob. A lower priority number wins.
-pub struct GoalSelector<C: ?Sized> {
-    slots: Vec<Slot<C>>,
+/// The goals of one mob. A lower priority number wins. `G` is how the goals are boxed:
+/// name `dyn Goal<C> + Send` for a selector that another thread may own.
+pub struct GoalSelector<C: ?Sized, G: ?Sized = dyn Goal<C>> {
+    slots: Vec<Slot<C, G>>,
     /// The goal that holds each flag, by [`Flag::index`].
     locked: [Option<GoalId>; 4],
     disabled: Flags,
     next: u32,
 }
 
-impl<C: ?Sized> Default for GoalSelector<C> {
+impl<C: ?Sized, G: ?Sized> Default for GoalSelector<C, G> {
     fn default() -> Self {
         Self {
             slots: Vec::new(),
@@ -63,6 +66,13 @@ impl<C: ?Sized> Default for GoalSelector<C> {
 impl<C: ?Sized> GoalSelector<C> {
     /// Adds a goal. Goals of one priority are asked in the order they were added.
     pub fn add(&mut self, priority: i32, goal: impl Goal<C> + 'static) -> GoalId {
+        self.add_boxed(priority, Box::new(goal))
+    }
+}
+
+impl<C: ?Sized, G: Goal<C> + ?Sized> GoalSelector<C, G> {
+    /// [`GoalSelector::add`] for a selector that names how its goals are boxed.
+    pub fn add_boxed(&mut self, priority: i32, goal: Box<G>) -> GoalId {
         let id = GoalId(self.next);
         self.next += 1;
         self.slots.push(Slot {
@@ -70,7 +80,8 @@ impl<C: ?Sized> GoalSelector<C> {
             priority,
             flags: goal.flags(),
             running: false,
-            goal: Box::new(goal),
+            goal,
+            context: PhantomData,
         });
         id
     }

@@ -9,6 +9,7 @@ Purpose: the first-party vanilla providers, which make an orewyn world behave li
 | `blocks` | `vanilla:blocks`: placement states, shape updates, support rules |
 | `physics` | `vanilla:physics`: collision of a box with block shapes, and the movement of a player |
 | `spawning` | `vanilla:spawning`: the natural spawn cycle and despawning ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)) |
+| `mobs` | `vanilla:mobs`: the vanilla mobs that act, on shared behaviours ([AI design](../../../../docs/design/ai.md#vanilla-mobs)) |
 | `redstone` | The parity redstone engine of `vanilla:redstone`, on its own `Host` trait |
 | `loot` | The loot table engine |
 | `rules` | World rules: game rules, weather, sleeping, the world border |

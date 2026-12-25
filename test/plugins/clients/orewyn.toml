@@ -534,9 +534,12 @@ roles = ["game"]
 safe = ["world", "region"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
 [plugin.events."orewyn:world/player-entered"]
+
+[plugin.events."orewyn:player/attack"]
+react = true
 
 # A query, so that the tick system runs each tick.
 [plugin.queries.players]

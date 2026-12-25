@@ -18,8 +18,9 @@ pub(crate) struct SyncPackets {
     pub dimension_types: Vec<String>,
     /// The damage type names; a name's position is its registry ID.
     pub damage_types: Vec<String>,
-    /// The painting variant names; a name's position is its registry ID.
-    pub painting_variants: Vec<String>,
+    /// The entry names of every synchronised registry, for entity data that
+    /// names one; a name's position is its registry ID.
+    pub entries: Vec<(String, Vec<String>)>,
 }
 
 fn id(s: &str) -> Result<Identifier, EdgeError> {
@@ -32,10 +33,16 @@ fn list<T>(items: Vec<T>, what: &str) -> Result<PrefixedVec<T>, EdgeError> {
 
 impl SyncPackets {
     /// The registry ID of a painting variant; the first for a name that the data does not
-    /// have.
-    pub(crate) fn painting_variant(&self, name: &str) -> i32 {
-        let found = self.painting_variants.iter().position(|n| n == name);
+    /// The ID of an entry of `minecraft:<registry>`; 0 for an unknown one.
+    pub(crate) fn entry(&self, registry: &str, name: &str) -> i32 {
+        let of = |(id, _): &&(String, Vec<String>)| id.strip_prefix("minecraft:") == Some(registry);
+        let found = self.entries.iter().find(of);
+        let name = |n: &String| {
+            n.strip_prefix("minecraft:").unwrap_or(n)
+                == name.strip_prefix("minecraft:").unwrap_or(name)
+        };
         found
+            .and_then(|(_, entries)| entries.iter().position(name))
             .and_then(|i| i32::try_from(i).ok())
             .unwrap_or_default()
     }
@@ -97,12 +104,6 @@ impl SyncPackets {
             .find(|(name, _)| name == "minecraft:damage_type")
             .map(|(_, entries)| entries.clone())
             .unwrap_or_default();
-        let painting_variants = sync
-            .registries
-            .iter()
-            .find(|(name, _)| name == "minecraft:painting_variant")
-            .map(|(_, entries)| entries.clone())
-            .unwrap_or_default();
         let tags = UpdateTags {
             registries: list(tags, "tag registries")?,
         };
@@ -115,7 +116,7 @@ impl SyncPackets {
             packets,
             dimension_types,
             damage_types,
-            painting_variants,
+            entries: sync.registries.clone(),
         })
     }
 }

@@ -39,6 +39,7 @@ mod loot;
 mod menus;
 mod message_clicks;
 mod npc_acts;
+mod npc_forms;
 mod npcs;
 mod portals;
 mod progress;

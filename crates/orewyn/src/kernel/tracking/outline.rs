@@ -78,8 +78,14 @@ impl State {
         if let Some(e) = self.entities.all.get(&entity) {
             return Some(e.uuid.to_string());
         }
-        if let Some(look) = self.tracking.npcs.look(entity) {
-            return Some(look.name.clone());
+        if let Some((uuid, look)) = self.tracking.npcs.look(entity) {
+            // A team names a player by its name and anything else by its UUID.
+            let player = look.form.kind.is_none();
+            return Some(if player {
+                look.name.clone()
+            } else {
+                uuid.to_string()
+            });
         }
         Some(self.player_name(entity)).filter(|n| !n.is_empty())
     }

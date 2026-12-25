@@ -105,7 +105,8 @@ pub use earned::{
 };
 pub use effect::WorldEffect;
 pub use entity::{
-    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
+    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry,
+    pack_degrees,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -128,7 +129,7 @@ pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
 };
 pub use movement::Movement;
-pub use npc::{Npc, NpcLook, NpcSkin};
+pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
     PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
 };

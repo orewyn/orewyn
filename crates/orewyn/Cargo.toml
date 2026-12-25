@@ -71,6 +71,7 @@ anyhow = { workspace = true }
 bytes = { workspace = true }
 fearless_simd = { workspace = true }
 flate2 = { workspace = true }
+zip = { workspace = true }
 getrandom = { workspace = true }
 lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 md-5 = { workspace = true }

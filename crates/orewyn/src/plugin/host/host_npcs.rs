@@ -5,11 +5,13 @@
 use std::sync::Arc;
 
 use crate::kernel::{Hide, NpcChange, NpcGesture, Sender, Worlds};
-use crate::model::{EquipmentSlot, Equipped, Hand, Npc, NpcLook, NpcSkin};
+use crate::model::{EquipmentSlot, Equipped, Hand, Npc, NpcForm, NpcLook, NpcSkin};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::{host_hidden, host_items};
+
+mod look;
 
 /// The longest name that a game profile has.
 const MAX_NAME: usize = 16;
@@ -171,6 +173,7 @@ pub(crate) fn call(
                     skin_parts: *skin_parts,
                     name_shown: true,
                     viewer_skin: false,
+                    form: NpcForm::default(),
                 }),
                 equipment: Vec::new(),
             };
@@ -179,6 +182,10 @@ pub(crate) fn call(
         ("remove", [Value::U32(number)]) => worlds.remove_npc(by, world, *number),
         ("equip", [Value::U32(number), Value::Bytes(items)]) => {
             let change = NpcChange::Equip(equipment(worlds, items)?);
+            worlds.change_npc(by, world, *number, change)
+        }
+        ("look", [Value::U32(number), Value::Str(kind), Value::Bytes(data)]) => {
+            let change = NpcChange::Form(look::form(worlds, kind, data)?);
             worlds.change_npc(by, world, *number, change)
         }
         ("name-shown", [Value::U32(number), Value::Bool(shown)]) => {
