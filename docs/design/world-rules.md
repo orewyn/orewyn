@@ -22,6 +22,9 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
 | `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
 | `max_block_modifications` | The most blocks of one `fill` |
+| `max_command_forks` | The most sources that one `execute` line takes through its steps and runs. Values above 1,048,576 count as that, so that a line always costs the tick a bounded time |
+| `limited_crafting` | Whether a player crafts only the [recipes unlocked](progress.md) in its book. The client is told. A grid that no entry of the book makes, such as a dyed item, is never refused |
+| `global_sound_events` | Whether an end portal that opens is heard by every player of the instance, or only by those near it |
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
 | `players_sleeping_percentage` | How many must be in bed to [skip the night](#sleeping) |

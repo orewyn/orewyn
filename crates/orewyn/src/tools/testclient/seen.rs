@@ -27,8 +27,7 @@ pub enum Seen {
         /// The advancements and criteria that have been obtained.
         obtained: Vec<(String, String)>,
     },
-    /// A system message, as [`crate::tools::testclient::markup`]: its text, with `[colour]`
-    /// before a coloured span and `*` around a bold one.
+    /// A system message, as [`crate::tools::testclient::markup`] writes it.
     Message(String),
     /// The operator warning of a full disk or a failing save.
     LowDiskSpace,
@@ -36,8 +35,7 @@ pub enum Seen {
     Payload(String, Vec<u8>),
     /// A cookie to keep: name and bytes.
     Cookie(String, Vec<u8>),
-    /// The links of the pause menu, as label and URL. A label that the client
-    /// translates is its kind, such as `Website`.
+    /// The links of the pause menu, as label (a translated one is its kind) and URL.
     ServerLinks(Vec<(String, String)>),
     /// A resource pack offered or removed in play.
     Pack(PackShown),
@@ -188,6 +186,8 @@ pub enum Seen {
     Weather(u8, f32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),
+    /// Whether only unlocked recipes can be crafted.
+    LimitedCrafting(bool),
     /// A menu on another screen than a chest: its menu registry ID and title.
     MenuScreenOpened(i32, String),
     /// A menu screen opened: its rows of 9 slots and its title as markup.
