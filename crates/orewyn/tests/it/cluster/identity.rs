@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime};
 use orewyn::instance::Instance;
 use orewyn::instance::protocol::{PlayerIdentity, ToGame, ToProxy, VERSION, decode, encode};
 use orewyn::model::{LoginDecision, Text};
-use orewyn::net::link::{Identity, InstanceName, Limits, Link, Role, certs, connect};
+use orewyn::net::link::{Identity, InstanceName, Limits, Link, Role, Versions, certs, connect};
 use uuid::Uuid;
 
 use super::messages::{WAIT, connection, profile};
@@ -33,7 +33,7 @@ async fn link(identity: &Identity, game: &Instance) -> Link {
         identity,
         &name,
         Role::Game,
-        VERSION,
+        Versions::only(VERSION),
         limits,
     )
     .await

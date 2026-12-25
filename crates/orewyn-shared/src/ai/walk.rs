@@ -69,6 +69,12 @@ impl Walk {
         })
     }
 
+    /// The middle of the floor of the node ahead, where a mob of this width heads.
+    #[must_use]
+    pub fn ahead(&self, width: f32) -> Option<[f64; 3]> {
+        self.nodes.get(self.next).map(|node| centre(*node, width))
+    }
+
     /// Which way a mob at `position` that flies heads up or down for the node ahead: 1,
     /// -1 or 0, as vanilla's `FlyingMoveControl`. Call it after [`Walk::steer`].
     #[must_use]

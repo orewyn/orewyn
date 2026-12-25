@@ -17,11 +17,20 @@ const TRIES: usize = 10;
 
 pub(super) struct Stroll {
     speed: f32,
+    one_in: u32,
 }
 
 impl Stroll {
     pub(super) const fn new(speed: f32) -> Self {
-        Self { speed }
+        Self::every(speed, INTERVAL)
+    }
+
+    /// One that sets off on one chance in `interval` ticks.
+    pub(super) const fn every(speed: f32, interval: u32) -> Self {
+        Self {
+            speed,
+            one_in: interval,
+        }
     }
 }
 
@@ -31,7 +40,7 @@ impl Goal<Body> for Stroll {
     }
 
     fn can_use(&mut self, body: &mut Body) -> bool {
-        body.chance(reduced_tick_delay(INTERVAL))
+        body.chance(reduced_tick_delay(self.one_in))
     }
 
     fn can_continue(&mut self, body: &mut Body) -> bool {

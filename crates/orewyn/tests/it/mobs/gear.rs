@@ -3,10 +3,10 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
@@ -187,5 +187,23 @@ async fn a_mob_from_a_spawn_egg_wears_what_the_egg_says() {
     .await;
     let zombie = spawned(&seen, "zombie")[0];
     assert_eq!(slot_of(&seen, zombie, HEAD), Some(item("golden_helmet")));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_weapon_of_a_mob_raises_what_it_deals() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let data = "{equipment:{mainhand:{id:\"minecraft:iron_sword\"}}}";
+    let (wolf, _) = summoned(&instance, &mut ann, "wolf", data, MAIN_HAND).await;
+    ann.attack(wolf).await.unwrap();
+
+    // A bare bite takes 4 health on normal, and the sword adds 5.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !seen.contains(&Fought::Health(11.0)) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.fought_for(Duration::from_millis(100)).await.unwrap());
+    }
     instance.shutdown().await;
 }

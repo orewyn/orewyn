@@ -4,7 +4,7 @@
 mod drops;
 mod pickup;
 
-use crate::kernel::combat::Equipment;
+use crate::kernel::combat::{Equipment, armed_damage};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::saving::is_mob;
 use crate::kernel::store::EntityId;
@@ -49,6 +49,19 @@ impl State {
         };
         e.gear.get_or_insert_default().items[index_of(slot)].clone_from(&stack);
         self.show_gear(id, slot, stack);
+    }
+
+    /// The damage of a hit by the mob `id`, whose type does `base`, with what it holds.
+    pub(super) fn armed(&self, id: EntityId, base: f32) -> f32 {
+        let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_deref());
+        let held = gear.and_then(|g| g.get(EquipmentSlot::MainHand));
+        let data = self.player_settings.combat.as_ref();
+        let sharpness: f32 = held.zip(data).map_or(0.0, |(stack, data)| {
+            let on = self.enchantments_of(stack).into_iter();
+            on.map(|e| data.enchantments.damage(e, false, false, false))
+                .sum()
+        });
+        armed_damage(base, held.map(|s| s.kind.name.as_str())) + sharpness
     }
 
     /// What the armour of a mob adds up to.

@@ -9,6 +9,7 @@
 //!
 //! `ponytail:` the caller moves the others.
 
+mod anger;
 mod apply;
 mod breeding;
 mod bucket;
@@ -104,6 +105,8 @@ pub(crate) struct Entity {
     pub tame: Option<Tame>,
     /// What hits left of it.
     pub wounds: wounds::Wounds,
+    /// Whom it is angry at.
+    pub anger: Option<anger::Anger>,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
     /// Who holds its leash: a player, or a knot of [`Entities::knots`].
@@ -179,6 +182,7 @@ impl Entity {
             tame: None,
             wounds: wounds::Wounds::default(),
             lover: None,
+            anger: None,
             leash: None,
         }
     }

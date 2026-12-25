@@ -2,6 +2,8 @@
 
 use std::io;
 
+use crate::net::link::handshake::Versions;
+
 /// A link failure. Every variant ends the link or the attempt to open it,
 /// except [`LinkError::BadMessageLength`], which only refuses that message.
 #[derive(Debug, thiserror::Error)]
@@ -17,13 +19,13 @@ pub enum LinkError {
     /// that this side does not accept.
     #[error("peer refused: {0}")]
     PeerRefused(String),
-    /// The other side does not speak the current or previous version.
-    #[error("protocol version {ours} and the peer's {theirs} are more than one apart")]
+    /// The two sides give no common version.
+    #[error("no common link version: this side speaks {ours}, the peer {theirs}")]
     Version {
-        /// This side's current version.
-        ours: u16,
-        /// The peer's current version.
-        theirs: u16,
+        /// The versions of this side.
+        ours: Versions,
+        /// The versions of the peer.
+        theirs: Versions,
     },
     /// The listener has its maximum number of links.
     #[error("the peer has no room for another link")]

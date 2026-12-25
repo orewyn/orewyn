@@ -50,6 +50,7 @@ impl State {
         self.tick_spawning();
         self.tick_wounds();
         self.tick_leashes();
+        self.tick_anger();
         self.tick_native_mobs();
         self.tick_life();
         self.tick_living();

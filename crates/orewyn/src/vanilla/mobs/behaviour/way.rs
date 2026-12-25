@@ -2,26 +2,39 @@
 
 use orewyn_shared::ai::{Walk, block_of};
 use orewyn_shared::world::mobs::{MobSenses, MobWorld};
-use orewyn_shared::world::paths::{PathMode, PathQuery};
+use orewyn_shared::world::paths::{FoundPath, PathMode, PathQuery};
 use orewyn_shared::world::physics::Drive;
 
 use super::{Mind, Wanted, ground, hover};
 
 /// How long a path may be: the `follow_range` attribute.
-const FOLLOW_RANGE: f32 = 16.0;
+pub(super) const FOLLOW_RANGE: f32 = 16.0;
 /// A path that is not walked in this many ticks is given up.
-const STUCK: u32 = 200;
+pub(super) const STUCK: u32 = 200;
 /// The ticks between two paths to someone who moves.
 const REPATH: u32 = 10;
 
 /// The path that a mob walks.
 pub(super) struct Path {
     pub(super) walk: Walk,
-    speed: f32,
+    pub(super) speed: f32,
     target: [i32; 3],
     /// Whether it leads to someone, and not to a place of a stroll.
     follows: bool,
-    age: u32,
+    pub(super) age: u32,
+}
+
+impl Path {
+    /// The walk of `found`, which leads to the place `target`.
+    pub(super) fn new(found: &FoundPath, speed: f32, target: [i32; 3]) -> Self {
+        Self {
+            walk: Walk::new(found),
+            speed,
+            target,
+            follows: false,
+            age: 0,
+        }
+    }
 }
 
 impl Mind {
@@ -63,11 +76,8 @@ impl Mind {
             (query.on_ground, query.in_water) = (senses.on_ground, in_water);
             let found = world.find_path(&query)?;
             Some(Path {
-                walk: Walk::new(&found),
-                speed,
-                target,
                 follows,
-                age: 0,
+                ..Path::new(&found, speed, target)
             })
         });
     }

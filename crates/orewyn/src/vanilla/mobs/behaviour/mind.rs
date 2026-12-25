@@ -6,6 +6,7 @@ use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::anger::{Attack, Jaws};
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
@@ -20,10 +21,7 @@ use super::panic::Panic;
 use super::pollinate::Pollinate;
 use super::sit::Sit;
 use super::way::Path;
-use super::{Animal, Body, HiveLife, stroll::Stroll, tempt::Tempt};
-
-/// How far any goal sees players and peers.
-const SEEN: f64 = 16.0;
+use super::{Animal, Body, SEEN, stroll::Stroll, tempt::Tempt};
 
 /// The mind of one animal.
 pub struct Mind {
@@ -36,6 +34,7 @@ pub struct Mind {
     /// The wait for the next egg of one that lays.
     lay: Option<Lay>,
     head: Head,
+    jaws: Jaws,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
     spread: u32,
@@ -54,6 +53,9 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
+        if animal.fights.is_some() {
+            goals.add_boxed(3, Box::new(Attack));
+        }
         goals.add_boxed(3, Box::new(Breed::default()));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
         goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
@@ -81,28 +83,11 @@ impl Mind {
             speed: animal.speed,
             flight: animal.flight,
             goals,
-            body: Body {
-                feet: [0.0; 3],
-                eye_y: 0.0,
-                players: Vec::new(),
-                random,
-                walking: false,
-                wanted: None,
-                look: None,
-                baby: false,
-                in_love: false,
-                hurt: false,
-                peers: Vec::new(),
-                mate: None,
-                sitting: false,
-                owner: None,
-                hive: HiveLife::default(),
-                grazeable: false,
-                graze: None,
-            },
+            body: Body::new(random),
             path: None,
             lay,
             head: Head::default(),
+            jaws: Jaws::default(),
             age: 0,
             spread: u32::from(seed.is_multiple_of(2)),
         }
@@ -114,19 +99,18 @@ impl Mind {
         self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
+        self.body.see(senses.feet, senses.players);
+        (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
+        self.body.hurt = senses.hurt;
+        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
+        self.body.target = senses.target;
+        self.body.mate = None;
+        self.body.peers.clear();
         let feet = senses.feet;
-        self.body.players.clear();
         let near = |at: [f64; 3]| {
             let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
             far <= SEEN * SEEN
         };
-        let seen = senses.players.iter().filter(|p| near(p.feet));
-        self.body.players.extend(seen.cloned());
-        (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
-        self.body.hurt = senses.hurt;
-        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
-        self.body.mate = None;
-        self.body.peers.clear();
         if senses.baby || senses.in_love {
             let others = senses.peers.iter().filter(|p| p.id != senses.id);
             self.body.peers.extend(others.filter(|p| near(p.feet)));
@@ -186,7 +170,9 @@ impl MobMind for Mind {
         let mate = self.body.mate.take();
         let grown = self.lay.as_mut().filter(|_| !senses.baby);
         let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
+        let bites = self.jaws.tick(&self.body, senses.size);
         MobAction {
+            bites,
             yaw,
             head,
             drive,
