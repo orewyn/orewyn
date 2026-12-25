@@ -30,6 +30,8 @@ pub(in crate::vanilla::worldgen::features) struct Placement<'a> {
     /// `knownShape`: the placed blocks keep their states. Coded template pieces leave it off,
     /// and each block then takes the shape its neighbours give it.
     pub(in crate::vanilla::worldgen::features) known_shape: bool,
+    /// Jigsaws stay as they are, as a jigsaw block's Generate may ask.
+    pub(in crate::vanilla::worldgen::features) keep_jigsaws: bool,
 }
 
 impl<'a> Placement<'a> {
@@ -49,6 +51,7 @@ impl<'a> Placement<'a> {
             reference: [0; 3],
             random: PlaceRandom::Decoration,
             known_shape: true,
+            keep_jigsaws: false,
         }
     }
 

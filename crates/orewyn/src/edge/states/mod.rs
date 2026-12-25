@@ -32,6 +32,7 @@ mod idle;
 mod inbound;
 mod interact;
 mod items;
+mod jigsaw_block;
 mod kick;
 mod links;
 pub(crate) mod login;
