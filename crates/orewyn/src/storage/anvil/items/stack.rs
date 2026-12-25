@@ -3,6 +3,8 @@
 use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound};
 
+mod gear;
+
 const DAMAGE: &str = "minecraft:damage";
 
 pub(super) fn int(nbt: Option<&Nbt>) -> Option<i64> {

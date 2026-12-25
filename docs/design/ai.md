@@ -172,6 +172,20 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
 
+## Gear
+
+The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR i1273](../adr/i1273-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
+
+| What | How |
+|---|---|
+| Shown | Every client that sees the mob gets its filled slots, and each change |
+| Protection | Armour points, toughness, knockback resistance and protection enchantments count in a hit, by the stages that players have |
+| Weapon | The held weapon and its sharpness raise what a hit of the mob deals (`kernel::combat::armed_damage`), such as the bite of an angry wolf |
+| Death | With `mob_drops` on, each piece drops by its chance (8.5% for one the mob spawned with, 1% more for each level of looting) when a player hurt the mob a moment ago, damaged at random. A chance over 1 drops the piece whole whoever killed it. Curse of vanishing drops nothing, and a baby drops gear only if it is a monster |
+| Picking up | A mob with `CanPickUpLoot` takes an item within 1 block of its box: armour with more points or toughness, a weapon with more damage, the same item less damaged or with more enchantments, or anything into an empty hand. What it replaces drops by its chance, what it took drops for certain, and it no longer despawns |
+
+Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)), the attribute modifiers of items, the sound of putting a piece on, the item flying to the mob and a plugin's event for a pickup. The mobs that can be hurt, and so protected and made to drop, are those with health ([vanilla mobs](#vanilla-mobs)).
+
 ## Vanilla mobs
 
 `vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.

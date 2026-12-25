@@ -57,6 +57,7 @@ impl State {
         self.tick_life();
         self.tick_living();
         self.tick_drops();
+        self.tick_mob_pickup();
         self.tick_lightning();
         self.tick_projectiles();
         self.tick_hoppers();

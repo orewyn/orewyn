@@ -144,9 +144,11 @@ impl State {
         for entity in self.entities.all.values() {
             let loose = entity.loose.as_ref().and_then(|l| l.item());
             let shot = entity.shot.as_ref().and_then(|s| s.item());
-            if let Some(stack) = loose.or(shot) {
+            let gear = entity.gear.iter().flat_map(|g| g.items.iter().flatten());
+            let mut stacks = loose.or(shot).into_iter().chain(gear).peekable();
+            if stacks.peek().is_some() {
                 let holder = Holder::Entity(entity.uuid);
-                census.add(holder, &entity.world, entity.position, [stack]);
+                census.add(holder, &entity.world, entity.position, stacks);
             }
         }
     }
