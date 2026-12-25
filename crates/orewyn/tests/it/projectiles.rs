@@ -117,3 +117,16 @@ async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
     assert!(back, "the pearl did not land: {got:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
+    let (instance, mut ann, mut bob) = pair("snowball 16").await;
+    instance.command("gamerule pvp false");
+    throw(&mut ann, (EAST, 0.0), 1).await;
+    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let hit = got
+        .iter()
+        .any(|f| matches!(f, Fought::Health(_) | Fought::Velocity { .. }));
+    assert!(!hit, "{got:?}");
+    instance.shutdown().await;
+}

@@ -47,6 +47,8 @@ behaviour is not built:
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
 | Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
 | Spawn egg | Its mob appears in front | Stays |
+| Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
+| Command block minecart | Thrown out: not built | Thrown out |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
 | Splash and lingering potions, bottle o' enchanting | Flies out and bursts as a thrown one | Always flies |
@@ -60,7 +62,7 @@ recorded cases have no entities, so tests on a running instance cover what a dis
 Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and no effect of a tipped or spectral
-arrow yet, and a stand or a mob takes no name or data from its item. A mob that the spawn cycle
+arrow yet, and a stand, a mob or a cart takes no name or data from its item. A mob that the spawn cycle
 knows despawns like any other; the rest stay. A peaceful world keeps the egg of a monster.
 
 The other vanilla behaviours are [issue 680](https://github.com/orewyn/orewyn/issues/680), and a

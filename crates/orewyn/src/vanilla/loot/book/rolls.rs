@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 use super::State;
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::fill::fill;
-use crate::vanilla::loot::item::{ItemStack, id};
+use crate::vanilla::loot::item::{Components, ItemStack, id};
 use crate::vanilla::loot::random::{LootRandom, RandomSequences};
 use crate::vanilla::worldgen::random::LegacyRandom;
 
@@ -38,12 +38,16 @@ impl LootWorld for Water<'_> {
 /// A tool from its neutral form.
 fn tool(stack: &LootStack) -> ItemStack {
     let mut out = ItemStack::new(id(&stack.item), stack.count);
-    if let Ok(Value::Object(components)) = serde_json::from_str(&stack.components) {
-        for (name, value) in components {
-            out.components.insert(id(&name), Arc::new(value));
-        }
-    }
+    out.components.extend(components(&stack.components));
     out
+}
+
+/// The components of a JSON object; none for any other text.
+fn components(json: &str) -> Components {
+    let object = serde_json::from_str(json).ok();
+    let object: Map<String, Value> = object.unwrap_or_default();
+    let entries = object.into_iter();
+    entries.map(|(k, v)| (id(&k), Arc::new(v))).collect()
 }
 
 fn neutral(stack: &ItemStack) -> LootStack {
@@ -155,6 +159,7 @@ impl State {
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let held = loot.tool.map(tool);
         let breaker = loot.by_player.then(player);
+        let block_entity = loot.block_entity.map(components);
         let context = LootContext {
             tool: held.as_ref(),
             this_entity: breaker.as_ref(),
@@ -163,6 +168,7 @@ impl State {
                 block: loot.block,
                 properties: loot.properties,
             }),
+            block_entity: block_entity.as_ref(),
             ..LootContext::default()
         };
         let mut out = Vec::new();

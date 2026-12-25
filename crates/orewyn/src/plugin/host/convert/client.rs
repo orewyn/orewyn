@@ -59,15 +59,6 @@ fn click_mode(mode: ClickMode) -> pe::ClickMode {
     }
 }
 
-/// What a client does with a plugin's menu.
-fn menu(action: &ClientAction) -> pe::ClientAction {
-    match action {
-        ClientAction::MenuClosed(m) => menu_closed(m),
-        ClientAction::MenuText(t) => menu_text(t),
-        _ => pe::ClientAction::Pong(0),
-    }
-}
-
 fn action(action: &ClientAction) -> pe::ClientAction {
     match action {
         ClientAction::Move(m) => pe::ClientAction::Movement(pe::Movement {
@@ -109,19 +100,14 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
         ClientAction::MessageClick(c) => message_click(c),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
-        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
-            window: c.window,
-            block: c.block.map(block),
-            slot: c.slot,
-            button: c.button,
-            mode: click_mode(c.mode),
-        }),
-        ClientAction::ContainerOpen(_)
+        ClientAction::ContainerClick(_)
+        | ClientAction::ContainerOpen(_)
         | ClientAction::PlaceRecipe(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
-        c @ (ClientAction::MenuClosed(_) | ClientAction::MenuText(_)) => menu(c),
+        ClientAction::MenuClosed(m) => menu_closed(m),
+        ClientAction::MenuText(t) => menu_text(t),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None),
         ClientAction::CommandSuggest(s) => suggest(s),
@@ -139,6 +125,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
         | ClientAction::SignText(_)
+        | ClientAction::Jigsaw(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)

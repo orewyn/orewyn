@@ -69,6 +69,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         Clientbound::BlockChangedAck(a) => Seen::BlockAck(a.sequence.0),
         Clientbound::SetCamera(c) => Seen::Camera(c.camera_id.0),
         Clientbound::GameEvent(e) if e.event == 3 => Seen::GameMode(e.param as u8),
+        Clientbound::GameEvent(e) if e.event == 12 => Seen::LimitedCrafting(e.param > 0.0),
         Clientbound::GameEvent(e) if matches!(e.event, 1 | 2 | 7 | 8) => {
             Seen::Weather(e.event, e.param)
         }

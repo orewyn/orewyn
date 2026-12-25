@@ -7,7 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::rules::RulesSlot;
 use crate::model::{Notice, PlayerCommand, RuleState};
 use orewyn_shared::world::game_rules::{
-    GameRule, GameRules, RANDOM_TICK_SPEED, REDUCED_DEBUG_INFO, RuleError, RuleValue,
+    BoolRule, GameRule, GameRules, LIMITED_CRAFTING, PVP, RANDOM_TICK_SPEED, REDUCED_DEBUG_INFO,
+    RuleError, RuleValue,
 };
 
 use crate::kernel::config::KernelConfig;
@@ -19,9 +20,19 @@ use crate::kernel::tick::State;
 pub(crate) struct WorldRules(
     BTreeMap<String, GameRules>,
     pub(crate) crate::kernel::difficulty::Difficulties,
-    /// The players whose client hides debug information, as it was last told.
-    BTreeSet<EntityId>,
+    /// The players whose client was last told that a rule of [`TOLD`] is on, with its place
+    /// there.
+    BTreeSet<(EntityId, usize)>,
 );
+
+/// What tells a client whether a rule is on.
+type Tell = fn(bool) -> PlayerCommand;
+
+/// The rules that a client follows itself, and what tells it of each.
+const TOLD: [(BoolRule, Tell); 2] = [
+    (REDUCED_DEBUG_INFO, PlayerCommand::ReducedDebugInfo),
+    (LIMITED_CRAFTING, PlayerCommand::LimitedCrafting),
+];
 
 fn id_of<'a>(slots: &'a BTreeMap<String, RulesSlot>, world: &'a str) -> &'a str {
     slots.get(world).map_or(world, |s| s.id.as_str())
@@ -70,7 +81,7 @@ impl WorldRules {
     }
 
     pub(crate) fn forget_player(&mut self, player: EntityId) {
-        self.2.remove(&player);
+        self.2.retain(|(p, _)| *p != player);
     }
 }
 
@@ -78,6 +89,12 @@ impl State {
     /// The game rules of a world.
     pub(crate) fn rules_of(&mut self, world: &str) -> GameRules {
         self.rules.of(&self.commands.rules, &self.cfg, world)
+    }
+
+    /// Whether `pvp` being off in `world` keeps `attacker` from hurting a player there:
+    /// only when a player is behind it, themselves included, as in vanilla.
+    pub(crate) fn pvp_forbids(&mut self, attacker: Option<EntityId>, world: &str) -> bool {
+        attacker.is_some_and(|a| self.members.contains_key(&a)) && !self.rules_of(world).bool(PVP)
     }
 
     /// Sets a rule of a world, saves it, and tells what follows it.
@@ -116,23 +133,26 @@ impl State {
         Ok(())
     }
 
-    /// Tells each client whether its world hides debug information, when that changed for
-    /// it: by the rule, or by a join or a change of world. A client starts with all of it.
-    pub(crate) fn tick_debug_info(&mut self) {
+    /// Tells each client the rules of its world that it follows itself, when one changed
+    /// for it: by the rule, or by a join or a change of world. A client starts with all off.
+    pub(crate) fn tick_client_rules(&mut self) {
         let members: Vec<(EntityId, String)> =
             self.members.iter().map(|(p, w)| (*p, w.clone())).collect();
         for (player, world) in members {
-            let reduced = self.rules_of(&world).bool(REDUCED_DEBUG_INFO);
-            if reduced == self.rules.2.contains(&player) {
-                continue;
+            let rules = self.rules_of(&world);
+            for (at, (rule, tell)) in TOLD.into_iter().enumerate() {
+                let on = rules.bool(rule);
+                if on == self.rules.2.contains(&(player, at)) {
+                    continue;
+                }
+                if on {
+                    self.rules.2.insert((player, at));
+                } else {
+                    self.rules.2.remove(&(player, at));
+                }
+                // Left out of replay records, as the border is: it follows a saved rule.
+                self.send_unrecorded(player, tell(on));
             }
-            if reduced {
-                self.rules.2.insert(player);
-            } else {
-                self.rules.2.remove(&player);
-            }
-            // Left out of replay records, as the border is: it follows a saved rule.
-            self.send_unrecorded(player, PlayerCommand::ReducedDebugInfo(reduced));
         }
     }
 }

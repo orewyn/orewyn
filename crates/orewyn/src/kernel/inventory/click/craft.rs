@@ -26,7 +26,15 @@ impl Board<'_> {
             .map(|s| s.stack.as_ref())
             .collect();
         match grid.make {
-            Make::Craft(width) => self.recipes.make(&inputs, width),
+            Make::Craft(width) => {
+                let items: Vec<i32> = inputs.iter().flatten().map(|s| s.kind.id).collect();
+                let locked = |made: &Made| {
+                    let book = &self.recipes.book;
+                    let known = self.unlocked.as_ref();
+                    known.is_some_and(|k| book.locks(&items, made.stack.kind.id, k))
+                };
+                self.recipes.make(&inputs, width).filter(|m| !locked(m))
+            }
             Make::Cut(choice) => {
                 let input = inputs.first().copied().flatten()?;
                 let cut = self.recipes.cuts(input.kind.id).nth(choice?.into())?;

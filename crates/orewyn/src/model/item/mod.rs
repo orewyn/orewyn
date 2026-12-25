@@ -6,12 +6,13 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod book;
 mod brewing;
 mod container;
 mod food;
+mod kept;
 mod kind;
 mod maps;
 mod ops;
@@ -30,6 +31,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
+pub use kept::KeptFormat;
 pub use kind::{Equip, ItemKind, Song};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
@@ -87,6 +89,12 @@ impl ItemStack {
             c.insert("components", Nbt::Compound(components));
         }
         c
+    }
+
+    /// The network NBT of [`Self::to_nbt`].
+    #[must_use]
+    pub fn to_bytes(&self) -> Vec<u8> {
+        encode_to_vec(&self.to_nbt())
     }
 
     /// `count` of an item without changed components. The count is cut to the item's limit,

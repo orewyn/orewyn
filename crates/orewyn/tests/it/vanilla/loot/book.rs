@@ -117,6 +117,7 @@ fn a_block_gives_its_own_drop_to_silk_touch() {
             components: components.to_owned(),
         };
         let loot = BlockLoot {
+            block_entity: None,
             world: "w",
             world_seed: 1,
             block: "minecraft:stone",

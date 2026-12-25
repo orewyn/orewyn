@@ -44,6 +44,7 @@ impl ClientAction {
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)
             | Self::SignText(_)
+            | Self::Jigsaw(_)
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)

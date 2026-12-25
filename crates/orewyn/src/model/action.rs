@@ -158,6 +158,8 @@ pub enum ClientAction {
     SetStructureBlock(Box<crate::model::StructureSubmit>),
     /// What the sign editor sends. Not an event.
     SignText(Box<crate::model::SignSubmit>),
+    /// What a jigsaw block's screen sends. Not an event.
+    Jigsaw(Box<crate::model::JigsawScreen>),
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.

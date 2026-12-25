@@ -93,7 +93,10 @@ impl State {
         let raised = self.raised_shield(blow.target);
         let tick = self.tick;
         let world = self.members.get(&blow.target)?.clone();
-        if spared(&self.rules_of(&world), &data, blow.source.kind) {
+        // Every way one player hurts another ends here: arrows, blasts, thorns.
+        if self.pvp_forbids(blow.attacker, &world)
+            || spared(&self.rules_of(&world), &data, blow.source.kind)
+        {
             return None;
         }
         let difficulty = self.difficulty_of(&world);

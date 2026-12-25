@@ -100,14 +100,25 @@ impl State {
         } else {
             Flags::QUIET
         };
-        self.write_flagged(world, &blocks, flags);
-        self.write_block_entities(world, entities);
+        self.place_built(world, &blocks, entities, flags);
         if !how.strict {
             self.join_placed(world, &blocks);
         }
         if how.entities {
             self.stamp_entities(world, origin, structure, how);
         }
+    }
+
+    /// Writes blocks that were made together, then their block entities.
+    pub(super) fn place_built(
+        &mut self,
+        world: &str,
+        blocks: &[(Pos, u32)],
+        entities: Vec<(Pos, Vec<u8>)>,
+        flags: Flags,
+    ) {
+        self.write_flagged(world, blocks, flags);
+        self.write_block_entities(world, entities);
     }
 
     /// The placed blocks and those around them take the shapes that fit each other, and

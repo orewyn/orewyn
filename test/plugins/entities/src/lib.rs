@@ -4,6 +4,7 @@
 
 mod displays;
 
+use orewyn::entities::EntityData;
 use orewyn::prelude::*;
 
 const AT: [f64; 3] = [2.5, 64.0, 0.5];
@@ -107,6 +108,27 @@ impl Stand {
     #[orewyn::on_world("orewyn:world/entity-removed")]
     fn removed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         self.happened(ctx, event);
+    }
+
+    /// Spawns a marked entity that stays, for the test of a restart.
+    #[orewyn::command("stand keep")]
+    fn keep(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world("orewyn:world")?;
+        ctx.spawn_entity(world, 7, "text_display", AT, [90.0, 0.0])?;
+        ctx.describe_entity(world, 7, &EntityData::new().text(&text!("Kept")))?;
+        ctx.attach_component(world, 7, "test:mark", &[7, 0, 0, 7])?;
+        ctx.tell(player, "kept")
+    }
+
+    /// Says what is read of that entity.
+    #[orewyn::command("stand kept")]
+    fn kept(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world("orewyn:world")?;
+        let state = ctx.entity(world, 7)?.map(|s| (s.kind, s.position, s.rotation));
+        let mark = ctx.entity_component(world, 7, "test:mark")?;
+        ctx.tell(player, &format!("kept {state:?} {mark:?}"))
     }
 
     /// Spawns an entity, then traps.

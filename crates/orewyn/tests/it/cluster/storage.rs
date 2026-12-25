@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn::config::ServiceSettings;
-use orewyn::instance::{ServiceStorage, open_service_storage};
+use orewyn::instance::{ServiceStorage, WriteId, open_service_storage};
 
 async fn open(path: &Path) -> Arc<dyn ServiceStorage> {
     let settings = ServiceSettings {
@@ -17,19 +17,52 @@ async fn open(path: &Path) -> Arc<dyn ServiceStorage> {
     open_service_storage(&settings).await.unwrap()
 }
 
+/// Write `seq` of one outbox, whose earlier ones may all be repeated.
+const fn nth(seq: u64) -> WriteId<'static> {
+    WriteId {
+        writer: "game-1/a",
+        seq,
+        oldest: 1,
+    }
+}
+
 #[tokio::test]
 async fn an_older_epoch_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("service.db");
     let storage = open(&path).await;
     assert_eq!(storage.get("a").await.unwrap(), None);
-    storage.put("a", 2, b"two").await.unwrap();
-    storage.put("a", 2, b"two").await.unwrap();
-    assert!(storage.put("a", 1, b"one").await.is_err());
-    assert!(storage.put("a", 3, b"").await.is_err());
+    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
+    assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
+    assert!(storage.put(nth(3), "a", 3, b"").await.is_err());
     storage.close().await.unwrap();
     let storage = open(&path).await;
     assert_eq!(storage.get("a").await.unwrap().unwrap(), b"two");
+}
+
+#[tokio::test]
+async fn a_repeated_write_has_no_effect_and_the_same_answer() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("service.db");
+    let storage = open(&path).await;
+    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
+    assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
+    assert!(storage.put(nth(3), "a", 2, b"new").await.unwrap());
+    storage.close().await.unwrap();
+
+    // Also after a restart of the service.
+    let storage = open(&path).await;
+    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
+    assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
+    assert_eq!(storage.get("a").await.unwrap().unwrap(), b"new");
+    // Another outbox has numbers of its own.
+    let other = WriteId {
+        writer: "game-2/b",
+        seq: 1,
+        oldest: 1,
+    };
+    assert!(storage.put(other, "a", 2, b"other").await.unwrap());
+    assert_eq!(storage.get("a").await.unwrap().unwrap(), b"other");
 }
 
 /// The value of a round: its number, then filler that shows a torn write.
@@ -50,7 +83,8 @@ async fn writer() {
     let storage = open(Path::new(&path)).await;
     for round in 1..u64::MAX {
         let key = format!("player-{}", round % 4);
-        storage.put(&key, round, &value(round)).await.unwrap();
+        let written = storage.put(nth(round), &key, round, &value(round)).await;
+        assert!(written.unwrap());
         println!("wrote {round}");
     }
 }

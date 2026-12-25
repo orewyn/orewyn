@@ -138,3 +138,21 @@ async fn a_plugin_changes_the_damage_stage() {
         d.instance.shutdown().await;
     }
 }
+
+#[tokio::test]
+async fn a_plugin_cancels_the_damage() {
+    for scope in SCOPES {
+        let dir = only("test:sturdy", scope);
+        // Its own file: by default every test would share one.
+        let ops = dir.path.join("ops.json");
+        let config = format!("ops-file = {ops:?}\n{SURVIVAL}");
+        let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
+        d.instance.command("op Bob");
+        // The operator level reaches Bob's client before the hit.
+        d.bob.others_for(Duration::from_millis(300)).await.unwrap();
+        d.ann.attack(d.bob_seen).await.unwrap();
+        // No health, hurt animation or knockback.
+        assert_eq!(fought(&mut d.bob).await, [], "{scope}");
+        d.instance.shutdown().await;
+    }
+}
