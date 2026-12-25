@@ -60,7 +60,16 @@ impl Carts {
     /// chunks, which have a change to save.
     pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
         let body = |c: &Cart| Aabb::of_entity(c.position, 0.98, 0.7);
-        let met = self.all.iter().filter(|(_, c)| body(c).intersects(area));
+        self.take_where(|c| body(c).intersects(area))
+    }
+
+    /// The same for the carts whose stored NBT `gone` says so of.
+    pub(crate) fn discard_if(&mut self, gone: impl Fn(&[u8]) -> bool) -> Vec<ChunkPos> {
+        self.take_where(|c| gone(&c.nbt))
+    }
+
+    fn take_where(&mut self, gone: impl Fn(&Cart) -> bool) -> Vec<ChunkPos> {
+        let met = self.all.iter().filter(|(_, c)| gone(c));
         let gone: Vec<u64> = met.map(|(&id, _)| id).collect();
         gone.iter()
             .filter_map(|&id| Some(chunk_at(self.take(id)?.position)))

@@ -193,8 +193,15 @@ pub trait StructureBlockFormat {
     /// The entity of a plugin's schematic as a structure lists it, and how many entities it
     /// is with its riders. What only orewyn keeps beside vanilla's data (the owner, its
     /// components and values) is taken out. `None` if its data cannot be read or its riders
-    /// are stacked more than [`MAX_RIDER_DEPTH`] deep.
-    fn schematic_entity(&self, entity: &SchematicEntity) -> Option<(StructureEntity, usize)>;
+    /// are stacked more than [`MAX_RIDER_DEPTH`] deep. `mark` is noted on it and its riders.
+    fn schematic_entity(
+        &self,
+        entity: &SchematicEntity,
+        mark: Option<&str>,
+    ) -> Option<(StructureEntity, usize)>;
+
+    /// Whether [`Self::schematic_entity`] noted `mark` on the entity of the network NBT `nbt`.
+    fn marked(&self, nbt: &[u8], mark: &str) -> bool;
 
     /// The network NBT of `thing` as it is now.
     fn write_entity(&self, thing: &StructureThing, blocks: &BlockRegistry) -> Option<Vec<u8>>;
