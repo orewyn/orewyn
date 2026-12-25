@@ -9,12 +9,21 @@ const RANGE: f64 = 8.0;
 /// How near the partner must be, and for how long.
 const NEAR: f64 = 3.0;
 const TOGETHER: u32 = 60;
-const SPEED: f32 = 1.0;
 
-#[derive(Default)]
 pub(super) struct Breed {
+    speed: f32,
     partner: Option<u128>,
     time: u32,
+}
+
+impl Breed {
+    pub(super) const fn new(speed: f32) -> Self {
+        Self {
+            speed,
+            partner: None,
+            time: 0,
+        }
+    }
 }
 
 impl Goal<Body> for Breed {
@@ -49,7 +58,7 @@ impl Goal<Body> for Breed {
             return;
         };
         body.look = Some(partner.feet);
-        body.wanted = Some(Wanted::Follow(partner.feet, SPEED));
+        body.wanted = Some(Wanted::Follow(partner.feet, self.speed));
         self.time += 1;
         if self.time >= reduced_tick_delay(TOGETHER) && body.distance_sq(partner.feet) < NEAR * NEAR
         {

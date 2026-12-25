@@ -34,6 +34,9 @@ impl State {
         if let Some(step) = action.graze {
             self.graze(id, step);
         }
+        if let Some(power) = action.hop {
+            self.hop(id, power);
+        }
         if action.lays {
             self.lay_egg(id);
         }
