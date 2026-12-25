@@ -24,7 +24,7 @@ impl Pacifist {
     }
 }
 
-/// Makes every hit five times as hard.
+/// Makes every hit five times as hard, and lets no operator take damage.
 #[orewyn::plugin(id = "test:sturdy")]
 #[derive(Default)]
 pub(crate) struct Sturdy;
@@ -32,7 +32,10 @@ pub(crate) struct Sturdy;
 #[orewyn::handlers(id = "test:sturdy")]
 impl Sturdy {
     #[orewyn::on("orewyn:player/damage")]
-    fn damage(&mut self, _: &mut Ctx, _: &PlayerDamage) -> Decisions<PlayerDamage> {
+    fn damage(&mut self, ctx: &mut Ctx, e: &PlayerDamage) -> Decisions<PlayerDamage> {
+        if ctx.operator_level(e.player).is_ok_and(|level| level > 0) {
+            return Decisions::new().cancel();
+        }
         Decisions::new().modify_damage(Modifier::Times(5.0))
     }
 }
