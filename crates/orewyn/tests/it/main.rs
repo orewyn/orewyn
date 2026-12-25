@@ -188,6 +188,7 @@ mod support;
 mod swarm;
 mod templates;
 mod templates_far;
+mod test_command;
 mod testclient;
 mod together;
 mod tools_by_hand;

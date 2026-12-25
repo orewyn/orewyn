@@ -17,6 +17,7 @@ mod execute;
 mod feedback;
 mod fill;
 mod forceload;
+mod game_test;
 mod gamerule;
 mod info;
 mod items;
