@@ -24,10 +24,10 @@ Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-wo
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
-| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
+| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `linear:storage`, `slime:storage`, `polar:storage` |
 | `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
+A world names its provider of each in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin today. Storage is not offered to plugins, and its contract leaves the WIT before 1.0 ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
 
 ## Lighting (0.1.0)
 
