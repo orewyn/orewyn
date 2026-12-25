@@ -180,6 +180,12 @@ pub trait Spawning: Send + Sync {
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
 
+    /// The coat of a mob of type `kind` that appears at `pos`, as the number that the client
+    /// knows; `roll` is a random number. `None` for a type whose coat is not by its place.
+    fn coat(&self, _view: &dyn SpawnView, _kind: &str, _pos: [i32; 3], _roll: u32) -> Option<i32> {
+        None
+    }
+
     /// Whether a type is a monster, which a peaceful world does not let appear.
     fn monster(&self, kind: &str) -> bool;
 
