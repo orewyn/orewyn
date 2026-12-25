@@ -41,6 +41,8 @@ impl Board<'_> {
                 Some(cut.result.clone().into())
             }
             Make::Smith => self.recipes.smith(&inputs),
+            Make::Grind => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
+            Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;

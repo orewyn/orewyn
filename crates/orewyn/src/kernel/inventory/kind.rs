@@ -22,6 +22,8 @@ pub(crate) enum Kind {
     Cartography,
     Enchanting,
     Smithing,
+    Grindstone,
+    Loom,
     /// A beacon: a payment slot that is the player's, and powers in the block entity.
     Beacon,
     /// A campfire or soul campfire, which has places but no screen.
@@ -62,6 +64,8 @@ impl Kind {
             "cartography_table" => Self::Cartography,
             "enchanting_table" => Self::Enchanting,
             "smithing_table" => Self::Smithing,
+            "grindstone" => Self::Grindstone,
+            "loom" => Self::Loom,
             "beacon" => Self::Beacon,
             "campfire" | "soul_campfire" => Self::Campfire,
             "decorated_pot" => Self::Pot,
@@ -117,6 +121,8 @@ impl Kind {
             | Self::Cartography
             | Self::Enchanting
             | Self::Smithing
+            | Self::Grindstone
+            | Self::Loom
             | Self::Menu { .. } => None,
         }
     }
