@@ -77,6 +77,12 @@ impl Owners {
         Some(holder.card.clone())
     }
 
+    /// The card of a player whom any link holds.
+    pub(super) fn card(&self, player: Uuid) -> Option<PlayerCard> {
+        let held = self.held();
+        held.by_player.get(&player).map(|h| h.card.clone())
+    }
+
     /// Whether any link holds `player`.
     pub(super) fn holds(&self, player: Uuid) -> bool {
         self.held().by_player.contains_key(&player)

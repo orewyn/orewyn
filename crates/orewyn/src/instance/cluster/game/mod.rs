@@ -1,6 +1,7 @@
 //! The link listener of a game instance.
 
 mod enter;
+mod listing;
 mod named;
 mod others;
 mod owners;

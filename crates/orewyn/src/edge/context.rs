@@ -105,6 +105,8 @@ pub struct EdgeContext {
     pub(crate) roster: crate::edge::roster::Roster,
     /// What the edges of one proxy have in common.
     pub(crate) shared: Arc<Shared>,
+    /// On a proxy, the name of the game instance that this edge is of.
+    pub(crate) game: Option<String>,
     /// Item components between their stored and packet forms.
     pub(crate) components: ComponentCodec,
     /// Cancelled when the instance shuts down.
@@ -137,6 +139,7 @@ impl EdgeContext {
                 registries.builtin.iter().chain(&registries.registries),
             ),
             shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
+            game: None,
             settings,
             auth,
             link,
@@ -165,8 +168,9 @@ impl EdgeContext {
     /// Makes this edge one of a proxy's: it counts its players, numbers them
     /// and finds the other game instances in `shared`.
     #[must_use]
-    pub(crate) fn sharing(mut self, shared: Arc<Shared>) -> Self {
+    pub(crate) fn sharing(mut self, shared: Arc<Shared>, game: String) -> Self {
         self.shared = shared;
+        self.game = Some(game);
         self
     }
 

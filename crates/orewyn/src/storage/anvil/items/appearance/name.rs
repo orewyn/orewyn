@@ -13,7 +13,7 @@ const STYLES: [(&str, u8); 5] = [
 ];
 
 /// The text of a component: a string, a compound or a list of them.
-pub(super) fn text(nbt: &Nbt) -> Option<Text> {
+pub(in crate::storage::anvil::items) fn text(nbt: &Nbt) -> Option<Text> {
     let mut spans = Vec::new();
     add(nbt, &Span::default(), &mut spans);
     (!spans.is_empty()).then_some(Text { spans })

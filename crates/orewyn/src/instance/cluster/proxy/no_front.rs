@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
-use crate::model::EdgeLink;
+use crate::model::{EdgeLink, ListedPlayer};
 use crate::net::auth::session::ProfileProperty;
 
 pub(super) struct Front {
@@ -56,4 +56,8 @@ impl GameEdge {
     pub(super) fn introduce(&self, _: PlayerCard) {}
 
     pub(super) fn forget(&self, _: Uuid, _: u64) {}
+
+    pub(super) fn list(&self, _: ListedPlayer) {}
+
+    pub(super) fn unlist(&self, _: Uuid) {}
 }

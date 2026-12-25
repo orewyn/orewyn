@@ -17,6 +17,7 @@ use uuid::Uuid;
 use crate::model::ClientAction;
 use crate::model::ClientChange;
 use crate::model::ConnectionInfo;
+use crate::model::ListedPlayer;
 use crate::model::LoginDecision;
 use crate::model::PlayerCommand;
 use crate::model::{StatusDecision, StatusRequest};
@@ -30,10 +31,13 @@ pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(11);
+pub const VERSION: Version = Version(12);
+
+/// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
+pub(crate) const PLAYER_LIST: Version = Version(11);
 
 /// The first version of a service link that asks a holder to give a player up.
-pub(crate) const TAKEOVER: Version = Version(11);
+pub(crate) const TAKEOVER: Version = Version(12);
 
 /// The first version of a service link that shares the operators and bans.
 pub(crate) const SHARING: Version = Version(10);
@@ -186,6 +190,13 @@ pub enum ToProxy {
         uuid: Uuid,
         /// Which of their stays, as in the [`PlayerCard`].
         stay: u64,
+    },
+    /// A player is on the game instance's player list, or their entry changed.
+    Listed(ListedPlayer),
+    /// A player is no longer on it.
+    Unlisted {
+        /// Who.
+        uuid: Uuid,
     },
 }
 
