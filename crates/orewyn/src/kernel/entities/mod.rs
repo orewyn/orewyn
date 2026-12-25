@@ -30,12 +30,14 @@ mod living;
 mod native;
 mod noticed;
 mod op;
+mod parts;
 mod plugins;
 mod saving;
 mod shearing;
 pub(crate) mod sizes;
 mod spawning;
 mod sunburn;
+mod tags;
 mod taming;
 mod using;
 mod values;
@@ -51,10 +53,9 @@ use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
-use orewyn_shared::world::SavedEntity;
 use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
-use orewyn_shared::world::spawning::Category;
+pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub(crate) use sizes::{living_size, target_size};
 use uuid::Uuid;
@@ -130,29 +131,6 @@ pub(crate) struct Entity {
     pub leash: Option<EntityId>,
 }
 
-/// The part of a loaded entity that the kernel only keeps.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Kept {
-    /// The entity as network NBT.
-    pub nbt: Vec<u8>,
-    /// The riders that the kernel does not run.
-    pub passengers: Vec<SavedEntity>,
-}
-
-/// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
-/// that plugins and operators spawn by a call or a command stay.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Natural {
-    pub width: f64,
-    pub height: f64,
-    /// The category of a plugin mob; `None` takes the one of its type.
-    pub category: Option<Category>,
-    /// Ticks since it spawned, while its place was simulated.
-    pub age: u32,
-    /// Ticks since a player was last near.
-    pub idle: u32,
-}
-
 impl Entity {
     /// Sets values of its synchronised data, which the next tracking sends.
     pub(crate) fn describe(&mut self, metadata: Vec<Metadata>) {
@@ -207,6 +185,8 @@ impl Entity {
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
     pub all: BTreeMap<EntityId, Entity>,
+    /// The tags of these and of the players.
+    pub tags: tags::Tags,
     /// The minds of the vanilla mobs that act.
     pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,

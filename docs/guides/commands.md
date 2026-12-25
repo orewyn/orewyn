@@ -32,6 +32,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `function <name or #tag> [<arguments>]` | 2 | Runs [functions](#functions) of the world's data packs |
 | `return <value>`, `return fail`, `return run <command>` | 2 | Ends a [function](#functions); outside one, `return run` only runs the command |
+| `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
 | `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
@@ -108,9 +109,13 @@ As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector 
 Where orewyn differs:
 
 - `scores`, `advancements`, `nbt` and `predicate` are refused.
-- No entity has a tag or a team yet, so `tag=` and `team=` match everything and a named one nothing.
+- No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
+
+## Tags
+
+A tag marks a player or an entity, and the selector option `tag=` picks by it: `@e[tag=farm]` has the tag, `@e[tag=!farm]` does not, `@e[tag=]` has no tag and `@e[tag=!]` has one. An entity takes at most 1024 tags. They are saved with players and entities as vanilla's `Tags`, so the tags of a vanilla world are there too.
 
 ## Execute
 

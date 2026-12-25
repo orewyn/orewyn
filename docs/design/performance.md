@@ -5,7 +5,7 @@ There is no target scale. The goal is to know how cost grows with each stressor 
 | Stressor | Expected growth | How the design keeps it low |
 |---|---|---|
 | Players (connections) | Linear | I/O threads. One encoding for each variant. |
-| Loaded chunks | Linear (memory) | Paletted sections. Warm chunks kept as compressed packets. |
+| Loaded chunks | Linear (memory) | Paletted sections. Chunks that nothing uses are held packed, not yet built ([ADR i1434](../adr/i1434-a-chunk-nobody-uses-is-held-packed.md)). |
 | Entities and mobs | Linear | Batched plugin calls. AI tick rate decreases with distance from players. |
 | Entity tracking (who sees whom) | Quadratic if naive; goal: near linear | Spatial grid |
 | Pathfinding | Linear in requests; each request grows with its search area | Native service, path cache, limit for each tick |
@@ -20,7 +20,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 | Unit | Estimated cost |
 |---|---|
 | Hot chunk (simulated), memory | 60–80 KB (a loaded overworld chunk with no entities is 30 KB, [measured](#memory-010)) |
-| Warm chunk (visible only), memory, for each variant | about 10 KB |
+| Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR i1434](../adr/i1434-a-chunk-nobody-uses-is-held-packed.md)) |
 | Mob tick, CPU | about 5 µs |
 | New chunk generation, CPU | 2–10 ms |
 

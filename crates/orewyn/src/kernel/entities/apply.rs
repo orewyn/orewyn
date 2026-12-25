@@ -96,6 +96,7 @@ impl Entities {
         }
         self.get_off(id);
         self.knots.remove(&id);
+        self.tags.forget(id);
         if let Ok(minds) = self.minds.get_mut() {
             minds.remove(&id);
         }

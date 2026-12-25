@@ -164,6 +164,8 @@ impl State {
             .collect();
         let new = self.add_lasting(&world, kind, at, rotation[0])?;
         self.entities.all.get_mut(&new)?.describe(baby);
+        let tags = self.entities.tags.saved(id);
+        self.entities.tags.load(new, &tags);
         self.remove_entity(id);
         Some(new)
     }
