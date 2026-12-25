@@ -91,6 +91,7 @@ mod fishing;
 mod fluids;
 mod forceload;
 mod forwarding;
+mod functions;
 mod game_master_blocks;
 mod game_rules;
 mod game_rules_built;
