@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod advancements_deeds;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
@@ -128,6 +129,7 @@ mod nether_world;
 mod operations;
 mod pick_block;
 mod placed_entities;
+mod placeholders;
 mod play;
 mod players;
 mod plugin;

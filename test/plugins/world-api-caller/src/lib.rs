@@ -35,6 +35,7 @@ fn refusals() -> PingDecision {
             text: [contract, host].join(" | ").to_string(),
             color: None,
             style: 0,
+            extra: None,
         }]),
         ..PingDecision::default()
     }

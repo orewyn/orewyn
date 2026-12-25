@@ -120,6 +120,9 @@ impl State {
             if matches!(open.kind, Kind::Furnace(_)) {
                 self.pay_if_taken(player, *pos, &mut data, changes);
             }
+            if open.kind == Kind::Brewing {
+                self.brewed_deeds(player, &data, changes);
+            }
             self.set_container_slots(&open.world, *pos, open.kind, data, changes);
         }
         blocks.into_iter().map(|b| b.0).collect()

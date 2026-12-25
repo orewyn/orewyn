@@ -14,6 +14,8 @@ pub(crate) const IMAGES: &str = "host:images/render";
 
 /// The contract that the linker answers with the profile service.
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
+/// The contract that sends HTTP requests.
+pub(crate) const HTTP_SEND: &str = "host:http/send";
 
 /// The contract that the linker answers with the facts of the instance.
 pub(crate) const INSTANCE: &str = "host:instance/read";
@@ -56,9 +58,12 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:sensors/query", "host:sensors/read"),
     ("host:rays/query", "host:rays/read"),
     ("host:http/serve", "host:http/serve"),
+    (HTTP_SEND, "host:http/send"),
     (INSTANCE, "host:instance/read"),
     ("host:data/read", "host:data/read"),
     ("host:data/write", "host:data/write"),
+    ("host:placeholders/read", "host:placeholders/read"),
+    ("host:placeholders/write", "host:placeholders/write"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -81,6 +86,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:blocks/read"
             | "host:entities/read"
             | "host:data/read"
+            | "host:placeholders/read"
             | "host:rays/query"
             | REGISTRY
             | INSTANCE
