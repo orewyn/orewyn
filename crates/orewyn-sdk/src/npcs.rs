@@ -2,6 +2,15 @@
 //! dresses and animates it. A hit or a use of one is the event
 //! [`PlayerAttack`](crate::events::PlayerAttack) or
 //! [`PlayerInteractEntity`](crate::events::PlayerInteractEntity).
+//!
+//! ```
+//! use orewyn::prelude::*;
+//!
+//! fn arm(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+//!     ctx.equip_npc(world, 1, &[(NpcSlot::MainHand, Item::new("iron_sword"))])
+//! }
+//! # let _ = arm;
+//! ```
 
 mod acts;
 pub use acts::{NpcAnimation, NpcSlot};

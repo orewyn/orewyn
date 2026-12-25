@@ -578,6 +578,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/settings-changed`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/unloaded`
 
 Raised with a world: yes.

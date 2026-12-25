@@ -101,8 +101,7 @@ pub mod manifest;
 pub mod menus;
 pub mod messages;
 pub mod mobs;
-mod npcs;
-pub use npcs::{NpcAnimation, NpcSlot};
+pub mod npcs;
 pub mod paths;
 pub mod placeholders;
 #[cfg(orewyn_worlds)]
@@ -123,6 +122,7 @@ pub mod settings;
 pub mod storage;
 pub mod structures;
 pub mod temporary;
+pub mod world_settings;
 /// The plugin test harness: scenarios, observations and scope comparison.
 #[cfg(feature = "test")]
 pub mod test {
@@ -204,6 +204,7 @@ pub mod prelude {
         PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
         PortalKind, Reaction, RecipeLoad, SampleEntry, StatisticChange, StatusPing, StatusView,
         Step, TargetEntity, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind,
+        WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
@@ -211,7 +212,6 @@ pub mod prelude {
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem};
     pub use crate::messages::Message;
-    pub use crate::npcs::{NpcAnimation, NpcSlot};
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};
     pub use crate::plugin::{Handlers, Plugin};
@@ -222,7 +222,8 @@ pub mod prelude {
     pub use crate::storage::ExportFormat;
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
-    pub use crate::{Ctx, Error, Query, Scope, text};
+    pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
+    pub use crate::{Ctx, Error, Query, Scope, npcs::NpcAnimation, npcs::NpcSlot, text};
 }
 
 /// The Rust blocks of the SDK guides are compiled as doctests, so they cannot go stale.
