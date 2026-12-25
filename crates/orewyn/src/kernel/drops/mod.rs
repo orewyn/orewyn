@@ -136,6 +136,7 @@ impl State {
         entity.metadata = vec![(CONTENT, value)];
         entity.loose = Some(loose);
         self.entities.add(id, entity);
+        self.inventories.flow.spawned(uuid);
         self.raise_entity(crate::kernel::entities::SPAWNED, id);
     }
 
