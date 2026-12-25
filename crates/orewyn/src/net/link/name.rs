@@ -59,6 +59,8 @@ pub enum Role {
     Proxy,
     /// A game instance: runs worlds and plugins.
     Game,
+    /// A service instance: keeps the data that the cluster shares.
+    Service,
 }
 
 impl Role {
@@ -68,6 +70,7 @@ impl Role {
         match self {
             Self::Proxy => "proxy",
             Self::Game => "game",
+            Self::Service => "service",
         }
     }
 }
@@ -80,7 +83,7 @@ pub(crate) fn dns_name(name: &InstanceName, role: Role) -> String {
 fn parse_dns_name(dns: &str) -> Option<(InstanceName, Role)> {
     let mut labels = dns.split('.');
     let (name, role, suffix) = (labels.next()?, labels.next()?, labels.next()?);
-    let role = [Role::Proxy, Role::Game]
+    let role = [Role::Proxy, Role::Game, Role::Service]
         .into_iter()
         .find(|r| r.as_str() == role)?;
     (suffix == SUFFIX && labels.next().is_none()).then_some((name.parse().ok()?, role))
