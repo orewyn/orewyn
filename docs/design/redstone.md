@@ -67,8 +67,8 @@ Blocks are changed by the block providers
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
 item. Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
-A shorn sheep or bogged stays shorn, as nothing eats grass yet, and the flower of a copper golem
-and the block of a sulfur cube are not cut.
+A shorn sheep grows its wool back when it [eats grass](ai.md#grazing). A shorn bogged stays
+shorn, and the flower of a copper golem and the block of a sulfur cube are not cut.
 A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
 the egg of a monster.
 

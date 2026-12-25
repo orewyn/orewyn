@@ -15,6 +15,7 @@ use super::change::{
 };
 use super::chat::PlayerChat;
 use super::command::{PlayerCommand, PlayerCommandSuggest};
+use super::connection::PlayerConnection;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
@@ -55,6 +56,8 @@ pub enum Raised {
     PlayerMove(PlayerMove),
     /// The answer to a ping.
     PlayerPong(PlayerPong),
+    /// `orewyn:player/connection`.
+    PlayerConnection(PlayerConnection),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

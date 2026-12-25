@@ -8,6 +8,8 @@ use crate::common;
 
 mod any_entity;
 mod entities;
+mod items;
+mod vanilla;
 
 use std::path::Path;
 
@@ -105,6 +107,10 @@ async fn a_block_that_changes_loses_its_values_and_limits_hold() {
     say(&mut ann, "set").await;
     assert_eq!(
         say(&mut ann, "big").await,
+        "a world, chunk, block, player or entity holds at most 32768 bytes"
+    );
+    assert_eq!(
+        say(&mut ann, "cbig").await,
         "a world, chunk, block, player or entity holds at most 32768 bytes"
     );
     assert_eq!(say(&mut ann, "far").await, "the chunk is not loaded");

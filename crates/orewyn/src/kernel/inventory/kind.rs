@@ -24,6 +24,8 @@ pub(crate) enum Kind {
     Smithing,
     Grindstone,
     Loom,
+    /// An anvil, chipped and damaged ones too.
+    Anvil,
     /// A beacon: a payment slot that is the player's, and powers in the block entity.
     Beacon,
     /// A campfire or soul campfire, which has places but no screen.
@@ -66,6 +68,7 @@ impl Kind {
             "smithing_table" => Self::Smithing,
             "grindstone" => Self::Grindstone,
             "loom" => Self::Loom,
+            "anvil" | "chipped_anvil" | "damaged_anvil" => Self::Anvil,
             "beacon" => Self::Beacon,
             "campfire" | "soul_campfire" => Self::Campfire,
             "decorated_pot" => Self::Pot,
@@ -123,6 +126,7 @@ impl Kind {
             | Self::Smithing
             | Self::Grindstone
             | Self::Loom
+            | Self::Anvil
             | Self::Menu { .. } => None,
         }
     }

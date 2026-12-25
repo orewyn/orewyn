@@ -132,6 +132,28 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
 }
 
 #[tokio::test]
+async fn a_dead_chicken_drops_what_it_has() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann iron_sword");
+    instance.command("summon chicken 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
+    let chicken = spawned(&seen, "chicken")[0];
+    ann.others_for(BETWEEN_SWINGS).await.unwrap();
+
+    // It has 4 health, so one swing of the sword kills it.
+    ann.attack(chicken).await.unwrap();
+    let seen = next(&mut ann, |s| {
+        s.iter()
+            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&chicken)))
+    })
+    .await;
+    assert!(seen.contains(&Other::Signalled(chicken, 3)), "{seen:#?}");
+    assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_bee_dies_of_two_swings_of_a_sword() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;

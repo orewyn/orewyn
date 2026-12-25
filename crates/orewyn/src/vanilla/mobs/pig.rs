@@ -18,4 +18,6 @@ pub(super) const PIG: Animal = Animal {
         "minecraft:beetroot",
         "minecraft:carrot_on_a_stick",
     ],
+    grazes: false,
+    lays: false,
 };

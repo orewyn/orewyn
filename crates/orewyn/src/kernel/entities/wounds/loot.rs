@@ -50,6 +50,7 @@ impl State {
             color: sheep
                 .and_then(|bits| DYES.get(usize::from(bits.cast_unsigned() & 0x0f)).copied()),
             sheared: sheep.is_some_and(|bits| bits & 0x10 != 0),
+            on_fire: e.wounds.exposure.burning(),
             tool: held.as_ref(),
         };
         let stacks = book.entity_drops(loot).unwrap_or_else(|why| {

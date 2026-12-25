@@ -121,6 +121,12 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
         ],
         Kind::Beacon => vec![(SlotRef::Table(PAYMENT), Rule::Payment)],
+        Kind::Anvil => [1, 2, 0]
+            .map(|i| {
+                let rule = if i == 0 { Rule::Result } else { Rule::Any };
+                (SlotRef::Table(i), rule)
+            })
+            .into(),
         Kind::Smithing => [1, 2, 3, 0]
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
@@ -175,6 +181,7 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Smithing => (3, 0, Make::Smith),
         Kind::Grindstone => (2, 0, Make::Grind),
         Kind::Loom => (3, 0, Make::Weave(open.choice)),
+        Kind::Anvil => (2, 0, Make::Anvil),
         _ => return None,
     };
     Some(Grid {

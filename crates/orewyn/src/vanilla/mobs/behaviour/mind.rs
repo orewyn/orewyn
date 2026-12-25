@@ -9,9 +9,12 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
+use super::graze::Graze;
+use super::head::Head;
 use super::hover::Hover;
+use super::lay::Lay;
 use super::leash;
-use super::look::{self, wrap};
+use super::look;
 use super::panic::Panic;
 use super::sit::Sit;
 use super::way::Path;
@@ -19,19 +22,18 @@ use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
-/// The most that the head turns in a tick, and that it turns from the body, in degrees.
-const HEAD_SPEED: f32 = 10.0;
-const HEAD_TURN: f32 = 75.0;
-const HEAD_PITCH: f32 = 40.0;
 
 /// The mind of one animal.
 pub struct Mind {
+    grazes: bool,
     pub(super) speed: f32,
     pub(super) flight: Option<f32>,
     goals: GoalSelector<Body, dyn Goal<Body> + Send>,
     pub(super) body: Body,
     pub(super) path: Option<Path>,
-    head: Option<[f32; 2]>,
+    /// The wait for the next egg of one that lays.
+    lay: Option<Lay>,
+    head: Head,
     age: u32,
     /// Spreads the mobs over the two kinds of ticks.
     spread: u32,
@@ -59,11 +61,17 @@ impl Mind {
             goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
             goals.add_boxed(2, Box::new(Sit));
             goals.add_boxed(5, Box::new(FollowOwner::default()));
-            goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
-            goals.add_boxed(8, Box::new(look::AtPlayer::default()));
-            goals.add_boxed(9, Box::new(look::Around::default()));
+            if animal.grazes {
+                goals.add_boxed(7, Box::new(Graze::default()));
+            }
+            goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
+            goals.add_boxed(9, Box::new(look::AtPlayer::default()));
+            goals.add_boxed(10, Box::new(look::Around::default()));
         }
+        let mut random = TickRandom::new(&[seed]);
+        let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
+            grazes: animal.grazes,
             speed: animal.speed,
             flight: animal.flight,
             goals,
@@ -71,7 +79,7 @@ impl Mind {
                 feet: [0.0; 3],
                 eye_y: 0.0,
                 players: Vec::new(),
-                random: TickRandom::new(&[seed]),
+                random,
                 walking: false,
                 wanted: None,
                 look: None,
@@ -82,16 +90,21 @@ impl Mind {
                 mate: None,
                 sitting: false,
                 owner: None,
+                grazeable: false,
+                graze: None,
             },
             path: None,
-            head: None,
+            lay,
+            head: Head::default(),
             age: 0,
             spread: u32::from(seed.is_multiple_of(2)),
         }
     }
 
-    fn choose(&mut self, senses: &MobSenses<'_>) {
+    fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
         self.body.feet = senses.feet;
+        self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
+        self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
         let feet = senses.feet;
@@ -118,30 +131,11 @@ impl Mind {
             self.goals.tick_running(&mut self.body, false);
         }
     }
-
-    /// Turns the head a step towards what it looks at, or back to the body.
-    fn turn_head(&mut self, senses: &MobSenses<'_>, yaw: f32) -> [f32; 2] {
-        let [was, _] = self.head.unwrap_or([yaw, 0.0]);
-        let (to_yaw, pitch) = self.body.look.map_or((yaw, 0.0), |at| {
-            let [x, z] = [at[0] - senses.feet[0], at[2] - senses.feet[2]];
-            let up = at[1] - self.body.eye_y;
-            #[allow(clippy::cast_possible_truncation, reason = "angles in degrees fit")]
-            let angles = (
-                z.atan2(x).to_degrees() as f32 - 90.0,
-                -up.atan2(x.hypot(z)).to_degrees() as f32,
-            );
-            angles
-        });
-        let turn = wrap(to_yaw - was).clamp(-HEAD_SPEED, HEAD_SPEED);
-        let head = [wrap(was + turn), pitch.clamp(-HEAD_PITCH, HEAD_PITCH)];
-        self.head = Some(head);
-        head
-    }
 }
 
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
-        self.choose(&senses);
+        self.choose(&senses, world);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
         }
@@ -149,7 +143,7 @@ impl MobMind for Mind {
         self.plan(&senses, world);
         let step = self.walk(&senses);
         let walks = step.is_some();
-        let (mut yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
+        let (yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
         // A flier goes up by its vertical input and never jumps.
         let flight = self.flight.map(|_| {
@@ -161,26 +155,20 @@ impl MobMind for Mind {
             climb * drive.speed
         });
         drive.jump |= world.water(block_of(senses.feet));
-        let mut head = self.turn_head(&senses, yaw);
-        // A head that turns further than the neck goes: the body of a mob that stands
-        // follows it, and one that walks holds it back, so as to keep its way.
-        let neck = wrap(head[0] - yaw);
-        if neck.abs() > HEAD_TURN {
-            if walks {
-                head[0] = wrap(yaw + HEAD_TURN.copysign(neck));
-                self.head = Some(head);
-            } else {
-                yaw = wrap(head[0] - HEAD_TURN.copysign(neck));
-            }
-        }
+        let (look, eye_y) = (self.body.look, self.body.eye_y);
+        let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
         let mate = self.body.mate.take();
+        let grown = self.lay.as_mut().filter(|_| !senses.baby);
+        let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
         MobAction {
             yaw,
             head,
             drive,
             flight,
             mate,
+            lays,
             teleport,
+            graze: self.body.graze.take(),
         }
     }
 }

@@ -11,6 +11,7 @@ use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
+use super::grazing;
 use crate::kernel::path::{PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -22,6 +23,7 @@ const NODES_PER_TICK: u64 = 5_000;
 /// The blocks and paths of one world, for one tick.
 struct Ground<'a> {
     blocks: &'a dyn PathWorld,
+    grazeable: &'a dyn Fn([i32; 3]) -> bool,
     scratch: &'a mut Scratch,
     visited: u64,
 }
@@ -42,6 +44,10 @@ impl MobWorld for Ground<'_> {
 
     fn water(&self, [x, y, z]: [i32; 3]) -> bool {
         self.blocks.block(BlockPos { x, y, z }).water
+    }
+
+    fn grazeable(&self, block: [i32; 3]) -> bool {
+        (self.grazeable)(block)
     }
 }
 
@@ -165,6 +171,8 @@ impl State {
             })
             .collect();
         let (entities, worlds) = (&self.entities.all, &self.worlds);
+        let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
+        let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
         let Ok(minds) = self.entities.minds.get_mut() else {
             return;
         };
@@ -172,6 +180,7 @@ impl State {
             let mut scratch = Scratch::default();
             let mut ground = Ground {
                 blocks,
+                grazeable: &grazeable,
                 scratch: &mut scratch,
                 visited: 0,
             };
@@ -209,7 +218,7 @@ impl State {
         }
     }
 
-    /// Moves and turns a mob as its mind chose.
+    /// Does what the mind of `id` chose in this tick.
     fn act(&mut self, id: EntityId, action: MobAction) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -225,6 +234,12 @@ impl State {
         }
         if let Some(mate) = action.mate {
             self.breed(id, mate);
+        }
+        if let Some(step) = action.graze {
+            self.graze(id, step);
+        }
+        if action.lays {
+            self.lay_egg(id);
         }
     }
 }

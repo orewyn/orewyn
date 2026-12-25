@@ -11,6 +11,8 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{HOTBAR, item, joined, registry_id, start, world};
 
+use crate::mobs_hurt::{next, spawned};
+
 async fn cow_and_player(extra: &str) -> (Instance, TestClient, i32) {
     animal_and_player("cow", extra).await
 }
@@ -110,6 +112,36 @@ async fn a_bee_flies_about_and_stays_off_the_ground() {
     let aloft = later.iter().filter(|p| p.1 > 63.5).count();
     assert!(aloft * 4 > later.len() * 3, "{later:?}");
     assert!(way.iter().all(|p| p.1 < 72.0), "{way:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_chicken_comes_for_seeds() {
+    comes_for("chicken", "wheat_seeds", 1.2).await;
+}
+
+#[tokio::test]
+async fn a_chicken_flaps_down_slowly() {
+    let (instance, mut ann, _) = animal_and_player("cow", "").await;
+    instance.command("summon chicken 8.5 80 4.5");
+    let wanted = registry_id("entity_type", "chicken");
+    let seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
+    let chicken = seen
+        .iter()
+        .find_map(|o| match o {
+            Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+            _ => None,
+        })
+        .unwrap();
+
+    // 17 blocks: under 2 seconds for a body that falls, over 7 for one that flaps.
+    let early = places(&mut ann, chicken, Duration::from_secs(3), |_| false).await;
+    let lowest = early.iter().map(|p| p.1).fold(80.0, f64::min);
+    assert!((68.0..79.0).contains(&lowest), "{early:?}");
+
+    let landed = |(_, y, _): (f64, f64, f64)| y < 63.1;
+    let way = places(&mut ann, chicken, Duration::from_secs(20), landed).await;
+    assert!(way.last().is_some_and(|&p| landed(p)), "{way:?}");
     instance.shutdown().await;
 }
 
