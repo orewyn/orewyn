@@ -216,6 +216,9 @@ impl State {
         self.send_tree(entity);
         self.join_links(entity);
         self.notify_presence(entity, Notice::Joined);
+        if saved.is_some_and(|s| s.health <= 0.0) {
+            self.respawn_joined(entity);
+        }
         let player = self.handles.ensure(entity);
         self.pending_joins
             .push(crate::kernel::events::wire::JoinInfo { player, profile });
