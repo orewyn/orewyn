@@ -14,7 +14,7 @@ mod grids;
 mod living;
 mod op;
 mod plugins;
-mod sizes;
+pub(crate) mod sizes;
 mod spawning;
 mod walkers;
 

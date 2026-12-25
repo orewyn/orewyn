@@ -409,6 +409,43 @@ A value that the type does not have is an error. A text has at most 512 styled r
 
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.
 
+## NPCs of other kinds
+
+An NPC is a player until `ctx.npc_look` makes it another kind of entity (permission `host:npcs/write`). It still does nothing by itself: it does not walk, age, drop anything or take damage. The look is kept when the number is spawned again, and each call replaces the one before ([ADR i0543](../../adr/i0543-npcs-of-any-entity-kind.md)).
+
+```rust
+use orewyn::npcs::{NpcForm, NpcPose};
+use orewyn::prelude::*;
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
+
+/// A farmer at the shop, and a big sleeping cat.
+fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.spawn_npc(world, 1, &Npc::new("Shop", Vec3::new(0.5, 64.0, 0.5)))?;
+    ctx.npc_look(world, 1, &NpcForm::new("villager").profession("farmer"))?;
+    ctx.spawn_npc(world, 2, &Npc::new("Tom", Vec3::new(3.5, 64.0, 0.5)))?;
+    let cat = NpcForm::new("cat").variant("siamese").scale(2.0);
+    ctx.npc_look(world, 2, &cat.pose(NpcPose::Sleeping))
+}
+```
+
+| Value | For |
+|---|---|
+| `scale` (0.0625 to 16) | players and living kinds |
+| `pose` | every kind, though not every kind draws every pose |
+| `baby` | animals that grow up, villagers, zombies and piglins |
+| `variant` | cat, wolf, cow, pig, chicken, frog, zombie nautilus, axolotl, fox, llama, mooshroom, parrot, rabbit, salmon |
+| `color`, `sheared` | sheep; `color` also shulker and horse, `sheared` also bogged |
+| `markings` | horse |
+| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
+| `profession`, `villager_type`, `level` | villager and zombie villager |
+| `size` | slime, magma cube, sulfur cube, phantom |
+| `charged`, `pumpkin` | creeper, snow golem |
+| `small`, `arms`, `no_base_plate` | armor stand |
+| `block`, `display` | falling block; display, interaction and item entities |
+
+A value that the kind does not have is refused with a message that names both. A kind that is no player shows the NPC's name as its custom name and ignores the skin. Hits and uses name the kind.
+
 ## Hiding players, NPCs and entities
 
 A plugin decides who sees a player, one of its NPCs or one of its entities. A hidden one leaves the viewer's world as if it went out of range, and comes back when the plugin shows it again.

@@ -26,6 +26,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("spawn", true),
         ("remove", true),
         ("equip", true),
+        ("look", true),
         ("name-shown", true),
         ("viewer-skin", true),
         ("animate", true),
@@ -69,6 +70,18 @@ pub trait NpcsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn equip(&self, target: Handle, npc: u32, items: Vec<u8>) -> Result<(), ContractError>;
+    /// `look`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn look(
+        &self,
+        target: Handle,
+        npc: u32,
+        kind: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError>;
     /// `name-shown`.
     ///
     /// # Errors
@@ -197,6 +210,18 @@ impl NpcsWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.equip(target, npc, items)
+    }
+    fn look(
+        &self,
+        target: Handle,
+        npc: u32,
+        kind: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.look(target, npc, kind, data)
     }
     fn name_shown(&self, target: Handle, npc: u32, shown: bool) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
@@ -343,6 +368,15 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.equip(target, npc, items).map(Value::from)
             }
+            "look" => {
+                let mut a = Args::new("look", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let kind = a.string()?;
+                let data = a.bytes()?;
+                a.done()?;
+                self.0.look(target, npc, kind, data).map(Value::from)
+            }
             "name-shown" => {
                 let mut a = Args::new("name-shown", args);
                 let target = a.handle()?;
@@ -486,6 +520,23 @@ impl NpcsWrite for Proxy {
         from_value(self.0.call(
             "equip",
             vec![Value::from(target), Value::from(npc), Value::from(items)],
+        )?)
+    }
+    fn look(
+        &self,
+        target: Handle,
+        npc: u32,
+        kind: String,
+        data: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "look",
+            vec![
+                Value::from(target),
+                Value::from(npc),
+                Value::from(kind),
+                Value::from(data),
+            ],
         )?)
     }
     fn name_shown(&self, target: Handle, npc: u32, shown: bool) -> Result<(), ContractError> {

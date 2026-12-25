@@ -7,6 +7,8 @@ use std::sync::Arc;
 use crate::model::Npc;
 use uuid::Uuid;
 
+use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{NpcChange, NpcKey};
 
@@ -47,6 +49,13 @@ impl Npcs {
         })
     }
 
+    /// Whether an NPC is a player or another living entity.
+    pub(crate) fn is_living(&self, uuid: Uuid) -> bool {
+        let kind = self.find(uuid).and_then(|(_, npc)| npc.look.form.kind);
+        kind.and_then(|k| EntityKind(k).info())
+            .is_none_or(|k| living_size(k.name).is_some())
+    }
+
     /// The NPCs of a world with their plugin, its number for them and their UUID.
     pub(crate) fn keyed(&self, world: &str) -> impl Iterator<Item = (&str, u32, Uuid, &Npc)> {
         let npcs = self.0.get(world).into_iter().flatten();
@@ -84,6 +93,7 @@ impl State {
                 let look = Arc::make_mut(&mut npc.look);
                 look.name_shown = old.look.name_shown;
                 look.viewer_skin = old.look.viewer_skin;
+                look.form.clone_from(&old.look.form);
             }
             world.insert(slot, (uuid, npc));
         } else {
@@ -105,6 +115,7 @@ impl State {
         };
         match change {
             NpcChange::Equip(slots) => npc.equipment = slots,
+            NpcChange::Form(form) => Arc::make_mut(&mut npc.look).form = form,
             NpcChange::NameShown(shown) => Arc::make_mut(&mut npc.look).name_shown = shown,
             NpcChange::ViewerSkin(on) => Arc::make_mut(&mut npc.look).viewer_skin = on,
             NpcChange::Gesture(gesture) => self.tracking.npcs.gesture(key.clone(), gesture),

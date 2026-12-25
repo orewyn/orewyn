@@ -5,7 +5,6 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::model::{
     ClientAction, TestAction, TestBlockMode, TestDescription, TestInstance, TestProgress,
-    TestRotation,
 };
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::TestInstanceBlockStatus;
@@ -13,6 +12,7 @@ use crate::protocol::generated::types::{
     Rotation, TestBlockMode as WireMode, TestInstanceAction, TestInstanceStatus, Vec3i,
 };
 use crate::protocol::{Nbt, NbtCompound, NbtList, Position, TextComponent, VarInt, marker};
+use orewyn_shared::world::behaviour::StructureRotation;
 
 fn block(p: Position) -> [i32; 3] {
     [p.x(), p.y(), p.z()]
@@ -46,10 +46,10 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
                 test: a.data.test.as_ref().map(|t| t.as_str().to_owned()),
                 size: [a.data.size.x.0, a.data.size.y.0, a.data.size.z.0],
                 rotation: match a.data.rotation {
-                    Rotation::None => TestRotation::None,
-                    Rotation::Clockwise90 => TestRotation::Clockwise90,
-                    Rotation::Clockwise180 => TestRotation::Half,
-                    Rotation::Counterclockwise90 => TestRotation::Counterclockwise90,
+                    Rotation::None => StructureRotation::None,
+                    Rotation::Clockwise90 => StructureRotation::Clockwise90,
+                    Rotation::Clockwise180 => StructureRotation::Half,
+                    Rotation::Counterclockwise90 => StructureRotation::Counterclockwise90,
                 },
                 ignore_entities: a.data.ignore_entities,
                 status: match a.data.status {

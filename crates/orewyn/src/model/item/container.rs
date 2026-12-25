@@ -76,7 +76,9 @@ pub struct BeaconData {
 }
 
 /// Reads and writes the NBT of a container block entity.
-pub trait ContainerFormat: core::fmt::Debug + Send + Sync + crate::model::TestFormat {
+pub trait ContainerFormat:
+    core::fmt::Debug + Send + Sync + crate::model::TestFormat + crate::model::StructureBlockFormat
+{
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
     /// or an item that the table does not have.
     fn read_stack(&self, table: &ItemTable, nbt: &[u8]) -> Option<ItemStack>;

@@ -14,7 +14,7 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Traits,
+    BlockBehaviour, BlockView, Placed, Placement, Pos, Side, Stamps, Traits,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -39,6 +39,8 @@ fn ticking() -> Arc<Ticking> {
 }
 
 impl orewyn_shared::world::behaviour::Grows for Ticking {}
+
+impl Stamps for Ticking {}
 
 impl BlockBehaviour for Ticking {
     fn claims(&self, block: &str) -> bool {

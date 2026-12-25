@@ -1,7 +1,10 @@
 //! Vanilla's game master blocks: only a creative player of operator level 2 or more places or
 //! breaks them (`Player.canUseGameMasterBlocks`). Plugins write them as they like.
 
+use std::sync::Arc;
+
 use crate::model::GameMode;
+use crate::model::item::ContainerFormat;
 use orewyn_shared::world::behaviour::BlockView;
 
 use crate::kernel::chunks::WorldChunks;
@@ -57,6 +60,24 @@ impl State {
             return Err("only an operator in creative mode uses this block".to_owned());
         }
         Ok(())
+    }
+
+    /// The world of the block named `name` at `pos`, if the player may use the screen of a
+    /// game master block.
+    pub(crate) fn game_master_editor(
+        &mut self,
+        player: EntityId,
+        pos: [i32; 3],
+        name: &str,
+    ) -> Option<String> {
+        let world = self.members.get(&player)?.clone();
+        let may = self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2;
+        (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
+    }
+
+    /// The format of the items and block entities of a world.
+    pub(crate) fn container_format(&self, world: &str) -> Option<Arc<dyn ContainerFormat>> {
+        self.chunks.get(world)?.live.items.as_ref()?.format.clone()
     }
 
     /// Whether the player may apply an item's `block_entity_data` to a block entity of a type.

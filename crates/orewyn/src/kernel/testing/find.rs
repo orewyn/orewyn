@@ -31,7 +31,7 @@ impl State {
     /// The settings of the test instance block at `pos`.
     pub(crate) fn test_instance_at(&self, world: &str, pos: Pos) -> Option<TestInstance> {
         let nbt = self.chunks.get(world)?.block_entity(pos)?;
-        Some(self.test_format(world)?.read_test_instance(nbt))
+        Some(self.container_format(world)?.read_test_instance(nbt))
     }
 
     /// Whether the block at `pos` and the box of a structure of `size` there, with its
@@ -48,11 +48,11 @@ impl State {
     /// structure's box, as vanilla's `/test clear` does.
     pub(crate) fn clear_test(&mut self, world: &str, pos: Pos) {
         let data = self.test_instance_at(world, pos).unwrap_or_default();
-        let test = self.test_definition(data.test.as_deref());
+        let test = self.turned_test(&data);
         // The block entity is a player's to write, so its size is kept to a structure's.
         let size = test
-            .and_then(|t| t.structure)
-            .map_or(data.size, |s| s.size)
+            .and_then(|t| t.world_size())
+            .unwrap_or_else(|| data.rotation.size(data.size))
             .map(|v| v.clamp(0, MAX_STRUCTURE_SIDE));
         self.remove_barriers(world, pos, size);
         let mut space: Vec<Pos> = around(pos, size, false).collect();

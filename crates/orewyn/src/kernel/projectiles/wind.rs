@@ -16,6 +16,8 @@ const ABOVE_WORLD: i32 = 30;
 const RADIUS: f32 = 1.2;
 const PUSH: f64 = 1.22_f32 as f64;
 const DAMAGE: f32 = 1.0;
+/// What the burst of a wind charge is told as.
+const CAUSE: &str = "minecraft:wind_charge";
 /// How far from the face of a block the burst is.
 const OFF_FACE: f64 = 0.25;
 /// How far to each side of the point the face is looked for.
@@ -57,7 +59,7 @@ impl State {
         }
         self.remove_entity(id);
         if high && shot.kind == Thrown::WindCharge {
-            self.wind_burst(world, at, RADIUS, PUSH, shot.owner);
+            self.wind_burst(world, at, RADIUS, PUSH, shot.owner, CAUSE);
         }
         true
     }
@@ -96,6 +98,6 @@ impl State {
             at = std::array::from_fn(|a| struck.point[a] + out[a] * OFF_FACE);
         }
         self.remove_entity(id);
-        self.wind_burst(&world, at, RADIUS, PUSH, shot.owner);
+        self.wind_burst(&world, at, RADIUS, PUSH, shot.owner, CAUSE);
     }
 }

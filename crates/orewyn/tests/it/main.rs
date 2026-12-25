@@ -9,6 +9,7 @@
 
 mod advancements;
 mod advancements_deeds;
+mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
@@ -185,6 +186,7 @@ mod status;
 mod status_effects;
 mod storage;
 mod storms;
+mod structure_blocks;
 mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
@@ -196,6 +198,7 @@ mod test_environment;
 mod testclient;
 mod together;
 mod tools_by_hand;
+mod turned_tests;
 mod upgrade_world;
 mod vanilla;
 mod vanilla_world;

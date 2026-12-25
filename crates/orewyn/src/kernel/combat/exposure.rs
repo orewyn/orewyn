@@ -67,9 +67,21 @@ pub struct Exposure {
     pub frozen: i32,
     /// Blocks fallen since the player last stood or floated.
     pub fallen: f64,
-    /// The height of the wind burst that threw the player, below which alone a fall counts,
-    /// and the tick until which a landing does not end that.
-    pub blown_from: Option<(f64, u64)>,
+    /// Where the fall that is under way started.
+    pub fall_start: Option<[f64; 3]>,
+    /// The wind burst that threw the player.
+    pub blown_from: Option<Burst>,
+}
+
+/// A wind burst that threw a player.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Burst {
+    /// Where the player stood. A fall counts only below this.
+    pub from: [f64; 3],
+    /// The tick until which a landing does not end that.
+    pub until: u64,
+    /// The type of what set it off.
+    pub cause: &'static str,
 }
 
 impl Default for Exposure {
@@ -79,6 +91,7 @@ impl Default for Exposure {
             fire: FIRE_IMMUNE,
             frozen: 0,
             fallen: 0.0,
+            fall_start: None,
             blown_from: None,
         }
     }
