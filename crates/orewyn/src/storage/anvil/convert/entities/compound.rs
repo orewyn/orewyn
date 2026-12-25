@@ -4,7 +4,7 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::{SavedEntity, SavedLoose};
 
-use super::{MARK, state};
+use super::{MARK, state, tame};
 use crate::storage::anvil::convert::bad;
 use crate::storage::anvil::entity::{Entity, ExperienceOrb, Family, Item};
 use crate::storage::anvil::error::AnvilError;
@@ -68,6 +68,7 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
         leash: fence(nbt),
         life,
+        tame: tame::read(nbt),
         // An item and an orb have a `Health` of their own, which is a short.
         health: match nbt.get(HURT) {
             Some(Nbt::Float(health)) => Some(*health),
@@ -131,6 +132,9 @@ pub(in crate::storage::anvil::convert) fn write(
                 out.insert(key, Nbt::Int(value));
             }
         }
+    }
+    if let Some(tame) = saved.tame {
+        tame::write(&mut out, tame);
     }
     if let Some(health) = saved.health {
         out.insert(HURT, Nbt::Float(health));

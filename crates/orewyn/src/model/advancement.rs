@@ -213,6 +213,8 @@ pub enum Deed {
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
+    /// They tamed an animal of this type.
+    TamedAnimal(String),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.

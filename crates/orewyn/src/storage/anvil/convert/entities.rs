@@ -11,6 +11,7 @@ use crate::storage::anvil::error::AnvilError;
 
 pub(super) mod compound;
 mod state;
+mod tame;
 
 /// The key of what only orewyn keeps of an entity. Vanilla leaves it out when it saves.
 const MARK: &str = "orewyn";

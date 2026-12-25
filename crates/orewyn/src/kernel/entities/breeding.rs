@@ -11,7 +11,7 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::{Entity, SPAWNED, sizes::living_size, walker};
+use super::{Entity, SPAWNED, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
@@ -69,6 +69,7 @@ impl State {
         self.note_click(player, target, false);
         if !self.use_leash(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
+            && !self.tame_or_order(player, EntityId(target), hand, queued)
         {
             self.use_cart(player, target, hand, queued);
         }
@@ -76,41 +77,20 @@ impl State {
 
     /// Returns whether `target` is an animal that took the food in the hand.
     fn feed(&mut self, player: EntityId, target: EntityId, hand: Hand, queued: Option<u8>) -> bool {
-        let mode = self.mode_of(player);
-        if mode == GameMode::Spectator {
-            return false;
-        }
-        self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
-        };
-        let held = self.inventory(player).own.get(slot);
-        let Some(item) = held.and_then(Option::as_ref).map(|s| s.kind.name.clone()) else {
+        let Some(used) = self.used_on_mob(player, target, hand, queued) else {
             return false;
         };
-        let Some(e) = self.entities.all.get(&target) else {
-            return false;
-        };
-        let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
-        if self.members.get(&player) != Some(&e.world) || own {
-            return false;
-        }
         let mobs = self
             .chunks
-            .get(&e.world)
+            .get(&used.world)
             .and_then(|c| c.providers.mobs.as_ref());
-        let kind = e.kind.info().map(|k| k.name);
-        let Some(kind) = kind.filter(|k| mobs.is_some_and(|m| m.eats(k, &item))) else {
+        let item = used
+            .item
+            .filter(|i| mobs.is_some_and(|m| m.eats(used.kind, i)));
+        let Some(item) = item else {
             return false;
         };
-        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
-        let (width, height, _) = living_size(kind).unwrap_or_default();
-        let [width, height] = [width, height].map(|v| f64::from(v) * scale);
-        if !self.reaches_box(player, e.position, width, height) {
-            return false;
-        }
+        let mode = self.mode_of(player);
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };
@@ -125,7 +105,7 @@ impl State {
             self.tracking.status(world, target, HEARTS);
         }
         if mode != GameMode::Creative {
-            self.use_up(player, slot, &item);
+            self.use_up(player, used.slot, &item);
         }
         true
     }

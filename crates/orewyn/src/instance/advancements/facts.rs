@@ -134,6 +134,15 @@ fn bred(event: TriggerEvent, kind: &str) -> TriggerEvent {
         .with("child", animal())
 }
 
+/// The event of a deed with animals of one type.
+fn animals(event: &dyn Fn(Trigger) -> TriggerEvent, deed: &Deed, kind: &str) -> TriggerEvent {
+    if matches!(deed, Deed::TamedAnimal(_)) {
+        let tamed = Fact::record([("type", id(kind))]);
+        return event(Trigger::TameAnimal).with("entity", tamed);
+    }
+    bred(event(Trigger::BredAnimals), kind)
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<TriggerEvent> {
     let me = player(biomes, doer);
@@ -142,7 +151,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
-        Deed::BredAnimals(kind) => vec![bred(event(Trigger::BredAnimals), kind)],
+        Deed::BredAnimals(kind) | Deed::TamedAnimal(kind) => vec![animals(&event, deed, kind)],
         Deed::Enchanted {
             item: enchanted,
             levels,
