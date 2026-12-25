@@ -157,6 +157,7 @@ impl State {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
+        let smash = kind.is_some_and(|t| t.name == "mace_smash");
         let hurt = Hurt {
             kind: kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name)),
             attacker: blow.attacker.map(|a| a.0),
@@ -170,6 +171,9 @@ impl State {
             }
         }
         self.wear_weapon(blow);
+        if let Some(attacker) = blow.attacker.filter(|_| smash) {
+            self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
+        }
         if dies {
             self.kill_mob(blow.target, blow.attacker);
         }
@@ -184,8 +188,13 @@ impl State {
             body.drive = None;
         }
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
+        let riders = e.riders.clone();
         self.tracking.status(world.clone(), id, DIES);
-        self.unleash_dead(id);
+        self.release(id);
+        // A body is not saved, so nothing may stay on it.
+        for rider in riders {
+            self.entities.get_off(rider);
+        }
         // Babies leave nothing.
         if baby || !self.rules_of(&world).bool(MOB_DROPS) {
             return;

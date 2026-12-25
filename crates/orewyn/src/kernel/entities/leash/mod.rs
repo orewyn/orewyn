@@ -109,19 +109,6 @@ impl State {
         }
     }
 
-    /// Lets a mob that died go, and drops its lead.
-    pub(in crate::kernel::entities) fn unleash_dead(&mut self, mob: EntityId) {
-        if self
-            .entities
-            .all
-            .get(&mob)
-            .is_some_and(|e| e.leash.is_some())
-        {
-            self.drop_lead(mob);
-            self.set_leash(mob, None);
-        }
-    }
-
     /// The sound `item.lead.<what>` at `at`.
     fn lead_sound(&mut self, world: &str, at: [f64; 3], what: &str) {
         let sound = NamedSound {
