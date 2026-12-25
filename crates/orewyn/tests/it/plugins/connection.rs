@@ -14,9 +14,7 @@ use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
 use orewyn::model::{ClientAction, Input};
-use orewyn::tools::testclient::protocol::generated::play::serverbound::{
-    ClientTickEnd, KeepAlive,
-};
+use orewyn::tools::testclient::protocol::generated::play::serverbound::{ClientTickEnd, KeepAlive};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The test plugin at `scope`.
@@ -69,7 +67,7 @@ async fn a_plugin_reads_the_figures_of_a_client_that_sends_and_bursts() {
         ann.send_together(&burst).await.unwrap();
         let burst = figures(&mut ann).await;
         assert_eq!(burst["other"], 200, "{burst:?}");
-        assert!(burst["burst"] > 1, "{burst:?}");
+        assert!(burst["burst"] > 32, "{burst:?}");
         assert!(burst["budget"] > normal["budget"], "{burst:?}");
         instance.shutdown().await;
     }
@@ -106,14 +104,15 @@ async fn a_replay_gives_the_same_figures() {
     );
     let instance = plugins::start(&dir, &extra).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    ann.send_together(&[ClientTickEnd, ClientTickEnd]).await.unwrap();
+    ann.send_together(&[ClientTickEnd, ClientTickEnd])
+        .await
+        .unwrap();
     figures(&mut ann).await;
     instance.shutdown().await;
 
     let file = read(&std::fs::read(&path).unwrap()).unwrap();
-    let recorded = |i: &Input| {
-        matches!(i, Input::Acted(a) if matches!(a.action, ClientAction::Connection(_)))
-    };
+    let recorded =
+        |i: &Input| matches!(i, Input::Acted(a) if matches!(a.action, ClientAction::Connection(_)));
     assert!(file.ticks.iter().any(|t| t.inputs.iter().any(recorded)));
     let outcome = run(&plugins::config(&dir, &extra), &file, Vec::new(), true).unwrap();
     assert_eq!(outcome.divergence, None);

@@ -13,7 +13,6 @@ fn while_dead(action: &ClientAction) -> bool {
         ClientAction::Chat(_)
             | ClientAction::Command(_)
             | ClientAction::Pong(_)
-            | ClientAction::Connection(_)
             | ClientAction::Payload(_)
             | ClientAction::DialogAnswer(_)
             | ClientAction::MessageClick(_)

@@ -1,8 +1,9 @@
 //! The play state: the world, keep-alives and what ends it.
 
-use crate::model::health::ConnectionHealth;
-use crate::model::Meter;
 use crate::edge::states::health;
+mod keep_alive;
+
+use keep_alive::keep_alive;
 use std::time::Instant;
 
 use crate::model::{ConnectionInfo, PlayerCommand, Travel, WorldInfo};
@@ -15,7 +16,7 @@ use crate::edge::states::idle::Idle;
 use crate::edge::states::inbound;
 use crate::edge::states::switch::{self, Next, Switching};
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive, PlayerInfoUpdate};
+use crate::protocol::generated::play::clientbound::{Disconnect, PlayerInfoUpdate};
 use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use crate::protocol::{Masked, MaskedVec, TextComponent, marker};
 use tokio::sync::mpsc;
@@ -87,6 +88,7 @@ pub(crate) async fn run(
     let mut rate = PacketBudget::new(s.max_packets_per_second, start);
     let mut idle = Idle::new(start);
     let meter = ctx.link.meter(profile.id);
+    let mut burst = health::Burst::default();
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -121,7 +123,7 @@ pub(crate) async fn run(
                 // lets the other branches run.
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
-                let mut read = ConnectionHealth::default();
+                let mut read = burst.wake(heard);
                 while let Some(packet) = next {
                     within_budget(io, (&mut rate, &mut idle), &packet, heard).await?;
                     health::count(&mut read, &packet, io.read_bytes());
@@ -139,6 +141,9 @@ pub(crate) async fn run(
                     }
                     left -= 1;
                     next = if left == 0 { None } else { io.buffered(budget::decode)? };
+                }
+                if left == 0 {
+                    burst.cut(&read);
                 }
                 read.budget_used = rate.used_percent();
                 meter.read(&read);
@@ -159,36 +164,6 @@ async fn enter(
     show_in_tab_list(io, profile).await?;
     control.others.listed_self(profile.id);
     world::arrive(io, world, &mut control.teleports).await
-}
-
-/// Sends the next keep-alive, or ends a connection that stopped answering.
-async fn keep_alive(
-    io: &mut Io<marker::Play>,
-    ctx: &EdgeContext,
-    (start, heard): (Instant, Instant),
-    (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
-) -> Result<(), EdgeError> {
-    let after = ctx.settings.keep_alive_timeout;
-    let silent = if heard.elapsed() >= after {
-        // The client sends nothing at all: the read has no timer of its own.
-        "a play packet"
-    } else if let Some((_, sent)) = *pending {
-        if sent.elapsed() < after {
-            return Ok(());
-        }
-        "a keep-alive"
-    } else {
-        let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
-        io.send(&KeepAlive { id }).await?;
-        *pending = Some((id, Instant::now()));
-        meter.asked();
-        return Ok(());
-    };
-    disconnect(io, "disconnect.timeout").await;
-    Err(EdgeError::Timeout {
-        waiting_for: silent,
-        after,
-    })
 }
 
 /// Disconnects a player who has done nothing for `player-idle-timeout`.

@@ -3,7 +3,6 @@
 //!
 //! [`Io`]: crate::edge::io::Io
 
-mod health;
 mod abilities;
 mod advancements;
 pub(crate) mod block_view;
@@ -30,6 +29,7 @@ pub(crate) mod external;
 pub(crate) mod fakes;
 mod gestures;
 pub(crate) mod handshake;
+mod health;
 mod idle;
 mod inbound;
 mod interact;

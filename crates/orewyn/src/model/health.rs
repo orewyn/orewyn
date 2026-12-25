@@ -22,11 +22,11 @@ pub struct ConnectionHealth {
     pub other: u32,
     /// The bytes of those packets, after decompression.
     pub bytes: u32,
-    /// The most packets that were read together.
+    /// The most packets that arrived together.
     pub burst: u32,
     /// Moves that were dropped: the client had not yet taken its new position.
     pub stale_moves: u32,
-    /// Answers that were dropped: nothing asked for them.
+    /// Keep-alive answers that were dropped: nothing asked for them.
     pub unasked_replies: u32,
     /// Packets that were dropped: a value is not a finite number.
     pub invalid: u32,
@@ -42,9 +42,16 @@ impl ConnectionHealth {
     /// The packets of every kind.
     #[must_use]
     pub fn packets(&self) -> u32 {
-        [self.moves, self.actions, self.screens, self.chat, self.replies, self.other]
-            .iter()
-            .fold(0, |sum, n| sum.saturating_add(*n))
+        [
+            self.moves,
+            self.actions,
+            self.screens,
+            self.chat,
+            self.replies,
+            self.other,
+        ]
+        .iter()
+        .fold(0, |sum, n| sum.saturating_add(*n))
     }
 
     /// Adds what was read after `self`.
@@ -65,6 +72,8 @@ impl ConnectionHealth {
         }
         self.burst = self.burst.max(later.burst);
         self.budget_used = later.budget_used;
+        self.round_trip_ms = later.round_trip_ms.or(self.round_trip_ms);
+        self.waiting_ms = later.waiting_ms;
     }
 }
 
@@ -87,7 +96,10 @@ mod tests {
             ..ConnectionHealth::default()
         };
         sum.add(&later);
-        assert_eq!((sum.moves, sum.chat, sum.burst, sum.budget_used), (u32::MAX, 2, 5, 7));
+        assert_eq!(
+            (sum.moves, sum.chat, sum.burst, sum.budget_used),
+            (u32::MAX, 2, 5, 7)
+        );
         assert_eq!(sum.packets(), u32::MAX);
     }
 }

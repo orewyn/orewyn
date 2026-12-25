@@ -17,4 +17,5 @@ The learned anti-cheat needs to see what a connection does that events do not sh
 
 - With no subscriber the cost is a few additions for each packet and one lock for each read.
 - A figure belongs to the tick in which the instance takes it, not to the client's own tick. Arrival time inside a tick is left to [orewyn/orewyn#1196](https://github.com/orewyn/orewyn/issues/1196).
-- A proxy raises no such event: the game instance that runs the player does.
+- Behind a proxy the meters are the proxy's: it sends them to the game instance once a tick, and the game instance adds up what reached it in its own tick. The proxy raises no event.
+- `unasked-replies` counts keep-alive answers only. A client confirms teleports that a later one replaced, so an unexpected confirmation is no sign of anything.

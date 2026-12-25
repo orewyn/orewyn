@@ -5,13 +5,14 @@
 use std::collections::BTreeMap;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{Acted, ClientAction, Hand, Input, Movement};
+use crate::model::{ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod figures;
 mod gate;
 mod outcome;
 mod queue;
@@ -88,6 +89,7 @@ impl State {
     pub(crate) fn apply_actions(&mut self) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
+        let mut figures = figures::Figures::new();
         let mut queued = self.events.drain_actions();
         queued.extend(self.connection_figures());
         for a in queued {
@@ -101,6 +103,10 @@ impl State {
             }
             if let ClientAction::Suggest { id, line } = &a.action {
                 self.suggest(player, *id, line);
+                continue;
+            }
+            if let ClientAction::Connection(sample) = a.action {
+                figures.entry(player).or_default().add(&sample);
                 continue;
             }
             if self.gated(player, &a.action) {
@@ -170,21 +176,10 @@ impl State {
                 let _ = self.run_command(Some(player), &line);
             }
         }
+        self.queue_figures(figures, &mut last);
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
-    }
-
-    /// The figures of the connections, while a plugin watches them.
-    fn connection_figures(&mut self) -> Vec<Acted> {
-        let watched = self.watched("orewyn:player/connection");
-        let was = std::mem::replace(&mut self.actions.metering, watched);
-        if !watched {
-            return Vec::new();
-        }
-        let figures = self.events.take_health();
-        // What piled up while nobody watched is no figure of one tick.
-        if was { figures } else { Vec::new() }
     }
 
     fn is_flying(&self, player: EntityId) -> bool {

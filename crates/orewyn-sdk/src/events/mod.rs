@@ -20,7 +20,6 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
-mod connection;
 mod advancement;
 mod block;
 mod build;
@@ -28,6 +27,7 @@ mod change;
 mod chat;
 mod client;
 mod command;
+mod connection;
 mod containers;
 pub(crate) mod convert;
 mod custom;
@@ -81,6 +81,7 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 mod effect;
+pub use connection::PlayerConnection;
 pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
@@ -95,7 +96,6 @@ pub use item::{
     ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
 pub use life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
-pub use connection::PlayerConnection;
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
 pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};

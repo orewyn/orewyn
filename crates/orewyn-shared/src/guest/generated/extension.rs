@@ -1166,7 +1166,7 @@ pub mod orewyn {
                 pub burst: u32,
                 /// Moves that were dropped: the client had not yet taken its new position.
                 pub stale_moves: u32,
-                /// Answers that were dropped: nothing asked for them.
+                /// Keep-alive answers that were dropped: nothing asked for them.
                 pub unasked_replies: u32,
                 /// Packets that were dropped: a value is not a finite number.
                 pub invalid: u32,

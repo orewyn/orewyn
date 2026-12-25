@@ -3,7 +3,6 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::connection::PlayerConnection;
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -16,6 +15,7 @@ use super::change::{
 };
 use super::chat::PlayerChat;
 use super::command::{PlayerCommand, PlayerCommandSuggest};
+use super::connection::PlayerConnection;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };

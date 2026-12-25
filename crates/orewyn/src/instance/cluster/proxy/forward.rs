@@ -5,11 +5,13 @@ mod outbound;
 mod players;
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use tokio::sync::mpsc;
+use tokio::time::MissedTickBehavior;
 use uuid::Uuid;
 
-use self::outbound::take;
+use self::outbound::{figures, take};
 use self::players::{State, lock, queue};
 use super::super::protocol::{self, ToGame, ToProxy, Voucher};
 use super::front::GameEdge;
@@ -18,6 +20,9 @@ use crate::net::link::{LinkError, LinkReceiver, LinkSender};
 
 /// What the reading half may have asked of the writing one and not yet got.
 const TOLD: usize = 4096;
+
+/// How often the figures of the connections go to the game instance: once a tick.
+const SAMPLE: Duration = Duration::from_millis(50);
 
 /// Runs the link until it ends. Dropping the stays then ends every player's
 /// connection.
@@ -55,9 +60,12 @@ async fn write(
     mut told: mpsc::Receiver<Told>,
     (voucher, edge): (&Voucher, &GameEdge),
 ) -> String {
+    let mut sample = tokio::time::interval(SAMPLE);
+    sample.set_missed_tick_behavior(MissedTickBehavior::Delay);
     loop {
         let batch = tokio::select! {
             () = events.ready() => None,
+            _ = sample.tick() => Some(figures(events, state)),
             Some(told) = told.recv() => match told {
                 Told::Left(session) => Some(vec![ToGame::Left { session }]),
                 Told::Abandoned(uuid) => Some(vec![ToGame::LoginAbandoned { uuid }]),

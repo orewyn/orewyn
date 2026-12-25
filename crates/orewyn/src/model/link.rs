@@ -6,13 +6,13 @@
 mod console;
 mod cookies;
 mod events;
-mod meter;
 mod listing;
 mod login;
+mod meter;
 
+pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 pub use meter::Meter;
 use meter::Meters;
-pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
