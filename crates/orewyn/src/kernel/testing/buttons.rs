@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::Pos;
 
-use super::run::translated;
+use super::run::{colored, translated};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{PlayerCommand, TestAction, TestDefinition, TestInstance};
@@ -32,12 +32,14 @@ impl State {
         match action {
             TestAction::Reset => self.reset_test(player, world, pos, data),
             TestAction::Run => self.run_test(player, world, pos, data),
-            TestAction::Save => self.save_test(player, world, pos, data),
-            // `ponytail:` nothing is exported as SNBT. Upgrade path: with `/test export`.
-            TestAction::Export => {
-                let [x, y, z] = pos.map(|v| v.to_string());
-                let key = "test_instance_block.error.unable_to_save";
-                self.send_command(player, translated(key, vec![x, y, z]));
+            TestAction::Save => {
+                self.save_test(player, world, pos, data);
+            }
+            // As a vanilla server, which saves and has nowhere to export to (ADR i1108).
+            TestAction::Export if self.save_test(player, world, pos, data) => {
+                let text = "Test structure exporting is disabled".to_owned();
+                let message = PlayerCommand::Message(colored(text, "red"));
+                self.send_command(player, message);
             }
             _ => {}
         }
