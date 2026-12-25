@@ -12,7 +12,7 @@ mod login;
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::{Notify, mpsc};
 use uuid::Uuid;
@@ -121,8 +121,15 @@ impl EdgeLink {
     }
 
     /// Tells the kernel what a player's client did, in packet order. The edge
-    /// never blocks: a full queue drops the action.
-    pub fn acted(&self, acted: Acted) {
+    /// never blocks: a full queue drops the action. An action without an arrival
+    /// time arrived now.
+    pub fn acted(&self, mut acted: Acted) {
+        acted.received.get_or_insert_with(Instant::now);
+        self.queue_action(acted);
+    }
+
+    /// Queues an action as it is: a replayed one keeps its recorded arrival.
+    pub(super) fn queue_action(&self, acted: Acted) {
         if let Err(TrySendError::Full(_)) = self.actions.try_send(acted) {
             tracing::warn!("the client action queue is full; an action was dropped");
         }

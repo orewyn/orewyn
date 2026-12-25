@@ -3,9 +3,10 @@
 //! ([ADR 0132](../../../docs/adr/0132-client-events.md)).
 
 use std::collections::BTreeMap;
+use std::time::Instant;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{ClientAction, Hand, Input, Movement};
+use crate::model::{ClientAction, Hand, Movement};
 
 use crate::kernel::blocks::uses_item;
 use crate::kernel::events::wire::Change;
@@ -16,13 +17,27 @@ mod gate;
 mod outcome;
 mod queue;
 
+/// An action that waits for its event.
+#[derive(Debug)]
+struct Queued {
+    player: EntityId,
+    seq: u64,
+    arrival: Option<u32>,
+    action: ClientAction,
+}
+
 /// What the kernel keeps about the actions of clients.
 #[derive(Debug, Default)]
 pub(crate) struct Actions {
     /// The completions that plugins are asked for.
     pub(crate) completions: crate::kernel::commands::Completions,
     /// Actions that raise their events in this tick.
-    pending: Vec<(EntityId, u64, ClientAction)>,
+    pending: Vec<Queued>,
+    /// The arrival of the client action that is handled now; an event that it
+    /// raises carries it.
+    pub(crate) arrival: Option<u32>,
+    /// When the actions were last taken: arrivals count from here.
+    drained: Option<Instant>,
     /// The sequence number of the last action.
     seq: u64,
     /// Teleports ordered for each player.
@@ -50,7 +65,7 @@ impl Actions {
     /// Whether a use of an item by the player still waits for its event.
     pub(crate) fn awaits_use(&self, player: EntityId) -> bool {
         let mut waiting = self.pending.iter();
-        waiting.any(|(p, _, a)| *p == player && matches!(a, ClientAction::UseItem(_)))
+        waiting.any(|q| q.player == player && matches!(q.action, ClientAction::UseItem(_)))
     }
 
     pub(crate) fn forget(&mut self, player: EntityId) {
@@ -86,11 +101,11 @@ impl State {
     pub(crate) fn apply_actions(&mut self) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
-        for a in self.events.drain_actions() {
+        for a in self.arrivals() {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
             };
-            self.note(|| Input::Acted(a.clone()));
+            self.taken(&a);
             if let ClientAction::Confirmed(n) = a.action {
                 self.actions.confirmed(player, n);
                 continue;
@@ -166,9 +181,7 @@ impl State {
                 let _ = self.run_command(Some(player), &line);
             }
         }
-        for (player, m) in last {
-            self.apply_movement(player, &m);
-        }
+        self.all_taken(last);
     }
 
     fn is_flying(&self, player: EntityId) -> bool {
