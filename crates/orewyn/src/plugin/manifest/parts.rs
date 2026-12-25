@@ -21,7 +21,8 @@ pub struct Permissions {
     /// Network access. Plugins open no sockets, so only `false` is valid.
     #[serde(default)]
     pub network: bool,
-    /// Cluster services. They come with cluster scope.
+    /// The cluster-scope contracts that the plugin calls, by name
+    /// ([ADR i1075](../../../../docs/adr/i1075-cluster-providers-run-on-the-service-instance.md)).
     #[serde(default)]
     pub cluster_services: Vec<String>,
     /// The permissions, such as `host:players/read`.

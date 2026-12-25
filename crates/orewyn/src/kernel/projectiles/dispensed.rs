@@ -151,13 +151,15 @@ impl State {
         let velocity = way.map(|v| v * config.speed);
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let uuid = Uuid::from_u64_pair(hash, made);
+        let id = self.store.spawn();
+        let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
         let mut entity = Entity::new(world.to_owned(), uuid, entity_kind, start);
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
         entity.metadata.append(&mut metadata);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
+            tipped: None,
             critical: false,
             stuck_for: 0,
             shakes: 0,
@@ -170,12 +172,12 @@ impl State {
             kind,
             flight,
             owner: None,
+            thrower: None,
             left_owner: true,
             arrow,
             rocket,
             potion,
         }));
-        let id = self.store.spawn();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         let (name, sound) = shot_sound(kind, &mut random);
