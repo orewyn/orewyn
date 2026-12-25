@@ -43,18 +43,20 @@ async fn squids_swim_in_pulses_and_stay_in_their_pool() {
     for kind in ["squid", "glow_squid"] {
         let (instance, mut ann, squid) = pool(kind, "", 14.5).await;
 
-        let seen = ann.others_for(Duration::from_secs(10)).await.unwrap();
-
-        let strokes = seen
-            .iter()
-            .filter(|o| **o == Other::Signalled(squid, STROKE));
-        // A stroke takes 31 to 63 ticks.
-        assert!(strokes.count() >= 3, "{kind}: {seen:#?}");
-        let way = way(&seen, squid);
+        let strokes = |s: &[Other]| {
+            let stroke = Other::Signalled(squid, STROKE);
+            s.iter().filter(|o| **o == stroke).count()
+        };
         let left = |&(x, y, z): &(f64, f64, f64)| {
             (x - 14.5).hypot(z - 0.5) > 1.0 || (y - 60.0).abs() > 1.0
         };
-        assert!(way.iter().any(left), "{kind}: {way:?}");
+        // A stroke takes 31 to 63 ticks.
+        let seen = next(&mut ann, |s| {
+            strokes(s) >= 3 && way(s, squid).iter().any(left)
+        })
+        .await;
+
+        let way = way(&seen, squid);
         let inside = |&(x, y, z): &(f64, f64, f64)| {
             (2.0..27.0).contains(&x) && (58.0..64.0).contains(&y) && (-8.0..9.0).contains(&z)
         };
@@ -73,10 +75,8 @@ async fn a_hit_squid_squirts_ink_and_flees() {
 
     let ink = |s: &&Seen| matches!(s, Seen::Particles(name, ..) if name == "SquidInk");
     assert_eq!(seen.iter().filter(ink).count(), 30, "{seen:#?}");
-    let seen = ann.others_for(Duration::from_secs(8)).await.unwrap();
-    let way = way(&seen, squid);
-    let far = way.iter().any(|&(x, _, z)| (x - 0.5).hypot(z - 0.5) > 5.0);
-    assert!(far, "{way:?}");
+    let far = |&(x, _, z): &(f64, f64, f64)| (x - 0.5).hypot(z - 0.5) > 5.0;
+    next(&mut ann, |s| way(s, squid).iter().any(far)).await;
     instance.shutdown().await;
 }
 

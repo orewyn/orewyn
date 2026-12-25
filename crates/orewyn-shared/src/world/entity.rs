@@ -3,6 +3,7 @@
 //! items and orbs, and what plugins and commands spawned. The falling blocks, minecarts and
 //! placed entities have their own lists.
 
+use super::SavedEffect;
 use crate::world::mobs::{Life, Tame};
 use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
@@ -32,6 +33,10 @@ pub struct SavedEntity {
     pub tame: Option<Tame>,
     /// The health of a mob that was hurt, as vanilla's `Health`.
     pub health: Option<f32>,
+    /// The status effects of a mob, as vanilla's `active_effects`.
+    pub effects: Vec<SavedEffect>,
+    /// Its yellow hearts, as vanilla's `AbsorptionAmount`.
+    pub absorption: f32,
     /// What a dropped item or an experience orb holds.
     pub loose: Option<SavedLoose>,
     /// What an arrow, a trident or a thrown thing that flies or sticks keeps.
@@ -201,6 +206,8 @@ impl PartialEq for SavedEntity {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
             && self.health.map(f32::to_bits) == other.health.map(f32::to_bits)
+            && self.absorption.to_bits() == other.absorption.to_bits()
+            && self.effects == other.effects
             && (&self.kind, self.uuid, &self.loose, self.life, self.leash)
                 == (
                     &other.kind,

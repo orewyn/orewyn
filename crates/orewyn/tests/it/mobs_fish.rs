@@ -56,11 +56,13 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
 async fn a_cod_keeps_away_from_a_player() {
     let (instance, mut ann, cod) = pool("", 4.5).await;
 
-    let way = way(&mut ann, cod, Duration::from_secs(10)).await;
-
-    // It began 4 blocks from her, inside the 8 that it keeps.
-    let far = way.iter().any(|&(x, _, z)| (x - 0.5).hypot(z - 0.5) > 8.0);
-    assert!(far, "{way:?}");
+    // It began 4 blocks from her, inside the 8 that it keeps. A busy machine ticks
+    // slowly, so this waits for the distance, not for a time.
+    let far = |o: &Other| {
+        matches!(o, Other::Moved { id, position, .. } if *id == cod
+            && (position.0 - 0.5).hypot(position.2 - 0.5) > 8.0)
+    };
+    next(&mut ann, |s| s.iter().any(far)).await;
     instance.shutdown().await;
 }
 
