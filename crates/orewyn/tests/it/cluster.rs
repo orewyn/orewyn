@@ -11,6 +11,7 @@ mod ownership;
 mod play;
 mod players;
 mod plugins;
+mod progress;
 mod proxies;
 mod service;
 mod storage;
