@@ -3,6 +3,7 @@
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::physics::Aabb;
 
+use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode};
 
 use crate::kernel::combat::{self, Equipment};
@@ -85,14 +86,23 @@ impl State {
 
     /// What the armour of a player adds up to.
     pub(super) fn equipment_of(&self, player: EntityId) -> Equipment {
+        let inventory = self.inventories.players.get(&player);
+        self.protection(|slot| inventory.and_then(|i| i.shown(slot)))
+    }
+
+    /// What the armour of whoever wears `item_in` in each slot adds up to.
+    pub(in crate::kernel) fn protection<'a>(
+        &self,
+        item_in: impl Fn(EquipmentSlot) -> Option<&'a ItemStack>,
+    ) -> Equipment {
         let mut worn = Equipment::default();
         for slot in ARMOR {
-            worn.enchantments.extend(self.enchantments_in(player, slot));
-            let Some(name) = self.item_in(player, slot) else {
+            let Some(item) = item_in(slot) else {
                 continue;
             };
+            worn.enchantments.extend(self.enchantments_of(item));
             worn.helmet |= slot == EquipmentSlot::Head;
-            if let Some(piece) = combat::armor(&name) {
+            if let Some(piece) = combat::armor(&item.kind.name) {
                 worn.armor += f64::from(piece.armor);
                 worn.toughness += f64::from(piece.toughness);
                 worn.knockback_resistance += f64::from(piece.knockback_resistance);
