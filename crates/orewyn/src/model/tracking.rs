@@ -28,6 +28,10 @@ pub struct Stance {
     pub swimming: bool,
     /// Glides with an elytra.
     pub gliding: bool,
+    /// Eats, drinks, draws or blocks. Only what plugins read of the player
+    /// says so; others are not shown it.
+    #[serde(default)]
+    pub using_item: bool,
     /// Shows flames.
     #[serde(default)]
     pub burning: bool,
@@ -108,8 +112,8 @@ impl Stance {
     #[must_use]
     pub fn to_text(self) -> String {
         format!(
-            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}",
-            self.sneaking, self.sprinting, self.swimming, self.gliding
+            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}\nusing-item={}",
+            self.sneaking, self.sprinting, self.swimming, self.gliding, self.using_item
         )
     }
 }

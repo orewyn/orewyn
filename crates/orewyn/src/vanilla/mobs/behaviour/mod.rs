@@ -1,0 +1,81 @@
+//! What the vanilla mobs share, one module each. A mob is an [`Animal`]: the numbers and the
+//! food that differ. Nothing here names a mob.
+
+mod look;
+mod mind;
+mod stroll;
+mod tempt;
+#[cfg(test)]
+mod tests;
+
+pub use mind::Mind;
+
+use orewyn_shared::world::mobs::MobPlayer;
+use orewyn_shared::world::ticks::TickRandom;
+
+/// What differs between the animals.
+#[derive(Debug, Clone, Copy)]
+pub struct Animal {
+    /// The `movement_speed` attribute.
+    pub speed: f32,
+    /// The speed modifier of a stroll.
+    pub stroll: f32,
+    /// The speed modifier of following food.
+    pub tempt: f32,
+    /// The items that it follows.
+    pub food: &'static [&'static str],
+}
+
+/// Where a goal wants the mob to walk.
+#[derive(Debug, Clone, PartialEq)]
+enum Wanted {
+    /// The first of these blocks that it can stand on, near its own.
+    Stroll(Vec<[i32; 3]>, f32),
+    /// The feet of someone.
+    Follow([f64; 3], f32),
+    /// Nowhere: stop.
+    Stay,
+}
+
+/// What the goals of one mob see and ask for.
+#[derive(Debug)]
+struct Body {
+    feet: [f64; 3],
+    eye_y: f64,
+    /// The players near it in this tick.
+    players: Vec<MobPlayer>,
+    random: TickRandom,
+    /// Whether it still walks a path.
+    walking: bool,
+    wanted: Option<Wanted>,
+    /// What it looks at.
+    look: Option<[f64; 3]>,
+}
+
+impl Body {
+    /// The square of the distance from its feet to `to`.
+    fn distance_sq(&self, to: [f64; 3]) -> f64 {
+        let from = self.feet;
+        (0..3).map(|i| (to[i] - from[i]) * (to[i] - from[i])).sum()
+    }
+
+    /// The nearest player within `range` blocks that `wanted` accepts.
+    fn nearest(&self, range: f64, wanted: impl Fn(&MobPlayer) -> bool) -> Option<&MobPlayer> {
+        self.players
+            .iter()
+            .filter(|p| self.distance_sq(p.feet) <= range * range && wanted(p))
+            .min_by(|a, b| {
+                self.distance_sq(a.feet)
+                    .total_cmp(&self.distance_sq(b.feet))
+            })
+    }
+
+    fn player(&self, id: u128) -> Option<&MobPlayer> {
+        self.players.iter().find(|p| p.id == id)
+    }
+
+    /// Whether an event of the chance of 1 in `one_in` happens.
+    fn chance(&mut self, one_in: u32) -> bool {
+        self.random.next_below(one_in) == 0
+    }
+}

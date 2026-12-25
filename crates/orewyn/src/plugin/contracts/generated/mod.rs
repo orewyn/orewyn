@@ -24,6 +24,7 @@ pub mod host_images_render;
 pub mod host_instance_read;
 pub mod host_inventory_read;
 pub mod host_inventory_write;
+pub mod host_jobs_run;
 pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
@@ -41,6 +42,8 @@ pub mod host_rays_query;
 pub mod host_recipes_edit;
 pub mod host_registry_read;
 pub mod host_resource_packs_write;
+pub mod host_saved_worlds_delete;
+pub mod host_saved_worlds_manage;
 pub mod host_schedule_timers;
 pub mod host_scope_region_hooks;
 pub mod host_sensors_query;
@@ -83,6 +86,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_instance_read::INFO,
     host_inventory_read::INFO,
     host_inventory_write::INFO,
+    host_jobs_run::INFO,
     host_log_log::INFO,
     host_loot_tables::INFO,
     host_menus_write::INFO,
@@ -100,6 +104,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_recipes_edit::INFO,
     host_registry_read::INFO,
     host_resource_packs_write::INFO,
+    host_saved_worlds_delete::INFO,
+    host_saved_worlds_manage::INFO,
     host_schedule_timers::INFO,
     host_scope_region_hooks::INFO,
     host_sensors_query::INFO,
@@ -153,6 +159,7 @@ pub fn provide_dynamic(
         "host:instance/read" => host_instance_read::provide_dynamic(reg, plugin, provider),
         "host:inventory/read" => host_inventory_read::provide_dynamic(reg, plugin, provider),
         "host:inventory/write" => host_inventory_write::provide_dynamic(reg, plugin, provider),
+        "host:jobs/run" => host_jobs_run::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
@@ -173,6 +180,12 @@ pub fn provide_dynamic(
         "host:registry/read" => host_registry_read::provide_dynamic(reg, plugin, provider),
         "host:resource-packs/write" => {
             host_resource_packs_write::provide_dynamic(reg, plugin, provider)
+        }
+        "host:saved-worlds/delete" => {
+            host_saved_worlds_delete::provide_dynamic(reg, plugin, provider)
+        }
+        "host:saved-worlds/manage" => {
+            host_saved_worlds_manage::provide_dynamic(reg, plugin, provider)
         }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {

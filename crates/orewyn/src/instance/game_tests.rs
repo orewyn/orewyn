@@ -2,23 +2,28 @@
 //! that an operator saves there, as vanilla lays both out.
 //!
 //! The files are read when an operator asks for a test, so a change needs no restart.
-//! `ponytail:` only packs that are folders, and every one of them counts, whatever the
-//! world's enabled list says. Upgrade path: data packs as a whole.
+//! `ponytail:` every pack counts, whatever the world's enabled list says. Upgrade path:
+//! data packs as a whole.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use orewyn_shared::world::behaviour::StructureRotation;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::{GameTests, Structure, TestDefinition};
-use crate::storage::anvil::{read_structure, write_structure};
+use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
+use crate::storage::anvil::{parse_structure, write_structure};
 use environment::MAX_NESTING;
+use pack::Pack;
 
 mod environment;
+mod pack;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
+/// The longest structure file that is read, compressed.
+const MAX_STRUCTURE_FILE: u64 = 8 * 1024 * 1024;
 
 struct Folder {
     world: PathBuf,
@@ -30,14 +35,7 @@ struct Folder {
 /// that could leave that folder.
 fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part.bytes().all(|b| {
-                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.')
-            })
-    };
-    if !plain(namespace) || !path.split('/').all(plain) {
+    if !plain_id_part(namespace) || !path.split('/').all(plain_id_part) {
         return None;
     }
     Some(
@@ -53,6 +51,12 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
         "minecraft:function" => Some(json["function"].as_str()?.to_owned()),
         _ => return None,
     };
+    let rotation = match json["rotation"].as_str() {
+        None => StructureRotation::None,
+        Some(name) => StructureRotation::ALL
+            .into_iter()
+            .find(|r| r.name() == name)?,
+    };
     let ticks = |key: &str| json[key].as_i64().and_then(|n| i32::try_from(n).ok());
     Some(TestDefinition {
         id: id.to_owned(),
@@ -66,6 +70,7 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
         conditions: Vec::new(),
         structure_id: json["structure"].as_str()?.to_owned(),
         structure: None,
+        rotation,
         setup_ticks: ticks("setup_ticks").unwrap_or(0).max(0),
         max_ticks: ticks("max_ticks").filter(|t| *t > 0)?,
         required: json["required"].as_bool().unwrap_or(true),
@@ -74,53 +79,60 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
 }
 
 impl Folder {
-    /// The `data` folders of the packs, in the order of their names.
-    fn packs(&self) -> Vec<PathBuf> {
+    /// The packs, in the order of their names.
+    fn packs(&self) -> Vec<Pack> {
         let entries = std::fs::read_dir(self.world.join("datapacks"));
-        let mut packs: Vec<PathBuf> = entries
+        let mut paths: Vec<PathBuf> = entries
             .into_iter()
             .flatten()
-            .filter_map(|e| Some(e.ok()?.path().join("data")))
+            .filter_map(|e| Some(e.ok()?.path()))
             .collect();
-        packs.sort();
-        packs
+        paths.sort();
+        paths.into_iter().filter_map(Pack::at).collect()
+    }
+
+    /// The file of `id` in the last pack that has it.
+    fn packed(&self, id: &str, kind: &str, extension: &str, max: u64) -> Option<pack::Found> {
+        let entry = file(Path::new("data"), id, kind, extension)?;
+        self.packs().iter().rev().find_map(|p| p.read(&entry, max))
+    }
+
+    /// The text of a pack's JSON file.
+    fn json(&self, id: &str, kind: &str) -> Option<Result<String, std::io::Error>> {
+        let found = self.packed(id, kind, "json", MAX_JSON)?;
+        Some(found.and_then(|b| String::from_utf8(b).map_err(std::io::Error::other)))
     }
 
     /// A saved structure wins over a pack's, as in vanilla.
-    fn structure(&self, id: &str) -> Option<Structure> {
-        if id == "minecraft:empty" {
-            return Some(Structure {
+    fn resolve(&self, id: &str) -> Option<Structure> {
+        let saved = file(Path::new("generated"), id, "structure", "nbt")?;
+        let found = Pack::Folder(self.world.clone())
+            .read(&saved, MAX_STRUCTURE_FILE)
+            .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE));
+        let Some(found) = found else {
+            // Built in, unless a file has its name.
+            return (id == "minecraft:empty").then(|| Structure {
                 size: [1, 1, 1],
                 blocks: Vec::new(),
             });
-        }
-        let mut roots = self.packs();
-        roots.push(self.world.join("generated"));
-        let found = roots
-            .iter()
-            .rev()
-            .find_map(|root| file(root, id, "structure", "nbt").filter(|path| path.is_file()))?;
-        read_structure(&found)
-            .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
+        };
+        found
+            .map_err(anyhow::Error::from)
+            .and_then(|bytes| Ok(parse_structure(&bytes, &saved)?))
+            .inspect_err(|e| tracing::warn!("structure `{id}`: {e:#}"))
             .ok()
     }
 }
 
-/// The text of the file, if it is no longer than [`MAX_JSON`].
-fn text(path: &Path) -> Option<String> {
-    let small = std::fs::metadata(path).ok()?.len() <= MAX_JSON;
-    small.then(|| std::fs::read_to_string(path).ok()).flatten()
-}
-
 impl GameTests for Folder {
     fn find(&self, id: &str) -> Option<TestDefinition> {
-        // A later pack wins.
-        let path = self.packs().iter().rev().find_map(|data| {
-            file(data, id, "test_instance", "json").filter(|path| path.is_file())
-        })?;
-        let json: Value = serde_json::from_str(&text(&path)?).unwrap_or_default();
+        let written = self.json(id, "test_instance")?;
+        let written = written
+            .inspect_err(|e| tracing::warn!("test instance `{id}`: {e}"))
+            .ok()?;
+        let json: Value = serde_json::from_str(&written).unwrap_or_default();
         let Some(mut test) = definition(id, &json) else {
-            tracing::warn!("test instance `{id}` is not understood: {}", path.display());
+            tracing::warn!("test instance `{id}` is not understood");
             return None;
         };
         let Some(conditions) = self.conditions(&json["environment"], MAX_NESTING) else {
@@ -128,8 +140,12 @@ impl GameTests for Folder {
             return None;
         };
         test.conditions = conditions;
-        test.structure = self.structure(&test.structure_id);
+        test.structure = self.resolve(&test.structure_id);
         Some(test)
+    }
+
+    fn structure(&self, id: &str) -> Option<Structure> {
+        self.resolve(id)
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {

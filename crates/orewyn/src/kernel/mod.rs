@@ -11,6 +11,7 @@
 mod actions;
 mod advancements;
 mod after_moves;
+mod backup;
 pub(crate) mod beacons;
 pub mod blocks;
 mod body;
@@ -29,7 +30,7 @@ mod death;
 mod difficulty;
 mod drops;
 mod effects;
-mod entities;
+pub(crate) mod entities;
 pub mod entity_tracking;
 mod environment;
 mod event_settings;
@@ -83,15 +84,18 @@ mod rest;
 mod rules;
 mod runner;
 mod save_health;
+mod saved_ops;
 mod saving;
 mod sensors;
 pub mod sim;
 mod sim_carts;
 mod slot;
 mod spectate;
+mod spread;
 mod statistics;
 mod stats;
 mod store;
+pub(crate) mod structure_blocks;
 mod targets;
 pub(crate) mod testing;
 mod tick;
@@ -125,6 +129,13 @@ pub const SENSORS_SENDER: &str = "host:sensors";
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
 
+/// The sender of the message that carries the result of a job to the copy that started it.
+pub const JOBS_SENDER: &str = "host:jobs";
+/// The sender of the one message that a job copy gets: its input.
+pub const JOB_INPUT_SENDER: &str = "host:jobs/run";
+/// The event that a job copy raises with its result.
+pub const JOB_DONE_EVENT: &str = "host:jobs/done";
+
 /// The sender of the message that carries a profile to a copy.
 pub const PROFILES_SENDER: &str = "host:profiles";
 
@@ -144,8 +155,8 @@ pub use worlds::{Job, Scene, Searchable};
 pub use crate::plugin::contracts::Registry;
 pub use blocks::causes::Deed;
 pub use chunks::{
-    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
-    Settings, Template, TemplateWorlds, WorldChunks, storage_key,
+    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
+    SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
@@ -171,9 +182,9 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
-    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, NpcChange,
-    NpcGesture, PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow,
-    WorldState, Worlds, check_template_path,
+    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, NewWorld,
+    NpcChange, NpcGesture, PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits,
+    WorldRow, WorldState, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

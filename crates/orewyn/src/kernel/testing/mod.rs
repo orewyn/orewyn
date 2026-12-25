@@ -3,16 +3,15 @@
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
 //! function test that is built in. Its environment holds while it runs.
-//! `ponytail:` a
-//! structure is placed unturned and without its entities.
+//! `ponytail:` a structure is placed without its entities.
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ContainerFormat;
 use crate::model::{
-    ClientAction, GameMode, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
+    ClientAction, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
 };
 
 mod buttons;
@@ -23,7 +22,7 @@ mod run;
 mod save;
 mod start;
 
-pub(crate) use run::TestRun;
+pub(crate) use run::{TestRun, translated};
 
 const ALWAYS_PASS: &str = "minecraft:always_pass";
 
@@ -52,6 +51,7 @@ fn always_pass() -> TestDefinition {
         setup_ticks: 1,
         max_ticks: 1,
         required: false,
+        rotation: StructureRotation::None,
         sky_access: false,
     }
 }
@@ -65,6 +65,7 @@ pub(crate) fn born(
     match name {
         "minecraft:test_instance_block" => Some(format.test_instance(&TestInstance::default())),
         "minecraft:test_block" => Some(format.test_block(mode_of(state)?, "", false)),
+        "minecraft:structure_block" => Some(crate::kernel::structure_blocks::born(format, state)),
         _ => None,
     }
 }
@@ -88,13 +89,13 @@ impl State {
     pub(crate) fn test_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
         match action {
             ClientAction::SetTestBlock { pos, mode, message } => {
-                if let Some(world) = self.test_editor(player, *pos, "minecraft:test_block") {
+                if let Some(world) = self.game_master_editor(player, *pos, "minecraft:test_block") {
                     self.set_test_block(&world, *pos, *mode, message);
                 }
             }
             ClientAction::TestInstance { pos, action, data } => {
-                if let Some(world) = self.test_editor(player, *pos, "minecraft:test_instance_block")
-                {
+                let block = "minecraft:test_instance_block";
+                if let Some(world) = self.game_master_editor(player, *pos, block) {
                     self.test_instance_action(player, &world, *pos, *action, data);
                 }
             }
@@ -103,20 +104,8 @@ impl State {
         true
     }
 
-    /// The world of the block named `name` at `pos`, if the player is an operator in
-    /// creative mode (`canUseGameMasterBlocks`).
-    fn test_editor(&mut self, player: EntityId, pos: Pos, name: &str) -> Option<String> {
-        let world = self.members.get(&player)?.clone();
-        let may = self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2;
-        (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
-    }
-
-    pub(crate) fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
-        self.chunks.get(world)?.live.items.as_ref()?.format.clone()
-    }
-
     fn set_test_block(&mut self, world: &str, pos: Pos, mode: TestBlockMode, message: &str) {
-        let Some(format) = self.test_format(world) else {
+        let Some(format) = self.container_format(world) else {
             return;
         };
         let registry = self.chunks.get(world).and_then(|c| c.registry());
@@ -140,6 +129,13 @@ impl State {
             return Some(always_pass());
         }
         self.player_settings.tests.as_ref()?.find(id)
+    }
+
+    /// The test of the block with `data`, turned as the test and then the block say.
+    pub(crate) fn turned_test(&self, data: &TestInstance) -> Option<TestDefinition> {
+        let mut test = self.test_definition(data.test.as_deref())?;
+        test.rotation = test.rotation.then(data.rotation);
+        Some(test)
     }
 
     fn describe_test(test: &TestDefinition) -> TestDescription {

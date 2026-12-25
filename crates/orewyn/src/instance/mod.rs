@@ -6,6 +6,7 @@
 
 mod admin;
 mod advancements;
+mod backup;
 mod cluster;
 mod commands;
 pub mod convert;
@@ -45,6 +46,7 @@ mod world_preset;
 mod world_providers;
 
 pub use crate::plugin::Report;
+pub use backup::restore_backup;
 pub use cluster::{
     Delivery, Outbox, Proxy, Service, ServiceStorage, WriteId, open_service_storage, protocol,
 };

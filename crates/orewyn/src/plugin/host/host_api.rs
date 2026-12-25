@@ -13,7 +13,7 @@ use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host::host_contracts::{
-    DATABASE, HTTP_SEND, IMAGES, INSTANCE, PROFILES, REGISTRY, STRUCTURES,
+    DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, PROFILES, REGISTRY, STRUCTURES,
 };
 pub use crate::plugin::host::host_contracts::{HOST_CONTRACTS, read_only};
 
@@ -81,9 +81,7 @@ pub fn call(
             [Value::Handle(w), rest @ ..],
         ) => host_world_settings::get(worlds, f, *w, rest),
         ("host:worlds/read", f, [Value::Handle(h)]) => host_world_read::read(worlds, f, *h),
-        ("host:worlds/manage" | "host:templates/write", f, a) => {
-            host_worlds::call(worlds, &by, contract, f, a)
-        }
+        (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
@@ -232,4 +230,10 @@ fn respond(
         .http_respond(plugin, request, response)
         .map(|()| Value::Unit)
         .map_err(failed)
+}
+
+/// Whether [`host_worlds`] answers a contract.
+fn changes_worlds(contract: &str) -> bool {
+    contract.starts_with("host:saved-worlds/")
+        || matches!(contract, "host:worlds/manage" | "host:templates/write")
 }

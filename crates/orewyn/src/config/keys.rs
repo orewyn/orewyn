@@ -3,16 +3,21 @@
 use crate::config::Key;
 
 mod access;
+mod backup;
 mod database;
+mod general;
 mod play;
 mod plugin;
+mod saved;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
-    GENERAL,
+    general::KEYS,
     access::KEYS,
+    backup::KEYS,
     play::KEYS,
     REST,
+    saved::KEYS,
     crate::config::cluster::KEYS,
     crate::config::service::KEYS,
     plugin::KEYS,
@@ -24,97 +29,6 @@ pub const KEYS: &[&[Key]] = &[
     crate::config::http::KEYS,
     crate::config::query::KEYS,
     crate::config::log::KEYS,
-];
-
-const GENERAL: &[Key] = &[
-    Key {
-        name: "config-version",
-        doc: "The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused.",
-    },
-    Key {
-        name: "mode",
-        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster), `game` (runs worlds and plugins behind a proxy) or `service` (keeps the data that a cluster shares). `bind` and `port`, where players connect, are used by `standalone` and `proxy`.",
-    },
-    Key {
-        name: "bind",
-        doc: "IP address to listen on.",
-    },
-    Key {
-        name: "port",
-        doc: "TCP port.",
-    },
-    Key {
-        name: "motd",
-        doc: "Message of the day in the server list. The management method `serversettings/motd/set` changes it until the instance stops.",
-    },
-    Key {
-        name: "favicon",
-        doc: "Path to a 64x64 PNG for the server list. Empty for none.",
-    },
-    Key {
-        name: "max-players",
-        doc: "Most players at once, shown in the server list. An operator with `bypassesPlayerLimit` joins past it. The management method `serversettings/max_players/set` changes it until the instance stops.",
-    },
-    Key {
-        name: "online-mode",
-        doc: "Check players with the Mojang session server. `false` is for development only.",
-    },
-    Key {
-        name: "compression-threshold",
-        doc: "Compress packets of at least this many bytes. `-1` turns compression off.",
-    },
-    Key {
-        name: "allow-transfers",
-        doc: "Accept clients that arrive by a transfer from another server. The management method `serversettings/accept_transfers/set` changes it until the instance stops.",
-    },
-    Key {
-        name: "max-connections",
-        doc: "Most open connections in total.",
-    },
-    Key {
-        name: "max-connections-per-address",
-        doc: "Most open connections from one IP address.",
-    },
-    Key {
-        name: "proxy-protocol-trusted",
-        doc: "Addresses and networks of the TCP load balancers in front of the game port, such as `[\"10.0.0.5\", \"10.1.0.0/16\"]`. When it is not empty, every connection must come from one of them and start with a PROXY protocol header, version 1 or 2, and the address in the header is the player's address for limits, bans and plugins; any other connection is closed. Empty, the default, is off. Only list addresses that nobody else can send from. Read at start.",
-    },
-    Key {
-        name: "keep-alive-interval-ms",
-        doc: "Milliseconds between keep-alives (vanilla: 15000).",
-    },
-    Key {
-        name: "keep-alive-timeout-ms",
-        doc: "Milliseconds a client has to answer a keep-alive.",
-    },
-    Key {
-        name: "login-timeout-ms",
-        doc: "Milliseconds a client has for each step before play.",
-    },
-    Key {
-        name: "pre-play-timeout-ms",
-        doc: "Milliseconds a client has in total to reach play after it connects. A client that takes longer is disconnected.",
-    },
-    Key {
-        name: "max-logins-per-address-per-minute",
-        doc: "Logins a minute that one address may start; an IPv6 `/64` counts as one address. A minute of logins may come at once. A login over the limit is refused with a reason before the key exchange and the session check. Server list pings do not count.",
-    },
-    Key {
-        name: "max-packets-per-second",
-        doc: "Packets a second that a client in play may send on average. A burst of up to 7 seconds of packets passes; a client that sends more is disconnected with `disconnect.spam`.",
-    },
-    Key {
-        name: "services-discovery-url",
-        doc: "URL of the Minecraft services discovery document, which names the session check endpoint. It must be `https`; `http` is accepted only for a loopback address, for tests.",
-    },
-    Key {
-        name: "session-timeout-ms",
-        doc: "Milliseconds each request to the session service may take.",
-    },
-    Key {
-        name: "data-dir",
-        doc: "Directory created by `cargo xtask extract-data`.",
-    },
 ];
 
 const REST: &[Key] = &[
@@ -148,7 +62,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "worlds.max",
-        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting` and `vanilla:physics`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join for the first time or enter the world; empty keeps the mode, and new players get `gamemode`), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `hardcore` (default `false`; `true`: the difficulty is locked to `hard` and a player who dies respawns as a spectator; an Anvil world whose `level.dat` is hardcore stays so without the key, and the key writes the flag there unless the world is read-only; worlds that share a `path` are hardcore together), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
+        doc: "Most worlds at once, persistent and temporary. Each persistent world is a table `[worlds.\"namespace:name\"]`. Its keys: `type` (the dimension type, `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`; worlds with different types may share one `path`), `seed` (an integer, or text that is hashed as vanilla does; empty picks a random seed that storage keeps), `generator`, `storage`, `lighting` and `physics` (plugin IDs that provide `orewyn:world-gen/api`, `orewyn:world-storage/api`, `orewyn:lighting/api` and `orewyn:physics/api`; empty means a void world, chunks in memory only, full sky light, and moves that are trusted; a config with no world tables gets one world `orewyn:world` with `vanilla:overworld`, `vanilla:anvil` at `worlds/world`, `vanilla:lighting` and `vanilla:physics`, and a table that you write keeps exactly the keys you write), `path` (the storage settings, for example the folder of a `vanilla:anvil` or `linear:storage` world, or the file of a `polar:storage` world) and `spawn = [x, y, z]` (optional: a generator finds the spawn point otherwise; players appear exactly on a point set here, and around any other by the game rule `respawn_radius`), `read-only` (default `false`; `true`: the stored world, which must exist, is read and never written, and changes are lost when the instance stops), `game-mode` (`survival`, `creative`, `adventure` or `spectator`: the mode of players who join for the first time or enter the world; empty keeps the mode, and new players get `gamemode`), `difficulty` (`peaceful`, `easy`, `normal` or `hard`; empty takes the difficulty of the saved world, else `easy`), `hardcore` (default `false`; `true`: the difficulty is locked to `hard` and a player who dies respawns as a spectator; an Anvil world whose `level.dat` is hardcore stays so without the key, and the key writes the flag there unless the world is read-only; worlds that share a `path` are hardcore together), `nether` and `end` (on an overworld only: the world IDs of the Nether and the End that its portals lead to; empty links the worlds with the same `storage` and `path`), `preset` (with `vanilla:overworld` only: vanilla's world preset, `normal`, `flat`, `large_biomes`, `amplified` or `single_biome_surface`; a preset other than `normal` that storage holds wins), `biome` (of `flat` and `single_biome_surface`; default `minecraft:plains`) and a table `flat` with `layers` (from the bottom up, `block` or `count*block`), `features`, `lakes` and `structure-sets`. The `minecraft` namespace is reserved.",
     },
     Key {
         name: "worlds.view-distance",

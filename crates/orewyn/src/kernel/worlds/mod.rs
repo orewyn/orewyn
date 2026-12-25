@@ -24,6 +24,8 @@ pub struct WorldRow {
     pub handle: Handle,
     /// Whether it is a copy of a template.
     pub copy: bool,
+    /// Whether it is a saved world.
+    pub saved: bool,
 }
 
 #[derive(Debug, Default)]
@@ -42,6 +44,8 @@ struct Queue {
     op_seq: BTreeMap<(String, String, u64), u64>,
     /// Worlds that this tick creates, and whether each is a copy of a template.
     pending: BTreeMap<String, bool>,
+    /// The saved worlds that this tick makes.
+    saving: std::collections::BTreeSet<String>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
@@ -139,43 +143,6 @@ impl Worlds {
         self.loot.read().ok().and_then(|l| l.clone())
     }
 
-    /// An empty directory.
-    #[must_use]
-    pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
-        Self {
-            handles,
-            default,
-            limits,
-            dir: RwLock::default(),
-            queue: Mutex::default(),
-            folders: settings::Folders::default(),
-            chunks: RwLock::default(),
-            fetched: RwLock::default(),
-            registry: RwLock::default(),
-            loot: RwLock::default(),
-            progress: advancements::Progress::default(),
-            facts: RwLock::default(),
-            catalog: RwLock::default(),
-            items: RwLock::default(),
-            carried: RwLock::default(),
-            entity_views: RwLock::default(),
-            values: RwLock::default(),
-            placeholders: RwLock::default(),
-            player_data: RwLock::default(),
-            searchable: RwLock::default(),
-            physics: RwLock::default(),
-            paths: Mutex::default(),
-            senses: Mutex::default(),
-            targets: rays::Targets::default(),
-            timers: Mutex::default(),
-            tickets: Mutex::default(),
-            permissions: RwLock::default(),
-            day_times: RwLock::default(),
-            states: RwLock::default(),
-            storage: Mutex::default(),
-        }
-    }
-
     /// The handle table.
     #[must_use]
     pub const fn handles(&self) -> &SharedHandles {
@@ -197,6 +164,7 @@ mod collide;
 mod copies;
 mod entities;
 mod http;
+mod new;
 mod npcs;
 mod op;
 mod paths;
@@ -206,6 +174,7 @@ mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
 pub(crate) use rays::Target;
+pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
@@ -239,6 +208,7 @@ mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod hidden;
 mod requests;
+mod saved;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};

@@ -136,7 +136,7 @@ pub(crate) fn chunked(
         let g: Arc<WasmGenerator> = Arc::clone(g);
         p.generators.insert(id.clone(), g);
     }
-    out.templates = crate::instance::templates::open(&shared, &p)?;
+    out.templates = crate::instance::templates::open(&shared, &p, replay.is_some())?;
     Ok(out)
 }
 
@@ -170,7 +170,6 @@ fn one_world(
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let config = sh.config;
     let mut providers = Providers {
-        spawning: None,
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
             .storage
@@ -191,6 +190,7 @@ fn one_world(
                 .get(crate::instance::first_party::PHYSICS)
                 .cloned(),
         },
+        ..Providers::default()
     };
     // A replay reads the worlds and writes nothing to them.
     if replay.is_some() {

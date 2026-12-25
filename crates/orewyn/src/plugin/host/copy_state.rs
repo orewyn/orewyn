@@ -3,7 +3,8 @@
 use crate::kernel::PluginFault;
 use crate::kernel::reload::StateEntry;
 
-use crate::plugin::host::copy::{Copy, arm};
+use crate::plugin::host::copy::Copy;
+use crate::plugin::host::deadline::arm;
 use crate::plugin::host::lifecycle::{MIGRATE, STATE, WitEntry};
 
 impl Copy {

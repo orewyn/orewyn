@@ -3,7 +3,8 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{
-    PickItemFromBlock, SetCreativeModeSlot, SetTestBlock, TestInstanceBlockAction,
+    PickItemFromBlock, SetCreativeModeSlot, SetStructureBlock, SetTestBlock,
+    TestInstanceBlockAction,
 };
 use crate::protocol::generated::types::{
     DataComponent, TestBlockMode, TestInstanceAction, TestInstanceData, UntrustedComponentPatch,
@@ -91,6 +92,18 @@ impl TestClient {
             message,
         })
         .await
+    }
+
+    /// Sends a structure block's screen.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn set_structure_block(
+        &mut self,
+        screen: &SetStructureBlock,
+    ) -> Result<(), ClientError> {
+        self.send_packet(screen).await
     }
 
     /// Presses a button of a test instance block's screen.

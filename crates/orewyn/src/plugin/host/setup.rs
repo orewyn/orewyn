@@ -74,7 +74,8 @@ pub(crate) fn make_engine(
         .filter(|p| p.scope == crate::plugin::Scope::World)
         .count();
     let world_copies = (world_set.max * world_scoped).min(limits.max_copies as usize);
-    let copies = graph.enabled.len().saturating_sub(world_scoped) + world_copies + spares;
+    let others = graph.enabled.len().saturating_sub(world_scoped) + world_copies + spares;
+    let copies = others + crate::plugin::host::jobs::THREADS;
     HostEngine::new(copies, &settings.cache_dir)
         .map(Arc::new)
         .map_err(|e| BootError::Engine(format!("{e:#}")))

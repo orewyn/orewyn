@@ -49,15 +49,17 @@ impl State {
         let stance = self.body(player).stance;
         let living = self.living(player);
         let floats = living.has(Effect::SlowFalling) || living.has(Effect::Levitation);
-        let held = floats || soft || self.may_fly(player) || self.holds_a_fall(player, to);
         let drop = from[1] - to[1];
+        let slid = !ground && drop > 0.0 && self.slid_down(player, to);
+        let held = slid || floats || soft || self.may_fly(player) || self.holds_a_fall(player, to);
         let tick = self.tick;
         let exposure = self.exposure(player);
         // After its grace time a burst ends where a fall does.
-        let spent = exposure.blown_from.is_some_and(|(_, until)| tick > until);
+        let spent = exposure.blown_from.is_some_and(|burst| tick > burst.until);
         if held {
             exposure.blown_from = exposure.blown_from.filter(|_| !spent);
             exposure.fallen = 0.0;
+            self.fall_ended(player);
             return;
         }
         exposure.fallen += drop.max(0.0);
@@ -68,16 +70,21 @@ impl State {
         if at.is_some_and(|at| at.lava) {
             exposure.fallen /= 2.0;
         }
+        // Rising starts the fall again.
+        if !ground && drop < 0.0 {
+            exposure.fallen = 0.0;
+            exposure.fall_start = None;
+        }
+        if drop > 0.0 && exposure.fall_start.is_none() {
+            self.fall_started(player, from);
+        }
         if !ground {
-            // Rising starts the fall again.
-            if drop < 0.0 {
-                exposure.fallen = 0.0;
-            }
             return;
         }
+        let exposure = self.exposure(player);
         let mut fallen = std::mem::take(&mut exposure.fallen);
-        if let Some((burst, _)) = exposure.blown_from {
-            fallen = fallen.min((burst - to[1]).max(0.0));
+        if let Some(burst) = exposure.blown_from {
+            fallen = fallen.min((burst.from[1] - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
         let landing = self.landing(player, to);
@@ -90,6 +97,10 @@ impl State {
         let damage = self.fall_damage_of(player, counted, landing.softer);
         if damage > 0.0 {
             self.harm(player, landing.kind, damage);
+        }
+        // Vanilla tells of no fall that killed.
+        if self.living(player).health > 0.0 {
+            self.fall_ended(player);
         }
     }
 
@@ -184,6 +195,7 @@ impl State {
     pub(crate) fn forget_fall(&mut self, player: EntityId) {
         let exposure = self.exposure(player);
         exposure.fallen = 0.0;
+        exposure.fall_start = None;
         exposure.blown_from = None;
     }
 }

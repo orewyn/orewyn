@@ -1,0 +1,107 @@
+//! How a structure or a block is flipped and turned.
+
+use crate::world::prelude::*;
+
+/// A turn around the vertical axis, vanilla's `Rotation`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
+pub enum StructureRotation {
+    /// Not turned.
+    #[default]
+    None,
+    /// A quarter turn clockwise.
+    Clockwise90,
+    /// A half turn.
+    Half,
+    /// A quarter turn counterclockwise.
+    Counterclockwise90,
+}
+
+impl StructureRotation {
+    /// Every turn, in vanilla's order.
+    pub const ALL: [Self; 4] = [
+        Self::None,
+        Self::Clockwise90,
+        Self::Half,
+        Self::Counterclockwise90,
+    ];
+
+    /// This turn followed by `next`.
+    #[must_use]
+    pub const fn then(self, next: Self) -> Self {
+        Self::ALL[(self as usize + next as usize) % 4]
+    }
+
+    /// The width, height and depth of a box of `size` that is turned.
+    #[must_use]
+    pub const fn size(self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        match self {
+            Self::None | Self::Half => [x, y, z],
+            Self::Clockwise90 | Self::Counterclockwise90 => [z, y, x],
+        }
+    }
+
+    /// The name in the block entity of a test instance block.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::None => "none",
+            Self::Clockwise90 => "clockwise_90",
+            Self::Half => "180",
+            Self::Counterclockwise90 => "counterclockwise_90",
+        }
+    }
+
+    /// The position turned about the origin.
+    #[must_use]
+    pub const fn apply(self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        match self {
+            Self::None => [x, y, z],
+            Self::Clockwise90 => [-z, y, x],
+            Self::Half => [-x, y, -z],
+            Self::Counterclockwise90 => [z, y, -x],
+        }
+    }
+}
+
+/// The flip that comes before the turn, vanilla's `Mirror`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
+pub enum StructureMirror {
+    /// Not flipped.
+    #[default]
+    None,
+    /// North and south swap.
+    LeftRight,
+    /// West and east swap.
+    FrontBack,
+}
+
+impl StructureMirror {
+    /// Every flip, in vanilla's order.
+    pub const ALL: [Self; 3] = [Self::None, Self::LeftRight, Self::FrontBack];
+
+    /// The position flipped about the origin.
+    #[must_use]
+    pub const fn apply(self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        match self {
+            Self::None => [x, y, z],
+            Self::LeftRight => [x, y, -z],
+            Self::FrontBack => [-x, y, z],
+        }
+    }
+}
+
+/// What a provider knows of placing its blocks from a structure.
+pub trait Stamps {
+    /// The state flipped and then turned.
+    fn turned(&self, state: u32, _mirror: StructureMirror, _rotation: StructureRotation) -> u32 {
+        state
+    }
+
+    /// Which of the `count` blocks of a structure, in its order, a load of this `integrity`
+    /// places, as vanilla's `BlockRotProcessor` draws them from `seed`.
+    fn kept(&self, count: usize, _integrity: f32, _seed: i64) -> Vec<bool> {
+        vec![true; count]
+    }
+}

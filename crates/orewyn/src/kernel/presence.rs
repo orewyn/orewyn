@@ -107,6 +107,10 @@ impl State {
                     let sender = crate::kernel::IMAGES_SENDER;
                     self.job_reply(Input::Rendered, Job::Render, sender, reply);
                 }
+                EdgeEvent::Computed(reply) => {
+                    let sender = crate::kernel::JOBS_SENDER;
+                    self.job_reply(Input::Computed, Job::Compute, sender, reply);
+                }
                 EdgeEvent::Profiled(reply) => {
                     let sender = crate::kernel::PROFILES_SENDER;
                     self.job_reply(Input::Profiled, Job::Profile, sender, reply);
@@ -185,6 +189,9 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        if saved.is_none() {
+            self.spread_joined(entity);
+        }
         // A proxy's login packet has the distance that its game instance started with.
         if self.play.distance_changed {
             let distance = self.cfg.simulation_distance;

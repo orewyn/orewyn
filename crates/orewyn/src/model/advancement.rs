@@ -169,6 +169,20 @@ pub enum Deed {
         /// What it cost in health and absorption.
         taken: f32,
     },
+    /// The fall that started at `start` ended: the player landed or was caught.
+    Fell {
+        /// Where the fall started.
+        start: Whereabouts,
+    },
+    /// The player began to fall after a wind burst threw it up.
+    FellAfterExplosion {
+        /// Where the player stood when the burst threw it.
+        impact: Whereabouts,
+        /// The type of what set off the burst.
+        cause: String,
+    },
+    /// The player slid down the side of a block.
+    SlidDown(DeedBlock),
     /// A bucket was filled.
     FilledBucket(DeedItem),
     /// A tool wore.

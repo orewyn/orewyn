@@ -5,6 +5,7 @@ use orewyn_shared::world::BiomeRegistry;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
+mod moves;
 mod strikes;
 
 /// The identifier, or `Absent` for a name that is none.
@@ -165,17 +166,12 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             block,
             tool.as_ref(),
         )],
-        Deed::Entered(state) => one(Trigger::EnterBlock, "block", block(state)),
-        Deed::ChangedDimension { from, to } => vec![
-            event(Trigger::ChangedDimension)
-                .with("from", id(from))
-                .with("to", id(to)),
-        ],
-        Deed::NetherTravel { start } => vec![
-            event(Trigger::NetherTravel)
-                .with("start_position", place(biomes, start))
-                .with("distance", distance(start.position, doer.at.position)),
-        ],
+        Deed::Entered(_)
+        | Deed::ChangedDimension { .. }
+        | Deed::NetherTravel { .. }
+        | Deed::Fell { .. }
+        | Deed::FellAfterExplosion { .. }
+        | Deed::SlidDown(_) => moves::events(biomes, &event, doer, deed),
         Deed::Hit { .. } | Deed::LightningStrike { .. } | Deed::ChanneledLightning { .. } => {
             strikes::events(&event, doer, deed)
         }

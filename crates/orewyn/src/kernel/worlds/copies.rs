@@ -16,6 +16,10 @@ pub struct Catalog {
     pub templates: BTreeMap<String, Option<(i32, i32, i32)>>,
     /// The generator IDs.
     pub generators: BTreeSet<String>,
+    /// The saved worlds.
+    pub saved: BTreeSet<String>,
+    /// The most saved worlds; 0 refuses them all.
+    pub max_saved: usize,
 }
 
 /// Checks the folder that a new template is written to: a relative path inside the working
@@ -75,9 +79,19 @@ impl Worlds {
             .or_else(|| self.row(&self.default).map(|r| r.spawn))
             .unwrap_or((0.5, 64.0, 0.5));
         let copy = from.template.is_some();
+        let saved = self
+            .catalog
+            .read()
+            .map_err(|_| lock_err())?
+            .saved
+            .contains(id);
         let dir = self.dir.read().map_err(|_| lock_err())?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if dir.worlds.contains_key(id) || q.pending.contains_key(id) {
+        if saved
+            || q.saving.contains(id)
+            || dir.worlds.contains_key(id)
+            || q.pending.contains_key(id)
+        {
             return Err(format!("world `{id}` exists"));
         }
         if dir.worlds.len() + q.pending.len() >= self.limits.max_worlds {

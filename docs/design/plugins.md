@@ -36,7 +36,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:inventory/read` and `host:inventory/write` read and change what players carry and what containers hold, and `host:menus@0.2.0` shows any item component ([ADR i0440](../adr/i0440-plugins-change-inventories.md)).
 - `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR i0194](../adr/i0194-plugin-entities.md)).
 - `host:entities/write.describe` sets the entity data of display and interaction entities as named values that the host checks against the type ([ADR i0189](../adr/i0189-display-entity-data.md)).
-- `host:npcs/write` spawns player NPCs: player entities that no client controls ([ADR 0485](../adr/0485-player-npcs.md)).
+- `host:npcs/write` spawns NPCs: entities that no client controls, players ([ADR 0485](../adr/0485-player-npcs.md)) or any other kind ([ADR i0543](../adr/i0543-npcs-of-any-entity-kind.md)).
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
 - 0.2.1 adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - 0.2.1 adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
@@ -49,6 +49,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for the particle effects of `orewyn::satchel::fx` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
+- `host:jobs/run` runs a long calculation beside the tick, in a fresh copy of the plugin that sees no world; the result arrives like a bus message ([ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 - `host:http/send` lets a plugin send HTTP requests to the hosts that the admin lists for it ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
@@ -238,7 +239,7 @@ An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The r
 | Plugin feature | Result |
 |---|---|
 | Event listeners, commands, config, inventories, permissions | Converts |
-| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async tasks become host tasks. |
+| Scheduled tasks | Converts. Delayed and repeating tasks become host timers (`host:schedule/timers`, [ADR i0506](../adr/i0506-plugin-timers.md)). Async calculations become jobs (`host:jobs/run`, [ADR i0507](../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)); async input and output become host calls that answer later. |
 | JDBC | Converts. Calls go to a host database service. |
 | Background threads | Needs a fix |
 | Heavy reflection | Needs a fix |

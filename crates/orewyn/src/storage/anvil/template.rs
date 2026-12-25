@@ -6,9 +6,14 @@ use std::path::Path;
 
 use super::AnvilError;
 use super::level::write_gzip_nbt;
-use super::world::read_gzip_nbt;
+use super::world::{decode_gzip_nbt, read_gzip_nbt};
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
+
+/// The longest name of a block or of a property, and its value.
+const MAX_NAME: usize = 256;
+/// The most properties of one state.
+const MAX_PROPERTIES: usize = 32;
 
 fn triple(tag: Option<&Nbt>) -> Option<[i32; 3]> {
     let Some(Nbt::List(list)) = tag else {
@@ -33,15 +38,17 @@ fn compounds(tag: Option<&Nbt>) -> impl Iterator<Item = &NbtCompound> {
 
 /// A block state of the palette, under the keys of this or an older version.
 fn state(entry: &NbtCompound) -> Option<(String, Vec<(String, String)>)> {
-    let name = entry.get("id").or_else(|| entry.get("Name"))?.as_str()?;
+    let short = |text: &str| (text.len() <= MAX_NAME).then(|| text.to_owned());
+    let name = short(entry.get("id").or_else(|| entry.get("Name"))?.as_str()?)?;
     let properties = match entry.get("properties").or_else(|| entry.get("Properties")) {
         Some(Nbt::Compound(c)) => c
             .iter()
-            .filter_map(|(k, v)| Some((k.to_owned(), v.as_str()?.to_owned())))
+            .take(MAX_PROPERTIES)
+            .filter_map(|(k, v)| Some((short(k)?, short(v.as_str()?)?)))
             .collect(),
         _ => Vec::new(),
     };
-    Some((name.to_owned(), properties))
+    Some((name, properties))
 }
 
 fn parse(root: &NbtCompound) -> Option<Structure> {
@@ -56,6 +63,11 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
         (None, _) => None,
     };
     let palette: Vec<_> = compounds(palette).map(state).collect::<Option<_>>()?;
+    // Each block is copied out of the palette, so a file may not list more than its box holds.
+    let volume = size.iter().product::<i32>();
+    if compounds(root.get("blocks")).count() > usize::try_from(volume).ok()? {
+        return None;
+    }
     let blocks = compounds(root.get("blocks")).map(|block| {
         let pos = triple(block.get("pos"))?;
         if (0..3).any(|i| !(0..size[i]).contains(&pos[i])) {
@@ -90,8 +102,20 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
 ///
 /// The file cannot be read, or it is no structure of at most 48 blocks a side.
 pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
-    let root = read_gzip_nbt(path)?;
-    parse(&root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
+    structure(&read_gzip_nbt(path)?, path)
+}
+
+/// The structure that the bytes of a structure file hold; `path` names them in an error.
+///
+/// # Errors
+///
+/// They are no structure of at most 48 blocks a side.
+pub fn parse_structure(bytes: &[u8], path: &Path) -> Result<Structure, AnvilError> {
+    structure(&decode_gzip_nbt(bytes, path)?, path)
+}
+
+fn structure(root: &NbtCompound, path: &Path) -> Result<Structure, AnvilError> {
+    parse(root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
 }
 
 fn list(items: Vec<Nbt>) -> Nbt {
@@ -146,4 +170,25 @@ pub fn write_structure(
         .with("entities", list(Vec::new()))
         .with("DataVersion", Nbt::Int(data_version));
     write_gzip_nbt(path, &root)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_structure_may_not_list_more_blocks_than_its_box_holds() {
+        let block = NbtCompound::default()
+            .with("pos", ints([0; 3]))
+            .with("state", Nbt::Int(0));
+        let air = NbtCompound::default().with("id", Nbt::String("minecraft:air".to_owned()));
+        let root = |count: usize| {
+            NbtCompound::default()
+                .with("size", ints([1; 3]))
+                .with("palette", list(vec![Nbt::Compound(air.clone())]))
+                .with("blocks", list(vec![Nbt::Compound(block.clone()); count]))
+        };
+        assert!(parse(&root(1)).is_some());
+        assert!(parse(&root(2)).is_none());
+    }
 }

@@ -82,6 +82,14 @@ pub enum Other {
         /// Each value with its index.
         values: Vec<(u8, EntityDataValue)>,
     },
+    /// The base values of attributes of an entity that is no player: each attribute's
+    /// registry ID and value.
+    Attributed {
+        /// The entity ID.
+        id: i32,
+        /// The attributes.
+        values: Vec<(i32, f64)>,
+    },
     /// Equipment by slot, 0 main hand to 5 head: the item's registry ID, or `None` when empty.
     Equipped {
         /// The entity ID.

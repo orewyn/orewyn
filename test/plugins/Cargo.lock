@@ -313,6 +313,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-jobs"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-loot"
 version = "0.0.2"
 dependencies = [
@@ -440,6 +447,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-route"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-saved-worlds"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

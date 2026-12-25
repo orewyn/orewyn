@@ -25,6 +25,7 @@ criterion = { version = "0.8.2", default-features = false }
 dlmalloc = "0.2.12"
 fearless_simd = "1.4.0"
 flate2 = "1.1.11"
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2"] }
 futures-util = { version = "0.3.31", default-features = false }
 getrandom = "0.4.4"
 hkdf = "0.13.0"

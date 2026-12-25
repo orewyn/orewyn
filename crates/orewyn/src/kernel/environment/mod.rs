@@ -14,6 +14,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod fall;
+mod fall_deeds;
 mod footing;
 mod gas;
 mod hazards;

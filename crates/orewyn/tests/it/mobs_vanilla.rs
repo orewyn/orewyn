@@ -1,0 +1,136 @@
+//! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
+//! where it is when `[plugins]` turns it off.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::time::{Duration, Instant};
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common;
+use common::building::{HOTBAR, item, joined, registry_id, start, world};
+
+async fn cow_and_player(extra: &str) -> (Instance, TestClient, i32) {
+    animal_and_player("cow", extra).await
+}
+
+/// A creative flat world with physics, a player at the spawn point and an animal east of them.
+async fn animal_and_player(animal: &str, extra: &str) -> (Instance, TestClient, i32) {
+    let config = world("creative", 0.5, None)
+        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let instance = start(&format!("{config}{extra}"), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command(&format!("summon {animal} 8.5 63 0.5"));
+    let wanted = registry_id("entity_type", animal);
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < deadline {
+        for seen in ann.others_for(Duration::from_millis(100)).await.unwrap() {
+            if let Other::Spawned { id, kind, .. } = seen
+                && kind == wanted
+            {
+                return (instance, ann, id);
+            }
+        }
+    }
+    panic!("no {animal} appeared");
+}
+
+/// Where the client is told the entity goes, until `done` says so or the time is up.
+async fn places(
+    client: &mut TestClient,
+    of: i32,
+    time: Duration,
+    done: impl Fn((f64, f64, f64)) -> bool,
+) -> Vec<(f64, f64, f64)> {
+    let deadline = Instant::now() + time;
+    let mut places = Vec::new();
+    while Instant::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
+        for seen in client.others_for(Duration::from_millis(100)).await.unwrap() {
+            if let Other::Moved { id, position, .. } = seen
+                && id == of
+            {
+                places.push(position);
+            }
+        }
+    }
+    places
+}
+
+/// Holds `food` and waits for the animal to come and stop.
+async fn comes_for(animal: &str, food: &str) {
+    let (instance, mut ann, id) = animal_and_player(animal, "").await;
+    ann.set_creative_slot(HOTBAR, item(food)).await.unwrap();
+
+    let near = |(x, _, z): (f64, f64, f64)| (x - 0.5).hypot(z - 0.5) < 3.0;
+    let way = places(&mut ann, id, Duration::from_secs(30), near).await;
+    let last = *way.last().expect("the animal moved");
+    assert!(near(last), "{animal}: {last:?}");
+
+    // It waits at 2.5 blocks and does not walk into the player.
+    let after = places(&mut ann, id, Duration::from_secs(2), |_| false).await;
+    for (x, _, z) in after {
+        assert!((x - 0.5).hypot(z - 0.5) > 1.2, "{animal}: {x} {z}");
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_and_a_mooshroom_come_for_wheat() {
+    comes_for("cow", "wheat").await;
+    comes_for("mooshroom", "wheat").await;
+}
+
+#[tokio::test]
+async fn a_sheep_comes_for_wheat() {
+    comes_for("sheep", "wheat").await;
+}
+
+#[tokio::test]
+async fn a_pig_comes_for_a_carrot_on_a_stick() {
+    comes_for("pig", "carrot_on_a_stick").await;
+}
+
+#[tokio::test]
+async fn a_cow_turns_its_head_to_a_player_near_it() {
+    let (instance, mut ann, cow) = cow_and_player("").await;
+    // Within 6 blocks, which wheat brings it to.
+    ann.set_creative_slot(HOTBAR, item("wheat")).await.unwrap();
+
+    // The player is west of it, which is a yaw of 90.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut turned = false;
+    while !turned && Instant::now() < deadline {
+        let seen = ann.others_for(Duration::from_millis(100)).await.unwrap();
+        turned = seen.iter().any(
+            |o| matches!(o, Other::HeadTurned(id, yaw) if *id == cow && (yaw - 90.0).abs() < 10.0),
+        );
+    }
+    assert!(turned);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_walks_about_on_its_own() {
+    let (instance, mut ann, cow) = cow_and_player("").await;
+
+    let left = |(x, _, z): (f64, f64, f64)| (x - 8.5).hypot(z - 0.5) > 1.0;
+    let way = places(&mut ann, cow, Duration::from_secs(90), left).await;
+
+    assert!(way.last().is_some_and(|&p| left(p)), "{way:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_that_is_turned_off_stays_where_it_is() {
+    let off = "\n[plugins]\n\"vanilla:mobs/cow\" = false\n";
+    let (instance, mut ann, cow) = cow_and_player(off).await;
+    ann.set_creative_slot(HOTBAR, item("wheat")).await.unwrap();
+
+    let way = places(&mut ann, cow, Duration::from_secs(3), |_| false).await;
+
+    for (x, _, z) in way {
+        assert!((x - 8.5).abs() < 0.01 && (z - 0.5).abs() < 0.01, "{x} {z}");
+    }
+    instance.shutdown().await;
+}

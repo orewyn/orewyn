@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod backup;
 pub mod board;
 mod body;
 mod chunk_bytes;
@@ -64,6 +65,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod status_effect;
+mod structure_block;
 mod tab;
 mod team;
 mod testing;
@@ -104,7 +106,8 @@ pub use earned::{
 };
 pub use effect::WorldEffect;
 pub use entity::{
-    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,
+    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry,
+    pack_degrees,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -125,7 +128,7 @@ pub use management::{
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
 pub use movement::Movement;
-pub use npc::{Npc, NpcLook, NpcSkin};
+pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
     PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
 };
@@ -145,12 +148,16 @@ pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectChange, EffectCommand, EffectInstance,
     Effects, INFINITE, Operation,
 };
+pub use structure_block::{
+    StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
+    plain_id_part, structure_id,
+};
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
     TestCondition, TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress,
-    TestRotation, TestWeather,
+    TestWeather,
 };
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
