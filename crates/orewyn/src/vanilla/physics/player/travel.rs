@@ -37,10 +37,17 @@ impl Step<'_> {
         if length > 1.0 {
             input = input.map(|v| v / length.sqrt());
         }
-        let [x, y, z] = input.map(|v| v * f64::from(speed));
+        let input = input.map(|v| v * f64::from(speed));
         let turn = self.body.yaw * DEGREE;
         let (s, c) = (f64::from(sin(turn)), f64::from(cos(turn)));
-        self.body.velocity = add(self.body.velocity, [x * c - z * s, y, z * c + x * s]);
+        self.body.velocity = add(
+            self.body.velocity,
+            [
+                input[0] * c - input[2] * s,
+                input[1],
+                input[2] * c + input[0] * s,
+            ],
+        );
     }
 
     pub(super) fn jump(&mut self) {

@@ -152,7 +152,10 @@ mod tests {
     fn a_flier_heads_up_or_down_to_the_next_node() {
         let path = walk(&[[0, 2, 0]]);
         let ways = [0.0, 3.0, 2.0].map(|y| path.climb([0.5, y, 0.5]));
-        assert_eq!(ways, [1.0, -1.0, 0.0]);
+        assert_eq!(
+            ways.map(f32::to_bits),
+            [1.0_f32, -1.0, 0.0].map(f32::to_bits)
+        );
         assert_eq!(walk(&[]).climb([0.0; 3]).to_bits(), 0);
     }
 
