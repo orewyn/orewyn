@@ -43,6 +43,7 @@ impl ClientAction {
             | Self::ContainerButton { .. }
             | Self::AnvilName(_)
             | Self::SetBeacon { .. }
+            | Self::SelectTrade(_)
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)

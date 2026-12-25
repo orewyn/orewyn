@@ -203,6 +203,12 @@ The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipmen
 
 Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)), the attribute modifiers of items, the sound of putting a piece on, the item flying to the mob and a plugin's event for a pickup. The mobs that can be hurt, and so protected and made to drop, are those with health ([vanilla mobs](#vanilla-mobs)).
 
+## Villager trade
+
+A villager with a profession other than `none` and `nitwit` trades ([ADR i1283](../adr/i1283-villager-offers-stay-in-the-entity-nbt.md)). The offers are vanilla's trade data: at each level the villager draws `amount` offers of that level's trade set, none twice, and keeps the ones it has. Its price is the data's count, plus `floor(count × demand × multiplier)` where demand is above 0, plus the special price, between 1 and a full stack. An offer locks after `max_uses`. A trade gives the villager the offer's experience and drops 3 to 6 points as orbs, 5 more when it reaches a level (at 10, 70, 150 and 250). One player trades with a villager at a time.
+
+Not as in vanilla: trades that run a loot function (enchanted books and gear, dyed leather, maps, potions on arrows, stews) are not offered ([#251](https://github.com/orewyn/orewyn/issues/251)); nothing restocks an offer or raises demand, so demand is what a save holds ([#1326](https://github.com/orewyn/orewyn/issues/1326)); gossip and the hero effect change no price ([#1327](https://github.com/orewyn/orewyn/issues/1327)); a new level gives no regeneration; and the villager stands where it is.
+
 ## Vanilla mobs
 
 `vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.

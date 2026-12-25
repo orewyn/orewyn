@@ -16,11 +16,13 @@ mod drag;
 mod make;
 pub(super) mod moves;
 mod slot;
+mod trade;
 
 pub(crate) use anvil::Anvil;
 pub(crate) use slot::{Rule, Slot};
 
 pub(crate) use make::Make;
+pub(crate) use trade::Trading;
 #[cfg(test)]
 mod tests;
 
@@ -55,6 +57,8 @@ pub(crate) struct Board<'a> {
     pub grid: Option<Grid>,
     /// The anvil, on its screen.
     pub anvil: Option<Anvil<'a>>,
+    /// The offers, on a villager's screen.
+    pub trade: Option<Trading>,
     /// Where a shift click moves a stack from each slot, in order of preference.
     pub targets: &'a dyn Fn(usize, &ItemStack) -> Vec<usize>,
     pub creative: bool,

@@ -21,6 +21,9 @@ impl Board<'_> {
         if grid.make == Make::Anvil {
             return self.forge(grid).map(Made::from);
         }
+        if grid.make == Make::Trade {
+            return self.offered(grid.first).map(Made::from);
+        }
         let inputs: Vec<Option<&ItemStack>> = self
             .slots
             .iter()
@@ -46,7 +49,7 @@ impl Board<'_> {
             Make::Smith => self.recipes.smith(&inputs),
             Make::Grind => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
             Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
-            Make::Anvil => None,
+            Make::Anvil | Make::Trade => None,
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;
@@ -91,6 +94,9 @@ impl Board<'_> {
         if make == Make::Anvil {
             self.made = None;
             return self.consume_anvil(first);
+        }
+        if make == Make::Trade {
+            return self.consume_trade(first);
         }
         let made = self.made.take();
         let count = made.as_ref().map_or(0, |m| u32::from(m.stack.count));

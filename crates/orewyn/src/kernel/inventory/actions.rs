@@ -23,6 +23,7 @@ impl State {
                 self.container_button(player, *window, *button);
             }
             ClientAction::AnvilName(name) => self.name_anvil_item(player, name),
+            ClientAction::SelectTrade(index) => self.select_trade(player, *index),
             ClientAction::SetBeacon { primary, secondary } => {
                 self.set_beacon(player, *primary, *secondary);
             }

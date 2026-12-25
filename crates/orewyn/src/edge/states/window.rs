@@ -3,6 +3,7 @@
 mod beacon;
 mod crafter;
 mod enchanting;
+mod merchant;
 mod recipes;
 mod timers;
 
@@ -145,6 +146,9 @@ impl Screens {
         }
         if let Some(beacon) = window.beacon {
             beacon::send(io, window.id, beacon).await?;
+        }
+        if let Some(screen) = &window.merchant {
+            merchant::send(io, codec, window.id, screen).await?;
         }
         if let Some(screen) = window.enchanting {
             enchanting::send(io, window.id, screen).await?;
