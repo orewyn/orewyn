@@ -250,7 +250,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
-| `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game instance, and only to this machine until the admin says more; only a proxy with a certificate of the cluster gets a link |
+| `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
 | `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)) |

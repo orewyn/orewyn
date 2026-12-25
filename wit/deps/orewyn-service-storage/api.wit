@@ -1,0 +1,22 @@
+package orewyn:service-storage@0.1.0;
+
+/// Service storage: keeps the data that the instances of a cluster share, on the service
+/// instance. Values are bytes by key. Each is written with the epoch of its writer, so that
+/// a writer that lost its data to another cannot put old data back.
+///
+/// orewyn:contract engine exclusive
+interface api {
+  /// Opens the storage. `settings` is `service.path` of the config.
+  open: func(settings: string) -> result<_, string>;
+
+  /// The value of a key; empty for a key that was never written.
+  get: func(key: string) -> result<list<u8>, string>;
+
+  /// Writes a value, which is not empty. It is on disk when the call returns. A write with an
+  /// older epoch than the stored one is an error and changes nothing; the same write twice has
+  /// the effect of one.
+  put: func(key: string, epoch: u64, value: list<u8>) -> result<_, string>;
+
+  /// Closes the storage and releases its files.
+  close: func() -> result<_, string>;
+}
