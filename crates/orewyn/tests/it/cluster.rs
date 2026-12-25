@@ -3,6 +3,7 @@
 mod certs;
 mod contracts;
 mod identity;
+mod lists;
 mod messages;
 mod modes;
 mod outbox;

@@ -103,8 +103,8 @@ impl Instance {
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
         let front = Front::prepare(config)?;
-        let service = cluster::ServiceLink::prepare(config).await?;
         let access = Arc::new(commands::access(config)?);
+        let service = cluster::ServiceLink::prepare(config, &access).await?;
         let shutdown = CancellationToken::new();
         // Bound before the kernel starts, so that a taken port stops the start.
         let mut listeners = admin::listen(config).await?;

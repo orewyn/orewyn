@@ -4,31 +4,48 @@
 
 mod backup;
 mod client;
-mod links;
+mod link;
 pub(super) mod messages;
 mod providers;
 mod sqlite;
 mod storage;
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use anyhow::Context as _;
-use tokio::sync::watch;
+use tokio::sync::{broadcast, watch};
+use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use backup::back_up_service;
 pub(in crate::instance) use client::ServiceLink;
-use links::{Held, accept};
 pub(super) use sqlite::open_database;
 pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 
 use super::identity;
 use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
-use crate::net::link::{Limits, Listener, Role};
+use crate::net::link::{Incoming, Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
+use providers::Calls;
+
+/// The wait after a failed accept, such as when no file handle is free.
+const ACCEPT_RETRY: Duration = Duration::from_millis(100);
+
+/// How long a game instance that is not linked keeps its keys, from the end of
+/// its last link or the start of the service: it may hold writes that have not
+/// arrived. More than a dial that hangs and the longest wait between two dials.
+const RELINK: Duration = Duration::from_secs(25);
+
+/// The changed keys that a link can fall behind by before it starts again.
+const CHANGES: usize = 1024;
+
+/// The names of the linked game instances, one entry for each link.
+type Linked = watch::Sender<Vec<String>>;
 
 /// A running service instance.
 pub struct Service {
@@ -72,7 +89,14 @@ impl Service {
         let addr = listener.local_addr()?;
         tracing::info!(%addr, "listening for game instances");
         let (set, linked) = watch::channel(Vec::new());
-        let held = Held::new(set, Arc::clone(&storage), calls);
+        let held = Held {
+            linked: set,
+            storage: Arc::clone(&storage),
+            started: Instant::now(),
+            lost: Arc::default(),
+            changed: broadcast::channel(CHANGES).0,
+            calls,
+        };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
             tasks.spawn(back_up_service(
@@ -120,4 +144,74 @@ impl Service {
             tracing::warn!("closing the storage failed: {e:#}");
         }
     }
+}
+
+/// What each link needs.
+#[derive(Clone)]
+struct Held {
+    linked: Linked,
+    storage: Arc<dyn ServiceStorage>,
+    started: Instant,
+    /// When each game instance lost a link.
+    lost: Arc<Mutex<BTreeMap<String, Instant>>>,
+    /// The shared keys that were written, for every link.
+    changed: broadcast::Sender<String>,
+    calls: Calls,
+}
+
+impl Held {
+    /// Whether the hold of `game` may be taken over.
+    fn gone(&self, game: &str) -> bool {
+        let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner);
+        let since = lost.get(game).unwrap_or(&self.started);
+        since.elapsed() >= RELINK && !self.linked.borrow().iter().any(|name| name == game)
+    }
+}
+
+async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: TaskTracker) {
+    loop {
+        let incoming = tokio::select! {
+            () = stop.cancelled() => break,
+            incoming = listener.accept() => incoming,
+        };
+        match incoming {
+            Ok(incoming) => {
+                let (held, stop) = (held.clone(), stop.clone());
+                tasks.spawn(async move {
+                    stop.run_until_cancelled(hold(incoming, held)).await;
+                });
+            }
+            Err(e) => {
+                tracing::warn!("accepting a link failed: {e}");
+                tokio::time::sleep(ACCEPT_RETRY).await;
+            }
+        }
+    }
+}
+
+/// Holds one link until the game instance ends it.
+async fn hold(incoming: Incoming, held: Held) {
+    let address = incoming.address();
+    let link = match incoming.handshake().await {
+        Ok(link) => link,
+        // Debug: anyone who reaches the port can cause this as often as they like.
+        Err(e) => return tracing::debug!(%address, "link refused: {e}"),
+    };
+    let game = link.peer().name.to_string();
+    tracing::info!(%game, "game instance linked");
+    held.linked.send_modify(|linked| linked.push(game.clone()));
+    match link::serve(link, &game, &held).await {
+        Ok(()) => tracing::info!(%game, "game instance unlinked"),
+        Err(e) => tracing::warn!(%game, "link lost: {e:#}"),
+    }
+    // Noted before the name goes, so that no claim sees it gone without a time.
+    held.lost
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(game.clone(), Instant::now());
+    held.linked.send_modify(|linked| {
+        if let Some(at) = linked.iter().position(|name| *name == game) {
+            linked.remove(at);
+        }
+    });
 }

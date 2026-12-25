@@ -1,9 +1,10 @@
 //! The link of a game instance to the service instance.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
@@ -12,7 +13,9 @@ use crate::config::{Cluster, Config};
 use crate::instance::cluster::calls::Calls;
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
+use crate::instance::cluster::shared_lists::{self, Incoming};
 use crate::instance::cluster::{dial, identity};
+use crate::model::access::{Access, SharedEntry};
 use crate::net::link::{Identity, InstanceName, Link, Role};
 
 /// The first and the longest wait before the service instance is dialled again.
@@ -26,12 +29,18 @@ struct Target {
     name: InstanceName,
     address: String,
     outbox: Outbox,
+    access: Arc<Access>,
+    /// The changes of the operators and bans that were made here.
+    changes: mpsc::Receiver<Vec<SharedEntry>>,
 }
 
 impl ServiceLink {
     /// Reads what the link needs, so that a bad name, certificate or outbox
     /// file stops the start before anything runs.
-    pub(in crate::instance) async fn prepare(config: &Config) -> anyhow::Result<Self> {
+    pub(in crate::instance) async fn prepare(
+        config: &Config,
+        access: &Arc<Access>,
+    ) -> anyhow::Result<Self> {
         let Cluster::Game {
             member,
             service: Some((name, address)),
@@ -46,6 +55,8 @@ impl ServiceLink {
             name: name.parse().context("cluster.service")?,
             address: address.clone(),
             outbox: Outbox::open(outbox).await.context("cluster.outbox")?,
+            access: Arc::clone(access),
+            changes: access.share(),
         })))
     }
 
@@ -65,13 +76,11 @@ impl ServiceLink {
         calls: Calls,
     ) -> watch::Receiver<bool> {
         let (up, linked) = watch::channel(false);
-        let stop = shutdown.clone();
         if let Some(target) = self.0 {
-            tasks.spawn(async move {
-                stop.run_until_cancelled(Box::pin(keep(target, up, calls)))
-                    .await;
-            });
+            let stop = shutdown.clone();
+            tasks.spawn(keep(target, up, stop, calls));
         } else {
+            let stop = shutdown.clone();
             tasks.spawn(async move {
                 let refused = calls.refuse_all("cluster.service is not set");
                 stop.run_until_cancelled(refused).await;
@@ -82,15 +91,37 @@ impl ServiceLink {
 }
 
 /// Runs until its task is cancelled.
-#[allow(clippy::infinite_loop, reason = "the caller cancels it")]
-async fn keep(target: Target, up: watch::Sender<bool>, mut calls: Calls) {
-    const DOWN: &str = "the service instance is not linked";
+async fn keep(target: Target, up: watch::Sender<bool>, stop: CancellationToken, calls: Calls) {
     let Target {
         identity,
         name,
         address,
         outbox,
+        access,
+        mut changes,
     } = target;
+    let running = async {
+        let links = links(identity, name, address, &outbox, access, up, calls);
+        tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
+    };
+    Box::pin(stop.run_until_cancelled(running)).await;
+    // A change that was made right before the stop is still to be kept.
+    while let Ok(entries) = changes.try_recv() {
+        shared_lists::write(&outbox, entries).await;
+    }
+}
+
+#[allow(clippy::infinite_loop, reason = "the caller cancels it")]
+async fn links(
+    identity: Identity,
+    name: InstanceName,
+    address: String,
+    outbox: &Outbox,
+    access: Arc<Access>,
+    up: watch::Sender<bool>,
+    mut calls: Calls,
+) {
+    const DOWN: &str = "the service instance is not linked";
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
@@ -103,7 +134,8 @@ async fn keep(target: Target, up: watch::Sender<bool>, mut calls: Calls) {
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
-                let ended = serve(link, &outbox, &mut progressed, &mut calls).await;
+                let lists = Incoming::new(&access);
+                let ended = serve(link, outbox, &mut progressed, lists, &mut calls).await;
                 calls.lost().await;
                 outbox.set_linked(false);
                 up.send_replace(false);
@@ -127,12 +159,13 @@ async fn serve(
     link: Link,
     outbox: &Outbox,
     progressed: &mut bool,
+    lists: Incoming<'_>,
     calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
     if version >= WRITES {
-        return send(outbox, &sender, &mut receiver, progressed, calls).await;
+        return send(outbox, &sender, &mut receiver, progressed, lists, calls).await;
     }
     tracing::warn!("the service instance is too old to take writes: they wait");
     // It has no message, so a message ends the link.

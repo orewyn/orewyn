@@ -84,6 +84,7 @@ pub trait ContainerFormat:
     + crate::model::StructureBlockFormat
     + crate::model::SignFormat
     + super::KeptFormat
+    + crate::model::AppearanceFormat
     + crate::model::JigsawBlockFormat
 {
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack

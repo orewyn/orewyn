@@ -7,8 +7,9 @@ use anyhow::ensure;
 use super::Outbox;
 use super::claim::{Claims, Request};
 use crate::instance::cluster::calls::Calls;
-use crate::instance::cluster::protocol::{CLAIMS, decode, encode};
+use crate::instance::cluster::protocol::{CLAIMS, SHARING, decode, encode};
 use crate::instance::cluster::service::messages::{FromService, ToService};
+use crate::instance::cluster::shared_lists::Incoming;
 use crate::net::link::{LinkReceiver, LinkSender};
 
 /// The most writes on the way at once, so that neither side's queue fills
@@ -16,8 +17,8 @@ use crate::net::link::{LinkReceiver, LinkSender};
 const WINDOW: usize = 64;
 
 /// Sends the waiting writes in their order, from the oldest, and forgets each
-/// one that is answered; sends claims as they are asked, and the cluster calls
-/// of the plugins. Returns when the service instance closes the link.
+/// one that is answered; sends claims as they are asked. Returns when the
+/// service instance closes the link.
 ///
 /// What is on the way when a link ends is sent again on the next one.
 /// `progressed` is set once a write is answered.
@@ -26,10 +27,20 @@ pub(in crate::instance::cluster) async fn send(
     sender: &LinkSender,
     receiver: &mut LinkReceiver,
     progressed: &mut bool,
+    mut lists: Incoming<'_>,
     calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let mut requests = outbox.0.requests.lock().await;
-    let ended = exchange(outbox, sender, receiver, &mut requests, progressed, calls).await;
+    let ended = exchange(
+        outbox,
+        sender,
+        receiver,
+        &mut requests,
+        progressed,
+        &mut lists,
+        calls,
+    )
+    .await;
     // Whoever still waits hears now that the link is gone.
     while requests.try_recv().is_ok() {}
     ended
@@ -41,6 +52,7 @@ async fn exchange(
     receiver: &mut LinkReceiver,
     requests: &mut tokio::sync::mpsc::Receiver<Request>,
     progressed: &mut bool,
+    lists: &mut Incoming<'_>,
     calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let mut sent = VecDeque::new();
@@ -49,9 +61,16 @@ async fn exchange(
     // Whether the outbox may hold a write that is not sent, and whether the
     // link still takes one.
     let (mut more, mut open) = (true, true);
+    // The shared entries are asked for once, after the writes that waited when
+    // the link began, so that the answer has them.
+    let mut ask = (sender.version() >= SHARING).then_some(outbox.0.state.lock().await.last);
     loop {
         if open {
             open = claims.send(sender, last, !more).await?;
+        }
+        if open && ask.is_some_and(|waited| !more || last >= waited) {
+            ask = None;
+            open = sender.send(encode(&ToService::SendShared)?).await.is_ok();
         }
         tokio::select! {
             // Answers first: on a link that is about to fail, each one that is
@@ -68,6 +87,8 @@ async fn exchange(
                         *progressed = true;
                     }
                     FromService::Claimed { id, claim } => claims.answered(outbox, id, claim).await?,
+                    FromService::Shared { key, value } => lists.entry(key, value),
+                    FromService::AllShared => lists.all_sent(),
                     FromService::Answered { id, answer } => calls.answered(id, answer).await,
                 }
             }
