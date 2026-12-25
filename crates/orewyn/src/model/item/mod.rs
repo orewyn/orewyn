@@ -18,6 +18,7 @@ mod entity;
 #[cfg(feature = "instance")]
 pub(crate) use entity::ItemEntity;
 mod food;
+mod hive;
 mod kept;
 mod kind;
 mod maps;
@@ -38,6 +39,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
+pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, ItemKind, Song};
 pub use maps::{MapChange, Maps, NewMap};

@@ -49,8 +49,34 @@ impl State {
         breaker: Option<EntityId>,
         explosion_radius: Option<f32>,
     ) {
-        for stack in self.block_loot(world, pos, state, breaker, explosion_radius) {
+        let stacks = self.block_loot(world, pos, state, breaker, explosion_radius);
+        self.free_bees(world, pos, state, &stacks);
+        for stack in stacks {
             self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
+        }
+    }
+
+    /// Lets the bees of a broken hive out, unless one of its drops keeps them, as Silk
+    /// Touch does.
+    fn free_bees(&mut self, world: &str, pos: Pos, state: u32, drops: &[ItemStack]) {
+        let chunks = self.chunks.get(world);
+        let name = chunks.and_then(|c| c.registry()?.block_name(state));
+        let Some(format) = self.inventories.data.format.as_ref() else {
+            return;
+        };
+        let hive = name.and_then(crate::kernel::hives::entity_of).is_some();
+        let kept = |s: &ItemStack| format.keeps_bees(&s.components);
+        if hive {
+            for s in drops {
+                eprintln!(
+                    "DBG drop {} {:?}",
+                    s.kind.name,
+                    String::from_utf8_lossy(&s.components)
+                );
+            }
+        }
+        if hive && !drops.iter().any(kept) {
+            self.empty_hive(world, pos);
         }
     }
 
@@ -97,6 +123,11 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
+        eprintln!(
+            "DBG tool {:?}",
+            held.as_ref()
+                .map(|h| (h.item.clone(), h.components.clone()))
+        );
         let kept = chunks
             .broken_entity(pos)
             .map(|nbt| format.entity_components(&data.table, nbt));

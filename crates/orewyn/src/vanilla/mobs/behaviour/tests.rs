@@ -8,6 +8,7 @@ use super::{Animal, Mind};
 mod eggs;
 mod family;
 mod graze;
+mod hover;
 
 const ANIMAL: Animal = Animal {
     flight: None,
@@ -21,6 +22,7 @@ const ANIMAL: Animal = Animal {
     feeds: &["minecraft:wheat"],
     lays: false,
     tamed_by: None,
+    hive: false,
     grazes: false,
 };
 
@@ -74,6 +76,7 @@ fn alone() -> MobSenses<'static> {
         hurt: false,
         sitting: false,
         owner: None,
+        forage: None,
     }
 }
 

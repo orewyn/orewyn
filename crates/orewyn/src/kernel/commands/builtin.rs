@@ -1,58 +1,12 @@
 //! The table of built-in commands, with vanilla's names and levels.
 
-use crate::model::command::{CommandSpec, parse_syntax};
-
+pub(super) use super::entry::Builtin;
+use super::entry::builtins;
 use super::{
-    Run, backup, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule,
-    info, items, lists, locate, moderation, operations, players, pregenerate, profiler, recipes,
-    summon, switch, talk, transfer, waypoint, weather, world, worldborder,
+    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule,
+    info, items, lists, locate, message, moderation, operations, players, pregenerate, profiler,
+    recipes, sound, summon, switch, talk, transfer, waypoint, weather, world, worldborder,
 };
-
-/// One built-in command.
-pub(super) struct Builtin {
-    pub name: &'static str,
-    aliases: &'static [&'static str],
-    level: u8,
-    description: &'static str,
-    syntaxes: &'static [&'static str],
-    pub run: Run,
-}
-
-impl Builtin {
-    #[cfg(test)]
-    pub(super) const fn syntax_count(&self) -> usize {
-        self.syntaxes.len()
-    }
-
-    pub(super) fn spec(&self) -> CommandSpec {
-        CommandSpec {
-            name: self.name.to_owned(),
-            aliases: self.aliases.iter().map(|a| (*a).to_owned()).collect(),
-            level: self.level,
-            description: self.description.to_owned(),
-            // The table is checked by a test.
-            syntaxes: self
-                .syntaxes
-                .iter()
-                .filter_map(|s| parse_syntax(s).ok())
-                .collect(),
-        }
-    }
-}
-
-macro_rules! builtins {
-    ($($name:literal $aliases:tt $level:literal $run:path, $description:literal, $syntaxes:tt;)*) => {
-        /// Every built-in command.
-        pub(super) const ALL: &[Builtin] = &[$(Builtin {
-            name: $name,
-            aliases: &$aliases,
-            level: $level,
-            description: $description,
-            syntaxes: &$syntaxes,
-            run: $run,
-        }),*];
-    };
-}
 
 builtins! {
     "help" [] 0 info::help, "Lists the commands you may run", ["", "<command:word>"];
@@ -229,4 +183,29 @@ builtins! {
     ];
     "op" [] 3 lists::op, "Makes a player an operator", ["<name:player>"];
     "deop" [] 3 lists::deop, "Takes operator status away", ["<name:player>"];
+    "tellraw" [] 2 message::tellraw, "Sends a message written as a component", [
+        "<targets:players> <message:text>"
+    ];
+    "title" [] 2 message::title, "Shows titles and the action bar", [
+        "<targets:players> clear",
+        "<targets:players> reset",
+        "<targets:players> title <component:text>",
+        "<targets:players> subtitle <component:text>",
+        "<targets:players> actionbar <component:text>",
+        "<targets:players> times <fade-in:duration> <stay:duration> <fade-out:duration>"
+    ];
+    "playsound" [] 2 sound::playsound, "Plays a sound", [
+        "<sound:word>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui> <targets:players>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui> <targets:players> <pos:position>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui> <targets:players> <pos:position> <volume:decimal(0..1000000000)>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui> <targets:players> <pos:position> <volume:decimal(0..1000000000)> <pitch:decimal(0..2)>",
+        "<sound:word> <source:master|music|record|weather|block|hostile|neutral|player|ambient|voice|ui> <targets:players> <pos:position> <volume:decimal(0..1000000000)> <pitch:decimal(0..2)> <min-volume:decimal(0..1)>"
+    ];
+    "stopsound" [] 2 sound::stopsound, "Stops sounds", [
+        "<targets:players>",
+        "<targets:players> <source:word>",
+        "<targets:players> <source:word> <sound:word>"
+    ];
 }

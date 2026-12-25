@@ -65,9 +65,10 @@ cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 -
 cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset single_biome_surface
 cargo xtask reference-chunks --accept-eula --quick --set structures --seed 12345 --preset flat
 cargo xtask reference-upgrades --accept-eula
+cargo xtask slime-tool
 ```
 
-`cargo xtask extract-data` removes the recordings, so record them again after it.
+The last one fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
 
 ## Check that vanilla opens an orewyn world
 
