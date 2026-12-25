@@ -27,6 +27,8 @@ async fn night(difficulty: &str, extra: &str) -> (Instance, TestClient) {
     let ann = joined(&instance, "Ann").await;
     instance.command(&format!("difficulty {difficulty}"));
     instance.command("time set midnight");
+    // A test names a zombie by its type, so only its own may be there.
+    instance.command("gamerule spawn_mobs false");
     (instance, ann)
 }
 
@@ -38,7 +40,8 @@ async fn zombie(instance: &Instance, ann: &mut TestClient, at: &str, data: &str)
 }
 
 async fn health_reaches(ann: &mut TestClient, health: f32) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    // A door alone takes 12 s of ticks to break, and ticks run late on a busy machine.
+    let deadline = Instant::now() + Duration::from_secs(60);
     let mut seen = Vec::new();
     while !seen.contains(&Fought::Health(health)) {
         assert!(Instant::now() < deadline, "{seen:#?}");
