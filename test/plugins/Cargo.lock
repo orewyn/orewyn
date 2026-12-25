@@ -355,6 +355,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-progress"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-rays"
 version = "0.0.2"
 dependencies = [

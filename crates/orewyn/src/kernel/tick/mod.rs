@@ -77,9 +77,11 @@ pub(crate) struct State {
     /// The moves of each player in this tick.
     pub moves: crate::kernel::movement::Moves,
     /// What each player has done, counted.
-    pub statistics: BTreeMap<EntityId, crate::model::statistics::Statistics>,
+    pub statistics: BTreeMap<EntityId, crate::kernel::Shared<crate::model::statistics::Statistics>>,
     /// The advancements of each player.
     pub advancements: BTreeMap<EntityId, crate::kernel::advancements::Watched>,
+    /// What plugins are told of statistics and advancements.
+    pub news: crate::kernel::plugin_progress::News,
     /// The pose of each player.
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
@@ -173,6 +175,7 @@ impl State {
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
+        self.apply_added_keys();
         self.prepare();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);

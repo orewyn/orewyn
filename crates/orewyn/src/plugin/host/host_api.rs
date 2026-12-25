@@ -5,7 +5,8 @@
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{
-    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_worlds,
+    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
+    host_worlds,
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
@@ -74,7 +75,7 @@ pub fn call(
             .row(id)
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
-        ("host:worlds/read", f, [Value::Handle(h)]) => read(worlds, f, *h),
+        ("host:worlds/read", f, [Value::Handle(h)]) => host_world_read::read(worlds, f, *h),
         (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
@@ -84,16 +85,11 @@ pub fn call(
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
         }
-        (
-            "host:players/message" | "host:players/state" | "host:players/change",
-            f,
-            [Value::Handle(p), rest @ ..],
-        ) => crate::plugin::host::host_players::call(worlds, &by, contract, f, *p, rest),
+        (_, f, [Value::Handle(p), rest @ ..]) if of_a_player(contract) => {
+            player(worlds, &by, contract, f, *p, rest)
+        }
         ("host:bus/send", f, args) => host_queued::bus(worlds, &by, f, args),
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
-        ("host:clients/read" | "host:clients/manage", f, [Value::Handle(p), rest @ ..]) => {
-            crate::plugin::host::host_clients::call(worlds, &by, contract, f, *p, rest)
-        }
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }
@@ -138,7 +134,7 @@ pub fn call(
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
-        ("host:settings/read", f, args) => {
+        ("host:settings/read" | "host:settings/write", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
         _ => stored(worlds, &by, contract, function, args),
@@ -160,6 +156,31 @@ fn stored(
         }
         _ => Err(bad(function)),
     }
+}
+
+/// Whether every function of the contract names a player first.
+fn of_a_player(contract: &str) -> bool {
+    ["host:players/", "host:progress/", "host:clients/"]
+        .iter()
+        .any(|family| contract.starts_with(family))
+}
+
+/// The contracts about one player, who is the first argument.
+fn player(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    use crate::plugin::host::{host_clients, host_players, host_progress};
+    let call = match contract {
+        "host:progress/read" | "host:progress/write" => host_progress::call,
+        "host:clients/read" | "host:clients/manage" => host_clients::call,
+        _ => host_players::call,
+    };
+    call(worlds, by, contract, function, player, rest)
 }
 
 /// Whether a call of `host:display/write` names no player first.
@@ -184,8 +205,7 @@ fn shown(
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:resource-packs/write" => host_packs::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
-            let commands = caller.dialog_commands;
-            host_dialogs::screen(worlds, by, commands, contract, function, first, rest)
+            host_dialogs::screen(worlds, by, contract, function, first, rest)
         }
         "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
         _ => host_entities::call(worlds, caller, function, first, rest),
@@ -211,39 +231,4 @@ fn respond(
 fn changes_worlds(contract: &str) -> bool {
     contract.starts_with("host:saved-worlds/")
         || matches!(contract, "host:worlds/manage" | "host:templates/write")
-}
-
-fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, ContractError> {
-    if function == "world-of" {
-        let id = worlds
-            .world_of(h)
-            .ok_or_else(|| failed("not a live player handle"))?;
-        return worlds
-            .row(&id)
-            .map(|r| Value::Handle(r.handle))
-            .ok_or_else(|| failed("the world is gone"));
-    }
-    let (id, row) = worlds
-        .row_of(h)
-        .ok_or_else(|| failed("not a live world handle"))?;
-    match function {
-        "id" => Ok(Value::Str(id)),
-        "kind" => Ok(Value::Str(
-            if row.persistent {
-                "persistent"
-            } else if row.saved {
-                "saved"
-            } else {
-                "temporary"
-            }
-            .to_owned(),
-        )),
-        "spawn" => Ok(Value::Str(format!(
-            "{} {} {}",
-            row.spawn.0, row.spawn.1, row.spawn.2
-        ))),
-        "player-count" => Ok(Value::U32(row.players)),
-        "time" => Ok(Value::U64(worlds.day_time(&id))),
-        other => Err(bad(other)),
-    }
 }

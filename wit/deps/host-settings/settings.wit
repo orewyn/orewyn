@@ -18,4 +18,21 @@ interface read {
 
   /// The bytes of one file of the folder; an error when there is none.
   file: func(path: string) -> result<list<u8>, string>;
+
+  /// A TOML file of the folder as a tree with the line of each value, in the
+  /// byte form of `orewyn_shared::world::config`; an error when there is no
+  /// such file or it is not TOML.
+  tree: func(path: string) -> result<list<u8>, string>;
+}
+
+/// Adds keys to the TOML files of the plugin's own folder. Needs the
+/// permission `host:settings/write`. Decide may not call it.
+///
+/// orewyn:contract host
+interface write {
+  /// Adds `value`, written as TOML, at the dotted `key` of the file when
+  /// nothing is there, under `comment`. What the file holds stays as it is,
+  /// and a file that is not there is made. `false` when the key is set. The
+  /// key, at most 16 parts, is there from the next tick.
+  add: func(path: string, key: string, value: string, comment: string) -> result<bool, string>;
 }

@@ -69,6 +69,19 @@ impl Guide {
         panic!("a trap after the spawn of an NPC")
     }
 
+    /// Spawns an NPC that the script never removes.
+    #[orewyn::command("npc stay")]
+    fn stay(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let Some((_, world, _)) = self.scene else {
+            return Ok(());
+        };
+        let mut stayer = guide();
+        stayer.name = "Stayer".into();
+        stayer.position.z = 5.5;
+        ctx.spawn_npc(world, 4, &stayer)?;
+        Ok(())
+    }
+
     #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let Some((_, world, at)) = self.scene else {

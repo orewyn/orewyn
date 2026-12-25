@@ -44,7 +44,9 @@ pub(crate) fn text_from_wit(spans: Vec<ping::Span>) -> Result<Text, String> {
         })
     };
     let spans = spans.into_iter().map(span).collect::<Result<_, String>>()?;
-    Ok(Text { spans })
+    let mut text = Text { spans };
+    text.drop_plugin_clicks();
+    Ok(text)
 }
 
 pub(crate) fn sample_to_wit(s: &SampleEntry) -> ping::SampleEntry {

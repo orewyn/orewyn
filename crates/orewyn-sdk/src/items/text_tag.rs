@@ -50,13 +50,15 @@ fn parts(out: &mut Compound, extra: Extra) {
             Tag::List(with.into_iter().map(write).collect()),
         );
     }
-    if let Some(click) = extra.click {
-        let (action, key, value) = match click {
-            Click::Run(v) => ("run_command", "command", v),
-            Click::Suggest(v) => ("suggest_command", "command", v),
-            Click::Url(v) => ("open_url", "url", v),
-            Click::Copy(v) => ("copy_to_clipboard", "value", v),
-        };
+    let click = extra.click.and_then(|click| match click {
+        Click::Run(v) => Some(("run_command", "command", v)),
+        Click::Suggest(v) => Some(("suggest_command", "command", v)),
+        Click::Url(v) => Some(("open_url", "url", v)),
+        Click::Copy(v) => Some(("copy_to_clipboard", "value", v)),
+        // Only a sent message can offer it: a stored text loses it.
+        Click::Plugin { .. } => None,
+    });
+    if let Some((action, key, value)) = click {
         let fields = [
             ("action", Tag::String(action.into())),
             (key, Tag::String(value)),

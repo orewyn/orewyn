@@ -44,6 +44,9 @@ pub struct TestClient {
     pub(crate) menu: i32,
     /// The inline dialog last shown.
     pub(crate) dialog: Option<crate::protocol::Nbt>,
+    /// The custom click of the message last received that has one.
+    pub(crate) message_click:
+        Option<crate::protocol::generated::play::serverbound::CustomClickAction>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
     /// The entity ID that the instance gave this player.
@@ -52,6 +55,7 @@ pub struct TestClient {
     pub(crate) operator_level: Option<u8>,
     /// The lines of the last command tree.
     pub(crate) tree: Vec<String>,
+    pub(crate) restricted: Vec<String>,
     /// The last `(game time, day time)`.
     pub(crate) time: Option<(i64, i64)>,
     /// Whether the recipe book packets are among what is seen. Every join sends them, so a
@@ -104,9 +108,11 @@ impl TestClient {
             entities: crate::tools::testclient::entities::Entities::default(),
             menu: 0,
             dialog: None,
+            message_click: None,
             entity_id: None,
             operator_level: None,
             tree: Vec::new(),
+            restricted: Vec::new(),
             time: None,
             border: None,
             sky: Sky::default(),

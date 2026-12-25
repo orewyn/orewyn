@@ -44,7 +44,8 @@ impl Extra {
             Some(Click::Suggest(v)) => part(&mut out, 2, v.as_bytes()),
             Some(Click::Url(v)) => part(&mut out, 3, v.as_bytes()),
             Some(Click::Copy(v)) => part(&mut out, 4, v.as_bytes()),
-            None => {}
+            // Only a sent message offers one, and no event carries that.
+            Some(Click::Plugin(_)) | None => {}
         }
         match &self.hover {
             Some(Hover::Text(shown)) => part(&mut out, 5, &text(shown)),

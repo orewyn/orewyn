@@ -74,7 +74,7 @@ pub struct Worlds {
     dir: RwLock<Directory>,
     queue: Mutex<Queue>,
     /// The folder of each plugin ID.
-    folders: RwLock<BTreeMap<String, PluginFolder>>,
+    folders: settings::Folders,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
     /// The chunks that `fetch` brought, for the reads of one tick.
@@ -83,8 +83,8 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
-    /// The advancements that plugins add to.
-    advancements: RwLock<Option<std::sync::Arc<dyn crate::model::AdvancementBook>>>,
+    /// The advancements and statistics that plugins reach.
+    progress: advancements::Progress,
     /// The facts of blocks and items that `host:registry` answers with.
     facts: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// The templates and generators that temporary worlds can name.
@@ -146,12 +146,12 @@ impl Worlds {
             limits,
             dir: RwLock::default(),
             queue: Mutex::default(),
-            folders: RwLock::default(),
+            folders: settings::Folders::default(),
             chunks: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),
-            advancements: RwLock::default(),
+            progress: advancements::Progress::default(),
             facts: RwLock::default(),
             catalog: RwLock::default(),
             items: RwLock::default(),
@@ -217,12 +217,12 @@ pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 mod reads;
 mod settings;
-pub use settings::PluginFolder;
+pub use settings::{Edited, FolderWrite, PluginFolder};
 mod scene;
 mod sender;
 mod sounds;
 mod structures;
-pub use clients::{ClientOp, ClientRow, SoundSource};
+pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
 pub use npcs::NpcKey;

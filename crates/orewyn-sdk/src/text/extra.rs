@@ -4,6 +4,7 @@
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::time::Duration;
 
 use super::{Rgb, Span, Text};
 
@@ -18,6 +19,17 @@ pub enum Click {
     Url(String),
     /// Copies this to the clipboard.
     Copy(String),
+    /// Raises `orewyn:player/message-click` for the plugin that sent the message.
+    Plugin {
+        /// The plugin's number for the click.
+        id: u32,
+        /// The plugin's own data, at most 256 bytes. The client never sees it.
+        data: String,
+        /// How often the player can click, at least 1.
+        uses: u16,
+        /// For how long, at most a day.
+        lasts: Duration,
+    },
 }
 
 /// What the client shows while the mouse is over a span.
@@ -134,6 +146,26 @@ impl Text {
     #[must_use]
     pub fn copy_to_clipboard(self, words: impl Into<String>) -> Self {
         self.click(&Click::Copy(words.into()))
+    }
+
+    /// A click raises `orewyn:player/message-click` with `id` and `data`, at most
+    /// `uses` times within `lasts`. Only in a message that you send with
+    /// [`Ctx::tell_styled`](crate::Ctx::tell_styled), and only for its receiver.
+    ///
+    /// ```
+    /// use core::time::Duration;
+    /// use orewyn::text::Text;
+    ///
+    /// let accept = Text::plain("[Accept]").on_click(1, "duel:Bob", 1, Duration::from_secs(30));
+    /// ```
+    #[must_use]
+    pub fn on_click(self, id: u32, data: impl Into<String>, uses: u16, lasts: Duration) -> Self {
+        self.click(&Click::Plugin {
+            id,
+            data: data.into(),
+            uses,
+            lasts,
+        })
     }
 
     /// The mouse over the words shows this text.

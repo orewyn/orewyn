@@ -77,11 +77,6 @@ impl Copy {
                     plugin: shared.manifest.id.to_string(),
                     world: (!context.world.is_empty()).then(|| context.world.clone()),
                     region: context.region.map_or(0, |r| r.0),
-                    dialog_commands: shared
-                        .manifest
-                        .permissions
-                        .request
-                        .contains("host:dialogs/commands"),
                     components: shared
                         .manifest
                         .components
