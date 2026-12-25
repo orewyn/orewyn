@@ -4,7 +4,7 @@
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::paths::{FoundPath, PathMode, PathQuery};
 
-use super::{Mode, Mover, Path, PathRequest, PathType};
+use super::{Mode, Mover, Path, PathRequest, PathType, PathWorld, Scratch, find_path};
 use crate::kernel::EntityId;
 
 /// The largest x and z, in blocks: the world border.
@@ -45,6 +45,20 @@ fn check(q: &PathQuery) -> Result<(), &'static str> {
         return Err("a fall and a reach are at most 32 blocks");
     }
     Ok(())
+}
+
+/// One search of a query, now, and the nodes that it visited: no path for one that is
+/// not valid.
+pub(crate) fn search<W: PathWorld + ?Sized>(
+    world: &W,
+    wanted: &PathQuery,
+    scratch: &mut Scratch,
+) -> (Option<FoundPath>, u32) {
+    let Ok(request) = request(wanted) else {
+        return (None, 0);
+    };
+    let path = find_path(world, &request, scratch);
+    (path.as_ref().map(found), scratch.visited.max(1))
 }
 
 /// The request of a query. The service's entity is given when it is queued.
