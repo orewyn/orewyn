@@ -18,4 +18,4 @@ Supersedes [0070](0070-positions-without-validation.md).
 
 ## Consequences
 
-A move that no plugin watches costs a collision check instead of being merged with the others of its tick. There is no check of vertical cheating beyond speed and collision (flying in survival is not refused); that is the anti-cheat plugin's job.
+A move that no plugin watches costs a collision check instead of being merged with the others of its tick. There is no check of vertical cheating beyond speed and collision (flying in survival is not refused); that is a plugin's job.

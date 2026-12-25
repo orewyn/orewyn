@@ -4,7 +4,7 @@ Status: accepted, with [i1400](i1400-every-source-of-an-item-is-named.md)
 
 ## Context
 
-An item ledger ([orewyn/assay#21](https://github.com/orewyn/assay/issues/21)) needs every item that is made, destroyed or moved between owners, with its cause, and totals that equal what is there. Slots are written directly in about a hundred places of the kernel, with no one way to change them, so an event raised by each of those places would miss the next one that is added.
+An item ledger needs every item that is made, destroyed or moved between owners, with its cause, and totals that equal what is there. Slots are written directly in about a hundred places of the kernel, with no one way to change them, so an event raised by each of those places would miss the next one that is added.
 
 ## Decision
 
