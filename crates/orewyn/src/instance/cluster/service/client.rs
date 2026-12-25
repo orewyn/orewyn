@@ -174,7 +174,7 @@ async fn links(
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
-        let dialled = dial(&identity, &name, Role::Service, &address);
+        let dialled = Box::pin(dial(&identity, &name, Role::Service, &address));
         match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");

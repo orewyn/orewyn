@@ -7,7 +7,7 @@ use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 
 use super::messages::{FromService, ToService};
-use super::peers::To;
+use super::peers::{Peers, To};
 use super::providers::Request;
 use super::{Claim, Held, ServiceStorage, WriteId};
 use crate::instance::cluster::protocol::{
@@ -119,14 +119,12 @@ async fn answer(
                 held.peers.chat(game, line);
                 continue;
             }
-            ToService::Whisper(whisper) => {
+            message @ (ToService::Whisper(_) | ToService::Online { .. }) => {
                 anyhow::ensure!(version >= WHISPERS, "unknown message");
-                Queued::Answer(held.peers.whisper(game, whisper))
-            }
-            ToService::Online { names } => {
-                anyhow::ensure!(version >= WHISPERS, "unknown message");
-                held.peers.players(game, names);
-                continue;
+                match private(game, &held.peers, message) {
+                    Some(answer) => Queued::Answer(answer),
+                    None => continue,
+                }
             }
             ToService::Call {
                 id,
@@ -154,6 +152,18 @@ async fn answer(
         answers.send(answer).await.context("the link is gone")?;
     }
     Ok(())
+}
+
+/// Takes a private message, or the names that one is found by.
+fn private(game: &str, peers: &Peers, message: ToService) -> Option<FromService> {
+    match message {
+        ToService::Whisper(whisper) => Some(peers.whisper(game, whisper)),
+        ToService::Online { names } => {
+            peers.players(game, names);
+            None
+        }
+        _ => None,
+    }
 }
 
 /// Sends the value that a key has now, so that writes of two links that are
