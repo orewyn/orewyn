@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 use crate::common;
 use common::building::{joined, start, world};
-use common::worlds::seen;
+use common::worlds::{seen, until};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -78,11 +78,13 @@ async fn an_ender_pearl_takes_its_thrower_there_and_hurts_them() {
     throw(&mut ann, (180.0, -10.0), 2).await;
     let got = bob.others_for(Duration::from_millis(100)).await.unwrap();
     assert_eq!(spawned(&got), 1, "{got:?}");
-    let got = seen(&mut ann, 2000).await;
-    let to = got.iter().find_map(|s| match s {
+    let landing = |s: &Seen| match s {
         Seen::Teleport { position, .. } => Some(*position),
         _ => None,
-    });
+    };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().find_map(landing).is_some()).await;
+    let to = got.iter().find_map(landing);
     let (_, y, z) = to.unwrap_or_else(|| panic!("no teleport: {got:?}"));
     assert!(z < -5.0 && (62.9..64.0).contains(&y), "{to:?}");
     instance.shutdown().await;
@@ -92,8 +94,10 @@ async fn an_ender_pearl_takes_its_thrower_there_and_hurts_them() {
 async fn the_landing_of_a_pearl_costs_five_health() {
     let (instance, mut ann, _bob) = pair("ender_pearl 16").await;
     throw(&mut ann, (180.0, -10.0), 1).await;
-    let got = ann.fought_for(Duration::from_millis(2000)).await.unwrap();
-    assert!(got.contains(&Fought::Health(15.0)), "{got:?}");
+    let hurt = Fought::Health(15.0);
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    let got = until(&mut ann, read, |got| got.contains(&hurt)).await;
+    assert!(got.contains(&hurt), "{got:?}");
     instance.shutdown().await;
 }
 

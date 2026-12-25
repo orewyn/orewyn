@@ -1,4 +1,4 @@
-package host:worlds@0.4.0;
+package host:worlds@0.5.0;
 
 /// Reads worlds. Needs the permission `host:worlds/read`.
 ///
@@ -24,6 +24,19 @@ interface read {
   /// The time of day of a world in ticks, counted over all days; 0 is
   /// sunrise and one day is 24000.
   time: func(target: world-handle) -> result<u64, string>;
+
+  /// `clear`, `rain` or `thunder`, as the kernel had it at the start of this tick.
+  weather: func(target: world-handle) -> result<string, string>;
+
+  /// `peaceful`, `easy`, `normal` or `hard`.
+  difficulty: func(target: world-handle) -> result<string, string>;
+
+  /// The value of a game rule, such as `advance_time`: `true`, `false` or a number.
+  rule: func(target: world-handle, name: string) -> result<string, string>;
+
+  /// The world border as `center-x center-z size target-size ticks-left damage-per-block
+  /// safe-zone warning-blocks warning-ticks`.
+  border: func(target: world-handle) -> result<string, string>;
 
   /// The players in a world.
   player-count: func(target: world-handle) -> result<u32, string>;
@@ -53,6 +66,35 @@ interface manage {
   /// Unloads a temporary or saved world. Its players go to the default world. A saved world
   /// writes its changes first, and stays loaded if it cannot.
   unload: func(target: world-handle) -> result<_, string>;
+
+  /// The settings below apply at the end of the tick, also to a world that this tick
+  /// creates. Each change raises `orewyn:world/settings-changed`.
+  ///
+  /// Sets the time of day in ticks, counted over all days. Whether it runs is the game
+  /// rule `advance_time`.
+  set-time: func(target: world-handle, day-time: u64) -> result<_, string>;
+
+  /// Sets `clear`, `rain` or `thunder` for `ticks` ticks; 0 draws a length as vanilla does.
+  set-weather: func(target: world-handle, weather: string, ticks: u32) -> result<_, string>;
+
+  /// Sets `peaceful`, `easy`, `normal` or `hard`. A hardcore world stays hard.
+  set-difficulty: func(target: world-handle, difficulty: string) -> result<_, string>;
+
+  /// Sets a game rule to `true`, `false` or a number.
+  set-rule: func(target: world-handle, name: string, value: string) -> result<_, string>;
+
+  /// Moves the centre of the world border to `x z`.
+  set-border-center: func(target: world-handle, center: string) -> result<_, string>;
+
+  /// Changes the width of the world border, over `ticks` ticks; 0 is at once.
+  set-border-size: func(target: world-handle, size: string, ticks: u64) -> result<_, string>;
+
+  /// The damage for each block and second past the safe zone, the width of that zone, and
+  /// when a player is warned, in blocks and in ticks. `harm` is `damage-per-block safe-zone`.
+  set-border-harm: func(target: world-handle, harm: string, warning-blocks: u32, warning-ticks: u32) -> result<_, string>;
+
+  /// Moves the spawn point to `x y z`.
+  set-spawn: func(target: world-handle, position: string) -> result<_, string>;
 
   /// Moves a player to a world. The client shows it after this tick.
   move-player: func(player: player-handle, target: world-handle) -> result<_, string>;

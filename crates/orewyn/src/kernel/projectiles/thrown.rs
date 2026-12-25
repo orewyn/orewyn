@@ -15,6 +15,8 @@ pub(crate) enum Thrown {
     SplashPotion,
     LingeringPotion,
     ExperienceBottle,
+    /// Only a dispenser shoots one.
+    SmallFireball,
 }
 
 impl Thrown {
@@ -45,6 +47,7 @@ impl Thrown {
             Self::SplashPotion => "splash_potion",
             Self::LingeringPotion => "lingering_potion",
             Self::ExperienceBottle => "experience_bottle",
+            Self::SmallFireball => "small_fireball",
         }
     }
 
@@ -66,6 +69,7 @@ impl Thrown {
             Self::Rocket => Flight::rocket(position, velocity, true),
             Self::SplashPotion | Self::LingeringPotion => Flight::potion(position, velocity),
             Self::ExperienceBottle => Flight::bottle(position, velocity),
+            Self::SmallFireball => Flight::fireball(position, velocity),
             Self::Snowball | Self::Egg | Self::EnderPearl => Flight::thrown(position, velocity),
         }
     }
@@ -82,7 +86,8 @@ impl Thrown {
             | Self::Rocket
             | Self::SplashPotion
             | Self::LingeringPotion
-            | Self::ExperienceBottle => 0,
+            | Self::ExperienceBottle
+            | Self::SmallFireball => 0,
         }
     }
 
@@ -98,6 +103,7 @@ impl Thrown {
             Self::SplashPotion => "entity.splash_potion.throw",
             Self::LingeringPotion => "entity.lingering_potion.throw",
             Self::ExperienceBottle => "entity.experience_bottle.throw",
+            Self::SmallFireball => "entity.blaze.shoot",
         }
     }
 }

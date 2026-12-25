@@ -12,6 +12,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 
 use crate::bows::shoot;
 use crate::common;
+use crate::enchanted_tools::{UNBREAKING, equip};
 use common::building::{dig, item, providers, world};
 use common::clients::only;
 use common::inventory::{Player, some};
@@ -77,13 +78,35 @@ async fn strike(ann: &mut Player) -> Vec<String> {
 async fn at_her_feet(instance: &Instance, ann: &mut Player, weapon: &str) -> Vec<String> {
     instance.command("clear Ann");
     instance.command(&format!("give Ann {weapon}"));
-    ann.until(|p| p.own.at(36).is_some()).await;
+    ann.until(|p| p.own.at(36) == some(weapon, 1)).await;
     if weapon == "bow" {
         instance.command("give Ann arrow");
         ann.until(|p| p.own.total(item("arrow")) == 1).await;
     }
     shoot(&mut ann.client, (180.0, 80.0), 700).await;
     ann.wait(1_500).await
+}
+
+/// Throws a trident that Unbreaking almost always spares: only a throw that wears it raises
+/// an event. At this level a throw wears one time in 256, so three in a row all but never do.
+async fn spared_throws(instance: &Instance, ann: &mut Player, scope: &str) {
+    instance.command("clear Ann");
+    ann.until(|p| p.own.at(36).is_none()).await;
+    equip(instance, ann, 36, "trident", (UNBREAKING, 255), 0).await;
+    let mut told = Vec::new();
+    for _ in 0..3 {
+        shoot(&mut ann.client, (180.0, 80.0), 700).await;
+        told.extend(ann.wait(1_500).await);
+    }
+    let count = |start: &str| told.iter().filter(|m| m.starts_with(start)).count();
+    assert_eq!(count("pickup minecraft:trident"), 3, "{scope} {told:?}");
+    let wear = ann.own.at(36).map(|s| s.damage);
+    assert_eq!(
+        wear,
+        i32::try_from(count("damage ")).ok(),
+        "{scope} {told:?}"
+    );
+    assert!(wear < Some(3), "{scope} {told:?}");
 }
 
 async fn drink(ann: &mut Player) -> Vec<String> {
@@ -194,18 +217,7 @@ async fn an_allowed_item_is_dropped_picked_up_consumed_and_damaged() {
         }
         assert_eq!(ann.own.at(36), damaged("trident", 1), "{scope}");
 
-        // A throw that Unbreaking spares raises nothing. At this level a throw wears one time
-        // in 256, so three throws that all raise it all but never happen.
-        instance.command("clear Ann");
-        instance.command("give Ann trident[enchantments={unbreaking:255}]");
-        ann.until(|p| p.own.at(36).is_some()).await;
-        let mut told = Vec::new();
-        for _ in 0..3 {
-            shoot(&mut ann.client, (180.0, 80.0), 700).await;
-            told.extend(ann.wait(1_500).await);
-        }
-        let damaged = told.iter().filter(|m| m.starts_with("damage ")).count();
-        assert!(damaged < 3, "{told:?}");
+        spared_throws(&instance, &mut ann, scope).await;
         instance.shutdown().await;
     }
 }

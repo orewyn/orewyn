@@ -1956,7 +1956,9 @@ pub mod orewyn {
             /// `orewyn:world/chunk-loaded`, `chunk-unloaded` and `chunk-generated` carry
             /// `chunk` too. None of them has a valid `player`.
             /// `other-world` is the world the player came from (entered) or goes to (left),
-            /// or empty at join and at disconnect. After a disconnect the player
+            /// or empty at join and at disconnect. Of `orewyn:world/settings-changed` it
+            /// names what changed: `time`, `weather`, `difficulty`, `rule`, `border` or
+            /// `spawn`, and `player` is the handle of the world. After a disconnect the player
             /// handle is stale.
             #[derive(Clone)]
             pub struct WorldEvent {

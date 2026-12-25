@@ -12,6 +12,7 @@ impl State {
         if !paused {
             self.tick_clocks();
             self.tick_borders();
+            self.autosave_values();
             self.tick_weather();
         }
         self.poll_locate();

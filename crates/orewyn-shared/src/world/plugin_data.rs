@@ -5,7 +5,7 @@ use crate::world::prelude::{Box, String, ToOwned, Vec};
 use crate::world::tag::{Compound, Tag, binary};
 use alloc::format;
 
-/// The most bytes that one chunk or block holds.
+/// The most bytes that one world, chunk or block holds.
 pub const MAX_OWNER: usize = 32 << 10;
 /// The most bytes that a chunk holds, its blocks included.
 pub const MAX_CHUNK: usize = 1 << 20;
@@ -102,7 +102,7 @@ pub fn with(current: &[u8], key: &str, value: Option<Tag>) -> Result<Vec<u8>, St
     let out = binary::write(&all);
     if out.len() > MAX_OWNER {
         return Err(format!(
-            "a chunk or a block holds at most {MAX_OWNER} bytes"
+            "a world, chunk or block holds at most {MAX_OWNER} bytes"
         ));
     }
     Ok(out)

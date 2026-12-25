@@ -83,6 +83,29 @@ async fn clear_with_a_count_of_zero_counts_and_takes_nothing() {
 }
 
 #[tokio::test]
+async fn clear_fails_when_nothing_matches_and_sums_up_several_players() {
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    let config = format!("{}{rcon}", world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
+    let _ann = Player::new(joined(&instance, "Ann").await);
+    let _bob = Player::new(joined(&instance, "Bob").await);
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+    let said = [
+        ("clear Ann stone", "No items were found on player Ann"),
+        ("clear @a stone", "No items were found on 2 players"),
+        ("clear @a stone 0", "No items were found on 2 players"),
+        ("give Ann stone 3", "Gave 3 minecraft:stone to Ann"),
+        ("clear @a stone 0", "Found 3 matching item(s) on 2 players"),
+        ("clear @a", "Removed 3 item(s) from 2 players"),
+    ];
+    for (command, answer) in said {
+        assert_eq!(admin.run(command).await, answer, "{command}");
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn only_a_creative_client_makes_items() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

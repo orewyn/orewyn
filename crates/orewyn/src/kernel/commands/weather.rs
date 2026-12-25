@@ -6,6 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::Source;
 use super::worldborder::ticks;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::WeatherKind;
 
 pub(super) fn weather(st: &mut State, by: &Source, i: &Invocation) {
     let duration = match i
@@ -21,20 +22,11 @@ pub(super) fn weather(st: &mut State, by: &Source, i: &Invocation) {
     };
     let world = by.world.clone();
     let mut random = TickRandom::new(&[st.tick, 0x57EA]);
-    let weather = st.weather_of(&world);
-    let message = match i.syntax {
-        0 | 1 => {
-            weather.set_clear(duration, &mut random);
-            "Set the weather to clear"
-        }
-        2 | 3 => {
-            weather.set_rain(duration, &mut random);
-            "Set the weather to rain"
-        }
-        _ => {
-            weather.set_thunder(duration, &mut random);
-            "Set the weather to rain & thunder"
-        }
+    let (kind, message) = match i.syntax {
+        0 | 1 => (WeatherKind::Clear, "Set the weather to clear"),
+        2 | 3 => (WeatherKind::Rain, "Set the weather to rain"),
+        _ => (WeatherKind::Thunder, "Set the weather to rain & thunder"),
     };
+    st.set_weather(&world, kind, duration, &mut random);
     st.success(by, message);
 }

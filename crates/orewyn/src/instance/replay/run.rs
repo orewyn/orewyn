@@ -157,9 +157,9 @@ fn start(
                 rules: std::collections::BTreeMap::new(),
                 borders: std::collections::BTreeMap::new(),
                 weather: std::collections::BTreeMap::new(),
-                // ponytail: nor the chunk tickets: a replay of a save with forced chunks
-                // does not tick them. Upgrade path: the header records them too.
+                // ponytail: nor chunk tickets and world values; the header could record them.
                 tickets: std::collections::BTreeMap::new(),
+                world_values: std::collections::BTreeMap::new(),
                 // A replay runs no pre-generation of the file beside it.
                 pregeneration: None,
                 seeds: chunked.seeds,

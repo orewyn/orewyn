@@ -1,0 +1,24 @@
+# The plugins of the world settings test: one sets the settings of a match world, the other
+# hears that they changed. They share one component.
+[[plugin]]
+id = "test:settings"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:worlds/read", "host:worlds/manage", "host:players/message"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[[plugin]]
+id = "test:settings-watch"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:worlds/read", "host:worlds/manage", "host:players/message"]
+
+[plugin.events."orewyn:world/player-entered"]
+[plugin.events."orewyn:world/settings-changed"]

@@ -63,6 +63,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
         ("experience_bottle", "experience_bottle"),
         ("wind_charge", "wind_charge"),
         ("firework_rocket", "firework_rocket"),
+        ("fire_charge", "small_fireball"),
     ];
     for (i, (item, _)) in cases.iter().enumerate() {
         let x = 2 + 2 * i32::try_from(i).unwrap();

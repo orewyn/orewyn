@@ -6,7 +6,7 @@ use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{
     host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
-    host_worlds,
+    host_world_settings, host_worlds,
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
@@ -75,6 +75,11 @@ pub fn call(
             .row(id)
             .map(|r| Value::Handle(r.handle))
             .ok_or_else(|| failed(format!("no world `{id}`"))),
+        (
+            "host:worlds/read",
+            f @ ("weather" | "difficulty" | "rule" | "border"),
+            [Value::Handle(w), rest @ ..],
+        ) => host_world_settings::get(worlds, f, *w, rest),
         ("host:worlds/read", f, [Value::Handle(h)]) => host_world_read::read(worlds, f, *h),
         (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
