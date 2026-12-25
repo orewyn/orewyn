@@ -1,7 +1,6 @@
 //! The area effect cloud of a lingering potion, as vanilla's `AreaEffectCloud`.
 //!
-//! `ponytail:` clouds are not saved and only players are affected; upgrade path: the entity
-//! files of issue 191 and mob effects with mob health (issue 207).
+//! `ponytail:` clouds are not saved; upgrade path: the entity files of issue 191.
 
 use std::collections::BTreeMap;
 
@@ -9,6 +8,7 @@ use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
 use crate::kernel::combat::Potion;
+use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
@@ -131,18 +131,8 @@ impl State {
         let age = cloud.age;
         cloud.victims.retain(|_, again| age < *again);
         let body = Aabb::of_entity(at, f64::from(cloud.radius) * 2.0, HEIGHT);
-        let players: Vec<EntityId> = self.players.values().copied().collect();
-        for player in players {
-            let inside = !cloud.victims.contains_key(&player)
-                && self
-                    .player_box(world, player)
-                    .is_some_and(|b| body.intersects(&b))
-                && self.parts.positions.get(&player).is_some_and(|p| {
-                    let [x, _, z] = p.block();
-                    let apart = (x - at[0]).powi(2) + (z - at[2]).powi(2);
-                    apart <= f64::from(cloud.radius * cloud.radius)
-                });
-            if !inside {
+        for player in self.inside(world, at, cloud.radius, &body) {
+            if cloud.victims.contains_key(&player) {
                 continue;
             }
             cloud.victims.insert(player, age + AGAIN);
@@ -153,7 +143,7 @@ impl State {
                 if effect.effect.is_instant() {
                     self.instant(player, cloud.owner, at, effect, INSTANT_SCALE);
                 } else {
-                    self.give_effect_to(player, effect.clone());
+                    self.affect(player, effect.clone());
                 }
             }
             cloud.radius += RADIUS_ON_USE;
@@ -162,5 +152,31 @@ impl State {
             }
         }
         true
+    }
+
+    /// The players and mobs in the cylinder of a cloud at `at`.
+    fn inside(&self, world: &str, at: [f64; 3], radius: f32, body: &Aabb) -> Vec<EntityId> {
+        let close = |[x, _, z]: [f64; 3]| {
+            let apart = (x - at[0]).powi(2) + (z - at[2]).powi(2);
+            apart <= f64::from(radius * radius)
+        };
+        let players = self.players.values().copied().filter(|&p| {
+            let hit = self
+                .player_box(world, p)
+                .is_some_and(|b| body.intersects(&b));
+            hit && self
+                .parts
+                .positions
+                .get(&p)
+                .is_some_and(|p| close(p.block()))
+        });
+        let mobs = self.entities.all.iter().filter(|&(&id, e)| {
+            let size = mob_size(e).filter(|_| e.world == world && close(e.position));
+            let hit = size.is_some_and(|(width, height)| {
+                body.intersects(&Aabb::of_entity(e.position, width, height))
+            });
+            hit && self.mob_at(id).is_some()
+        });
+        players.chain(mobs.map(|(&id, _)| id)).collect()
     }
 }

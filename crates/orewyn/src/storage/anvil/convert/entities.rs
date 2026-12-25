@@ -10,6 +10,7 @@ use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::error::AnvilError;
 
 pub(in crate::storage::anvil) mod compound;
+mod effects;
 mod shot;
 mod state;
 mod tame;
