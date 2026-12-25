@@ -25,7 +25,7 @@ pub(crate) mod sizes;
 mod spawning;
 mod values;
 mod walkers;
-mod wounds;
+pub(crate) mod wounds;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
