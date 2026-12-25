@@ -9,13 +9,7 @@ use crate::kernel::tick::State;
 pub(super) fn dialog(st: &mut State, by: &Source, i: &Invocation) {
     let command = if i.syntax == 0 {
         let word = i.arg("dialog");
-        let name = if word.contains(':') {
-            word.to_owned()
-        } else {
-            format!("minecraft:{word}")
-        };
-        let found = st.commands.dialogs.iter().position(|d| *d == name);
-        match found.and_then(|n| i32::try_from(n).ok()) {
+        match st.dialog_id(word) {
             Some(id) => PlayerCommand::ShowRegistryDialog(id),
             None => return st.reply(by, &format!("Unknown dialog `{word}`")),
         }
@@ -31,5 +25,18 @@ pub(super) fn dialog(st: &mut State, by: &Source, i: &Invocation) {
             format!("Cleared dialog for {name}")
         };
         st.say_to(by, &done);
+    }
+}
+
+impl State {
+    /// The ID in the dialog registry of the dialog with this name, `minecraft:` by default.
+    pub(crate) fn dialog_id(&self, name: &str) -> Option<i32> {
+        let name = if name.contains(':') {
+            name.to_owned()
+        } else {
+            format!("minecraft:{name}")
+        };
+        let found = self.commands.dialogs.iter().position(|d| *d == name);
+        found.and_then(|n| i32::try_from(n).ok())
     }
 }

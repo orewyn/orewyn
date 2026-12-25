@@ -120,6 +120,17 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
 
+### External instances
+
+The six questions for the connection of a proxy to a Paper or vanilla server ([ADR i0271](../adr/i0271-external-instances.md)):
+
+1. **Untrusted input.** The instance's packets are decoded by the generated codecs during login, with the frame limit of configuration. Later the proxy carries frames without decoding them, with the frame and decompression limits of the protocol. The client's frames get the same limits and the packet budget.
+2. **Limits.** The frames that arrived together are written before more are read, at most 64 KiB and one frame at a time, so a slow side slows the other down and small compressed frames cannot fill memory. The login has `handshake-timeout-ms`, and `pre-play-timeout-ms` covers it too. A write that takes too long ends the connection.
+3. **Identity.** The proxy has checked the player before it connects. The instance does not: it runs with `online-mode=false` and trusts whoever reaches it, which the guide says and the proxy logs at start.
+4. **Authority.** The instance can send a player anything, as a server they joined directly could. It is in the cluster because the admin named it.
+5. **Failure.** A refusal, a dead address or an instance in online mode ends that login with a reason. Nothing else is affected.
+6. **Defaults.** No external instance is configured.
+
 ### Backups
 
 `/backup`, its schedule and `orewyn restore` ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
@@ -328,3 +339,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-25 | The `set_structure_block` play packet, a new packet handler, and a structure file read at its Load button | The name is at most 32767 characters and the metadata 128, sizes and offsets are clamped to 48 and integrity to 0 to 1; the kernel acts only for a creative player of operator level 2 or more on a structure block; a name that could leave its folder is refused; a file is read through the bounded gzip reader and refused above 48 blocks a side; a press reads or writes at most 48 blocks a side, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed file is logged, with its structure ID. |
 | 2026-12-25 | The `entities` of a structure file, and the structures that a redstone signal saves to memory | A file lists at most 4096 entities and is read through the bounded gzip reader; each entity is read by the reader of chunk data, gets a new UUID and is placed only in a loaded chunk; a plugin's entity is restored only with components that the plugin has at that version and within its entity limit; this happens only for a load block, which an operator sets up; a signal presses a button once until it ends, a change that the server's own block updates bound; what is kept in memory is one structure of at most 48 blocks a side for each name that an operator typed, dropped at a stop; no listener or config key. |
 | 2026-12-25 | Built-in commands run by a click on a sign, at operator level 2 whoever clicks | The commands are those in the sign's block entity, and run only with `allow_op_features`; typed text is stored as plain strings and makes no click event; only operators, plugins and the saved world write that data (the item data of signs is applied for operators only); the click passes the same reach and use checks as any block use; at most four commands a click, one for each line; no queue, listener or config key. |
+| 2026-12-25 | Plugin commands and dialogs of a clicked sign, and the `custom` click of a client as a plugin event | The sign acts only with `allow_op_features`, at level 2. A client's `custom` click is a claim: the `orewyn:` IDs are not handed on, the packet is inside the screen budget, its payload is read by the bounded NBT codec and passed on only up to 32 KiB of SNBT; no key, no new listener or file reader; a plugin checks the ID and what it acts on. |

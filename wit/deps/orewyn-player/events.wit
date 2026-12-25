@@ -177,6 +177,16 @@ interface events {
     data: string,
   }
 
+  /// A `custom` click event.
+  record custom-click {
+    /// `namespace:path`.
+    id: string,
+    /// What it carries, as SNBT. A client's click says what it likes.
+    payload: option<string>,
+    /// The sign that was clicked; empty for a click in the client.
+    sign: option<block-position>,
+  }
+
   /// What a client says happened to a resource pack.
   enum pack-state {
     loaded,
@@ -326,6 +336,9 @@ interface events {
     line: string,
     /// Empty for a built-in command.
     call: option<command-call>,
+    /// The sign whose click runs it, as an operator of level 2 and from the middle of
+    /// the sign; say nothing to the player then. Empty for a typed line.
+    sign: option<block-position>,
   }
 
   /// The body of `orewyn:player/drop-item`, `orewyn:player/pickup-item` and
@@ -485,6 +498,8 @@ interface events {
     message-click(message-click),
     /// `orewyn:player/resource-pack`.
     resource-pack(resource-pack),
+    /// `orewyn:player/custom-click`.
+    custom-click(custom-click),
     /// `orewyn:player/chat`: the message as the player typed it.
     chat(string),
     /// `orewyn:player/command`.

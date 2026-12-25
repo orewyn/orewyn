@@ -28,6 +28,7 @@ use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 pub(super) use extras::write_opaque;
 pub use placed::placed_entity;
 pub use registries::Registries;
+pub(super) use registries::block_state;
 pub(super) use structure::{structure_compound, structure_entity};
 
 /// Whether reading this chunk makes its biomes from the 4x4x4 ones.

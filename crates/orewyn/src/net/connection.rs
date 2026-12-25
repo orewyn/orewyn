@@ -44,6 +44,8 @@ pub struct Connection {
     buf: BytesMut,
     /// Frames that wait for the next flush, encrypted already.
     out: Vec<u8>,
+    /// A write of `out` started and was not seen to end.
+    writing: bool,
     decrypt: Option<Decrypt>,
     encrypt: Option<Encrypt>,
     threshold: Option<usize>,
@@ -64,6 +66,7 @@ impl Connection {
             writer,
             buf: BytesMut::with_capacity(4096),
             out: Vec::new(),
+            writing: false,
             decrypt: None,
             encrypt: None,
             threshold: None,
@@ -154,6 +157,19 @@ impl Connection {
         }
     }
 
+    /// The bytes that wait for the next flush.
+    #[must_use]
+    pub const fn queued(&self) -> usize {
+        self.out.len()
+    }
+
+    /// Whether `payload` can go out in a frame: without compression it must
+    /// not be longer than a frame.
+    #[must_use]
+    pub const fn can_frame(&self, payload: &[u8]) -> bool {
+        self.threshold.is_some() || payload.len() < frame::MAX_FRAME
+    }
+
     /// Writes the queued frames in one write.
     ///
     /// # Errors
@@ -161,11 +177,19 @@ impl Connection {
     /// Fails if the socket fails or the write takes longer than the write
     /// timeout. The queued frames are dropped then: the stream is broken.
     pub async fn flush(&mut self) -> Result<(), NetError> {
+        // A dropped flush may have written a part: writing the rest again
+        // would corrupt the stream, so nothing more goes out.
+        if self.writing {
+            self.out.clear();
+            return Err(NetError::Closed);
+        }
         if self.out.is_empty() {
             return Ok(());
         }
         let timeout = self.config.write_timeout;
+        self.writing = true;
         let written = tokio::time::timeout(timeout, self.writer.write_all(&self.out)).await;
+        self.writing = false;
         let len = self.out.len();
         if self.out.capacity() > KEEP_OUT {
             self.out = Vec::new();

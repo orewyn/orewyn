@@ -14,7 +14,8 @@ use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
 use crate::wire::{Nbt, NbtCompound};
 
 mod bucket;
-mod name;
+mod interactive;
+pub(super) mod name;
 
 impl AppearanceFormat for VanillaContainers {
     fn bucketed(&self, kind: &str, mob: &Bucketed<'_>) -> Vec<u8> {

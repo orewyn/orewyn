@@ -1,6 +1,7 @@
 //! The link listener of a game instance.
 
 mod enter;
+mod listing;
 mod named;
 mod others;
 mod owners;
@@ -48,11 +49,16 @@ pub(crate) async fn accept_proxies(
     .with_context(|| format!("binding {listen}"))?;
     let addr = listener.local_addr()?;
     tracing::info!(%addr, "listening for proxies");
+    let owners = Owners::default();
+    if let Some(players) = &kernel.2 {
+        let (owners, edge) = (owners.clone(), kernel.0.clone());
+        players.on_wanted(move |player| owners.end(player, || edge.left(player)));
+    }
     let kernel = Kernel {
         edge: kernel.0,
         access: kernel.1,
         players: kernel.2,
-        owners: Owners::default(),
+        owners,
         gate,
         view: kernel.3,
     };

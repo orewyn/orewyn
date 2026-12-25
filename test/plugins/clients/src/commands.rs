@@ -114,4 +114,25 @@ impl Commands {
     fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: [f64; 3], note: String) -> Text {
         text!("at {} {} {}: {note}", spot[0], spot[1], spot[2]).color("gold")
     }
+
+    /// Says where it was run from, past the reply that a sign drops.
+    #[orewyn::command("poke <at:position>", level = 2)]
+    fn poke(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        at: [f64; 3],
+    ) -> Result<&'static str, Error> {
+        let said = format!("poke {:?} at {at:?}", cmd.sign);
+        let _ = ctx.tell(cmd.player()?, &said);
+        Ok("never heard from a sign")
+    }
+
+    /// Says each `custom` click.
+    #[orewyn::react("orewyn:player/custom-click")]
+    fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerCustomClick>) {
+        let c = &r.event;
+        let said = format!("custom {} {:?} {:?}", c.id, c.payload, c.sign);
+        let _ = ctx.tell(c.player, &said);
+    }
 }

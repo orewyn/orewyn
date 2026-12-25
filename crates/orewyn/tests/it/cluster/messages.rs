@@ -45,6 +45,22 @@ pub(crate) async fn cluster_with(
     games_extra: &[&str],
     proxy_extra: &str,
 ) -> (Vec<Instance>, Proxy) {
+    let (games, addresses) = games_of(dir, games_extra).await;
+    let proxy = start_proxy(dir, "proxy-1", &addresses, proxy_extra).await;
+    let mut linked = proxy.linked();
+    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == games.len()))
+        .await
+        .unwrap()
+        .unwrap();
+    (games, proxy)
+}
+
+/// The game instances of a new cluster, which has a certificate for a proxy
+/// `proxy-1` too, and the lines of its `cluster.games`.
+pub(crate) async fn games_of(
+    dir: &std::path::Path,
+    games_extra: &[&str],
+) -> (Vec<Instance>, String) {
     certs::create_ca(dir).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
@@ -59,13 +75,7 @@ pub(crate) async fn cluster_with(
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
         games.push(game);
     }
-    let proxy = start_proxy(dir, "proxy-1", &addresses, proxy_extra).await;
-    let mut linked = proxy.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == games.len()))
-        .await
-        .unwrap()
-        .unwrap();
-    (games, proxy)
+    (games, addresses)
 }
 
 /// A game instance called `name`, whose certificate is in `dir`, with more

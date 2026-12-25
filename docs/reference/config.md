@@ -90,6 +90,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `cluster.certificates` | `"cluster-certs"` | Folder with `ca.pem`, `<name>.pem` and `<name>.key`. |
 | `cluster.listen` | `"127.0.0.1:25566"` | IP address and port where a game instance accepts links from proxies, and a service instance from game instances. Open it to a private network only. |
 | `cluster.games` | `{}` | The game instances of a proxy, each as `name = "host:port"`. |
+| `cluster.external` | `{}` | The external instances of a proxy, Paper or vanilla servers, each as a table `[cluster.external.<name>]` with `address = "host:port"`. A proxy plugin sends a player to one by its name. A name must not be in `cluster.games` too. The instance must run with `online-mode=false` and must be reachable by the proxy only. |
 | `cluster.service` | `{}` | The service instance that a game instance links to, as one `name = "host:port"`. Empty for none. |
 | `cluster.outbox` | `"outbox.db"` | The file where a game instance with a `cluster.service` keeps the writes that wait for the service instance. It is created when missing. Each instance needs its own, on a local disk. |
 | `service.storage` | `"sqlite:storage"` | The storage of a service instance, a provider of `orewyn:service-storage`. `sqlite:storage`, one SQLite database file, is the only one. |

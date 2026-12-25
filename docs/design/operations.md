@@ -7,7 +7,7 @@
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
 | Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash | Proxy health check, lost link | Players on that instance | The proxy moves players to another instance or a holding world, if one exists. |
-| Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. |
+| Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. The newest login of a player wins across them ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
 
 - The host saves world, components and plugin state at one tick boundary. A save is complete or it is not used.
@@ -23,6 +23,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - The proxy signs each player identity with the key of its certificate. The token includes a nonce, a timestamp and the receiving instance. Game instances refuse a repeated or old token ([ADR 0163](../adr/0163-signed-identity-tokens.md), [ADR i0266](../adr/i0266-signed-player-identity.md)).
 - Every length on the link has a limit, its queues are bounded and its waits time out ([ADR 0194](../adr/0194-link-framing-versions-and-backpressure.md)). The link port belongs on a private network.
 - Cluster certificates have no revocation. A leaked key needs a new CA.
+- A proxy logs in to an external instance itself and then carries the packets ([ADR i0271](../adr/i0271-external-instances.md)). The instance runs with `online-mode=false`, so only the proxy may reach it.
 - Velocity-compatible forwarding uses a shared secret, in both directions: to external instances, and to a standalone instance that accepts players from a proxy ([guide](../guides/velocity.md)). Its payload is signed but has no nonce or timestamp, so it is weaker than orewyn's own identity: only the proxy may reach such an instance.
 - An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.

@@ -170,3 +170,19 @@ async fn frames_that_arrived_together_are_taken_without_waiting() {
     assert_eq!(b.buffered_frame().unwrap(), Some(vec![3; 5]));
     assert_eq!(b.buffered_frame().unwrap(), None);
 }
+
+/// A write that was given up may have sent a part of its bytes: writing them
+/// again would corrupt the stream.
+#[tokio::test]
+async fn a_dropped_flush_is_not_written_again() {
+    let (mut a, _b) = pair().await;
+    // More than the socket buffers hold, and nobody reads.
+    for _ in 0..16 {
+        a.queue_frame(&vec![1; 1 << 20]);
+    }
+    let dropped = tokio::time::timeout(std::time::Duration::from_millis(100), a.flush()).await;
+    assert!(dropped.is_err(), "the write ended");
+    a.queue_frame(&[2]);
+    assert!(matches!(a.flush().await, Err(NetError::Closed)));
+    assert_eq!(a.queued(), 0);
+}

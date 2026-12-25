@@ -1,10 +1,11 @@
 //! What a game instance sends to its proxy.
 
 use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
 
 use super::super::protocol::{self, ToProxy, command_messages};
 use super::others::Introductions;
-use crate::model::PlayerCommand;
+use crate::model::{PlayerCommand, Text};
 use crate::net::link::{LinkError, LinkSender};
 
 /// Sends what the kernel wants one player's client to show. While the link is
@@ -15,6 +16,7 @@ pub(super) async fn send_commands(
     mut commands: mpsc::Receiver<PlayerCommand>,
     sender: LinkSender,
     mut others: Introductions,
+    replaced: CancellationToken,
 ) -> u64 {
     while let Some(command) = commands.recv().await {
         if !protocol::has_command(sender.version(), &command) {
@@ -33,8 +35,23 @@ pub(super) async fn send_commands(
             }
         }
     }
+    if replaced.is_cancelled() {
+        kick(&sender, session, duplicate_login()).await;
+    }
     let _ = send(&sender, &ToProxy::Closed { session }).await;
     session
+}
+
+/// Why a player whose newer login took over is disconnected.
+pub(super) fn duplicate_login() -> Text {
+    Text::translated("multiplayer.disconnect.duplicate_login")
+}
+
+pub(super) async fn kick(sender: &LinkSender, session: u64, why: Text) {
+    for message in command_messages(session, PlayerCommand::Kick(why)) {
+        // A link that is gone ends the stay by itself.
+        let _ = send(sender, &message).await;
+    }
 }
 
 /// Queues one message. A message that cannot be written or is too long is
