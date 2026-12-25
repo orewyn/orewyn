@@ -48,14 +48,12 @@ impl Store for Running<'_> {
         self.state.read_container(self.world, pos)
     }
 
-    fn unpack_cart(&mut self, cart: u64) {
-        self.state
-            .unpack_vehicle_loot(self.world, Holding::Cart(cart));
+    fn unpack_vehicle(&mut self, held: Holding) {
+        self.state.unpack_vehicle_loot(self.world, held);
     }
 
-    fn cart_changed(&mut self, cart: u64) {
-        self.state
-            .show_vehicle_viewers(self.world, Holding::Cart(cart), None);
+    fn vehicle_changed(&mut self, held: Holding) {
+        self.state.show_vehicle_viewers(self.world, held, None);
     }
 
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData) {

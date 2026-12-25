@@ -16,3 +16,13 @@ fn seats_are_filled_in_order_and_freed() {
     assert_eq!(riding.dismount(b), Some(boat));
     assert!(riding.vehicles().next().is_none());
 }
+
+#[test]
+fn a_later_rider_can_take_the_helm() {
+    let mut riding = Riding::default();
+    let [a, b, boat] = [1, 2, 9].map(EntityId);
+    assert!(riding.mount(a, boat, 2));
+    assert!(riding.mount(b, boat, 2));
+    riding.lead(b);
+    assert_eq!(riding.riders(boat), [b, a]);
+}

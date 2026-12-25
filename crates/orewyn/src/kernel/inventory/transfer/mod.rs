@@ -21,6 +21,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Dispensed, Effect, Held, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
+use super::Holding;
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemEntity;
@@ -53,8 +54,8 @@ fn ask(chunks: &WorldChunks, used: &Dispensed<'_>) -> Option<(Reaction, Held)> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Place {
     Block(Pos),
-    /// A minecart, by its number in its world.
-    Cart(u64),
+    /// A minecart or chest boat of the world.
+    Vehicle(Holding),
 }
 
 /// A box in the world, by its lowest and highest corner.
@@ -73,19 +74,19 @@ pub(crate) trait Store {
     fn write_block(&mut self, pos: Pos, kind: Kind, data: &ContainerData);
 
     /// Fills the slots of a cart that still waits for its loot, before they are used.
-    fn unpack_cart(&mut self, _cart: u64) {}
+    fn unpack_vehicle(&mut self, _held: Holding) {}
 
     /// Lets those who look into a cart see its new contents.
-    fn cart_changed(&mut self, _cart: u64) {}
+    fn vehicle_changed(&mut self, _held: Holding) {}
 
     fn read(&mut self, at: Place) -> ContainerData {
         match at {
             Place::Block(pos) => self.read_block(pos),
-            Place::Cart(cart) => {
-                self.unpack_cart(cart);
+            Place::Vehicle(held) => {
+                self.unpack_vehicle(held);
                 let items = self.items();
-                let held = self.chunks().and_then(|c| c.carts.get(cart));
-                held.map_or_else(ContainerData::default, |c| c.contents(&items))
+                let chunks = self.chunks();
+                chunks.map_or_else(ContainerData::default, |c| c.vehicle_contents(held, &items))
             }
         }
     }
@@ -93,12 +94,12 @@ pub(crate) trait Store {
     fn write(&mut self, at: Place, kind: Kind, data: &ContainerData) {
         match at {
             Place::Block(pos) => self.write_block(pos, kind, data),
-            Place::Cart(cart) => {
+            Place::Vehicle(held) => {
                 let items = self.items();
                 if let Some(chunks) = self.chunks() {
-                    chunks.set_cart_contents(cart, &items, data);
+                    chunks.set_vehicle_contents(held, &items, data);
                 }
-                self.cart_changed(cart);
+                self.vehicle_changed(held);
             }
         }
     }
@@ -204,7 +205,7 @@ pub(crate) trait Store {
     }
 
     /// The kind of the container at `pos`, and where its slots are: both halves of a large
-    /// chest, the first half first, or else a minecart that reaches into the block. `None`
+    /// chest, the first half first, or else a minecart or chest boat that reaches into the block. `None`
     /// where items cannot move into.
     fn container(&mut self, pos: Pos, skip: Option<u64>) -> Option<(Kind, Vec<Place>)> {
         let chunks = self.chunks()?;
@@ -219,7 +220,11 @@ pub(crate) trait Store {
         // ponytail: the oldest of several carts, where vanilla picks one at random.
         let min = pos.map(f64::from);
         let cube = [min, min.map(|v| v + 1.0)];
-        let (cart, kind) = chunks.carts.container_in(cube, skip)?;
-        Some((kind, vec![Place::Cart(cart)]))
+        let cart = chunks.carts.container_in(cube, skip);
+        let (held, kind) = cart.map(|(n, kind)| (Holding::Cart(n), kind)).or_else(|| {
+            let boat = chunks.boats.container_in(cube);
+            boat.map(|(n, kind)| (Holding::Boat(n), kind))
+        })?;
+        Some((kind, vec![Place::Vehicle(held)]))
     }
 }
