@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod mobs;
+
 use std::time::Duration;
 
 use orewyn::instance::Instance;
