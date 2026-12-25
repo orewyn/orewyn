@@ -42,6 +42,7 @@ impl ClientAction {
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)
+            | Self::Jigsaw(_)
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)

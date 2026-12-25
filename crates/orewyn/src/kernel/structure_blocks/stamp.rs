@@ -92,12 +92,23 @@ impl State {
             let chunks = self.chunks.get(world);
             (carries, !chunks.is_some_and(|c| c.conducts(state)))
         });
-        self.write_blocks(world, &blocks, false);
+        self.place_built(world, &blocks, entities, how.strict);
+    }
+
+    /// Writes blocks that were made together, then their block entities; unless `strict`,
+    /// they then take the shapes that fit each other.
+    pub(super) fn place_built(
+        &mut self,
+        world: &str,
+        blocks: &[(Pos, u32)],
+        entities: Vec<(Pos, Vec<u8>)>,
+        strict: bool,
+    ) {
+        self.write_blocks(world, blocks, false);
         self.write_block_entities(world, entities);
-        if how.strict {
-            return;
+        if !strict {
+            self.join_placed(world, blocks);
         }
-        self.join_placed(world, &blocks);
     }
 
     /// The placed blocks and those around them take the shapes that fit each other, and

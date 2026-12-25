@@ -17,6 +17,7 @@ use crate::model::{
 };
 
 mod detect;
+mod jigsaw;
 mod load;
 mod save;
 mod stamp;

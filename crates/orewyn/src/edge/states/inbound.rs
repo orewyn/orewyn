@@ -18,7 +18,7 @@ use crate::edge::states::client_info;
 use crate::edge::states::control::Control;
 use crate::edge::states::interact;
 use crate::edge::states::recipe_book;
-use crate::edge::states::{structure_block, testing};
+use crate::edge::states::{jigsaw_block, structure_block, testing};
 
 /// Answers a packet that needs an answer at once, and screens chat and commands with `gate`
 /// for a player who is an operator or not. Returns the translation key to disconnect the
@@ -140,8 +140,10 @@ fn other(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: &S
         .attack(packet)
         .or_else(|| control.use_entity(packet));
     let action = action.or_else(|| recipe_book::action(packet));
-    let action =
-        action.or_else(|| testing::action(packet).or_else(|| structure_block::action(packet)));
+    let action = action
+        .or_else(|| testing::action(packet))
+        .or_else(|| structure_block::action(packet))
+        .or_else(|| jigsaw_block::action(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         acted(ctx, profile, action);
     } else {

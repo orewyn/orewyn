@@ -94,6 +94,7 @@ mod hostile;
 mod hunger;
 mod import;
 mod items;
+mod jigsaw_blocks;
 mod jobs;
 mod jukeboxes;
 mod kernel;
