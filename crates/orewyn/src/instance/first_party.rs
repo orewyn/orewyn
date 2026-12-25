@@ -99,9 +99,7 @@ fn worldgen(
                     .saving_structures(crate::storage::anvil::structures_opaque)
                     .saving_block_entities(crate::storage::anvil::block_entity_nbt)
                     .placing_entities(crate::storage::anvil::placed_entity)
-                    .keeping_mobs(|opaque, mobs| {
-                        crate::storage::anvil::add_entities(opaque, mobs).map_err(|e| e.to_string())
-                    }),
+                    .placing_mobs(crate::storage::anvil::saved_mob),
             ),
         );
     }

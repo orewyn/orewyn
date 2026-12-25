@@ -161,7 +161,7 @@ Not built:
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
 
-The mobs that structure templates hold are a second source. Generation turns them with their template and keeps them in the chunk's entity list, and a new, full chunk spawns each one whose type a plugin's spawn rule looks like, as a persistent mob of that plugin ([ADR i0209](../adr/i0209-plugin-mobs-of-structure-templates.md)). Vanilla mobs that no plugin looks like do not appear.
+The mobs that structure templates hold are a second source, such as the villagers of an igloo basement. Generation turns them with their template and puts them among the chunk's entities as persistent mobs, so the running world takes them up with the new chunk and saves them like any other ([ADR i1499](../adr/i1499-template-mobs-are-entities-of-the-new-chunk.md)). One whose type a plugin's spawn rule looks like appears as that plugin's mob instead ([ADR i0209](../adr/i0209-plugin-mobs-of-structure-templates.md)). The mobs that vanilla spawns from piece code, such as witches and illagers, do not appear.
 
 ## Monster spawners
 

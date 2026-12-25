@@ -32,7 +32,7 @@ Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) 
 
 | Gap | Where it goes |
 |---|---|
-| Structures spawn no mobs (villagers, guardians, shulkers, illagers, witches, cats). | With the entity framework and mobs, [0.3.x](#03x-entities-and-mobs). |
+| The pieces of structures spawn no mobs from code (guardians, shulkers, illagers, witches, cats). The mobs of templates appear ([ADR i1499](../adr/i1499-template-mobs-are-entities-of-the-new-chunk.md)). | With the entity framework and mobs, [0.3.x](#03x-entities-and-mobs). |
 | Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [0.5.3](../milestones/0.5.3.md). |
 | Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
 | The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
