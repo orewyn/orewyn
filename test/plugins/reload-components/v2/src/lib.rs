@@ -70,6 +70,7 @@ impl Guest for Scores {
                 text: text.clone(),
                 color: None,
                 style: 0,
+                extra: None,
             }]),
             ..PingDecision::default()
         });

@@ -87,7 +87,7 @@ The status ping's MOTD takes a `Text` now; `ctx.tell_styled`, `ctx.title`, `ctx.
 
 ## Clicks, hovers, translations and fonts
 
-A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does.
+A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does. The texts of events carry the parts too, such as the MOTD, a chat format and the reason of a refused login, and a reaction reads them ([ADR i0965](../../adr/i0965-parts-in-event-texts.md)).
 
 ```rust
 use orewyn::text::{Rgb, Text};

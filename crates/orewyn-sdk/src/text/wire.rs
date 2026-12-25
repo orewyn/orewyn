@@ -5,6 +5,10 @@ use alloc::vec::Vec;
 use super::extra::{Click, Content, Extra, Hover};
 use super::{Span, Text};
 
+mod read;
+
+pub(crate) use read::parts as read_parts;
+
 /// The bit of the style byte that says that an extras block follows the words.
 const EXTRAS: u8 = 0x80;
 
@@ -33,7 +37,7 @@ fn span(out: &mut Vec<u8>, span: &Span) {
 }
 
 /// The parts, each a tag byte and a value. The host reads the same tags.
-fn parts(extra: &Extra) -> Vec<u8> {
+pub(crate) fn parts(extra: &Extra) -> Vec<u8> {
     let mut out = Vec::new();
     match &extra.click {
         Some(Click::Run(v)) => part(&mut out, 1, v.as_bytes()),

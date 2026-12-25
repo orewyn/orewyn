@@ -18,7 +18,7 @@ fn string(value: impl Into<String>) -> Nbt {
     Nbt::String(value.into())
 }
 
-fn node(text: &Text) -> Result<Nbt, EdgeError> {
+pub(crate) fn node(text: &Text) -> Result<Nbt, EdgeError> {
     Ok(match text.spans.as_slice() {
         // The client refuses an empty `extra` list.
         [] => Nbt::Compound(NbtCompound::default().with("text", string(""))),

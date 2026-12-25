@@ -1,7 +1,7 @@
 //! The bytes that carry a text across a host contract. The SDK writes them
 //! (`orewyn_sdk::text`), and this module reads them.
 
-use super::extra::{Click, Content, Extra, Hover, PluginClick};
+use super::extra::{Click, Content, Extra, Hover};
 use super::{Span, Style, Text};
 use crate::model::is_identifier;
 
@@ -11,10 +11,13 @@ const EXTRAS: u8 = 0x80;
 const MAX_DEPTH: u8 = 8;
 /// The most items a hover shows in one stack.
 const MAX_COUNT: u8 = 99;
-/// The longest data of a plugin click, in bytes.
-const MAX_CLICK_DATA: usize = 256;
-/// The longest life of a plugin click: a day.
-const MAX_CLICK_MILLIS: u32 = 86_400_000;
+
+mod click;
+mod write;
+
+#[cfg(test)]
+use click::MAX_CLICK_DATA;
+use click::plugin_click;
 
 /// Says whether the data has an item of a name.
 pub type KnownItem<'a> = &'a dyn Fn(&str) -> bool;
@@ -34,6 +37,18 @@ impl Text {
     /// or a part that the client cannot read.
     pub fn from_wire(bytes: &[u8], known: KnownItem<'_>) -> Result<Self, String> {
         read(bytes, known, 0)
+    }
+}
+
+impl Extra {
+    /// Reads one block of parts, as the `extra` field of a span of an
+    /// `orewyn:status` text holds it.
+    ///
+    /// # Errors
+    ///
+    /// Bytes that end inside a part, or a part that the client cannot read.
+    pub fn from_parts(bytes: &[u8], known: KnownItem<'_>) -> Result<Self, String> {
+        extras(bytes, known, 0)
     }
 }
 
@@ -114,33 +129,6 @@ fn click(tag: u8, value: &[u8]) -> Result<Click, String> {
         2 => Click::Suggest(chat_string(value)?),
         3 => Click::Url(url(value)?),
         _ => Click::Copy(utf8(value)?),
-    })
-}
-
-/// The number (4 bytes), the uses (2), the milliseconds (4), then the data.
-fn plugin_click(mut value: &[u8]) -> Result<PluginClick, String> {
-    let mut id = [0; 4];
-    let mut uses = [0; 2];
-    let mut millis = [0; 4];
-    id.copy_from_slice(take(&mut value, 4)?);
-    uses.copy_from_slice(take(&mut value, 2)?);
-    millis.copy_from_slice(take(&mut value, 4)?);
-    let (uses, millis) = (u16::from_le_bytes(uses), u32::from_le_bytes(millis));
-    if uses == 0 || !(1..=MAX_CLICK_MILLIS).contains(&millis) {
-        return Err("a click has at least one use and lasts at most a day".to_owned());
-    }
-    if value.len() > MAX_CLICK_DATA {
-        return Err(format!(
-            "the data of a click is at most {MAX_CLICK_DATA} bytes"
-        ));
-    }
-    Ok(PluginClick {
-        plugin: String::new(),
-        id: u32::from_le_bytes(id),
-        data: utf8(value)?,
-        uses,
-        millis,
-        token: 0,
     })
 }
 

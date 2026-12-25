@@ -1,6 +1,7 @@
 //! Text components, reduced to what the server list and messages need.
 
 mod extra;
+mod inside;
 mod wire;
 
 pub use extra::{Click, Content, Extra, Hover, MessageClick, PluginClick};
@@ -38,8 +39,7 @@ pub struct Span {
     pub color: Option<String>,
     /// Bold, italic, underlined, struck through, obfuscated.
     pub style: Style,
-    /// What the span does or shows besides, which few spans do. A `orewyn:status`
-    /// text of a contract does not carry it.
+    /// What the span does or shows besides, which few spans do.
     pub extra: Option<Box<Extra>>,
 }
 
