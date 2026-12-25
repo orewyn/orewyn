@@ -124,6 +124,21 @@ impl State {
         players
     }
 
+    /// The feet of the owner of each tamed mob whose owner is noticed.
+    fn owners_in_sight(
+        &self,
+        ids: &[EntityId],
+        players: &[MobPlayer],
+    ) -> BTreeMap<EntityId, [f64; 3]> {
+        ids.iter()
+            .filter_map(|&id| {
+                let owner = u128::from_be_bytes(self.entities.all.get(&id)?.tame?.owner);
+                let player = players.iter().find(|p| p.id == owner)?;
+                Some((id, player.feet))
+            })
+            .collect()
+    }
+
     fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
         let players = self.noticed(world);
         let physics = self
@@ -141,6 +156,7 @@ impl State {
                 });
             }
         }
+        let owners = self.owners_in_sight(ids, &players);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
             .filter_map(|&id| {
@@ -181,26 +197,36 @@ impl State {
                         .map_or(&[], Vec::as_slice),
                     leash: held.get(&id).copied(),
                     hurt: e.wounds.panics(),
+                    sitting: e.tame.is_some_and(|t| t.sitting),
+                    owner: owners.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
             actions
         });
         for (id, action) in actions.unwrap_or_default() {
-            let Some(e) = self.entities.all.get_mut(&id) else {
-                continue;
-            };
-            e.rotation = [action.yaw, action.head[1]];
-            e.head = Some(action.head[0]);
-            if let Some(body) = &mut e.living {
-                body.drive = Some(action.drive);
-            }
-            if let Some(mate) = action.mate {
-                self.breed(id, mate);
-            }
-            if action.lays {
-                self.lay_egg(id);
-            }
+            self.act(id, action);
+        }
+    }
+
+    /// Does what the mind of `id` chose in this tick.
+    fn act(&mut self, id: EntityId, action: MobAction) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        if let Some(to) = action.teleport {
+            (e.position, e.velocity) = (to, [0.0; 3]);
+        }
+        e.rotation = [action.yaw, action.head[1]];
+        e.head = Some(action.head[0]);
+        if let Some(body) = &mut e.living {
+            body.drive = Some(action.drive);
+        }
+        if let Some(mate) = action.mate {
+            self.breed(id, mate);
+        }
+        if action.lays {
+            self.lay_egg(id);
         }
     }
 }

@@ -1,0 +1,178 @@
+//! Taming a wolf: a client feeds it bones, tells it to stand and sit, is followed by it
+//! and finds it its own again after a restart.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common;
+use common::building::{joined, registry_id, start, world};
+
+/// The entity event of a try that tamed.
+const HEARTS: i8 = 7;
+/// The flags of a tamed animal, and their bits.
+const FLAGS: u8 = 18;
+const SITS: i8 = 0x01;
+const TAMED: i8 = 0x04;
+
+fn config(dir: Option<&Path>) -> String {
+    world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+}
+
+/// Everything seen until `done` holds, or for 30 seconds.
+async fn until(client: &mut TestClient, seen: &mut Vec<Other>, done: impl Fn(&[Other]) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !done(seen) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+    }
+}
+
+fn wolf_in(seen: &[Other]) -> Option<i32> {
+    let wanted = registry_id("entity_type", "wolf");
+    seen.iter().find_map(|o| match o {
+        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+        _ => None,
+    })
+}
+
+/// The flags of the wolf, as they were last told.
+fn flags(seen: &[Other], wolf: i32) -> Option<i8> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Described { id, values } if *id == wolf => {
+            values.iter().find_map(|value| match value {
+                (FLAGS, EntityDataValue::Byte { value }) => Some(*value),
+                _ => None,
+            })
+        }
+        _ => None,
+    })
+}
+
+/// Where the wolf was last seen along x.
+fn x_of(seen: &[Other], wolf: i32) -> Option<f64> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Moved { id, position, .. } if *id == wolf => Some(position.0),
+        _ => None,
+    })
+}
+
+async fn click(client: &mut TestClient, wolf: i32) {
+    client
+        .use_entity(wolf, InteractionHand::MainHand)
+        .await
+        .unwrap();
+}
+
+/// Clicks the wolf, and waits for it to sit or to stand.
+async fn order(client: &mut TestClient, wolf: i32, sits: bool) {
+    let wanted = if sits { TAMED | SITS } else { TAMED };
+    click(client, wolf).await;
+    let mut seen = Vec::new();
+    until(client, &mut seen, |s| flags(s, wolf) == Some(wanted)).await;
+}
+
+/// Ann, who has tamed the wolf beside her; it sits.
+async fn tamed(config: &str) -> (Instance, TestClient, i32) {
+    let instance = start(config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann bone 64");
+    instance.command("summon wolf 1.5 63 0.5");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| wolf_in(s).is_some()).await;
+    let wolf = wolf_in(&seen).unwrap();
+    let hearts = Other::Signalled(wolf, HEARTS);
+    // One bone in three tames it.
+    for _ in 0..60 {
+        if seen.contains(&hearts) {
+            break;
+        }
+        // It may have strolled off.
+        instance.command("tp Ann @e[type=wolf,limit=1]");
+        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        click(&mut ann, wolf).await;
+        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+    }
+    until(&mut ann, &mut seen, |s| {
+        s.contains(&hearts) && flags(s, wolf) == Some(TAMED | SITS)
+    })
+    .await;
+    (instance, ann, wolf)
+}
+
+#[tokio::test]
+async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
+    let (instance, mut ann, wolf) = tamed(&config(None)).await;
+    instance.command("tp Ann 0.5 63 0.5");
+    ann.others_for(Duration::from_secs(1)).await.unwrap();
+
+    // It sits, so it stays where it is when she walks off.
+    instance.command("tp Ann 30.5 63 0.5");
+    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    assert!(x_of(&seen, wolf).is_none_or(|x| x < 10.0), "{seen:#?}");
+
+    instance.command("tp Ann @e[type=wolf,limit=1]");
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    order(&mut ann, wolf, false).await;
+    // Far from her, it jumps to a place near her.
+    instance.command("tp Ann 40.5 63 0.5");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| {
+        x_of(s, wolf).is_some_and(|x| (36.0..45.0).contains(&x))
+    })
+    .await;
+    // Nearer than that, it walks to her.
+    instance.command("tp Ann 51.5 63 0.5");
+    until(&mut ann, &mut seen, |s| {
+        x_of(s, wolf).is_some_and(|x| x > 47.0)
+    })
+    .await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_wolf_takes_orders_from_its_owner_only() {
+    let (instance, mut ann, wolf) = tamed(&config(None)).await;
+    let mut bob = joined(&instance, "Bob").await;
+    instance.command("tp Bob @e[type=wolf,limit=1]");
+    let mut seen = bob.others_for(Duration::from_secs(1)).await.unwrap();
+    let wolf_for_bob = wolf_in(&seen).unwrap_or(wolf);
+    click(&mut bob, wolf_for_bob).await;
+    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    assert!(
+        flags(&seen, wolf).is_none_or(|f| f & SITS != 0),
+        "{seen:#?}"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(Some(&dir.path().join("world")));
+    let (instance, _ann, _) = tamed(&config).await;
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // What came with the join is gone, so she leaves and comes back to see the wolf.
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| {
+        wolf_in(s).is_some_and(|w| flags(s, w) == Some(TAMED | SITS))
+    })
+    .await;
+    let wolf = wolf_in(&seen).unwrap();
+    instance.command("tp Ann @e[type=wolf,limit=1]");
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    order(&mut ann, wolf, false).await;
+    order(&mut ann, wolf, true).await;
+    instance.shutdown().await;
+}

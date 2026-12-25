@@ -42,6 +42,7 @@ mod world;
 pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use container::{RegionContainer, RegionFormat};
+pub(crate) use convert::structure_compound;
 pub use convert::{ChunkCodec, Registries, placed_entity};
 pub use error::AnvilError;
 pub use items::VanillaContainers;

@@ -8,6 +8,7 @@ use super::react::Reactor;
 use super::write::Editor;
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::lightning::Cause;
+use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::Op;
 
@@ -50,6 +51,15 @@ impl State {
             Op::SetBlocks(world, blocks, updates) => self.write_blocks(&world, &blocks, updates),
             Op::SetBlockEntities(world, entities) => self.write_block_entities(&world, entities),
             Op::Cause(world, deed) => self.cause(&world, deed),
+            Op::RestoreEntities {
+                world,
+                at,
+                entities,
+                ..
+            } => {
+                let as_saved = Stamp::default();
+                self.stamp_entities(&world, at, &entities, &as_saved, true);
+            }
             _ => {}
         }
     }

@@ -2,8 +2,8 @@
 //! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! `ponytail:` they are what a new mob of 26.4.1 does without the goals that need an owner or
-//! anger. Upgrade path: issue 212.
+//! `ponytail:` they are what a mob of 26.4.1 does without the goals that need anger.
+//! Upgrade path: issue 212.
 
 pub mod behaviour;
 mod chicken;
@@ -11,18 +11,20 @@ mod cow;
 mod mooshroom;
 mod pig;
 mod sheep;
+mod wolf;
 
 use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 
 use behaviour::{Animal, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 5] = [
+const MOBS: [(&str, Animal); 6] = [
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),
     ("sheep", sheep::SHEEP),
+    ("wolf", wolf::WOLF),
 ];
 
 /// The type names of the mobs that act, for the toggles.
@@ -43,25 +45,32 @@ impl VanillaMobs {
         let on = MOBS.into_iter().filter(|(name, _)| on(name)).collect();
         Self { on }
     }
+
+    fn animal(&self, kind: &str) -> Option<&Animal> {
+        let on = self.on.iter().find(|(name, _)| *name == kind);
+        on.map(|(_, animal)| animal)
+    }
 }
 
 impl NativeMobs for VanillaMobs {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>> {
-        let (_, animal) = self.on.iter().find(|(name, _)| *name == kind)?;
+        let animal = self.animal(kind)?;
         Some(Box::new(Mind::new(*animal, seed)))
     }
 
     fn eats(&self, kind: &str, item: &str) -> bool {
-        let on = self.on.iter().find(|(name, _)| *name == kind);
-        on.is_some_and(|(_, animal)| animal.feeds.contains(&item))
+        self.animal(kind).is_some_and(|a| a.feeds.contains(&item))
     }
 
     fn health(&self, kind: &str) -> Option<f32> {
-        let on = self.on.iter().find(|(name, _)| *name == kind);
-        on.map(|(_, animal)| animal.health)
+        self.animal(kind)?.health
+    }
+
+    fn tamed_by(&self, kind: &str) -> Option<&str> {
+        self.animal(kind)?.tamed_by
     }
 
     fn leashes(&self, kind: &str) -> bool {
-        self.on.iter().any(|(name, _)| *name == kind)
+        self.animal(kind).is_some()
     }
 }

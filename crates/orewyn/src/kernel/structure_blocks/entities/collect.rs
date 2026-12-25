@@ -5,7 +5,7 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::discard::{area_of, chunks_of};
-use super::shape::{block_of, dormant_box, moved, placed_box};
+use super::shape::{dormant_box, placed_box};
 use crate::kernel::entities::target_size;
 use crate::kernel::tick::State;
 use crate::model::{StructureEntity, StructureThing};
@@ -35,9 +35,9 @@ impl State {
         found
             .filter(|(body, _)| body.intersects(&area))
             .filter_map(|(_, mut thing)| {
-                let at = block_of(&thing);
+                let at = thing.block();
                 let block = [0, 1, 2].map(|i| at[i] - origin[i]);
-                moved(&mut thing, |p| [0, 1, 2].map(|i| p[i] - min[i]));
+                thing.moved(|p| [0, 1, 2].map(|i| p[i] - min[i]));
                 let nbt = format.write_entity(&thing, blocks)?;
                 Some(StructureEntity { block, nbt })
             })

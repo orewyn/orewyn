@@ -150,7 +150,7 @@ rustup target add wasm32-wasip2   # once; cargo xtask plugins checks and tells y
 cargo xtask plugins
 ```
 
-The command builds the test plugins for `wasm32-wasip2` and writes packages to `test/plugins/target/packages/`, where the tests load them from.
+The command builds the test plugins for `wasm32-wasip2` and writes packages to `test/plugins/target/packages/`, where the tests load them from. Run it again after `wit/` changes, such as after a pull: a host turns a plugin of an older contract off, so the tests refuse a package that is older than `wit/`.
 
 ## Write a plugin
 

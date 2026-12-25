@@ -16,7 +16,7 @@ const SEEDS: &[&str] = &[
 ];
 
 pub(super) const CHICKEN: Animal = Animal {
-    health: 4.0,
+    health: Some(4.0),
     panic: 1.4,
     speed: 0.25,
     stroll: 1.0,
@@ -25,4 +25,5 @@ pub(super) const CHICKEN: Animal = Animal {
     feeds: SEEDS,
     food: SEEDS,
     lays: true,
+    tamed_by: None,
 };

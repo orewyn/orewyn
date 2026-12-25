@@ -8,10 +8,13 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn::prelude::*;
+use orewyn::schematic::Schematic;
 
 const TEMPLATE: &str = "test:arena";
 /// A block in the template's chunks, above its ground.
 const AT: [i32; 3] = [1, 70, 1];
+/// Where the schematic test puts its copy.
+const PASTE_AT: [i32; 3] = [10, 63, 1];
 /// Where the far-write test writes, and the spawn point beside it.
 const FAR: [i32; 3] = [4000, 70, 1];
 const BY_FAR: &str = "4000.5 71 0.5";
@@ -64,8 +67,35 @@ impl Templates {
         let lobby = ctx.world("orewyn:lobby")?;
         ctx.set_stored_blocks(lobby, &[(AT, gold)], false)?;
         let path = format!("{dir}/spawn.schem");
-        let region = Some(([0, 70, 0], [1, 70, 1]));
+        let region = Some(Self::region(ctx));
         ctx.export_world(lobby, ExportFormat::Schem, &path, region)
+    }
+
+    /// The box of the `export-box` setting, `x y z x y z`, or one around [`AT`].
+    fn region(ctx: &mut Ctx) -> ([i32; 3], [i32; 3]) {
+        let text = ctx.setting("export-box").unwrap_or_default();
+        let n: Vec<i32> = text.split(' ').filter_map(|v| v.parse().ok()).collect();
+        match n[..] {
+            [a, b, c, d, e, f] => ([a, b, c], [d, e, f]),
+            _ => ([0, 70, 0], [1, 70, 1]),
+        }
+    }
+
+    /// For the schematic test: places the schematic of the `paste` setting, in hex, with its
+    /// origin at [`PASTE_AT`].
+    fn paste(ctx: &mut Ctx, hex: &str) -> Result<(), Error> {
+        let bytes: Vec<u8> = (0..hex.len() / 2)
+            .filter_map(|i| u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok())
+            .collect();
+        let schematic = Schematic::read(&bytes).map_err(|e| Error::new(format!("{e}")))?;
+        let world = ctx.world("orewyn:world")?;
+        let shift = |p: [i32; 3]| [0, 1, 2].map(|i| PASTE_AT[i] + p[i]);
+        let mut blocks = Vec::new();
+        for (pos, name) in schematic.blocks() {
+            blocks.push((shift([pos.x, pos.y, pos.z]), ctx.block_state(name)?));
+        }
+        ctx.build(world, blocks, Vec::new(), false)?;
+        ctx.restore_entities(world, PASTE_AT, &schematic.entities)
     }
 
     /// For the far-write test: makes a void world and a generated one, writes into both while
@@ -152,7 +182,8 @@ impl Templates {
 impl Templates {
     #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
-        if !event.other_world.is_empty() {
+        // The schematic test acts on a chat message, not on joins.
+        if !event.other_world.is_empty() || ctx.setting("paste").is_some() {
             return;
         }
         self.joined += 1;
@@ -169,6 +200,19 @@ impl Templates {
         };
         if let Err(e) = done {
             let _ = ctx.tell(event.player, &format!("failed: {e}"));
+        }
+    }
+
+    #[orewyn::react("orewyn:player/chat")]
+    fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
+        if r.event.message != "paste" {
+            return;
+        }
+        let Some(hex) = ctx.setting("paste") else {
+            return;
+        };
+        if let Err(e) = Self::paste(ctx, &hex) {
+            let _ = ctx.tell(r.event.player, &format!("failed: {e}"));
         }
     }
 
