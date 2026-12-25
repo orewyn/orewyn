@@ -212,4 +212,17 @@ impl State {
         };
         self.spawn_loose(world, position, velocity, loose);
     }
+
+    /// Drops a stack from a mob, as vanilla's `Entity.spawnAtLocation`.
+    pub(crate) fn drop_from_entity(&mut self, world: &str, at: [f64; 3], stack: ItemStack) {
+        let mut random = self.drop_random();
+        let mut aside = || unit(&mut random) * 0.2 - 0.1;
+        let velocity = [aside(), 0.2, aside()];
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: BLOCK_DELAY,
+        };
+        self.spawn_loose(world, at, velocity, loose);
+    }
 }

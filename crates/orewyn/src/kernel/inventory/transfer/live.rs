@@ -82,6 +82,14 @@ impl Store for Running<'_> {
         self.state.dispense_head(self.world, pos, facing, stack)
     }
 
+    fn shear(&mut self, pos: Pos) -> bool {
+        self.state.shear_mobs(self.world, pos)
+    }
+
+    fn brush(&mut self, pos: Pos) -> bool {
+        self.state.brush_mobs(self.world, pos)
+    }
+
     fn occupied(&mut self, pos: Pos) -> bool {
         self.state.body_in(self.world, pos)
     }

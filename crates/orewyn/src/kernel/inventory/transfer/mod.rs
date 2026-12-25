@@ -126,6 +126,16 @@ pub(crate) trait Store {
         false
     }
 
+    /// Lets shears cut what a mob in the block at `pos` gives. Returns whether they did.
+    fn shear(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
+    /// Lets a brush brush a mob in the block at `pos`. Returns whether it did.
+    fn brush(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
     /// Whether a player, a mob or an armour stand is in the block at `pos`.
     fn occupied(&mut self, _pos: Pos) -> bool {
         false

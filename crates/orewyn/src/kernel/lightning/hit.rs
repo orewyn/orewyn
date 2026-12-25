@@ -148,7 +148,7 @@ impl State {
     }
 
     /// Puts a mob of `kind` where the mob of `id` stands. It stays for good.
-    fn turn_into(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
+    pub(crate) fn turn_into(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
         let old = self.entities.all.get(&id)?;
         let (world, at, rotation) = (old.world.clone(), old.position, old.rotation);
         let baby: Vec<_> = old
