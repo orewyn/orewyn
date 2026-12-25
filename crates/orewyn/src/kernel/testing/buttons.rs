@@ -51,7 +51,7 @@ impl State {
         data: &TestInstance,
     ) -> Option<TestDefinition> {
         let [x, y, z] = pos.map(|v| v.to_string());
-        let error = match self.test_definition(data.test.as_deref()) {
+        let error = match self.turned_test(data) {
             Some(test) if test.structure.is_some() => return Some(test),
             Some(_) => "test_instance_block.error.no_test_structure",
             None => "test_instance_block.error.no_test",

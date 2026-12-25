@@ -73,7 +73,7 @@ impl State {
         for (world, chunks) in &mut self.chunks {
             // A test waits while its chunks are not loaded.
             let loaded = chunks.live.test_run.as_ref().is_some_and(|run| {
-                let size = run.test.structure.as_ref().map_or([1; 3], |s| s.size);
+                let size = run.test.world_size().unwrap_or([1; 3]);
                 around(run.at, size, false).all(|p| chunks.state(p).is_some())
             });
             if let Some(run) = chunks.live.test_run.as_mut().filter(|_| loaded) {
@@ -99,7 +99,7 @@ impl State {
 
     /// The test blocks of `mode` in the structure.
     fn test_blocks(&self, world: &str, run: &TestRun, mode: TestBlockMode) -> Vec<Pos> {
-        let Some(structure) = &run.test.structure else {
+        let Some(size) = run.test.world_size() else {
             return Vec::new();
         };
         let Some(chunks) = self.chunks.get(world) else {
@@ -112,7 +112,7 @@ impl State {
             let found = mode_of(registry.state(state)?)?;
             Some(name == "minecraft:test_block" && found == mode)
         };
-        around(run.at, structure.size, false)
+        around(run.at, size, false)
             .filter(|p| is(p) == Some(true))
             .collect()
     }
@@ -216,8 +216,8 @@ impl State {
         let id = &run.test.id;
         let message = match end {
             End::Passed => {
-                if let Some(structure) = &run.test.structure {
-                    self.remove_barriers(world, run.at, structure.size);
+                if let Some(size) = run.test.world_size() {
+                    self.remove_barriers(world, run.at, size);
                 }
                 // `ponytail:` the time is not measured, so it reads 0.
                 let tick = run.tick;

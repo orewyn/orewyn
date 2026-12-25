@@ -108,6 +108,7 @@ impl TemplateWorlds {
             blocks: self.blocks.clone(),
             physics: self.physics.clone(),
             spawning: None,
+            mobs: None,
         };
         Some(WorldChunks::new(ctx, providers, settings))
     }

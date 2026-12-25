@@ -65,6 +65,11 @@ impl Host {
             &prepared.registry,
             &parts.handles,
         )?;
+        crate::plugin::host::preload::load_mob_paths(
+            chunk_worlds.values(),
+            &pipeline.path_report,
+            &parts.worlds,
+        );
         parts.chunk_worlds = chunk_worlds;
         parts.templates = templates;
         parts.recording = recording
@@ -115,6 +120,11 @@ impl Host {
             &prepared.registry,
             &parts.handles,
         )?;
+        crate::plugin::host::preload::load_mob_paths(
+            chunk_worlds.values(),
+            &pipeline.path_report,
+            &parts.worlds,
+        );
         parts.chunk_worlds = chunk_worlds;
         parts.templates = templates;
         // A replay has no clock to measure the budget against.

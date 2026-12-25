@@ -1,9 +1,11 @@
 //! One value of an entity's synchronised data, as the wire has it.
 
-use crate::model::{MetadataValue, Pose as ModelPose};
+use crate::model::{MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
 use crate::protocol::VarInt;
-use crate::protocol::generated::types::{BlockFace, EntityDataValue, Pose, Quaternion, Vec3f};
+use crate::protocol::generated::types::{
+    BlockFace, EntityDataValue, Pose, Quaternion, Vec3f, VillagerData,
+};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -18,6 +20,42 @@ fn direction(face: u8) -> BlockFace {
         3 => BlockFace::South,
         4 => BlockFace::West,
         _ => BlockFace::East,
+    }
+}
+
+fn wire_pose(pose: ModelPose) -> Pose {
+    match pose {
+        ModelPose::Standing => Pose::Standing,
+        ModelPose::FallFlying => Pose::FallFlying,
+        ModelPose::Swimming => Pose::Swimming,
+        ModelPose::Crouching => Pose::Crouching,
+        ModelPose::Sleeping => Pose::Sleeping,
+        ModelPose::SpinAttack => Pose::SpinAttack,
+        ModelPose::LongJumping => Pose::LongJumping,
+        ModelPose::Dying => Pose::Dying,
+        ModelPose::Croaking => Pose::Croaking,
+        ModelPose::UsingTongue => Pose::UsingTongue,
+        ModelPose::Sitting => Pose::Sitting,
+        ModelPose::Roaring => Pose::Roaring,
+        ModelPose::Sniffing => Pose::Sniffing,
+        ModelPose::Emerging => Pose::Emerging,
+        ModelPose::Digging => Pose::Digging,
+        ModelPose::Sliding => Pose::Sliding,
+        ModelPose::Shooting => Pose::Shooting,
+        ModelPose::Inhaling => Pose::Inhaling,
+    }
+}
+
+fn variant(ctx: &EdgeContext, registry: VariantRegistry, name: &str) -> EntityDataValue {
+    let value = VarInt(ctx.sync.entry(registry.id(), name));
+    match registry {
+        VariantRegistry::Cat => EntityDataValue::CatVariant { value },
+        VariantRegistry::Chicken => EntityDataValue::ChickenVariant { value },
+        VariantRegistry::Cow => EntityDataValue::CowVariant { value },
+        VariantRegistry::Frog => EntityDataValue::FrogVariant { value },
+        VariantRegistry::Pig => EntityDataValue::PigVariant { value },
+        VariantRegistry::Wolf => EntityDataValue::WolfVariant { value },
+        VariantRegistry::ZombieNautilus => EntityDataValue::ZombieNautilusVariant { value },
     }
 }
 
@@ -36,12 +74,21 @@ pub(super) fn value(
             value: wire(&ctx.components, Some(stack)),
         },
         MetadataValue::Pose(pose) => EntityDataValue::Pose {
-            value: match pose {
-                ModelPose::Standing => Pose::Standing,
-                ModelPose::FallFlying => Pose::FallFlying,
-                ModelPose::Swimming => Pose::Swimming,
-                ModelPose::Crouching => Pose::Crouching,
-                ModelPose::Sleeping => Pose::Sleeping,
+            value: wire_pose(pose),
+        },
+        MetadataValue::OptionalText(ref text) => EntityDataValue::OptionalComponent {
+            value: Some(component(text)?),
+        },
+        MetadataValue::Variant(registry, ref name) => variant(ctx, registry, name),
+        MetadataValue::Villager {
+            kind,
+            profession,
+            level,
+        } => EntityDataValue::VillagerData {
+            value: VillagerData {
+                villager_type: VarInt(kind.into()),
+                profession: VarInt(profession.into()),
+                level: VarInt(level.into()),
             },
         },
         MetadataValue::Text(ref text) => EntityDataValue::Component {
@@ -78,7 +125,7 @@ pub(super) fn value(
             value: super::status_effects::particles(shown, faint),
         },
         MetadataValue::Painting(ref name) => EntityDataValue::PaintingVariant {
-            value: IdOr::Id(ctx.sync.painting_variant(name)),
+            value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },
     })
 }

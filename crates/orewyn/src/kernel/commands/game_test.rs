@@ -27,7 +27,7 @@ fn block_of(at: [f64; 3]) -> Pos {
 /// The test of the block, if it has one with a structure.
 fn test_of(st: &mut State, data: &TestInstance, pos: Pos) -> Result<TestDefinition, String> {
     let [x, y, z] = pos;
-    match st.test_definition(data.test.as_deref()) {
+    match st.turned_test(data) {
         Some(test) if test.structure.is_some() => Ok(test),
         Some(_) => Err(format!(
             "Unable to run test instance at {x}, {y}, {z} since it has no test structure"
@@ -61,7 +61,7 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
         .registry()
         .and_then(|r| r.state_id_or_default("minecraft:test_instance_block", &[]))
         .ok_or("This world has no test instance block")?;
-    if !st.test_fits(&by.world, pos, size) {
+    if !st.test_fits(&by.world, pos, test.rotation.size(size)) {
         return Err(NOT_LOADED.to_owned());
     }
     let format = st

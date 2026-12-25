@@ -10,6 +10,7 @@
 pub mod blocks;
 pub mod light;
 pub mod loot;
+pub mod mobs;
 pub mod physics;
 pub mod progress;
 pub mod redstone;

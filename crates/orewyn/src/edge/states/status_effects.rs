@@ -99,6 +99,27 @@ fn snapshot(ctx: &EdgeContext, state: &AttributeState) -> Result<AttributeSnapsh
     })
 }
 
+/// Tells the client how big a living entity that is not its own player is.
+pub(super) async fn send_scale(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    entity: i32,
+    scale: f32,
+) -> Result<(), EdgeError> {
+    let state = AttributeState {
+        attribute: "scale".to_owned(),
+        base: scale.into(),
+        modifiers: Vec::new(),
+    };
+    let attributes = PrefixedVec::new(vec![snapshot(ctx, &state)?])
+        .map_err(|_| EdgeError::Setup("attributes".into()))?;
+    let update = UpdateAttributes {
+        entity: VarInt(entity),
+        attributes,
+    };
+    io.send(&update).await
+}
+
 impl Control {
     /// What changed about the status effects of the client's own player.
     pub(super) async fn effects(

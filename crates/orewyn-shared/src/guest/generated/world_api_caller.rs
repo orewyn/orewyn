@@ -9992,7 +9992,8 @@ pub mod host {
         }
     }
     pub mod npcs {
-        /// Spawns player NPCs: player entities that no client controls. Needs the
+        /// Spawns NPCs: entities that no client controls and that do nothing by
+        /// themselves. An NPC is a player unless `look` makes it another kind. Needs the
         /// permission `host:npcs/write`. Each call applies after the plugin calls of
         /// this tick, in the order asked. An NPC is named by the plugin, the world
         /// and a number; it stays until it is removed, its world unloads or its
@@ -10223,6 +10224,84 @@ pub mod host {
                         _ => _rt::invalid_enum_discriminant(),
                     };
                     result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Makes the NPC another kind of entity, or changes how it looks. `kind` is
+            /// a vanilla entity type, such as `cow` (`minecraft:` may come first), or
+            /// `player`. `data` is a binary NBT compound of the look: the keys of the
+            /// SDK's `NpcForm`. It replaces the look of an earlier call, is kept when the
+            /// NPC is spawned again, and spawns the NPC again for those who see it. Fails
+            /// when the kind does not have one of the values.
+            #[allow(async_fn_in_trait)]
+            pub fn look(
+                target: WorldHandle,
+                npc: u32,
+                kind: &str,
+                data: &[u8],
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = kind;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let vec2 = data;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:npcs/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "look"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: i32, arg3: *mut u8, arg4: usize, arg5: *mut u8, arg6: usize, arg7: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&npc),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -30219,8 +30298,8 @@ macro_rules! __export_world_api_caller_impl {
                 #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-caller:imports and exports"))]
                 #[doc(hidden)]
                 #[allow(clippy::octal_escapes)]
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 18620] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb4\x90\x01\x01A\x02\
+                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 18659] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xdb\x90\x01\x01A\x02\
 \x01A\x87\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -30361,21 +30440,22 @@ s\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05cl
 ear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\
 \x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\
 \x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\
-\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\x20\x02\x03\x02\x01\x01\x04\0\x0d\
+\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x01\x04\0\x0d\
 player-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\
 \x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\
 \x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\
 \x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\
-\x08\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x09\
-\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0a\x01\
-@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0b\x01@\x04\
-\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0c\x01@\
-\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\0\x04\
-show\x01\x0d\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0e\
-\x04\0\x0bshow-to-all\x01\x0e\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05\
-colors\0\x04\x04\0\x07outline\x01\x0f\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06\
-target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x10\x04\0\x15\
-clear-outline-for-all\x01\x0e\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\
+\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\
+\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\
+\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01\
+@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\
+\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\
+\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04\
+show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\
+\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05\
+colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06\
+target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15\
+clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\
 \x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\
 \x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06\
 target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18ho\
@@ -30671,8 +30751,8 @@ pub use __export_world_api_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 18415] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xc7\x8e\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 18454] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xee\x8e\x01\x01A\x02\
 \x01A\x81\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -30813,21 +30893,22 @@ s\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05cl
 ear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\
 \x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\
 \x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\
-\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\x20\x02\x03\x02\x01\x01\x04\0\x0d\
+\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x01\x04\0\x0d\
 player-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\
 \x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\
 \x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\
 \x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\
-\x08\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x09\
-\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0a\x01\
-@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0b\x01@\x04\
-\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0c\x01@\
-\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0d\x04\0\x04\
-show\x01\x0d\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0e\
-\x04\0\x0bshow-to-all\x01\x0e\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05\
-colors\0\x04\x04\0\x07outline\x01\x0f\x04\0\x0dclear-outline\x01\x0d\x01@\x03\x06\
-target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x10\x04\0\x15\
-clear-outline-for-all\x01\x0e\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\
+\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\
+\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\
+\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01\
+@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\
+\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\
+\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04\
+show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\
+\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05\
+colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06\
+target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15\
+clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x09\x02\
 \x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\
 \x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x03\x06\
 target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x06\x03\0\x18ho\

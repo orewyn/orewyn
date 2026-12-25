@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). No vanilla mob runs goals or brains yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
@@ -153,6 +153,27 @@ The mobs that structure templates hold are a second source. Generation turns the
 `Walk` is simpler than vanilla: it does not cut corners, does not look ahead past a node and does not notice that it is stuck. A new path every few ticks stands in for that.
 
 The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
+
+## Vanilla mobs
+
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each cow, mooshroom, pig and sheep in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+
+| Goal | What the animal does | Vanilla |
+|---|---|---|
+| Tempt | Follows the nearest player within 10 blocks who holds its food in a hand, and stops at 2.5 blocks | `TemptGoal` |
+| Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
+| Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
+| Look around | Turns its head somewhere | `RandomLookAroundGoal` |
+
+The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
+
+Not as in vanilla:
+
+- No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
+- No panic, breeding or following a parent, which need health and ages; sheep do not eat grass.
+- A stroll takes the first block that will do, not the one that the mob likes best.
+- Line of sight, sneaking and invisibility do not change what a mob notices.
+- Minds are not saved, and the movement is in no replay.
 
 ## Where the code of a mob lives
 

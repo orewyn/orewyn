@@ -20,9 +20,9 @@ use orewyn::tools::testclient::protocol::{Identifier, Nbt, NbtCompound, VarInt};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The test instance block, above the block of `[1, 62, 2]`.
-const AT: [i32; 3] = [1, 63, 2];
+pub(crate) const AT: [i32; 3] = [1, 63, 2];
 
-fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlock {
+pub(crate) fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlock {
     let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
     StructureBlock {
         pos,
@@ -81,7 +81,10 @@ pub(crate) fn pack(folder: &Path, name: &str, structure: Option<&Structure>) {
 }
 
 /// A creative world kept in a folder, with Ann, an operator, and a test instance block.
-async fn placed(name: &str, prepare: impl FnOnce(&Path)) -> (Instance, TestClient, PathBuf) {
+pub(crate) async fn placed(
+    name: &str,
+    prepare: impl FnOnce(&Path),
+) -> (Instance, TestClient, PathBuf) {
     let folder = std::env::temp_dir().join(format!("orewyn-{name}-world-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
@@ -95,7 +98,7 @@ async fn placed(name: &str, prepare: impl FnOnce(&Path)) -> (Instance, TestClien
     (instance, ann, folder)
 }
 
-async fn press(
+pub(crate) async fn press(
     client: &mut TestClient,
     action: TestInstanceAction,
     test: &str,
@@ -114,11 +117,11 @@ async fn press(
     seen(client, 1200).await
 }
 
-async fn run(client: &mut TestClient, test: &str) -> Vec<Seen> {
+pub(crate) async fn run(client: &mut TestClient, test: &str) -> Vec<Seen> {
     press(client, TestInstanceAction::Run, test, [0; 3]).await
 }
 
-fn starting(test: &str) -> Seen {
+pub(crate) fn starting(test: &str) -> Seen {
     message(&format!("test_instance_block.starting({test})"))
 }
 
