@@ -112,7 +112,7 @@ pub struct Worlds {
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
     /// The values that plugins store on each world.
-    values: RwLock<BTreeMap<String, Vec<u8>>>,
+    values: RwLock<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: RwLock<placeholders::Placeholders>,
 }

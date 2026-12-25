@@ -2,8 +2,6 @@
 //! written when the tick applies them and saved
 //! ([ADR i0988](../../../docs/adr/i0988-data-that-a-world-stores.md)).
 
-use std::collections::BTreeSet;
-
 use orewyn_shared::world::plugin_data;
 
 use crate::kernel::tick::State;
@@ -12,34 +10,20 @@ use crate::kernel::worlds::WorldWrite;
 /// How often changed values are saved, vanilla's autosave interval.
 const SAVE_EVERY: u64 = 6000;
 
-/// What the kernel remembers of the saved values.
-#[derive(Debug, Default)]
-pub(crate) struct WorldValues {
-    /// The worlds whose values changed since they were saved.
-    changed: BTreeSet<String>,
-    /// The worlds whose save could not be read: it is never written over.
-    unread: BTreeSet<String>,
-}
-
 impl State {
-    /// Reads the values of a world that loads.
+    /// Reads the values of a world that loads. A save that cannot be read is dropped from
+    /// the saved worlds, so it is never written over.
     pub(crate) fn load_values(&mut self, world: &str) {
         let Some(saved) = self.commands.world_values.get(world) else {
             return;
         };
         match saved.read() {
-            Ok(values) => self.worlds.set_values(world, values),
+            Ok(values) => self.worlds.load_values(world, values),
             Err(e) => {
                 tracing::error!("the plugin values of `{world}` were not read: {e}");
-                self.world_values.unread.insert(world.to_owned());
+                self.commands.world_values.remove(world);
             }
         }
-    }
-
-    /// Forgets the values of a world that unloads or resets.
-    pub(crate) fn forget_values(&mut self, world: &str) {
-        self.worlds.set_values(world, Vec::new());
-        self.world_values.changed.remove(world);
     }
 
     /// [`Op::WorldData`](crate::kernel::worlds::Op::WorldData). The writes of a tick apply by
@@ -54,8 +38,7 @@ impl State {
         if let Ok(next) = next
             && next != now
         {
-            self.worlds.set_values(&write.world, next);
-            self.world_values.changed.insert(write.world.clone());
+            self.worlds.change_values(&write.world, next);
         }
     }
 
@@ -70,19 +53,14 @@ impl State {
     /// written; that is tried again.
     pub(crate) fn save_values(&mut self) -> Vec<String> {
         let mut failed = Vec::new();
-        for world in std::mem::take(&mut self.world_values.changed) {
+        for world in self.worlds.take_changed_values() {
             let Some(saved) = self.commands.world_values.get(&world) else {
                 continue;
             };
-            let written = if self.world_values.unread.contains(&world) {
-                Err(std::io::Error::other("its file could not be read"))
-            } else {
-                saved.write(&self.worlds.values_of(&world))
-            };
-            if let Err(e) = written {
+            if let Err(e) = saved.write(&self.worlds.values_of(&world)) {
                 tracing::warn!("the plugin values of `{world}` were not saved: {e}");
                 failed.push(format!("the plugin values of {world}"));
-                self.world_values.changed.insert(world);
+                self.worlds.keep_changed_values(world);
             }
         }
         self.save_failed(failed.len() as u64);

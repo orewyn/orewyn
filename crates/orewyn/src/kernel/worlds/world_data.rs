@@ -1,10 +1,20 @@
 //! `host:data`: what plugins store on a world
 //! ([ADR i0988](../../../../docs/adr/i0988-data-that-a-world-stores.md)).
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data;
 
 use super::{Op, Sender, Worlds, lock_err};
+
+/// The values of the worlds, and what is left to save of them.
+#[derive(Debug, Default)]
+pub(super) struct WorldValues {
+    held: BTreeMap<String, Vec<u8>>,
+    /// The worlds whose values changed since they were saved.
+    changed: BTreeSet<String>,
+}
 
 /// One value of a world to store, as it waits for the end of the tick.
 #[derive(Debug)]
@@ -33,18 +43,44 @@ impl Worlds {
     pub(crate) fn values_of(&self, world: &str) -> Vec<u8> {
         let values = self.values.read().ok();
         values
-            .and_then(|v| v.get(world).cloned())
+            .and_then(|v| v.held.get(world).cloned())
             .unwrap_or_default()
     }
 
-    /// Publishes the values of a world; empty forgets them.
-    pub(crate) fn set_values(&self, world: &str, values: Vec<u8>) {
-        if let Ok(mut held) = self.values.write() {
-            if values.is_empty() {
-                held.remove(world);
-            } else {
-                held.insert(world.to_owned(), values);
-            }
+    /// Publishes the values of a world as its save holds them.
+    pub(crate) fn load_values(&self, world: &str, values: Vec<u8>) {
+        if let Ok(mut book) = self.values.write() {
+            book.held.insert(world.to_owned(), values);
+        }
+    }
+
+    /// Publishes changed values of a world, which are now to be saved.
+    pub(crate) fn change_values(&self, world: &str, values: Vec<u8>) {
+        if let Ok(mut book) = self.values.write() {
+            book.held.insert(world.to_owned(), values);
+            book.changed.insert(world.to_owned());
+        }
+    }
+
+    /// Forgets the values of a world that unloads or resets.
+    pub(crate) fn forget_values(&self, world: &str) {
+        if let Ok(mut book) = self.values.write() {
+            book.held.remove(world);
+            book.changed.remove(world);
+        }
+    }
+
+    /// The worlds to save, which count as saved until they are marked again.
+    pub(crate) fn take_changed_values(&self) -> BTreeSet<String> {
+        let book = self.values.write().ok();
+        book.map(|mut b| std::mem::take(&mut b.changed))
+            .unwrap_or_default()
+    }
+
+    /// Marks a world whose values were not written, so that it is tried again.
+    pub(crate) fn keep_changed_values(&self, world: String) {
+        if let Ok(mut book) = self.values.write() {
+            book.changed.insert(world);
         }
     }
 
