@@ -60,6 +60,15 @@ cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `ja
 
 A ratio is vanilla's median divided by orewyn's, so above 1 orewyn is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when orewyn gets faster. The samples are in `target/orewyn-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
 
+## Survival and mob scenarios
+
+Both use the `[[console]]` entries of a scenario: commands that the runner types over RCON at a tick of the run, with `{i}`, `{col}` and `{row}` for the index of each of `times` copies. The runner turns RCON on, on loopback, only for such a scenario. Read the tick time against the metric `mobs`, the median number of living mobs in the measured window.
+
+| Scenario | Stressor |
+|---|---|
+| `world:survival` | Players 1000 blocks apart on `vanilla:overworld` in survival on hard, hovering at y = 100 with resistance, so the spawn cycle, mob AI and block ticks run in one area for each player. Needs `cargo xtask extract-data`. |
+| `world:pen` | `size` cows in a fenced pen on the flat world with the spawn cycle and cramming off: the cost of one mob. |
+
 ## Write a scenario and a behaviour
 
 A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test packages: the test plugin `orewyn-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`. Each run starts with the plugin cache off, so every size compiles its plugins and the baseline is like the others.

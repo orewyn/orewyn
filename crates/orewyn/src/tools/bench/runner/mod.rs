@@ -1,6 +1,7 @@
 //! Running a scenario at one size against the real binary.
 
 mod build;
+mod console;
 mod process;
 mod result;
 mod stage;
@@ -88,10 +89,11 @@ impl Runner {
         let addr = std::net::SocketAddr::from(([127, 0, 0, 1], staged.port));
         let began = Instant::now();
         let began_ms = unix_ms();
-        let observed = Swarm::new()
-            .verify_codecs(self.verify_codecs)
-            .run_with(addr, scenario, &lib.behaviours, size)
-            .await?;
+        let swarm = Swarm::new().verify_codecs(self.verify_codecs);
+        let (observed, ()) = tokio::try_join!(
+            swarm.run_with(addr, scenario, &lib.behaviours, size),
+            console::type_commands(staged.rcon, scenario, size, began + LEAD),
+        )?;
         let warm = LEAD + TICK * scenario.warmup_ticks;
         let window = Window {
             from: began + warm,

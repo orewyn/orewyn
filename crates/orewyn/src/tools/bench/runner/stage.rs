@@ -12,7 +12,12 @@ pub struct Staged {
     pub config: PathBuf,
     /// The port the instance listens on.
     pub port: u16,
+    /// The RCON port and password, when the scenario types commands.
+    pub rcon: Option<(u16, &'static str)>,
 }
+
+/// The RCON password of a benchmark instance, which listens on loopback only.
+const RCON_PASSWORD: &str = "orewyn-bench";
 
 /// Writes the config and the plugin packages of `scenario` at `size` into `dir`.
 ///
@@ -54,6 +59,16 @@ pub fn stage(
             at.display().to_string()
         );
     }
+    let rcon = if scenario.console.is_empty() {
+        None
+    } else {
+        let port = free_port()?;
+        let _ = write!(
+            text,
+            "[rcon]\nenabled = true\nport = {port}\npassword = {RCON_PASSWORD:?}\n"
+        );
+        Some((port, RCON_PASSWORD))
+    };
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
         let _ = write!(
@@ -81,7 +96,7 @@ pub fn stage(
     }
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, text)?;
-    Ok(Staged { config, port })
+    Ok(Staged { config, port, rcon })
 }
 
 /// A port that was free a moment ago.

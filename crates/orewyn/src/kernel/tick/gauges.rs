@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::kernel::entities::saving::is_mob;
 use crate::kernel::stats::Gauges;
 use crate::kernel::tick::State;
 
@@ -21,6 +22,13 @@ impl State {
                     .sum(),
             ),
             entities: count(self.store.entities().len()),
+            mobs: count(
+                self.entities
+                    .all
+                    .values()
+                    .filter(|e| e.kind.info().is_some_and(|k| is_mob(k.name)))
+                    .count(),
+            ),
         });
     }
 
