@@ -58,6 +58,13 @@ pub enum Change {
     Jump,
     /// The client sent its settings again.
     Settings,
+    /// Is pushed: the server gave the player's own client a velocity.
+    Push {
+        /// Blocks per tick.
+        velocity: [f64; 3],
+        /// Whether the client adds it to its own velocity; otherwise it replaces it.
+        adds: bool,
+    },
     /// Is teleported.
     Teleport(Teleport),
     /// Gets another game mode.
@@ -86,6 +93,7 @@ impl Change {
             Self::Flight(_) => "orewyn:player/toggle-flight",
             Self::Jump => "orewyn:player/jump",
             Self::Settings => "orewyn:player/settings",
+            Self::Push { .. } => "orewyn:player/push",
             Self::Teleport(_) => "orewyn:player/teleport",
             Self::GameMode { .. } => "orewyn:player/game-mode",
         }
@@ -95,7 +103,12 @@ impl Change {
     pub(crate) const fn happened(&self) -> bool {
         matches!(
             self,
-            Self::Sneak(_) | Self::Sprint(_) | Self::Glide(false) | Self::Jump | Self::Settings
+            Self::Sneak(_)
+                | Self::Sprint(_)
+                | Self::Glide(false)
+                | Self::Jump
+                | Self::Settings
+                | Self::Push { .. }
         )
     }
 }

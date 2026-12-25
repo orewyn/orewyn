@@ -952,6 +952,9 @@ react = true
 [plugin.events."orewyn:player/settings"]
 react = true
 
+[plugin.events."orewyn:player/push"]
+react = true
+
 [plugin.events."orewyn:player/swap-hands"]
 react = true
 

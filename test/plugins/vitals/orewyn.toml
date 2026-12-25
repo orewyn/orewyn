@@ -6,3 +6,9 @@ roles = ["game"]
 
 [plugin.permissions]
 request = ["host:players/state", "host:players/change", "host:players/message", "host:display/write"]
+
+[plugin.events."orewyn:player/push"]
+react = true
+
+[plugin.events."orewyn:player/move"]
+react = true
