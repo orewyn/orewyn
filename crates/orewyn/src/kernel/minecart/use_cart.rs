@@ -59,6 +59,18 @@ impl State {
         width: f64,
         height: f64,
     ) -> bool {
+        self.reaches_box_within(REACH, player, position, width, height)
+    }
+
+    /// [`State::reaches_box`] for another reach than 3 blocks, such as creative's.
+    pub(crate) fn reaches_box_within(
+        &self,
+        reach: f64,
+        player: EntityId,
+        position: [f64; 3],
+        width: f64,
+        height: f64,
+    ) -> bool {
         let Some(at) = self.parts.positions.get(&player) else {
             return false;
         };
@@ -70,7 +82,7 @@ impl State {
                 off * off
             })
             .sum();
-        away <= REACH * REACH
+        away <= reach * reach
     }
 
     /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel

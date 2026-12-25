@@ -31,7 +31,7 @@ fn mob(kind: &str, uuid: Uuid, x: f64) -> NbtCompound {
 }
 
 /// What the client was told of the data of the entity `id`.
-fn described(of: &[Other], id: i32) -> Vec<(u8, EntityDataValue)> {
+pub fn described(of: &[Other], id: i32) -> Vec<(u8, EntityDataValue)> {
     of.iter()
         .filter_map(|o| match o {
             Other::Described { id: of, values } if *of == id => Some(values.clone()),

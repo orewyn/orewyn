@@ -58,7 +58,7 @@ impl Registries {
 /// properties; in a palette that also has states with properties it writes
 /// `{"": name}`, and `{id, properties}` for the others. Older `{Name, Properties}`
 /// is read too.
-pub(super) fn block_state(
+pub(in crate::storage::anvil) fn block_state(
     blocks: &BlockRegistry,
     entry: &Nbt,
     what: &str,

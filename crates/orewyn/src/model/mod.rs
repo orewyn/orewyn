@@ -23,6 +23,7 @@ mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
+mod display;
 mod earned;
 mod effect;
 mod entity;
@@ -107,6 +108,8 @@ pub use dialog::{
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
+pub use display::DisplayFormat;
+pub(crate) use display::is_display_or_interaction;
 pub use earned::{
     AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
 };
