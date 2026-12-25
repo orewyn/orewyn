@@ -73,13 +73,18 @@ fn describe(test: Option<&TestDescription>) -> Result<TextComponent, EdgeError> 
         return TextComponent::from_nbt(Nbt::Compound(red)).map_err(|e| setup(&e));
     };
     let literal = |v: &str| NbtCompound::default().with("text", Nbt::String(v.to_owned()));
-    let values = [
-        ("type", translate("test_instance.type.function")),
-        ("function", literal(&test.function)),
+    let kind = if test.function.is_some() {
+        "function"
+    } else {
+        "block_based"
+    };
+    let mut values = vec![("type", translate(&format!("test_instance.type.{kind}")))];
+    values.extend(test.function.as_deref().map(|f| ("function", literal(f))));
+    values.extend([
         ("structure", literal(&test.structure)),
         ("batch", literal(&test.environment)),
         ("dimension", literal("minecraft:overworld")),
-    ];
+    ]);
     let mut rows = Vec::new();
     for (key, value) in values {
         let value = value.with("color", Nbt::String("blue".to_owned()));
