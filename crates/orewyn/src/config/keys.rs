@@ -6,6 +6,7 @@ mod access;
 mod database;
 mod play;
 mod plugin;
+mod saved;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
@@ -13,6 +14,7 @@ pub const KEYS: &[&[Key]] = &[
     access::KEYS,
     play::KEYS,
     REST,
+    saved::KEYS,
     crate::config::cluster::KEYS,
     crate::config::service::KEYS,
     plugin::KEYS,
