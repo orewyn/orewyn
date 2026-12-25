@@ -34,7 +34,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `reduced_debug_info` | Whether the client's debug screen hides coordinates and the like, told when the rule or the player's world changes |
 | `ender_pearls_vanish_on_death` | Whether the pearls that a player has in the air go when it dies |
 | `keep_inventory`, `show_death_messages`, `immediate_respawn` | What [happens at death](../adr/i0200-death-and-respawn.md) |
-| `pvp`, `natural_health_regeneration` | Whether players can hurt each other in melee, and whether a fed player heals |
+| `pvp`, `natural_health_regeneration` | Whether players can hurt each other (with `pvp` off no player hurts another in any way, and arrows and tridents fly past them), and whether a fed player heals |
 | `advance_weather`, `max_snow_accumulation_height` | Whether the [weather](#weather) changes by itself, and how deep snow gets |
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
 | `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks and carts drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |

@@ -210,10 +210,12 @@ impl State {
     }
 
     /// The players, mobs and carts that a thing can hit, with their boxes.
-    pub(super) fn in_the_way(&self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+    pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+        // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
+        let past = shot.arrow.is_some() && self.pvp_forbids(shot.owner, world);
         let players = self.players.values().filter_map(|&p| {
             let own = shot.owner == Some(p) && !shot.left_owner;
-            if own || shot.has_passed(p) {
+            if past || own || shot.has_passed(p) {
                 return None;
             }
             Some((p, self.player_box(world, p)?))
