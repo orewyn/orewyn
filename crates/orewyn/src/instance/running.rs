@@ -127,6 +127,7 @@ impl Instance {
             providers,
             access: Arc::clone(&access),
             outbox: service.outbox(),
+            chat: service.chat(),
         };
         let load::Loaded {
             host,
@@ -160,7 +161,7 @@ impl Instance {
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
         let outbox = service.outbox();
-        let (service, service_end) = service.start(players, relay);
+        let (service, service_end) = service.start(players, relay, console.clone());
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {

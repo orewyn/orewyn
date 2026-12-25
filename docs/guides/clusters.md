@@ -110,7 +110,7 @@ The external instance logs the player in again at each move, so its own data for
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans) and their [chat](#chat). It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -163,6 +163,16 @@ If the service cannot make a write, such as on a full disk, its log says why, an
 ### Shared plugin state
 
 A plugin that lists the role `service` runs once for the cluster, here, and the plugins of the game instances call it ([cluster scope](sdk/contracts.md#cluster-scope)). Put its package into the plugin folder of the service instance and approve its permissions there, and `plugins.approved` of the caller on each game instance must list the contract that it calls, such as `"acme:bank/api"`. A provider that uses the database needs `[database]` in the config of the service instance. While the service is down, calls fail and play goes on; what the provider keeps in memory is lost when the service process ends.
+
+## Chat
+
+What a player says reaches the players of every game instance that names the same service instance ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). There is nothing to set up.
+
+- The line arrives as the instance of the sender shows it, after its chat plugins.
+- A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
+- A click that tells a plugin does not work on the other instances; other clicks and hovers do.
+- While the service instance is away, chat goes on within each instance. What was said then is not sent later.
+- `say`, `me` and `msg` reach the players of one instance.
 
 ## Operators and bans
 
