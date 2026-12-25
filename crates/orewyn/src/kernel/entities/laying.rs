@@ -13,6 +13,9 @@ impl State {
             return;
         };
         let (world, at) = (e.world.clone(), e.position);
+        if e.kind.info().is_some_and(|k| k.name == "armadillo") {
+            return self.shed_scute(&world, at);
+        }
         let variant = e.metadata.iter().find_map(|(_, value)| match value {
             MetadataValue::Variant(_, name) => Some(&**name),
             _ => None,

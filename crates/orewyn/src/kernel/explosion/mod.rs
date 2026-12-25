@@ -4,6 +4,7 @@
 
 mod blocks;
 mod carts;
+mod crystals;
 mod entities;
 mod exposure;
 mod mobs;

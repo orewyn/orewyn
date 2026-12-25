@@ -19,6 +19,8 @@ pub struct MobPlayer {
     pub eye_y: f64,
     /// The items in its main and off hand.
     pub held: [Option<String>; 2],
+    /// It sprints or rides, which scares a mob that rolls up.
+    pub frightening: bool,
     /// No shy mob runs from them: they are in creative mode, or the world is peaceful.
     pub harmless: bool,
 }
@@ -94,6 +96,12 @@ pub struct MobSenses<'a> {
     pub leash: Option<[f64; 3]>,
     /// It was hurt a moment ago.
     pub hurt: bool,
+    /// Something alive hit it in the last seconds.
+    pub attacked: bool,
+    /// It is rolled up, or about to be, as what clients see says.
+    pub curled: bool,
+    /// The feet of the undead mobs of its world, for one that rolls up.
+    pub undead: &'a [[f64; 3]],
     /// It was told to sit.
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
@@ -126,6 +134,21 @@ pub enum Graze {
     Bites,
 }
 
+/// A change of a mob that rolls up, as the states of `Armadillo` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Curl {
+    /// It starts to roll up.
+    Rolls,
+    /// It is rolled up.
+    Hides,
+    /// It puts its head out for a moment.
+    Peeks,
+    /// It starts to unroll.
+    Unrolls,
+    /// It stands again.
+    Stands,
+}
+
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobAction {
@@ -151,6 +174,8 @@ pub struct MobAction {
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
+    /// What it does with its shell now.
+    pub curl: Option<Curl>,
 }
 
 /// What one mob keeps from tick to tick.

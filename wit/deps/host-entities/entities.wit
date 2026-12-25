@@ -36,7 +36,7 @@ interface write {
   /// earlier calls. They are placed as vanilla would load them: what orewyn keeps
   /// beside vanilla's data, such as the plugin that spawned one, its components
   /// and stored values, is not restored, and they are not this plugin's to move
-  /// or remove by number. One in a chunk that is not loaded, one that cannot be
+  /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk that is not loaded, one that cannot be
   /// read, a falling block, primed TNT and a loose item or orb are left out.
   ///
   /// Each entry is the position from the origin as three little-endian `f64`,
@@ -46,6 +46,16 @@ interface write {
   /// origin, in `block_pos`. At most 4 MiB and 4096 entities, riders counted,
   /// for each plugin and tick, with riders stacked at most 4 deep.
   restore: func(target: world-handle, x: s32, y: s32, z: s32, entities: list<u8>) -> result<_, string>;
+
+  /// As `restore`, and notes on each entity, riders too, that this plugin placed
+  /// it with `tag`, so that `remove-restored` takes it away. The note is saved
+  /// with the entity and stays after the plugin stops.
+  restore-tagged: func(target: world-handle, x: s32, y: s32, z: s32, entities: list<u8>, tag: u32) -> result<_, string>;
+
+  /// Removes, at the end of the tick and after earlier calls, the entities of a
+  /// world that this plugin placed with `tag`, without drops. Those in chunks
+  /// that are not loaded stay.
+  remove-restored: func(target: world-handle, tag: u32) -> result<_, string>;
 
   /// Puts the entity at `x y z yaw pitch`.
   teleport: func(target: world-handle, number: u32, pose: string) -> result<_, string>;

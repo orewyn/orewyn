@@ -31,6 +31,7 @@ impl State {
                 feet: at.block(),
                 eye_y: at.y + 1.62,
                 held: [held(Hand::Main), held(Hand::Off)],
+                frightening: self.frightens(entity),
                 harmless: peaceful || mode == Some(GameMode::Creative),
             });
         }

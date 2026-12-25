@@ -19,6 +19,7 @@ mod execute;
 mod feedback;
 mod fill;
 mod forceload;
+pub(crate) mod function;
 mod game_test;
 mod gamerule;
 mod info;
@@ -95,11 +96,19 @@ impl State {
     /// Finds the command and the syntax that a line means.
     fn parse_command(&self, source: &Source, line: &str) -> Result<Parsed, String> {
         let line = line.strip_prefix('/').unwrap_or(line);
+        // The lines of a function share the commands of their level.
+        match &self.functions.specs {
+            Some((level, specs)) if *level == source.level => Self::parse_in(specs, line),
+            _ => Self::parse_in(&self.specs(source.level), line),
+        }
+    }
+
+    fn parse_in(specs: &[CommandSpec], line: &str) -> Result<Parsed, String> {
         let (name, args) = line.split_once(' ').unwrap_or((line, ""));
-        let spec = self
-            .specs(source.level)
-            .into_iter()
+        let spec = specs
+            .iter()
             .find(|s| s.is_called(name))
+            .cloned()
             .ok_or_else(|| format!("Unknown or incomplete command: {name}"))?;
         let invocation = command::matches(&spec, args).map_err(|m| {
             let head = args.get(..m.at).unwrap_or(args);
@@ -171,6 +180,20 @@ impl State {
             // path: an event that `execute` raises with its own source.
             Err("A plugin command cannot run from execute".to_owned())
         }
+    }
+
+    /// Whether a line of a function is a command that it can run.
+    fn check_line(specs: &[CommandSpec], line: &str) -> Result<(), String> {
+        let Parsed { spec, invocation } = Self::parse_in(specs, line)?;
+        if !builtin::ALL.iter().any(|b| b.name == spec.name) {
+            return Err("A plugin command cannot run from a function".to_owned());
+        }
+        if spec.name == "execute"
+            && let Some(command) = execute::command_of(invocation.arg("chain"))?
+        {
+            return Self::check_line(specs, command);
+        }
+        Ok(())
     }
 
     fn try_command(&mut self, source: &Source, line: &str) -> Result<(), String> {
