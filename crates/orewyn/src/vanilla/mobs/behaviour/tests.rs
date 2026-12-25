@@ -9,7 +9,7 @@ mod family;
 
 const ANIMAL: Animal = Animal {
     flight: None,
-    health: 10.0,
+    health: Some(10.0),
     panic: 2.0,
     speed: 0.25,
     stroll: 1.0,
@@ -17,6 +17,7 @@ const ANIMAL: Animal = Animal {
     food: &["minecraft:wheat"],
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
+    tamed_by: None,
 };
 
 /// A floor at y = 62, under water where `flooded`.
@@ -62,6 +63,8 @@ fn alone() -> MobSenses<'static> {
         peers: &[],
         leash: None,
         hurt: false,
+        sitting: false,
+        owner: None,
     }
 }
 

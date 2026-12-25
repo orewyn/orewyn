@@ -110,6 +110,12 @@ pub fn replay(tick: &mut TickRecord) {
                 *line = text(line);
                 continue;
             }
+            Input::ClusterChat(line) => {
+                for span in &mut line.spans {
+                    span.text = text(&span.text);
+                }
+                continue;
+            }
             Input::Acted(acted) => {
                 if let ClientAction::Chat(line)
                 | ClientAction::Command(line)

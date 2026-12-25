@@ -4,7 +4,10 @@ use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
 /// The version of the messages of this release.
-pub const VERSION: Version = Version(13);
+pub const VERSION: Version = Version(14);
+
+/// The first version of a service link that carries chat.
+pub(crate) const CHATTING: Version = Version(14);
 
 /// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
 pub(crate) const PLAYER_LIST: Version = Version(11);

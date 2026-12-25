@@ -91,3 +91,8 @@ impl Goal<Body> for Around {
         self.ticks = self.ticks.saturating_sub(1);
     }
 }
+
+/// An angle in degrees, from -180 to 180.
+pub(super) fn wrap(degrees: f32) -> f32 {
+    (degrees + 180.0).rem_euclid(360.0) - 180.0
+}

@@ -5,9 +5,10 @@
 //! `None`. States are typed by name, such as `"minecraft:stone"` or
 //! `"minecraft:oak_log[axis=y]"`.
 //!
-//! A build larger than one tick takes, a shape, block text or a schematic goes through
-//! [`Ctx::build`](crate::Ctx), [`Ctx::fill`](crate::Ctx) or [`Ctx::paste`](crate::Ctx), which
-//! write it over several ticks.
+//! A build larger than one tick takes, or a shape, goes through
+//! [`Ctx::build`](crate::Ctx) or [`Ctx::fill`](crate::Ctx), which write it over several ticks.
+//! The entities of a [schematic](crate::schematic) follow with
+//! [`Ctx::restore_entities`](crate::Ctx).
 //!
 //! To read chunks that no player holds, ask for them with [`Ctx::fetch_chunks`](crate::Ctx).
 //! The answer arrives in the next tick at `#[orewyn::fetched]`, and the reads see the chunks
@@ -115,3 +116,5 @@ pub(crate) mod calls;
 mod causes;
 #[cfg(orewyn_worlds)]
 mod place;
+#[cfg(orewyn_worlds)]
+mod restore;

@@ -38,6 +38,7 @@ impl State {
                 op @ (Op::SetBlocks(..) | Op::SetBlockEntities(..) | Op::Cause(..)) => {
                     self.blocks_asked(op);
                 }
+                op @ Op::RestoreEntities { .. } => self.blocks_asked(op),
                 Op::Data(write) => self.write_data(write),
                 Op::WorldData(write) => self.write_world_data(&write),
                 Op::EntityData(write) => self.write_entity_data(&write),

@@ -5,7 +5,7 @@ use orewyn_shared::world::mobs::{MobSenses, MobWorld};
 use orewyn_shared::world::paths::{PathMode, PathQuery};
 use orewyn_shared::world::physics::Drive;
 
-use super::{Mind, Wanted, hover};
+use super::{Mind, Wanted, ground, hover};
 
 /// How long a path may be: the `follow_range` attribute.
 const FOLLOW_RANGE: f32 = 16.0;
@@ -35,9 +35,10 @@ impl Mind {
         }
         let (targets, speed, follows) = match self.body.wanted.take() {
             None => return,
-            Some(Wanted::Stay) => return self.path = None,
+            // A jump is taken before this.
+            Some(Wanted::Stay | Wanted::Teleport(_)) => return self.path = None,
             Some(Wanted::Stroll(targets, speed)) => {
-                let stands = targets.into_iter().find_map(|t| standing(world, t));
+                let stands = targets.into_iter().find_map(|t| ground::standing(world, t));
                 (stands, speed, false)
             }
             Some(Wanted::Hover(targets)) => (hover::spot(world, &targets), 1.0, false),
@@ -71,6 +72,16 @@ impl Mind {
         });
     }
 
+    /// Where a goal asked to jump to, if there is a place to stand.
+    pub(super) fn jump(&mut self, world: &dyn MobWorld) -> Option<[f64; 3]> {
+        let Some(Wanted::Teleport(places)) = &self.body.wanted else {
+            return None;
+        };
+        let to = ground::landing(world, places)?;
+        (self.body.wanted, self.path) = (None, None);
+        Some(to)
+    }
+
     pub(super) fn walk(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive)> {
         let path = self.path.as_mut()?;
         path.age += 1;
@@ -87,10 +98,4 @@ impl Mind {
         }
         step
     }
-}
-
-/// Where a mob stands at or above `at`: on a solid block, out of water.
-fn standing(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
-    let y = (y..y + 8).find(|&y| !world.solid([x, y, z]))?;
-    (world.solid([x, y - 1, z]) && !world.water([x, y, z])).then_some([x, y, z])
 }

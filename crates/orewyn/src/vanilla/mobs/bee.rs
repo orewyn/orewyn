@@ -39,7 +39,7 @@ const FLOWERS: &[&str] = &[
 ];
 
 pub(super) const BEE: Animal = Animal {
-    health: 10.0,
+    health: Some(10.0),
     flight: Some(0.6),
     panic: 1.0,
     speed: 0.3,
@@ -48,4 +48,5 @@ pub(super) const BEE: Animal = Animal {
     follow_parent: 1.25,
     food: FLOWERS,
     feeds: FLOWERS,
+    tamed_by: None,
 };

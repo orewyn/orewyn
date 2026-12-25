@@ -7,12 +7,15 @@ use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
+use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
 use super::hover::Hover;
 use super::leash;
+use super::look::{self, wrap};
 use super::panic::Panic;
+use super::sit::Sit;
 use super::way::Path;
-use super::{Animal, Body, look, stroll::Stroll, tempt::Tempt};
+use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
@@ -47,16 +50,18 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
-        goals.add_boxed(2, Box::new(Breed::default()));
-        goals.add_boxed(3, Box::new(Tempt::new(animal.food, animal.tempt)));
-        goals.add_boxed(4, Box::new(FollowParent::new(animal.follow_parent)));
+        goals.add_boxed(3, Box::new(Breed::default()));
+        goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
+        goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
         if animal.flight.is_some() {
             goals.add_boxed(8, Box::new(Hover));
         } else {
             goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
-            goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
-            goals.add_boxed(6, Box::new(look::AtPlayer::default()));
-            goals.add_boxed(7, Box::new(look::Around::default()));
+            goals.add_boxed(2, Box::new(Sit));
+            goals.add_boxed(5, Box::new(FollowOwner::default()));
+            goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
+            goals.add_boxed(8, Box::new(look::AtPlayer::default()));
+            goals.add_boxed(9, Box::new(look::Around::default()));
         }
         Self {
             speed: animal.speed,
@@ -75,6 +80,8 @@ impl Mind {
                 hurt: false,
                 peers: Vec::new(),
                 mate: None,
+                sitting: false,
+                owner: None,
             },
             path: None,
             head: None,
@@ -97,6 +104,7 @@ impl Mind {
         self.body.players.extend(seen.cloned());
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
         self.body.hurt = senses.hurt;
+        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.mate = None;
         self.body.peers.clear();
         if senses.baby || senses.in_love {
@@ -131,17 +139,13 @@ impl Mind {
     }
 }
 
-/// An angle in degrees, from -180 to 180.
-fn wrap(degrees: f32) -> f32 {
-    (degrees + 180.0).rem_euclid(360.0) - 180.0
-}
-
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         self.choose(&senses);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
         }
+        let teleport = self.jump(world);
         self.plan(&senses, world);
         let step = self.walk(&senses);
         let walks = step.is_some();
@@ -176,6 +180,7 @@ impl MobMind for Mind {
             drive,
             flight,
             mate,
+            teleport,
         }
     }
 }

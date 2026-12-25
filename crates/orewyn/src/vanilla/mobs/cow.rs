@@ -3,12 +3,13 @@
 use super::behaviour::Animal;
 
 pub(super) const COW: Animal = Animal {
-    health: 10.0,
+    health: Some(10.0),
     flight: None,
     panic: 2.0,
     speed: 0.2,
     stroll: 1.0,
     tempt: 1.25,
+    tamed_by: None,
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
