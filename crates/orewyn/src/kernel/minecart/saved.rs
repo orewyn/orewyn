@@ -15,6 +15,10 @@ impl Vehicle for Cart {
         self.position
     }
 
+    fn nbt(&self) -> &[u8] {
+        &self.nbt
+    }
+
     fn saved(&self) -> SavedCart {
         SavedCart {
             kind: self.kind,

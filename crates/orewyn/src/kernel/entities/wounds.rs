@@ -86,8 +86,12 @@ impl State {
         for rider in riders {
             self.entities.get_off(rider);
         }
-        // Baby animals leave nothing.
-        if (baby && monster.is_none()) || !self.rules_of(&world).bool(MOB_DROPS) {
+        if !self.rules_of(&world).bool(MOB_DROPS) {
+            return;
+        }
+        self.drop_gear(id, killer, credited, baby);
+        // Baby animals leave nothing else.
+        if baby && monster.is_none() {
             return;
         }
         for stack in self.mob_loot(&world, id, killer) {

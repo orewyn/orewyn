@@ -1,5 +1,5 @@
 //! Zombies: a client is noticed, chased and bitten, the others are called when one is hurt,
-//! they burn in the sun, break doors in a hard world and leave experience and their loot.
+//! they burn in the sun unless they wear a helmet, break doors in a hard world and leave experience and their loot.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -67,7 +67,7 @@ fn burns(seen: &[Other], mob: i32) -> bool {
 async fn a_zombie_goes_for_a_player_and_hits_with_the_damage_of_the_difficulty() {
     for (difficulty, health) in [("easy", 17.5), ("normal", 17.0), ("hard", 15.5)] {
         let (instance, mut ann) = night(difficulty, "").await;
-        zombie(&instance, &mut ann, "6.5 63 0.5", "").await;
+        zombie(&instance, &mut ann, "6.5 63 0.5", "{IsBaby:0b}").await;
         health_reaches(&mut ann, health).await;
         instance.shutdown().await;
     }
@@ -77,11 +77,11 @@ async fn a_zombie_goes_for_a_player_and_hits_with_the_damage_of_the_difficulty()
 async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
     let (instance, mut ann) = night("normal", "").await;
     instance.command("fill -2 63 4 3 65 4 stone");
-    let hidden = zombie(&instance, &mut ann, "0.5 63 8.5", "").await;
+    let hidden = zombie(&instance, &mut ann, "0.5 63 8.5", "{IsBaby:0b}").await;
     let seen = ann.others_for(Duration::from_secs(2)).await.unwrap();
     assert!(!raises_arms(&seen, hidden), "{seen:#?}");
 
-    instance.command("summon zombie 1.5 63 0.5");
+    instance.command("summon zombie 1.5 63 0.5 {IsBaby:0b}");
     let seen = next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
     let near = spawned(&seen, "zombie")[0];
     ann.attack(near).await.unwrap();
@@ -98,8 +98,8 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     instance.command("fill 2 63 2 4 65 4 stone");
     instance.command("fill 3 64 3 3 65 3 air");
     instance.command("setblock 3 63 3 water");
-    let dry = zombie(&instance, &mut ann, "-4.5 63 0.5", "").await;
-    instance.command("summon zombie 3.5 63 3.5");
+    let dry = zombie(&instance, &mut ann, "-4.5 63 0.5", "{IsBaby:0b}").await;
+    instance.command("summon zombie 3.5 63 3.5 {IsBaby:0b}");
     let seen = next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
     let wet = spawned(&seen, "zombie")[0];
     let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
@@ -112,6 +112,18 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     .await;
     seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
     assert!(!burns(&seen, wet), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_helmet_keeps_the_sun_off() {
+    let (instance, mut ann) = night("normal", "").await;
+    instance.command("gamemode creative Ann");
+    let data = "{IsBaby:0b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1}}}";
+    let id = zombie(&instance, &mut ann, "2.5 63 0.5", data).await;
+    instance.command("time set noon");
+    let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    assert!(!burns(&seen, id), "{seen:#?}");
     instance.shutdown().await;
 }
 
@@ -176,7 +188,7 @@ async fn killed_zombies_leave_their_loot() {
     // One in three leaves no rotten flesh, so kill until one does.
     let mut dropped = false;
     for _ in 0..15 {
-        let (_, seen) = kill(&instance, &mut ann, "").await;
+        let (_, seen) = kill(&instance, &mut ann, "{IsBaby:0b}").await;
         dropped = !spawned(&seen, "item").is_empty();
         if dropped {
             break;
@@ -190,7 +202,7 @@ async fn killed_zombies_leave_their_loot() {
 async fn a_zombie_that_is_turned_off_goes_for_nobody() {
     let off = "\n[plugins]\n\"vanilla:mobs/zombie\" = false\n";
     let (instance, mut ann) = night("normal", off).await;
-    let id = zombie(&instance, &mut ann, "2.5 63 0.5", "").await;
+    let id = zombie(&instance, &mut ann, "2.5 63 0.5", "{IsBaby:0b}").await;
     let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
     assert!(!raises_arms(&seen, id), "{seen:#?}");
     instance.shutdown().await;

@@ -1,9 +1,9 @@
 //! `vanilla:mobs/zombie`, as `Zombie` of 26.4.1: it goes for players on sight, calls the
 //! others when hurt, breaks wooden doors in a hard world and burns in daylight.
 //!
-//! `ponytail:` it goes for players only, wears no armour and picks nothing up, spawns no
+//! `ponytail:` it goes for players only, is born with no armour, spawns no
 //! reinforcements and drowns in no water; it looks at players from 6 blocks and not 8.
-//! Upgrade path: issues 1273, 1285 and 1325, and villagers and golems as targets.
+//! Upgrade path: issues 1285 and 1325, and villagers and golems as targets.
 
 use orewyn_shared::world::mobs::Monster;
 

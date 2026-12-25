@@ -4,28 +4,28 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::item::ItemStack;
+use crate::model::item::{GEAR_SLOTS, ItemStack};
 use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::deliver::Outbox;
 use super::scene::{Player, Scene};
+use super::source::Source;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The slots that others see.
-const SLOTS: [EquipmentSlot; 6] = [
-    EquipmentSlot::MainHand,
-    EquipmentSlot::OffHand,
-    EquipmentSlot::Feet,
-    EquipmentSlot::Legs,
-    EquipmentSlot::Chest,
-    EquipmentSlot::Head,
-];
-
-/// What a player holds and wears, in the order of [`SLOTS`].
+/// What a player holds and wears, in the order of [`GEAR_SLOTS`].
 pub(super) type Worn = [Option<ItemStack>; 6];
+
+/// The slots of `worn` that hold something.
+fn filled_slots(worn: &Worn) -> Vec<Equipped> {
+    let slots = GEAR_SLOTS.iter().zip(worn);
+    slots
+        .filter(|(_, stack)| stack.is_some())
+        .map(|(&slot, stack)| (slot, stack.clone()))
+        .collect()
+}
 
 /// Vanilla shows cracks to players nearer than this to the block.
 const CRACKS_SEEN: f64 = 32.0;
@@ -61,7 +61,7 @@ pub(super) struct Bodies {
 impl Bodies {
     /// The slot at `index` of [`Worn`].
     pub(super) fn slot(index: usize) -> Option<EquipmentSlot> {
-        SLOTS.get(index).copied()
+        GEAR_SLOTS.get(index).copied()
     }
 
     /// What a player wears on its head.
@@ -72,11 +72,7 @@ impl Bodies {
     /// The filled slots of a player, for a client that starts to see it.
     pub(super) fn filled(&self, id: EntityId) -> Vec<Equipped> {
         let worn = self.worn.get(&id).or_else(|| self.stands.get(&id));
-        let slots = worn.into_iter().flat_map(|w| SLOTS.iter().zip(w));
-        slots
-            .filter(|(_, stack)| stack.is_some())
-            .map(|(&slot, stack)| (slot, stack.clone()))
-            .collect()
+        worn.map(filled_slots).unwrap_or_default()
     }
 
     /// Tells the viewers of the entities of one world what changed about their bodies.
@@ -116,6 +112,28 @@ impl Bodies {
 }
 
 impl State {
+    /// What a client that starts to see an entity is told of its slots.
+    pub(super) fn slots_seen(&self, id: EntityId, source: Option<&Source>) -> Vec<Equipped> {
+        if let Some(Source::Npc(_, npc)) = source {
+            return npc.equipment.clone();
+        }
+        let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_deref());
+        gear.map_or_else(
+            || self.tracking.bodies.filled(id),
+            |g| filled_slots(&g.items),
+        )
+    }
+
+    /// Tells the viewers of an entity that `slot` of it now holds `stack`.
+    pub(crate) fn show_gear(
+        &mut self,
+        id: EntityId,
+        slot: EquipmentSlot,
+        stack: Option<ItemStack>,
+    ) {
+        self.tracking.bodies.dressed.push((id, (slot, stack)));
+    }
+
     /// Shows the others that a player swung an arm.
     pub(crate) fn swing(&mut self, player: EntityId, hand: Hand) {
         let off = hand == Hand::Off;
@@ -133,9 +151,9 @@ impl State {
         let mut kept = BTreeMap::new();
         for p in players {
             let inventory = self.inventories.players.get(&p.entity);
-            let now = SLOTS.map(|slot| inventory.and_then(|i| i.shown(slot)));
+            let now = GEAR_SLOTS.map(|slot| inventory.and_then(|i| i.shown(slot)));
             let old = bodies.worn.remove(&p.entity).unwrap_or_default();
-            let changed: Vec<Equipped> = SLOTS
+            let changed: Vec<Equipped> = GEAR_SLOTS
                 .iter()
                 .zip(old.iter().zip(now))
                 .filter(|(_, (old, now))| old.as_ref() != *now)

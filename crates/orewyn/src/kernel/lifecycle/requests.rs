@@ -8,13 +8,13 @@ use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::plugin::BusMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{ClientOp, Op};
+use crate::kernel::worlds::{ClientOp, Op, Sent};
 
 impl State {
     /// Applies what plugins asked for in this tick, then delivers the bus
     /// messages to the copies for the next tick.
     pub(crate) fn apply_requests(&mut self) {
-        let (ops, mut bus) = self.worlds.take();
+        let (ops, bus) = self.worlds.take();
         self.worlds.drop_fetched();
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
@@ -35,10 +35,13 @@ impl State {
                 op @ Op::ChunkTicket { .. } => self.apply_chunk_ticket(op),
                 Op::Unload { id } => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
-                op @ (Op::SetBlocks(..) | Op::SetBlockEntities(..) | Op::Cause(..)) => {
+                op @ (Op::SetBlocks(..)
+                | Op::SetBlockEntities(..)
+                | Op::Cause(..)
+                | Op::RestoreEntities { .. }
+                | Op::RemoveRestored(..)) => {
                     self.blocks_asked(op);
                 }
-                op @ Op::RestoreEntities { .. } => self.blocks_asked(op),
                 Op::Data(write) => self.write_data(write),
                 Op::WorldData(write) => self.write_world_data(&write),
                 Op::EntityData(write) => self.write_entity_data(&write),
@@ -74,6 +77,11 @@ impl State {
         self.write_player_data(players);
         // After the answers of this tick, which the ops above hold.
         self.finish_console_commands();
+        self.deliver_bus(bus);
+    }
+
+    /// Puts the bus messages of this tick into the inboxes of the copies that they are for.
+    fn deliver_bus(&mut self, mut bus: Vec<Sent>) {
         crate::kernel::worlds::sort_bus(&mut bus);
         for m in bus {
             let to = self.absorbed_into(&m.to, m.to_region);

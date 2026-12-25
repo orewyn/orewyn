@@ -1,5 +1,5 @@
-//! What the kernel does for zombies: the babies and door breakers among new ones, `summon`
-//! with their data, and the doors that they break, as `Zombie` and `BreakDoorGoal` of 26.4.1.
+//! What the kernel does for zombies: the babies and door breakers among new ones, what
+//! `summon` says of them, and the doors that they break, as `Zombie` and `BreakDoorGoal` of 26.4.1.
 
 use std::collections::BTreeMap;
 
@@ -49,21 +49,12 @@ impl Entity {
 }
 
 impl State {
-    /// `summon zombie` with `IsBaby` and `CanBreakDoors`. Returns whether there is one now.
-    pub(crate) fn summon_zombie(
-        &mut self,
-        world: &str,
-        at: [f64; 3],
-        baby: bool,
-        breaks_doors: bool,
-    ) -> bool {
-        let zombie = self.add_lasting(world, "zombie", at, 0.0);
-        let Some(e) = zombie.and_then(|id| self.entities.all.get_mut(&id)) else {
-            return false;
-        };
-        e.grown_to(if baby { FOR_GOOD } else { Life::default() });
-        e.breaks_doors = breaks_doors;
-        true
+    /// Gives a zombie that was summoned with data what `IsBaby` and `CanBreakDoors` say.
+    pub(crate) fn set_zombie(&mut self, id: EntityId, baby: bool, breaks_doors: bool) {
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.grown_to(if baby { FOR_GOOD } else { Life::default() });
+            e.breaks_doors = breaks_doors;
+        }
     }
 
     /// One tick of a mob at a door: its cracks, its knocks and, at the last, its end.

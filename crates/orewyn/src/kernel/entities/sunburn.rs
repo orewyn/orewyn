@@ -1,8 +1,8 @@
 //! Daylight sets the undead on fire, as `Mob.isSunBurnTick` of 26.4.1. The fire is that of
 //! any mob ([`super::wounds`]).
 //!
-//! `ponytail:` a helmet does not keep the fire off, as mobs wear nothing yet. Upgrade path:
-//! issue 1273.
+//! `ponytail:` a helmet keeps the fire off and does not wear out in the sun. Upgrade path:
+//! the durability of the gear of mobs.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::ticks::TickRandom;
@@ -11,6 +11,7 @@ use crate::kernel::entities::sizes::living_size;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::EquipmentSlot;
 
 /// The ticks that the sun sets a mob on fire for: 8 seconds.
 const FIRE: i32 = 160;
@@ -41,6 +42,10 @@ impl State {
 
     fn sun_on(&self, id: EntityId) -> Option<()> {
         let e = self.entities.all.get(&id)?;
+        let gear = e.gear.as_deref();
+        if gear.is_some_and(|g| g.get(EquipmentSlot::Head).is_some()) {
+            return None;
+        }
         let chunks = self.chunks.get(&e.world)?;
         let darken = chunks.sky_darken();
         if !chunks.has_day() || !chunks.dimension().sky_light || darken >= 4 {

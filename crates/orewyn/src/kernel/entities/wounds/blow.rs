@@ -81,7 +81,6 @@ impl State {
             ..Traits::default()
         };
         let mut living = Living::new(max, traits);
-        living.equipment.armor = monster.map_or(0.0, |m| m.armor);
         // Health boost raises the maximum, so the effects come first.
         living.effects.clone_from(&e.wounds.effects);
         let max = living.max_health();
@@ -89,6 +88,8 @@ impl State {
         living.absorption = e.wounds.absorption;
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
+        living.equipment = self.mob_protection(e);
+        living.equipment.armor += monster.map_or(0.0, |m| m.armor);
         Some(Target {
             world: e.world.clone(),
             living,
@@ -118,7 +119,7 @@ impl State {
         let struck = Struck {
             at: mob.position,
             on_ground: mob.on_ground,
-            resistance: 0.0,
+            resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();
