@@ -24,6 +24,7 @@ const WAIT: Duration = Duration::from_secs(10);
 /// A claim on its way to the sender.
 pub(super) struct Request {
     key: String,
+    join: bool,
     /// The last write that was kept before the claim.
     after: u64,
     answer: oneshot::Sender<Claim>,
@@ -40,6 +41,19 @@ impl Outbox {
     /// the key is empty or too long. The claim may have been made without this
     /// instance knowing it: claim again, then release, or the key stays held.
     pub async fn claim(&self, key: &str) -> anyhow::Result<Claim> {
+        self.ask(key, false).await
+    }
+
+    /// [`Self::claim`] for a player who waits to join: the service instance
+    /// tells whoever holds the key to give it up.
+    pub(in crate::instance::cluster) async fn claim_to_join(
+        &self,
+        key: &str,
+    ) -> anyhow::Result<Claim> {
+        self.ask(key, true).await
+    }
+
+    async fn ask(&self, key: &str, join: bool) -> anyhow::Result<Claim> {
         check_key(key)?;
         ensure!(
             self.0.linked.load(Ordering::Acquire),
@@ -49,6 +63,7 @@ impl Outbox {
         let after = self.0.state.lock().await.last;
         let request = Request {
             key: key.to_owned(),
+            join,
             after,
             answer,
         };
@@ -107,6 +122,7 @@ impl Claims {
             let claim = ToService::Claim {
                 id: self.next,
                 key: request.key.clone(),
+                join: request.join,
             };
             self.sent = Some((self.next, request));
             if sender.send(encode(&claim)?).await.is_err() {

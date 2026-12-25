@@ -24,6 +24,11 @@ fn key(uuid: Uuid) -> String {
     format!("player/{uuid}")
 }
 
+/// The player of a [`key`].
+fn player(key: &str) -> Option<Uuid> {
+    key.strip_prefix("player/")?.parse().ok()
+}
+
 /// A player that this instance holds.
 struct Hold {
     /// What it writes with.
@@ -61,7 +66,11 @@ struct Shared {
     runtime: Handle,
     /// Set by the store: completes a new player and refuses data that cannot be read.
     check: std::sync::OnceLock<Check>,
+    /// Set by the link listener: ends the stay of a player wanted elsewhere.
+    give_up: std::sync::OnceLock<GiveUp>,
 }
+
+type GiveUp = Box<dyn Fn(Uuid) + Send + Sync>;
 
 /// Clones share one set of holds.
 #[derive(Clone)]
@@ -81,6 +90,7 @@ impl PlayerHolds {
             changed: Notify::new(),
             runtime: Handle::current(),
             check: std::sync::OnceLock::new(),
+            give_up: std::sync::OnceLock::new(),
         }));
         let writing = holds.clone();
         tokio::spawn(async move { writing.write().await });
@@ -92,6 +102,19 @@ impl PlayerHolds {
     /// Whether players can be admitted now.
     pub(in crate::instance) fn available(&self) -> bool {
         self.0.outbox.linked()
+    }
+
+    /// Sets what ends a player's stay here. It is set once.
+    pub(in crate::instance) fn on_wanted(&self, give_up: impl Fn(Uuid) + Send + Sync + 'static) {
+        let _ = self.0.give_up.set(Box::new(give_up));
+    }
+
+    /// A player waits to join another instance with the key `wanted`, which
+    /// this one holds. Their newest login wins, as in vanilla.
+    pub(in crate::instance) fn wanted(&self, wanted: &str) {
+        if let (Some(uuid), Some(give_up)) = (player(wanted), self.0.give_up.get()) {
+            give_up(uuid);
+        }
     }
 
     fn gate(&self, uuid: Uuid) -> Arc<tokio::sync::Mutex<()>> {

@@ -85,6 +85,7 @@ async fn exchange(
                     FromService::Claimed { id, claim } => claims.answered(outbox, id, claim).await?,
                     FromService::Shared { key, value } => lists.entry(key, value),
                     FromService::AllShared => lists.all_sent(),
+                    FromService::Wanted { key } => lists.wanted(&key),
                 }
             }
             Some(request) = requests.recv() => {

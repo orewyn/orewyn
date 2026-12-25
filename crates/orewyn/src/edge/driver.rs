@@ -12,6 +12,7 @@ use tokio::time::timeout_at;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::external::{self, Relayed};
 use crate::edge::states::login::slot::LoginSlot;
 
 mod stay;
@@ -31,14 +32,15 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some(player)) => {
+        Ok(Some(Arrival::External(relayed))) => external::relay(*relayed, &ctx).await,
+        Ok(Some(Arrival::Game(player))) => {
             let Arrived {
                 io,
                 profile,
                 connection,
                 ctx,
                 place,
-            } = player;
+            } = *player;
             let result = stay::run(io, ctx, &profile, connection).await;
             // The proxy's plugins count the player until here.
             drop(place);
@@ -52,6 +54,14 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         Err(e) if e.is_quiet() => tracing::debug!(%peer, "connection ended: {e}"),
         Err(e) => tracing::info!(%peer, "connection failed: {e}"),
     }
+}
+
+/// How the states before play end.
+enum Arrival {
+    /// The player is in play.
+    Game(Box<Arrived>),
+    /// The player is on an external instance.
+    External(Box<Relayed>),
 }
 
 /// A player who reached play.
@@ -73,7 +83,7 @@ async fn before_play(
     admission: Admission,
     ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
-) -> Result<Option<Arrived>, EdgeError> {
+) -> Result<Option<Arrival>, EdgeError> {
     let after = ctx.settings.pre_play_timeout;
     let mut deadline = tokio::time::Instant::now() + after;
     let late = |_| EdgeError::Timeout {
@@ -81,8 +91,13 @@ async fn before_play(
         after,
     };
     let joining = until_asked(io, admission, ctx, remote_ip);
-    let Some(mut joining) = timeout_at(deadline, joining).await.map_err(late)?? else {
-        return Ok(None);
+    let mut joining = match Box::pin(timeout_at(deadline, joining))
+        .await
+        .map_err(late)??
+    {
+        Some(Asked::Game(joining)) => joining,
+        Some(Asked::External(relayed)) => return Ok(Some(Arrival::External(relayed))),
+        None => return Ok(None),
     };
     let ctx = &joining.ctx;
     let asked = tokio::time::Instant::now();
@@ -99,13 +114,19 @@ async fn before_play(
     let finish = configuration::finish(joining.io, ctx, &mut joining.connection.client);
     let io = timeout_at(deadline, finish).await.map_err(late)??;
     joining.slot.reached_play();
-    Ok(Some(Arrived {
+    Ok(Some(Arrival::Game(Box::new(Arrived {
         io,
         profile: joining.profile,
         connection: joining.connection,
         ctx: joining.ctx,
         place: joining.place,
-    }))
+    }))))
+}
+
+/// What the client has said when the player may be asked.
+enum Asked {
+    Game(Box<Joining>),
+    External(Box<Relayed>),
 }
 
 /// A player in configuration who is not yet through it.
@@ -128,7 +149,7 @@ async fn until_asked(
     admission: Admission,
     ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
-) -> Result<Option<Joining>, EdgeError> {
+) -> Result<Option<Asked>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io, hello) => {
             if let Admission::Refused(_) = admission {
@@ -142,7 +163,12 @@ async fn until_asked(
         }
         handshake::Next::Login(io, hello) => {
             let mut connection = connection_info(&hello, remote_ip);
-            let player = login::run(io, &hello, connection.clone(), admission, ctx).await?;
+            let player = match login::run(io, &hello, connection.clone(), admission, ctx).await? {
+                login::Outcome::Game(player) => *player,
+                login::Outcome::External(relayed) => {
+                    return Ok(Some(Asked::External(relayed)));
+                }
+            };
             let profile = player.profile;
             if let Some(ip) = player.forwarded_ip {
                 connection.remote_ip = ip;
@@ -153,14 +179,14 @@ async fn until_asked(
             tracing::info!(name = %profile.name, id = %profile.id, ip = %connection.remote_ip, "logged in");
             // The slot ends the login if configuration fails or a deadline passes.
             let io = configuration::begin(player.io, &ctx, &mut connection.client).await?;
-            Ok(Some(Joining {
+            Ok(Some(Asked::Game(Box::new(Joining {
                 io,
                 profile,
                 connection,
                 slot: player.slot,
                 ctx,
                 place: player.place,
-            }))
+            }))))
         }
     }
 }
