@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The plugin crates outside the workspace have their own lock files, and the standards check holds them to the versions of the root `Cargo.lock` ([ADR 0282](0282-the-check-runs-its-tests-with-nextest.md)). The three anti-cheat crates ignored theirs in git. A clone had no lock file, so the first build resolved the newest versions of that day, and the next `cargo xtask check` in the same clone failed on them.
+The plugin crates outside the workspace have their own lock files, and the standards check holds them to the versions of the root `Cargo.lock` ([ADR 0282](0282-the-check-runs-its-tests-with-nextest.md)). Three plugin crates ignored theirs in git. A clone had no lock file, so the first build resolved the newest versions of that day, and the next `cargo xtask check` in the same clone failed on them.
 
 ## Decision
 

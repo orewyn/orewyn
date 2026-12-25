@@ -48,7 +48,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 
 ## Plugins
 
-A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md), or add the [anti-cheat](https://github.com/orewyn/assay). See the [plugin guide](plugins.md).
+A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md). See the [plugin guide](plugins.md).
 
 ## What works
 

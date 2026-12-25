@@ -89,7 +89,7 @@ To run behind a Velocity proxy, see the [guide](docs/guides/velocity.md). orewyn
 
 ## Plugins
 
-Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `test/plugins/`. The first-party anti-cheat is [assay](https://github.com/orewyn/assay), in a repository of its own. There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
+Plugins are WebAssembly components (`.wasm` packages). The plugins in this repository are the test plugins in `test/plugins/`. The instance is complete without any of them ([principles](docs/design/principles.md#standalone)). There is no vanilla world foundation plugin yet: vanilla gameplay (blocks, worlds, mobs) is not built, so there is nothing of that kind to compile.
 
 ### Write a plugin
 

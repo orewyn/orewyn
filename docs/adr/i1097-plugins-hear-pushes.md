@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A client moves its own player, so a velocity that the server gives it explains moves that nothing else does. A plugin that predicts movement, such as an anti-cheat, could not know of knockback, explosions, a mace smash, the pull of a fishing rod or another plugin's launch.
+A client moves its own player, so a velocity that the server gives it explains moves that nothing else does. A plugin that predicts movement, such as a movement check, could not know of knockback, explosions, a mace smash, the pull of a fishing rod or another plugin's launch.
 
 ## Decision
 

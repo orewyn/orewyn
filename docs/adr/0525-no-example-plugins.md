@@ -9,7 +9,7 @@ Date: 2026-12-23
 
 ## Decision
 
-Delete `plugins/example/` and the configurations that needed it. Plugin authors learn from the templates, the skills and the SDK guides, which carry their own code. What the tests, the benches and the host benchmarks used from the examples is now a test plugin: `test:status`, `test:flat` and, for what a generator puts into a chunk, the new `test:islands`. The anti-cheat is a first-party plugin, not an example, and stays.
+Delete `plugins/example/` and the configurations that needed it. Plugin authors learn from the templates, the skills and the SDK guides, which carry their own code. What the tests, the benches and the host benchmarks used from the examples is now a test plugin: `test:status`, `test:flat` and, for what a generator puts into a chunk, the new `test:islands`.
 
 ## Consequences
 
