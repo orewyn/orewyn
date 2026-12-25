@@ -93,7 +93,7 @@ async fn a_region_splits_after_the_delay_and_hooks_carry_the_state_to_the_new_re
         "KEPT {kept:?}"
     );
     assert!(
-        common::logs::has_line(&["region split", "from=1"]),
+        common::logs::has_line(&["region split", "minecraft.world.region.from=1"]),
         "{:#?}",
         common::logs::lines()
     );

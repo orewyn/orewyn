@@ -72,7 +72,7 @@ async fn a_message_to_a_key_that_never_existed_is_dropped_and_logged() {
     assert!(!got.iter().any(|t| t.starts_with("bus ")), "{got:?}");
     assert!(common::logs::has_line(&[
         "a bus message was dropped",
-        "region=9"
+        "minecraft.world.region.id=9"
     ]));
     instance.shutdown().await;
 }
