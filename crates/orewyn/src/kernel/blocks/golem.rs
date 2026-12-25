@@ -5,8 +5,10 @@ use orewyn_shared::world::behaviour::Pos;
 use super::react::Reactor;
 use super::write::Editor;
 use crate::kernel::combat::Difficulty;
+use crate::kernel::entities::sizes::living_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::Deed;
 
 impl State {
     /// Does what the head `head` builds at `pos`; see `Builds::build`. Returns whether it
@@ -27,7 +29,8 @@ impl State {
         let Some(reaction) = providers.iter().find_map(|p| p.build(chunks, pos, head)) else {
             return false;
         };
-        let wither = reaction.spawns.iter().any(|s| s.0 == "wither");
+        let spawns = reaction.spawns.clone();
+        let wither = spawns.iter().any(|s| s.0 == "wither");
         let kept_out = player.is_some_and(|player| {
             let blocks: Vec<Pos> = reaction.blocks.iter().map(|b| b.0).collect();
             self.may_change_all(player, blocks.iter().copied()).is_err()
@@ -48,6 +51,24 @@ impl State {
             deferred: &mut self.blocks.deferred,
         }
         .react(reaction);
+        for spawn in &spawns {
+            self.summoned_deeds(world, spawn.0, spawn.1);
+        }
         true
+    }
+
+    /// Tells the advancements of the players near a creature that was just built, as far
+    /// from it as vanilla looks.
+    fn summoned_deeds(&mut self, world: &str, mob: &str, [x, y, z]: [f64; 3]) {
+        let range = if mob == "wither" { 50.0 } else { 5.0 };
+        let Some((width, height, _)) = living_size(mob) else {
+            return;
+        };
+        let reach = f64::from(width) / 2.0 + range;
+        let low = [x - reach, y - range, z - reach];
+        let high = [x + reach, y + f64::from(height) + range, z + reach];
+        for player in self.players_in(world, low, high) {
+            self.deed(player, || Deed::Summoned(format!("minecraft:{mob}")));
+        }
     }
 }

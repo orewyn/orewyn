@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod advancements_creatures;
 mod advancements_deeds;
 mod advancements_falls;
 mod animals_world;
@@ -97,6 +98,7 @@ mod gate;
 mod gestures;
 mod golems;
 mod growth;
+mod hand_work;
 mod hardcore;
 mod harness;
 mod hoppers;

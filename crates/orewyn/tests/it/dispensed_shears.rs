@@ -5,17 +5,15 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{
-    EntityDataValue, InteractionHand, ItemStack,
-};
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use common::building::{item, joined, start, world};
+use common::mobs::{byte, dropped, spawned};
 use common::worlds::{entity_kind, others_until, seen};
 
-/// The metadata index of a dropped item's stack, and of the looks of a sheep or snow golem.
-const STACK: u8 = 8;
+/// The metadata index of the looks of a sheep or snow golem.
 const SHEEP: u8 = 18;
 const GOLEM: u8 = 16;
 
@@ -75,51 +73,6 @@ impl Farm {
         });
         (got, names.collect())
     }
-}
-
-/// The stack that each new item entity showed first. A later count of 2 is two that merged.
-fn dropped(of: &[Other]) -> Vec<i32> {
-    let stack = |wanted: i32| {
-        of.iter().find_map(|o| match o {
-            Other::Described { id, values } if *id == wanted => {
-                values.iter().find_map(|v| match v {
-                    (
-                        STACK,
-                        EntityDataValue::ItemStack {
-                            value: ItemStack::Stack { item, .. },
-                        },
-                    ) => Some(item.0),
-                    _ => None,
-                })
-            }
-            _ => None,
-        })
-    };
-    let kind_of_items = entity_kind("item");
-    of.iter()
-        .filter_map(|o| match o {
-            Other::Spawned { id, kind, .. } if *kind == kind_of_items => stack(*id),
-            _ => None,
-        })
-        .collect()
-}
-
-/// The byte that `of` says the entity has now at `index`.
-fn byte(of: &[Other], entity: i32, index: u8) -> Option<i8> {
-    of.iter().rev().find_map(|o| match o {
-        Other::Described { id, values } if *id == entity => values.iter().find_map(|v| match v {
-            (i, EntityDataValue::Byte { value }) if *i == index => Some(*value),
-            _ => None,
-        }),
-        _ => None,
-    })
-}
-
-fn spawned(of: &[Other], kind: &str) -> usize {
-    let wanted = entity_kind(kind);
-    of.iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted))
-        .count()
 }
 
 #[tokio::test]

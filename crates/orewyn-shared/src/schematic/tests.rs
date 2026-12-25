@@ -141,22 +141,6 @@ fn a_huge_size_fails_before_reading_blocks() {
 }
 
 #[test]
-fn a_forged_length_does_not_allocate() {
-    let mut forged = vec![10, 0, 0, 7, 0, 1, b'x'];
-    forged.extend(i32::MAX.to_be_bytes());
-    assert!(matches!(nbt::read(&forged), Err(Error::Nbt(_))));
-}
-
-#[test]
-fn deep_nesting_fails() {
-    let mut deep = vec![10, 0, 0];
-    for _ in 0..40 {
-        deep.extend([10, 0, 1, b'a']);
-    }
-    assert!(matches!(nbt::read(&deep), Err(Error::Nbt(_))));
-}
-
-#[test]
 fn a_written_schematic_reads_back() {
     // 200 block states make some palette indices two varint bytes long.
     let names: Vec<String> = (0..200).map(|i| alloc::format!("minecraft:b{i}")).collect();

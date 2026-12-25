@@ -18,19 +18,20 @@ impl Reader<'_> {
         Ok([part("template")?, part("base")?, part("addition")?])
     }
 
-    pub(super) fn smithing(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+    pub(super) fn smithing(&self, id: &str, recipe: &Value) -> anyhow::Result<Smithing> {
         let inputs = self.smithing_inputs(recipe)?;
         let transform = Transform {
             inputs: inputs.clone(),
             result: self.stack(recipe)?,
         };
         Ok(Smithing {
+            name: id.into(),
             inputs,
             recipe: Arc::new(transform),
         })
     }
 
-    pub(super) fn trim(&self, recipe: &Value) -> anyhow::Result<Smithing> {
+    pub(super) fn trim(&self, id: &str, recipe: &Value) -> anyhow::Result<Smithing> {
         let inputs = self.smithing_inputs(recipe)?;
         let pattern = recipe.get("pattern").and_then(Value::as_str);
         let trim = Trim {
@@ -38,6 +39,7 @@ impl Reader<'_> {
             pattern: pattern.context("no pattern")?.to_owned(),
         };
         Ok(Smithing {
+            name: id.into(),
             inputs,
             recipe: Arc::new(trim),
         })
