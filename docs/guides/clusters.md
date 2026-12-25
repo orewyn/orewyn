@@ -1,13 +1,13 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, but the instances share no player data, and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, but the instances share no player data yet ([the service instance](#the-service-instance) is its future home), and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
-Each instance of a cluster has a name (1 to 63 of `a-z`, `0-9` and `-`), a role (proxy or game) and a certificate. One command makes the cluster CA, if the folder has none, and the certificates:
+Each instance of a cluster has a name (1 to 63 of `a-z`, `0-9` and `-`), a role (proxy, game or service) and a certificate. One command makes the cluster CA, if the folder has none, and the certificates:
 
 ```sh
-orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2
+orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2 --service store-1
 ```
 
 | File | What it is | Where it goes |
@@ -23,7 +23,7 @@ To replace a certificate before it expires, delete that instance's two files, ru
 
 ## Start the instances
 
-`mode` in `orewyn.toml` says what an instance is: `standalone` (the default), `proxy` or `game`. Each instance of a cluster needs its name and its certificate folder.
+`mode` in `orewyn.toml` says what an instance is: `standalone` (the default), `proxy`, `game` or [`service`](#the-service-instance). Each instance of a cluster needs its name and its certificate folder.
 
 A game instance runs worlds and plugins, takes no player connection, and accepts links from proxies on `cluster.listen`. The default listens on this machine only; for a proxy on another machine, give an address on the private network.
 
@@ -36,7 +36,7 @@ certificates = "cluster-certs"
 listen = "10.0.0.11:25566"
 ```
 
-The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`.
+The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`, and runs `game` and `service`.
 
 A proxy runs no world, and only the [plugins of the role `proxy`](#plugins). Players connect to it on `bind` and `port`. It dials every game instance in `cluster.games`, and dials one again when its link ends.
 
@@ -52,7 +52,34 @@ game-1 = "10.0.0.11:25566"
 game-2 = "10.0.0.12:25566"
 ```
 
-The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy.
+The names must be the names in the certificates, and the role of each certificate must match the mode. A listener that a mode does not open cannot be switched on: `query` on a game instance, and `metrics`, `rcon`, `management`, `http` and `query` on a proxy or a service instance.
+
+## The service instance
+
+A service instance keeps the data that the cluster shares. So far it stores nothing for the game instances: player data, chat and bans come later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+
+```toml
+mode = "service"
+
+[cluster]
+name = "store-1"
+certificates = "cluster-certs"
+listen = "10.0.0.10:25566"
+
+[service]
+path = "service.db"
+```
+
+Each game instance names it, with the name of its certificate:
+
+```toml
+[cluster.service]
+store-1 = "10.0.0.10:25566"
+```
+
+`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+
+While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
 ## What players see
 

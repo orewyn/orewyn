@@ -41,6 +41,8 @@ pub mod host_rays_query;
 pub mod host_recipes_edit;
 pub mod host_registry_read;
 pub mod host_resource_packs_write;
+pub mod host_saved_worlds_delete;
+pub mod host_saved_worlds_manage;
 pub mod host_schedule_timers;
 pub mod host_scope_region_hooks;
 pub mod host_sensors_query;
@@ -52,6 +54,7 @@ pub mod host_templates_write;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod orewyn_lighting_api;
+pub mod orewyn_service_storage_api;
 pub mod orewyn_world_gen_api;
 pub mod orewyn_world_storage_api;
 pub mod orewyn_world_upgrade_api;
@@ -99,6 +102,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_recipes_edit::INFO,
     host_registry_read::INFO,
     host_resource_packs_write::INFO,
+    host_saved_worlds_delete::INFO,
+    host_saved_worlds_manage::INFO,
     host_schedule_timers::INFO,
     host_scope_region_hooks::INFO,
     host_sensors_query::INFO,
@@ -110,6 +115,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     orewyn_lighting_api::INFO,
+    orewyn_service_storage_api::INFO,
     orewyn_world_gen_api::INFO,
     orewyn_world_storage_api::INFO,
     orewyn_world_upgrade_api::INFO,
@@ -172,6 +178,12 @@ pub fn provide_dynamic(
         "host:resource-packs/write" => {
             host_resource_packs_write::provide_dynamic(reg, plugin, provider)
         }
+        "host:saved-worlds/delete" => {
+            host_saved_worlds_delete::provide_dynamic(reg, plugin, provider)
+        }
+        "host:saved-worlds/manage" => {
+            host_saved_worlds_manage::provide_dynamic(reg, plugin, provider)
+        }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
         "host:scope/region-hooks" => {
             host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
@@ -185,6 +197,9 @@ pub fn provide_dynamic(
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "orewyn:lighting/api" => orewyn_lighting_api::provide_dynamic(reg, plugin, provider),
+        "orewyn:service-storage/api" => {
+            orewyn_service_storage_api::provide_dynamic(reg, plugin, provider)
+        }
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
         "orewyn:world-storage/api" => {
             orewyn_world_storage_api::provide_dynamic(reg, plugin, provider)

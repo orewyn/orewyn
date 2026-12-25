@@ -1,8 +1,9 @@
 //! The block entities of test blocks and test instance blocks, under vanilla's keys.
 
 use super::{VanillaContainers, decode, int};
-use crate::model::{TestBlockMode, TestFormat, TestInstance, TestProgress, TestRotation};
+use crate::model::{TestBlockMode, TestFormat, TestInstance, TestProgress};
 use crate::wire::{Encode as _, Nbt, NbtCompound};
+use orewyn_shared::world::behaviour::StructureRotation;
 
 fn bytes(c: &NbtCompound) -> Vec<u8> {
     let mut out = Vec::new();
@@ -55,10 +56,10 @@ impl TestFormat for VanillaContainers {
             _ => [0; 3],
         };
         let rotation = match string(&c, "rotation").as_deref() {
-            Some("clockwise_90") => TestRotation::Clockwise90,
-            Some("180") => TestRotation::Half,
-            Some("counterclockwise_90") => TestRotation::Counterclockwise90,
-            _ => TestRotation::None,
+            Some("clockwise_90") => StructureRotation::Clockwise90,
+            Some("180") => StructureRotation::Half,
+            Some("counterclockwise_90") => StructureRotation::Counterclockwise90,
+            _ => StructureRotation::None,
         };
         let status = match string(&c, "status").as_deref() {
             Some("running") => TestProgress::Running,

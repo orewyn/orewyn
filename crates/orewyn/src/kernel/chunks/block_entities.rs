@@ -19,6 +19,21 @@ impl WorldChunks {
         Some(&entity.nbt)
     }
 
+    /// The block entities of the loaded chunks between the columns of `low` and `high`.
+    pub(crate) fn block_entities_between(
+        &self,
+        low: Pos,
+        high: Pos,
+    ) -> impl Iterator<Item = (Pos, &[u8])> {
+        let [first, last] = [low, high].map(|p| ChunkPos::of_block(p[0], p[2]));
+        (first.x..=last.x)
+            .flat_map(move |x| (first.z..=last.z).map(move |z| ChunkPos { x, z }))
+            .filter_map(|at| self.entries.get(&at)?.chunk.as_ref())
+            .flat_map(|chunk| chunk.block_entities.values())
+            .map(|e| ([e.pos.x, e.pos.y, e.pos.z], e.nbt.as_slice()))
+            .filter(move |(p, _)| [0, 2].iter().all(|&i| (low[i]..=high[i]).contains(&p[i])))
+    }
+
     /// Where the block entities of the full chunks are.
     pub(crate) fn block_entity_positions(&self) -> impl Iterator<Item = Pos> {
         let chunks = self.entries.values().filter_map(|e| e.chunk.as_ref());

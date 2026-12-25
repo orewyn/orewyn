@@ -28,7 +28,7 @@ pub(super) struct Front {
 
 impl Front {
     pub(super) fn prepare(_: &Config) -> anyhow::Result<Self> {
-        anyhow::bail!("this build runs game instances only: set `mode = \"game\"`")
+        anyhow::bail!("this build runs no players: set `mode = \"game\"`")
     }
 
     pub(super) fn plugins(&self, _: EdgeLink) {}

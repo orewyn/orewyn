@@ -57,6 +57,16 @@ impl PlayerStore for AnvilPlayers {
         self.folder.read_statistics(uuid)
     }
 
+    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        let data = self.folder.read_player_values(uuid);
+        data.map_err(|e| e.to_string())
+    }
+
+    fn set_plugin_data(&self, uuid: Uuid, data: &[u8]) -> Result<(), String> {
+        let kept = self.folder.write_player_values(uuid, data);
+        kept.map_err(|e| e.to_string())
+    }
+
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
         let game_type = MODES.iter().position(|m| *m == p.mode).unwrap_or(0);
         let data = PlayerData {

@@ -2,7 +2,7 @@
 //! `PlayerSpawnFinder`, by the game rule `respawn_radius`
 //! ([ADR i1043](../../../../docs/adr/i1043-a-configured-spawn-is-exact.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 
 use orewyn_shared::world::HeightmapKind;
@@ -30,8 +30,11 @@ const WAIT: u64 = 200;
 /// The players that are being placed.
 #[derive(Debug, Default)]
 pub(crate) struct Spread {
-    /// `None` before the first look: the game mode of a join is set by then.
-    searches: BTreeMap<EntityId, Option<Search>>,
+    /// The new players that are not placed yet. The first look is in the next tick: the
+    /// game mode of a join is set by then.
+    joined: BTreeSet<EntityId>,
+    /// The searches that wait for a chunk.
+    searches: BTreeMap<EntityId, Search>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -93,35 +96,45 @@ fn standable(chunks: &WorldChunks, x: i32, z: i32) -> Option<Pos> {
 impl State {
     /// Looks for the place of a player who is new, from the next tick on.
     pub(crate) fn spread_joined(&mut self, player: EntityId) {
-        self.rest.spread.searches.insert(player, None);
+        self.rest.spread.joined.insert(player);
     }
 
     pub(crate) fn forget_spread(&mut self, player: EntityId) {
+        self.rest.spread.joined.remove(&player);
         self.rest.spread.searches.remove(&player);
     }
 
-    /// One tick of the searches: a dead player respawns once its place is found, and a new
-    /// one is moved there.
+    /// One tick of the searches: a new player is moved to its place once it is found, and a
+    /// dead one respawns.
     pub(crate) fn tick_spread(&mut self) {
-        let players: Vec<EntityId> = self.rest.spread.searches.keys().copied().collect();
-        for player in players {
-            if self.deaths.is_dead(player) {
-                self.respawn(player);
-                continue;
-            }
-            let Some(world) = self.members.get(&player).cloned() else {
-                self.forget_spread(player);
-                continue;
-            };
-            // Whoever moved the player in the meantime, such as a plugin, has the last word.
-            if !self.stands_on_spawn(player, &world) {
-                self.forget_spread(player);
-                continue;
-            }
-            if let Found::At(position) = self.spread_spot(player, &world) {
-                let rotation = [0.0, 0.0];
-                self.apply_client(player, ClientOp::Teleport { position, rotation });
-            }
+        let spread = &self.rest.spread;
+        let joined: Vec<EntityId> = spread.joined.iter().copied().collect();
+        let waiting = spread.searches.keys();
+        let respawns: Vec<EntityId> = waiting
+            .filter(|p| !spread.joined.contains(p))
+            .copied()
+            .collect();
+        for player in respawns {
+            self.respawn(player);
+        }
+        for player in joined {
+            self.place_joined(player);
+        }
+    }
+
+    fn place_joined(&mut self, player: EntityId) {
+        let world = self.members.get(&player).cloned();
+        // Whoever moved or killed the player in the meantime, such as a plugin, has the
+        // last word. A respawn looks for its own place.
+        let Some(world) =
+            world.filter(|w| !self.deaths.is_dead(player) && self.stands_on_spawn(player, w))
+        else {
+            self.forget_spread(player);
+            return;
+        };
+        if let Found::At(position) = self.spread_spot(player, &world) {
+            let rotation = [0.0, 0.0];
+            self.apply_client(player, ClientOp::Teleport { position, rotation });
         }
     }
 
@@ -148,7 +161,7 @@ impl State {
         let (Some((radius, [sx, sz])), Some(chunks)) = (radius, self.chunks.get(world)) else {
             return Found::AtSpawn;
         };
-        let started = self.rest.spread.searches.get(&player).copied().flatten();
+        let started = self.rest.spread.searches.get(&player).copied();
         let mut search = started.unwrap_or_else(|| {
             // The same from the same tick and player, so a replay finds the same place.
             let mut hasher = DefaultHasher::new();
@@ -168,7 +181,7 @@ impl State {
                 if self.tick >= search.deadline {
                     return Found::AtSpawn;
                 }
-                self.rest.spread.searches.insert(player, Some(search));
+                self.rest.spread.searches.insert(player, search);
                 self.keep_at(world, TicketKind::Portal, [bx, 0.0, bz]);
                 return Found::Waiting;
             }

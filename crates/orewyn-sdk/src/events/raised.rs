@@ -27,6 +27,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
+use super::life::{PlayerDeath, PlayerRespawn};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
 use super::message_click::PlayerMessageClick;
@@ -98,6 +99,10 @@ pub enum Raised {
     PlayerCommand(PlayerCommand),
     /// `orewyn:player/command-suggest`.
     PlayerCommandSuggest(PlayerCommandSuggest),
+    /// `orewyn:player/death`.
+    PlayerDeath(PlayerDeath),
+    /// `orewyn:player/respawn`.
+    PlayerRespawn(PlayerRespawn),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
     /// `orewyn:player/sleep`.

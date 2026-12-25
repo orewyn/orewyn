@@ -20,4 +20,4 @@ A player that would die was healed in full ([ADR i0196](i0196-melee-damage-is-a-
 - No bed or respawn anchor ([#257](https://github.com/orewyn/orewyn/issues/257)). The spread by `respawn_radius` came with [ADR i1043](i1043-a-configured-spawn-is-exact.md).
 - No kill credit and no fall variants of the messages: they need the environment damage of [#197](https://github.com/orewyn/orewyn/issues/197).
 - Curse of vanishing and named weapons are not read ([#578](https://github.com/orewyn/orewyn/issues/578)).
-- Plugins hear nothing of a death or a respawn yet ([#203](https://github.com/orewyn/orewyn/issues/203)).
+- Plugins hear and decide both ([ADR i0960](i0960-plugins-decide-death-and-respawn.md)).

@@ -83,6 +83,7 @@ mod rest;
 mod rules;
 mod runner;
 mod save_health;
+mod saved_ops;
 mod saving;
 mod sensors;
 pub mod sim;
@@ -93,6 +94,7 @@ mod spread;
 mod statistics;
 mod stats;
 mod store;
+pub(crate) mod structure_blocks;
 mod targets;
 pub(crate) mod testing;
 mod tick;
@@ -145,8 +147,8 @@ pub use worlds::{Job, Scene, Searchable};
 pub use crate::plugin::contracts::Registry;
 pub use blocks::causes::Deed;
 pub use chunks::{
-    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Region, Report,
-    Settings, Template, TemplateWorlds, WorldChunks, storage_key,
+    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
+    SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use commands::CommandEnv;
 pub use config::KernelConfig;
@@ -172,9 +174,9 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
-    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, NpcChange,
-    NpcGesture, PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow,
-    WorldState, Worlds, check_template_path,
+    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, NewWorld,
+    NpcChange, NpcGesture, PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits,
+    WorldRow, WorldState, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

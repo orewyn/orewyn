@@ -1,0 +1,44 @@
+//! Which keys each mode needs and refuses.
+
+use crate::config::Config;
+
+fn refused(toml: &str) -> bool {
+    Config::from_toml(toml).is_err()
+}
+
+#[test]
+fn a_mode_needs_its_keys() {
+    const NAME: &str = "[cluster]\nname = \"a\"\n";
+    const GAMES: &str = "[cluster.games]\ng = \"127.0.0.1:1\"\n";
+    assert!(!refused("mode = \"standalone\""));
+    assert!(refused("mode = \"game\""));
+    assert!(!refused(&format!("mode = \"game\"\n{NAME}")));
+    assert!(refused(&format!("mode = \"proxy\"\n{NAME}")));
+    assert!(!refused(&format!("mode = \"proxy\"\n{NAME}{GAMES}")));
+    assert!(refused(&format!("mode = \"proxy\"\n{GAMES}")));
+    assert!(refused("[cluster]\nlisten = \"localhost\""));
+}
+
+#[test]
+fn a_listener_that_the_mode_leaves_closed_is_refused() {
+    let query = "[query]\nenabled = true\n[cluster]\nname = \"a\"\n";
+    assert!(refused(&format!("mode = \"game\"\n{query}")));
+    assert!(refused(&format!(
+        "mode = \"proxy\"\n{query}[cluster.games]\ng = \"h:1\""
+    )));
+}
+
+#[test]
+fn a_service_instance_and_its_games_need_their_keys() {
+    const NAME: &str = "[cluster]\nname = \"a\"\n";
+    const ONE: &str = "[cluster.service]\ns = \"h:1\"\n";
+    assert!(!refused(&format!("mode = \"service\"\n{NAME}")));
+    assert!(refused("mode = \"service\""));
+    assert!(refused(&format!(
+        "mode = \"service\"\n{NAME}[rcon]\nenabled = true\npassword = \"p\""
+    )));
+    assert!(!refused(&format!("mode = \"game\"\n{NAME}{ONE}")));
+    assert!(refused(&format!("mode = \"game\"\n{NAME}{ONE}t = \"h:2\"")));
+    assert!(refused(&format!("mode = \"service\"\n{NAME}{ONE}")));
+    assert!(refused(&format!("mode = \"standalone\"\n{ONE}")));
+}

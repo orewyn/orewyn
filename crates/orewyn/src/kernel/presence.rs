@@ -130,6 +130,7 @@ impl State {
         self.count_leave(uuid);
         self.save_uuid(uuid);
         if let Some(entity) = self.players.remove(&uuid) {
+            self.worlds.set_online(uuid, false);
             self.notify_presence(entity, Notice::Left);
             self.remove_player(entity);
         }
@@ -170,6 +171,7 @@ impl State {
         let _ = self.store.set(entity, CONNECTION, &row);
         let _ = self.handles.ensure(entity);
         self.players.insert(profile.uuid, entity);
+        self.worlds.set_online(profile.uuid, true);
         self.clients.insert(entity, commands);
         self.places.release(profile.uuid);
         self.enter_default(entity);

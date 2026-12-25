@@ -32,6 +32,7 @@ mod interaction;
 mod inventory;
 mod islands;
 mod item_events;
+mod life;
 mod limits;
 mod links;
 mod loot;

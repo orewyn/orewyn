@@ -220,7 +220,7 @@ StandingSignBlock StandingSignBlock
 StemBlock StemBlock
 StonecutterBlock plain
 StrawBedBlock AbstractBedBlock
-StructureBlock plain 0.5.2 its own shapes and uses
+StructureBlock plain 0.5.2 redstone signals and entities; the kernel saves and loads
 StructureVoidBlock plain
 SugarCaneBlock plain
 SulfurSpikeBlock SpeleothemBlock

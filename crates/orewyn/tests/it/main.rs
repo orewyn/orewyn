@@ -9,6 +9,7 @@
 
 mod advancements;
 mod advancements_deeds;
+mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
@@ -167,6 +168,7 @@ mod replay_regions;
 mod resource_pack;
 mod respawn_points;
 mod save_failures;
+mod saved_worlds;
 mod selectors;
 mod session_rules;
 mod shutdown;
@@ -184,6 +186,7 @@ mod status;
 mod status_effects;
 mod storage;
 mod storms;
+mod structure_blocks;
 mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
@@ -191,6 +194,7 @@ mod swarm;
 mod templates;
 mod templates_far;
 mod test_command;
+mod test_environment;
 mod testclient;
 mod together;
 mod tools_by_hand;

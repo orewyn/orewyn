@@ -70,6 +70,8 @@ pub enum Op {
         /// What its chunks are made of.
         from: CopyRequest,
     },
+    /// A change of the saved worlds, from `host:saved-worlds/manage` or `host:saved-worlds/delete`.
+    Saved(super::SavedOp),
     /// A setting of a world, from `host:worlds/manage`.
     Setting {
         /// The world ID.
@@ -180,6 +182,8 @@ pub enum Op {
     Data(super::DataWrite),
     /// Sets or removes one value that a plugin stores on a world.
     WorldData(super::WorldWrite),
+    /// A value to store on a player, from `host:data/write`.
+    PlayerData(super::PlayerWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of one player's fake blocks, from `host:display/write`.

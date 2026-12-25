@@ -6,6 +6,7 @@ mod access;
 mod database;
 mod play;
 mod plugin;
+mod saved;
 
 /// Every key, in file order and in groups, for `cargo xtask docs`.
 pub const KEYS: &[&[Key]] = &[
@@ -13,7 +14,9 @@ pub const KEYS: &[&[Key]] = &[
     access::KEYS,
     play::KEYS,
     REST,
+    saved::KEYS,
     crate::config::cluster::KEYS,
+    crate::config::service::KEYS,
     plugin::KEYS,
     database::KEYS,
     crate::config::join::KEYS,
@@ -32,7 +35,7 @@ const GENERAL: &[Key] = &[
     },
     Key {
         name: "mode",
-        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster) or `game` (runs worlds and plugins behind a proxy). `bind` and `port`, where players connect, are used by `standalone` and `proxy`.",
+        doc: "What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster), `game` (runs worlds and plugins behind a proxy) or `service` (keeps the data that a cluster shares). `bind` and `port`, where players connect, are used by `standalone` and `proxy`.",
     },
     Key {
         name: "bind",
