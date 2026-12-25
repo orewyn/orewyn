@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::{Cluster, Config};
+use crate::instance::cluster::calls::Calls;
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::WRITES;
 use crate::instance::cluster::{dial, identity};
@@ -55,17 +56,25 @@ impl ServiceLink {
 
     /// Keeps the instance linked, if the config names a service instance. The
     /// start does not wait for it: the game goes on while the service is down.
+    /// The calls of the plugins go over it, and are refused while it is down.
     /// The answer says whether the link is up.
     pub(in crate::instance) fn start(
         self,
         shutdown: &CancellationToken,
         tasks: &TaskTracker,
+        calls: Calls,
     ) -> watch::Receiver<bool> {
         let (up, linked) = watch::channel(false);
+        let stop = shutdown.clone();
         if let Some(target) = self.0 {
-            let stop = shutdown.clone();
             tasks.spawn(async move {
-                stop.run_until_cancelled(keep(target, up)).await;
+                stop.run_until_cancelled(Box::pin(keep(target, up, calls)))
+                    .await;
+            });
+        } else {
+            tasks.spawn(async move {
+                let refused = calls.refuse_all("cluster.service is not set");
+                stop.run_until_cancelled(refused).await;
             });
         }
         linked
@@ -74,7 +83,8 @@ impl ServiceLink {
 
 /// Runs until its task is cancelled.
 #[allow(clippy::infinite_loop, reason = "the caller cancels it")]
-async fn keep(target: Target, up: watch::Sender<bool>) {
+async fn keep(target: Target, up: watch::Sender<bool>, mut calls: Calls) {
+    const DOWN: &str = "the service instance is not linked";
     let Target {
         identity,
         name,
@@ -84,13 +94,15 @@ async fn keep(target: Target, up: watch::Sender<bool>) {
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
-        match dial(&identity, &name, Role::Service, &address).await {
+        let dialled = dial(&identity, &name, Role::Service, &address);
+        match calls.refusing(DOWN, dialled).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");
                 let linked = Instant::now();
                 up.send_replace(true);
                 let mut progressed = false;
-                let ended = serve(link, &outbox, &mut progressed).await;
+                let ended = serve(link, &outbox, &mut progressed, &mut calls).await;
+                calls.lost().await;
                 up.send_replace(false);
                 let why = ended.err().map(|e| format!("{e:#}")).unwrap_or_default();
                 tracing::warn!(service = %name, why, "service instance unlinked");
@@ -102,20 +114,26 @@ async fn keep(target: Target, up: watch::Sender<bool>) {
             }
             Err(e) => tracing::warn!(service = %name, %address, "cannot link: {e}"),
         }
-        tokio::time::sleep(wait).await;
+        calls.refusing(DOWN, tokio::time::sleep(wait)).await;
         wait = (wait * 2).min(RETRY.1);
     }
 }
 
 /// Uses one link until it ends.
-async fn serve(link: Link, outbox: &Outbox, progressed: &mut bool) -> anyhow::Result<()> {
+async fn serve(
+    link: Link,
+    outbox: &Outbox,
+    progressed: &mut bool,
+    calls: &mut Calls,
+) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
     if version >= WRITES {
-        return send(outbox, &sender, &mut receiver, progressed).await;
+        return send(outbox, &sender, &mut receiver, progressed, calls).await;
     }
     tracing::warn!("the service instance is too old to take writes: they wait");
     // It has no message, so a message ends the link.
-    receiver.recv().await?;
+    let why = "the service instance is too old";
+    calls.refusing(why, receiver.recv()).await?;
     Ok(())
 }

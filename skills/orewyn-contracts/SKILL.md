@@ -1,6 +1,6 @@
 ---
 name: orewyn-contracts
-description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, and routable functions at world scope.
+description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, routable functions at world scope, and contracts that a whole cluster shares.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -36,6 +36,10 @@ kind = "extension"
 [plugin.optional]
 "acme:greetings/greeter" = "^1"
 ```
+
+## Cluster scope
+
+For state that every game instance shares. The provider is a normal provider whose manifest has `roles = ["service"]`; it runs on the service instance. The caller does not use `orewyn::contract!` or `requires`: it lists `cluster-services = ["acme:greetings/greeter"]` under `[plugin.permissions]`, needs a `world-plugin` or `scoped-plugin` crate, calls `ctx.cluster_call(contract, function, &[Plain::..])` outside decide, and reads `&orewyn::cluster::Answer` in `#[orewyn::cluster_done]` in a later tick. No handles cross: name players by UUID. `ClusterError::Unavailable` did not run; `Lost` may have run, so repeat only what is safe twice. At most 256 KiB, 16 calls open.
 
 ## Rules
 

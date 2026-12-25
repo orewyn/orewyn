@@ -348,6 +348,7 @@ world world-plugin {
   import host:rays/query@0.1.0;
   import host:images/render@0.1.0;
   import host:jobs/run@0.1.0;
+  import host:cluster/services@0.1.0;
   import host:profiles/lookup@0.1.0;
   import host:http/serve@0.1.0;
   import host:http/send@0.1.0;

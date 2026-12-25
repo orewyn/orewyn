@@ -100,6 +100,8 @@ pub enum EdgeEvent {
     Rendered(Box<crate::model::reply::HostReply>),
     /// A job of a plugin ended.
     Computed(Box<crate::model::reply::HostReply>),
+    /// The answer of a cluster call.
+    Cluster(Box<crate::model::reply::HostReply>),
     /// The profile service answered a plugin.
     Profiled(Box<crate::model::reply::HostReply>),
     /// The folder of a plugin changed on disk.

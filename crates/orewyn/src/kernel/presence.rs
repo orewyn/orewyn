@@ -7,6 +7,7 @@ use crate::model::{
 };
 use uuid::Uuid;
 
+use crate::kernel::CLUSTER_SENDER;
 use crate::kernel::players::{
     CONNECTION, CONNECTION_SIZE, POSITION, POSITION_SIZE, PROFILE, PROFILE_SIZE, connection_row,
     profile_row,
@@ -110,6 +111,9 @@ impl State {
                 EdgeEvent::Computed(reply) => {
                     let sender = crate::kernel::JOBS_SENDER;
                     self.job_reply(Input::Computed, Job::Compute, sender, reply);
+                }
+                EdgeEvent::Cluster(reply) => {
+                    self.job_reply(Input::Cluster, Job::Cluster, CLUSTER_SENDER, reply);
                 }
                 EdgeEvent::Profiled(reply) => {
                     let sender = crate::kernel::PROFILES_SENDER;

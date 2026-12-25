@@ -5,7 +5,8 @@ use std::collections::VecDeque;
 use anyhow::ensure;
 
 use super::Outbox;
-use crate::instance::cluster::protocol::{decode, encode};
+use crate::instance::cluster::calls::Calls;
+use crate::instance::cluster::protocol::{CALLS, decode, encode};
 use crate::instance::cluster::service::messages::{FromService, ToService};
 use crate::net::link::{LinkReceiver, LinkSender};
 
@@ -14,7 +15,8 @@ use crate::net::link::{LinkReceiver, LinkSender};
 const WINDOW: usize = 64;
 
 /// Sends the waiting writes in their order, from the oldest, and forgets each
-/// one that is answered. Returns when the service instance closes the link.
+/// one that is answered; the cluster calls of the plugins go on the same link.
+/// Returns when the service instance closes the link.
 ///
 /// What is on the way when a link ends is sent again on the next one.
 /// `progressed` is set once a write is answered.
@@ -23,6 +25,7 @@ pub(in crate::instance::cluster) async fn send(
     sender: &LinkSender,
     receiver: &mut LinkReceiver,
     progressed: &mut bool,
+    calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let mut sent = VecDeque::new();
     let mut last = 0;
@@ -38,10 +41,23 @@ pub(in crate::instance::cluster) async fn send(
                 let Some(message) = message? else {
                     return Ok(());
                 };
-                let FromService::Written { seq, written } = decode(&message)?;
-                ensure!(sent.pop_front() == Some(seq), "an answer out of order");
-                outbox.answered(seq, written).await?;
-                *progressed = true;
+                match decode(&message)? {
+                    FromService::Written { seq, written } => {
+                        ensure!(sent.pop_front() == Some(seq), "an answer out of order");
+                        outbox.answered(seq, written).await?;
+                        *progressed = true;
+                    }
+                    FromService::Answered { id, answer } => calls.answered(id, answer).await,
+                }
+            }
+            call = calls.recv(), if open => {
+                if sender.version() < CALLS {
+                    calls.unavailable(call.reply, "the service instance is too old").await;
+                    continue;
+                }
+                if let Some(message) = calls.sending(call).await {
+                    open = sender.send(encode(&message)?).await.is_ok();
+                }
             }
             // Only when idle: else each write of a busy caller would restart
             // the read below, and nothing would be sent.

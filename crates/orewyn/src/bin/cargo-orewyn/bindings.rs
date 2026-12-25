@@ -69,6 +69,9 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
     ]
     .iter()
     .any(|p| wants(p))
+        || manifests
+            .iter()
+            .any(|m| !m.permissions.cluster_services.is_empty())
     {
         "world-plugin"
     } else if wants("host:log/write") {

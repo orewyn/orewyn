@@ -56,7 +56,7 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. So far it stores nothing for the game instances: player data, chat and bans come later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. So far orewyn stores nothing of the game instances there: player data, chat and bans come later. It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -85,6 +85,10 @@ What a game instance writes to the service waits in its outbox, the file `cluste
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
+### Shared plugin state
+
+A plugin that lists the role `service` runs once for the cluster, here, and the plugins of the game instances call it ([cluster scope](sdk/contracts.md#cluster-scope)). Put its package into the plugin folder of the service instance and approve its permissions there, and `plugins.approved` of the caller on each game instance must list the contract that it calls, such as `"acme:bank/api"`. A provider that uses the database needs `[database]` in the config of the service instance. While the service is down, calls fail and play goes on; what the provider keeps in memory is lost when the service process ends.
+
 ## What players see
 
 A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks one. While none is linked, the proxy closes new connections. A lost link disconnects its players.
@@ -97,7 +101,7 @@ The proxy needs the vanilla data in `data-dir`, of the same release as the game 
 
 ## Plugins
 
-The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
+The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, `service` on the service instance, or more than one. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
 A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` where the player goes:
 

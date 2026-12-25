@@ -16,6 +16,13 @@ pub(in crate::instance::cluster) enum ToService {
         epoch: u64,
         value: Vec<u8>,
     },
+    /// A call of a cluster-scope contract; `id` names its answer.
+    Call {
+        id: u64,
+        contract: String,
+        function: String,
+        args: Vec<u8>,
+    },
 }
 
 /// What the service instance sends.
@@ -23,4 +30,6 @@ pub(in crate::instance::cluster) enum ToService {
 pub(in crate::instance::cluster) enum FromService {
     /// The answer to a write, in the order of the writes.
     Written { seq: u64, written: bool },
+    /// The answer to a call, as `orewyn_shared::world::cluster` writes it.
+    Answered { id: u64, answer: Vec<u8> },
 }

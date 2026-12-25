@@ -2,8 +2,10 @@
 //! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). The messages on them
 //! are in [`protocol`].
 
+mod calls;
 mod game;
 mod outbox;
+mod plugins;
 pub mod protocol;
 mod proxy;
 mod service;
@@ -13,6 +15,7 @@ use anyhow::{Context as _, bail};
 use crate::config::{Cluster, Config, Member};
 use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
 
+pub(super) use calls::Calls;
 pub(super) use game::accept_proxies;
 pub use outbox::{Delivery, Outbox};
 pub use proxy::Proxy;

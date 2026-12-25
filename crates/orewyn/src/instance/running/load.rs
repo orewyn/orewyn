@@ -13,7 +13,7 @@ use crate::instance::{
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink};
-use crate::plugin::host::{Host, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{ClusterCalls, Host, NativeFoundation, PipelineSettings};
 
 use super::TICK;
 
@@ -24,6 +24,8 @@ pub(super) struct Start<'a> {
     pub(super) recording: Option<RecordingRequest>,
     pub(super) providers: &'a WorldProviders,
     pub(super) access: Arc<Access>,
+    /// Where the cluster calls of the plugins go.
+    pub(super) calls: ClusterCalls,
 }
 
 /// The running kernel, and what the listener needs of what was loaded.
@@ -57,6 +59,7 @@ pub(super) fn load(
         recording,
         providers,
         access,
+        calls,
     } = start;
     let registries = vanilla::load(&config.data_dir)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
@@ -74,7 +77,7 @@ pub(super) fn load(
         .filter_map(|id| biomes.name(id).map(str::to_owned))
         .collect();
     let spawns = commands.spawns.clone();
-    let services = settings::services(config, link, names)?;
+    let services = settings::services(config, link, names, calls)?;
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let mut players = player_store::settings(config, chunked.physics, &items)?;

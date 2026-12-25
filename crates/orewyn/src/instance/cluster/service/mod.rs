@@ -4,6 +4,7 @@
 
 mod client;
 pub(super) mod messages;
+mod providers;
 mod sqlite;
 mod storage;
 
@@ -12,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::Context as _;
-use tokio::sync::watch;
+use tokio::sync::{Semaphore, mpsc, watch};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -22,10 +23,12 @@ pub use storage::{ServiceStorage, WriteId, open_service_storage};
 
 use super::identity;
 use super::protocol::VERSION;
-use super::protocol::{WRITES, decode, encode};
+use super::protocol::{CALLS, OPEN_CALLS, WRITES, decode, encode};
 use crate::config::{Cluster, Config};
 use crate::net::link::{Incoming, Limits, Link, Listener, Role};
+use crate::plugin::host::{Host, LoadReport, MAX_CALL_BYTES};
 use messages::{FromService, ToService};
+use providers::{Calls, Request};
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -37,13 +40,16 @@ type Linked = watch::Sender<Vec<String>>;
 pub struct Service {
     addr: SocketAddr,
     storage: Arc<dyn ServiceStorage>,
+    /// The providers of the cluster-scope contracts.
+    host: Host,
     linked: watch::Receiver<Vec<String>>,
     shutdown: CancellationToken,
     tasks: TaskTracker,
 }
 
 impl Service {
-    /// Loads the certificate, opens the storage and listens for the game instances.
+    /// Loads the certificate and the plugins of the role `service`, opens the
+    /// storage and listens for the game instances.
     ///
     /// # Errors
     ///
@@ -57,6 +63,9 @@ impl Service {
         // Opened before the port, so that a game instance never links to a
         // service that cannot keep its data.
         let storage = open_service_storage(&config.service).await?;
+        let shutdown = CancellationToken::new();
+        let tasks = TaskTracker::new();
+        let (host, calls) = providers::start(config, &tasks)?;
         let listener = Listener::bind(
             *listen,
             &identity,
@@ -69,16 +78,16 @@ impl Service {
         let addr = listener.local_addr()?;
         tracing::info!(%addr, "listening for game instances");
         let (set, linked) = watch::channel(Vec::new());
-        let shutdown = CancellationToken::new();
-        let tasks = TaskTracker::new();
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
+            calls,
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         Ok(Self {
             addr,
             storage,
+            host,
             linked,
             shutdown,
             tasks,
@@ -97,12 +106,19 @@ impl Service {
         self.linked.clone()
     }
 
-    /// Ends every link and closes the storage.
+    /// Which plugins provide contracts here, and which are off.
+    #[must_use]
+    pub fn load_report(&self) -> &LoadReport {
+        self.host.report()
+    }
+
+    /// Ends every link, stops the plugins and closes the storage.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
+        crate::instance::running::off_the_runtime(|| self.host.shutdown());
         if let Err(e) = self.storage.close().await {
             tracing::warn!("closing the storage failed: {e:#}");
         }
@@ -114,6 +130,7 @@ impl Service {
 struct Held {
     linked: Linked,
     storage: Arc<dyn ServiceStorage>,
+    calls: Calls,
 }
 
 async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: TaskTracker) {
@@ -148,7 +165,7 @@ async fn hold(incoming: Incoming, held: Held) {
     let game = link.peer().name.to_string();
     tracing::info!(%game, "game instance linked");
     held.linked.send_modify(|linked| linked.push(game.clone()));
-    match serve(link, &game, held.storage.as_ref()).await {
+    match serve(link, &game, &held).await {
         Ok(()) => tracing::info!(%game, "game instance unlinked"),
         Err(e) => tracing::warn!(%game, "link lost: {e:#}"),
     }
@@ -159,33 +176,68 @@ async fn hold(incoming: Incoming, held: Held) {
     });
 }
 
-/// Makes the writes of one game instance, one at a time and in their order.
-/// A write that the storage fails on ends the link, so that it is sent again.
-async fn serve(link: Link, game: &str, storage: &dyn ServiceStorage) -> anyhow::Result<()> {
+/// Makes the writes of one game instance, one at a time and in their order,
+/// and hands its cluster calls to the providers. A write that the storage fails
+/// on ends the link, so that it is sent again.
+async fn serve(link: Link, game: &str, held: &Held) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
-    while let Some(message) = receiver.recv().await? {
-        anyhow::ensure!(version >= WRITES, "unknown message");
-        let ToService::Write {
-            stream,
-            seq,
-            oldest,
-            key,
-            epoch,
-            value,
-        } = decode(&message)?;
-        // Under the name of the certificate, so that the copy of an outbox
-        // file on another instance is a writer of its own.
-        let writer = format!("{game}/{stream}");
-        let id = WriteId {
-            writer: &writer,
-            seq,
-            oldest,
+    let (answers, mut answered) = mpsc::channel(OPEN_CALLS);
+    let open = Arc::new(Semaphore::new(OPEN_CALLS));
+    loop {
+        let message = tokio::select! {
+            message = receiver.recv() => message?,
+            Some((answer, _place)) = answered.recv() => {
+                sender.send(encode(&answer)?).await?;
+                continue;
+            }
         };
-        let written = storage.put(id, &key, epoch, &value).await?;
-        sender
-            .send(encode(&FromService::Written { seq, written })?)
-            .await?;
+        let Some(message) = message else {
+            return Ok(());
+        };
+        match decode(&message)? {
+            ToService::Write {
+                stream,
+                seq,
+                oldest,
+                key,
+                epoch,
+                value,
+            } => {
+                anyhow::ensure!(version >= WRITES, "unknown message");
+                // Under the name of the certificate, so that the copy of an
+                // outbox file on another instance is a writer of its own.
+                let writer = format!("{game}/{stream}");
+                let id = WriteId {
+                    writer: &writer,
+                    seq,
+                    oldest,
+                };
+                let written = held.storage.put(id, &key, epoch, &value).await?;
+                let written = FromService::Written { seq, written };
+                sender.send(encode(&written)?).await?;
+            }
+            ToService::Call {
+                id,
+                contract,
+                function,
+                args,
+            } => {
+                anyhow::ensure!(version >= CALLS, "unknown message");
+                let size = contract.len() + function.len() + args.len();
+                anyhow::ensure!(size <= MAX_CALL_BYTES, "a call is too long");
+                // A game instance keeps far fewer open than this.
+                let place = Arc::clone(&open).try_acquire_owned();
+                let place = place.context("too many calls are open")?;
+                held.calls.submit(Request {
+                    id,
+                    contract,
+                    function,
+                    args,
+                    answers: answers.clone(),
+                    place,
+                });
+            }
+        }
     }
-    Ok(())
 }

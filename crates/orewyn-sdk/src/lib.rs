@@ -28,6 +28,7 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`jobs`] | Long calculations beside the tick |
+//! | [`cluster`] | Calls of contracts that the whole cluster shares |
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
@@ -75,6 +76,7 @@ pub mod advancements;
 pub mod baked;
 pub mod blocks;
 pub mod clients;
+pub mod cluster;
 pub mod cmd;
 pub mod commands;
 pub mod components;

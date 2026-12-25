@@ -7,12 +7,12 @@ use std::sync::atomic::Ordering;
 
 use crate::kernel::Worlds;
 use crate::plugin::Manifest;
-use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::contracts::{ContractError, Registry};
 use wasmtime::Engine;
 use wasmtime::component::types::ComponentItem;
 use wasmtime::component::{Component, Linker, LinkerInstance, Val};
 
+use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::services::HostServices;
@@ -71,6 +71,8 @@ pub fn build(
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
             } else if contract == host_api::JOBS {
                 crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
+            } else if contract == host_api::CLUSTER {
+                crate::plugin::host::host_cluster::link(&mut def, &f, services, worlds)
             } else if contract == host_api::PROFILES {
                 crate::plugin::host::host_profiles::link(&mut def, &f, services, worlds)
             } else if contract == host_api::HTTP_SEND {
@@ -147,40 +149,6 @@ fn is_read_only(contract: &str, function: &str) -> bool {
     crate::plugin::read_only_calls()
         .iter()
         .any(|(c, f)| c == contract && f == function)
-}
-
-fn allow(manifest: &Manifest, contract: &str, version: &str, import: &str) -> Result<(), String> {
-    let known = CONTRACTS.iter().find(|c| c.id == contract);
-    let Some(known) = known else {
-        // A contract that another plugin defines: the manifest must name it,
-        // and the dependency graph has checked that a plugin provides it.
-        if manifest.requires.contains_key(contract) || manifest.optional.contains_key(contract) {
-            return Ok(());
-        }
-        return Err(format!(
-            "it imports `{import}`, which the host does not offer and the manifest neither requires nor lists as optional"
-        ));
-    };
-    if !version.is_empty() && known.version != version {
-        return Err(format!(
-            "it imports `{import}` but the host has {contract}@{}",
-            known.version
-        ));
-    }
-    if let Some((_, permission)) = HOST_CONTRACTS.iter().find(|(c, _)| *c == contract) {
-        if manifest.permissions.request.contains(*permission) {
-            return Ok(());
-        }
-        return Err(format!(
-            "it imports `{import}` but the manifest does not ask for the permission `{permission}`"
-        ));
-    }
-    if manifest.requires.contains_key(contract) || manifest.optional.contains_key(contract) {
-        return Ok(());
-    }
-    Err(format!(
-        "it imports `{import}` but the manifest neither requires nor lists it as optional"
-    ))
 }
 
 /// A call from a plugin copy to the provider of a contract.

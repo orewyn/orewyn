@@ -13,6 +13,16 @@ pub trait DynContract: Send + Sync {
     /// The provider's error, or why the call could not be made.
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError>;
 
+    /// As [`DynContract::call`], but waits for a provider that is busy. Only for a
+    /// caller that is in no plugin call, else two could wait for each other.
+    ///
+    /// # Errors
+    ///
+    /// As [`DynContract::call`].
+    fn call_waiting(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
+        self.call(function, args)
+    }
+
     /// Whether the provider runs one copy for each region. A call from a
     /// region copy to a provider that is not at region scope is a queued
     /// call ([ADR 0068](../../../docs/adr/0068-queued-calls-run-in-the-documented-order.md)).
