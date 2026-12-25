@@ -176,7 +176,7 @@ async fn worlds_that_name_each_other_are_linked_across_folders() {
 
 /// Where the eyes go: each frame with the way a player looks to place it, so that it faces
 /// into the ring around (0, 63, 4).
-fn ring() -> Vec<(Pos, f32)> {
+pub(crate) fn ring() -> Vec<(Pos, f32)> {
     (-1..=1)
         .flat_map(|i| {
             [

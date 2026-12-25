@@ -1,0 +1,26 @@
+//! The messages of the link between a game and the service instance, encoded
+//! as [`super::super::protocol`] does.
+
+use serde::{Deserialize, Serialize};
+
+/// What a game instance sends.
+#[derive(Debug, Serialize, Deserialize)]
+pub(in crate::instance::cluster) enum ToService {
+    /// A write of the outbox, as [`super::WriteId`] and
+    /// [`super::ServiceStorage::put`] take it.
+    Write {
+        stream: String,
+        seq: u64,
+        oldest: u64,
+        key: String,
+        epoch: u64,
+        value: Vec<u8>,
+    },
+}
+
+/// What the service instance sends.
+#[derive(Debug, Serialize, Deserialize)]
+pub(in crate::instance::cluster) enum FromService {
+    /// The answer to a write, in the order of the writes.
+    Written { seq: u64, written: bool },
+}

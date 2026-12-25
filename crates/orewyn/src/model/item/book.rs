@@ -139,6 +139,25 @@ impl Book {
         self.ids.get(name).copied()
     }
 
+    /// Whether a crafting grid of these items that makes `result` is of a recipe that the
+    /// book shows but `known` does not hold, as `limited_crafting` refuses. What no entry of
+    /// the book makes cannot be unlocked, so it is never locked.
+    #[must_use]
+    pub fn locks(&self, items: &[i32], result: i32, known: &BTreeSet<String>) -> bool {
+        let mut listed = false;
+        let entries = self
+            .recipes
+            .iter()
+            .filter(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(items));
+        for recipe in entries {
+            if known.contains(&*recipe.name) {
+                return false;
+            }
+            listed = true;
+        }
+        listed
+    }
+
     /// Every recipe, in the order of the IDs.
     #[must_use]
     pub fn recipes(&self) -> &[Arc<BookRecipe>] {

@@ -81,6 +81,10 @@ store-1 = "10.0.0.10:25566"
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
+What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Nothing in orewyn writes to the service yet; a program that embeds the instance does with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+
+If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
+
 ## What players see
 
 A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks one. While none is linked, the proxy closes new connections. A lost link disconnects its players.

@@ -57,11 +57,9 @@ impl State {
         let targets = |from: usize, stack: &ItemStack| {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
         };
+        let unlocked = self.unlocked_only(player);
         let inventory = self.inventory(player);
-        if let Allowed::Drag(slots) = allowed {
-            let over = slots.iter().filter_map(|s| usize::try_from(*s).ok());
-            inventory.drag = Drag::over(click.button >> 2, over.collect());
-        }
+        resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
         let mut board = Board {
             slots: before.clone(),
@@ -74,6 +72,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             maps: maps.as_deref(),
+            unlocked,
             charted: Vec::new(),
             spill: Vec::new(),
             thrown: Vec::new(),
@@ -229,6 +228,14 @@ impl State {
         {
             open.choice = None;
         }
+    }
+}
+
+/// Takes up again the drag that plugins were asked about.
+fn resume_drag(drag: &mut Drag, click: SlotClick, allowed: &Allowed<'_>) {
+    if let Allowed::Drag(slots) = allowed {
+        let over = slots.iter().filter_map(|s| usize::try_from(*s).ok());
+        *drag = Drag::over(click.button >> 2, over.collect());
     }
 }
 

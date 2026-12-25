@@ -174,6 +174,7 @@ impl State {
         let mut slots = self.assemble(player, open.as_ref(), &layout);
         let data = std::sync::Arc::clone(&self.inventories.data);
         let targets = |_: usize, _: &ItemStack| Vec::new();
+        let unlocked = self.unlocked_only(player);
         let mut board = Board {
             slots: std::mem::take(&mut slots),
             cursor: None,
@@ -185,6 +186,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             maps: self.inventories.maps.as_deref(),
+            unlocked,
             charted: Vec::new(),
             spill: Vec::new(),
             thrown: Vec::new(),

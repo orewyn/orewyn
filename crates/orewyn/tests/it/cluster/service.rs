@@ -12,14 +12,14 @@ use crate::common;
 const WAIT: Duration = Duration::from_secs(30);
 
 /// A CA in `dir`, with certificates for `service-1` and `game-1`.
-fn cluster(dir: &Path) {
+pub(super) fn cluster(dir: &Path) {
     certs::create_ca(dir).unwrap();
     for (instance, role) in [("service-1", Role::Service), ("game-1", Role::Game)] {
         certs::issue(dir, &instance.parse().unwrap(), role, 1).unwrap();
     }
 }
 
-fn service_config(dir: &Path, listen: &str) -> Config {
+pub(super) fn service_config(dir: &Path, listen: &str) -> Config {
     Config::from_toml(&format!(
         "mode = \"service\"\n[service]\npath = '{}'\n\
          [cluster]\nname = \"service-1\"\ncertificates = '{}'\nlisten = \"{listen}\"\n",
@@ -37,12 +37,7 @@ async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
         .await
         .unwrap();
     let address = service.local_addr().to_string();
-    let game = common::start(&format!(
-        "mode = \"game\"\n[cluster]\nname = \"game-1\"\ncertificates = '{}'\n\
-         listen = \"127.0.0.1:0\"\n[cluster.service]\nservice-1 = \"{address}\"\n",
-        dir.path().display(),
-    ))
-    .await;
+    let game = start_game(dir.path(), &address).await;
     let mut up = game.service_linked();
     let mut games = service.linked();
     until(up.wait_for(|up| *up)).await;
@@ -59,6 +54,18 @@ async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
     game.shutdown().await;
     until(service.linked().wait_for(Vec::is_empty)).await;
     service.shutdown().await;
+}
+
+/// A game instance that links to the service at `address`.
+pub(super) async fn start_game(dir: &Path, address: &str) -> Instance {
+    common::start(&format!(
+        "mode = \"game\"\n[cluster]\nname = \"game-1\"\ncertificates = '{}'\n\
+         listen = \"127.0.0.1:0\"\noutbox = '{}'\n\
+         [cluster.service]\nservice-1 = \"{address}\"\n",
+        dir.display(),
+        dir.join("outbox.db").display(),
+    ))
+    .await
 }
 
 async fn until<T>(change: impl Future<Output = Result<T, tokio::sync::watch::error::RecvError>>) {

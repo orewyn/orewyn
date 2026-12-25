@@ -1,6 +1,7 @@
 //! What players hear and see of the changes of a tick, sent after the blocks
 //! ([worlds](../../../../docs/design/worlds.md#sounds-and-block-effects)).
 
+use orewyn_shared::world::game_rules::GLOBAL_SOUND_EVENTS;
 use std::collections::BTreeMap;
 
 use crate::model::{NamedSound, PlayerCommand, SoundFrom, WorldEffect};
@@ -59,9 +60,6 @@ impl Cue {
     /// Vanilla's test: closer than the range to where it happens.
     fn carries_to(&self, [x, y, z]: [f64; 3]) -> bool {
         let (from, range) = match self.effect {
-            Effect::Level {
-                event: END_PORTAL, ..
-            } => return true,
             Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
                 (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0)))
             }
@@ -109,16 +107,19 @@ impl State {
                 (w == world).then_some((*e, [p.x, p.y, p.z]))
             })
             .collect();
+        let global = self.rules_of(world).bool(GLOBAL_SOUND_EVENTS);
         for (nth, mut cue) in (0_u64..).zip(cues) {
             self.sound_out(&mut cue, nth, &here);
-            // An end portal that opens is heard in every world.
-            let everywhere = matches!(
+            // An end portal that opens is heard in every world, unless the rule of its
+            // world says otherwise.
+            let opens = matches!(
                 cue.effect,
                 Effect::Level {
                     event: END_PORTAL,
                     ..
                 }
             );
+            let everywhere = global && opens;
             let listeners: Vec<EntityId> = if everywhere {
                 self.players.values().copied().collect()
             } else {

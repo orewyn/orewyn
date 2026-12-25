@@ -192,6 +192,15 @@ public final class MovementOracle {
         String line();
     }
 
+    /**
+     * One tick as a level runs it. Without the common part the old position stays at the start,
+     * and a player that stands still touches every block on the straight way from there.
+     */
+    private static void levelTick(Entity entity) {
+        entity.commonTick();
+        entity.tick();
+    }
+
     private static final Gson GSON = new Gson();
 
     private static void start(Entity entity, JsonObject spec) {
@@ -273,7 +282,7 @@ public final class MovementOracle {
 
         @Override
         public void step() {
-            tick();
+            levelTick(this);
         }
 
         /** A long fall would leave a dead mob, which does not move. */
@@ -325,7 +334,7 @@ public final class MovementOracle {
 
         @Override
         public void step() {
-            tick();
+            levelTick(this);
         }
 
         @Override
