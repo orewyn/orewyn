@@ -12,6 +12,7 @@ use super::line::Line;
 use super::{FORMAT, InspectorSettings};
 
 /// Starts the writer. `None` if the file cannot be opened.
+// complexity: 25, from before the limit (#1446)
 pub(super) fn spawn(
     settings: &InspectorSettings,
     dropped: Arc<AtomicU64>,

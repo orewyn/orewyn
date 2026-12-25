@@ -43,6 +43,7 @@ pub fn moving(block: Option<Moving>, describe: impl Fn(u32) -> String) -> Value 
 }
 
 /// The first difference from the recording, if any. `skip` names watches to leave out.
+// complexity: 33, from before the limit (#1446)
 pub fn run(
     w: &mut impl Rig,
     case: &Value,

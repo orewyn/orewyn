@@ -21,6 +21,7 @@ fn mul(c: [f32; 2], linear: bool, s: &[f32], start: usize, stride: usize) -> f32
 }
 
 /// Fills `out` (laid out by `volume`) from the `cells` samples, following the plans.
+// complexity: 33, from before the limit (#1446)
 pub(super) fn upscale(
     plans: [Plan; 3],
     out: &mut [f32],

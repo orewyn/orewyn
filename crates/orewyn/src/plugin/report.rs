@@ -140,6 +140,7 @@ fn find<'a>(id: &str, defs: &'a [&'a EventDef]) -> Option<&'a EventDef> {
 /// Finds every conflict among the plugins that will run. The result does
 /// not depend on the order of `plugins` or of the config keys.
 #[must_use]
+// complexity: 29, from before the limit (#1446)
 pub fn conflict_report(
     plugins: &[&Manifest],
     bands: &BTreeMap<PluginId, Band>,

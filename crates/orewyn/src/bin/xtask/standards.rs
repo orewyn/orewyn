@@ -5,6 +5,7 @@
 //! names the check that enforces it. The checks that are not a lint live here.
 
 mod adr;
+mod complexity;
 mod deps;
 mod file_length;
 mod independence;
@@ -13,6 +14,7 @@ mod locks;
 mod naming;
 mod releases;
 mod skips;
+mod sources;
 mod test_layout;
 
 use std::fs;
@@ -30,8 +32,8 @@ pub(crate) use locks::sync as sync_locks;
 /// check also fails on what it cannot find out.
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
-        "check: coding standards (lint inheritance, workspace dependencies, file length, test \
-         layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel, the oldest \
+        "check: coding standards (lint inheritance, workspace dependencies, file length, function \
+         complexity, test layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel, the oldest \
          link version)"
     );
     let mut problems = Vec::new();
@@ -48,6 +50,8 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     }
     // Fuzz targets are not members of the workspace.
     file_length::check(root, &root.join("test/fuzz"), &mut problems)?;
+    let sources = sources::read(root)?;
+    complexity::check(&sources, &mut problems)?;
     lints::own_tables(root, members, &mut problems)?;
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;

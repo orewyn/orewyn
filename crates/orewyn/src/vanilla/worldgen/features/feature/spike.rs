@@ -54,6 +54,7 @@ impl Spike {
         }
     }
 
+    // complexity: 23, from before the limit (#1446)
     fn cone(&self, ctx: &mut Ctx, [x, y, z]: [i32; 3], height: i32, width: i32) {
         for dy in 0..height {
             let scale = (1.0 - java::i2f(dy) / java::i2f(height)) * java::i2f(width);

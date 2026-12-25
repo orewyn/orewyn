@@ -122,6 +122,7 @@ fn may_place_on(region: &dyn Level, block: State, support: State, support_pos: [
 
 /// `state.canSurvive(level, pos)`.
 #[must_use]
+// complexity: 23, from before the limit (#1446)
 pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     let reg = region.states();
     let get = |p: [i32; 3]| region.at(p);

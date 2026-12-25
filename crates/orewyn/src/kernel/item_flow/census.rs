@@ -149,6 +149,7 @@ impl State {
     }
 
     /// The blocks, minecarts, boats, stands and frames of the loaded chunks.
+    // complexity: 22, from before the limit (#1446)
     fn count_chunks(
         &self,
         census: &mut Census,

@@ -107,6 +107,7 @@ impl TabList {
 
 impl State {
     /// The changes of the tab list of each client, which open its outbox.
+    // complexity: 27, from before the limit (#1446)
     pub(super) fn tab_list_changes(&mut self, players: &[Player]) -> Outbox {
         let roster = players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
         let roster = roster.collect();

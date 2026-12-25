@@ -112,6 +112,7 @@ impl EndSpike {
     }
 
     /// The walls and roof of iron bars, five blocks wide and four high.
+    // complexity: 23, from before the limit (#1446)
     fn cage(&self, region: &mut Region, spike: &Spike) {
         for dx in -2_i32..=2 {
             for dz in -2_i32..=2 {

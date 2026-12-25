@@ -146,6 +146,7 @@ fn burn_neighbours(
 }
 
 /// New flames in the air near blocks that can burn.
+// complexity: 27, from before the limit (#1446)
 fn catch(
     w: &World<'_>,
     pending: &mut Pending<'_>,
