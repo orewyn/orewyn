@@ -27,13 +27,7 @@ impl State {
             self.entities.knots.remove(&knot);
             self.remove_entity(knot);
         }
-        let leashed: Vec<(EntityId, EntityId)> = self
-            .entities
-            .all
-            .iter()
-            .filter_map(|(&id, e)| Some((id, e.leash?)))
-            .collect();
-        for (mob, holder) in leashed {
+        for (mob, holder) in self.leashed() {
             self.tick_leash(mob, holder);
         }
         let empty: Vec<EntityId> = self
@@ -51,10 +45,10 @@ impl State {
 
     /// Takes the leash off a mob that cannot keep it, and drops the lead where it is.
     pub(crate) fn release(&mut self, mob: EntityId) {
-        let Some(e) = self.entities.all.get(&mob).filter(|e| e.leash.is_some()) else {
+        let Some(t) = self.tether(mob).filter(|t| t.holder.is_some()) else {
             return;
         };
-        let world = e.world.clone();
+        let world = t.world.into_owned();
         self.set_leash(mob, None);
         if self.rules_of(&world).bool(ENTITY_DROPS) {
             self.drop_lead(mob);
@@ -70,11 +64,10 @@ impl State {
     }
 
     fn tick_leash(&mut self, mob: EntityId, holder: EntityId) {
-        let Some(e) = self.entities.all.get(&mob) else {
+        let Some(t) = self.tether(mob) else {
             return;
         };
-        let (world, position) = (e.world.clone(), e.position);
-        let width = e.living.as_ref().map_or(0.0, |m| f64::from(m.build.width));
+        let (world, position, width) = (t.world.into_owned(), t.position, t.width);
         let end = self.holder(holder, &world);
         let length = self.leash_length(mob, holder);
         let (Some(end), Some(length)) = (end, length.filter(|&d| d <= SNAP)) else {
@@ -85,20 +78,35 @@ impl State {
             return;
         };
         let stretch = length - (ELASTIC - end.width - width);
-        // Nothing moves a rider or a mob far from every player, so no speed may pile up.
-        let held_still = self
-            .entities
-            .all
-            .get(&mob)
-            .is_none_or(|e| e.vehicle.is_some() || !self.simulates(e));
-        if stretch <= 0.0 || held_still {
+        if stretch <= 0.0 {
             return;
         }
-        if let Some(e) = self.entities.all.get_mut(&mob) {
-            let toward = end.feet.iter().zip(position);
-            for (speed, (to, from)) in e.velocity.iter_mut().zip(toward) {
-                *speed += (to - from) / length * stretch * PULL;
-            }
+        let toward: [f64; 3] =
+            std::array::from_fn(|a| (end.feet[a] - position[a]) / length * stretch * PULL);
+        self.tug(mob, toward);
+    }
+
+    /// Adds `speed` to what a leash pulls, if that can move at all.
+    fn tug(&mut self, id: EntityId, speed: [f64; 3]) {
+        // Nothing moves a rider or a mob far from every player, so no speed may pile up.
+        let still = self.entities.all.get(&id);
+        if still.is_some_and(|e| e.vehicle.is_some() || !self.simulates(e)) {
+            return;
+        }
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.velocity = std::array::from_fn(|a| e.velocity[a] + speed[a]);
+            return;
+        }
+        // The client of a player who steers moves their boat.
+        let riders = self.entities.riding.riders(id);
+        if riders.first().is_some_and(|r| self.members.contains_key(r)) {
+            return;
+        }
+        if let Some((world, number)) = self.tracking.boat_world(id)
+            && let Some(chunks) = self.chunks.get_mut(&world)
+            && let Some(boat) = chunks.boats.get_mut(number)
+        {
+            boat.velocity = std::array::from_fn(|a| boat.velocity[a] + speed[a]);
         }
     }
 }

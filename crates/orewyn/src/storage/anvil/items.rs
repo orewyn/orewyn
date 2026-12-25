@@ -12,6 +12,7 @@ use crate::model::item::{
 use crate::wire::{Encode, Nbt, NbtCompound};
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
+pub(crate) use components::decode;
 pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::read_stack;
@@ -47,17 +48,6 @@ use crafter::{DISABLED, read_disabled, write_disabled};
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;
-
-pub(super) fn decode(nbt: &[u8]) -> NbtCompound {
-    let mut input = nbt;
-    if input.is_empty() {
-        return NbtCompound::new();
-    }
-    NbtCompound::decode_stored(&mut input).unwrap_or_else(|e| {
-        tracing::error!("bad block entity: {e}");
-        NbtCompound::new()
-    })
-}
 
 impl ContainerFormat for VanillaContainers {
     fn read_stack(&self, table: &ItemTable, mut nbt: &[u8]) -> Option<ItemStack> {
@@ -215,6 +205,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn mapped(&self, components: &[u8]) -> bool {
         held::mapped(components)
+    }
+
+    fn lodestone(&self, components: &[u8]) -> Option<(String, [i32; 3])> {
+        washing::lodestone(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {
