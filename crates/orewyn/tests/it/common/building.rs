@@ -149,6 +149,14 @@ pub async fn place(client: &mut TestClient, name: &str, at: [i32; 3], sequence: 
         .unwrap();
 }
 
+/// Waits until the client sees `want` at `at`, however briefly it stays.
+pub async fn passes(client: &mut TestClient, at: [i32; 3], want: &str) {
+    let state = state_of(want).unwrap();
+    let time = Duration::from_secs(30);
+    let got = client.wait_for_block(at, state, time).await.unwrap();
+    assert!(got, "{want} at {at:?} {:#?}", logs::lines());
+}
+
 pub fn assert_blocks(client: &TestClient, want: &[([i32; 3], Option<u32>)]) {
     for ([x, y, z], state) in want {
         assert_eq!(client.block_at(*x, *y, *z), *state, "at {x} {y} {z}");
