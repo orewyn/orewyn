@@ -16,21 +16,30 @@ const ENTITIES_A_TICK: usize = 2048;
 /// The bytes of entities of one tick, half of what the host takes.
 const BYTES_A_TICK: usize = 2 << 20;
 
-/// The host call that places one part.
-type Send = fn(WorldHandle, [i32; 3], &[u8]) -> Result<(), Error>;
+/// The host call that places one part, with the tag of the entities.
+type Send = fn(WorldHandle, [i32; 3], &[u8], Option<u32>) -> Result<(), Error>;
 
 /// The entities that a build still has to place.
 #[derive(Debug)]
 pub(super) struct Restore {
     at: [i32; 3],
+    tag: Option<u32>,
     /// For each tick, how many entities and their bytes as the host takes them.
     parts: VecDeque<(usize, Vec<u8>)>,
     // A pointer, so that a plugin that only builds blocks does not import `host:entities`.
     send: Send,
 }
 
-fn send(world: WorldHandle, [x, y, z]: [i32; 3], part: &[u8]) -> Result<(), Error> {
-    Ok(write::restore(world.to_wit(), x, y, z, part)?)
+fn send(
+    world: WorldHandle,
+    [x, y, z]: [i32; 3],
+    part: &[u8],
+    tag: Option<u32>,
+) -> Result<(), Error> {
+    Ok(match tag {
+        Some(tag) => write::restore_tagged(world.to_wit(), x, y, z, part, tag),
+        None => write::restore(world.to_wit(), x, y, z, part),
+    }?)
 }
 
 /// One entity as the host takes it.
@@ -68,7 +77,7 @@ impl Restore {
     /// Places the next part.
     pub(super) fn step(&mut self, world: WorldHandle) -> Result<(), Error> {
         if let Some((_, part)) = self.parts.front() {
-            (self.send)(world, self.at, part)?;
+            (self.send)(world, self.at, part, self.tag)?;
             self.parts.pop_front();
         }
         Ok(())
@@ -106,11 +115,65 @@ impl Ctx {
         at: [i32; 3],
         entities: &[Entity],
     ) -> Result<(), Error> {
+        self.queue_restore(world, at, entities, None)
+    }
+
+    /// As [`Ctx::restore_entities`], and notes on each entity that this plugin placed it with
+    /// `tag`, so that [`Ctx::remove_restored_entities`] takes it away, as an undo does. The
+    /// note is saved with the entity.
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    /// use orewyn::schematic::Schematic;
+    ///
+    /// fn paste(ctx: &mut Ctx, world: WorldHandle, house: &Schematic) -> Result<(), Error> {
+    ///     ctx.restore_entities_tagged(world, [0, 64, 0], &house.entities, 1)
+    /// }
+    ///
+    /// fn undo(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ///     ctx.remove_restored_entities(world, 1)
+    /// }
+    /// # let _ = (paste, undo);
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::build`].
+    pub fn restore_entities_tagged(
+        &mut self,
+        world: WorldHandle,
+        at: [i32; 3],
+        entities: &[Entity],
+        tag: u32,
+    ) -> Result<(), Error> {
+        self.queue_restore(world, at, entities, Some(tag))
+    }
+
+    /// Removes, at the end of the tick, the entities of a world that this plugin placed with
+    /// `tag`, without drops. Entities in chunks that are not loaded stay, and so do those of
+    /// a build that has still to place them: see [`Ctx::building`]. Needs
+    /// `host:entities/write`.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world.
+    pub fn remove_restored_entities(&mut self, world: WorldHandle, tag: u32) -> Result<(), Error> {
+        Ok(write::remove_restored(world.to_wit(), tag)?)
+    }
+
+    fn queue_restore(
+        &mut self,
+        world: WorldHandle,
+        at: [i32; 3],
+        entities: &[Entity],
+        tag: Option<u32>,
+    ) -> Result<(), Error> {
         if entities.is_empty() {
             return Ok(());
         }
         let restore = Restore {
             at,
+            tag,
             parts: parts(entities),
             send,
         };

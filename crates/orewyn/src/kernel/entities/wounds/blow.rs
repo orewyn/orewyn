@@ -86,6 +86,7 @@ impl State {
         living.absorption = e.wounds.absorption;
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
+        living.equipment = self.mob_protection(e);
         Some(Target {
             world: e.world.clone(),
             living,
@@ -115,7 +116,7 @@ impl State {
         let struck = Struck {
             at: mob.position,
             on_ground: mob.on_ground,
-            resistance: 0.0,
+            resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();

@@ -60,6 +60,7 @@ impl State {
                 let as_saved = Stamp::default();
                 self.stamp_entities(&world, at, &entities, &as_saved, true);
             }
+            Op::RemoveRestored(world, mark) => self.remove_restored(&world, &mark),
             _ => {}
         }
     }

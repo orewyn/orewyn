@@ -15,6 +15,7 @@ mod breeding;
 mod bucket;
 mod clicks;
 mod eggs;
+mod gear;
 mod goats;
 mod grazing;
 mod grids;
@@ -41,6 +42,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use crate::model::Metadata;
+use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
@@ -91,6 +93,8 @@ pub(crate) struct Entity {
     pub living: Option<Box<Mover>>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<Natural>,
+    /// What it holds and wears; `None` for a mob that neither does nor picks up.
+    pub gear: Option<Box<Gear>>,
     /// What storage gave that the kernel does not run, to be written back.
     pub kept: Option<Box<Kept>>,
     /// The outside spawned or steers it, so it has no mind of its own.
@@ -172,6 +176,7 @@ impl Entity {
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
             natural: None,
+            gear: None,
             kept: None,
             head: None,
             steered: false,

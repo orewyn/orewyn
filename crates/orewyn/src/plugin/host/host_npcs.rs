@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use crate::kernel::{Hide, NpcChange, NpcGesture, Sender, Worlds};
-use crate::model::{EquipmentSlot, Equipped, Hand, Npc, NpcForm, NpcLook, NpcSkin};
+use crate::model::item::GEAR_SLOTS;
+use crate::model::{Equipped, Hand, Npc, NpcForm, NpcLook, NpcSkin};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
@@ -58,22 +59,12 @@ fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
 /// Vanilla's limit on a horizontal coordinate, which also bounds the height here.
 const MAX_COORDINATE: f64 = 3.0e7;
 
-/// The equipment slots in the order of their numbers, vanilla's.
-const SLOTS: [EquipmentSlot; 6] = [
-    EquipmentSlot::MainHand,
-    EquipmentSlot::OffHand,
-    EquipmentSlot::Feet,
-    EquipmentSlot::Legs,
-    EquipmentSlot::Chest,
-    EquipmentSlot::Head,
-];
-
-/// What packed items put on an NPC: each entry's slot is its number in [`SLOTS`].
+/// What packed items put on an NPC: each entry's slot is its number in [`GEAR_SLOTS`].
 fn equipment(worlds: &Worlds, bytes: &[u8]) -> Result<Vec<Equipped>, ContractError> {
     let data = worlds.item_data().map_err(failed)?;
     let mut worn: Vec<Equipped> = Vec::new();
     for (number, stack) in host_items::read(&data, bytes, None)? {
-        let slot = SLOTS.get(usize::from(number)).copied();
+        let slot = GEAR_SLOTS.get(usize::from(number)).copied();
         let slot = slot.ok_or_else(|| failed("an equipment slot is 0 to 5"))?;
         if worn.iter().any(|(s, _)| *s == slot) {
             return Err(failed("an equipment slot is given once"));
@@ -83,7 +74,7 @@ fn equipment(worlds: &Worlds, bytes: &[u8]) -> Result<Vec<Equipped>, ContractErr
         }
     }
     // The same items in another order are no change.
-    worn.sort_by_key(|(slot, _)| SLOTS.iter().position(|s| s == slot));
+    worn.sort_by_key(|(slot, _)| GEAR_SLOTS.iter().position(|s| s == slot));
     Ok(worn)
 }
 
