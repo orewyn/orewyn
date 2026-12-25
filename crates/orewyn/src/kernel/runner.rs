@@ -146,8 +146,7 @@ fn start(st: &mut State, world_set: &WorldSet) {
 
 /// Builds the state of a kernel: the store, the host components, the worlds.
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
-    parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    let (catalog, components) = declared::declared(&parts);
+    let (catalog, components) = declared::declared(&mut parts);
     let mut st = State {
         inspector: inspector(&parts, stats),
         pool: declared::pool(parts.config.workers),

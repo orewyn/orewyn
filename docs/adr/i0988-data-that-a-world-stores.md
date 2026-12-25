@@ -11,7 +11,7 @@ Issue [#988](https://github.com/orewyn/orewyn/issues/988), the second part of [#
 - `host:data/read` gains `world` and `host:data/write` gains `set-world`, with the entries, keys, sharing and permissions of chunks and blocks. A world holds at most 32 KiB, and its writes count against the same limits of a plugin's tick.
 - The values of a world in an Anvil save are `data.values` in `data/orewyn/plugin_data.dat` of its dimension, gzip NBT like the other saved files. Vanilla leaves the file alone. Two worlds of one save and different dimensions have their own values.
 - They are read when the world loads and written on a save, a stop and every 6000 ticks while the instance autosaves, as the world border is. A file that cannot be read is logged and never written over.
-- A temporary world, and a world with another storage or none, keeps its values until it unloads or the instance stops. A copy of a template starts without values, and a reset removes them.
+- A temporary world, a `read-only` world, and a world with another storage or none, keeps its values until it unloads or the instance stops. A copy of a template starts without values, and a reset removes them.
 
 ## Consequences
 

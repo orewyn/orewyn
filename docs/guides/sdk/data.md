@@ -310,7 +310,7 @@ assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 
 `world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk or a block, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
 
-`ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
+`ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
 

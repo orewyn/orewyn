@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 use crate::kernel::events::Catalog;
 use crate::kernel::runner::KernelParts;
 
-/// What the manifests of all plugins declare: the events and the components.
-pub(super) fn declared(parts: &KernelParts) -> (Catalog, BTreeMap<PluginId, usize>) {
+/// What the manifests of all plugins declare: the events and the components. Leaves the
+/// slots in the order of their plugin IDs.
+pub(super) fn declared(parts: &mut KernelParts) -> (Catalog, BTreeMap<PluginId, usize>) {
+    parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
     let manifests: Vec<&crate::plugin::Manifest> = parts
         .slots
         .iter()
