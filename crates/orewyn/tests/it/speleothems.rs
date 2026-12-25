@@ -2,13 +2,11 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::common::building::{assert_blocks, joined, start, state_of, world};
-use crate::common::worlds::seen;
+use crate::common::worlds::{seen, until};
 
 /// The ID of nausea in vanilla's registry.
 const NAUSEA: i32 = 8;
@@ -65,10 +63,9 @@ async fn potent_sulfur_under_water_sickens_who_stands_at_its_vent() {
         &[([0, 62, 0], "potent_sulfur"), ([0, 63, 0], "water")],
     );
     instance.command("tp Ann 0.5 63 0.5");
-    let got = ann.effected_for(Duration::from_secs(2)).await.unwrap();
-    let sick = got
-        .iter()
-        .any(|e| matches!(e, Effected::Started { effect: NAUSEA, .. }));
-    assert!(sick, "{got:?}");
+    let sick = |e: &Effected| matches!(e, Effected::Started { effect: NAUSEA, .. });
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(sick)).await;
+    assert!(got.iter().any(sick), "{got:?}");
     instance.shutdown().await;
 }

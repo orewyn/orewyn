@@ -102,6 +102,7 @@ mod weather;
 mod world_events;
 mod world_plugin;
 mod world_settings;
+mod world_values;
 mod worlds;
 mod writes;
 

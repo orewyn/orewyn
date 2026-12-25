@@ -48,12 +48,17 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
 
 ```rust
+# use orewyn::prelude::*;
+# struct Chunks;
+# #[orewyn::handlers]
+# impl Chunks {
 #[orewyn::on_world("orewyn:world/chunk-generated")]
 fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
     if let Some([x, z]) = event.chunk {
         ctx.info(format!("new chunk {x} {z} in {}", event.world));
     }
 }
+# }
 ```
 
 `ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
@@ -163,12 +168,17 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
 
 ```rust
+# use orewyn::prelude::*;
+# fn progress(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 if !ctx.advancement(player, "minecraft:story/root")?.done {
     ctx.grant_advancement(player, "minecraft:story/root")?;
 }
 let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
 ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
 ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+# Ok(())
+# }
+# let _ = progress;
 ```
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.

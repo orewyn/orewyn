@@ -5,12 +5,10 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::clients::{SCOPES, only};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
-use orewyn::tools::testclient::{Seen, ShownItem, TestClient};
+use common::worlds::{TWO_WORLDS, join, next_seen, seen};
+use orewyn::tools::testclient::{Seen, ShownItem};
 
 fn opened() -> Seen {
     Seen::MenuOpened {
@@ -35,35 +33,27 @@ fn items(got: &Seen, bread: i32) {
     );
 }
 
-async fn next(client: &mut TestClient) -> Seen {
-    client
-        .next_seen(Duration::from_secs(2))
-        .await
-        .unwrap()
-        .unwrap()
-}
-
 #[tokio::test]
 async fn a_plugin_opens_changes_and_closes_a_menu() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:menu", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("no item `no_such_item`".into())
         );
-        assert_eq!(next(&mut ann).await, opened());
-        items(&next(&mut ann).await, 1);
+        assert_eq!(next_seen(&mut ann).await, opened());
+        items(&next_seen(&mut ann).await, 1);
         // A click moves nothing: the contents come again. The plugin hears it.
         ann.click_menu(4, 0).await.unwrap();
-        items(&next(&mut ann).await, 1);
+        items(&next_seen(&mut ann).await, 1);
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("click 1 4 0 false".into())
         );
         // The plugin changes the open menu: no new screen.
-        items(&next(&mut ann).await, 2);
-        assert_eq!(next(&mut ann).await, Seen::MenuClosed);
+        items(&next_seen(&mut ann).await, 2);
+        assert_eq!(next_seen(&mut ann).await, Seen::MenuClosed);
         instance.shutdown().await;
     }
 }
@@ -73,11 +63,11 @@ async fn a_plugin_hears_the_player_close_a_menu() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:menu", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
-        next(&mut ann).await;
-        assert_eq!(next(&mut ann).await, opened());
-        items(&next(&mut ann).await, 1);
+        next_seen(&mut ann).await;
+        assert_eq!(next_seen(&mut ann).await, opened());
+        items(&next_seen(&mut ann).await, 1);
         ann.close_menu().await.unwrap();
-        assert_eq!(next(&mut ann).await, Seen::Message("closed 1".into()));
+        assert_eq!(next_seen(&mut ann).await, Seen::Message("closed 1".into()));
         // The plugin stopped changing the menu that the player closed.
         assert_eq!(seen(&mut ann, 800).await, []);
         instance.shutdown().await;
@@ -181,7 +171,7 @@ async fn a_plugin_reads_the_operator_level_from_ops_json() {
             let (mut client, _) = join(&instance, name).await;
             // Wait for the message itself: a busy machine can take over a second to join.
             assert_eq!(
-                next(&mut client).await,
+                next_seen(&mut client).await,
                 Seen::Message(format!("operator level {level}"))
             );
             assert_eq!(seen(&mut client, 300).await, []);

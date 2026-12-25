@@ -8,6 +8,7 @@ use crate::model::pregen::SavedRuns;
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
+use crate::model::values::SavedValues;
 use crate::model::{Directory, Spawns};
 use uuid::Uuid;
 
@@ -32,6 +33,8 @@ pub struct CommandEnv {
     pub weather: BTreeMap<String, WeatherSlot>,
     /// The chunk tickets of each world that is saved.
     pub tickets: BTreeMap<String, Arc<dyn SavedTickets>>,
+    /// Where the values that plugins store on each saved world are kept.
+    pub world_values: BTreeMap<String, Arc<dyn SavedValues>>,
     /// Where the runs of `pregenerate` are kept; `None` keeps them until the instance stops.
     pub pregeneration: Option<Arc<dyn SavedRuns>>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
