@@ -77,6 +77,17 @@ pub enum MetadataValue {
         /// Those of them that are ambient.
         faint: u64,
     },
+    /// The entity that a fishing bobber hangs on, or none.
+    Hooked(Option<Hooked>),
+}
+
+/// An entity by what a client's ID for it comes from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Hooked {
+    /// Anything that is no player, by kernel ID.
+    Object(u64),
+    /// A player.
+    Player(Uuid),
 }
 
 /// The index of a value in the data of its entity type, and the value.
@@ -95,6 +106,15 @@ pub enum EntityLook {
         kind: u16,
         /// The type's extra number of a spawn, such as the block state of a falling block.
         data: i32,
+        /// The values that differ from the type's defaults.
+        metadata: Vec<Metadata>,
+    },
+    /// An object whose spawn names the player that it belongs to, such as a fishing bobber.
+    Owned {
+        /// The type.
+        kind: u16,
+        /// The player.
+        owner: Uuid,
         /// The values that differ from the type's defaults.
         metadata: Vec<Metadata>,
     },

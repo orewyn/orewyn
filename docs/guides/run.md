@@ -61,6 +61,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Walking in survival mode (the default world), with other players visible, with what they hold and wear, their arm swings and the cracks in the blocks that they mine; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
 - Water and lava that flow, ladders and other climbing, blocks that slow, lift or bounce a player, and gliding on an elytra.
 - Bows, crossbows, tridents, snowballs, eggs, ender pearls, thrown potions, wind charges, firework rockets and the small fireballs that a dispenser shoots from fire charges.
+- Fishing with a rod: the bobber floats, a fish bites after vanilla's wait, which rain, a covered sky and Lure change, and reeling in gives an item from vanilla's fishing table with experience. Treasure needs open water, and Luck of the Sea makes it likelier. The bobber also hooks and pulls players, mobs and items.
 - Placing armour stands, item frames, paintings and minecarts.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. A block placed from an item keeps what the item holds; only an operator gives signs, lecterns, command blocks and spawners their data. On an entity it does nothing yet.

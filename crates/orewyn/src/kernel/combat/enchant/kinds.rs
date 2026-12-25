@@ -81,6 +81,10 @@ pub enum Enchant {
     Lunge,
     /// Silk touch.
     SilkTouch,
+    /// Lure.
+    Lure,
+    /// Luck of the sea.
+    LuckOfTheSea,
 }
 
 /// One enchantment on an item.
@@ -103,7 +107,7 @@ impl Enchantment {
     }
 }
 
-pub(super) const COUNT: usize = 39;
+pub(super) const COUNT: usize = 41;
 
 pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::Protection, "protection"),
@@ -145,4 +149,6 @@ pub(super) const FILES: [(Enchant, &str); COUNT] = [
     (Enchant::WindBurst, "wind_burst"),
     (Enchant::Lunge, "lunge"),
     (Enchant::SilkTouch, "silk_touch"),
+    (Enchant::Lure, "lure"),
+    (Enchant::LuckOfTheSea, "luck_of_the_sea"),
 ];

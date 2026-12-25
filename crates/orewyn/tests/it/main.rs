@@ -76,6 +76,7 @@ mod explosions;
 mod eyeblossoms;
 mod falling;
 mod fire;
+mod fishing;
 mod fluids;
 mod forceload;
 mod forwarding;
