@@ -116,7 +116,7 @@ Result: a playable creative server, ready for minigames.
 ## 0.8.x World formats
 
 - 0.8.0: Polar ([prompt](../milestones/0.8.0.md)). The storage, the converter and templates from Polar are in. Older Polar versions with upgrades, and interoperation with the reference implementation, are not proven yet.
-- 0.8.1: Slime ([prompt](../milestones/0.8.1.md)). Built; checked in both directions against the current tool ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). Not done: maps of older Minecraft versions ([issue 306](https://github.com/orewyn/orewyn/issues/306)).
+- 0.8.1: Slime ([prompt](../milestones/0.8.1.md)). Built; checked in both directions against the current tool ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). Maps of older Minecraft versions load ([ADR i0306](../adr/i0306-slime-maps-of-older-minecraft.md)). Not read: Slime versions 9 to 11 ([issue 1396](https://github.com/orewyn/orewyn/issues/1396)).
 - 0.8.2: Linear ([prompt](../milestones/0.8.2.md)). Built: `linear:storage` and the converter. The full check on main decides when it is done.
 
 Formats in 0.8.x implement the internal trait `WorldStorage`. 0.7.3 does not freeze it ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)).

@@ -1,11 +1,12 @@
-//! Version 12: version 13 without the world flags and the parts that they add. The version
-//! history of the format description says only that 13 added "additional world data"; no file of
-//! this version was checked.
+//! Version 12, as `AdvancedSlimePaper` 4.0 writes it: no world flags, so no POI and no
+//! scheduled ticks, and before each of the two light arrays of a section a byte that says
+//! whether it is there, block light first.
 
 use crate::storage::anvil::ChunkCodec;
+use orewyn_shared::world::LIGHT_BYTES;
 
 use super::Slime;
-use super::chunk::read_body;
+use super::chunk::{Layout, Light, read_body};
 use super::cursor::Cursor;
 use crate::storage::whole::WorldImage;
 
@@ -15,5 +16,20 @@ pub(super) fn read(
     input: &mut Cursor<'_>,
 ) -> Result<WorldImage, String> {
     let data_version = slime.check_version(input.i32()?)?;
-    read_body(slime, codec, input, data_version, 0)
+    let layout = Layout { flags: 0, light };
+    read_body(slime, codec, input, data_version, &layout)
+}
+
+fn light<'a>(input: &mut Cursor<'a>) -> Result<Light<'a>, String> {
+    let block = array(input)?;
+    Ok([array(input)?, block])
+}
+
+/// A light array behind its presence byte.
+fn array<'a>(input: &mut Cursor<'a>) -> Result<Option<&'a [u8]>, String> {
+    match input.u8()? {
+        0 => Ok(None),
+        1 => input.take(LIGHT_BYTES).map(Some),
+        other => Err(format!("a light array is marked {other}, not 0 or 1")),
+    }
 }

@@ -35,6 +35,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR 0495](../adr/0495-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0283](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A new ADR is named `iNNNN-title.md` after its issue, then `iNNNN.2-title.md`; older ones keep `NNNN-title.md`; no two share a number ([ADR i0473](../adr/i0473-adr-numbers-come-from-issues.md)) |
+| Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)) |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR i0313](../adr/i0313-four-crates.md)) |
 | Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR i0550](../adr/i0550-game-build.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
@@ -125,7 +126,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
-| No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools |
+| No `eprintln!` in a library | `clippy::print_stderr` | 81 | Use `tracing` in libraries; allow it in the command-line tools. Done: `orewyn::kernel` |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |
 | The same lints for the other `test/plugins/`, `templates/` and `fuzz/` | the lint inheritance check | 3 workspaces | Give each workspace the table and add them to the check |
 

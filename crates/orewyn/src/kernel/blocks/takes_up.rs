@@ -39,13 +39,19 @@ impl LiveState {
         if hive.is_some() {
             self.hives.insert(pos);
         }
+        let spawner = name.and_then(crate::kernel::spawners::entity_of);
+        if spawner.is_some() {
+            self.spawners.insert(pos, None);
+        } else {
+            self.spawners.remove(&pos);
+        }
         let format = self.items.as_ref().and_then(|d| d.format.clone())?;
         let container = source
             .or_else(|| hopper.then_some("minecraft:hopper"))
             .or_else(|| detector.then_some(DETECTOR));
         let nbt = match container {
             Some(entity) => format.write(&[], entity, &ContainerData::default()),
-            None => match hive {
+            None => match hive.or(spawner) {
                 Some(entity) => format.with_data(entity, &[]),
                 None => {
                     crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)?

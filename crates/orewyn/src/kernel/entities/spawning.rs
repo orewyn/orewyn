@@ -138,7 +138,11 @@ impl State {
     }
 
     /// The mobs that count towards the caps, and the bodies that take up room.
-    fn living_in(&self, world: &str, players: &[[f64; 3]]) -> (Vec<Counted<'static>>, Vec<Aabb>) {
+    pub(crate) fn living_in(
+        &self,
+        world: &str,
+        players: &[[f64; 3]],
+    ) -> (Vec<Counted<'static>>, Vec<Aabb>) {
         let mut mobs = Vec::new();
         let (width, height) = PLAYER;
         let mut bodies: Vec<Aabb> = players

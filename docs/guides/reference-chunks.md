@@ -68,7 +68,7 @@ cargo xtask reference-upgrades --accept-eula
 cargo xtask slime-tool
 ```
 
-The last one fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
+The last one fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), and its [1.21 build](../adr/i0306-slime-maps-of-older-minecraft.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
 
 ## Check that vanilla opens an orewyn world
 

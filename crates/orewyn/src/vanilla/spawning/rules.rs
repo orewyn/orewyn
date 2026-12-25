@@ -9,10 +9,11 @@ use super::place::Place;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Place<'_> {
-    /// `SpawnPlacements.checkSpawnRules` for the natural cycle.
+    /// `SpawnPlacements.checkSpawnRules` for the natural cycle, or for a spawner.
     pub(super) fn allows(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let below = self.below();
-        let ground = || below.block().on & kind.bit != 0;
+        // `Mob.checkMobSpawnRules` asks nothing of the block below for a spawner.
+        let ground = || self.spawner || below.block().on & kind.bit != 0;
         match kind.traits.rule {
             Rule::Any => true,
             Rule::Ground => ground(),
@@ -28,7 +29,9 @@ impl Place<'_> {
             }
             Rule::SkeletonHorse => below.tagged("animals_spawnable_on") && self.bright_enough(),
             Rule::Monster => self.dark_enough(random) && ground(),
-            Rule::SurfaceMonster => self.dark_enough(random) && ground() && self.sees_sky(),
+            Rule::SurfaceMonster => {
+                self.dark_enough(random) && ground() && (self.spawner || self.sees_sky())
+            }
             Rule::ColdMonster => self.cold_monster(kind, random),
             Rule::Water(deep, shallow) => self.near_surface(deep, shallow),
             Rule::TropicalFish => {
@@ -40,7 +43,7 @@ impl Place<'_> {
             Rule::Drowned => self.drowned(random),
             Rule::Guardian => {
                 (random.next_int_bounded(20) == 0 || !self.sees_sky_from_water())
-                    && self.water()
+                    && (self.spawner || self.water())
                     && below.water()
             }
             Rule::GlowSquid => {
@@ -57,7 +60,8 @@ impl Place<'_> {
             Rule::Slime => self.slime(kind, random),
             Rule::Strider => self.under_lava_surface(),
             Rule::NotOnWart => !below.named("minecraft:nether_wart_block"),
-            Rule::AwayFromPlayers => ground() && !self.player_within(5.0),
+            // A spawner asks nothing of silverfish and endermites.
+            Rule::AwayFromPlayers => self.spawner || (ground() && !self.player_within(5.0)),
             Rule::Patrol => self.light().1 <= 8 && ground(),
         }
     }
@@ -79,6 +83,24 @@ impl Place<'_> {
                 self.pos[1] >= self.sea_level()
                     && (below.named("minecraft:grass_block")
                         || below.name().is_some_and(|n| n.ends_with("_leaves")))
+            }
+            // The blocks of vanilla's `InfestedBlock`, by the block that each hides in.
+            Likes::HostBlock => {
+                let host = |n: &str| {
+                    matches!(
+                        n.strip_prefix("minecraft:"),
+                        Some(
+                            "stone"
+                                | "cobblestone"
+                                | "stone_bricks"
+                                | "mossy_stone_bricks"
+                                | "cracked_stone_bricks"
+                                | "chiseled_stone_bricks"
+                                | "deepslate"
+                        )
+                    )
+                };
+                self.below().name().is_some_and(host) || self.magic_light() <= 0.5
             }
             Likes::Mycelium => {
                 self.below().named("minecraft:mycelium") || self.magic_light() >= 0.5
@@ -105,8 +127,9 @@ impl Place<'_> {
     }
 
     fn cold_monster(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
-        let spawns = self.dark_enough(random) && self.below().block().on & kind.bit != 0;
-        if self.in_biomes("spawns_cold_variants_underground") {
+        let ground = self.spawner || self.below().block().on & kind.bit != 0;
+        let spawns = self.dark_enough(random) && ground;
+        if self.spawner || self.in_biomes("spawns_cold_variants_underground") {
             return spawns;
         }
         let mut up = self.above();
@@ -124,6 +147,10 @@ impl Place<'_> {
     }
 
     fn drowned(&self, random: &mut LegacyRandom) -> bool {
+        // A spawner's drowned needs only the dark.
+        if self.spawner {
+            return self.dark_enough(random);
+        }
         if !self.below().water() {
             return false;
         }
@@ -145,6 +172,10 @@ impl Place<'_> {
     }
 
     fn slime(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
+        // A spawner's slime asks for no slime chunk and no swamp.
+        if self.spawner {
+            return true;
+        }
         let ground = self.below().block().on & kind.bit != 0;
         let [x, y, z] = self.pos;
         if self.in_biomes("allows_surface_slime_spawns")
