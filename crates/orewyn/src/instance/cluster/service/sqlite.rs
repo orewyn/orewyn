@@ -201,6 +201,20 @@ impl ServiceStorage for Sqlite {
         })
     }
 
+    fn keys<'a>(&'a self, prefix: &'a str) -> Answer<'a, Vec<String>> {
+        Box::pin(async move {
+            // No key sorts after the prefix with the last character behind it.
+            Ok(sqlx::query_scalar(
+                "SELECT key FROM storage WHERE key >= ? AND key < ? AND value != x'' \
+                 ORDER BY key",
+            )
+            .bind(prefix)
+            .bind(format!("{prefix}{}", char::MAX))
+            .fetch_all(&self.0)
+            .await?)
+        })
+    }
+
     fn put<'a>(
         &'a self,
         write: WriteId<'a>,
