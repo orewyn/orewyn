@@ -16,7 +16,7 @@ mod shared_lists;
 use anyhow::{Context as _, bail};
 
 use crate::config::{Cluster, Config, Member};
-use crate::net::link::{Identity, InstanceName, Limits, Link, Role, Version, connect};
+use crate::net::link::{Identity, InstanceName, Limits, Link, Role, Version, Versions, connect};
 
 pub(super) use calls::Calls;
 pub(super) use game::{Drain, accept_proxies};
@@ -61,9 +61,16 @@ fn identity(member: &Member, role: Role) -> anyhow::Result<Identity> {
     Ok(identity)
 }
 
-/// The version of the link messages that `member` speaks.
-fn version_of(member: &Member) -> Version {
-    member.link_version.map_or(protocol::VERSION, Version)
+/// The versions of the link messages that `member` speaks.
+fn versions_of(member: &Member) -> Versions {
+    let release = Versions {
+        oldest: protocol::OLDEST,
+        current: protocol::VERSION,
+    };
+    // A stand-in for an instance of another release speaks that one only.
+    member
+        .link_version
+        .map_or(release, |v| Versions::only(Version(v)))
 }
 
 /// Resolves the address and opens the link to `name`, to the first address that answers.
@@ -72,13 +79,13 @@ async fn dial(
     name: &InstanceName,
     role: Role,
     address: &str,
-    version: Version,
+    versions: Versions,
 ) -> anyhow::Result<Link> {
     let limits = Limits::default();
     let mut last = None;
     let addresses: Vec<_> = tokio::net::lookup_host(address).await?.collect();
     for addr in addresses {
-        match connect(addr, identity, name, role, version, limits).await {
+        match connect(addr, identity, name, role, versions, limits).await {
             Ok(link) => return Ok(link),
             Err(e) => last = Some(e),
         }
