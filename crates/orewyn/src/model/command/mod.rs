@@ -20,12 +20,13 @@ pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 
 /// The names of the built-in commands and their aliases, which no plugin may
 /// take. `time`, and the commands of later milestones, are reserved too.
-pub const RESERVED: [&str; 46] = [
+pub const RESERVED: [&str; 51] = [
     "ban",
     "ban-ip",
     "banlist",
     "backup",
     "clear",
+    "defaultgamemode",
     "deop",
     "dialog",
     "difficulty",
@@ -49,9 +50,13 @@ pub const RESERVED: [&str; 46] = [
     "pregenerate",
     "profiler",
     "recipe",
+    "save-all",
+    "save-off",
+    "save-on",
     "say",
     "seed",
     "setblock",
+    "setidletimeout",
     "setworldspawn",
     "spectate",
     "stop",
