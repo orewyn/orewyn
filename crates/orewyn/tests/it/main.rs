@@ -181,6 +181,7 @@ mod resource_pack;
 mod respawn_points;
 mod save_failures;
 mod saved_entities;
+mod saved_looks;
 mod saved_worlds;
 mod selectors;
 mod session_rules;

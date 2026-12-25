@@ -1,0 +1,66 @@
+use super::VanillaContainers;
+use crate::model::{AppearanceFormat as _, MetadataValue, Text, VariantRegistry};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+
+fn shown(kind: &str, nbt: &NbtCompound) -> Vec<(u8, MetadataValue)> {
+    VanillaContainers.appearance(kind, &encode_to_vec(nbt))
+}
+
+fn string(v: &str) -> Nbt {
+    Nbt::String(v.to_owned())
+}
+
+#[test]
+fn a_shorn_red_sheep_packs_its_colour_and_flag_in_one_byte() {
+    let sheep = NbtCompound::new()
+        .with("Color", Nbt::Byte(14))
+        .with("Sheared", Nbt::Byte(1));
+    assert_eq!(shown("sheep", &sheep), [(18, MetadataValue::Byte(0x1e))]);
+}
+
+#[test]
+fn a_named_tamed_wolf_shows_its_name_variant_and_collar() {
+    let wolf = NbtCompound::new()
+        .with("CustomName", string("Rex"))
+        .with("CustomNameVisible", Nbt::Byte(1))
+        .with("variant", string("minecraft:snowy"))
+        .with("Owner", Nbt::IntArray(vec![1, 2, 3, 4]))
+        .with("CollarColor", Nbt::Byte(11));
+    let got = shown("wolf", &wolf);
+    for want in [
+        (2, MetadataValue::OptionalText(Text::plain("Rex"))),
+        (3, MetadataValue::Bool(true)),
+        (
+            23,
+            MetadataValue::Variant(VariantRegistry::Wolf, "snowy".into()),
+        ),
+        (18, MetadataValue::Byte(0x04)),
+        (21, MetadataValue::Int(11)),
+    ] {
+        assert!(got.contains(&want), "{want:?} in {got:?}");
+    }
+}
+
+#[test]
+fn numbers_of_variants_are_read_and_unknown_ones_are_left_out() {
+    let horse = NbtCompound::new().with("Variant", Nbt::Int(2 | 3 << 8));
+    assert_eq!(
+        shown("horse", &horse),
+        [(19, MetadataValue::Int(2 | 3 << 8))]
+    );
+    let rabbit = NbtCompound::new().with("RabbitType", Nbt::Int(99));
+    assert_eq!(shown("rabbit", &rabbit), [(18, MetadataValue::Int(99))]);
+    let parrot = NbtCompound::new().with("Variant", Nbt::Int(7));
+    assert_eq!(shown("parrot", &parrot), []);
+    let cow = NbtCompound::new().with("variant", string("minecraft:purple"));
+    assert_eq!(shown("cow", &cow), []);
+    let slime = NbtCompound::new().with("Size", Nbt::Int(3));
+    assert_eq!(shown("slime", &slime), [(18, MetadataValue::Int(4))]);
+}
+
+#[test]
+fn a_chest_is_shown_only_on_a_mob_that_can_carry_one() {
+    let chested = NbtCompound::new().with("ChestedHorse", Nbt::Byte(1));
+    assert_eq!(shown("donkey", &chested), [(19, MetadataValue::Bool(true))]);
+    assert_eq!(shown("skeleton_horse", &chested), []);
+}
