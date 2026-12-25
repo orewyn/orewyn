@@ -20,7 +20,7 @@ Rejected: entities as chunk data, as the placed ones are ([ADR i0190](i0190-plac
 
 Known limits, each a shortcut:
 
-- An entity in a chunk that is not loaded is not saved.
+- ~~An entity in a chunk that is not loaded is not saved.~~ Its chunk loads for it ([ADR i1125](i1125-entities-load-the-chunk-they-are-in.md)).
 - What flies (arrows, tridents, thrown items) and lightning are not saved.
 - A loaded vanilla mob shows none of its variants but its age, such as its colour: they are kept and written back, not read. Who fed an animal in love is not saved.
 - Display and interaction entities that another program wrote are kept and not shown.

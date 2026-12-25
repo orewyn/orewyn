@@ -197,3 +197,58 @@ async fn an_entity_of_an_anvil_world_loads_and_keeps_what_orewyn_does_not_read()
         "{age:?}"
     );
 }
+
+fn spawn_far_cow(instance: &Instance) {
+    instance.entity(EntityOp::Spawn {
+        world: "orewyn:world".into(),
+        uuid: COW,
+        kind: "cow".into(),
+        data: 0,
+        position: [1000.5, 63.0, 1000.5],
+    });
+}
+
+#[tokio::test]
+async fn a_mob_spawned_in_a_chunk_that_is_not_loaded_is_there_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(&dir.path().join("world"));
+    let instance = start(&config, "stone").await;
+    spawn_far_cow(&instance);
+    // Time for a tick to spawn it, and not for its chunk to load by itself each time: the
+    // stop loads what is left.
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    instance.shutdown().await;
+    let saved = WorldFolder::new(dir.path().join("world")).entities(DIMENSION, false);
+    let saved = EntityChunk::load(&mut saved.unwrap(), 62, 62, version()).unwrap();
+    assert!(saved.is_some_and(|c| !c.entities.is_empty()), "the stop saves it");
+
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("tp Ann 1000 63 1000");
+    appeared(&seen(&mut ann).await, COW).expect("the cow is saved");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_mob_teleported_to_a_chunk_that_is_not_loaded_is_saved_while_the_instance_runs() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("world");
+    let config = config(&path);
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    spawn_cow(&instance);
+    appeared(&seen(&mut ann).await, COW).expect("the cow is shown");
+    instance.command(&format!("tp {COW} 1000 63 1000"));
+
+    // Its chunk loads for it, is saved and leaves again.
+    let saved = || {
+        let mut regions = WorldFolder::new(&path).entities(DIMENSION, false).ok()?;
+        EntityChunk::load(&mut regions, 62, 62, version()).ok()?
+    };
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    while saved().is_none_or(|c| c.entities.is_empty()) {
+        assert!(tokio::time::Instant::now() < deadline, "the cow is not saved");
+        ann.others_for(Duration::from_millis(500)).await.unwrap();
+    }
+    instance.shutdown().await;
+}

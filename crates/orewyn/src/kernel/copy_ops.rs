@@ -103,7 +103,7 @@ impl State {
     }
 
     pub(crate) fn save_template(&mut self, world: &str, id: &str, path: &str) {
-        self.stow_entities(world);
+        self.settle_entities(world);
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };

@@ -36,6 +36,7 @@ mod saved;
 mod settings;
 mod state;
 mod stored;
+mod strays;
 mod stream;
 mod structures;
 mod surface;
