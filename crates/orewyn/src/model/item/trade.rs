@@ -132,8 +132,8 @@ impl Merchant {
 pub struct Trade {
     /// The offer as a villager gets it.
     pub offer: Offer,
-    /// The only villager type that offers it; `None` for every type.
-    pub villager_type: Option<String>,
+    /// The only villager types that offer it; empty for every type.
+    pub villager_types: Vec<String>,
 }
 
 /// The offers that one profession draws from at one level.
@@ -161,9 +161,7 @@ impl TradeBook {
             .trades
             .iter()
             .filter(|t| {
-                t.villager_type
-                    .as_deref()
-                    .is_none_or(|v| v == merchant.villager_type)
+                t.villager_types.is_empty() || t.villager_types.contains(&merchant.villager_type)
             })
             .collect();
         let mut drawn = Vec::new();

@@ -79,12 +79,18 @@ impl Reader<'_> {
         if trade.get("given_item_modifier").is_some() {
             return None;
         }
-        let villager_type = match trade.get("merchant_predicate") {
+        let villager_types = match trade.get("merchant_predicate") {
             Some(p) => {
                 let kind = p.get("predicate")?.get("minecraft:predicates")?;
-                Some(kind.get("minecraft:villager/variant")?.as_str()?.to_owned())
+                // One type, or a list of them.
+                let types = kind.get("minecraft:villager/variant")?;
+                let types = types
+                    .as_array()
+                    .map_or_else(|| vec![types], |a| a.iter().collect());
+                let names = types.into_iter().map(|t| t.as_str().map(str::to_owned));
+                names.collect::<Option<Vec<_>>>()?
             }
-            None => None,
+            None => Vec::new(),
         };
         let number = |key, or| trade.get(key).and_then(Value::as_i64).unwrap_or(or);
         let multiplier = trade.get("reputation_discount").and_then(Value::as_f64);
@@ -108,7 +114,7 @@ impl Reader<'_> {
         };
         Some(Trade {
             offer,
-            villager_type,
+            villager_types,
         })
     }
 
