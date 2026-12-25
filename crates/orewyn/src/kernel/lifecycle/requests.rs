@@ -23,6 +23,7 @@ impl State {
                     self.create_temporary(&WorldInfo { id, spawn }, &from);
                 }
                 Op::Reset { world } => self.reset_world(&world),
+                Op::Setting { world, setting } => self.apply_setting(&world, setting),
                 Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),

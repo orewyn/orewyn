@@ -65,11 +65,3 @@ pub(super) fn stop(st: &mut State, by: &Source, _: &Invocation) {
     st.success(by, "Stopping the server");
     st.stats.request_stop();
 }
-
-impl State {
-    /// Moves the spawn point of a world.
-    fn set_world_spawn(&mut self, world: &str, spawn: (f64, f64, f64)) {
-        self.worlds.set_spawn(world, spawn);
-        self.commands.spawns.set(world, spawn);
-    }
-}

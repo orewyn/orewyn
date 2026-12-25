@@ -12,6 +12,12 @@ use crate::kernel::tick::State;
 #[derive(Debug, Default)]
 pub(crate) struct Difficulties(BTreeMap<String, Difficulty>);
 
+impl Difficulties {
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.0.remove(world);
+    }
+}
+
 impl State {
     /// The difficulty of a world.
     pub(crate) fn difficulty_of(&mut self, world: &str) -> Difficulty {
@@ -48,6 +54,7 @@ impl State {
         } else {
             difficulty
         };
+        let changed = self.difficulty_of(world) != difficulty;
         let slot = self.commands.rules.get(world);
         if let Some(Err(e)) = slot.map(|s| s.saved.set_difficulty(difficulty)) {
             tracing::warn!("the difficulty of `{world}` was not saved: {e}");
@@ -73,6 +80,9 @@ impl State {
             {
                 self.send_command(player, PlayerCommand::Difficulty(difficulty));
             }
+        }
+        if changed {
+            self.settings_changed(world, "difficulty");
         }
     }
 

@@ -22,7 +22,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
-| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories |
+| `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |

@@ -1,0 +1,114 @@
+//! The kernel's side of the settings of worlds: applies what plugins set, tells plugins of a
+//! change, publishes what they read and forgets the settings of a world that unloaded
+//! ([ADR i0520](../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
+
+use orewyn_shared::world::ticks::TickRandom;
+
+use crate::kernel::tick::State;
+use crate::kernel::worlds::{Setting, WeatherKind, WorldState};
+
+/// The event of a setting of a world being set.
+pub const SETTINGS_CHANGED: &str = "orewyn:world/settings-changed";
+/// Keeps the drawn lengths apart from the other draws of a tick.
+const SALT: u64 = 0x520;
+
+impl State {
+    /// Tells plugins that `what` of a world was set.
+    pub(crate) fn settings_changed(&mut self, world: &str, what: &str) {
+        let handle = self.handles.ensure_world(world);
+        self.raise(SETTINGS_CHANGED, handle, world, what);
+    }
+
+    /// Applies one setting that a plugin asked for. A world that is gone takes none.
+    pub(crate) fn apply_setting(&mut self, world: &str, setting: Setting) {
+        if self.worlds.row(world).is_none() {
+            return;
+        }
+        match setting {
+            Setting::Time(day) => self.set_day_time(world, day),
+            Setting::Weather(kind, ticks) => {
+                let mut random = TickRandom::new(&[self.tick, SALT]);
+                self.set_weather(world, kind, ticks, &mut random);
+            }
+            Setting::Difficulty(difficulty) => self.set_difficulty(world, difficulty),
+            Setting::Rule(rule, value) => {
+                if let Err(e) = self.set_rule(world, rule, value) {
+                    tracing::warn!("a plugin's game rule was not set in `{world}`: {e}");
+                }
+            }
+            Setting::BorderCenter(x, z) => {
+                let mut border = self.border_of(world);
+                border.set_center(x, z);
+                self.set_border(world, border);
+            }
+            Setting::BorderSize(size, ticks) => {
+                let mut border = self.border_of(world);
+                if ticks == 0 {
+                    border.set_size(size);
+                } else {
+                    border.lerp_size(border.size(), size, ticks);
+                }
+                self.set_border(world, border);
+            }
+            Setting::BorderHarm {
+                damage_per_block,
+                safe_zone,
+                warning_blocks,
+                warning_time,
+            } => {
+                let mut border = self.border_of(world);
+                border.damage_per_block = damage_per_block;
+                border.safe_zone = safe_zone;
+                border.warning_blocks = warning_blocks;
+                border.warning_time = warning_time;
+                self.set_border(world, border);
+            }
+            Setting::Spawn(x, y, z) => self.set_world_spawn(world, (x, y, z)),
+        }
+    }
+
+    /// Sets the weather of a world, as `/weather` does.
+    pub(crate) fn set_weather(
+        &mut self,
+        world: &str,
+        kind: WeatherKind,
+        ticks: Option<i32>,
+        random: &mut TickRandom,
+    ) {
+        let weather = self.weather_of(world);
+        match kind {
+            WeatherKind::Clear => weather.set_clear(ticks, random),
+            WeatherKind::Rain => weather.set_rain(ticks, random),
+            WeatherKind::Thunder => weather.set_thunder(ticks, random),
+        }
+        self.settings_changed(world, "weather");
+    }
+
+    /// Moves the spawn point of a world.
+    pub(crate) fn set_world_spawn(&mut self, world: &str, spawn: (f64, f64, f64)) {
+        self.worlds.set_spawn(world, spawn);
+        self.commands.spawns.set(world, spawn);
+        self.settings_changed(world, "spawn");
+    }
+
+    /// Publishes what plugins read of a world.
+    pub(crate) fn publish_settings(&mut self, world: &str) {
+        let state = WorldState {
+            rules: self.rules_of(world),
+            difficulty: self.difficulty_of(world),
+            weather: *self.weather_of(world),
+            border: self.border_of(world),
+        };
+        self.worlds.publish_state(world, &state);
+    }
+
+    /// Drops the settings of a temporary world that unloaded, so that a new world with its
+    /// ID starts afresh.
+    pub(crate) fn forget_settings(&mut self, world: &str) {
+        self.rules.forget(world);
+        self.clocks.forget(world);
+        self.borders.forget(world);
+        self.weather.forget(world);
+        self.worlds.drop_state(world);
+    }
+}

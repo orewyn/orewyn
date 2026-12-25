@@ -63,6 +63,13 @@ pub enum Op {
         /// What its chunks are made of.
         from: CopyRequest,
     },
+    /// A setting of a world, from `host:worlds/manage`.
+    Setting {
+        /// The world ID.
+        world: String,
+        /// The setting.
+        setting: super::Setting,
+    },
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),

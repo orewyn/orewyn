@@ -86,6 +86,8 @@ A package imports what all its plugins use, so each plugin of a package asks for
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
 
+The weather, difficulty, game rules and border are read the same way, and `host:worlds/manage` sets them ([settings of a world](../worlds.md#settings-of-a-world)).
+
 ## Read a column
 
 `ctx.query("players")` returns the rows of the query for this call. `column::<T>(name)` is a typed slice over one component; `T` is a type that implements `Row` (`u32`, `i64`, `f32`, ... and arrays of them).
