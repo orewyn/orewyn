@@ -245,4 +245,6 @@ pub enum PlayerCommand {
     /// Whether a plugin unlisted this player from everyone, so that the server list
     /// ping and Query leave them out. It is for the edge: the client gets nothing.
     Vanished(bool),
+    /// Opens a book that a plugin wrote.
+    OpenBook(Box<crate::model::BookView>),
 }

@@ -49,7 +49,7 @@ impl MessageClicks {
 
     /// Gives each plugin click of the message a number. Equal clicks, as on the
     /// spans of one button, share one, so they share their uses.
-    fn offer(&mut self, text: &mut Text, now: Instant) {
+    pub(crate) fn offer(&mut self, text: &mut Text, now: Instant) {
         let mut seen: Vec<PluginClick> = Vec::new();
         text.each_plugin_click(&mut |click| {
             click.token = 0;

@@ -593,6 +593,7 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
+| `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
 | `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
@@ -622,7 +623,22 @@ fn invite(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 # let _ = invite;
 ```
 
-React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` offers them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
+React to `PlayerMessageClick` and compare `plugin` with your own ID. Every plugin that subscribes to the event sees every click, so put no secret in `data`. The client gets only a number: it cannot read or change `id` and `data`. The instance drops a click that comes after the time, after the last use, or from a player who did not get it. It takes at least one use and at most a day, with 256 bytes of data. Spans of one message with the same click share its uses. A player holds at most 256 clicks; the oldest goes first. Clicks end when the player leaves the instance, and a move to another instance ends them too. Only `ctx.tell_styled` and the pages of a [book](#books-and-sign-editors) offer them: anywhere else (a title, a dialog, an item, a hover) the text has no click.
+
+### Books and sign editors
+
+`ctx.open_book` shows 1 to 100 pages of styled text as a written book, without giving the player one. A click on a page works as a [click in a message](#clicks-in-messages). `ctx.open_sign_editor` opens the sign editor with four starting lines and no sign in the world; when the player closes it, the plugin gets `PlayerSignAnswer` with the number of the editor and what the lines hold. A player has one editor at a time. Both need `host:dialogs/write`.
+
+```rust
+# use orewyn::prelude::*;
+fn show(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.open_book(player, &[text!("Page one"), text!("Page two")])?;
+    ctx.open_sign_editor(player, 1, ["", "^^^^", "Type a name", ""])
+}
+# let _ = show;
+```
+
+Compare `plugin` with your own ID in the answer, as for a dialog.
 
 ### Cookies and transfers
 

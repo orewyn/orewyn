@@ -2,7 +2,7 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::CustomClickAction;
-use crate::protocol::{Identifier, LengthPrefixed, Nbt, OptionalNbt};
+use crate::protocol::{Identifier, LengthPrefixed, Nbt, OptionalNbt, TextComponent};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -29,9 +29,14 @@ fn find(node: &Nbt) -> Option<CustomClickAction> {
 
 /// Keeps the click of a message, to send it later.
 pub(crate) fn keep(last: &mut Option<CustomClickAction>, packet: &Clientbound) {
-    if let Clientbound::SystemChat(m) = packet
-        && let Some(click) = find(m.content.as_nbt())
-    {
+    if let Clientbound::SystemChat(m) = packet {
+        keep_of(last, &m.content);
+    }
+}
+
+/// Keeps the click of a text that the client shows.
+pub(crate) fn keep_of(last: &mut Option<CustomClickAction>, text: &TextComponent) {
+    if let Some(click) = find(text.as_nbt()) {
         *last = Some(click);
     }
 }

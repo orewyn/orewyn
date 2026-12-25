@@ -35,6 +35,7 @@ pub async fn act(
             Ok(click) => client.send_packet(&click).await,
             Err(e) => Err(e),
         },
+        Action::TypeSign(lines) => client.type_sign(&lines).await,
         Action::Swing => client.swing().await,
         Action::StartDig(x, y, z) => client.dig(dig, [x, y, z], BlockFace::Up, sequence).await,
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,

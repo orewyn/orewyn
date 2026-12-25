@@ -81,8 +81,10 @@ impl TestClient {
                     });
                     let menu = screen
                         .or_else(|| crate::tools::testclient::menu::seen(&mut self.menu, &other));
+                    let written = self.written(&other);
                     let dialog =
                         || crate::tools::testclient::dialog::seen(&mut self.dialog, &other);
+                    let menu = menu.or(written);
                     if let Some(seen) = menu.or_else(dialog).or_else(|| simple(&other)) {
                         return Ok(Some(seen));
                     }
