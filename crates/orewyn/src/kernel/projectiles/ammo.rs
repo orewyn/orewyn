@@ -94,7 +94,7 @@ impl State {
             if effect.effect.is_instant() {
                 self.instant(target, shot.owner, shot.flight.position, &effect, 1.0);
             } else {
-                self.give_effect_to(target, effect);
+                self.affect(target, effect);
             }
         }
     }

@@ -213,6 +213,7 @@ mod signs_plugins;
 mod sounds;
 mod sounds_items;
 mod spawn_spread;
+mod spawners;
 mod spawning;
 mod spawning_structures;
 mod spectator;

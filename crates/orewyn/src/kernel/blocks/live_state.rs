@@ -31,6 +31,9 @@ pub(crate) struct LiveState {
     pub(crate) detectors: BTreeSet<Pos>,
     /// The places of the beehives and bee nests.
     pub(crate) hives: BTreeSet<Pos>,
+    /// The places of the monster spawners, with the ticks that each has left once one has
+    /// counted.
+    pub(crate) spawners: BTreeMap<Pos, Option<crate::kernel::spawners::Counted>>,
     /// The beacons and conduits, with what they were at their last look.
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.

@@ -94,6 +94,7 @@ impl Herds<'_> {
             view: self.view,
             cycle: self.cycle,
             pos,
+            spawner: false,
         }
     }
 

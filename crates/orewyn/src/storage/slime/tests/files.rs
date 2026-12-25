@@ -49,8 +49,44 @@ fn the_tick_parts_are_known_by_name_in_either_order() {
     assert_eq!(after.chunks[&pos].ticks, before.chunks[&pos].ticks);
 }
 
+/// The chunk data of a version 13 file with no world flags, as version 12 lays it out: each
+/// light array behind a byte of its own, block light first.
+fn as_version_12(chunks: &[u8]) -> Vec<u8> {
+    let mut input = cursor::Cursor::new(chunks);
+    let count = input.i32().unwrap();
+    let mut out = count.to_be_bytes().to_vec();
+    let blob = |input: &mut cursor::Cursor<'_>, out: &mut Vec<u8>| {
+        let bytes = input.blob("a part").unwrap();
+        out.extend(i32::try_from(bytes.len()).unwrap().to_be_bytes());
+        out.extend(bytes);
+    };
+    for _ in 0..count {
+        let head = input.take(8).unwrap();
+        let sections = input.i32().unwrap();
+        out.extend(head);
+        out.extend(sections.to_be_bytes());
+        for _ in 0..sections {
+            let flags = input.u8().unwrap();
+            let sky = (flags & 2 != 0).then(|| input.take(2048).unwrap());
+            let block = (flags & 1 != 0).then(|| input.take(2048).unwrap());
+            for light in [block, sky] {
+                out.push(u8::from(light.is_some()));
+                out.extend(light.unwrap_or_default());
+            }
+            blob(&mut input, &mut out);
+            blob(&mut input, &mut out);
+        }
+        // Heightmaps, block entities, entities and custom data.
+        for _ in 0..4 {
+            blob(&mut input, &mut out);
+        }
+    }
+    input.finish().unwrap();
+    out
+}
+
 #[test]
-fn version_12_is_version_13_without_flags() {
+fn version_12_keeps_block_light_first_and_no_flags() {
     let format = slime();
     let mut before = image();
     for c in before.chunks.values_mut() {
@@ -59,9 +95,10 @@ fn version_12_is_version_13_without_flags() {
     }
     let bytes = format.encode(&before, &overworld()).unwrap();
     assert_eq!(bytes[7], 0);
-    let mut old = bytes[..7].to_vec();
-    old[2] = 12;
-    old.extend_from_slice(&bytes[8..]);
+    let (chunks, extra) = unpack(&bytes);
+    let mut header = bytes[..7].to_vec();
+    header[2] = 12;
+    let old = pack(&header, &as_version_12(&chunks), &extra);
     let after = format.decode(&old, &overworld()).unwrap();
     assert_eq!(after, format.decode(&bytes, &overworld()).unwrap());
 }

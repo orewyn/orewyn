@@ -55,14 +55,12 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
-        if let Some(cart) = CartKind::of(&held.kind.name) {
-            if self.place_cart(player, used.block, cart) {
-                self.used_cart(player, hotbar, &held.kind.name, creative);
-                self.swing(player, used.hand);
-            }
+        if self.cart_from_hand(player, used, hotbar, &held, creative) {
             return Ok(());
         }
-        if self.light_on_block(player, used, hotbar, &held, creative) {
+        if self.egg_on_spawner(player, used, hotbar, &held, creative)?
+            || self.light_on_block(player, used, hotbar, &held, creative)
+        {
             return Ok(());
         }
         let at = self
@@ -112,6 +110,25 @@ impl State {
             return self.hold_place(player, used.block, placing);
         }
         self.place_blocks(player, &placing)
+    }
+
+    /// Places the minecart that the held item stands for. Returns whether it is one.
+    fn cart_from_hand(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+        held: &ItemStack,
+        creative: bool,
+    ) -> bool {
+        let Some(cart) = CartKind::of(&held.kind.name) else {
+            return false;
+        };
+        if self.place_cart(player, used.block, cart) {
+            self.used_cart(player, hotbar, &held.kind.name, creative);
+            self.swing(player, used.hand);
+        }
+        true
     }
 
     /// Puts the blocks in the world and takes the item.
