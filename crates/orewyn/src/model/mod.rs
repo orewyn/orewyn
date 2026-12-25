@@ -23,6 +23,7 @@ mod criteria;
 mod dialog;
 mod difficulty;
 mod directory;
+mod display;
 mod earned;
 mod effect;
 mod entity;
@@ -88,7 +89,7 @@ mod world_info;
 mod world_set;
 
 mod resource_pack;
-pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem};
+pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
@@ -107,6 +108,8 @@ pub use dialog::{
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
+pub use display::DisplayFormat;
+pub(crate) use display::is_display_or_interaction;
 pub use earned::{
     AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
 };
@@ -135,7 +138,8 @@ pub use management::{
 };
 pub use marks::{marked_tick, tick_mark};
 pub use menu::{
-    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, OpenSlots,
+    Station,
 };
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
@@ -151,7 +155,9 @@ pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use setting::{Setting, SettingName};
-pub use sign::{SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit};
+pub use sign::{
+    SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,
+};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
@@ -163,7 +169,7 @@ pub use structure_block::{
     StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
     StructureThing, plain_id_part, structure_id,
 };
-pub use tab::{TabEntry, TabListing};
+pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, StructureEntity, TestAction,

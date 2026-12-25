@@ -207,6 +207,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/custom-click`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/damage`
 
 Raised with a world: yes.
@@ -394,6 +400,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `to` | string | value | override, set | open: the field keeps its default |
+
+## `orewyn:player/push`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
 
 ## `orewyn:player/resource-pack`
 

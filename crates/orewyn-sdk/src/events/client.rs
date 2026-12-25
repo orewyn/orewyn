@@ -10,6 +10,7 @@ use super::command::{CommandCall, PlayerCommand, PlayerCommandSuggest};
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
+use super::custom_click;
 use super::dialog::{DialogValue, PlayerDialogAnswer};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
@@ -40,6 +41,7 @@ fn command(
         seq,
         line: event.line,
         call: event.call.map(command_call),
+        sign: event.sign.map(|b| [b.x, b.y, b.z]),
     })
 }
 
@@ -109,6 +111,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuText(_)) => menu::raised(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
+        pe::ClientAction::CustomClick(a) => custom_click::raised(player, c.seq, a),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
         pe::ClientAction::CommandSuggest(s) => suggest(player, c.seq, s),

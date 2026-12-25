@@ -38,6 +38,7 @@ impl State {
     /// action waited for the plugins.
     pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
         let queued: Option<Option<u64>> = seq.and_then(|s| self.melee.swings.remove(&s));
+        self.note_click(attacker, target, true);
         if self.is_cart(attacker, target) {
             let since = queued.unwrap_or_else(|| self.since_reset(attacker));
             self.attack_cart(attacker, target, since);

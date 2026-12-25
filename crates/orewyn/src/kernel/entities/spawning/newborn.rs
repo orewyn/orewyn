@@ -9,7 +9,7 @@ use crate::kernel::tick::State;
 
 impl State {
     /// Spawns the animals of each chunk that generation finished since the last tick.
-    pub(super) fn populate_new_chunks(&mut self) {
+    pub(crate) fn populate_new_chunks(&mut self) {
         let worlds: Vec<String> = self
             .chunks
             .iter()

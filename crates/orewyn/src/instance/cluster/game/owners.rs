@@ -54,6 +54,12 @@ impl Owners {
         Some(holder.card.clone())
     }
 
+    /// The card of a player whom any link holds.
+    pub(super) fn card(&self, player: Uuid) -> Option<PlayerCard> {
+        let held = self.held();
+        held.by_player.get(&player).map(|h| h.card.clone())
+    }
+
     /// Whether any link holds `player`.
     pub(super) fn holds(&self, player: Uuid) -> bool {
         self.held().by_player.contains_key(&player)
@@ -65,6 +71,22 @@ impl Owners {
             .by_player
             .get(&player)
             .is_some_and(|h| h.card.stay == stay)
+    }
+
+    /// Runs `join` if `stay` still speaks for `player`, with no
+    /// [`Self::release`] meanwhile, so a leave comes after its join.
+    pub(super) fn while_owner<R>(
+        &self,
+        player: Uuid,
+        stay: u64,
+        join: impl FnOnce() -> R,
+    ) -> Option<R> {
+        let held = self.held();
+        let owns = held
+            .by_player
+            .get(&player)
+            .is_some_and(|h| h.card.stay == stay);
+        owns.then(join)
     }
 
     /// Ends the stay; `true` if it still owned the player, who then leaves.

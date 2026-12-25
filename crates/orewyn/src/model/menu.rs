@@ -1,6 +1,9 @@
 //! A menu that a plugin shows a player: a chest screen with named items
-//! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)). A menu is not an
-//! inventory: a click never moves an item.
+//! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)). A click never moves
+//! one of its items; a player moves only items of their own, into and out of the
+//! slots that the plugin opens ([ADR i1014](../../../docs/adr/i1014-open-menu-slots.md)).
+
+use std::borrow::Cow;
 
 use crate::model::item::ItemStack;
 use crate::model::text::Text;
@@ -22,6 +25,10 @@ pub struct Menu {
     /// The vanilla screen in place of a chest of `rows`, which is then 0.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen: Option<MenuScreen>,
+    /// The slots that the player may fill and empty, one bit each. A menu that has any is
+    /// held by the kernel and not by the edge.
+    #[serde(default, skip_serializing_if = "OpenSlots::is_empty")]
+    pub open: OpenSlots,
 }
 
 impl Menu {
@@ -29,6 +36,38 @@ impl Menu {
     #[must_use]
     pub fn slots(&self) -> u8 {
         self.screen.map_or(self.rows * 9, MenuScreen::slots)
+    }
+
+    /// The name of its screen in the menu registry, without its namespace.
+    #[must_use]
+    pub fn screen_name(&self) -> Cow<'static, str> {
+        self.screen.map_or_else(
+            || Cow::Owned(format!("generic_9x{}", self.rows)),
+            |s| Cow::Borrowed(s.name()),
+        )
+    }
+}
+
+/// A set of slots of a menu. No menu has more than 64.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct OpenSlots(u64);
+
+impl OpenSlots {
+    /// Adds a slot below 64.
+    pub fn insert(&mut self, slot: u8) {
+        self.0 |= 1_u64.checked_shl(slot.into()).unwrap_or(0);
+    }
+
+    /// Whether the slot is in the set.
+    #[must_use]
+    pub fn contains(self, slot: usize) -> bool {
+        slot < 64 && self.0 >> slot & 1 == 1
+    }
+
+    /// Whether the set holds no slot.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0 == 0
     }
 }
 

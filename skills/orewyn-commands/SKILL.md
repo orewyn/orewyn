@@ -86,6 +86,7 @@ The client completes choices, players, items and blocks by itself. For words tha
 - The description is the first doc comment line, or `description = "..."`.
 - `level = 0..4` or `permission = "vendor:name"` from `[plugin.named-permissions]`, not both. Admins change levels with `[commands.permissions]`. A click that runs a command (text, button, book) needs no permission; the client asks an operator first only when the command needs a level, so a command everyone may run that costs the player something asks for itself.
 - The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` is the player who typed it, or `None` for standard input and RCON, which run every command unless it says `needs_player`. A method that uses its sender says `needs_player` and reads `cmd.player()?`.
+- A click on a sign runs commands too, at operator level 2, with `~` at the middle of the sign and `cmd.sign` set. `cmd.reply` and the return value then say nothing; check `cmd.sign` before you message the sender another way.
 
 ## Limits
 

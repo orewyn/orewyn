@@ -24,6 +24,13 @@ pub(super) fn change_to_wit(call: &ChangeCall) -> wit::Body {
         Change::Flight(on) => pe::PlayerChange::Flight(*on),
         Change::Jump => pe::PlayerChange::Jump,
         Change::Settings => pe::PlayerChange::Settings,
+        Change::Push { velocity, adds } => {
+            let [x, y, z] = *velocity;
+            pe::PlayerChange::Push(pe::PlayerPush {
+                velocity: (x, y, z),
+                adds: *adds,
+            })
+        }
         Change::Teleport(to) => {
             let [x, y, z] = to.position;
             let [yaw, pitch] = to.rotation;

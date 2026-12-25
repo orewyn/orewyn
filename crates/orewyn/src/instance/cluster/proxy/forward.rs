@@ -123,6 +123,8 @@ async fn read(
             // Applied at once, so it is there for the commands queued after it.
             Ok(ToProxy::Player(card)) => edge.introduce(card),
             Ok(ToProxy::PlayerGone { uuid, stay }) => edge.forget(uuid, stay),
+            Ok(ToProxy::Listed(player)) => edge.list(player),
+            Ok(ToProxy::Unlisted { uuid }) => edge.unlist(uuid),
             Err(e) => return e.to_string(),
         }
     }

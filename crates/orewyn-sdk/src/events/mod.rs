@@ -30,6 +30,7 @@ mod command;
 mod containers;
 pub(crate) mod convert;
 mod custom;
+mod custom_click;
 mod damage;
 mod decisions;
 mod dialog;
@@ -68,8 +69,9 @@ pub use build::{
     BREAK_FIELDS, BlockDrop, BlockUpdate, PLACE_FIELDS, PlayerBreakBlock, PlayerPlaceBlock,
 };
 pub use change::{
-    GameModeCause, PlayerGameMode, PlayerJump, PlayerSettings, PlayerSwapHands, PlayerTeleport,
-    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, TeleportCause,
+    GameModeCause, PlayerGameMode, PlayerJump, PlayerPush, PlayerSettings, PlayerSwapHands,
+    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+    TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{COMMAND_FIELDS, PlayerCommand, PlayerCommandSuggest};
@@ -78,6 +80,7 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 mod effect;
+pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};

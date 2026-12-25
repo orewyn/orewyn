@@ -44,6 +44,7 @@ mod world;
 mod worldborder;
 
 use crate::model::command::{self, CommandSpec, Invocation};
+use crate::model::{ClientAction, SignCommand};
 
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
@@ -127,11 +128,14 @@ impl State {
     /// Runs the command of a clicked sign.
     pub(crate) fn run_sign_command(&mut self, player: EntityId, pos: [i32; 3], line: &str) {
         let source = self.sign_source(player, pos);
-        // `ponytail:` only built-in commands, as a plugin's command is an event of the line
-        // that a player typed. Upgrade path: that of `execute` below.
         if self.parse_inner(&source, line).is_ok() {
             // Nobody is told why it failed.
             let _ = self.run_from(&source, line);
+        } else if self.sign_command_call(player, pos, line).is_some() {
+            // A plugin's command: the plugin hears it in the next tick.
+            let line = line.strip_prefix('/').unwrap_or(line).to_owned();
+            let command = SignCommand { line, sign: pos };
+            self.raise_screen(player, ClientAction::SignCommand(command));
         }
     }
 

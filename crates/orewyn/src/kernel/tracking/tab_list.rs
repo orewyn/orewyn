@@ -29,6 +29,8 @@ pub(crate) struct TabList {
     roster: BTreeMap<EntityId, (Uuid, GameMode)>,
     /// Rises when the roster or what plugins and the join event set changes.
     version: u64,
+    /// The version of the list that everyone sees, as last published.
+    published: u64,
     told: BTreeMap<EntityId, Told>,
     /// The header and footer that the join event resolved for each player.
     joined: BTreeMap<EntityId, Headers>,
@@ -85,6 +87,22 @@ impl TabList {
         });
         entries.collect()
     }
+
+    /// The list as everyone sees it: without those that a plugin unlisted from everyone.
+    fn for_everyone(&self, hidden: &Hidden) -> Vec<TabListing> {
+        let entries = self.roster.iter().filter_map(|(&target, &(uuid, mode))| {
+            let change = self.overrides.entry_for_everyone(target);
+            let listed = change.listed.unwrap_or(true) && !hidden.vanished(uuid);
+            listed.then(|| TabListing {
+                uuid,
+                mode,
+                name: change.name,
+                order: change.order.unwrap_or(0),
+                listed,
+            })
+        });
+        entries.collect()
+    }
 }
 
 impl State {
@@ -101,6 +119,11 @@ impl State {
             tab.joined.retain(|e, _| online.contains(e));
         }
         tab.told.retain(|e, _| tab.roster.contains_key(e));
+        if tab.published != tab.version {
+            tab.published = tab.version;
+            self.events
+                .list_players(tab.for_everyone(&self.tracking.hidden));
+        }
         let mut out = Outbox::default();
         let mut commands = Vec::new();
         for me in players {

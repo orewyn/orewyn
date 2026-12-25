@@ -18,7 +18,7 @@ use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::instance::java::{self, Java};
 use crate::instance::running::Parts;
 use crate::model::access::Access;
-use crate::model::{EdgeLink, RegistrySync, Spawns, WorldInfo, WorldSet};
+use crate::model::{EdgeLink, ListedPlayer, RegistrySync, Spawns, WorldInfo, WorldSet};
 use crate::net::auth::session::{Profile, ProfileProperty};
 
 /// What every edge of a proxy is made of, read once at the start.
@@ -117,6 +117,7 @@ impl GameEdge {
             hardcore: std::collections::BTreeSet::new(),
         };
         let parts = Parts {
+            players: None,
             link: self.link.clone(),
             worlds,
             blocks: Arc::clone(&self.front.blocks),
@@ -140,7 +141,7 @@ impl GameEdge {
         let shared = Arc::clone(&self.front.shared);
         let edge = Arc::into_inner(edge)
             .context("the edge is in use before it is shared")?
-            .sharing(shared);
+            .sharing(shared, self.name.clone());
         self.front.shared.set_game(&self.name, Some(Arc::new(edge)));
         Ok(())
     }
@@ -150,6 +151,16 @@ impl GameEdge {
         let edge = self.front.shared.game(&self.name);
         let member = edge.and_then(|edge| edge.roster.get(uuid));
         member.map(|m| m.profile.properties).unwrap_or_default()
+    }
+
+    /// Takes in an entry of the game instance's player list.
+    pub(super) fn list(&self, player: ListedPlayer) {
+        self.front.shared.directory.list(&self.name, player);
+    }
+
+    /// Drops one.
+    pub(super) fn unlist(&self, uuid: Uuid) {
+        self.front.shared.directory.unlist(&self.name, uuid);
     }
 
     /// Takes in a player of another proxy, who gets an entity ID of this one.
@@ -183,5 +194,6 @@ impl GameEdge {
 impl Drop for GameEdge {
     fn drop(&mut self) {
         self.front.shared.set_game(&self.name, None);
+        self.front.shared.directory.forget(&self.name);
     }
 }

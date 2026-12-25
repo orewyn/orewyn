@@ -1,6 +1,7 @@
 //! Instances of one cluster working together.
 
 mod certs;
+mod crashes;
 mod identity;
 mod lists;
 mod messages;
@@ -8,6 +9,8 @@ mod modes;
 mod outbox;
 mod ownership;
 mod play;
+mod player_list;
+mod players;
 mod plugins;
 mod proxies;
 mod service;

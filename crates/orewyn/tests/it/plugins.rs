@@ -44,6 +44,7 @@ mod npc_forms;
 mod npcs;
 mod portals;
 mod progress;
+mod pushes;
 mod recipes;
 mod regions;
 mod regions_bus;

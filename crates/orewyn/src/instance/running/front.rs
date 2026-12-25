@@ -33,6 +33,8 @@ pub(crate) struct Parts<'a> {
     pub(crate) access: Arc<crate::model::access::Access>,
     pub(crate) spawns: crate::model::Spawns,
     pub(crate) registries: &'a crate::model::RegistrySync,
+    /// The players that a game instance holds in the cluster service.
+    pub(crate) players: Option<cluster::PlayerHolds>,
 }
 
 /// The open listener of an instance.
@@ -89,7 +91,7 @@ impl Front {
                     *listen,
                     shutdown.clone(),
                     tasks.clone(),
-                    (parts.link, parts.access, view),
+                    (parts.link, parts.access, parts.players, view),
                 )
                 .await?;
                 Ok(Listening {

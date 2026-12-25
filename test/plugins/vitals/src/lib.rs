@@ -6,7 +6,10 @@ use orewyn::prelude::*;
 
 #[orewyn::plugin(id = "test:vitals")]
 #[derive(Default)]
-struct Body;
+struct Body {
+    /// Whose next move to say, so that a push shows that it came first.
+    pushed: Vec<PlayerHandle>,
+}
 
 fn report(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     let v = ctx.vitals(player)?;
@@ -82,6 +85,23 @@ fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
 
 #[orewyn::handlers(id = "test:vitals")]
 impl Body {
+    #[orewyn::react("orewyn:player/push")]
+    fn push(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPush>) {
+        let [x, y, z] = r.event.velocity;
+        let kind = if r.event.adds { "add" } else { "set" };
+        let text = format!("push {kind} {x:.2} {y:.2} {z:.2}");
+        self.pushed.push(r.event.player);
+        let _ = ctx.tell(r.event.player, &text);
+    }
+
+    #[orewyn::react("orewyn:player/move")]
+    fn moved(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerMove>) {
+        if let Some(at) = self.pushed.iter().position(|&p| p == r.event.player) {
+            self.pushed.swap_remove(at);
+            let _ = ctx.tell(r.event.player, "move");
+        }
+    }
+
     #[orewyn::command("body <what:word>", needs_player)]
     fn body(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<String, Error> {
         let player = cmd.player()?;
