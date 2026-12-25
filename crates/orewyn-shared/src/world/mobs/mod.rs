@@ -8,7 +8,7 @@ mod tame;
 mod wire;
 
 pub use life::Life;
-pub use native::{MobAction, MobMind, MobPeer, MobPlayer, MobSenses, MobWorld, NativeMobs};
+pub use native::{Graze, MobAction, MobMind, MobPeer, MobPlayer, MobSenses, MobWorld, NativeMobs};
 pub use tame::Tame;
 
 /// The largest size of `side`, `ahead` and `speed` of a [`Drive`] that a plugin sends.

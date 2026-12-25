@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::breed::Breed;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
+use super::graze::Graze;
 use super::head::Head;
 use super::hover::Hover;
 use super::lay::Lay;
@@ -21,8 +22,10 @@ use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
+
 /// The mind of one animal.
 pub struct Mind {
+    grazes: bool,
     pub(super) speed: f32,
     pub(super) flight: Option<f32>,
     goals: GoalSelector<Body, dyn Goal<Body> + Send>,
@@ -58,13 +61,17 @@ impl Mind {
             goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
             goals.add_boxed(2, Box::new(Sit));
             goals.add_boxed(5, Box::new(FollowOwner::default()));
-            goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
-            goals.add_boxed(8, Box::new(look::AtPlayer::default()));
-            goals.add_boxed(9, Box::new(look::Around::default()));
+            if animal.grazes {
+                goals.add_boxed(7, Box::new(Graze::default()));
+            }
+            goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
+            goals.add_boxed(9, Box::new(look::AtPlayer::default()));
+            goals.add_boxed(10, Box::new(look::Around::default()));
         }
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
+            grazes: animal.grazes,
             speed: animal.speed,
             flight: animal.flight,
             goals,
@@ -83,6 +90,8 @@ impl Mind {
                 mate: None,
                 sitting: false,
                 owner: None,
+                grazeable: false,
+                graze: None,
             },
             path: None,
             lay,
@@ -92,8 +101,10 @@ impl Mind {
         }
     }
 
-    fn choose(&mut self, senses: &MobSenses<'_>) {
+    fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
         self.body.feet = senses.feet;
+        self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
+        self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
         self.body.walking = self.path.is_some();
         let feet = senses.feet;
@@ -124,7 +135,7 @@ impl Mind {
 
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
-        self.choose(&senses);
+        self.choose(&senses, world);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
         }
@@ -157,6 +168,7 @@ impl MobMind for Mind {
             mate,
             lays,
             teleport,
+            graze: self.body.graze.take(),
         }
     }
 }
