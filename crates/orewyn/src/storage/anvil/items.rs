@@ -4,8 +4,7 @@
 //!
 //! An item that the data does not have is left out, with a warning.
 
-use super::block_data;
-use super::convert::dress_stand;
+use super::{block_data, convert::dress_stand};
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use crate::model::item::{
@@ -18,6 +17,7 @@ pub(crate) use slots::{read_slots, write_slots};
 use stack::int;
 pub(crate) use stack::read_stack;
 
+mod anvil;
 mod appearance;
 mod beacon;
 mod brewing;

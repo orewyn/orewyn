@@ -17,7 +17,10 @@ impl Board<'_> {
         }
     }
 
-    fn made_by(&self, grid: &Grid) -> Option<Made> {
+    fn made_by(&mut self, grid: &Grid) -> Option<Made> {
+        if grid.make == Make::Anvil {
+            return self.forge(grid).map(Made::from);
+        }
         let inputs: Vec<Option<&ItemStack>> = self
             .slots
             .iter()
@@ -41,6 +44,9 @@ impl Board<'_> {
                 Some(cut.result.clone().into())
             }
             Make::Smith => self.recipes.smith(&inputs),
+            Make::Grind => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
+            Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
+            Make::Anvil => None,
             Make::Chart => {
                 let map = inputs.first().copied().flatten()?;
                 let other = inputs.get(1).copied().flatten()?;
@@ -82,6 +88,10 @@ impl Board<'_> {
         let Some(Grid { first, make, .. }) = self.grid else {
             return;
         };
+        if make == Make::Anvil {
+            self.made = None;
+            return self.consume_anvil(first);
+        }
         let made = self.made.take();
         let count = made.as_ref().map_or(0, |m| u32::from(m.stack.count));
         self.crafted = self.crafted.saturating_add(count);
@@ -95,6 +105,10 @@ impl Board<'_> {
             let Some(stack) = slot.stack.take() else {
                 continue;
             };
+            // A grindstone uses up both inputs and leaves nothing behind.
+            if make == Make::Grind {
+                continue;
+            }
             if keep.contains(&i) {
                 slot.stack = Some(stack);
                 continue;
@@ -134,7 +148,11 @@ impl Board<'_> {
 
     fn result(&self) -> Option<ItemStack> {
         let at = self.grid.as_ref()?.result;
-        self.slots.get(at)?.stack.clone()
+        self.slots
+            .get(at)?
+            .stack
+            .clone()
+            .filter(|_| self.may_take())
     }
 
     /// A shift click on the output: crafts as long as the grid makes the same item and all of

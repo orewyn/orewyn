@@ -95,6 +95,10 @@ pub struct Recipes {
     pub book: Book,
     /// The recipes that read components.
     pub special: Vec<Arc<dyn SpecialRecipe>>,
+    /// The grindstone; `None` where no storage reads components.
+    pub grinding: Option<Arc<dyn super::Grinding>>,
+    /// The loom; `None` where no storage reads components.
+    pub weaving: Option<Arc<dyn super::Weaving>>,
     /// What reads the components of an input; `None` where no storage does.
     pub format: Option<Arc<dyn ContainerFormat>>,
 }

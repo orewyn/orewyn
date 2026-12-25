@@ -110,6 +110,7 @@ impl State {
         let inventory = self.inventory(player);
         let open = inventory.open.take();
         inventory.drag = Drag::default();
+        inventory.anvil_name.clear();
         // Vanilla drops what still lies in a beacon; it does not go back into the inventory.
         let payment = open
             .as_ref()
@@ -194,8 +195,8 @@ impl State {
         }
     }
 
-    /// A button of the open screen: a recipe of a stonecutter, an offer of an enchanting
-    /// table, or a page or the book of a lectern.
+    /// A button of the open screen: a recipe of a stonecutter, a pattern of a loom, an offer
+    /// of an enchanting table, or a page or the book of a lectern.
     pub(crate) fn container_button(&mut self, player: EntityId, window: i32, button: i32) {
         let open = self.inventory(player).open.clone();
         if let Some(open) = open.filter(|o| o.window == window && o.kind == Kind::Enchanting) {
@@ -211,24 +212,7 @@ impl State {
             }
             return;
         }
-        let data = std::sync::Arc::clone(&self.inventories.data);
-        let inventory = self.inventory(player);
-        let input = inventory.table.get(1).and_then(Option::as_ref);
-        let cuts = input.map_or(0, |i| data.recipes.cuts(i.kind.id).count());
-        let choice = u16::try_from(button)
-            .ok()
-            .filter(|b| usize::from(*b) < cuts);
-        let Some(open) = inventory
-            .open
-            .as_mut()
-            .filter(|o| o.window == window && o.kind == Kind::Stonecutter)
-        else {
-            return;
-        };
-        if choice.is_some() {
-            open.choice = choice;
-            self.show_window(player);
-        }
+        self.choose(player, window, button);
     }
 
     /// Carries out a click, a craft or a drag that no plugin cancelled.

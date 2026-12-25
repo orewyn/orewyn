@@ -11,10 +11,13 @@ use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::mobs::{MobAction, MobPeer, MobPlayer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
+use super::grazing;
 use crate::kernel::path::{PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
+
+mod act;
 
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
@@ -22,6 +25,7 @@ const NODES_PER_TICK: u64 = 5_000;
 /// The blocks and paths of one world, for one tick.
 struct Ground<'a> {
     blocks: &'a dyn PathWorld,
+    grazeable: &'a dyn Fn([i32; 3]) -> bool,
     scratch: &'a mut Scratch,
     visited: u64,
 }
@@ -42,6 +46,10 @@ impl MobWorld for Ground<'_> {
 
     fn water(&self, [x, y, z]: [i32; 3]) -> bool {
         self.blocks.block(BlockPos { x, y, z }).water
+    }
+
+    fn grazeable(&self, block: [i32; 3]) -> bool {
+        (self.grazeable)(block)
     }
 }
 
@@ -166,6 +174,8 @@ impl State {
             })
             .collect();
         let (entities, worlds) = (&self.entities.all, &self.worlds);
+        let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
+        let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
         let Ok(minds) = self.entities.minds.get_mut() else {
             return;
         };
@@ -173,6 +183,7 @@ impl State {
             let mut scratch = Scratch::default();
             let mut ground = Ground {
                 blocks,
+                grazeable: &grazeable,
                 scratch: &mut scratch,
                 visited: 0,
             };
@@ -208,33 +219,6 @@ impl State {
         });
         for (id, action) in actions.unwrap_or_default() {
             self.act(id, action);
-        }
-    }
-
-    /// Moves and turns a mob as its mind chose.
-    fn act(&mut self, id: EntityId, action: MobAction) {
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return;
-        };
-        if let Some(to) = action.teleport {
-            (e.position, e.velocity) = (to, [0.0; 3]);
-        }
-        e.rotation = [action.yaw, action.head[1]];
-        e.head = Some(action.head[0]);
-        if let Some(body) = &mut e.living {
-            body.drive = Some(action.drive);
-            body.flight = action.flight;
-        }
-        if let Some(mate) = action.mate {
-            self.breed(id, mate);
-        }
-        if action.gathered {
-            self.set_nectar(id, true);
-        }
-        if let Some(hive) = action.enter
-            && let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone())
-        {
-            self.enter_hive(&world, hive, id);
         }
     }
 }

@@ -51,6 +51,15 @@ impl State {
         self.next
     }
 
+    /// Ends every stay, and names those that there were.
+    pub(super) fn end_all(&mut self) -> Vec<u64> {
+        let sessions: Vec<u64> = self.stays.keys().copied().collect();
+        for &session in &sessions {
+            self.end(session);
+        }
+        sessions
+    }
+
     /// Ends a stay; dropping its task closes the player's queue at the edge.
     pub(super) fn end(&mut self, session: u64) {
         if let Some(stay) = self.stays.remove(&session) {

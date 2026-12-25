@@ -4,8 +4,8 @@ use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::{
     Run, backup, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule,
-    info, items, lists, locate, moderation, players, pregenerate, profiler, recipes, summon,
-    switch, talk, transfer, waypoint, weather, world, worldborder,
+    info, items, lists, locate, moderation, operations, players, pregenerate, profiler, recipes,
+    summon, switch, talk, transfer, waypoint, weather, world, worldborder,
 };
 
 /// One built-in command.
@@ -209,6 +209,15 @@ builtins! {
     ];
     "setworldspawn" [] 2 world::set_spawn, "Sets where players appear", ["", "<location:position>"];
     "stop" [] 4 world::stop, "Stops the instance", [""];
+    "save-all" [] 4 operations::save_all, "Saves the worlds and the players", ["", "flush"];
+    "save-off" [] 4 operations::save_off, "Stops saving between ticks", [""];
+    "save-on" [] 4 operations::save_on, "Saves between ticks again", [""];
+    "setidletimeout" [] 3 operations::set_idle_timeout, "Sets the minutes after which an idle player is kicked", [
+        "<minutes:int(0..2147483647)>"
+    ];
+    "defaultgamemode" [] 2 operations::default_game_mode, "Sets the game mode of new players", [
+        "<mode:survival|creative|adventure|spectator>"
+    ];
     "kick" [] 3 moderation::kick, "Disconnects players", ["<targets:players>", "<targets:players> <reason:text>"];
     "ban" [] 3 moderation::ban, "Bans players", ["<targets:players>", "<targets:players> <reason:text>"];
     "ban-ip" [] 3 moderation::ban_ip, "Bans an address", ["<target:word>", "<target:word> <reason:text>"];

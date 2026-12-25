@@ -46,6 +46,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             cursor: None,
             hotbar: [7, 8, 9, 7, 8, 9, 7, 8, 9],
             off_hand: 9,
+            anvil: None,
             grid: Some(Grid {
                 result: 6,
                 first: 0,

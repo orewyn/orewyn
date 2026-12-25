@@ -46,6 +46,13 @@ impl PacketBudget {
         u32::try_from(self.rate).unwrap_or(u32::MAX)
     }
 
+    /// The share of the budget that was used up at the last take, 0 to 100.
+    pub(crate) fn used_percent(&self) -> u32 {
+        let used = self.capacity.saturating_sub(self.left);
+        let percent = used.saturating_mul(100).checked_div(self.capacity);
+        percent.and_then(|p| u32::try_from(p).ok()).unwrap_or(100)
+    }
+
     /// Takes one packet from the budget at `now`. Returns `false` when the
     /// client is over its budget.
     pub(crate) fn take(&mut self, now: Instant) -> bool {

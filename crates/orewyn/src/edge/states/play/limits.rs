@@ -8,6 +8,8 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::idle::Idle;
+use crate::edge::states::travel;
+use crate::model::{Meter, Travel};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive};
 use crate::protocol::{TextComponent, marker};
@@ -17,7 +19,7 @@ pub(super) async fn keep_alive(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     (start, heard): (Instant, Instant),
-    pending: &mut Option<(i64, Instant)>,
+    (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
 ) -> Result<(), EdgeError> {
     let after = ctx.settings.keep_alive_timeout;
     let silent = if heard.elapsed() >= after {
@@ -32,6 +34,7 @@ pub(super) async fn keep_alive(
         let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
         io.send(&KeepAlive { id }).await?;
         *pending = Some((id, Instant::now()));
+        meter.asked();
         return Ok(());
     };
     disconnect(io, "disconnect.timeout").await;
@@ -82,5 +85,21 @@ pub(super) async fn disconnect(io: &mut Io<marker::Play>, key: &str) {
     if let Ok(reason) = reason {
         let _ = io.send(&Disconnect { reason }).await;
     }
+    io.shutdown().await;
+}
+
+/// Ends the connection of a player of an instance that stops: with a transfer
+/// to the proxy that takes over, if there is one, and else with the reason.
+pub(super) async fn part(io: &mut Io<marker::Play>, successor: Option<&(String, u16)>) {
+    let Some((host, port)) = successor else {
+        disconnect(io, "multiplayer.disconnect.server_shutdown").await;
+        return;
+    };
+    let travel = Travel::Transfer {
+        host: host.clone(),
+        port: *port,
+    };
+    // A client that is gone already takes neither.
+    let _ = travel::send(io, travel).await;
     io.shutdown().await;
 }

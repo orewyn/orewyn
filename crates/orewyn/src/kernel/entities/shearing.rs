@@ -2,9 +2,10 @@
 //! 26.4.1: by hand (`handwork`) or from a dispenser
 //! ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 //!
-//! `ponytail:` a shorn sheep or bogged stays shorn, and the flower of a copper golem and the
-//! block of a sulfur cube stay. Upgrade path: the goal that eats grass, and the equipment of
-//! mobs (issue 680). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
+//! A shorn sheep grows its wool back when it eats (`grazing`).
+//!
+//! `ponytail:` a shorn bogged stays shorn, and the flower of a copper golem and the block of
+//! a sulfur cube stay. Upgrade path: the equipment of mobs (issue 680). No burst of particles when a mooshroom turns into a cow. Upgrade path: a
 //! particle effect of the kernel.
 
 use orewyn_shared::world::behaviour::Pos;

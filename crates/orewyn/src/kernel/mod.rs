@@ -106,6 +106,10 @@ mod tracking;
 mod traps;
 mod weather;
 mod world_events;
+#[cfg(test)]
+pub(crate) mod anvil {
+    pub(crate) use super::inventory::anvil::rules::{Inputs, forge};
+}
 mod world_plugin;
 mod world_settings;
 mod world_values;

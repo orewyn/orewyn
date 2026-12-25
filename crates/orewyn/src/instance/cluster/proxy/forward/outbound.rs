@@ -67,6 +67,15 @@ pub(super) fn take(
     out
 }
 
+/// The figures of the connections, which the game instance adds up by tick.
+/// `ponytail:` sent whether or not a plugin there watches them; upgrade path: the game
+/// instance says so over the link.
+pub(super) fn figures(events: &EdgeEvents, state: &Mutex<State>) -> Vec<ToGame> {
+    let figures = events.take_health();
+    let state = lock(state);
+    figures.into_iter().filter_map(|a| did(&state, a)).collect()
+}
+
 fn came(state: &mut State, event: EdgeEvent, edge: &GameEdge) -> Option<ToGame> {
     match event {
         EdgeEvent::Joined {

@@ -4,9 +4,12 @@
 mod breed;
 mod follow_owner;
 mod follow_parent;
+mod graze;
 mod ground;
+mod head;
 mod home;
 mod hover;
+mod lay;
 mod leash;
 mod look;
 mod mind;
@@ -21,7 +24,7 @@ mod way;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::{MobHive, MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{Graze, MobHive, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -50,6 +53,10 @@ pub struct Animal {
     pub tamed_by: Option<&'static str>,
     /// It gathers nectar from the items of `food` and lives in a hive.
     pub hive: bool,
+    /// Whether it eats grass.
+    pub grazes: bool,
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.
@@ -97,6 +104,10 @@ struct Body {
     sitting: bool,
     /// The feet of its owner, when it can follow them.
     owner: Option<[f64; 3]>,
+    /// There is grass to eat where it stands.
+    grazeable: bool,
+    /// The step of eating that it takes in this tick.
+    graze: Option<Graze>,
     /// What it knows of flowers and hives, when it lives in one.
     hive: HiveLife,
 }

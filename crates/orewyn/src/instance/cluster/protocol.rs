@@ -29,8 +29,8 @@ pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub use versions::VERSION;
 pub(crate) use versions::{
-    CALLS, CHATTING, CLAIMS, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, TAKEOVER, WHISPERS,
-    WRITES, has_command,
+    CALLS, CHATTING, CLAIMS, DRAINING, OPEN_CALLS, OTHER_PROXIES, PLAYER_LIST, SHARING, TAKEOVER,
+    WHISPERS, WRITES, has_command,
 };
 pub(crate) use view::ViewSource;
 pub use view::{GameView, ViewedWorld};
@@ -154,6 +154,9 @@ pub enum ToProxy {
         /// Who.
         uuid: Uuid,
     },
+    /// The game instance stops: the proxy moves its players to another one and
+    /// gives it no new ones ([ADR i1220](../../../../../docs/adr/i1220-a-stopping-instance-drains.md)).
+    Draining,
 }
 
 /// Bytes that are no message of this version.

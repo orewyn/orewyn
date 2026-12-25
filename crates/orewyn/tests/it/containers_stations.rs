@@ -4,6 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 mod cartography;
+mod grindstone;
+mod loom;
 
 use crate::common;
 

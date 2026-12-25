@@ -204,10 +204,14 @@ pub(crate) fn dialogs(sync: &RegistrySync) -> Arc<[String]> {
 pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
     let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
-    // Only the players of a proxy can be moved, and those are on a game instance.
-    if !matches!(config.cluster, Cluster::Game { .. }) {
-        disabled.insert("instance".to_owned());
-    }
+    // Only the players of a proxy can be moved, and those are on a game instance. The proxy
+    // holds their connections, and so the idle timeout.
+    let missing = if matches!(config.cluster, Cluster::Game { .. }) {
+        "setidletimeout"
+    } else {
+        "instance"
+    };
+    disabled.insert(missing.to_owned());
     CommandEnv {
         disabled,
         permissions: config.commands.permissions.clone(),

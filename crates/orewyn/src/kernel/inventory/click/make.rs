@@ -11,6 +11,12 @@ pub(crate) enum Make {
     Chart,
     /// A smithing table.
     Smith,
+    /// A grindstone.
+    Grind,
+    /// A loom, with the chosen pattern.
+    Weave(Option<u16>),
+    /// An anvil.
+    Anvil,
 }
 
 impl Make {
@@ -19,8 +25,8 @@ impl Make {
         match self {
             Self::Craft(width) => width * width,
             Self::Cut(_) => 1,
-            Self::Chart => 2,
-            Self::Smith => 3,
+            Self::Chart | Self::Grind | Self::Anvil => 2,
+            Self::Smith | Self::Weave(_) => 3,
         }
     }
 }

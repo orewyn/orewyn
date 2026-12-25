@@ -1,6 +1,8 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
 //! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
 
+#[cfg(test)]
+mod anvil_recorded;
 mod book;
 mod brewing;
 mod edits;
@@ -11,6 +13,7 @@ mod recipes;
 mod smithing;
 mod songs;
 mod special;
+mod stations;
 #[cfg(test)]
 mod tests;
 
@@ -76,7 +79,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
     let tags = |registry: &str| Tags {
         dir: version.join("data/minecraft/tags").join(registry),
     };
-    let table = items::load(&version, ids, &tags("block"))?;
+    let table = items::load(&version, ids, &tags("block"), &tags("item"))?;
     let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
     let recipes = load::recipes(
         &version,

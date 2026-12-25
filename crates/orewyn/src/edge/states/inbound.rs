@@ -1,15 +1,18 @@
 //! Packets from the client in the play state: the answers that cannot wait, and what the
 //! kernel is told.
 
+mod screen;
+
+use screen::screen;
 use std::time::Instant;
 
-use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, CustomClick, Movement};
+use crate::edge::states::health::Refused;
+use crate::model::Meter;
+use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::play::serverbound::CustomClickAction;
 use crate::protocol::generated::types::MoveFlags;
 use crate::protocol::marker;
-use crate::protocol::snbt;
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -35,7 +38,9 @@ pub(super) async fn answer(
 ) -> Result<Option<&'static str>, EdgeError> {
     match gate.screen(packet, operator) {
         Some(Screened::Kick(key)) => return Ok(Some(key)),
-        Some(Screened::Act(action)) => acted(ctx, profile, action),
+        Some(Screened::Act(action)) => {
+            acted(ctx, profile, action);
+        }
         None => {}
     }
     if let Serverbound::ResourcePack(p) = packet
@@ -62,9 +67,9 @@ pub(super) fn incoming(
     profile: &Profile,
     control: &mut Control,
     info: &mut ClientInfo,
-    pending: &mut Option<(i64, Instant)>,
+    (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
     packet: Serverbound,
-) {
+) -> Option<Refused> {
     let me = profile.id;
     match packet {
         Serverbound::KeepAlive(k) => {
@@ -73,7 +78,10 @@ pub(super) fn incoming(
             {
                 *pending = None;
                 let ms = u32::try_from(sent.elapsed().as_millis()).unwrap_or(u32::MAX);
+                meter.answered(ms);
                 ctx.link.client(me, ClientChange::Latency(ms));
+            } else {
+                return Some(Refused::UnaskedReply);
             }
         }
         Serverbound::AcceptTeleportation(t) => {
@@ -86,26 +94,30 @@ pub(super) fn incoming(
         | Serverbound::ContainerClose(_)
         | Serverbound::CustomClickAction(_)) => screen(ctx, profile, control, p),
         Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
-        Serverbound::Pong(p) => acted(ctx, profile, ClientAction::Pong(p.id)),
+        Serverbound::Pong(p) => {
+            acted(ctx, profile, ClientAction::Pong(p.id));
+        }
         Serverbound::MovePlayerPos(_)
         | Serverbound::MovePlayerPosRot(_)
         | Serverbound::MovePlayerRot(_)
         | Serverbound::MovePlayerStatusOnly(_)
-            if !control.takes_moves() => {}
+            if !control.takes_moves() =>
+        {
+            return Some(Refused::StaleMove);
+        }
         Serverbound::MovePlayerPos(p) => {
-            moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
+            return moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
         }
-        Serverbound::MovePlayerPosRot(p) => moved(
-            ctx,
-            profile,
-            Some([p.x, p.y, p.z]),
-            Some([p.y_rot, p.x_rot]),
-            &p.flags,
-        ),
+        Serverbound::MovePlayerPosRot(p) => {
+            let turned = Some([p.y_rot, p.x_rot]);
+            return moved(ctx, profile, Some([p.x, p.y, p.z]), turned, &p.flags);
+        }
         Serverbound::MovePlayerRot(p) => {
-            moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
+            return moved(ctx, profile, None, Some([p.y_rot, p.x_rot]), &p.flags);
         }
-        Serverbound::MovePlayerStatusOnly(p) => moved(ctx, profile, None, None, &p.flags),
+        Serverbound::MovePlayerStatusOnly(p) => {
+            return moved(ctx, profile, None, None, &p.flags);
+        }
         Serverbound::ClientInformation(c) => {
             // Only a change goes to the kernel: the same settings again cost nothing.
             let before = info.clone();
@@ -135,12 +147,18 @@ pub(super) fn incoming(
                 ctx.link.client(me, change);
             }
         }
-        p => other(ctx, profile, control, &p),
+        p => return other(ctx, profile, control, &p),
     }
+    None
 }
 
 /// The packets of the recipe book, of attacks and of what a player does with blocks and items.
-fn other(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: &Serverbound) {
+fn other(
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    packet: &Serverbound,
+) -> Option<Refused> {
     let action = control
         .attack(packet)
         .or_else(|| control.use_entity(packet));
@@ -151,72 +169,10 @@ fn other(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: &S
         .or_else(|| jigsaw_block::action(packet))
         .or_else(|| sign::action(packet));
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
-        acted(ctx, profile, action);
-    } else {
-        tracing::trace!(packet = packet.name(), "play packet");
+        return (!acted(ctx, profile, action)).then_some(Refused::Invalid);
     }
-}
-
-/// What a client does on a screen: a container, a menu or a dialog.
-fn screen(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: Serverbound) {
-    match packet {
-        Serverbound::ContainerButtonClick(c) => {
-            let action = ClientAction::ContainerButton {
-                window: c.container.0,
-                button: c.button.0,
-            };
-            acted(ctx, profile, action);
-        }
-        Serverbound::ContainerSlotStateChanged(c) => {
-            let action = ClientAction::ContainerSlotState {
-                window: c.container.0,
-                slot: c.slot.0,
-                enabled: c.enabled,
-            };
-            acted(ctx, profile, action);
-        }
-        Serverbound::ContainerClose(c) => {
-            if let Some(menu) = control.menu.closed(c.container.0) {
-                acted(ctx, profile, ClientAction::MenuClosed(menu));
-            } else {
-                if control.screens.open() == Some(c.container.0) {
-                    control.screens.forget();
-                }
-                acted(ctx, profile, ClientAction::ContainerClosed(c.container.0));
-            }
-        }
-        Serverbound::CustomClickAction(c) => {
-            if let Some(answer) = control.dialog.answered(&c) {
-                acted(ctx, profile, ClientAction::DialogAnswer(answer));
-            } else if let Some(click) = control.message_clicks.clicked(&c, Instant::now()) {
-                acted(ctx, profile, ClientAction::MessageClick(click));
-            } else if let Some(click) = custom_click(&c) {
-                acted(ctx, profile, ClientAction::CustomClick(click));
-            }
-        }
-        _ => {}
-    }
-}
-
-/// The most bytes of a custom click's payload as SNBT that a plugin is handed.
-const MAX_CLICK_PAYLOAD: usize = 32 * 1024;
-
-/// A `custom` click that is none of the instance's own, as of a dialog of a data pack.
-/// The client says what is in it.
-fn custom_click(c: &CustomClickAction) -> Option<CustomClick> {
-    let id = c.id.as_str();
-    if id.starts_with("orewyn:") {
-        return None;
-    }
-    let payload = c.payload.0.0.as_ref().map(snbt::write);
-    let fits = payload
-        .as_ref()
-        .is_none_or(|p| p.len() <= MAX_CLICK_PAYLOAD);
-    fits.then(|| CustomClick {
-        id: id.to_owned(),
-        payload,
-        sign: None,
-    })
+    tracing::trace!(packet = packet.name(), "play packet");
+    None
 }
 
 /// Tells the kernel where the client says it is. The kernel checks it in worlds
@@ -228,19 +184,24 @@ fn moved(
     position: Option<[f64; 3]>,
     rotation: Option<[f32; 2]>,
     flags: &MoveFlags,
-) {
+) -> Option<Refused> {
     let movement = Movement {
         position,
         rotation,
         on_ground: flags.on_ground,
         horizontal_collision: flags.horizontal_collision,
     };
-    acted(ctx, profile, ClientAction::Move(movement));
+    let taken = acted(ctx, profile, ClientAction::Move(movement));
+    (!taken).then_some(Refused::Invalid)
 }
 
 /// Queues what the client did, in packet order.
-pub(super) fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) {
-    if let Some(a) = Acted::new(profile.id, action) {
+/// `false` when the action has a value that no action may have.
+pub(super) fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) -> bool {
+    let taken = Acted::new(profile.id, action);
+    let valid = taken.is_some();
+    if let Some(a) = taken {
         ctx.link.acted(a);
     }
+    valid
 }

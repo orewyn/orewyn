@@ -17,7 +17,7 @@ use super::play::join;
 use super::service::service_config;
 use super::switch::{ask, switch};
 use crate::common;
-use common::lists::{Lists, offline, run};
+use common::lists::{Lists, may, offline, run};
 
 pub(super) struct Cluster {
     service: Option<Service>,
@@ -124,6 +124,9 @@ async fn a_player_keeps_their_inventory_and_position_on_a_switch() {
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     run(&mut ann, "give Ann diamond 5").await;
     run(&mut ann, "tp Ann 8.5 63 8.5").await;
+    // The proxy holds the idle timeout, so a game instance has no command for it.
+    assert!(may(&ann, "save-off"), "{:?}", ann.command_tree());
+    assert!(!may(&ann, "setidletimeout"));
 
     switch(&mut ann, "instance game-2").await;
     carries(&mut ann, 5).await;

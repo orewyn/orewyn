@@ -87,12 +87,25 @@ pub(crate) async fn start_game(
     cluster: &str,
     world: &str,
 ) -> Instance {
+    start_game_on("127.0.0.1:0", dir, name, extra, cluster, world).await
+}
+
+/// As [`start_game`], with the link on `listen`, such as that of an instance
+/// that starts again.
+pub(super) async fn start_game_on(
+    listen: &str,
+    dir: &std::path::Path,
+    name: &str,
+    extra: &str,
+    cluster: &str,
+    world: &str,
+) -> Instance {
     let certificates = dir.display();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let cache = common::user_cache();
     let config = Config::from_toml(&format!(
         "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
-         certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n{cluster}[worlds]\nview-distance = 2\n\
+         certificates = '{certificates}'\nlisten = \"{listen}\"\n{cluster}[worlds]\nview-distance = 2\n\
          [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n{world}"
     ))
     .unwrap();
