@@ -6,9 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::game_rules::{IMMEDIATE_RESPAWN, KEEP_INVENTORY, SHOW_DEATH_MESSAGES};
+use orewyn_shared::world::game_rules::{
+    ENDER_PEARLS_VANISH_ON_DEATH, IMMEDIATE_RESPAWN, KEEP_INVENTORY, SHOW_DEATH_MESSAGES,
+};
 
-use crate::model::statistics::StatType;
 use crate::model::{CombatCommand, Experience, GameMode, PlayerCommand, WorldInfo};
 
 use crate::kernel::combat::{DamageKind, death_experience, death_message};
@@ -17,6 +18,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
+mod count;
 mod place;
 
 /// Ticks that others see a dead player fall, before it is gone, as vanilla.
@@ -91,6 +93,9 @@ impl State {
         self.portals.forget(player);
         let rules = self.rules_of(&world);
         self.drop_at_death(player, rules.bool(KEEP_INVENTORY));
+        if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
+            self.vanish_pearls(player);
+        }
         self.count_death(player, killer);
         self.end_effects(player);
         let Some(data) = self.player_settings.combat.clone() else {
@@ -149,21 +154,6 @@ impl State {
         }
         self.award_at_player(player, death_experience(level, keep, spectator));
         self.show_window(player);
-    }
-
-    fn count_death(&mut self, player: EntityId, killer: Option<EntityId>) {
-        self.count(player, StatType::Custom, "minecraft:deaths", 1);
-        // As vanilla: phantoms start over.
-        if let Some(statistics) = self.statistics.get(&player) {
-            let mut statistics = statistics.lock();
-            statistics.reset(StatType::Custom, "minecraft:time_since_rest");
-            statistics.reset(StatType::Custom, "minecraft:time_since_death");
-        }
-        if let Some(killer) = killer {
-            self.count(player, StatType::KilledBy, "minecraft:player", 1);
-            self.count(killer, StatType::Killed, "minecraft:player", 1);
-            self.count(killer, StatType::Custom, "minecraft:player_kills", 1);
-        }
     }
 
     /// Respawns a player who joins dead: it left from its death screen. It stays dead
