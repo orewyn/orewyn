@@ -25,6 +25,8 @@ pub struct DeathMessage {
 /// What a fight does to a client's own entity.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum CombatCommand {
+    /// Where it last died, which the client hears with its next join or respawn.
+    LastDeath(Option<crate::model::BlockPlace>),
     /// What changed about its status effects.
     Effects(crate::model::EffectCommand),
     /// Its health and hunger, on each change.

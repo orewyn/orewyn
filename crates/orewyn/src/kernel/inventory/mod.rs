@@ -18,6 +18,7 @@ mod brewing;
 mod campfire;
 pub(crate) mod click;
 mod clicking;
+mod compass;
 mod consume;
 pub(crate) mod container;
 mod crafter;

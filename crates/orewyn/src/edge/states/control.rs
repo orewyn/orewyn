@@ -2,7 +2,7 @@
 //! the client changes of `host:clients` (kick, setback, game mode, abilities)
 //! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, GameMode, PlayerCommand, WorldInfo};
+use crate::model::{Abilities, BlockPlace, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
@@ -65,6 +65,8 @@ pub(crate) struct Control {
     pub(super) entity_id: i32,
     /// The operator level the client was told.
     operator_level: u8,
+    /// Where the player last died, which each join and respawn packet says.
+    pub(super) last_death: Option<BlockPlace>,
 }
 
 mod screen;
@@ -81,11 +83,6 @@ impl Control {
     /// Who the client's entity with this ID is.
     pub(crate) fn uuid_of(&self, id: i32) -> Option<Uuid> {
         self.others.uuid_of(id)
-    }
-
-    /// Whether a move packet from the client counts.
-    pub(crate) const fn takes_moves(&self) -> bool {
-        self.awaiting.is_none()
     }
 
     /// The client confirmed a teleport. For the last one that the kernel
@@ -118,7 +115,8 @@ impl Control {
         }
         self.screens.forget();
         self.dialog.forget();
-        world::respawn(io, ctx, to, &mut self.teleports).await?;
+        let died = self.last_death.as_ref();
+        world::respawn(io, ctx, to, died, &mut self.teleports).await?;
         self.screens.resend_own(io).await?;
         self.environment.respawned(io, new_level).await?;
         // The respawn packet makes the client a spectator again.
