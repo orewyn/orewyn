@@ -26,6 +26,8 @@ pub(crate) enum SlotRef {
     /// A slot of the minecart whose screen is open.
     Cart(usize),
     Table(usize),
+    /// A slot of the plugin menu whose screen is open.
+    Menu(usize),
 }
 
 /// The container screen that a player has open.
@@ -118,6 +120,18 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             .map(|i| {
                 let rule = if i == 0 { Rule::Result } else { Rule::Any };
                 (SlotRef::Table(i), rule)
+            })
+            .collect(),
+        // A locked slot is empty here and takes nothing, so no click moves what the plugin
+        // shows in it.
+        Kind::Menu { slots, open } => (0..usize::from(slots))
+            .map(|i| {
+                let rule = if open.contains(i) {
+                    Rule::Any
+                } else {
+                    Rule::Output
+                };
+                (SlotRef::Menu(i), rule)
             })
             .collect(),
         kind => {

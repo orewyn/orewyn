@@ -23,7 +23,7 @@ impl Control {
         match command {
             PlayerCommand::Window(w) => {
                 if w.menu.is_some()
-                    && let Some(menu) = self.menu.forget()
+                    && let Some(menu) = self.menu.taken_over(w.plugin_menu.as_ref())
                 {
                     closed(ctx, player, menu);
                 }

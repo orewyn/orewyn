@@ -11,6 +11,7 @@ use super::click::Drag;
 use super::container::Kind;
 use super::layout::Open;
 use super::payment::PAYMENT;
+use super::plugin_menu;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -126,6 +127,11 @@ impl State {
                 .filter_map(Option::take),
         );
         inventory.table.fill(None);
+        let (in_menu, closed) = plugin_menu::take(&mut inventory.menu);
+        left.extend(in_menu);
+        if let Some(id) = closed {
+            self.raise_screen(player, ClientAction::MenuClosed(id));
+        }
         if let Some(open) = &open {
             self.shut(open);
             // ponytail: plugins hear of the screens of blocks only, as they see no carts.
@@ -157,6 +163,11 @@ impl State {
     /// Empties the cursor of a player who is about to be saved for the last time.
     pub(crate) fn stow(&mut self, uuid: uuid::Uuid) {
         if let Some(entity) = self.players.get(&uuid).copied() {
+            // A player who leaves closes nothing that plugins could still act on, also
+            // while a death that is still open drops what a menu holds.
+            if let Some(inventory) = self.inventories.players.get_mut(&entity) {
+                plugin_menu::hush(inventory);
+            }
             // Before the screen closes, so that the drops hold what it held back.
             self.settle_death(entity);
             // A player who leaves closes nothing that plugins could still act on.

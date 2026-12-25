@@ -1,5 +1,6 @@
 //! What plugins read of the players' inventories, brought up to date by the kernel.
 
+use crate::model::MenuId;
 use crate::model::item::{Carried, ItemStack};
 
 use super::Snapshot;
@@ -49,7 +50,23 @@ impl Worlds {
         }
         for gone in left {
             carried.remove(&gone);
+            self.publish_menu(gone, None);
         }
+    }
+
+    /// What a player's open plugin menu holds, or that it has none open.
+    pub(crate) fn publish_menu(
+        &self,
+        entity: EntityId,
+        menu: Option<(MenuId, Vec<(u8, ItemStack)>)>,
+    ) {
+        let Ok(mut menus) = self.menus.write() else {
+            return;
+        };
+        match menu {
+            Some(menu) => menus.insert(entity, menu),
+            None => menus.remove(&entity),
+        };
     }
 
     /// The same for one player.
