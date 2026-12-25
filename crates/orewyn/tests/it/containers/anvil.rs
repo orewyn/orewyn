@@ -2,8 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+use super::enchanting::set_experience;
 use crate::common;
-use crate::containers_enchanting::set_experience;
 
 use common::building::{item, joined, registry_id, start, state_of, world};
 use common::inventory::{Player, some};
