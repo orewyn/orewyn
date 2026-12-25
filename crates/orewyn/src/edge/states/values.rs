@@ -1,6 +1,6 @@
 //! One value of an entity's synchronised data, as the wire has it.
 
-use crate::model::{MetadataValue, Pose as ModelPose, VariantRegistry};
+use crate::model::{Hooked, MetadataValue, Pose as ModelPose, VariantRegistry};
 use crate::protocol::IdOr;
 use crate::protocol::VarInt;
 use crate::protocol::generated::types::{
@@ -9,6 +9,7 @@ use crate::protocol::generated::types::{
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
+use crate::edge::states::entity::object_id;
 use crate::edge::states::items::wire;
 use crate::edge::states::world::component;
 
@@ -108,6 +109,14 @@ pub(super) fn value(
         },
         MetadataValue::OptionalPos(at) => EntityDataValue::OptionalBlockPos {
             value: at.and_then(|[x, y, z]| crate::protocol::Position::new(x, y, z).ok()),
+        },
+        // 0 is nothing, else the entity ID plus 1.
+        MetadataValue::Hooked(hooked) => EntityDataValue::Int {
+            value: VarInt(match hooked {
+                None => 0,
+                Some(Hooked::Object(id)) => object_id(id) + 1,
+                Some(Hooked::Player(uuid)) => ctx.roster.get(uuid).map_or(0, |m| m.entity_id + 1),
+            }),
         },
         // 0 is nobody, else the entity ID plus 1.
         MetadataValue::AttachedTo(uuid) => EntityDataValue::OptionalUnsignedInt {

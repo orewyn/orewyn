@@ -76,6 +76,8 @@ pub trait Host {
     /// The dispenser or dropper at `pos` gives out an item (`dispenseFrom`). A host with no
     /// items does nothing.
     fn dispense(&mut self, _pos: BlockPos) {}
+    /// The signal into the structure block at `pos` is `powered` now.
+    fn structure_input(&mut self, _pos: BlockPos, _powered: bool) {}
     /// `Level.destroyBlock`: drops the items and removes the block, with flags 3.
     fn destroy(&mut self, pos: BlockPos);
     /// `updateNeighborsAt`: queues a notification of the six neighbours of `pos`, in

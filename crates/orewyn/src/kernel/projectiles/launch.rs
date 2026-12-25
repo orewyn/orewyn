@@ -91,6 +91,10 @@ impl State {
             self.draw(player, hand, hotbar, look);
             return true;
         }
+        if stack.kind.name == super::fishing::ROD {
+            self.use_rod(player, hand, hotbar, &stack, look);
+            return true;
+        }
         if stack.kind.name == super::rocket::ROCKET {
             return self.boost(player, hand, hotbar, &stack);
         }

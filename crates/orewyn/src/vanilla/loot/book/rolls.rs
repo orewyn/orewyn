@@ -3,11 +3,11 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, LootStack, Refused};
+use orewyn_shared::world::loot::{BlockLoot, ContainerLoot, FishingLoot, LootStack, Refused};
 use serde_json::{Map, Value};
 
 use super::State;
-use crate::vanilla::loot::context::{BlockState, Entity, LootContext};
+use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::fill::fill;
 use crate::vanilla::loot::item::{ItemStack, id};
 use crate::vanilla::loot::random::{LootRandom, RandomSequences};
@@ -19,6 +19,19 @@ fn player<'a>() -> Entity<'a> {
         entity_type: "minecraft:player",
         living: true,
         ..Entity::default()
+    }
+}
+
+/// The world around a bobber, of which the tables ask the biome.
+struct Water<'a>(Option<&'a str>);
+
+impl LootWorld for Water<'_> {
+    fn biome(&self, _: [i32; 3]) -> Option<&str> {
+        self.0
+    }
+
+    fn block(&self, _: [i32; 3]) -> Option<BlockState<'_>> {
+        None
     }
 }
 
@@ -90,6 +103,37 @@ impl State {
         let winner = player();
         let context = LootContext {
             this_entity: Some(&winner),
+            ..LootContext::default()
+        };
+        let mut out = Vec::new();
+        self.tables.roller().roll(table, &context, random, &mut out);
+        Ok(out.iter().map(neutral).collect())
+    }
+
+    /// The roll of `FishingHook.retrieve`.
+    pub(super) fn fishing(&mut self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
+        let name = id("minecraft:gameplay/fishing");
+        let table = self
+            .tables
+            .get(&name)
+            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let sequences = self
+            .sequences
+            .entry(loot.world.to_owned())
+            .or_insert_with(|| RandomSequences::new(loot.world_seed));
+        let random = sequences.get(table.random_sequence().unwrap_or(&name));
+        let rod = tool(loot.tool);
+        let bobber = Entity {
+            entity_type: "minecraft:fishing_bobber",
+            in_open_water: Some(loot.open_water),
+            ..Entity::default()
+        };
+        let water = Water(loot.biome);
+        let context = LootContext {
+            luck: loot.luck,
+            tool: Some(&rod),
+            this_entity: Some(&bobber),
+            world: Some(&water),
             ..LootContext::default()
         };
         let mut out = Vec::new();
