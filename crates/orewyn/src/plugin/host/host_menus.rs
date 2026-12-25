@@ -1,10 +1,11 @@
-//! The host contract `host:menus`: a chest screen with named items
+//! The host contract `host:menus`: a chest or other vanilla screen with named items,
+//! and stations with no block
 //! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)).
 
 use std::collections::BTreeSet;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, PlayerCommand};
+use crate::model::{MENU_ROWS, Menu, MenuId, MenuItem, MenuScreen, PlayerCommand, Station};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_items;
@@ -16,9 +17,8 @@ fn failed(e: impl Into<String>) -> ContractError {
     ContractError::Failed(e.into())
 }
 
-fn items(worlds: &Worlds, bytes: &[u8], rows: u8) -> Result<Vec<MenuItem>, ContractError> {
+fn items(worlds: &Worlds, bytes: &[u8], slots: u8) -> Result<Vec<MenuItem>, ContractError> {
     let data = worlds.item_data().map_err(failed)?;
-    let slots = rows * 9;
     let mut used = BTreeSet::new();
     host_items::read(&data, bytes, Some(MAX_COUNT))?
         .into_iter()
@@ -50,7 +50,18 @@ pub(crate) fn call(
         plugin: by.plugin.to_owned(),
         number,
     };
-    let command = match (function, rest) {
+    let menu = |number, rows, screen, title: &[u8], list: &[u8]| {
+        let mut menu = Menu {
+            id: id(number),
+            rows,
+            screen,
+            title: host_items::text(&worlds.item_data().map_err(failed)?.table, title)?,
+            items: Vec::new(),
+        };
+        menu.items = items(worlds, list, menu.slots())?;
+        Ok::<_, ContractError>(PlayerCommand::OpenMenu(Box::new(menu)))
+    };
+    let op = match (function, rest) {
         (
             "open",
             [
@@ -65,14 +76,25 @@ pub(crate) fn call(
                     "a menu has 1 to {MENU_ROWS} rows, not {rows}"
                 )));
             }
-            PlayerCommand::OpenMenu(Box::new(Menu {
-                id: id(*number),
-                rows: *rows,
-                title: host_items::text(&worlds.item_data().map_err(failed)?.table, title)?,
-                items: items(worlds, list, *rows)?,
-            }))
+            ClientOp::Show(menu(*number, *rows, None, title, list)?)
         }
-        ("close", [Value::U32(number)]) => PlayerCommand::CloseMenu(id(*number)),
+        (
+            "open-screen",
+            [
+                Value::U32(number),
+                Value::Str(screen),
+                Value::Bytes(title),
+                Value::Bytes(list),
+            ],
+        ) => {
+            let screen = MenuScreen::of(screen)
+                .ok_or_else(|| failed(format!("no menu screen `{screen}`")))?;
+            ClientOp::Show(menu(*number, 0, Some(screen), title, list)?)
+        }
+        ("close", [Value::U32(number)]) => ClientOp::Show(PlayerCommand::CloseMenu(id(*number))),
+        ("open-station", [Value::Str(name)]) => ClientOp::Station(
+            Station::of(name).ok_or_else(|| failed(format!("no station `{name}`")))?,
+        ),
         (f, _) => {
             return Err(ContractError::BadCall(format!(
                 "{f}: the arguments do not match the contract"
@@ -80,7 +102,7 @@ pub(crate) fn call(
         }
     };
     worlds
-        .client_op(by, player, ClientOp::Show(command))
+        .client_op(by, player, op)
         .map(|()| Value::Unit)
         .map_err(failed)
 }

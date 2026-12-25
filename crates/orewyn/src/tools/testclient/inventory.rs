@@ -121,7 +121,9 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
                 components: c.items.iter().enumerate().filter_map(components).collect(),
             })
         }
-        Clientbound::ContainerSetData(d) => Seen::ScreenData(d.id, d.value),
+        Clientbound::ContainerSetData(d) if d.container_id.0 >= FIRST_CONTAINER => {
+            Seen::ScreenData(d.id, d.value)
+        }
         Clientbound::SetHeldSlot(s) => Seen::HeldSlot(s.slot.0),
         Clientbound::SetEntityData(d) => {
             let held = d.values.items().iter().find_map(|(_, v)| match v {

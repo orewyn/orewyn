@@ -22,6 +22,7 @@ pub async fn act(
         Action::Look(yaw, pitch) => client.look(yaw, pitch).await,
         Action::Command(line) => client.command(&line).await,
         Action::ClickMenu(slot) => client.click_menu(slot, 0).await,
+        Action::TypeInMenu(text) => client.type_in_menu(&text).await,
         Action::CloseMenu => client.close_menu().await,
         Action::ClickDialog(button, typed) => {
             let typed: Vec<(&str, &str)> = typed
