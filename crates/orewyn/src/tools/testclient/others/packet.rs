@@ -33,6 +33,14 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
             id: d.id.0,
             values: d.values.items().to_vec(),
         },
+        Clientbound::UpdateAttributes(u) if u.entity.0 >= 0x4000_0000 => Other::Attributed {
+            id: u.entity.0,
+            values: u
+                .attributes
+                .iter()
+                .map(|a| (a.attribute.0, a.base))
+                .collect(),
+        },
         Clientbound::SetEntityData(d) => {
             let (mut flags, mut pose) = (0, 0);
             for (index, value) in d.values.items() {

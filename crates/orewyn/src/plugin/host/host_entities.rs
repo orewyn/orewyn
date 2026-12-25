@@ -11,7 +11,7 @@ use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_hidden;
 use crate::plugin::host::host_npcs::{Pose, pose};
 
-mod describe;
+pub(crate) mod describe;
 mod drive;
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
