@@ -2,10 +2,11 @@
 //! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
 //! [ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
 
+use super::gestures;
 use crate::model::{ClientAction, CombatCommand, DeathMessage, Hand, Hurt, MetadataValue, Text};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{
-    AddEntityMotion, Animate, DamageEvent, EntityEvent, GameEvent, HurtAnimation, PlayerCombatKill,
+    AddEntityMotion, Animate, DamageEvent, GameEvent, HurtAnimation, PlayerCombatKill,
     SetEntityMotion, SetHealth, SystemChat,
 };
 use crate::protocol::generated::types::InteractionHand;
@@ -102,14 +103,8 @@ impl Control {
                 })
                 .await
             }
-            CombatCommand::Consumed => {
-                let (entity_id, event_id) = (self.entity_id, USE_FINISHED);
-                io.send(&EntityEvent {
-                    entity_id,
-                    event_id,
-                })
-                .await
-            }
+            CombatCommand::Totem(event) => gestures::status(io, self.entity_id, event).await,
+            CombatCommand::Consumed => gestures::status(io, self.entity_id, USE_FINISHED).await,
             CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
             CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,
             CombatCommand::Velocity([x, y, z]) => {
