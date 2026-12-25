@@ -75,7 +75,12 @@ impl State {
         let Some(e) = goat.and_then(|id| self.entities.all.get_mut(&id)) else {
             return false;
         };
-        e.describe(vec![(SCREAMING, MetadataValue::Bool(screams))]);
+        // Vanilla gives one summoned with data both horns.
+        e.describe(vec![
+            (SCREAMING, MetadataValue::Bool(screams)),
+            (LEFT_HORN, MetadataValue::Bool(true)),
+            (RIGHT_HORN, MetadataValue::Bool(true)),
+        ]);
         true
     }
 
