@@ -19,6 +19,7 @@ pub mod library;
 mod modifier;
 pub(crate) mod ocean;
 mod placed;
+pub(crate) mod plot;
 pub mod pos;
 mod positions;
 mod predicate;

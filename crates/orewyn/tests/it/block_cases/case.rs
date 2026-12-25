@@ -32,6 +32,12 @@ pub enum Step {
         pitch: f32,
     },
     Break(Pos),
+    /// A command, run by the player at the origin of the case. `corners` bound what it
+    /// changes.
+    Command {
+        run: String,
+        corners: [Pos; 2],
+    },
     /// The player, on fire, goes into the block.
     Burn(Pos),
     /// The time of day, in ticks, from here on.
@@ -134,6 +140,10 @@ fn step(v: &Value) -> Step {
             pitch: number(&v["pitch"]),
         },
         "break" => Step::Break(pos(&v["at"])),
+        "command" => Step::Command {
+            run: text(&v["run"]),
+            corners: [pos(&v["at"]), pos(&v["against"])],
+        },
         "burn" => Step::Burn(pos(&v["at"])),
         "step" => Step::Ticks(count("ticks")),
         "time" => Step::Time(count("at_time")),
@@ -184,10 +194,11 @@ impl Case {
 
     /// Every position of the area that the recorder watched.
     pub fn area(&self) -> BTreeSet<Pos> {
-        let named = self.steps.iter().filter_map(|(s, _)| match s {
-            Step::Use(u) => Some(u.against),
-            Step::Break(at) | Step::Burn(at) | Step::Random { at, .. } => Some(*at),
-            Step::Ticks(_) | Step::Time(_) | Step::Air { .. } => None,
+        let named = self.steps.iter().flat_map(|(s, _)| match s {
+            Step::Use(u) => vec![u.against],
+            Step::Break(at) | Step::Burn(at) | Step::Random { at, .. } => vec![*at],
+            Step::Command { corners, .. } => corners.to_vec(),
+            Step::Ticks(_) | Step::Time(_) | Step::Air { .. } => Vec::new(),
         });
         let all: Vec<Pos> = self.setup.iter().map(|(p, _)| *p).chain(named).collect();
         let low = [0, 1, 2].map(|i| all.iter().map(|p| p[i]).min().unwrap() - 2);

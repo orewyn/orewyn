@@ -4,8 +4,8 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::vanilla::blocks::families::growth::Cx;
-use crate::vanilla::blocks::stamps::plot::{Plot, full_first};
 use crate::vanilla::worldgen::features::feature::Ctx;
+use crate::vanilla::worldgen::features::plot::{Plot, full_first};
 use crate::vanilla::worldgen::features::{Library, State};
 use crate::vanilla::worldgen::random::WorldgenRandom;
 
@@ -40,13 +40,19 @@ pub(crate) fn run(
         z: centre.z + dz,
     });
     let extent = (origin[1] - BELOW, HEIGHT);
-    let mut plot = Plot::copy(cx.w, library, extent, (centre, chunks), |pos, state| {
-        if cleared.contains(&pos) {
-            left(cx, state)
-        } else {
-            state
-        }
-    });
+    let mut plot = Plot::copy(
+        cx.w.view,
+        library,
+        extent,
+        (centre, chunks),
+        |pos, state| {
+            if cleared.contains(&pos) {
+                left(cx, state)
+            } else {
+                state
+            }
+        },
+    );
     let mut random = WorldgenRandom::new(seed);
     let mut ctx = Ctx {
         region: &mut plot.region,
@@ -56,11 +62,11 @@ pub(crate) fn run(
     if !place(&mut ctx) {
         return Vec::new();
     }
-    let (mut blocks, lost) = plot.changes(cx.w);
+    let (mut blocks, lost) = plot.changes(cx.w.view);
     if lost {
         return Vec::new();
     }
-    full_first(cx.w, &mut blocks);
+    full_first(&library.shared.registry, &mut blocks);
     blocks
 }
 

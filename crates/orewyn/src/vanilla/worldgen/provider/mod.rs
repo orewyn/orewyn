@@ -15,6 +15,7 @@ mod half_made;
 mod locate;
 mod memo;
 mod order;
+mod place;
 mod preset;
 mod spawn;
 mod structures;
