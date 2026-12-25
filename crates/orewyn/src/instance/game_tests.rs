@@ -11,7 +11,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::{GameTests, Structure, TestDefinition};
+use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
 use crate::storage::anvil::{read_structure, write_structure};
 
 /// The longest JSON file of a test instance that is read.
@@ -27,14 +27,7 @@ struct Folder {
 /// that could leave that folder.
 fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part.bytes().all(|b| {
-                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.')
-            })
-    };
-    if !plain(namespace) || !path.split('/').all(plain) {
+    if !plain_id_part(namespace) || !path.split('/').all(plain_id_part) {
         return None;
     }
     Some(
@@ -82,7 +75,7 @@ impl Folder {
     }
 
     /// A saved structure wins over a pack's, as in vanilla.
-    fn structure(&self, id: &str) -> Option<Structure> {
+    fn resolve(&self, id: &str) -> Option<Structure> {
         if id == "minecraft:empty" {
             return Some(Structure {
                 size: [1, 1, 1],
@@ -118,8 +111,12 @@ impl GameTests for Folder {
             tracing::warn!("test instance `{id}` is not understood: {}", path.display());
             return None;
         };
-        test.structure = self.structure(&test.structure_id);
+        test.structure = self.resolve(&test.structure_id);
         Some(test)
+    }
+
+    fn structure(&self, id: &str) -> Option<Structure> {
+        self.resolve(id)
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {

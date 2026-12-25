@@ -16,7 +16,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Traits, Used,
+    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Stamps, Traits, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
@@ -32,6 +32,8 @@ struct Sticks {
 }
 
 impl orewyn_shared::world::behaviour::Grows for Sticks {}
+
+impl Stamps for Sticks {}
 
 impl BlockBehaviour for Sticks {
     fn claims(&self, _: &str) -> bool {

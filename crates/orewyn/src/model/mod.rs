@@ -64,6 +64,7 @@ mod spawns;
 pub mod statistics;
 mod status;
 mod status_effect;
+mod structure_block;
 mod tab;
 mod team;
 mod testing;
@@ -144,11 +145,15 @@ pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectChange, EffectCommand, EffectInstance,
     Effects, INFINITE, Operation,
 };
+pub use structure_block::{
+    StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
+    plain_id_part, structure_id,
+};
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
-    TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress, TestRotation,
+    TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress,
 };
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,

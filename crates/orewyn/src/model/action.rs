@@ -154,6 +154,8 @@ pub enum ClientAction {
         /// What the screen holds.
         data: Box<crate::model::TestInstance>,
     },
+    /// A button of a structure block's screen. Not an event.
+    SetStructureBlock(Box<crate::model::StructureSubmit>),
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.
