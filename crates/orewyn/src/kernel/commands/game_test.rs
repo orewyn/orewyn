@@ -27,7 +27,7 @@ fn block_of(at: [f64; 3]) -> Pos {
 /// The test of the block, if it has one with a structure.
 fn test_of(st: &mut State, data: &TestInstance, pos: Pos) -> Result<TestDefinition, String> {
     let [x, y, z] = pos;
-    match st.test_definition(data.test.as_deref()) {
+    match st.turned_test(data) {
         Some(test) if test.structure.is_some() => Ok(test),
         Some(_) => Err(format!(
             "Unable to run test instance at {x}, {y}, {z} since it has no test structure"
@@ -46,8 +46,12 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
     } else {
         format!("minecraft:{id}")
     };
+    let mut data = TestInstance {
+        test: Some(id.clone()),
+        ..TestInstance::default()
+    };
     let test = st
-        .test_definition(Some(&id))
+        .turned_test(&data)
         .ok_or_else(|| format!("Test {id} could not be found"))?;
     let size = test
         .structure
@@ -67,11 +71,11 @@ fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
     let format = st
         .test_format(&by.world)
         .ok_or("This world keeps no block entities")?;
-    let data = TestInstance {
-        test: Some(id),
-        size,
-        ..TestInstance::default()
-    };
+    // The block holds the size of the structure as its file has it.
+    data.size = st
+        .test_definition(Some(&id))
+        .and_then(|t| t.structure)
+        .map_or(size, |s| s.size);
     st.write_blocks(&by.world, &[(pos, state)], true);
     st.write_block_entities(&by.world, vec![(pos, format.test_instance(&data))]);
     st.start_run(&by.world, pos, &data, test);

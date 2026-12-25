@@ -3,8 +3,7 @@
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
 //! function test that is built in. Its environment holds while it runs.
-//! `ponytail:` a
-//! structure is placed unturned and without its entities.
+//! `ponytail:` a structure is placed without its entities.
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -12,7 +11,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ContainerFormat;
 use crate::model::{
-    ClientAction, GameMode, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
+    ClientAction, GameMode, Structure, TestBlockMode, TestDefinition, TestDescription,
+    TestInstance, TestRotation,
 };
 
 mod buttons;
@@ -52,6 +52,7 @@ fn always_pass() -> TestDefinition {
         setup_ticks: 1,
         max_ticks: 1,
         required: false,
+        rotation: TestRotation::None,
         sky_access: false,
     }
 }
@@ -140,6 +141,17 @@ impl State {
             return Some(always_pass());
         }
         self.player_settings.tests.as_ref()?.find(id)
+    }
+
+    /// The test of `data` with its structure turned as the test and then the block say,
+    /// which is how it stands in the world.
+    pub(crate) fn turned_test(&self, data: &TestInstance) -> Option<TestDefinition> {
+        let mut test = self.test_definition(data.test.as_deref())?;
+        test.rotation = test.rotation.then(data.rotation);
+        if let (Some(structure), Some(store)) = (&test.structure, &self.player_settings.tests) {
+            test.structure = Some(store.turn(structure, test.rotation));
+        }
+        Some(test)
     }
 
     fn describe_test(test: &TestDefinition) -> TestDescription {

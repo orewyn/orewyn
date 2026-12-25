@@ -1,5 +1,9 @@
 //! Test blocks and test instance blocks, as their screens and block entities hold them.
 
+mod rotation;
+
+pub use rotation::TestRotation;
+
 use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
 use super::Difficulty;
@@ -51,33 +55,6 @@ impl TestProgress {
             Self::Cleared => "cleared",
             Self::Running => "running",
             Self::Finished => "finished",
-        }
-    }
-}
-
-/// How a structure is turned.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub enum TestRotation {
-    /// Not turned.
-    #[default]
-    None,
-    /// A quarter turn clockwise.
-    Clockwise90,
-    /// A half turn.
-    Half,
-    /// A quarter turn counterclockwise.
-    Counterclockwise90,
-}
-
-impl TestRotation {
-    /// The name in the block entity.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::None => "none",
-            Self::Clockwise90 => "clockwise_90",
-            Self::Half => "180",
-            Self::Counterclockwise90 => "counterclockwise_90",
         }
     }
 }
@@ -191,6 +168,8 @@ pub struct TestDefinition {
     pub structure_id: String,
     /// The structure, if it was found.
     pub structure: Option<Structure>,
+    /// How the structure is turned.
+    pub rotation: TestRotation,
     /// The ticks before the test starts.
     pub setup_ticks: i32,
     /// The ticks that it may take.
@@ -208,6 +187,10 @@ pub trait GameTests: Send + Sync {
 
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
+
+    /// `structure` turned about the Y axis, its blocks' states with it. The result
+    /// starts at the same corner.
+    fn turn(&self, structure: &Structure, by: TestRotation) -> Structure;
 }
 
 /// Writes and reads the block entities of test blocks and test instance blocks.

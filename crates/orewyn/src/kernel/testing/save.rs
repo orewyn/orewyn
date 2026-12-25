@@ -20,6 +20,9 @@ impl State {
         data: &TestInstance,
     ) {
         let test = self.test_definition(data.test.as_deref());
+        let turn = test
+            .as_ref()
+            .map_or(data.rotation, |t| t.rotation.then(data.rotation));
         // The size on the screen, which may have grown past the structure that there is.
         let size = match &test {
             Some(TestDefinition {
@@ -30,9 +33,12 @@ impl State {
         let id = test.map(|t| t.structure_id).or_else(|| data.test.clone());
         let fits = size.iter().all(|s| (1..=MAX_STRUCTURE_SIDE).contains(s));
         let saved = id.filter(|_| fits).is_some_and(|id| {
-            let structure = self.structure_at(world, pos, size);
+            // The box in the world is turned; the file is not. Vanilla saves the box as it
+            // stands, which the next run would turn a second time.
+            let boxed = turn.size(size);
+            let structure = self.structure_at(world, pos, boxed);
             let store = self.player_settings.tests.as_ref();
-            store.is_some_and(|t| t.save(&id, &structure))
+            store.is_some_and(|t| t.save(&id, &t.turn(&structure, turn.inverse())))
         });
         if !saved {
             let [x, y, z] = pos.map(|v| v.to_string());

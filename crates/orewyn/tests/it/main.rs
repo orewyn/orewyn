@@ -195,6 +195,7 @@ mod test_environment;
 mod testclient;
 mod together;
 mod tools_by_hand;
+mod turned_tests;
 mod upgrade_world;
 mod vanilla;
 mod vanilla_world;
