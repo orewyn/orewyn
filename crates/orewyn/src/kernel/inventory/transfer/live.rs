@@ -97,12 +97,18 @@ impl Store for Running<'_> {
         self.state.brush_mobs(self.world, pos)
     }
 
+    fn load_chest(&mut self, pos: Pos) -> bool {
+        self.state.chest_mob(self.world, pos)
+    }
+
     fn occupied(&mut self, pos: Pos) -> bool {
         self.state.body_in(self.world, pos)
     }
 
     fn equip(&mut self, pos: Pos, stack: &ItemStack) -> bool {
-        self.state.dress_player(self.world, pos, stack) || dispense::dress_stand(self, pos, stack)
+        self.state.dress_player(self.world, pos, stack)
+            || self.state.dress_mob(self.world, pos, stack)
+            || dispense::dress_stand(self, pos, stack)
     }
 
     fn dressed(&mut self, stand: [u8; 16], slot: usize, worn: &[u8]) {
