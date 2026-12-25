@@ -121,6 +121,17 @@ pub struct Structure {
     pub size: [i32; 3],
     /// Its blocks; a position that is not here is air.
     pub blocks: Vec<StructureBlock>,
+    /// Its entities.
+    pub entities: Vec<StructureEntity>,
+}
+
+/// One entity of a structure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StructureEntity {
+    /// The block it is in, from the structure's corner.
+    pub block: [i32; 3],
+    /// The entity as network NBT, with `Pos` from the corner.
+    pub nbt: Vec<u8>,
 }
 
 /// The longest side of a structure, as vanilla's structure blocks have it.
@@ -195,6 +206,13 @@ pub trait GameTests: Send + Sync {
 
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
+
+    /// Holds the structure `id` until the instance stops, without writing a file, as
+    /// vanilla does for a structure block that redstone saves.
+    fn keep(&self, id: &str, structure: Structure);
+
+    /// Drops what [`Self::keep`] holds for `id`.
+    fn forget(&self, id: &str);
 }
 
 /// Writes and reads the block entities of test blocks and test instance blocks.

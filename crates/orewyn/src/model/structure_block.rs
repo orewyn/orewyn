@@ -1,5 +1,6 @@
 //! Structure blocks, as their screens and block entities hold them.
 
+use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 
 /// What a structure block does, vanilla's `StructureMode`.
@@ -114,6 +115,14 @@ pub trait StructureBlockFormat {
 
     /// The settings that the block entity `nbt` of a structure block holds.
     fn read_structure_block(&self, nbt: &[u8]) -> StructureSettings;
+
+    /// The armour stand, item frame or painting that the network NBT `nbt` holds; `None`
+    /// for another entity.
+    fn read_entity(&self, nbt: &[u8]) -> Option<SavedPlaced>;
+
+    /// The network NBT of `placed`, with its position, rotation, UUID and, where it hangs,
+    /// its block and face.
+    fn write_entity(&self, placed: &SavedPlaced) -> Option<Vec<u8>>;
 }
 
 /// Whether `part` of an ID can name a file without leaving its folder.

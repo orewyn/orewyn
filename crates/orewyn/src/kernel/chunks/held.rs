@@ -2,6 +2,7 @@
 //! to a chunk that the generator has not finished waits for it
 //! ([ADR 0693](../../../../docs/adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 
+use orewyn_shared::world::behaviour::Flags;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::ChunkPos;
@@ -18,8 +19,8 @@ const MAX_HELD: usize = 1 << 18;
 
 /// One write of a plugin.
 pub(crate) enum Write {
-    /// A block state, and whether its neighbours react.
-    Block(Pos, u32, bool),
+    /// A block state, and what reacts to it.
+    Block(Pos, u32, Flags),
     /// A block entity.
     Entity(Pos, Vec<u8>),
 }

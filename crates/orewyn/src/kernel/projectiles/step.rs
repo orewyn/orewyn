@@ -57,6 +57,7 @@ impl State {
         self.keep_pearls();
         self.tick_clouds();
         self.tick_spins();
+        self.tick_fishing();
     }
 
     /// Renews the ticket of the chunk of each ender pearl in the air, as vanilla does, so that

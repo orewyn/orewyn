@@ -44,6 +44,7 @@ impl State {
         self.shut_lost_lids();
         self.tick_blocks();
         self.tick_dispensers();
+        self.tick_structure_signals();
         self.tick_block_entities();
         self.tick_detectors();
         self.tick_spawning();

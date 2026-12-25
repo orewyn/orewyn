@@ -33,6 +33,8 @@ pub(crate) struct LiveState {
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.
     pub(crate) dispensing: Vec<Pos>,
+    /// The structure blocks that heard of a neighbour, with whether a signal reaches them.
+    pub(crate) signalled: Vec<(Pos, bool)>,
     /// The crafters that show their craft, with the ticks that they still do.
     pub(crate) crafting: BTreeMap<Pos, u8>,
     /// The time of day, as last set, for the blocks that follow it.
