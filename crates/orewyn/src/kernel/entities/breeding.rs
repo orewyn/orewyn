@@ -108,6 +108,7 @@ impl State {
             let world = e.world.clone();
             self.tracking.status(world, target, HEARTS);
         }
+        self.goat_eats(target);
         if mode != GameMode::Creative {
             self.use_up(player, slot, &item);
         }
@@ -168,6 +169,7 @@ impl State {
             position,
         );
         baby.metadata = metadata;
+        baby.new_kid(&mut random);
         baby.grown_to(Life::newborn());
         self.entities.add(id, baby);
         self.raise_entity(SPAWNED, id);

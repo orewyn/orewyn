@@ -1,5 +1,6 @@
 //! Filling a container from its loot table, the first time that a player opens it.
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::loot::{ContainerLoot, LootBook};
 
@@ -37,6 +38,7 @@ impl State {
         )?;
         chunks.set_block_entity(pos, rest);
         self.write_container(world, pos, kind, &data);
+        self.block_flow(world, pos, None, Cause::Loot);
         Some(table)
     }
 }

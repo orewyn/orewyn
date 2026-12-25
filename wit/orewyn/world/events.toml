@@ -52,3 +52,8 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# Items of one kind were made, destroyed or moved between owners
+# (docs/adr/i1197-item-flow-is-a-count-of-the-owners.md). No field and no player.
+[event."orewyn:world/item-flow"]
+world = true

@@ -1,6 +1,7 @@
 //! Doing what nothing cancelled, if it still can be done, and putting the client right where
 //! something did.
 
+use crate::kernel::item_flow::Cause;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -108,7 +109,7 @@ impl State {
                 // The drops are those of the event's result, not of the loot table.
                 self.break_block(player, pos, false)?;
                 for stack in self.decided_drops(&loot, res) {
-                    self.drop_from_block(world, pos, stack);
+                    self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
                 }
                 if let Some(mined) = mined {
                     self.after_mining(player, block.as_deref(), mined, slot);

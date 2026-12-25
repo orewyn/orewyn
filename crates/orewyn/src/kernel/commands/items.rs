@@ -1,5 +1,6 @@
 //! `give` and `clear`.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::command::Invocation;
 use crate::model::item::ItemStack;
 
@@ -38,7 +39,9 @@ pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
             let Some(stack) = ItemStack::new(&kind, take) else {
                 break;
             };
-            st.store_or_drop(player, stack);
+            st.player_flow(player, Some(&kind.name), Cause::Command);
+            // What does not fit is dropped, and is as new.
+            st.making(Cause::Command, |st| st.store_or_drop(player, stack));
             left -= u32::from(take);
         }
         st.show_window(player);
@@ -70,6 +73,7 @@ pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
         total += u64::from(if most == 0 {
             st.count_items(player, item)
         } else {
+            st.player_flow(player, None, Cause::Command);
             let taken = st.take_items(player, item, most);
             st.show_window(player);
             taken

@@ -1,5 +1,6 @@
 //! Reeling in: `FishingHook.retrieve`.
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
@@ -124,7 +125,9 @@ impl State {
             if FISHES.contains(&&*stack.kind.name) {
                 self.count(player, StatType::Custom, "minecraft:fish_caught", 1);
             }
-            self.fling_item(world, position, velocity, stack);
+            self.making(Cause::Loot, |st| {
+                st.fling_item(world, position, velocity, stack);
+            });
             let points = 1 + bobber.random.next_below(6);
             self.award_experience(world, [at[0], at[1] + 0.5, at[2] + 0.5], points);
         }

@@ -26,7 +26,7 @@ pub(crate) struct PluginMenu {
 
 impl PluginMenu {
     /// The filled slots, by number.
-    pub(super) fn held(&self) -> (MenuId, Vec<(u8, ItemStack)>) {
+    pub(crate) fn held(&self) -> (MenuId, Vec<(u8, ItemStack)>) {
         let slots = (0_u8..).zip(&self.slots);
         let held = slots.filter_map(|(i, s)| Some((i, s.clone()?)));
         (self.menu.id.clone(), held.collect())

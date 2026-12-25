@@ -1,12 +1,14 @@
 //! The screens and slots of the vehicles that hold items: container carts and chest boats.
 
 use orewyn_shared::world::loot::ContainerLoot;
+use uuid::Uuid;
 
 use super::container::Kind;
 use super::layout::Open;
 use super::loot::fill;
-use crate::kernel::boat::Boat;
-use crate::kernel::minecart::Cart;
+use crate::kernel::boat::{Boat, Boats};
+use crate::kernel::item_flow::{Cause, Holder};
+use crate::kernel::minecart::{Cart, Carts};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ItemStack};
@@ -117,15 +119,23 @@ impl State {
                     *cart = v;
                 }
                 chunks.set_cart_contents(n, items, &data);
+                self.note_loot(Carts::uuid(world, n));
             }
             (Holding::Boat(n), Unfilled::Boat(v)) => {
                 if let Some(boat) = chunks.boats.get_mut(n) {
                     *boat = v;
                 }
                 chunks.set_boat_contents(n, items, &data);
+                self.note_loot(Boats::uuid(world, n));
             }
             _ => {}
         }
+    }
+
+    /// Tells plugins that what a vehicle holds now came from its loot table.
+    fn note_loot(&mut self, vehicle: Uuid) {
+        let holder = Holder::Entity(vehicle);
+        self.inventories.flow.note(holder, None, Cause::Loot);
     }
 
     /// The slots of the vehicle that the screen shows; none for the screen of a block.

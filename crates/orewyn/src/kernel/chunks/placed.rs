@@ -17,6 +17,14 @@ impl WorldChunks {
         }
     }
 
+    /// Where the chunks at `full` are.
+    pub(crate) fn full_positions(&self) -> impl Iterator<Item = ChunkPos> {
+        let full = |(&pos, e): (&ChunkPos, &super::entry::Entry)| {
+            (e.chunk.as_ref()?.status == Status::Full).then_some(pos)
+        };
+        self.entries.iter().filter_map(full)
+    }
+
     /// The loaded chunks that have placed entities, in position order.
     pub(crate) fn placed_chunks(&self) -> impl Iterator<Item = Arc<Chunk>> {
         self.placed.iter().filter_map(|&p| self.full(p))

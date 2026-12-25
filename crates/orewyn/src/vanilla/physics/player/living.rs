@@ -9,6 +9,16 @@ use super::fluids::Wet;
 use crate::vanilla::physics::VanillaPhysics;
 
 impl Step<'_> {
+    /// `AbstractFish.travelInWater`, after what its move control adds upwards.
+    pub(super) fn swim(&mut self, input: [f32; 2]) {
+        self.body.velocity[1] += f64::from(self.body.flight.unwrap_or(0.0));
+        self.push(0.01, input);
+        self.shift(self.body.velocity);
+        self.body.velocity = self.body.velocity.map(|v| v * 0.9);
+        self.body.velocity[1] -= 0.005;
+        self.body.fall = 0.0;
+    }
+
     /// One tick of a living entity that is no player: it has no keys to sneak,
     /// sprint or swim with, and keeps its pose.
     fn live(&mut self, drive: Drive) {
