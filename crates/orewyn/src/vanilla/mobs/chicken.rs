@@ -29,6 +29,7 @@ pub(super) const CHICKEN: Animal = Animal {
     lays: true,
     grazes: false,
     hare: None,
+    hostile: None,
     tamed_by: None,
     hive: false,
     curls: false,

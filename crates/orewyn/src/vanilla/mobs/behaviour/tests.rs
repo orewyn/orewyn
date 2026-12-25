@@ -5,6 +5,7 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod creeper;
 mod curl;
 mod eggs;
 mod family;
@@ -25,6 +26,7 @@ const ANIMAL: Animal = Animal {
     feeds: &["minecraft:wheat"],
     lays: false,
     hare: None,
+    hostile: None,
     tamed_by: None,
     hive: false,
     curls: false,
@@ -77,6 +79,9 @@ fn alone() -> MobSenses<'static> {
         baby: false,
         in_love: false,
         peers: &[],
+        sees_target: false,
+        ignited: false,
+        feared: &[],
         leash: None,
         hurt: false,
         attacked: false,

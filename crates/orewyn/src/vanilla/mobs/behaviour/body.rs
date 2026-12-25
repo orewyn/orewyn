@@ -39,6 +39,14 @@ pub(super) struct Body {
     pub(super) owner: Option<[f64; 3]>,
     /// The feet of whom it is angry at.
     pub(super) target: Option<[f64; 3]>,
+    /// It sees its target.
+    pub(super) sees_target: bool,
+    /// Something lit its fuse for good.
+    pub(super) ignited: bool,
+    /// Its fuse runs.
+    pub(super) swelling: bool,
+    /// The feet of the mobs that it runs from.
+    pub(super) feared: Vec<[f64; 3]>,
     /// It runs after its target and bites what it reaches.
     pub(super) attacking: bool,
     /// There is grass to eat where it stands.
@@ -84,6 +92,10 @@ impl Body {
             sitting: false,
             owner: None,
             target: None,
+            sees_target: false,
+            ignited: false,
+            swelling: false,
+            feared: Vec::new(),
             attacking: false,
             hive: HiveLife::default(),
             grazeable: false,

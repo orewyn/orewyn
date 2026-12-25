@@ -96,6 +96,9 @@ pub struct EntityLoot<'a> {
     pub sheared: bool,
     /// Whether it burns, which cooks its meat.
     pub on_fire: bool,
+    /// The type of the mob that killed it, such as `minecraft:skeleton`; `None` for a
+    /// player.
+    pub killer: Option<&'a str>,
     /// What the player who killed it holds.
     pub tool: Option<&'a LootStack>,
 }

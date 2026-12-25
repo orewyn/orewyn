@@ -15,9 +15,14 @@ use super::grazing;
 use crate::kernel::path::{PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::MetadataValue;
 
 mod act;
+mod fuse;
 mod threats;
+
+/// The metadata index of a creeper that was lit.
+pub(crate) const IGNITED: u8 = 18;
 
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
@@ -126,6 +131,7 @@ impl State {
         }
         let owners = self.owners_in_sight(ids, &players);
         let undead = self.undead(world);
+        let feared = self.cats(world);
         let held: BTreeMap<EntityId, [f64; 3]> = ids
             .iter()
             .filter_map(|&id| {
@@ -154,6 +160,8 @@ impl State {
                     continue;
                 };
                 let Some(body) = &e.living else { continue };
+                let angry = targets.get(&id).map(|&feet| (feet, true));
+                let target = angry;
                 let senses = MobSenses {
                     feet: e.position,
                     yaw: e.rotation[0],
@@ -175,7 +183,10 @@ impl State {
                     undead: &undead,
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
-                    target: targets.get(&id).copied(),
+                    target: target.map(|t| t.0),
+                    sees_target: target.is_some_and(|t| t.1),
+                    ignited: e.metadata.contains(&(IGNITED, MetadataValue::Bool(true))),
+                    feared: &feared,
                     forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));

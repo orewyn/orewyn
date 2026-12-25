@@ -43,6 +43,9 @@ impl State {
         if action.lays {
             self.lay_egg(id);
         }
+        if let Some(fuse) = action.fuse {
+            self.fuse(id, fuse);
+        }
         if action.bites {
             self.mob_bite(id);
         }

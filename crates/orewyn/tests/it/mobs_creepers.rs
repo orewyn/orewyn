@@ -1,0 +1,126 @@
+//! Creepers: flint and steel lights one, a charged one hits twice as far, griefing keeps or
+//! takes the blocks, and a cat drives one off.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Fought, Other, TestClient};
+
+use crate::common;
+use common::building::{joined, start, state};
+
+use crate::mobs_hurt::{config, next, spawned};
+
+/// The metadata of `Creeper`: the way that its fuse runs, and that it was lit.
+const SWELL: u8 = 16;
+const IGNITED: u8 = 18;
+/// Where Ann stands when it goes off: 4 blocks from it, out of reach of it.
+const BACK_OFF: &str = "execute at @e[type=creeper,limit=1] run tp Ann ~-4 ~ ~";
+
+/// Ann in survival with flint and steel, and a creeper beside her.
+async fn beside(data: &str, rules: &[&str]) -> (Instance, TestClient, i32) {
+    let instance = start(&config(None), "stone").await;
+    for rule in rules {
+        instance.command(&format!("gamerule {rule}"));
+    }
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann flint_and_steel");
+    instance.command(&format!("summon creeper 1.5 63 0.5 {data}"));
+    let seen = next(&mut ann, |s| !spawned(s, "creeper").is_empty()).await;
+    let creeper = spawned(&seen, "creeper")[0];
+    (instance, ann, creeper)
+}
+
+fn described(seen: &[Other], id: i32, index: u8) -> Vec<EntityDataValue> {
+    let mut found = Vec::new();
+    for other in seen {
+        if let Other::Described { id: at, values } = other
+            && *at == id
+        {
+            found.extend(values.iter().filter(|v| v.0 == index).map(|v| v.1.clone()));
+        }
+    }
+    found
+}
+
+/// Lights the creeper, steps back, and returns what Ann sees of it until then, and of
+/// herself while its fuse runs out and it goes off.
+async fn light(
+    instance: &Instance,
+    ann: &mut TestClient,
+    creeper: i32,
+) -> (Vec<Other>, Vec<Fought>) {
+    ann.use_entity(creeper, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    let seen = next(ann, |s| !described(s, creeper, SWELL).is_empty()).await;
+    instance.command(BACK_OFF);
+    // The fuse takes a second and a half.
+    let fought = ann.fought_for(Duration::from_secs(4)).await.unwrap();
+    (seen, fought)
+}
+
+#[tokio::test]
+async fn a_lit_creeper_swells_and_explodes_with_vanillas_power() {
+    let (instance, mut ann, creeper) = beside("", &[]).await;
+    let (seen, fought) = light(&instance, &mut ann, creeper).await;
+
+    let swells = described(&seen, creeper, SWELL);
+    let swelling =
+        |v: &EntityDataValue| matches!(v, EntityDataValue::Int { value } if value.0 == 1);
+    assert!(swells.first().is_some_and(swelling), "{seen:#?}");
+    let lit = described(&seen, creeper, IGNITED);
+    assert!(!lit.is_empty(), "{seen:#?}");
+    // Radius 3 takes a little over 10 of her health 4 blocks away.
+    let hurt = fought
+        .iter()
+        .any(|f| matches!(f, Fought::Health(h) if (8.0..11.0).contains(h)));
+    assert!(hurt, "{fought:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_charged_creeper_explodes_twice_as_far() {
+    let (instance, mut ann, creeper) = beside("{powered:1b}", &[]).await;
+    let (_, fought) = light(&instance, &mut ann, creeper).await;
+
+    let died = fought.iter().any(|f| matches!(f, Fought::Died(_)));
+    assert!(died, "{fought:#?}");
+    instance.shutdown().await;
+}
+
+/// Whether the dirt beside the creeper is still there after it went off.
+async fn dirt_stays(rules: &[&str]) -> bool {
+    let (instance, mut ann, creeper) = beside("", rules).await;
+    instance.command("setblock 2 63 0 dirt");
+    light(&instance, &mut ann, creeper).await;
+    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let kept = ann.block_at(2, 63, 0) == state("dirt");
+    instance.shutdown().await;
+    kept
+}
+
+#[tokio::test]
+async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
+    assert!(!dirt_stays(&[]).await);
+    assert!(dirt_stays(&["mob_griefing false"]).await);
+}
+
+#[tokio::test]
+async fn a_creeper_runs_from_a_cat() {
+    let (instance, mut ann, creeper) = beside("", &[]).await;
+    instance.command("summon cat 2.5 63 0.5");
+
+    next(&mut ann, |s| {
+        s.iter().any(|o| {
+            matches!(o, Other::Moved { id, position, .. } if *id == creeper
+                && (position.0 - 2.5).hypot(position.2 - 0.5) > 5.0)
+        })
+    })
+    .await;
+    instance.shutdown().await;
+}

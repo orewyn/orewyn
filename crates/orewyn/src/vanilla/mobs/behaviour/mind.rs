@@ -2,7 +2,7 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
-use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{Curl, Fuse, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -23,15 +23,71 @@ use super::look;
 use super::panic::Panic;
 use super::pollinate::Pollinate;
 use super::sit::Sit;
+use super::swell::{Charge, Swell};
 use super::way::Path;
-use super::{Animal, Body, SEEN, stroll::Stroll, tempt::Tempt};
+use super::{Animal, Body, Hostile, SEEN, stroll::Stroll, tempt::Tempt};
+
+/// The blocks within which a player draws the eyes of a mob that hunts.
+const HUNTER_LOOK: f64 = 8.0;
+
+type Goals = GoalSelector<Body, dyn Goal<Body> + Send>;
+
+/// The goals of an animal.
+fn goals(animal: &Animal) -> Goals {
+    let mut goals = Goals::default();
+    if animal.fights.is_some() {
+        goals.add_boxed(3, Box::new(Attack));
+    }
+    let breed = animal.hare.map_or(1.0, |h| h.breed);
+    goals.add_boxed(3, Box::new(Breed::new(breed)));
+    goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
+    if let Some(hare) = animal.hare {
+        goals.add_boxed(5, Box::new(Flee::new(hare.flee)));
+    } else {
+        goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+    }
+    if animal.hive {
+        goals.add_boxed(5, Box::new(Pollinate::default()));
+        goals.add_boxed(5, Box::new(Home));
+    }
+    if animal.flight.is_some() {
+        goals.add_boxed(8, Box::new(Hover));
+    } else {
+        goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
+        goals.add_boxed(2, Box::new(Sit));
+        goals.add_boxed(5, Box::new(FollowOwner::default()));
+        if animal.grazes {
+            goals.add_boxed(7, Box::new(Graze::default()));
+        }
+        goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
+        let range = animal.hare.map_or(look::RANGE, |h| h.look);
+        goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
+        // `Rabbit` has no `RandomLookAroundGoal`.
+        if animal.hare.is_none() {
+            goals.add_boxed(10, Box::new(look::Around::default()));
+        }
+    }
+    goals
+}
+
+/// The goals of a mob that goes for players, as those of `Creeper`.
+fn hunter(animal: &Animal, hostile: Hostile) -> Goals {
+    let mut goals = Goals::default();
+    goals.add_boxed(2, Box::new(Swell));
+    goals.add_boxed(3, Box::new(Flee::feared(hostile.flee)));
+    goals.add_boxed(4, Box::new(Attack));
+    goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
+    goals.add_boxed(6, Box::new(look::AtPlayer::new(HUNTER_LOOK)));
+    goals.add_boxed(6, Box::new(look::Around::default()));
+    goals
+}
 
 /// The mind of one animal.
 pub struct Mind {
     grazes: bool,
     pub(super) speed: f32,
     pub(super) flight: Option<f32>,
-    goals: GoalSelector<Body, dyn Goal<Body> + Send>,
+    goals: Goals,
     pub(super) body: Body,
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
@@ -40,6 +96,8 @@ pub struct Mind {
     curling: Option<Curling>,
     /// The hops of one that hops.
     hop: Option<Hop>,
+    /// The fuse of one that explodes.
+    charge: Option<Charge>,
     head: Head,
     jaws: Jaws,
     age: u32,
@@ -59,39 +117,9 @@ impl Mind {
     /// The mind of a new `animal`.
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
-        let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
-        if animal.fights.is_some() {
-            goals.add_boxed(3, Box::new(Attack));
-        }
-        let breed = animal.hare.map_or(1.0, |h| h.breed);
-        goals.add_boxed(3, Box::new(Breed::new(breed)));
-        goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
-        if let Some(hare) = animal.hare {
-            goals.add_boxed(5, Box::new(Flee::new(hare.flee)));
-        } else {
-            goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
-        }
-        if animal.hive {
-            goals.add_boxed(5, Box::new(Pollinate::default()));
-            goals.add_boxed(5, Box::new(Home));
-        }
-        if animal.flight.is_some() {
-            goals.add_boxed(8, Box::new(Hover));
-        } else {
-            goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
-            goals.add_boxed(2, Box::new(Sit));
-            goals.add_boxed(5, Box::new(FollowOwner::default()));
-            if animal.grazes {
-                goals.add_boxed(7, Box::new(Graze::default()));
-            }
-            goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
-            let range = animal.hare.map_or(look::RANGE, |h| h.look);
-            goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
-            // `Rabbit` has no `RandomLookAroundGoal`.
-            if animal.hare.is_none() {
-                goals.add_boxed(10, Box::new(look::Around::default()));
-            }
-        }
+        let goals = animal
+            .hostile
+            .map_or_else(|| goals(&animal), |h| hunter(&animal, h));
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
         Self {
@@ -104,6 +132,7 @@ impl Mind {
             lay,
             curling: animal.curls.then(Curling::default),
             hop: animal.hare.map(|_| Hop::default()),
+            charge: animal.hostile.map(|_| Charge::default()),
             head: Head::default(),
             jaws: Jaws::default(),
             age: 0,
@@ -122,7 +151,10 @@ impl Mind {
         // One that rolls up runs from its surroundings only, not from who hits it.
         self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
-        self.body.target = senses.target;
+        (self.body.target, self.body.sees_target) = (senses.target, senses.sees_target);
+        self.body.ignited = senses.ignited;
+        self.body.feared.clear();
+        self.body.feared.extend_from_slice(senses.feared);
         self.body.mate = None;
         self.body.peers.clear();
         let feet = senses.feet;
@@ -192,7 +224,14 @@ impl Mind {
             graze: None,
             bites: false,
             curl,
+            fuse: None,
         }
+    }
+
+    /// Moves the fuse of one that explodes.
+    fn swell(&mut self, senses: &MobSenses<'_>) -> Option<Fuse> {
+        let rises = senses.ignited || self.body.swelling;
+        self.charge.as_mut()?.tick(rises)
     }
 
     /// Whether a grown one lays an egg or sheds now.
@@ -237,6 +276,7 @@ impl MobMind for Mind {
         let mate = self.body.mate.take();
         let lays = self.shed(&senses);
         let bites = self.jaws.tick(&self.body, senses.size);
+        let fuse = self.swell(&senses);
         MobAction {
             bites,
             yaw,
@@ -251,6 +291,7 @@ impl MobMind for Mind {
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
             curl,
+            fuse,
         }
     }
 }

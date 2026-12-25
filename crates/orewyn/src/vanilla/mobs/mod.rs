@@ -12,6 +12,7 @@ mod bee;
 pub mod behaviour;
 mod chicken;
 mod cow;
+mod creeper;
 mod fish;
 mod goat;
 mod mooshroom;
@@ -25,11 +26,12 @@ use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 use behaviour::{Animal, FishMind, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 10] = [
+const MOBS: [(&str, Animal); 11] = [
     ("armadillo", armadillo::ARMADILLO),
     ("bee", bee::BEE),
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
+    ("creeper", creeper::CREEPER),
     ("goat", goat::GOAT),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),
@@ -96,7 +98,11 @@ impl NativeMobs for VanillaMobs {
     }
 
     fn leashes(&self, kind: &str) -> bool {
-        self.animal(kind).is_some()
+        self.animal(kind).is_some_and(|a| a.hostile.is_none())
+    }
+
+    fn hunts(&self, kind: &str) -> Option<f64> {
+        Some(self.animal(kind)?.hostile?.sight)
     }
 
     fn forages(&self, kind: &str) -> Option<&[&str]> {

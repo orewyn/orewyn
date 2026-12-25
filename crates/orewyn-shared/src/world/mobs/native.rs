@@ -108,6 +108,12 @@ pub struct MobSenses<'a> {
     pub owner: Option<[f64; 3]>,
     /// The feet of whom it is angry at.
     pub target: Option<[f64; 3]>,
+    /// It sees whom it goes for now.
+    pub sees_target: bool,
+    /// Something lit its fuse for good, for a mob that explodes.
+    pub ignited: bool,
+    /// The feet of the mobs of its world that it runs from.
+    pub feared: &'a [[f64; 3]],
     /// For a mob that lives in a hive.
     pub forage: Option<MobForage>,
 }
@@ -149,6 +155,17 @@ pub enum Curl {
     Stands,
 }
 
+/// A change of the fuse of a mob that explodes, as `Creeper` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fuse {
+    /// It starts to swell and hisses.
+    Swells,
+    /// It calms down.
+    Shrinks,
+    /// It explodes now.
+    Explodes,
+}
+
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobAction {
@@ -179,6 +196,8 @@ pub struct MobAction {
     pub graze: Option<Graze>,
     /// What it does with its shell now.
     pub curl: Option<Curl>,
+    /// What its fuse does now.
+    pub fuse: Option<Fuse>,
 }
 
 /// What one mob keeps from tick to tick.
@@ -204,6 +223,9 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
+    /// The blocks within which a mob of the type goes for players on its own; `None` for
+    /// one that does not.
+    fn hunts(&self, kind: &str) -> Option<f64>;
     /// The blocks that a mob of the type gathers nectar from; `None` for one that lives in
     /// no hive.
     fn forages(&self, kind: &str) -> Option<&[&str]>;

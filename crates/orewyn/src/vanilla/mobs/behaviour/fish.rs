@@ -202,6 +202,7 @@ impl MobMind for FishMind {
             gathered: false,
             graze: None,
             curl: None,
+            fuse: None,
         }
     }
 }

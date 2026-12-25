@@ -1,4 +1,4 @@
-//! The roll of the table of a mob that a player killed, `LivingEntity.dropFromLootTable`.
+//! The roll of the table of a mob that a player or a mob killed, `LivingEntity.dropFromLootTable`.
 
 use orewyn_shared::world::loot::{EntityLoot, LootStack};
 
@@ -23,9 +23,16 @@ impl State {
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let held = loot.tool.map(tool);
         let equipment: Vec<_> = held.iter().map(|h| ("mainhand", h)).collect();
-        let killer = Entity {
-            equipment: &equipment,
-            ..player()
+        let killer = match loot.killer {
+            Some(mob) => Entity {
+                entity_type: mob,
+                living: true,
+                ..Entity::default()
+            },
+            None => Entity {
+                equipment: &equipment,
+                ..player()
+            },
         };
         let components: Vec<_> = loot
             .color
@@ -44,7 +51,7 @@ impl State {
             this_entity: Some(&dying),
             attacker: Some(&killer),
             direct_attacker: Some(&killer),
-            killed_by_player: true,
+            killed_by_player: loot.killer.is_none(),
             damage_type: Some("minecraft:player_attack"),
             ..LootContext::default()
         };
