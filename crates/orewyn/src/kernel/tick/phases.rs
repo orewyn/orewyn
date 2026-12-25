@@ -202,14 +202,18 @@ impl State {
             if !slot.on {
                 continue;
             }
-            let key = (
-                slot.manifest.id.to_string(),
-                slot.world.clone().unwrap_or_default(),
-                slot.region.map_or(0, |r| r.0),
-            );
             let has_queries = !slot.manifest.queries.is_empty();
             // Bus messages reach world copies; database replies reach any copy.
-            let messages = self.inboxes.remove(&key).unwrap_or_default();
+            let messages = if self.inboxes.is_empty() {
+                Vec::new()
+            } else {
+                let key = (
+                    slot.manifest.id.to_string(),
+                    slot.world.clone().unwrap_or_default(),
+                    slot.region.map_or(0, |r| r.0),
+                );
+                self.inboxes.remove(&key).unwrap_or_default()
+            };
             if !has_queries && messages.is_empty() {
                 continue;
             }
