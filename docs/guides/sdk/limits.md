@@ -14,6 +14,7 @@ Preview: this API changes before 0.7.3.
 - **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, the plugin is turned off after repeated failures, and the host logs the reason.
 - **Memory.** Each plugin copy has a memory limit set by the admin.
 - **Jobs.** A [job](data.md#run-long-work-beside-the-tick) has the same memory limit and its own deadline, `plugin-limits.job-deadline-ms`.
+- **Telemetry.** A plugin has at most 32 metrics with 256 sets of attributes ([telemetry](telemetry.md#limits)).
 - **More time or memory.** A plugin that needs more than the instance gives asks for it in its `orewyn.toml`. The admin must then set `raise-limits = true` for it; until then it runs with the instance's limits, so it must not depend on having more. Ask only for what you measured: a long call usually holds the tick for every player.
 
 ```toml

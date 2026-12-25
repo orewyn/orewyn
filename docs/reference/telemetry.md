@@ -28,6 +28,7 @@ Traces are off by default ([guide](../guides/telemetry.md#traces)). A span witho
 | `player.login` | server |  | A login, from the handshake to the proof of who the player is. |
 | `plugin.call` | internal | `minecraft.tick` | One tick call of one copy of a plugin. |
 | `plugin.load` | internal | `minecraft.server.start` | The start of one plugin. |
+| `plugin.operation` | internal | `plugin.call` | An operation of a plugin's own, by `orewyn::telemetry`. Its name at the collector is the plugin's namespace and the name that the plugin gave it, such as `acme.arena.round.start`. In a job it is the root of a trace. |
 | `plugin.reload` | internal |  | A reload between two ticks. |
 
 ## Attributes of the OpenTelemetry semantic conventions
@@ -102,6 +103,7 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.world.region.id` | string | A region of a world. |
 | `minecraft.world.region.into` | string | The regions that a merge or a split results in. |
 | `minecraft.world.template.id` | string | A world template. |
+| `plugin.attributes` | string | What a plugin adds to its own line; written as attributes of their own. |
 | `plugin.event.id` | string | An event of the host or a plugin. |
 | `plugin.event.parent_id` | string | The event that raised this one. |
 | `plugin.id` | string | A plugin, such as `acme:arena`. |

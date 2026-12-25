@@ -8,6 +8,7 @@
 )]
 
 mod collector;
+mod of_plugins;
 mod otlp;
 mod traces;
 

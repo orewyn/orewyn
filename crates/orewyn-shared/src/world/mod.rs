@@ -60,6 +60,7 @@ pub mod spawning;
 mod status;
 pub mod structures;
 pub mod tag;
+pub mod telemetry;
 pub mod ticks;
 pub mod weather;
 
