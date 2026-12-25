@@ -37,6 +37,7 @@ pub(super) fn list(st: &mut State, by: &Source, _: &Invocation) {
         st.max_players(),
         names.join(", ")
     );
+    st.result(names.len());
     st.answer(by, &message);
 }
 

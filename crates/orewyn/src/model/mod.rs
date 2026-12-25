@@ -31,6 +31,7 @@ mod entity;
 mod environment;
 mod experience;
 mod fake;
+pub mod function;
 mod hash;
 mod http;
 mod instance_facts;
