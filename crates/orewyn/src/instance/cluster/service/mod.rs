@@ -6,6 +6,8 @@ mod backup;
 mod client;
 mod link;
 pub(super) mod messages;
+mod peers;
+mod providers;
 mod sqlite;
 mod storage;
 
@@ -28,9 +30,10 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 use super::identity;
 use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
-use crate::model::Whisper;
 use crate::net::link::{Incoming, Limits, Listener, Role};
-use messages::FromService;
+use crate::plugin::host::{Host, LoadReport};
+use peers::Peers;
+use providers::Calls;
 
 /// The wait after a failed accept, such as when no file handle is free.
 const ACCEPT_RETRY: Duration = Duration::from_millis(100);
@@ -47,9 +50,6 @@ const CHANGES: usize = 1024;
 /// left out is asked for again with the next claim.
 const WANTED: usize = 256;
 
-/// The chat lines and private messages that a link can fall behind by before it misses some.
-const CHAT: usize = 256;
-
 /// The names of the linked game instances, one entry for each link.
 type Linked = watch::Sender<Vec<String>>;
 
@@ -57,13 +57,16 @@ type Linked = watch::Sender<Vec<String>>;
 pub struct Service {
     addr: SocketAddr,
     storage: Arc<dyn ServiceStorage>,
+    /// The providers of the cluster-scope contracts.
+    host: Host,
     linked: watch::Receiver<Vec<String>>,
     shutdown: CancellationToken,
     tasks: TaskTracker,
 }
 
 impl Service {
-    /// Loads the certificate, opens the storage and listens for the game instances.
+    /// Loads the certificate and the plugins of the role `service`, opens the
+    /// storage and listens for the game instances.
     ///
     /// # Errors
     ///
@@ -77,6 +80,9 @@ impl Service {
         // Opened before the port, so that a game instance never links to a
         // service that cannot keep its data.
         let storage = open_service_storage(&config.service).await?;
+        let shutdown = CancellationToken::new();
+        let tasks = TaskTracker::new();
+        let (host, calls) = providers::start(config, &tasks)?;
         let listener = Listener::bind(
             *listen,
             &identity,
@@ -89,17 +95,15 @@ impl Service {
         let addr = listener.local_addr()?;
         tracing::info!(%addr, "listening for game instances");
         let (set, linked) = watch::channel(Vec::new());
-        let shutdown = CancellationToken::new();
-        let tasks = TaskTracker::new();
         let held = Held {
             linked: set,
             storage: Arc::clone(&storage),
             started: Instant::now(),
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
+            calls,
             wanted: broadcast::channel(WANTED).0,
-            chat: broadcast::channel(CHAT).0,
-            online: Arc::default(),
+            peers: Peers::new(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -112,6 +116,7 @@ impl Service {
         Ok(Self {
             addr,
             storage,
+            host,
             linked,
             shutdown,
             tasks,
@@ -130,12 +135,19 @@ impl Service {
         self.linked.clone()
     }
 
-    /// Ends every link and closes the storage.
+    /// Which plugins provide contracts here, and which are off.
+    #[must_use]
+    pub fn load_report(&self) -> &LoadReport {
+        self.host.report()
+    }
+
+    /// Ends every link, stops the plugins and closes the storage.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
+        crate::instance::running::off_the_runtime(|| self.host.shutdown());
         if let Err(e) = self.storage.close().await {
             tracing::warn!("closing the storage failed: {e:#}");
         }
@@ -152,58 +164,14 @@ struct Held {
     lost: Arc<Mutex<BTreeMap<String, Instant>>>,
     /// The shared keys that were written, for every link.
     changed: broadcast::Sender<String>,
+    calls: Calls,
     /// The holder and key of each claim of a joining player that is held.
     wanted: broadcast::Sender<(String, String)>,
-    /// The chat lines and private messages, for every link.
-    chat: broadcast::Sender<(To, FromService)>,
-    /// The names of the players of each linked game instance.
-    online: Arc<Mutex<BTreeMap<String, Vec<String>>>>,
-}
-
-/// Which game instances a message of [`Held::chat`] is for.
-#[derive(Clone)]
-enum To {
-    /// Every one but the one that said it.
-    AllBut(String),
-    Only(String),
-}
-
-impl To {
-    fn includes(&self, game: &str) -> bool {
-        match self {
-            Self::AllBut(sender) => sender != game,
-            Self::Only(target) => target == game,
-        }
-    }
+    /// Chat and private messages between the game instances.
+    peers: Peers,
 }
 
 impl Held {
-    fn online(&self) -> std::sync::MutexGuard<'_, BTreeMap<String, Vec<String>>> {
-        self.online.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-
-    /// Passes a private message on to the game instance that has its player,
-    /// other than `from`, under the name that the player has there.
-    fn whisper(&self, from: &str, mut whisper: Whisper) -> FromService {
-        let found = self
-            .online()
-            .iter()
-            .filter(|(game, _)| *game != from)
-            .find_map(|(game, names)| {
-                let name = names.iter().find(|n| n.eq_ignore_ascii_case(&whisper.to))?;
-                Some((game.clone(), name.clone()))
-            });
-        let Some((game, name)) = found else {
-            let found = false;
-            return FromService::Whispered { whisper, found };
-        };
-        whisper.to = name;
-        // A link that just ended: the message is lost with it.
-        let message = FromService::Whisper(whisper.clone());
-        let found = self.chat.send((To::Only(game), message)).is_ok();
-        FromService::Whispered { whisper, found }
-    }
-
     /// Whether the hold of `game` may be taken over.
     fn gone(&self, game: &str) -> bool {
         let lost = self.lost.lock().unwrap_or_else(PoisonError::into_inner);
@@ -258,7 +226,7 @@ async fn hold(incoming: Incoming, held: Held) {
             linked.remove(at);
         }
         if !linked.contains(&game) {
-            held.online().remove(&game);
+            held.peers.gone(&game);
         }
     });
 }

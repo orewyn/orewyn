@@ -30,6 +30,12 @@ pub(crate) fn link(
         // A plugin imports the call: from the next tick there is something to hit.
         worlds.want_targets();
     }
+    if matches!(
+        (contract, function),
+        ("host:data/read", "any-entity") | ("host:data/write", "set-any-entity")
+    ) {
+        worlds.want_named_entities();
+    }
     let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
     let ask = move |cx: &StoreContextMut<'_, Ctx>, args: &[Value]| {
         host_api::checked(&worlds, cx.data(), &c, &f, args)

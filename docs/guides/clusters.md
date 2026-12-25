@@ -65,13 +65,40 @@ address = "10.0.0.20:25565"
 
 In the server's `server.properties`, set `online-mode=false`: the proxy has checked the player already. The server then trusts whoever reaches it, so **let only the proxy connect to it**, with a firewall or a private network. A vanilla or Paper server that has its whitelist on refuses everyone who is not on it.
 
-The server sees the proxy's address, and gives each player an offline UUID and no skin, so `ops.json`, bans and player data there go by the offline UUID. Forwarding the real identity to Paper is [#272](https://github.com/orewyn/orewyn/issues/272).
+### Forwarding the player to Paper
+
+Without forwarding, the server sees the proxy's address and gives each player an offline UUID and no skin. Paper can take the real identity from the proxy with Velocity's "modern" forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)):
+
+```toml
+# orewyn.toml of the proxy
+[forwarding]
+secret-file = "forwarding.secret"   # or set OREWYN_FORWARDING_SECRET
+
+[cluster.external.lobby]
+address = "10.0.0.20:25565"
+forwarding = "velocity"
+```
+
+```yaml
+# config/paper-global.yml of the Paper server
+proxies:
+  velocity:
+    enabled: true
+    online-mode: true   # the proxy's `online-mode`
+    secret: the same text as in forwarding.secret
+```
+
+Keep `online-mode=false` in `server.properties`. A player is refused if the secrets differ, or if the instance does not ask for forwarding.
+
+A vanilla server has no forwarding: leave `forwarding` at its default, `"none"`. It sees the proxy's address, and `ops.json`, bans and player data there go by the offline UUID.
+
+Every server that has the secret can log in as any player on the others, so give it only to servers you trust as much as the proxy. The forwarded data has no nonce or timestamp, so whoever can read the link to the server can send it again. Keeping the server reachable by the proxy only matters with forwarding too.
 
 A player stays on an external instance until they disconnect; switching is [#273](https://github.com/orewyn/orewyn/issues/273). There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans), their [chat](#chat) and their [private messages](#private-messages). It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans), their [chat](#chat) and their [private messages](#private-messages). It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -121,6 +148,10 @@ A program that embeds the instance can also take a value for this instance alone
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
+### Shared plugin state
+
+A plugin that lists the role `service` runs once for the cluster, here, and the plugins of the game instances call it ([cluster scope](sdk/contracts.md#cluster-scope)). Put its package into the plugin folder of the service instance and approve its permissions there, and `plugins.approved` of the caller on each game instance must list the contract that it calls, such as `"acme:bank/api"`. A provider that uses the database needs `[database]` in the config of the service instance. While the service is down, calls fail and play goes on; what the provider keeps in memory is lost when the service process ends.
+
 ## Chat
 
 What a player says reaches the players of every game instance that names the same service instance ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). There is nothing to set up.
@@ -141,10 +172,6 @@ What a player says reaches the players of every game instance that names the sam
 
 ## Operators and bans
 
-`op`, `deop`, `ban`, `ban-ip`, `pardon` and `pardon-ip` on a game instance with `[cluster.service]` hold on every such instance, also when a management client makes the change. A player who is banned is disconnected wherever they are. While the service is down, a change holds where it was made and reaches the others when it is back; of two changes to one entry, the one that reaches the service last wins ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)).
-
-Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.json`, which it rewrites as changes arrive. When an instance links, entries that the service does not know are shared, such as the files of a server that joins the cluster. Entries that the service knows win over the files, so change them with commands, not by editing a file of a stopped instance. The whitelist is not shared, and a proxy has lists of its own.
-
 ## What players see
 
 A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link disconnects its players.
@@ -157,7 +184,7 @@ The proxy needs the vanilla data in `data-dir`, of the same release as the game 
 
 ## Plugins
 
-The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
+The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, `service` on the service instance, or more than one. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
 A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
 
@@ -207,13 +234,13 @@ The console of a game instance takes the second form too. A plugin on a game ins
 
 ## Players across instances
 
-A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)). Advancements and statistics still stay on each instance. The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
+A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects, advancements, statistics and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md), [ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)). The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
 
 A player is saved when they leave, every five minutes and when the instance stops. An instance that is killed loses what happened since the last save, and nothing else. Its players can join another instance once the service has not heard from it for 25 seconds; they wait that long in the loading screen.
 
 While the service is away, players who are online go on playing, and their saves wait in the outbox and arrive later. A join or a switch is refused with a reason, so nobody starts with an empty inventory.
 
-A player whom the service does not know yet brings the player file of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
+A player whom the service does not know yet brings the player file, advancements and statistics of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
 
 ## Two proxies
 

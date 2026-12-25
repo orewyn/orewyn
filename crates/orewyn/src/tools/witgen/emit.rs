@@ -226,6 +226,7 @@ pub fn module(contracts: &[Contract]) -> String {
     }
     o.push_str(
         "];\n\n/// Registers a dynamic provider of the contract with this ID.\n///\n/// # Errors\n///\n/// Fails if the contract is unknown or exclusive and provided already.\n\
+         #[allow(clippy::too_many_lines, reason = \"one arm for each contract\")]\n\
          pub fn provide_dynamic(\n    reg: &Registry,\n    contract: &str,\n    plugin: &str,\n    provider: Arc<dyn DynContract>,\n) -> Result<(), RegistryError> {\n    match contract {\n",
     );
     for c in contracts {

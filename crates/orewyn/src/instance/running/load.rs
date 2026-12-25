@@ -14,7 +14,7 @@ use crate::instance::{
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink};
-use crate::plugin::host::{Host, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{ClusterCalls, Host, NativeFoundation, PipelineSettings};
 
 use super::TICK;
 
@@ -25,6 +25,8 @@ pub(super) struct Start<'a> {
     pub(super) recording: Option<RecordingRequest>,
     pub(super) providers: &'a WorldProviders,
     pub(super) access: Arc<Access>,
+    /// Where the cluster calls of the plugins go.
+    pub(super) calls: ClusterCalls,
     /// Where the players of a cluster are kept.
     pub(super) outbox: Option<Outbox>,
     /// Where the chat lines for the other game instances go.
@@ -63,6 +65,7 @@ pub(super) fn load(
         recording,
         providers,
         access,
+        calls,
         outbox,
         chat,
     } = start;
@@ -83,14 +86,14 @@ pub(super) fn load(
         .collect();
     commands.cluster = chat;
     let spawns = commands.spawns.clone();
-    let services = settings::services(config, link, names)?;
+    let services = settings::services(config, link, names, calls)?;
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let holds = outbox.map(PlayerHolds::new);
     let mut players = player_store::settings(config, chunked.physics, &items, holds.as_ref())?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes);
+    players.advancements = advancements::of(config, &players.items, biomes, holds.as_ref());
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let facts = facts::facts(&config.data_dir, &players.items);
     let host = Host::start(

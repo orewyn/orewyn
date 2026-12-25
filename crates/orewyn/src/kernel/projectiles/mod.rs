@@ -5,8 +5,9 @@
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
 //!
-//! `ponytail:` not saved, so a stop loses what is in the air; upgrade path: the entity files of
-//! issue 191. Water currents do not push them and portals do not take them. Only players are
+//! All but firework rockets are saved with their chunk (module `saving`).
+//!
+//! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
 mod ammo;
@@ -32,6 +33,7 @@ mod potion;
 mod riptide;
 mod rocket;
 mod rocket_burst;
+mod saving;
 mod sound;
 mod step;
 mod strike;
@@ -59,6 +61,8 @@ pub(crate) struct Shot {
     kind: Thrown,
     flight: Flight,
     owner: Option<EntityId>,
+    /// The player who threw it, who may leave and come back.
+    thrower: Option<uuid::Uuid>,
     /// It has been clear of its thrower, whom it can hit from then on.
     left_owner: bool,
     arrow: Option<Arrow>,
@@ -72,6 +76,8 @@ pub(crate) struct Shot {
 pub(crate) struct Arrow {
     /// What picking it up gives; `None` for one that only a creative player picks up.
     item: Option<ItemStack>,
+    /// The tipped arrow that it was shot as, which is saved where `item` is none.
+    tipped: Option<ItemStack>,
     /// Shot with a bow that was drawn to the end.
     critical: bool,
     /// Ticks that it has stuck in a block.

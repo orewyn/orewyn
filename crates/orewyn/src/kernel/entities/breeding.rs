@@ -11,6 +11,7 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
+use super::shearing::SHORN;
 use super::{Entity, SPAWNED, sizes::living_size, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -18,8 +19,6 @@ use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 const OWN: u8 = 8;
-/// The metadata index and bit of a shorn sheep.
-const SHORN: (u8, i8) = (18, 0x10);
 /// The metadata index of `AgeableMob`'s baby flag.
 const BABY: u8 = 16;
 /// The entity event that shows hearts.
@@ -57,8 +56,8 @@ fn inherited(like: &Entity) -> Vec<Metadata> {
 }
 
 impl State {
-    /// A player uses an entity with `hand`: an animal takes its food, and a cart does what
-    /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
+    /// A player uses an entity with `hand`: a water bucket scoops a fish up, an animal takes
+    /// its food, and a cart does what its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(
         &mut self,
         player: EntityId,
@@ -68,6 +67,7 @@ impl State {
     ) {
         self.note_click(player, target, false);
         if !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
         {
             self.use_cart(player, target, hand, queued);

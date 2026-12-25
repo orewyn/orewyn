@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use tokio::sync::{mpsc, watch};
 
+use super::calls::Calls;
 use super::protocol::{CHATTING, WHISPERS};
 use super::service::messages::{FromService, ToService};
 use super::shared_lists::Incoming;
@@ -58,7 +59,7 @@ impl Chat {
         }
     }
 
-    /// Runs `work`, during which there is no link: chat that comes late is
+    /// Does `work`, during which there is no link: chat that comes late is
     /// worse than chat that does not come, and a private message is refused.
     pub(super) async fn unlinked<T>(&mut self, work: impl Future<Output = T>) -> T {
         tokio::pin!(work);
@@ -84,19 +85,21 @@ impl Chat {
 pub(super) struct Peers<'a> {
     lists: Incoming<'a>,
     pub(super) chat: &'a mut Chat,
+    pub(super) calls: &'a mut Calls,
 }
 
 impl<'a> Peers<'a> {
-    pub(super) const fn new(lists: Incoming<'a>, chat: &'a mut Chat) -> Self {
-        Self { lists, chat }
+    pub(super) const fn new(lists: Incoming<'a>, chat: &'a mut Chat, calls: &'a mut Calls) -> Self {
+        Self { lists, chat, calls }
     }
 
     /// Takes a message that answers no write and no claim.
-    pub(super) fn take(&mut self, message: FromService) {
+    pub(super) async fn take(&mut self, message: FromService) {
         let said = match message {
             FromService::Shared { key, value } => return self.lists.entry(key, value),
             FromService::AllShared => return self.lists.all_sent(),
             FromService::Wanted { key } => return self.lists.wanted(&key),
+            FromService::Answered { id, answer } => return self.calls.answered(id, answer).await,
             FromService::Written { .. } | FromService::Claimed { .. } => return,
             FromService::Chat { line } => ClusterSaid::Chat(line),
             FromService::Whisper(whisper) => ClusterSaid::Whisper(whisper),

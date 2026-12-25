@@ -41,7 +41,7 @@ mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
 pub use backup::{BackupFile, BackupSettings};
-pub use cluster::{Cluster, ClusterFile, InstanceMode, Member};
+pub use cluster::{Cluster, ClusterFile, ExternalFile, InstanceMode, Member};
 pub use commands::{BroadcastToOps, CommandsFile};
 pub use create::default_file_text;
 pub use database::{DatabaseFile, DatabaseSettings, NamespaceFile};

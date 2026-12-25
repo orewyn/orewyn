@@ -44,3 +44,44 @@ fn greeting(call: Result<String, String>) -> String {
 }
 # assert_eq!(greeting(Err("off".into())), "hello");
 ```
+
+## Cluster scope
+
+A contract whose provider keeps state for the whole cluster runs once, on the [service instance](../clusters.md#the-service-instance) ([ADR i1075](../../adr/i1075-cluster-providers-run-on-the-service-instance.md)). The provider is written like any other and lists the role in its manifest:
+
+```toml
+[[plugin]]
+id = "acme:bank"
+version = "0.1.0"
+kind = "extension"
+roles = ["service"]
+
+[plugin.provides]
+"acme:bank/api" = "1.0"
+```
+
+The caller runs on a game instance. It asks for the contract, which the admin approves, and does not list it under `requires`:
+
+```toml
+[[plugin]]
+id = "acme:shop"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+cluster-services = ["acme:bank/api"]
+```
+
+```text
+let player = Plain::Str(uuid);
+ctx.cluster_call("acme:bank/api", "balance", &[player])?;
+
+#[orewyn::cluster_done]
+fn balance(&mut self, ctx: &mut Ctx, answer: &orewyn::cluster::Answer) { .. }
+```
+
+- A call returns a ticket; the answer arrives in a later tick. Keep what each ticket asked.
+- Arguments and the result are [`Plain`](../../../crates/orewyn-sdk/src/cluster.rs) values: numbers, `bool`, `string` and `list<u8>`. A function that takes or returns a handle is refused, so name a player by UUID.
+- `ClusterError::Unavailable`: the call did not run. `ClusterError::Lost`: the link ended first, so it may have run. The host repeats nothing.
+- A call and an answer are at most 256 KiB, a plugin has at most 16 calls open, and the calls of the whole cluster run one at a time.
+- Keep lasting state in the [database](data.md): memory is lost when the service process ends.

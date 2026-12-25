@@ -1,16 +1,21 @@
 //! One link of a game instance, as the service instance serves it.
 
+use std::sync::Arc;
+
 use anyhow::Context as _;
 use tokio::sync::broadcast::{self, error::RecvError};
-use tokio::sync::mpsc;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 
 use super::messages::{FromService, ToService};
-use super::{Claim, Held, ServiceStorage, To, WriteId};
+use super::peers::To;
+use super::providers::Request;
+use super::{Claim, Held, ServiceStorage, WriteId};
 use crate::instance::cluster::protocol::{
-    CHATTING, CLAIMS, SHARING, TAKEOVER, WHISPERS, WRITES, decode, encode,
+    CALLS, CHATTING, CLAIMS, OPEN_CALLS, SHARING, TAKEOVER, WHISPERS, WRITES, decode, encode,
 };
 use crate::model::access::SHARED;
 use crate::net::link::{Link, LinkReceiver, LinkSender, Version};
+use crate::plugin::host::MAX_CALL_BYTES;
 
 /// The answers that wait to be sent: more than a game instance asks for
 /// before it reads them.
@@ -30,21 +35,26 @@ type Heard = (
     Option<broadcast::Receiver<(To, FromService)>>,
 );
 
-/// Answers a game instance, and tells it the shared entries when it asks: all
+/// Where the providers put the answer of a call, with the call's place.
+type Answered = mpsc::Sender<(FromService, OwnedSemaphorePermit)>;
+
+/// Answers a game instance, hands its cluster calls to the providers, and
+/// tells it the shared entries when it asks: all
 /// of them, then each one that is written. Reading goes on while sending waits,
 /// so that two sides that both send cannot stop each other.
 pub(super) async fn serve(link: Link, game: &str, held: &Held) -> anyhow::Result<()> {
     let version = link.version();
     // Heard from the start of the link, so that no later line is missed.
-    let chat = (version >= CHATTING).then(|| held.chat.subscribe());
+    let chat = (version >= CHATTING).then(|| held.peers.subscribe());
     let (sender, receiver) = link.split();
     let (answers, queued) = mpsc::channel(ANSWERS);
+    let (called, answered) = mpsc::channel(OPEN_CALLS);
     // Heard from the start, so that a claim of another link is not missed.
     let wanted = held.wanted.subscribe();
     let to = (game, version);
     tokio::select! {
-        ended = answer(receiver, version, game, held, answers) => ended,
-        ended = deliver(sender, held, queued, to, (wanted, chat)) => ended,
+        ended = answer(receiver, version, game, held, answers, called) => ended,
+        ended = deliver(sender, held, queued, answered, to, (wanted, chat)) => ended,
     }
 }
 
@@ -57,7 +67,9 @@ async fn answer(
     game: &str,
     held: &Held,
     answers: mpsc::Sender<Queued>,
+    called: Answered,
 ) -> anyhow::Result<()> {
+    let open = Arc::new(Semaphore::new(OPEN_CALLS));
     while let Some(message) = receiver.recv().await? {
         anyhow::ensure!(version >= WRITES, "unknown message");
         let answer = match decode(&message)? {
@@ -104,18 +116,38 @@ async fn answer(
             }
             ToService::Chat { line } => {
                 anyhow::ensure!(version >= CHATTING, "unknown message");
-                // No other link listens: nobody is there to read it.
-                let others = To::AllBut(game.to_owned());
-                let _ = held.chat.send((others, FromService::Chat { line }));
+                held.peers.chat(game, line);
                 continue;
             }
             ToService::Whisper(whisper) => {
                 anyhow::ensure!(version >= WHISPERS, "unknown message");
-                Queued::Answer(held.whisper(game, whisper))
+                Queued::Answer(held.peers.whisper(game, whisper))
             }
             ToService::Online { names } => {
                 anyhow::ensure!(version >= WHISPERS, "unknown message");
-                held.online().insert(game.to_owned(), names);
+                held.peers.players(game, names);
+                continue;
+            }
+            ToService::Call {
+                id,
+                contract,
+                function,
+                args,
+            } => {
+                anyhow::ensure!(version >= CALLS, "unknown message");
+                let size = contract.len() + function.len() + args.len();
+                anyhow::ensure!(size <= MAX_CALL_BYTES, "a call is too long");
+                // A game instance keeps far fewer open than this.
+                let place = Arc::clone(&open).try_acquire_owned();
+                let place = place.context("too many calls are open")?;
+                held.calls.submit(Request {
+                    id,
+                    contract,
+                    function,
+                    args,
+                    answers: called.clone(),
+                    place,
+                });
                 continue;
             }
         };
@@ -143,6 +175,7 @@ async fn deliver(
     sender: LinkSender,
     held: &Held,
     mut queued: mpsc::Receiver<Queued>,
+    mut answered: mpsc::Receiver<(FromService, OwnedSemaphorePermit)>,
     (game, version): (&str, Version),
     (mut wanted, mut chat): Heard,
 ) -> anyhow::Result<()> {
@@ -173,6 +206,7 @@ async fn deliver(
                     sender.send(encode(&FromService::AllShared)?).await?;
                 }
             },
+            Some((answer, _place)) = answered.recv() => sender.send(encode(&answer)?).await?,
             // A link that fell behind ends, and the next one gets every entry.
             key = next(&mut changes) => share(&sender, storage, key?).await?,
             said = next(&mut chat) => match said {

@@ -21,6 +21,22 @@ impl Shot {
 }
 
 impl State {
+    /// Finds the thrower, who is another entity after leaving and coming back. A trident
+    /// with nobody to come back to flies and sticks as any, and starts anew later.
+    pub(super) fn find_owner(&mut self, id: EntityId, shot: &mut Shot) {
+        if let Some(thrower) = shot.thrower {
+            shot.owner = self.players.get(&thrower).copied();
+        }
+        if shot.owner.is_none()
+            && let Some(arrow) = shot.arrow.as_mut().filter(|a| a.enchanted.returning)
+        {
+            arrow.enchanted.returning = false;
+            if let Some(e) = self.entities.all.get_mut(&id) {
+                e.describe(vec![(FLAGS, MetadataValue::Byte(0))]);
+            }
+        }
+    }
+
     /// One tick of the way back, which no block stops.
     pub(super) fn step_return(&mut self, id: EntityId, world: &str, mut shot: Box<Shot>) {
         let owner = shot.owner.filter(|&o| {

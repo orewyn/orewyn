@@ -1,0 +1,9 @@
+# The provider of a cluster-scope contract, for the test of the role `service`.
+[[plugin]]
+id = "test:well"
+version = "0.1.0"
+kind = "extension"
+roles = ["service"]
+
+[plugin.provides]
+"test:well/api" = "1.0"

@@ -10,6 +10,7 @@ use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::error::AnvilError;
 
 pub(super) mod compound;
+mod shot;
 mod state;
 
 /// The key of what only orewyn keeps of an entity. Vanilla leaves it out when it saves.

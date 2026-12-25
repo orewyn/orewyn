@@ -1,13 +1,18 @@
-//! The kernel's end of the queues, and the events that wait for an answer.
+//! The events on the queues, and the kernel's end of them.
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
+use uuid::Uuid;
 
-use super::{EdgeEvent, EdgeEvents};
+use super::EdgeEvents;
 use crate::model::action::Acted;
+use crate::model::client_info::ClientChange;
+use crate::model::command::Suggestions;
 use crate::model::login::{LoginDecision, LoginRequest};
+use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::status::{StatusDecision, StatusRequest};
+use crate::model::world::PlayerCommand;
 
 /// One status request waiting for plugin decisions.
 #[derive(Debug)]
@@ -68,4 +73,88 @@ fn drain<T>(rx: &Receiver<T>, max: usize) -> Vec<T> {
         }
     }
     out
+}
+
+/// A change in who is playing.
+#[derive(Debug)]
+pub enum EdgeEvent {
+    /// A player entered the play state.
+    Joined {
+        /// Who.
+        profile: PlayerProfile,
+        /// How they connected.
+        connection: ConnectionInfo,
+        /// What a replay knows of them; the edge gives `None` and the
+        /// kernel reads its player store.
+        saved: Option<Box<crate::model::player_data::SavedPlayer>>,
+        /// Where the kernel sends what the player's client must show.
+        commands: mpsc::Sender<PlayerCommand>,
+    },
+    /// A player left.
+    Left {
+        /// Who.
+        uuid: Uuid,
+    },
+    /// An accepted login ended before play.
+    LoginAbandoned {
+        /// Who.
+        uuid: Uuid,
+    },
+    /// A command line from standard input or RCON.
+    Console {
+        /// The line, with or without its `/`.
+        line: String,
+        /// Where the kernel sends what the command says, for RCON; `None` for
+        /// standard input, which reads the log.
+        answer: Option<oneshot::Sender<String>>,
+    },
+    /// What another game instance or the service instance sent.
+    Cluster(crate::model::ClusterSaid),
+    /// A call of a management client.
+    Manage {
+        /// What it asks.
+        call: crate::model::management::ManagementCall,
+        /// Where the kernel sends the result.
+        answer: oneshot::Sender<crate::model::management::ManagementReply>,
+    },
+    /// The console asks what may complete its line. Not an input of a tick:
+    /// it changes nothing, so a replay does not hold it.
+    Complete {
+        /// The line up to the cursor, with or without its `/`.
+        line: String,
+        /// Where the kernel sends the completions.
+        answer: oneshot::Sender<Suggestions>,
+    },
+    /// A player's client changed in play.
+    Client {
+        /// Who.
+        uuid: Uuid,
+        /// What changed.
+        change: ClientChange,
+    },
+    /// The recorded answer of a name lookup, in a replay.
+    Looked {
+        /// Which lookup.
+        ticket: u64,
+        /// What it found.
+        found: crate::model::directory::Lookup,
+    },
+    /// The database answered a plugin.
+    Database(Box<crate::model::reply::HostReply>),
+    /// A structure search of a plugin ended.
+    Located(Box<crate::model::reply::HostReply>),
+    /// A picture of a plugin was drawn.
+    Rendered(Box<crate::model::reply::HostReply>),
+    /// A job of a plugin ended.
+    Computed(Box<crate::model::reply::HostReply>),
+    /// The answer of a cluster call.
+    Cluster(Box<crate::model::reply::HostReply>),
+    /// The profile service answered a plugin.
+    Profiled(Box<crate::model::reply::HostReply>),
+    /// The folder of a plugin changed on disk.
+    Folder(Box<crate::model::FolderChange>),
+    /// An HTTP request of a plugin was answered.
+    Fetched(Box<crate::model::reply::HostReply>),
+    /// An HTTP request for a plugin.
+    Http(Box<crate::model::http::HttpCall>),
 }

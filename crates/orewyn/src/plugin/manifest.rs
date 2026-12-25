@@ -16,6 +16,7 @@ mod commands;
 mod cookies;
 mod kinds;
 mod parts;
+mod role;
 mod spawns;
 mod subscription;
 
@@ -28,6 +29,7 @@ pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
     Query, Scaling, parse_version_loose,
 };
+pub use role::Role;
 pub use subscription::EventSub;
 use subscription::RawEvents;
 
@@ -39,16 +41,6 @@ pub enum Kind {
     Foundation,
     /// Adds game logic.
     Extension,
-}
-
-/// Where a plugin runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Role {
-    /// In a game instance.
-    Game,
-    /// In a proxy instance.
-    Proxy,
 }
 
 #[derive(Deserialize)]

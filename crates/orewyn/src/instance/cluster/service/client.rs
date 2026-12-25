@@ -11,6 +11,7 @@ use tokio_util::task::TaskTracker;
 
 use crate::config::{Cluster, Config};
 use crate::instance::cluster::PlayerHolds;
+use crate::instance::cluster::calls::Calls;
 use crate::instance::cluster::chat::{Chat, Peers};
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
@@ -80,11 +81,13 @@ impl ServiceLink {
 
     /// Keeps the instance linked, if the config names a service instance. The
     /// start does not wait for it: the game goes on while the service is down.
+    /// The calls of the plugins go over it, and are refused while it is down.
     /// The answer says whether the link is up, and ends the link: not with the
     /// instance's other tasks, because the last saves go over it.
     pub(in crate::instance) fn start(
         self,
         players: Option<PlayerHolds>,
+        calls: Calls,
         kernel: EdgeLink,
     ) -> (watch::Receiver<bool>, ServiceEnd) {
         let (up, linked) = watch::channel(false);
@@ -96,7 +99,13 @@ impl ServiceLink {
         if let Some(target) = self.0 {
             let stop = end.stop.clone();
             end.tasks
-                .spawn(keep(target, end.players.clone(), kernel, up, stop));
+                .spawn(keep(target, end.players.clone(), up, stop, (calls, kernel)));
+        } else {
+            let stop = end.stop.clone();
+            end.tasks.spawn(async move {
+                let refused = calls.refuse_all("cluster.service is not set");
+                stop.run_until_cancelled(refused).await;
+            });
         }
         (linked, end)
     }
@@ -125,9 +134,9 @@ impl ServiceEnd {
 async fn keep(
     target: Target,
     players: Option<PlayerHolds>,
-    kernel: EdgeLink,
     up: watch::Sender<bool>,
     stop: CancellationToken,
+    (calls, kernel): (Calls, EdgeLink),
 ) {
     let Target {
         identity,
@@ -138,14 +147,13 @@ async fn keep(
         mut changes,
         chat,
     } = target;
-    let mut chat = Chat::new(chat.1, kernel);
+    let chat = Chat::new(chat.1, kernel);
     let running = async {
         let takes = (&access, players.as_ref());
-        let chat = &mut chat;
-        let links = links(identity, name, address, &outbox, takes, chat, up);
+        let links = links(identity, name, address, &outbox, takes, up, (calls, chat));
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
-    stop.run_until_cancelled(Box::pin(running)).await;
+    Box::pin(stop.run_until_cancelled(running)).await;
     // A change that was made right before the stop is still to be kept.
     while let Ok(entries) = changes.try_recv() {
         shared_lists::write(&outbox, entries).await;
@@ -159,14 +167,15 @@ async fn links(
     address: String,
     outbox: &Outbox,
     (access, players): (&Arc<Access>, Option<&PlayerHolds>),
-    chat: &mut Chat,
     up: watch::Sender<bool>,
+    (mut calls, mut chat): (Calls, Chat),
 ) {
+    const DOWN: &str = "the service instance is not linked";
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
         let dialled = dial(&identity, &name, Role::Service, &address);
-        match chat.unlinked(dialled).await {
+        match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");
                 let linked = Instant::now();
@@ -174,8 +183,10 @@ async fn links(
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
-                let peers = Peers::new(Incoming::new(access, players), chat);
+                let lists = Incoming::new(access, players);
+                let peers = Peers::new(lists, &mut chat, &mut calls);
                 let ended = serve(link, outbox, &mut progressed, peers).await;
+                calls.lost().await;
                 outbox.set_linked(false);
                 up.send_replace(false);
                 let why = ended.err().map(|e| format!("{e:#}")).unwrap_or_default();
@@ -188,7 +199,8 @@ async fn links(
             }
             Err(e) => tracing::warn!(service = %name, %address, "cannot link: {e}"),
         }
-        chat.unlinked(tokio::time::sleep(wait)).await;
+        let pause = chat.unlinked(tokio::time::sleep(wait));
+        calls.refusing(DOWN, pause).await;
         wait = (wait * 2).min(RETRY.1);
     }
 }
@@ -207,6 +219,7 @@ async fn serve(
     }
     tracing::warn!("the service instance is too old to take writes: they wait");
     // It has no message, so a message ends the link.
-    receiver.recv().await?;
+    let why = "the service instance is too old";
+    peers.calls.refusing(why, receiver.recv()).await?;
     Ok(())
 }

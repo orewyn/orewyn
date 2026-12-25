@@ -84,16 +84,17 @@ async fn exchange(
                         *progressed = true;
                     }
                     FromService::Claimed { id, claim } => claims.answered(outbox, id, claim).await?,
-                    other => peers.take(other),
+                    other => peers.take(other).await,
                 }
-            }
-            message = peers.chat.next(sender.version()), if open => {
-                open = sender.send(encode(&message)?).await.is_ok();
             }
             Some(request) = requests.recv() => {
                 claims.queue(request);
                 // Its writes may not be announced yet: look again.
                 more = true;
+            }
+            call = peers.calls.recv(), if open => open = peers.calls.forward(call, sender).await?,
+            message = peers.chat.next(sender.version()), if open => {
+                open = sender.send(encode(&message)?).await.is_ok();
             }
             // Only when idle: else each write of a busy caller would restart
             // the read below, and nothing would be sent.

@@ -47,7 +47,8 @@ impl Store for Simulated<'_> {
     }
 
     fn use_item(&mut self, used: &Dispensed<'_>) -> Option<Held> {
-        let (reaction, held) = ask(self.chunks, used)?;
+        let (mut reaction, held) = ask(self.chunks, used)?;
+        reaction.release_with(used.components);
         self.react(reaction);
         Some(held)
     }

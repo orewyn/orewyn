@@ -13,7 +13,7 @@ Status: accepted
 - **A player of the own instance comes first**, with the vanilla behaviour and no trip over the link.
 - **Without a link** the sender is told at once that no player was found. Nothing is stored or sent later.
 - **Only players whisper across instances.** A later answer cannot reach RCON. A selector names players of its own instance.
-- The messages share the queues and the path of cluster chat. A received one is an input of the tick. The link protocol is version 14.
+- The messages share the queues and the path of cluster chat. A received one is an input of the tick. The link protocol is version 15.
 
 ## Security
 

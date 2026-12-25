@@ -1,0 +1,66 @@
+//! The version of the link messages, and the first version of each addition.
+
+use crate::model::PlayerCommand;
+use crate::net::link::Version;
+
+/// The version of the messages of this release.
+pub const VERSION: Version = Version(15);
+
+/// The first version of a service link that carries chat.
+pub(crate) const CHATTING: Version = Version(14);
+
+/// The first version of a service link that carries private messages.
+pub(crate) const WHISPERS: Version = Version(15);
+
+/// The first version with [`ToProxy::Listed`] and [`ToProxy::Unlisted`].
+pub(crate) const PLAYER_LIST: Version = Version(11);
+
+/// The first version of a service link that asks a holder to give a player up.
+pub(crate) const TAKEOVER: Version = Version(12);
+
+/// The first version of a service link that shares the operators and bans.
+pub(crate) const SHARING: Version = Version(10);
+
+/// The first version of a service link with claims and releases.
+pub(crate) const CLAIMS: Version = Version(9);
+
+/// The first version of a service link that takes writes.
+pub(crate) const WRITES: Version = Version(8);
+
+/// The first version of a service link that takes calls of cluster-scope contracts.
+pub(crate) const CALLS: Version = Version(13);
+
+/// The most cluster calls of one link that wait for their answer. A game
+/// instance keeps to it, and the service instance ends a link that does not.
+pub(crate) const OPEN_CALLS: usize = 256;
+
+/// The first version with [`ToProxy::Player`] and [`ToProxy::PlayerGone`].
+pub(crate) const OTHER_PROXIES: Version = Version(4);
+
+/// The first version with [`PlayerCommand::SystemMessage`].
+const SYSTEM_MESSAGES: Version = Version(2);
+
+/// The first version with [`PlayerCommand::Vanished`].
+const VANISHED: Version = Version(3);
+
+/// The first version with [`PlayerCommand::Outline`].
+const OUTLINES: Version = Version(5);
+
+/// The first version with [`Click::Plugin`](crate::model::Click::Plugin) in a message.
+const MESSAGE_CLICKS: Version = Version(6);
+
+/// The first version with [`Menu::screen`](crate::model::Menu::screen).
+const MENU_SCREENS: Version = Version(7);
+
+/// Whether a proxy on a link of `version` can read `command`.
+pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
+    let since = match command {
+        PlayerCommand::SystemMessage { .. } => SYSTEM_MESSAGES,
+        PlayerCommand::Vanished(_) => VANISHED,
+        PlayerCommand::Outline(..) => OUTLINES,
+        PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
+        PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
+        _ => return true,
+    };
+    version >= since
+}

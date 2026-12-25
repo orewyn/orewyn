@@ -10,12 +10,15 @@ use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
 use uuid::Uuid;
 
 mod entities;
+mod named;
 mod players;
-pub use entities::EntityWrite;
+pub use entities::{EntityTarget, EntityWrite};
+pub(super) use named::NamedEntities;
+pub(crate) use named::NamedValues;
 pub use players::PlayerWrite;
 pub(super) use players::Players;
 
-use super::{EntityKey, Op, Sender, Worlds, lock_err};
+use super::{Op, Sender, Worlds, lock_err};
 
 /// The most values that one plugin writes in one tick, and the most bytes of them.
 const MAX_WRITES: usize = 4096;
@@ -45,7 +48,7 @@ pub(super) struct Waiting {
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
     players: BTreeMap<Uuid, Vec<u8>>,
     /// The values of each written entity; empty also for one spawned in this tick.
-    pub(super) entities: BTreeMap<EntityKey, Vec<u8>>,
+    pub(super) entities: BTreeMap<EntityTarget, Vec<u8>>,
     used: BTreeMap<String, (usize, usize)>,
 }
 

@@ -11,7 +11,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail, ensure};
 
-use crate::cargo_orewyn::deny_warnings;
+use crate::cargo_orewyn::{self, deny_warnings};
 use crate::workspace_root;
 
 /// Builds every plugin of `test/plugins/` and writes the packages.
@@ -30,8 +30,12 @@ pub fn run(_args: &[String]) -> Result<()> {
     for member in members.iter().filter_map(toml::Value::as_str) {
         let dir = root.join(member);
         let name = package_name(&dir)?;
-        build(&root, &name)?;
-        package(&root, &dir, &name, &out)?;
+        if dir.join("wit").exists() {
+            build_with_wit(&dir, &root, &name, &out)?;
+        } else {
+            build(&root, &name)?;
+            package(&root, &dir, &name, &out)?;
+        }
     }
     crate::foundation_fixture::build(&workspace_root(), &out)?;
     crate::engine_plugins::build(&workspace_root(), &out)?;
@@ -108,6 +112,24 @@ fn build(root: &Path, name: &str) -> Result<()> {
         .status()
         .with_context(|| format!("building {name}"))?;
     ensure!(status.success(), "plugin {name} failed to build");
+    Ok(())
+}
+
+/// A plugin with its own WIT needs generated bindings: `cargo orewyn build` makes them
+/// and the package.
+fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()> {
+    eprintln!("plugin: {name}");
+    cargo_orewyn::build(&workspace_root())?;
+    let cargo_orewyn = workspace_root().join("target/debug/cargo-orewyn");
+    let status = deny_warnings(&mut Command::new(cargo_orewyn))
+        .current_dir(dir)
+        .args(["orewyn", "build", "--release"])
+        .status()
+        .with_context(|| format!("building {name}"))?;
+    ensure!(status.success(), "plugin {name} failed to build");
+    let built = root.join("target/orewyn").join(format!("{name}.wasm"));
+    let file = format!("{}.wasm", name.replace('-', "_"));
+    fs::copy(&built, out.join(file)).with_context(|| format!("copying {}", built.display()))?;
     Ok(())
 }
 

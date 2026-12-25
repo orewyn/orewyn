@@ -12,12 +12,12 @@ use std::sync::{Mutex, PoisonError};
 
 use std::net::Ipv4Addr;
 mod addresses;
+mod cluster;
 mod config;
 mod folder;
 
 use crate::config::Config;
 use crate::kernel::replay::TickRecord;
-use crate::model::ClusterSaid;
 use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
 use addresses::{anonymise_bans, scrub, v4, v6};
 pub use config::config;
@@ -112,7 +112,7 @@ pub fn replay(tick: &mut TickRecord) {
                 continue;
             }
             Input::Cluster(said) => {
-                cluster(said);
+                cluster::redact(said);
                 continue;
             }
             Input::Acted(acted) => {
@@ -204,19 +204,6 @@ impl<W: Write> Write for RedactedWriter<W> {
 
     fn flush(&mut self) -> std::io::Result<()> {
         self.to.flush()
-    }
-}
-
-fn cluster(said: &mut ClusterSaid) {
-    match said {
-        ClusterSaid::Chat(line) => {
-            for span in &mut line.spans {
-                span.text = text(&span.text);
-            }
-        }
-        ClusterSaid::Whisper(whisper) | ClusterSaid::Whispered { whisper, .. } => {
-            whisper.message = text(&whisper.message);
-        }
     }
 }
 
