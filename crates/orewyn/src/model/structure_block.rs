@@ -1,5 +1,6 @@
 //! Structure blocks, as their screens and block entities hold them.
 
+use super::StructureEntity;
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 use orewyn_shared::world::{BlockRegistry, SavedCart, SavedEntity, SavedFall, SavedPlaced};
 
@@ -166,6 +167,17 @@ impl Default for StructureSettings {
     }
 }
 
+/// An entity as a plugin gives it, in the form of a schematic.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SchematicEntity {
+    /// Where it is, from the schematic's origin.
+    pub pos: [f64; 3],
+    /// Its type.
+    pub id: String,
+    /// Its data without `id` and `Pos`, as network NBT.
+    pub data: Vec<u8>,
+}
+
 /// Writes and reads the block entities of structure blocks.
 pub trait StructureBlockFormat {
     /// The block entity of a structure block.
@@ -178,9 +190,18 @@ pub trait StructureBlockFormat {
     /// minecart is read without its riders.
     fn read_entity(&self, nbt: &[u8], blocks: &BlockRegistry) -> Option<StructureThing>;
 
+    /// The entity of a plugin's schematic as a structure lists it, and how many entities it
+    /// is with its riders. What only orewyn keeps beside vanilla's data (the owner, its
+    /// components and values) is taken out. `None` if its data cannot be read or its riders
+    /// are stacked more than [`MAX_RIDER_DEPTH`] deep.
+    fn schematic_entity(&self, entity: &SchematicEntity) -> Option<(StructureEntity, usize)>;
+
     /// The network NBT of `thing` as it is now.
     fn write_entity(&self, thing: &StructureThing, blocks: &BlockRegistry) -> Option<Vec<u8>>;
 }
+
+/// How many riders a placed entity of a plugin may stack on each other.
+pub const MAX_RIDER_DEPTH: usize = 4;
 
 /// Whether `part` of an ID can name a file without leaving its folder.
 #[must_use]

@@ -5,9 +5,14 @@ use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 use super::{VanillaContainers, decode, int};
 use orewyn_shared::world::BlockRegistry;
 
-use crate::model::{StructureBlockFormat, StructureMode, StructureSettings, StructureThing};
+use crate::model::{
+    SchematicEntity, StructureBlockFormat, StructureEntity, StructureMode, StructureSettings,
+    StructureThing,
+};
 use crate::storage::anvil::convert::{structure_compound, structure_entity};
 use crate::wire::{Encode as _, Nbt, NbtCompound, encode_to_vec};
+
+mod schematic_entity;
 
 /// The names of `Mirror.LEGACY_CODEC`, in the order of the values.
 const MIRRORS: [&str; 3] = ["NONE", "LEFT_RIGHT", "FRONT_BACK"];
@@ -35,6 +40,10 @@ impl StructureBlockFormat for VanillaContainers {
 
     fn write_entity(&self, thing: &StructureThing, blocks: &BlockRegistry) -> Option<Vec<u8>> {
         structure_compound(thing, blocks).map(|c| encode_to_vec(&c))
+    }
+
+    fn schematic_entity(&self, entity: &SchematicEntity) -> Option<(StructureEntity, usize)> {
+        schematic_entity::read(entity)
     }
 
     fn structure_block(&self, s: &StructureSettings) -> Vec<u8> {

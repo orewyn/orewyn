@@ -82,18 +82,6 @@ pub struct BlockEntity {
     pub data: Vec<u8>,
 }
 
-/// An entity, such as a mob or an item frame.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Entity {
-    /// Where it is, from the schematic's origin.
-    pub pos: [f64; 3],
-    /// Its type, such as `minecraft:item_frame`.
-    pub id: String,
-    /// Its data without `id` and `Pos`, as network NBT: a compound tag with no name. The
-    /// block that a hanging entity occupies is in `block_pos`, from the schematic's origin.
-    pub data: Vec<u8>,
-}
-
 // ponytail: biomes are skipped. Upgrade path: read and write them when plugins can set biomes.
 /// A schematic's size, offset, blocks, block entities and entities.
 #[derive(Debug, Clone, PartialEq)]

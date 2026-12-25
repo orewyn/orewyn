@@ -33,16 +33,18 @@ interface write {
 
   /// Places saved entities, such as those of a schematic, as new ones with the
   /// block `x y z` as their origin, at the end of the tick, after the blocks of
-  /// earlier calls. They are not this plugin's to move or remove by number. One
-  /// in a chunk that is not loaded, one that cannot be read and one of another
-  /// plugin are left out.
+  /// earlier calls. They are placed as vanilla would load them: what orewyn keeps
+  /// beside vanilla's data, such as the plugin that spawned one, its components
+  /// and stored values, is not restored, and they are not this plugin's to move
+  /// or remove by number. One in a chunk that is not loaded, one that cannot be
+  /// read, a falling block, primed TNT and a loose item or orb are left out.
   ///
   /// Each entry is the position from the origin as three little-endian `f64`,
   /// the length of the type ID as a little-endian `u16`, the ID, the length of
   /// the data as a little-endian `u32` and the data: a network NBT compound
   /// without `id` and `Pos`, where a hanging entity has its block, from the
-  /// origin, in `block_pos`. At most 4 MiB and 4096 entities for each plugin and
-  /// tick.
+  /// origin, in `block_pos`. At most 4 MiB and 4096 entities, riders counted,
+  /// for each plugin and tick, with riders stacked at most 4 deep.
   restore: func(target: world-handle, x: s32, y: s32, z: s32, entities: list<u8>) -> result<_, string>;
 
   /// Puts the entity at `x y z yaw pitch`.
