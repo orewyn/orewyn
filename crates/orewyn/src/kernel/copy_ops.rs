@@ -71,6 +71,7 @@ impl State {
             .set_circuits(id, std::collections::BTreeSet::new());
         self.parts.keep(id, std::iter::empty());
         self.worlds.drop_chunks(id);
+        self.forget_settings(id);
         self.worlds.drop_generator(id);
         self.blocks.changed.remove(id);
     }

@@ -30,6 +30,11 @@ impl Clocks {
     pub(crate) fn show_again(&mut self) {
         self.shown.clear();
     }
+
+    /// Drops the clock of a world with its own, temporary one.
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.times.remove(world);
+    }
 }
 
 impl State {
@@ -49,6 +54,7 @@ impl State {
             }
             let day = time.day;
             self.worlds.set_day_time(&world, day);
+            self.publish_settings(&world);
         }
         let again = self.tick.is_multiple_of(SHOW_EVERY);
         let due: Vec<(EntityId, String)> = self
@@ -97,8 +103,12 @@ impl State {
     /// Sets the time of day of a world; every player hears it at once.
     pub(crate) fn set_day_time(&mut self, world: &str, day: u64) {
         let time = self.time_of(world);
+        let changed = time.day != day;
         (time.day, time.partial) = (day, 0.0);
         self.clocks.show_again();
+        if changed {
+            self.settings_changed(world, "time");
+        }
     }
 
     /// Writes each clock that has a save, and returns what was not written.

@@ -50,6 +50,14 @@ impl Borders {
     }
 }
 
+impl Borders {
+    /// Drops the border of a world that keeps its own.
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.all.remove(world);
+        self.moved.remove(world);
+    }
+}
+
 impl State {
     /// The border of a world.
     pub(crate) fn border_of(&mut self, world: &str) -> Border {
@@ -69,6 +77,7 @@ impl State {
         self.borders.moved.insert(id);
         self.save_borders();
         self.borders.shown.clear();
+        self.settings_changed(world, "border");
     }
 
     /// One tick of every border, and the border for the players who need it.
