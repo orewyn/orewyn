@@ -17,6 +17,10 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 | `loot` | A roll of each table, plugin tables too, into the inventory; what does not fit drops |
 | `function` | The event `orewyn:advancement/reward`, which plugins react to |
 
+## Plugins and progress
+
+A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, and hears of completions, revokes and counted changes ([ADR i0535](../adr/i0535-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
+
 ## Statistics
 
 `orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)).
@@ -30,7 +34,7 @@ Counted:
 - Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 
-Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed. Plugins cannot read the counters.
+Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 

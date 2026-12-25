@@ -44,7 +44,9 @@ mod movement;
 mod npc;
 pub mod particles;
 mod player_data;
+mod plugin_folder;
 pub(crate) use player_data::full_health;
+pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
 mod png;
 pub mod pregen;
@@ -96,7 +98,9 @@ pub use dialog::{
 };
 pub use difficulty::Difficulty;
 pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
-pub use earned::{AdvancementBook, Advancements, Announcement, Earned, PlayerAdvancements};
+pub use earned::{
+    AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
+};
 pub use effect::WorldEffect;
 pub use entity::{
     EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, pack_degrees,

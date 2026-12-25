@@ -6,6 +6,8 @@ use super::{AdvancementFrame, AdvancementScreen, Deed, Doer};
 /// What a completed advancement gives.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Earned {
+    /// The advancement, `namespace:path`.
+    pub id: String,
     /// The text component that tells everyone, if the advancement is announced.
     pub announcement: Option<Announcement>,
     /// Experience points.
@@ -29,10 +31,38 @@ pub struct Announcement {
     pub description: serde_json::Value,
 }
 
+/// How far a player is with one advancement.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdvancementState {
+    /// Whether it is completed.
+    pub done: bool,
+    /// The criteria by name, each with when it was obtained in milliseconds since the Unix
+    /// epoch.
+    pub criteria: Vec<(String, Option<i64>)>,
+}
+
 /// The advancements of one player.
 pub trait PlayerAdvancements: Send {
     /// Checks a deed against the criteria, and gives what it completed.
     fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned>;
+
+    /// Obtains a criterion of the advancement `id`, or every one of them, and gives what
+    /// that completed.
+    ///
+    /// # Errors
+    ///
+    /// No such advancement or criterion.
+    fn grant(&mut self, id: &str, criterion: Option<&str>) -> Result<Vec<Earned>, String>;
+
+    /// Takes a criterion away, or every one of them. True when the player had any of it.
+    ///
+    /// # Errors
+    ///
+    /// No such advancement or criterion.
+    fn revoke(&mut self, id: &str, criterion: Option<&str>) -> Result<bool, String>;
+
+    /// How far the player is with `id`; `None` when there is no such advancement.
+    fn state(&self, id: &str) -> Option<AdvancementState>;
 
     /// The changes of the screen since the last call.
     fn screen(&mut self) -> Option<AdvancementScreen>;

@@ -5,8 +5,6 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::model::RegistrySync;
-#[cfg(feature = "java")]
-use crate::model::statistics::{StatIds, StatType};
 use crate::version::VERSION_NAME;
 use anyhow::{Context as _, bail};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
@@ -80,48 +78,25 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
     registry_ids(data_dir, "minecraft:item")
 }
 
+mod statistics;
+
+pub(crate) use statistics::statistic_keys;
+
 /// The IDs of the registry report that the edge sends.
 #[cfg(feature = "java")]
 pub(crate) struct EdgeIds {
     /// `minecraft:player` in the entity type registry.
     pub player_type: i32,
     /// Those of the statistics.
-    pub statistics: StatIds,
+    pub statistics: crate::model::statistics::StatIds,
 }
 
 #[cfg(feature = "java")]
 pub(crate) fn edge_ids(data_dir: &Path) -> anyhow::Result<EdgeIds> {
     Ok(EdgeIds {
         player_type: player_type(data_dir)?,
-        statistics: statistic_ids(data_dir)?,
+        statistics: statistics::statistic_ids(data_dir)?,
     })
-}
-
-/// The registry IDs that statistics are sent with.
-#[cfg(feature = "java")]
-fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
-    let report = report(data_dir)?;
-    let types = entries(&report, "minecraft:stat_type")?;
-    let mut ids = StatIds::default();
-    let mut read: BTreeMap<&str, Arc<BTreeMap<String, i32>>> = BTreeMap::new();
-    for kind in StatType::ALL {
-        let name = format!("minecraft:{}", kind.name());
-        let id = types.get(&name);
-        ids.types.insert(
-            kind,
-            *id.with_context(|| format!("the registry report has no {name} statistic type"))?,
-        );
-        let registry = kind.key_registry();
-        let keys = if let Some(keys) = read.get(registry) {
-            Arc::clone(keys)
-        } else {
-            let keys = Arc::new(entries(&report, registry)?);
-            read.insert(registry, Arc::clone(&keys));
-            keys
-        };
-        ids.keys.insert(kind, keys);
-    }
-    Ok(ids)
 }
 
 /// The entity type ID of a player.
