@@ -10,6 +10,7 @@
 //! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
 
+mod affect;
 mod ammo;
 mod arrow;
 mod bottle;

@@ -49,6 +49,7 @@ impl State {
         self.tick_detectors();
         self.tick_spawning();
         self.tick_wounds();
+        self.tick_mob_effects();
         self.tick_leashes();
         self.tick_native_mobs();
         self.tick_life();

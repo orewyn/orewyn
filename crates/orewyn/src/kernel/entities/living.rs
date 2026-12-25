@@ -6,13 +6,14 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::physics::{Build, Mover};
+use orewyn_shared::world::physics::{Build, MoveEffects, Mover};
 
 use super::sizes::living_size;
 use super::walkers::WALKERS;
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::{Effect, Effects};
 
 /// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
 #[must_use]
@@ -32,6 +33,20 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         jump,
     };
     Some(Mover::at(build, position))
+}
+
+/// What the effects of a mob change in how it moves.
+fn move_effects(effects: &Effects) -> MoveEffects {
+    let level = |effect| u16::try_from(effects.level(effect)).unwrap_or(u16::MAX);
+    MoveEffects {
+        speed: level(Effect::Speed),
+        slowness: level(Effect::Slowness),
+        jump_boost: level(Effect::JumpBoost),
+        levitation: level(Effect::Levitation),
+        slow_falling: level(Effect::SlowFalling) > 0,
+        dolphins_grace: level(Effect::DolphinsGrace) > 0,
+        weaving: level(Effect::Weaving) > 0,
+    }
 }
 
 impl State {
@@ -64,6 +79,7 @@ impl State {
         // What others changed since the last tick: a move, a push.
         (body.pos, body.velocity) = (e.position, e.velocity);
         [body.yaw, body.pitch] = e.rotation;
+        body.effects = move_effects(&e.wounds.effects);
         let drive = body.drive.unwrap_or_default();
         let from = body.pos[1];
         physics.live(&Loaded(Some(chunks)), body, drive);

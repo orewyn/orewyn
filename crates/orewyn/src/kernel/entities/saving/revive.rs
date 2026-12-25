@@ -11,7 +11,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{Metadata, MetadataValue, is_display_or_interaction};
+use crate::model::{EffectInstance, Metadata, MetadataValue, is_display_or_interaction};
 
 impl State {
     /// Adds a stored entity and its riders to a world. `at` is the chunk that stored it;
@@ -219,6 +219,10 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.tamed(tame);
     }
     entity.wounds.health = saved.health.filter(|h| *h > 0.0);
+    for effect in saved.effects.iter().filter_map(EffectInstance::of_saved) {
+        entity.wounds.effects.add(effect);
+    }
+    entity.wounds.absorption = saved.absorption;
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {
         Some(state) => state.natural.map(|n| Natural {

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 mod active;
 mod kinds;
+mod saved;
 
 pub use active::{EffectChange, EffectInstance, Effects, INFINITE};
 pub use kinds::Effect;
