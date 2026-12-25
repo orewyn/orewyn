@@ -87,6 +87,7 @@ mod weather;
 mod world;
 mod world_info;
 mod world_set;
+pub mod world_storage;
 
 pub mod health;
 mod resource_pack;

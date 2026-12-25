@@ -15,12 +15,12 @@ use common::building::{joined, registry_id, start, world};
 /// Longer than the cooldown of a sword and the invulnerability after a hit.
 const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
 
-fn config(dir: Option<&Path>) -> String {
+pub(crate) fn config(dir: Option<&Path>) -> String {
     world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\ngenerator")
 }
 
 /// What is seen from now until `done` holds for it.
-async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
+pub(crate) async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !done(&seen) {
@@ -30,7 +30,7 @@ async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<O
     seen
 }
 
-fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
+pub(crate) fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
     let wanted = registry_id("entity_type", wanted);
     let of = |o: &Other| match o {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
@@ -40,7 +40,7 @@ fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
 }
 
 /// Ann in survival with an iron sword, and a cow beside her.
-async fn ranch(config: &str) -> (Instance, TestClient, i32) {
+pub(crate) async fn ranch(config: &str) -> (Instance, TestClient, i32) {
     let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");

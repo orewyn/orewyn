@@ -201,11 +201,15 @@ pub(crate) async fn payload(
 
 /// A system message, not chat.
 pub(crate) async fn message(io: &mut Io<marker::Play>, text: &Text) -> Result<(), EdgeError> {
-    io.send(&SystemChat {
+    io.send(&system_chat(text)?).await
+}
+
+/// The packet of a message in the chat.
+pub(crate) fn system_chat(text: &Text) -> Result<SystemChat, EdgeError> {
+    Ok(SystemChat {
         content: component(text)?,
         overlay: false,
     })
-    .await
 }
 
 /// Sends a ping with this ID; the client answers with a pong.

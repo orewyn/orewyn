@@ -85,6 +85,13 @@ impl Io<crate::protocol::marker::Handshake> {
     }
 }
 
+impl Io<crate::protocol::marker::Play> {
+    /// Takes back a connection that was carried and whose client is in play.
+    pub(crate) fn carried(conn: Connection) -> Self {
+        Self::new(conn)
+    }
+}
+
 impl<S> Io<S> {
     const fn new(conn: Connection) -> Self {
         Self {

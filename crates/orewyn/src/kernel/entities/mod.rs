@@ -15,6 +15,7 @@ mod bucket;
 mod clicks;
 mod eggs;
 mod grids;
+mod handwork;
 mod leash;
 mod living;
 mod native;
@@ -26,7 +27,7 @@ pub(crate) mod sizes;
 mod spawning;
 mod values;
 mod walkers;
-mod wounds;
+pub(crate) mod wounds;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;

@@ -1,12 +1,10 @@
+use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::{
-    Lighting, NeighbourRef, WorldCtx, WorldGenerator, WorldStorage,
-};
+use orewyn_shared::world::provider::{Lighting, NeighbourRef, OldChunks, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
     Chunk, ChunkLight, ChunkPos, DimensionType, LightSection, SectionLight, Status, StatusPlan,
     Step,
@@ -72,6 +70,8 @@ pub struct Memory {
     pub saves: AtomicUsize,
     pub fail_saves: AtomicUsize,
 }
+
+impl OldChunks for Memory {}
 
 impl WorldStorage for Memory {
     fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
