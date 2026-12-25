@@ -1,0 +1,105 @@
+//! What is saved of an entity of the running world.
+
+use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedState};
+
+use crate::kernel::drops::{CONTENT, Content, Loose};
+use crate::kernel::entities::{Entity, living_size};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::Metadata;
+
+/// Whether an entity of this type is a mob that despawns unless it is persistent.
+pub(super) fn is_mob(kind: &str) -> bool {
+    kind != "armor_stand" && living_size(kind).is_some()
+}
+
+impl State {
+    /// Whether an entity is saved with its chunk.
+    pub(super) fn is_saved(&self, id: EntityId) -> bool {
+        let Some(e) = self.entities.all.get(&id) else {
+            return false;
+        };
+        let passing = |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud");
+        e.shot.is_none() && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
+    }
+
+    /// An entity and its riders as a chunk holds them.
+    pub(super) fn record(&self, id: EntityId) -> Option<SavedEntity> {
+        let e = self.entities.all.get(&id)?;
+        let kind = e.kind.info()?.name;
+        let kept = e.kept.as_deref().cloned().unwrap_or_default();
+        let riders = e.riders.iter().filter(|&&r| self.is_saved(r));
+        let mut passengers: Vec<SavedEntity> = riders.filter_map(|&r| self.record(r)).collect();
+        passengers.extend(kept.passengers);
+        Some(SavedEntity {
+            kind: kind.to_owned(),
+            uuid: e.uuid.into_bytes(),
+            position: e.position,
+            motion: e.velocity,
+            rotation: e.rotation,
+            on_ground: e.on_ground,
+            persistent: is_mob(kind) && e.natural.is_none(),
+            loose: e.loose.as_ref().map(record_loose),
+            state: Some(Box::new(self.record_state(id, e))),
+            passengers,
+            nbt: kept.nbt,
+        })
+    }
+
+    fn record_state(&self, id: EntityId, e: &Entity) -> SavedState {
+        // What a loose entity shows is what it holds, which is saved as that.
+        let shown: Vec<&Metadata> = e
+            .metadata
+            .iter()
+            .filter(|(index, _)| e.loose.is_none() || *index != CONTENT)
+            .collect();
+        let synced = if shown.is_empty() {
+            Vec::new()
+        } else {
+            serde_json::to_vec(&shown).unwrap_or_default()
+        };
+        SavedState {
+            data: e.data,
+            steered: e.steered,
+            synced,
+            natural: e.natural.map(|n| SavedNatural {
+                size: [n.width, n.height],
+                category: n.category,
+                age: n.age,
+                idle: n.idle,
+            }),
+            owner: e.owner.as_ref().map(|key| SavedOwner {
+                plugin: key.plugin.clone(),
+                number: key.number,
+                components: self
+                    .store
+                    .rows_of(id)
+                    .map(|(name, row)| {
+                        let version = self.component_version(name).unwrap_or_default();
+                        (name.to_owned(), version, row.to_vec())
+                    })
+                    .collect(),
+            }),
+        }
+    }
+
+    /// The schema version of a component that a plugin of this instance defines.
+    pub(super) fn component_version(&self, name: &str) -> Option<u32> {
+        let slots = self.slots.iter().map(|s| &s.manifest);
+        let mut manifests = slots.chain(self.world_plugins.iter().map(|w| &w.manifest));
+        manifests.find_map(|m| m.components.get(name).map(|c| c.version))
+    }
+}
+
+fn record_loose(loose: &Loose) -> SavedLoose {
+    let (item, value) = match &loose.content {
+        Content::Item(stack) => (stack.to_bytes(), 0),
+        Content::Orb(value) => (Vec::new(), *value),
+    };
+    SavedLoose {
+        item,
+        value,
+        age: loose.age,
+        delay: loose.delay,
+    }
+}

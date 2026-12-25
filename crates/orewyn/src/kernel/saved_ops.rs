@@ -115,6 +115,7 @@ impl State {
 
     /// Writes the changes of a loaded world. An error when some could not be written.
     pub(crate) fn flush_world(&mut self, id: &str) -> Result<(), String> {
+        self.stow_entities(id);
         let Some(chunks) = self.chunks.get_mut(id) else {
             return Ok(());
         };

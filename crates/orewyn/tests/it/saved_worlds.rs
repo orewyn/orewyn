@@ -50,6 +50,7 @@ async fn run(client: &mut TestClient, line: &str, answer: &str) {
 
 const GOLD: &str = "minecraft:gold_block";
 const AIR: &str = "minecraft:air";
+const VILLAGERS: &str = "execute as @e[type=villager] run say moo";
 
 /// Goes to `world`, waits for its chunk, and writes gold at `x 70 1` there.
 async fn write_gold(client: &mut TestClient, world: &str, x: i32) {
@@ -66,12 +67,18 @@ async fn a_saved_world_is_there_after_a_restart() {
     let (instance, mut ann) = start(tmp.path()).await;
     run(&mut ann, "sw create test:a", "done").await;
     write_gold(&mut ann, "test:a", 1).await;
+    // A mob that stays on the gold, which is saved with its chunk when the world unloads.
+    run(&mut ann, "summon villager 1.5 71 1.5", "Summoned").await;
+    run(&mut ann, VILLAGERS, "moo").await;
     run(&mut ann, "sw note test:a 7", "done").await;
     // The values of a world are written when it unloads, and go with a copy.
     run(&mut ann, "sw go orewyn:lobby", "done").await;
     run(&mut ann, "sw unload test:a", "done").await;
     run(&mut ann, "sw load test:a", "done").await;
     run(&mut ann, "sw read test:a", "note: 7").await;
+    run(&mut ann, "sw go test:a", "done").await;
+    expect(&mut ann, [1, 70, 1], GOLD).await;
+    run(&mut ann, VILLAGERS, "moo").await;
     run(&mut ann, "sw note test:a 8", "done").await;
     run(&mut ann, "sw copy test:a test:b", "done").await;
     instance.shutdown().await;
@@ -82,6 +89,7 @@ async fn a_saved_world_is_there_after_a_restart() {
     run(&mut ann, "sw go test:a", "done").await;
     expect(&mut ann, [1, 70, 1], GOLD).await;
     run(&mut ann, "sw read test:a", "note: 8").await;
+    run(&mut ann, VILLAGERS, "moo").await;
     run(&mut ann, "sw load test:b", "done").await;
     run(&mut ann, "sw read test:b", "note: 8").await;
     instance.shutdown().await;
