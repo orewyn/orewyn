@@ -7,6 +7,19 @@ use crate::kernel::tick::State;
 
 use super::CONSOLE_LEVEL;
 
+/// The level of the commands of a sign.
+const SIGN_LEVEL: u8 = 2;
+
+/// How much of what a command says is heard. Each hears less than the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Heard {
+    All,
+    /// Not why it failed: `execute` runs it for each of several.
+    NoFailures,
+    /// A sign runs it.
+    Nothing,
+}
+
 /// Who runs a command, and from where.
 #[derive(Debug, Clone)]
 pub(crate) struct Source {
@@ -26,8 +39,8 @@ pub(crate) struct Source {
     pub rotation: [f32; 2],
     /// Whether local coordinates and `facing` start at the eyes.
     pub eyes: bool,
-    /// Set once `execute` runs it for each of several: failures are then not told.
-    pub forked: bool,
+    /// How much of what it says is heard.
+    pub heard: Heard,
 }
 
 /// The height of the eyes of a standing and of a sneaking player.
@@ -81,7 +94,20 @@ impl State {
             position: at.block(),
             rotation: [at.yaw, at.pitch],
             eyes: false,
-            forked: false,
+            heard: Heard::All,
+        }
+    }
+
+    /// The source of a command that a click on the sign at `pos` runs, as vanilla's
+    /// `SignBlockEntity.createCommandSourceStack`: the player at the middle of the sign, as
+    /// an operator of level 2, with nothing said.
+    pub(super) fn sign_source(&self, player: EntityId, pos: [i32; 3]) -> Source {
+        Source {
+            level: SIGN_LEVEL,
+            position: pos.map(|v| f64::from(v) + 0.5),
+            rotation: [0.0, 0.0],
+            heard: Heard::Nothing,
+            ..self.source(Some(player))
         }
     }
 
