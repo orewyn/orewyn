@@ -10,15 +10,20 @@ const SPRINT: f64 = 0.3_f32 as f64;
 impl Step<'_> {
     /// The walking speed: the movement speed attribute, with freezing, the effects
     /// and sprint.
-    #[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
     pub(super) fn speed(&self) -> f32 {
-        // ponytail: freezing and effects do not change others, whose speed their AI sets.
+        // ponytail: freezing does not change others, whose speed their AI sets.
         if let Some(drive) = self.body.drive {
-            return drive.speed;
+            return self.with_effects(f64::from(drive.speed), 0.0);
         }
-        let effects = self.body.effects;
         let base = SPEED - f64::from(self.body.chill);
         let sprint = if self.body.sprinting { SPRINT } else { 0.0 };
+        self.with_effects(base, sprint)
+    }
+
+    /// A walking speed with speed, slowness and `sprint` on it.
+    #[expect(clippy::cast_possible_truncation, reason = "as Java casts")]
+    fn with_effects(&self, base: f64, sprint: f64) -> f32 {
+        let effects = self.body.effects;
         let speed = f64::from(0.2_f32) * f64::from(effects.speed);
         let slowness = f64::from(-0.15_f32) * f64::from(effects.slowness);
         let value = [speed, slowness, sprint]

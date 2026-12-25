@@ -4,6 +4,7 @@ use super::behaviour::Animal;
 
 pub(super) const SHEEP: Animal = Animal {
     health: Some(8.0),
+    fights: None,
     flight: None,
     panic: 1.25,
     speed: 0.23,

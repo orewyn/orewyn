@@ -48,6 +48,8 @@ impl State {
             life: e.life,
             tame: e.tame,
             health: e.wounds.health,
+            effects: e.wounds.effects.iter().map(Into::into).collect(),
+            absorption: e.wounds.absorption,
             loose: e.loose.as_ref().map(record_loose),
             shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
             state: Some(Box::new(self.record_state(id, e))),

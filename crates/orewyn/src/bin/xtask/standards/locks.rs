@@ -19,6 +19,8 @@ use toml::Value;
 
 use super::read;
 
+use super::git;
+
 /// The folders that hold the plugin crates.
 const ROOTS: [&str; 2] = ["test/plugins", "skills"];
 
@@ -64,16 +66,6 @@ fn ignored(root: &Path, path: &Path) -> Result<bool> {
         Some(1) => Ok(false),
         _ => bail!("git check-ignore failed for {}", path.display()),
     }
-}
-
-/// Git in `root`, also from a hook, which names its own repository in the environment.
-fn git(root: &Path) -> Command {
-    let mut command = Command::new("git");
-    command.arg("-C").arg(root);
-    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {
-        command.env_remove(name);
-    }
-    command
 }
 
 /// `cargo xtask sync-locks`: resolves each of those lock files again, starting
