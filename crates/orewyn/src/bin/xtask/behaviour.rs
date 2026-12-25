@@ -22,7 +22,7 @@ use crate::{flag_value, workspace_root};
 /// A flat world keeps the air above y = -60 free for the circuits, and nothing pauses the
 /// server while no player is on it.
 const PROPERTIES: &str = "level-type=minecraft\\:flat\npause-when-empty-seconds=-1\n\
-                          gamemode=creative\n";
+                          gamemode=creative\nlevel-seed=1\n";
 
 /// Records the circuits, the block cases, the minecart rides and arrows on blocks.
 pub fn run(args: &[String]) -> Result<()> {

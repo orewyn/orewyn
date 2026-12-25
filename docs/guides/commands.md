@@ -37,6 +37,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
 | `fill <from> <to> <block> replace [<filter> [destroy|hollow|outline|strict]]` | 2 | Changes the blocks of a box that the filter names |
+| `place feature <feature> [<x y z>]`, `place structure <structure> [<x y z>]`, `place jigsaw <pool> <target> <max depth> [<x y z>]`, `place template <template> [<x y z> [<rotation> [<mirror> [<integrity> [<seed> [strict]]]]]]` | 2 | [Places parts of a world](#place) |
 | `locate structure <structure or #tag>`, `locate biome <biome or #tag>`, `locate poi <type or #tag>` | 2 | Finds the nearest one |
 | `seed` | 2 | Shows the seed of the world |
 | `dialog show <targets> <dialog>`, `dialog clear <targets>` | 2 | Shows a dialog of the vanilla data, such as `server_links`, or closes the one shown. A dialog definition in the command is not taken |
@@ -151,6 +152,20 @@ Where orewyn differs:
 `locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
+
+## Place
+
+`place` puts into the running world what world generation would, at a position or where the sender is. It refuses a position whose chunks are not loaded, and for `feature` also the chunks around it.
+
+- `feature` places a feature of the vanilla data, such as `oak` or `end_platform`. Which of its random shapes comes out differs from call to call, as in vanilla.
+- `structure` places one start of a structure in the chunk of the position, whatever the biome there. It needs a world of the `vanilla` generators.
+- `jigsaw` grows pieces from a template pool, as a jigsaw block's Generate button does.
+- `template` loads a structure of the vanilla data, of a data pack or one that a structure block saved, as a structure block does. `rotation` is `none`, `clockwise_90`, `180` or `counterclockwise_90`, `mirror` is `none`, `left_right` or `front_back`, `integrity` is the share of blocks placed, from 0 to 1, and `strict` leaves the blocks as saved.
+
+What differs from vanilla ([ADR i1354](../adr/i1354-the-place-command.md)):
+
+- `structure` and `jigsaw` place blocks and block entities, not their mobs, armour stands or item frames.
+- `feature` sees plains as the biome, and features of data packs are not placed.
 
 ## Force loading
 

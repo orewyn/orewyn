@@ -1,5 +1,7 @@
 //! `setblock` and `fill`: a client sees the blocks that they change (milestone 0.2.4).
 
+mod place;
+
 use crate::common;
 
 use common::building::{assert_blocks, joined, start, state, world};
