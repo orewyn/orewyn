@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use orewyn_shared::world::BlockPos;
 
 use super::calls::block_bytes;
+use super::restore::Restore;
 use super::{BlockEntity, BlockState};
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -30,6 +31,8 @@ pub(crate) struct Job {
     /// How many of `blocks` are written.
     done: usize,
     entities: VecDeque<BlockEntity>,
+    /// Entities that are placed after the blocks and block entities.
+    restore: Option<Restore>,
     updates: bool,
     refused: u8,
 }
@@ -46,6 +49,19 @@ fn entity_bytes<'a>(entities: impl Iterator<Item = &'a BlockEntity>) -> Vec<u8> 
 }
 
 impl Job {
+    /// A job that only places entities.
+    pub(super) fn restoring(world: WorldHandle, restore: Restore) -> Self {
+        Self {
+            world,
+            blocks: Vec::new(),
+            done: 0,
+            entities: VecDeque::new(),
+            restore: Some(restore),
+            updates: false,
+            refused: 0,
+        }
+    }
+
     /// Writes the next part. Entities follow the last blocks, so their blocks are there.
     fn step(&mut self) -> Result<(), Error> {
         let end = self.blocks.len().min(self.done + BLOCKS_A_TICK);
@@ -73,15 +89,21 @@ impl Job {
             write::set_block_entities(self.world.to_wit(), &part)?;
             self.entities.drain(..count);
         }
+        if self.entities.is_empty()
+            && let Some(restore) = &mut self.restore
+        {
+            restore.step(self.world)?;
+        }
         Ok(())
     }
 
     fn is_done(&self) -> bool {
-        self.done >= self.blocks.len() && self.entities.is_empty()
+        self.left() == 0
     }
 
     fn left(&self) -> usize {
-        self.blocks.len() - self.done + self.entities.len()
+        let restore = self.restore.as_ref().map_or(0, Restore::left);
+        self.blocks.len() - self.done + self.entities.len() + restore
     }
 }
 
@@ -103,14 +125,19 @@ impl Ctx {
         block_entities: Vec<BlockEntity>,
         updates: bool,
     ) -> Result<(), Error> {
-        let mut job = Job {
+        self.queue(Job {
             world,
             blocks,
             done: 0,
             entities: block_entities.into(),
+            restore: None,
             updates,
             refused: 0,
-        };
+        })
+    }
+
+    /// Writes the first part of a job when nothing waits, and queues the rest.
+    pub(super) fn queue(&mut self, mut job: Job) -> Result<(), Error> {
         if self.builds.is_empty() {
             job.step()?;
         }
@@ -140,7 +167,7 @@ impl Ctx {
         self.build(world, blocks, Vec::new(), updates)
     }
 
-    /// The blocks and block entities of builds that still wait to be written.
+    /// The blocks, block entities and entities of builds that still wait to be written.
     #[must_use]
     pub fn building(&self) -> usize {
         self.builds.iter().map(Job::left).sum()
