@@ -180,3 +180,9 @@ default = "linear"
 # The players cross near the spawn point, so each is shown to all the others (ADR 0200).
 packets-out = "quadratic"
 bytes-out = "quadratic"
+
+[scenario."world:pen"]
+default = "linear"
+
+[scenario."world:survival"]
+default = "linear"

@@ -32,6 +32,7 @@ mod others;
 mod packs;
 mod placed;
 mod play;
+mod rcon;
 mod seen;
 mod shown;
 mod spectate;
@@ -62,6 +63,7 @@ pub use menu::ShownItem;
 pub use others::Other;
 pub use packs::PackShown;
 pub use play::{Joined, KeptAlive};
+pub use rcon::Rcon;
 pub use seen::Seen;
 pub use stub::StubSessionService;
 

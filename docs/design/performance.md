@@ -339,6 +339,28 @@ CPU for each tick, whole instance:
 - From 256 players the machine is saturated: the CPU time stops growing and the tick takes longer than 50 ms at 512, mostly in making and sending chunk packets.
 - ponytail: one move alone is not measured; a `criterion` benchmark of one physics tick would give its cost without the network noise.
 
+### A survival world with mobs
+
+`world:survival` gives each player an area of its own of `vanilla:overworld` in survival on hard (view distance 8), where the spawn cycle, mob AI, mob physics, entity tracking and block ticks run. `world:pen` summons a fixed herd of cows into a fenced pen on the flat world with the spawn cycle off, so it gives the cost of one mob. Release build, 4 cores of a 2.3 GHz Xeon, clients on the same machine, one run for each size (`cargo run --profile bench -p orewyn --features bench,metrics --bin orewyn-bench -- run world:survival`).
+
+| `world:survival`, players | Mobs alive | Median tick | 99th percentile | Peak memory |
+|---|---|---|---|---|
+| 1 | 130 | 2.7 ms | 3.9 ms | 565 MiB |
+| 2 | 253 | 5.7 ms | 8.9 ms | 663 MiB |
+| 4 | 583 | 12.3 ms | 16.0 ms | 903 MiB |
+
+| `world:pen`, cows | Median tick | 99th percentile |
+|---|---|---|
+| 0 | 0.31 ms | 0.41 ms |
+| 50 | 0.78 ms | 1.16 ms |
+| 200 | 1.79 ms | 2.20 ms |
+| 800 | 5.91 ms | 6.79 ms |
+
+- A player's simulated area costs about 3 ms a tick, so one core holds about 16 areas in a 50 ms tick if nothing else runs.
+- A cow costs about 7 µs a tick.
+- Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The scenario stops at 4 players until that is fixed.
+- Vanilla is not measured under this load.
+
 ### Temporary worlds from templates (0.1.3)
 
 `world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):

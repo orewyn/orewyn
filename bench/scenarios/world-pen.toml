@@ -1,0 +1,65 @@
+format = 1
+id = "world:pen"
+# `size` cows stand in a fenced pen on the flat world, one a block, and one player watches.
+# The spawn cycle is off and cramming does not hurt, so the number of mobs stays. The warm-up
+# covers one RCON command each tick, which summons the largest herd.
+stressor = "cows in a pen"
+unit = "cow"
+seed = 1
+sizes = [50, 200, 800]
+gate-sizes = [50, 200]
+warmup-ticks = 1000
+ticks = 600
+repeats = 1
+gate-warmup-ticks = 300
+gate-ticks = 100
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 4
+[worlds."orewyn:world"]
+spawn = [16.5, 63.0, 40.5]
+generator = "test:flat"
+physics = "vanilla:physics"
+'''
+
+[[instance.plugins]]
+package = "orewyn-test-flat"
+id = "test:flat"
+
+[[group]]
+count = 1
+arrive = { pattern = "at-once" }
+behaviour = "idle"
+
+[[console]]
+at = 40
+run = "gamerule spawn_mobs false"
+
+[[console]]
+at = 40
+run = "gamerule max_entity_cramming 0"
+
+[[console]]
+at = 41
+run = "fill -1 63 -1 32 63 -1 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill -1 63 25 32 63 25 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill -1 63 0 -1 63 24 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill 32 63 0 32 63 24 minecraft:oak_fence"
+
+[[console]]
+at = 60
+run = "summon minecraft:cow {col} 63 {row}"
+times = "size"
