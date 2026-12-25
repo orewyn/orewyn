@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
-use super::{Folder, file, text};
+use super::Folder;
 use crate::model::{Difficulty, TestCondition, TestWeather};
 
 /// How deep environments may name one another, so that a circle ends.
@@ -47,12 +47,9 @@ impl Folder {
     ) -> Option<Vec<TestCondition>> {
         let depth = depth.checked_sub(1)?;
         if let Some(id) = environment.as_str() {
-            let found = self.packs().iter().rev().find_map(|data| {
-                file(data, id, "test_environment", "json").filter(|path| path.is_file())
-            });
-            return match found {
-                Some(path) => {
-                    let json = serde_json::from_str::<Value>(&text(&path)?).ok()?;
+            return match self.json(id, "test_environment") {
+                Some(text) => {
+                    let json = serde_json::from_str::<Value>(&text.ok()?).ok()?;
                     json.is_object()
                         .then(|| self.conditions(&json, depth))
                         .flatten()

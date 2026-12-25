@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::AnvilError;
 use super::level::write_gzip_nbt;
-use super::world::read_gzip_nbt;
+use super::world::{decode_gzip_nbt, read_gzip_nbt};
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
@@ -102,8 +102,20 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
 ///
 /// The file cannot be read, or it is no structure of at most 48 blocks a side.
 pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
-    let root = read_gzip_nbt(path)?;
-    parse(&root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
+    structure(&read_gzip_nbt(path)?, path)
+}
+
+/// The structure that the bytes of a structure file hold; `path` names them in an error.
+///
+/// # Errors
+///
+/// They are no structure of at most 48 blocks a side.
+pub fn parse_structure(bytes: &[u8], path: &Path) -> Result<Structure, AnvilError> {
+    structure(&decode_gzip_nbt(bytes, path)?, path)
+}
+
+fn structure(root: &NbtCompound, path: &Path) -> Result<Structure, AnvilError> {
+    parse(root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
 }
 
 fn list(items: Vec<Nbt>) -> Nbt {

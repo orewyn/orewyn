@@ -1,6 +1,6 @@
 //! The structure of a test in the world, with the barriers around it.
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
@@ -40,13 +40,26 @@ impl State {
     }
 
     /// Takes the barriers away and places the structure anew.
-    pub(super) fn place_test(&mut self, world: &str, pos: Pos, structure: &Structure) {
-        self.remove_barriers(world, pos, structure.size);
-        let space: Vec<Pos> = around(pos, structure.size, false).collect();
+    pub(super) fn place_test(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        structure: &Structure,
+        rotation: StructureRotation,
+    ) {
+        let size = rotation.size(structure.size);
+        self.remove_barriers(world, pos, size);
+        let space: Vec<Pos> = around(pos, size, false).collect();
         // Quietly, so that nothing of the last run drops.
         self.set_blocks_to(world, &space, "minecraft:air", false);
-        let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i]);
-        let how = Stamp::default();
+        // The structure turns about its corner, which moves so that the box stays put.
+        let [x, _, z] = structure.size;
+        let far = rotation.apply([x - 1, 0, z - 1]);
+        let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i] - far[i].min(0));
+        let how = Stamp {
+            rotation,
+            ..Stamp::default()
+        };
         self.stamp_structure(world, origin, structure, &how);
     }
 

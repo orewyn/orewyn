@@ -52,6 +52,8 @@ pub struct SavedLoose {
 pub struct SavedState {
     /// The extra number of its spawn packet.
     pub data: i32,
+    /// The outside spawned or steers it, so it has no mind of its own.
+    pub steered: bool,
     /// Its synchronised data, as the kernel encodes it; empty for none.
     pub synced: Vec<u8>,
     /// What the spawn cycle keeps of a mob that it spawned.
@@ -108,8 +110,8 @@ impl Eq for SavedEntity {}
 
 impl PartialEq for SavedState {
     fn eq(&self, other: &Self) -> bool {
-        (self.data, &self.synced, &self.natural, &self.owner)
-            == (other.data, &other.synced, &other.natural, &other.owner)
+        (self.data, self.steered, &self.synced) == (other.data, other.steered, &other.synced)
+            && (&self.natural, &self.owner) == (&other.natural, &other.owner)
     }
 }
 

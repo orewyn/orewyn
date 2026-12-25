@@ -13,20 +13,23 @@ mod apply;
 mod eggs;
 mod grids;
 mod living;
+mod native;
 mod op;
 mod plugins;
 mod saving;
-mod sizes;
+pub(crate) mod sizes;
 mod spawning;
 mod walkers;
 
 use std::collections::BTreeMap;
+use std::sync::Mutex;
 
 use crate::model::Metadata;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::SavedEntity;
+use orewyn_shared::world::mobs::MobMind;
 use orewyn_shared::world::physics::Mover;
 use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
@@ -72,6 +75,10 @@ pub(crate) struct Entity {
     pub natural: Option<Natural>,
     /// What storage gave that the kernel does not run, to be written back.
     pub kept: Option<Box<Kept>>,
+    /// The outside spawned or steers it, so it has no mind of its own.
+    pub steered: bool,
+    /// The head yaw in degrees of a mob that turns its head apart from its body.
+    pub head: Option<f32>,
 }
 
 /// The part of a loaded entity that the kernel only keeps.
@@ -132,6 +139,8 @@ impl Entity {
                 .map(Box::new),
             natural: None,
             kept: None,
+            head: None,
+            steered: false,
         }
     }
 }
@@ -140,6 +149,8 @@ impl Entity {
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
     pub all: BTreeMap<EntityId, Entity>,
+    /// The minds of the vanilla mobs that act.
+    pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,
     /// Those that plugins spawned, by their names for them.
     pub owned: BTreeMap<EntityKey, EntityId>,

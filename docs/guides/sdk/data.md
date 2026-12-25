@@ -200,6 +200,37 @@ fn drawn(ctx: &mut Ctx, picture: &Rendered) {
 
 To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
 
+## Run long work beside the tick
+
+A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_job(&input)` (permission `host:jobs/run`) hands a long calculation to the job pool instead and returns a ticket. The `#[orewyn::job]` method gets the input and returns the result, and the result arrives in a later tick at `#[orewyn::job_done]`.
+
+The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
+
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR i0507](../../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+
+```rust
+use orewyn::jobs::Done;
+use orewyn::prelude::*;
+
+fn plan(ctx: &mut Ctx, size: u32) -> Result<(), Error> {
+    ctx.start_job(&size.to_le_bytes())?;
+    Ok(())
+}
+
+// In `#[orewyn::handlers]`, marked `#[orewyn::job]`: no host calls here.
+fn maze(_ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
+    Ok(input.to_vec())
+}
+
+// Marked `#[orewyn::job_done]`.
+fn planned(ctx: &mut Ctx, done: &Done) {
+    match &done.result {
+        Ok(maze) => ctx.info(format!("a maze of {} bytes", maze.len())),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR i0529](../../adr/i0529-plugins-look-up-profiles.md)).
@@ -413,6 +444,43 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 - An entity that is spawned or teleported into a chunk that is not loaded is not saved.
 - If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
 - `entity-spawned` and `entity-removed` are raised when it loads and unloads.
+
+## NPCs of other kinds
+
+An NPC is a player until `ctx.npc_look` makes it another kind of entity (permission `host:npcs/write`). It still does nothing by itself: it does not walk, age, drop anything or take damage. The look is kept when the number is spawned again, and each call replaces the one before ([ADR i0543](../../adr/i0543-npcs-of-any-entity-kind.md)).
+
+```rust
+use orewyn::npcs::{NpcForm, NpcPose};
+use orewyn::prelude::*;
+use orewyn::satchel::geom::Vec3;
+use orewyn::satchel::npc::Npc;
+
+/// A farmer at the shop, and a big sleeping cat.
+fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.spawn_npc(world, 1, &Npc::new("Shop", Vec3::new(0.5, 64.0, 0.5)))?;
+    ctx.npc_look(world, 1, &NpcForm::new("villager").profession("farmer"))?;
+    ctx.spawn_npc(world, 2, &Npc::new("Tom", Vec3::new(3.5, 64.0, 0.5)))?;
+    let cat = NpcForm::new("cat").variant("siamese").scale(2.0);
+    ctx.npc_look(world, 2, &cat.pose(NpcPose::Sleeping))
+}
+```
+
+| Value | For |
+|---|---|
+| `scale` (0.0625 to 16) | players and living kinds |
+| `pose` | every kind, though not every kind draws every pose |
+| `baby` | animals that grow up, villagers, zombies and piglins |
+| `variant` | cat, wolf, cow, pig, chicken, frog, zombie nautilus, axolotl, fox, llama, mooshroom, parrot, rabbit, salmon |
+| `color`, `sheared` | sheep; `color` also shulker and horse, `sheared` also bogged |
+| `markings` | horse |
+| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
+| `profession`, `villager_type`, `level` | villager and zombie villager |
+| `size` | slime, magma cube, sulfur cube, phantom |
+| `charged`, `pumpkin` | creeper, snow golem |
+| `small`, `arms`, `no_base_plate` | armor stand |
+| `block`, `display` | falling block; display, interaction and item entities |
+
+A value that the kind does not have is refused with a message that names both. A kind that is no player shows the NPC's name as its custom name and ignores the skin. Hits and uses name the kind.
 
 ## Hiding players, NPCs and entities
 

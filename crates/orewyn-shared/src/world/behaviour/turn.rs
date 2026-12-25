@@ -26,6 +26,21 @@ impl StructureRotation {
         Self::Counterclockwise90,
     ];
 
+    /// This turn followed by `next`.
+    #[must_use]
+    pub const fn then(self, next: Self) -> Self {
+        Self::ALL[(self as usize + next as usize) % 4]
+    }
+
+    /// The width, height and depth of a box of `size` that is turned.
+    #[must_use]
+    pub const fn size(self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        match self {
+            Self::None | Self::Half => [x, y, z],
+            Self::Clockwise90 | Self::Counterclockwise90 => [z, y, x],
+        }
+    }
+
     /// The name in the block entity of a test instance block.
     #[must_use]
     pub const fn name(self) -> &'static str {

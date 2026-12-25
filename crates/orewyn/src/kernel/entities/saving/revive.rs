@@ -164,6 +164,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
     }));
     if let Some(state) = &saved.state {
         entity.data = state.data;
+        entity.steered = state.steered;
         let synced: Vec<Metadata> = serde_json::from_slice(&state.synced).unwrap_or_default();
         entity.metadata = synced;
     }

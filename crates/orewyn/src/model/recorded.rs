@@ -70,6 +70,8 @@ pub enum Input {
     Located(Box<HostReply>),
     /// A picture of a plugin was drawn; a replay draws nothing.
     Rendered(Box<HostReply>),
+    /// A job of a plugin ended.
+    Computed(Box<HostReply>),
     /// A profile lookup of a plugin ended; a replay asks nobody.
     Profiled(Box<HostReply>),
     /// An HTTP request of a plugin was answered; a replay sends nothing.
@@ -144,37 +146,13 @@ impl EdgeLink {
             }
             Input::Login(request) => self.feed_login(request),
             Input::Status(request) => self.feed_status(request),
-            Input::Database(reply) => {
-                if self.database(reply).is_err() {
-                    tracing::warn!("a replayed database reply found the queue full");
-                }
-                Fed::Nothing
-            }
-            Input::Located(reply) => {
-                if self.located(reply).is_err() {
-                    tracing::warn!("a replayed structure search found the queue full");
-                }
-                Fed::Nothing
-            }
+            Input::Database(reply) => answered(&self.database(reply), "database reply"),
+            Input::Located(reply) => answered(&self.located(reply), "structure search"),
             Input::Folder(change) => self.feed_folder(*change),
-            Input::Profiled(reply) => {
-                if self.profiled(reply).is_err() {
-                    tracing::warn!("a replayed profile found the queue full");
-                }
-                Fed::Nothing
-            }
-            Input::Fetched(reply) => {
-                if self.fetched(reply).is_err() {
-                    tracing::warn!("a replayed HTTP answer found the queue full");
-                }
-                Fed::Nothing
-            }
-            Input::Rendered(reply) => {
-                if self.rendered(reply).is_err() {
-                    tracing::warn!("a replayed picture found the queue full");
-                }
-                Fed::Nothing
-            }
+            Input::Profiled(reply) => answered(&self.profiled(reply), "profile"),
+            Input::Fetched(reply) => answered(&self.fetched(reply), "HTTP answer"),
+            Input::Rendered(reply) => answered(&self.rendered(reply), "picture"),
+            Input::Computed(reply) => answered(&self.computed(reply), "job result"),
             Input::Management(call) => {
                 // Nobody waits for the reply of a replay.
                 drop(self.manage(call));
@@ -189,6 +167,14 @@ impl EdgeLink {
             }
         }
     }
+}
+
+/// Says when the queue had no room for a replayed answer.
+fn answered(sent: &Result<(), Box<HostReply>>, what: &str) -> Fed {
+    if sent.is_err() {
+        tracing::warn!("a replayed {what} found the queue full");
+    }
+    Fed::Nothing
 }
 
 impl EdgeLink {

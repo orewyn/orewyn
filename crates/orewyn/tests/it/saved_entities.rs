@@ -149,8 +149,11 @@ fn stored(world: &Path) -> Vec<Entity> {
     let folder = WorldFolder::new(world);
     let mut regions = folder.entities(DIMENSION, false).unwrap();
     let version = version();
-    let chunk = EntityChunk::load(&mut regions, 0, 0, version).unwrap();
-    chunk.map(|c| c.entities).unwrap_or_default()
+    let around = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z)));
+    around
+        .filter_map(|(x, z)| EntityChunk::load(&mut regions, x, z, version).unwrap())
+        .flat_map(|c| c.entities)
+        .collect()
 }
 
 #[tokio::test]
@@ -178,7 +181,9 @@ async fn an_entity_of_an_anvil_world_loads_and_keeps_what_orewyn_does_not_read()
     let mut ann = joined(&instance, "Ann").await;
     let got = comes_back(&instance, &mut ann, "Ann").await;
     let pig = appeared(&got, uuid).expect("the pig loads");
-    assert_eq!(pig.2, (5.5, 63.0, 5.5));
+    // It may have strolled since it loaded, as a vanilla pig does.
+    let (x, z) = (pig.2.0, pig.2.2);
+    assert!((x - 5.5).hypot(z - 5.5) < 16.0, "{pig:?}");
     instance.shutdown().await;
     let saved = stored(&path);
     assert_eq!(saved.len(), 1, "{saved:?}");

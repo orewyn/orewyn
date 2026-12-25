@@ -45,6 +45,7 @@ pub(super) fn read(c: &NbtCompound) -> SavedState {
     let owner = c.get("owner").and_then(Nbt::as_compound);
     SavedState {
         data: int(c, "data"),
+        steered: matches!(c.get("steered"), Some(Nbt::Byte(1))),
         synced: bytes(c, "synced"),
         natural: natural.map(|n| SavedNatural {
             size: [double(n, "width"), double(n, "height")],
@@ -83,6 +84,9 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
     let mut out = NbtCompound::new();
     if state.data != 0 {
         out.insert("data", Nbt::Int(state.data));
+    }
+    if state.steered {
+        out.insert("steered", Nbt::Byte(1));
     }
     if !state.synced.is_empty() {
         out.insert("synced", array(&state.synced));

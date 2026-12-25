@@ -60,6 +60,7 @@ impl State {
         };
         SavedState {
             data: e.data,
+            steered: e.steered,
             synced,
             natural: e.natural.map(|n| SavedNatural {
                 size: [n.width, n.height],
