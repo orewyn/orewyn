@@ -11,9 +11,12 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::data::{read, write};
 
+mod entities;
 mod players;
 
-/// The values of a world, a chunk, a block or a player, as the last tick left them.
+pub use entities::EntityName;
+
+/// The values of a world, a chunk, a block, a player or an entity, as the last tick left them.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Data(Compound);
 

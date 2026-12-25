@@ -40,6 +40,7 @@ impl State {
                 }
                 Op::Data(write) => self.write_data(write),
                 Op::WorldData(write) => self.write_world_data(&write),
+                Op::EntityData(write) => self.write_entity_data(&write),
                 Op::PlayerData(write) => players.entry(write.player).or_default().push(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
