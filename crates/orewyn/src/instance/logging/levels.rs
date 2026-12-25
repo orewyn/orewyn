@@ -15,6 +15,9 @@ use tracing_subscriber::layer::Context;
 use crate::config::LogLevel;
 use crate::plugin::logs::TARGET;
 
+/// The attribute that names the plugin of a line.
+const PLUGIN: &str = "plugin.id";
+
 /// The filter of every output.
 pub(super) struct Levels {
     instance: Targets,
@@ -68,13 +71,13 @@ fn filter(level: LogLevel) -> LevelFilter {
     }
 }
 
-/// The `plugin` field of a line.
+/// The plugin that a line names.
 #[derive(Default)]
 struct PluginField(String);
 
 impl Visit for PluginField {
     fn record_debug(&mut self, field: &Field, value: &dyn fmt::Debug) {
-        if field.name() == "plugin" {
+        if field.name() == PLUGIN {
             self.0 = format!("{value:?}");
         }
     }
@@ -119,7 +122,7 @@ impl<S: Subscriber> Layer<S> for Levels {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::sync::{Arc, Mutex, PoisonError};
 
     use tracing_subscriber::layer::SubscriberExt as _;
@@ -127,8 +130,16 @@ mod tests {
     use super::*;
     use crate::plugin::logs::line;
 
+    /// An output that keeps what is written.
     #[derive(Clone, Default)]
-    struct Sink(Arc<Mutex<Vec<u8>>>);
+    pub(in crate::instance::logging) struct Sink(Arc<Mutex<Vec<u8>>>);
+
+    impl Sink {
+        pub(in crate::instance::logging) fn text(&self) -> String {
+            let bytes = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            String::from_utf8_lossy(&bytes).into_owned()
+        }
+    }
 
     impl std::io::Write for Sink {
         fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
@@ -165,8 +176,7 @@ mod tests {
             tracing::debug!("own-debug");
             tracing::info!("own-info");
         });
-        let bytes = sink.0.lock().unwrap_or_else(PoisonError::into_inner);
-        String::from_utf8_lossy(&bytes).into_owned()
+        sink.text()
     }
 
     #[test]

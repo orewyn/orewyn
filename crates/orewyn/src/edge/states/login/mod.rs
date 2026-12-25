@@ -88,7 +88,7 @@ pub(crate) async fn run(
         .access
         .refusal(profile.id, connection.remote_ip)
     {
-        tracing::info!(name = %profile.name, "login refused: {refused:?}");
+        tracing::info!(user.name = %profile.name, exception.message = ?refused, "login refused");
         return Err(disconnect(&mut io, access_reason(refused)).await);
     }
     // The login event: plugins can refuse the player, and the kernel checks

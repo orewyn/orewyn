@@ -31,7 +31,11 @@ impl State {
         let difficulty = set.or_else(|| {
             let slot = self.commands.rules.get(world)?;
             slot.saved.difficulty().unwrap_or_else(|e| {
-                tracing::warn!("the difficulty of `{world}` was not read: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the difficulty was not read"
+                );
                 None
             })
         });
@@ -57,7 +61,11 @@ impl State {
         let changed = self.difficulty_of(world) != difficulty;
         let slot = self.commands.rules.get(world);
         if let Some(Err(e)) = slot.map(|s| s.saved.set_difficulty(difficulty)) {
-            tracing::warn!("the difficulty of `{world}` was not saved: {e}");
+            tracing::warn!(
+                minecraft.world.id = %world,
+                exception.message = %e,
+                "the difficulty was not saved"
+            );
         }
         let id = slot.map(|s| s.id.clone());
         let shared = self.commands.rules.iter();

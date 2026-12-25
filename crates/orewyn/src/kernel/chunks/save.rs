@@ -98,7 +98,11 @@ impl WorldChunks {
                 }
                 Some(Err(why)) => {
                     self.save_failures += 1;
-                    tracing::error!(world = %self.ctx.world, "a save failed, trying again later: {why}");
+                    tracing::error!(
+                        minecraft.world.id = %self.ctx.world,
+                        exception.message = %why,
+                        "a save failed, trying again later"
+                    );
                 }
                 None => {}
             }

@@ -98,7 +98,10 @@ impl Worlds {
         let full = !values.contains_key(&key)
             && values.keys().filter(|k| k.starts_with(&own)).count() >= MAX_NAMES;
         if full {
-            tracing::warn!(plugin, "a placeholder was dropped: {MAX_NAMES} are set");
+            tracing::warn!(
+                plugin.id = plugin,
+                "a placeholder was dropped: {MAX_NAMES} are set"
+            );
         } else {
             values.insert(key, value);
         }

@@ -127,7 +127,11 @@ impl LinearRegion {
             .map_err(|e| corrupt(&self.path, e))?;
         crate::storage::file::write_atomic(&self.path, &bytes)
             .map_err(|e| AnvilError::io(&self.path, e))?;
-        tracing::debug!(path = %self.path.display(), bytes = bytes.len(), "wrote a Linear region");
+        tracing::debug!(
+            file.path = %self.path.display(),
+            file.size = bytes.len(),
+            "wrote a Linear region"
+        );
         self.layout = layout;
         self.stored = Some(stored);
         self.cached = None;

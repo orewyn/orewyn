@@ -124,7 +124,11 @@ impl State {
             }
             EntityChange::Attach { component, data } => {
                 if let Err(e) = self.store.set(id, &component, &data) {
-                    tracing::warn!(plugin = %key.plugin, "attach refused: {e}");
+                    tracing::warn!(
+                        plugin.id = %key.plugin,
+                        exception.message = %e,
+                        "attach refused"
+                    );
                 }
             }
             EntityChange::Detach { component } => self.store.unset(id, &component),

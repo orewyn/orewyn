@@ -71,7 +71,7 @@ pub fn initial_off(
             if !missing.is_empty() {
                 let list = missing.join(", ");
                 tracing::warn!(
-                    plugin = %m.id,
+                    plugin.id = %m.id,
                     "the plugin asks for {list}, which the config does not approve; it stays off"
                 );
                 off.insert(m.id.clone(), format!("permissions not approved: {list}"));

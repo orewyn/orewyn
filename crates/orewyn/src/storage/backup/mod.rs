@@ -113,7 +113,11 @@ fn unpin(sources: &[BackupSource]) {
         if pinned.exists()
             && let Err(e) = std::fs::remove_dir_all(&pinned)
         {
-            tracing::warn!("{} was not removed: {e}", pinned.display());
+            tracing::warn!(
+                file.path = %pinned.display(),
+                exception.message = %e,
+                "a pinned file of a backup was not removed"
+            );
         }
     }
 }

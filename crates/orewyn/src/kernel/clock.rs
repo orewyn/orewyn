@@ -92,7 +92,11 @@ impl State {
             slot.map(|s| s.saved.read())
                 .transpose()
                 .unwrap_or_else(|e| {
-                    tracing::warn!("the time of `{world}` was not read: {e}");
+                    tracing::warn!(
+                        minecraft.world.id = %world,
+                        exception.message = %e,
+                        "the time was not read"
+                    );
                     None
                 })
                 .flatten()
@@ -120,7 +124,11 @@ impl State {
                 && written.insert(&slot.id)
                 && let Err(e) = slot.saved.write(*time)
             {
-                tracing::warn!("the time of `{world}` was not saved: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the time was not saved"
+                );
                 failed.push(format!("the time of world {world}"));
             }
         }

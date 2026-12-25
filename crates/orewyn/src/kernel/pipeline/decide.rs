@@ -135,13 +135,23 @@ impl Sink<'_> {
             }
         }
         if dropped > 0 {
-            tracing::error!(%plugin, event = %def.id, "{dropped} writes or events from a decide call were dropped: Decide is read-only");
+            tracing::error!(
+                plugin.id = %plugin,
+                plugin.event.id = %def.id,
+                minecraft.operation.dropped = dropped,
+                "writes or events from a decide call were dropped: Decide is read-only"
+            );
         }
         let Some(batch) = o.decided.into_iter().find(|b| b.event == def.id) else {
             return;
         };
         if batch.items.len() != self.seen.len() {
-            tracing::warn!(%plugin, "returned {} decision lists for {} events; ignored", batch.items.len(), self.seen.len());
+            tracing::warn!(
+                plugin.id = %plugin,
+                "returned {} decision lists for {} events; ignored",
+                batch.items.len(),
+                self.seen.len()
+            );
             return;
         }
         for (k, list) in self.seen.iter().zip(batch.items) {
@@ -158,7 +168,12 @@ impl Sink<'_> {
                         }
                     }
                     Err(why) => {
-                        tracing::warn!(%plugin, event = %def.id, "a decision was dropped: {why}");
+                        tracing::warn!(
+                            plugin.id = %plugin,
+                            plugin.event.id = %def.id,
+                            exception.message = %why,
+                            "a decision was dropped"
+                        );
                     }
                 }
             }

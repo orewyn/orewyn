@@ -99,7 +99,7 @@ pub(super) fn queue(
         Err(_) => true,
     };
     if full {
-        tracing::warn!(player = %stay.uuid, "a player's connection is too slow; dropped");
+        tracing::warn!(user.id = %stay.uuid, "a player's connection is too slow; dropped");
         stay.task.abort();
         state.end(session);
     }

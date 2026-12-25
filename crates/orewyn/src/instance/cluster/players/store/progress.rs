@@ -21,7 +21,7 @@ pub(super) fn statistics(data: Option<&[u8]>, uuid: Uuid) -> Statistics {
     match read {
         Ok((statistics, _)) => statistics,
         Err(e) => {
-            tracing::error!(%uuid, "cannot read the statistics: {e}");
+            tracing::error!(user.id = %uuid, exception.message = %e, "cannot read the statistics");
             Statistics::default()
         }
     }
@@ -49,7 +49,11 @@ pub(super) fn seed(
         let with = with_progress_text(data.as_deref(), uuid, file, &text);
         let with = with.map_err(|e| e.to_string())?;
         if with.len() > MAX_DATA {
-            tracing::error!(%uuid, ?file, "left out of the cluster: over {MAX_DATA} bytes");
+            tracing::error!(
+                user.id = %uuid,
+                file.path = ?file,
+                "left out of the cluster: over {MAX_DATA} bytes"
+            );
         } else {
             *data = Some(with);
         }
@@ -66,7 +70,11 @@ fn local(folder: &WorldFolder, uuid: Uuid, file: ProgressFile, version: i32) -> 
             any.then(|| statistics.to_json(version))
         }
         ProgressFile::Advancements => folder.read_advancements(uuid).unwrap_or_else(|e| {
-            tracing::error!(%uuid, "cannot read the advancements: {e}");
+            tracing::error!(
+                user.id = %uuid,
+                exception.message = %e,
+                "cannot read the advancements"
+            );
             None
         }),
     }

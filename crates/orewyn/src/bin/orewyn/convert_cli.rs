@@ -36,7 +36,13 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
         &from.context(USAGE)?,
         &to.context(USAGE)?,
         &dimension,
-        |p| tracing::info!(done = p.done, total = p.total, "converting"),
+        |p| {
+            tracing::info!(
+                minecraft.operation.done = p.done,
+                minecraft.operation.total = p.total,
+                "converting"
+            );
+        },
     )?;
     println!(
         "wrote {} chunks, skipped {} that were there already",

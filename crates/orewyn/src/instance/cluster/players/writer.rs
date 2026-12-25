@@ -14,7 +14,7 @@ const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_
 /// Warns when the service refused a write: another instance has the player.
 async fn watch(uuid: Uuid, delivery: Delivery) {
     if matches!(delivery.written().await, Ok(false)) {
-        tracing::warn!(%uuid, "a player's data was not saved: another instance holds it");
+        tracing::warn!(user.id = %uuid, "a player's data was not saved: another instance holds it");
     }
 }
 
@@ -31,7 +31,11 @@ impl PlayerHolds {
             let mut failed = false;
             for uuid in self.waiting() {
                 if let Err(e) = self.settle(uuid).await {
-                    tracing::error!(%uuid, "cannot keep a write of a player: {e:#}");
+                    tracing::error!(
+                        user.id = %uuid,
+                        exception.message = %format_args!("{e:#}"),
+                        "cannot keep a write of a player"
+                    );
                     failed = true;
                 }
             }

@@ -46,6 +46,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
+| Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
 | Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests of its files; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)) |
@@ -109,7 +110,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 Which signal to use, names, levels, cost and privacy are in [telemetry.md](telemetry.md).
 
-- **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions or `orewyn.*`.
+- **review**: the message of a log line is a constant; what varies is an attribute with a name of the semantic conventions, or one of our namespaces (`minecraft`, `player`, `plugin`, `cluster`).
 - **review**: a metric has no attribute whose values grow with players, worlds or time.
 - **review**: a span is an operation, not a function, and none lives as long as a connection.
 

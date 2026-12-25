@@ -75,7 +75,7 @@ pub fn request(config: &Config) -> anyhow::Result<Option<RecordingRequest>> {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
     let file = File::create(path).with_context(|| format!("creating {}", path.display()))?;
-    tracing::info!(path = %path.display(), "recording ticks for a replay");
+    tracing::info!(file.path = %path.display(), "recording ticks for a replay");
     Ok(Some(RecordingRequest {
         sink: Box::new(BufWriter::new(file)),
         header: header(config),

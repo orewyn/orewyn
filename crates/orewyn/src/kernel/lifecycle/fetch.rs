@@ -29,7 +29,12 @@ impl State {
                 bytes
             }
             Err(why) => {
-                tracing::warn!(world = %fetch.world, "a fetch of {} failed: {why}", fetch.plugin);
+                tracing::warn!(
+                    plugin.id = %fetch.plugin,
+                    minecraft.world.id = %fetch.world,
+                    exception.message = %why,
+                    "a fetch failed"
+                );
                 [&[1], why.as_bytes()].concat()
             }
         };

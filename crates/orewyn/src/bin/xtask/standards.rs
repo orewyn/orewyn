@@ -16,6 +16,7 @@ mod naming;
 mod releases;
 mod skips;
 mod sources;
+mod telemetry;
 mod test_layout;
 mod unused;
 
@@ -35,7 +36,7 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, unused code, test layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel, the oldest \
+         complexity, copied code, unused code, test layout, ADR numbers, lock files, plugin READMEs, recording skips, telemetry names, the name, no Satchel, the oldest \
          link version)"
     );
     let mut problems = Vec::new();
@@ -68,6 +69,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;
     skips::check(root, members, &mut problems)?;
+    telemetry::check(root, members, &mut problems)?;
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;

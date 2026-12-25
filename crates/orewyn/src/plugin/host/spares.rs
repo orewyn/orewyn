@@ -102,7 +102,11 @@ impl Spares {
         let mut copy = match copy {
             Ok(copy) => copy,
             Err(why) => {
-                tracing::error!(plugin = %code.manifest.id, "a spare copy did not start, so there are no more: {why}");
+                tracing::error!(
+                    plugin.id = %code.manifest.id,
+                    exception.message = %why,
+                    "a spare copy did not start, so there are no more"
+                );
                 self.close();
                 return None;
             }
@@ -110,7 +114,11 @@ impl Spares {
         let answer = copy.contract(contract, version, function, args);
         if let Err(ContractError::Trapped(why)) = &answer {
             self.traps.fetch_add(1, Ordering::Relaxed);
-            tracing::warn!(plugin = %code.manifest.id, "a spare copy trapped: {why}");
+            tracing::warn!(
+                plugin.id = %code.manifest.id,
+                exception.message = %why,
+                "a spare copy trapped"
+            );
         } else {
             let mut state = self.lock();
             if state.code.as_ref().is_some_and(|c| Arc::ptr_eq(c, &code)) {

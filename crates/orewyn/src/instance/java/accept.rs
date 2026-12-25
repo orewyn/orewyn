@@ -28,7 +28,7 @@ pub(super) async fn run(
             Err(e) => {
                 // Accept fails on resource exhaustion (such as too many
                 // open files); back off instead of spinning.
-                tracing::warn!("accept failed: {e}");
+                tracing::warn!(exception.message = %e, "accept failed");
                 tokio::time::sleep(Duration::from_millis(100)).await;
             }
         }
@@ -48,7 +48,20 @@ async fn serve(incoming: Incoming, ctx: Arc<EdgeContext>) {
             drop(permit);
         }
         // Debug: anyone who reaches the port can cause these as often as they like.
-        Ok(Err(e)) => tracing::debug!(%peer, "connection refused: {e}"),
-        Err(_) => tracing::debug!(%peer, "connection refused: no PROXY protocol header in time"),
+        Ok(Err(e)) => {
+            tracing::debug!(
+                network.peer.address = %peer.ip(),
+                network.peer.port = peer.port(),
+                exception.message = %e,
+                "connection refused"
+            );
+        }
+        Err(_) => {
+            tracing::debug!(
+                network.peer.address = %peer.ip(),
+                network.peer.port = peer.port(),
+                "connection refused: no PROXY protocol header in time"
+            );
+        }
     }
 }

@@ -151,6 +151,11 @@ pub(super) fn generate(
     start: &JigsawStart<'_>,
 ) -> Option<Built> {
     build(world, lib, data, start)
-        .inspect_err(|e| tracing::warn!("jigsaw pool `{}`: {e}", start.pool))
+        .inspect_err(|e| {
+            tracing::warn!(
+            minecraft.structure.id = %start.pool,
+            exception.message = %e,
+            "a jigsaw pool was not built");
+        })
         .ok()
 }

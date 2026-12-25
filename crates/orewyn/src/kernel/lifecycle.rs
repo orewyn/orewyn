@@ -74,14 +74,28 @@ impl State {
                     self.slots.insert(at, slot);
                 }
                 Err(e) => {
-                    tracing::error!(plugin = %wp.manifest.id, world = %info.id, "the copy did not start: {e}");
+                    tracing::error!(
+                        plugin.id = %wp.manifest.id,
+                        minecraft.world.id = %info.id,
+                        exception.message = %e,
+                        "the copy did not start"
+                    );
                 }
             }
         }
         if !skipped.is_empty() {
-            tracing::warn!(world = %info.id, "`plugin-limits.max-copies` is {}; the world runs without a copy of {}", self.cfg.max_copies, skipped.join(", "));
+            tracing::warn!(
+                minecraft.world.id = %info.id,
+                "`plugin-limits.max-copies` is {}; the world runs without a copy of {}",
+                self.cfg.max_copies,
+                skipped.join(", ")
+            );
         }
-        tracing::info!(world = %info.id, persistent, "world loaded");
+        tracing::info!(
+            minecraft.world.id = %info.id,
+            minecraft.world.persistent = persistent,
+            "world loaded"
+        );
         self.pending_events
             .push(world_events::of(world_events::LOADED, &info.id, None));
     }

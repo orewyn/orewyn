@@ -25,7 +25,11 @@ impl State {
         match self.player_settings.store.as_ref()?.load(uuid) {
             Ok(saved) => saved,
             Err(e) => {
-                tracing::error!(%uuid, "cannot read the player data: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot read the player data"
+                );
                 None
             }
         }
@@ -61,7 +65,11 @@ impl State {
                 store.set_plugin_data(uuid, &now)
             });
             if let Err(e) = kept {
-                tracing::error!(%uuid, "cannot save what plugins stored on a player: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot save what plugins stored on a player"
+                );
             }
         }
     }
@@ -111,7 +119,7 @@ impl State {
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
-            tracing::error!(%uuid, "cannot save the player data: {e}");
+            tracing::error!(user.id = %uuid, exception.message = %e, "cannot save the player data");
             self.health.players.insert(uuid);
             self.save_failed(1);
         } else {

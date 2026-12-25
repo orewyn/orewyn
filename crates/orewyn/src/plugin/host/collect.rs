@@ -86,7 +86,7 @@ pub(crate) fn report_of(
         report.disabled.push((id.to_string(), why));
     }
     for line in &report.loaded {
-        tracing::info!(plugin = %line, "plugin started");
+        tracing::info!(plugin.id = %line, "plugin started");
     }
     report
 }

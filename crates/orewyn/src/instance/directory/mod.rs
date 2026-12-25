@@ -88,7 +88,7 @@ impl Cache {
         let _one = self.writing.lock().unwrap_or_else(PoisonError::into_inner);
         let snapshot = self.players().clone();
         if let Err(e) = snapshot.write() {
-            tracing::warn!("the user cache was not saved: {e}");
+            tracing::warn!(exception.message = %e, "the user cache was not saved");
         }
     }
 }
@@ -124,7 +124,11 @@ impl Directory for Names {
                 }
                 Ok(None) => Lookup::Unknown,
                 Err(e) => {
-                    tracing::warn!("{name} was not looked up: {e}");
+                    tracing::warn!(
+                        user.name = %name,
+                        exception.message = %e,
+                        "a name was not looked up"
+                    );
                     Lookup::Unavailable
                 }
             };

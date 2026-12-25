@@ -31,7 +31,11 @@ impl State {
             {
                 self.worlds.drop_pending(id);
             }
-            tracing::error!(?op, "a change of the saved worlds failed: {why}");
+            tracing::error!(
+                minecraft.storage.operation = ?op,
+                exception.message = %why,
+                "a change of the saved worlds failed"
+            );
         }
         self.worlds.set_catalog(self.templates.catalog());
     }
@@ -149,7 +153,11 @@ impl State {
         if let Some(store) = &self.templates.saved
             && let Err(why) = store.storage.close(id)
         {
-            tracing::error!(world = id, "the storage did not close: {why}");
+            tracing::error!(
+                minecraft.world.id = id,
+                exception.message = %why,
+                "the storage did not close"
+            );
         }
     }
 
