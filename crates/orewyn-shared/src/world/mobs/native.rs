@@ -1,0 +1,71 @@
+//! What a native mob sees of its world and answers in one tick, and who makes its mind
+//! ([ADR 0670](https://github.com/orewyn/orewyn/blob/main/docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
+//! The instance implements [`MobWorld`]; the mobs implement the two other traits.
+
+use alloc::boxed::Box;
+use alloc::string::String;
+
+use crate::world::paths::{FoundPath, PathQuery};
+use crate::world::physics::Drive;
+
+/// A player that mobs may notice: no spectator and not dead.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MobPlayer {
+    /// Tells the players apart.
+    pub id: u128,
+    /// Where its feet are.
+    pub feet: [f64; 3],
+    /// The height of its eyes, as a world position.
+    pub eye_y: f64,
+    /// The items in its main and off hand.
+    pub held: [Option<String>; 2],
+}
+
+/// Where a mob is at the start of a tick.
+#[derive(Debug, Clone, Copy)]
+pub struct MobSenses<'a> {
+    /// Where its feet are.
+    pub feet: [f64; 3],
+    /// Where its body faces, in degrees.
+    pub yaw: f32,
+    /// Its width, height and eye height.
+    pub size: [f32; 3],
+    /// It stands on a block.
+    pub on_ground: bool,
+    /// The players of its world.
+    pub players: &'a [MobPlayer],
+}
+
+/// The blocks and paths that a mob may ask for.
+pub trait MobWorld {
+    /// A path, or `None` when there is none or the searches of this tick are spent.
+    fn find_path(&mut self, query: &PathQuery) -> Option<FoundPath>;
+    /// Whether the block is solid.
+    fn solid(&self, block: [i32; 3]) -> bool;
+    /// Whether the block holds water.
+    fn water(&self, block: [i32; 3]) -> bool;
+}
+
+/// How a mob moves and looks until its next tick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MobAction {
+    /// Where the body faces, in degrees.
+    pub yaw: f32,
+    /// The yaw and pitch of the head, in degrees.
+    pub head: [f32; 2],
+    /// The inputs that move it.
+    pub drive: Drive,
+}
+
+/// What one mob keeps from tick to tick.
+pub trait MobMind: Send + core::fmt::Debug {
+    /// One tick of its choices.
+    fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction;
+}
+
+/// The vanilla mobs that act.
+pub trait NativeMobs: Send + Sync + core::fmt::Debug {
+    /// The mind of a new mob of a type, without `minecraft:`; `None` for a type that does
+    /// not act, or that the config turns off.
+    fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
+}

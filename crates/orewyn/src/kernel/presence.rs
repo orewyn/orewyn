@@ -107,6 +107,10 @@ impl State {
                     let sender = crate::kernel::IMAGES_SENDER;
                     self.job_reply(Input::Rendered, Job::Render, sender, reply);
                 }
+                EdgeEvent::Computed(reply) => {
+                    let sender = crate::kernel::JOBS_SENDER;
+                    self.job_reply(Input::Computed, Job::Compute, sender, reply);
+                }
                 EdgeEvent::Profiled(reply) => {
                     let sender = crate::kernel::PROFILES_SENDER;
                     self.job_reply(Input::Profiled, Job::Profile, sender, reply);

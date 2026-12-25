@@ -164,6 +164,7 @@ impl State {
             let [yaw, pitch] = e.rotation;
             let mut i = turned(input(id, "", e.position), yaw, pitch);
             i.kind = e.kind;
+            i.head_yaw = e.head.unwrap_or(yaw);
             i.velocity = e.velocity;
             i.passenger_range = passenger_range;
             i.flags = flags(e.on_ground);

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::BlockBehaviour;
+use orewyn_shared::world::mobs::NativeMobs;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::provider::{Lighting, WorldGenerator, WorldStorage};
 use orewyn_shared::world::spawning::Spawning;
@@ -24,4 +25,6 @@ pub struct Providers {
     pub physics: Option<Arc<dyn Physics>>,
     /// What spawns and despawns by itself.
     pub spawning: Option<Arc<dyn Spawning>>,
+    /// The vanilla mobs that act.
+    pub mobs: Option<Arc<dyn NativeMobs>>,
 }

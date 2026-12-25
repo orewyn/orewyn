@@ -3,10 +3,9 @@
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
 //! function test that is built in. Its environment holds while it runs.
-//! `ponytail:` a
-//! structure is placed unturned and without its entities.
+//! `ponytail:` a structure is placed without its entities.
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -53,6 +52,7 @@ fn always_pass() -> TestDefinition {
         setup_ticks: 1,
         max_ticks: 1,
         required: false,
+        rotation: StructureRotation::None,
         sky_access: false,
     }
 }
@@ -130,6 +130,13 @@ impl State {
             return Some(always_pass());
         }
         self.player_settings.tests.as_ref()?.find(id)
+    }
+
+    /// The test of the block with `data`, turned as the test and then the block say.
+    pub(crate) fn turned_test(&self, data: &TestInstance) -> Option<TestDefinition> {
+        let mut test = self.test_definition(data.test.as_deref())?;
+        test.rotation = test.rotation.then(data.rotation);
+        Some(test)
     }
 
     fn describe_test(test: &TestDefinition) -> TestDescription {

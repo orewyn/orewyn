@@ -95,6 +95,9 @@ impl Entities {
             self.get_off(rider);
         }
         self.get_off(id);
+        if let Ok(minds) = self.minds.get_mut() {
+            minds.remove(&id);
+        }
         if let Some(e) = self.all.remove(&id) {
             self.by_uuid.remove(&e.uuid);
             if let Some(key) = &e.owner {
@@ -126,6 +129,7 @@ impl State {
                 let id = self.store.spawn();
                 let mut entity = Entity::new(world, uuid, kind, position);
                 entity.data = data;
+                entity.steered = true;
                 self.entities.add(id, entity);
                 self.raise_entity(SPAWNED, id);
             }
@@ -156,6 +160,7 @@ impl State {
                 {
                     e.rotation[0] = yaw;
                     body.drive = Some(drive);
+                    (e.steered, e.head) = (true, None);
                 }
             }
             EntityOp::Describe { uuid, metadata } => {

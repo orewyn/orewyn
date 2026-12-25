@@ -39,6 +39,18 @@ pub(crate) fn load_data(
     }
 }
 
+/// Reads the path data when a vanilla mob walks in one of the worlds, which [`load_data`]
+/// does not see.
+pub(crate) fn load_mob_paths<'a>(
+    mut worlds_of_chunks: impl Iterator<Item = &'a crate::kernel::ChunkWorld>,
+    file: &std::path::Path,
+    worlds: &Worlds,
+) {
+    if worlds_of_chunks.any(|w| w.providers.mobs.is_some()) {
+        load_paths(file, worlds);
+    }
+}
+
 fn load_paths(file: &std::path::Path, worlds: &Worlds) {
     let read = std::fs::read_to_string(file)
         .map_err(|e| e.to_string())
@@ -46,7 +58,7 @@ fn load_paths(file: &std::path::Path, worlds: &Worlds) {
     match read {
         Ok(states) => worlds.set_path_states(Arc::new(states)),
         Err(why) => tracing::error!(
-            "{}: {why}; plugins get no paths, run `cargo xtask extract-data`",
+            "{}: {why}; plugins and mobs get no paths, run `cargo xtask extract-data`",
             file.display()
         ),
     }

@@ -12,7 +12,7 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 35] = [
+pub(super) const MODULES: [ModuleRule; 37] = [
     ("config", &[]),
     (
         "edge",
@@ -40,6 +40,7 @@ pub(super) const MODULES: [ModuleRule; 35] = [
             "version",
             "vanilla",
             "vanilla::loot",
+            "vanilla::mobs",
             "vanilla::blocks",
             "vanilla::light",
             "vanilla::physics",
@@ -149,6 +150,9 @@ pub(super) const MODULES: [ModuleRule; 35] = [
     ),
     ("vanilla::light", &[]),
     ("vanilla::loot", &["extraction", "vanilla::worldgen"]),
+    ("vanilla::mobs", &["vanilla::mobs::behaviour"]),
+    // The behaviours name no mob.
+    ("vanilla::mobs::behaviour", &[]),
     ("vanilla::physics", &[]),
     ("vanilla::progress", &["extraction"]),
     ("vanilla::redstone", &[]),
