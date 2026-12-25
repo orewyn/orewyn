@@ -16,8 +16,39 @@ pub(super) const MAX_DEPTH: usize = 256;
 /// The advancement files and tags of an extraction.
 #[derive(Debug)]
 pub struct Source {
-    files: BTreeMap<Id, Value>,
+    files: BTreeMap<Id, File>,
     tags: Tags,
+}
+
+/// One advancement file of vanilla's, kept as text: a tree of JSON values takes several
+/// times the memory, and it is read again only to build a catalogue.
+#[derive(Debug)]
+struct File {
+    parent: Option<String>,
+    json: Box<str>,
+}
+
+/// An advancement that is waiting to be placed.
+#[derive(Clone, Copy)]
+enum Body<'a> {
+    Text(&'a str),
+    Tree(&'a Value),
+}
+
+impl Body<'_> {
+    fn tree(self, id: &Id) -> Result<Value, Error> {
+        match self {
+            Self::Tree(value) => Ok(value.clone()),
+            Self::Text(json) => serde_json::from_str(json).map_err(|source| Error::Json {
+                context: id.to_string(),
+                source,
+            }),
+        }
+    }
+}
+
+fn parent_of(value: &Value) -> Option<&str> {
+    value.get("parent").and_then(Value::as_str)
 }
 
 impl Source {
@@ -39,7 +70,11 @@ impl Source {
         let tags = Tags::load(&data.join("tags"))?;
         let mut files = BTreeMap::new();
         read_dir(&dir, "", &mut |name, value| {
-            files.insert(Id::parse(name)?, value);
+            let file = File {
+                parent: parent_of(&value).map(str::to_owned),
+                json: value.to_string().into_boxed_str(),
+            };
+            files.insert(Id::parse(name)?, file);
             Ok(())
         })?;
         Ok(Self { files, tags })
@@ -78,12 +113,15 @@ impl Source {
     ) -> Result<Catalogue, Error> {
         // Vanilla's are placed like the added ones, so that the depth limit counts them.
         let mut depths: BTreeMap<&Id, usize> = BTreeMap::new();
-        let mut waiting: Vec<_> = self.files.iter().chain(added).collect();
+        let vanilla = self.files.iter();
+        let vanilla = vanilla.map(|(id, f)| (id, f.parent.as_deref(), Body::Text(&f.json)));
+        let added = added.into_iter();
+        let added = added.map(|(id, v)| (id, parent_of(v), Body::Tree(v)));
+        let mut waiting: Vec<_> = vanilla.chain(added).collect();
         let mut kept = Vec::new();
         loop {
             let before = waiting.len();
-            waiting.retain(|&(id, value)| {
-                let parent = value.get("parent").and_then(Value::as_str);
+            waiting.retain(|&(id, parent, body)| {
                 let depth = match parent.map(Id::parse) {
                     None => Some(0),
                     Some(Ok(parent)) => depths.get(&parent).map(|d| d + 1),
@@ -93,17 +131,20 @@ impl Source {
                     return true;
                 };
                 depths.insert(id, depth);
-                kept.push((id, value));
+                kept.push((id, body));
                 false
             });
             if waiting.len() == before {
                 break;
             }
         }
-        for (id, _) in waiting {
+        for (id, ..) in waiting {
             tracing::warn!(%id, "advancement left out: its parent is not there");
         }
-        let files = kept.into_iter().map(|(id, v)| (id.clone(), v.clone()));
+        let mut files = Vec::with_capacity(kept.len());
+        for (id, body) in kept {
+            files.push((id.clone(), body.tree(id)?));
+        }
         Catalogue::from_json(files, &self.tags)
     }
 

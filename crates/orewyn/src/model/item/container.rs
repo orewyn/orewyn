@@ -84,6 +84,7 @@ pub trait ContainerFormat:
     + crate::model::StructureBlockFormat
     + crate::model::SignFormat
     + super::KeptFormat
+    + super::GearFormat
     + super::HiveFormat
     + super::SpawnerFormat
     + super::AnvilFormat
@@ -94,6 +95,11 @@ pub trait ContainerFormat:
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
     /// or an item that the table does not have.
     fn read_stack(&self, table: &ItemTable, nbt: &[u8]) -> Option<ItemStack>;
+
+    /// The items inside an item with these components (of a shulker box, a bundle or a loaded
+    /// crossbow), and its components without them. `None` for an item that holds none.
+    /// Copies that a shot makes for free are not among them.
+    fn contents(&self, table: &ItemTable, components: &[u8]) -> Option<(Vec<u8>, Vec<ItemStack>)>;
 
     /// An armour stand with `stack` in `slot` of its equipment: the stack and, unless
     /// `nbt` is empty, the entity. `None` where the stand keeps the slot shut.

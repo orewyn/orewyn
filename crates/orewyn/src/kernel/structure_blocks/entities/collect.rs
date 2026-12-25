@@ -1,5 +1,6 @@
 //! What a save takes of the box.
 
+use crate::kernel::boat::{HEIGHT as BOAT_HEIGHT, WIDTH as BOAT_WIDTH};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
@@ -73,6 +74,10 @@ impl State {
             let body = Aabb::of_entity(c.position, 0.98, 0.7);
             (body, StructureThing::Cart(c))
         });
+        let boats = chunks.boats.all_saved().map(|b| {
+            let body = Aabb::of_entity(b.position, BOAT_WIDTH, BOAT_HEIGHT);
+            (body, StructureThing::Boat(b))
+        });
         let falls = chunks.falls.all_saved().map(|f| {
             let body = Aabb::of_entity(f.position, 0.98, 0.98);
             (body, StructureThing::Fall(f))
@@ -89,11 +94,11 @@ impl State {
             let record = body.intersects(area).then(|| self.record(id)).flatten()?;
             Some((body, StructureThing::Entity(Box::new(record))))
         });
-        carts.chain(falls).chain(others).collect()
+        carts.chain(boats).chain(falls).chain(others).collect()
     }
 
     /// The blocks that a hanging entity spans, wide and high.
-    pub(super) fn hanging_size(&self, placed: &SavedPlaced) -> [u8; 2] {
+    pub(crate) fn hanging_size(&self, placed: &SavedPlaced) -> [u8; 2] {
         let PlacedBody::Painting { variant, .. } = &placed.body else {
             return [1, 1];
         };

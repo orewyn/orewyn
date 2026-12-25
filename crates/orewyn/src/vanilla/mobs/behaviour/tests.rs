@@ -5,9 +5,11 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod curl;
 mod eggs;
 mod family;
 mod graze;
+mod hare;
 mod hover;
 
 const ANIMAL: Animal = Animal {
@@ -22,8 +24,10 @@ const ANIMAL: Animal = Animal {
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
     lays: false,
+    hare: None,
     tamed_by: None,
     hive: false,
+    curls: false,
     grazes: false,
 };
 
@@ -75,8 +79,12 @@ fn alone() -> MobSenses<'static> {
         peers: &[],
         leash: None,
         hurt: false,
+        attacked: false,
+        curled: false,
+        undead: &[],
         sitting: false,
         owner: None,
+        threat: None,
         target: None,
         forage: None,
     }
@@ -95,10 +103,12 @@ fn ticks(floor: &mut Floor, players: &[MobPlayer]) -> Vec<MobAction> {
 
 fn holding(item: &str, x: f64) -> MobPlayer {
     MobPlayer {
+        harmless: false,
         id: 1,
         feet: [x, 63.0, 0.5],
         eye_y: 64.62,
         held: [None, Some(item.to_owned())],
+        frightening: false,
     }
 }
 
@@ -157,7 +167,9 @@ fn it_does_not_follow_food_that_is_too_far() {
 #[test]
 fn a_walking_mob_keeps_its_way_while_it_looks_behind() {
     let behind = [MobPlayer {
+        harmless: false,
         held: [None, None],
+        frightening: false,
         ..holding("", -3.5)
     }];
     let mut floor = Floor::default();

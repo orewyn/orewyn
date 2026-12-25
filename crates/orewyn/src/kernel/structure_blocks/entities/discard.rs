@@ -77,6 +77,9 @@ impl State {
         for pos in chunks_of(origin, size) {
             chunks.retain_dormant(pos, outside);
         }
+        for pos in chunks.boats.discard(area) {
+            chunks.touch(pos);
+        }
         for pos in chunks.carts.discard(area) {
             chunks.touch(pos);
         }

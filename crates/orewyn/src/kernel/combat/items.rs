@@ -16,6 +16,13 @@ pub struct WeaponStats {
     pub wear: u32,
 }
 
+/// The damage of a hit by someone whose type does `base` with bare hands and who holds
+/// `item`. Enchantments are the caller's.
+#[must_use]
+pub fn armed_damage(base: f32, item: Option<&str>) -> f32 {
+    base + item.and_then(weapon).map_or(0.0, |w| w.damage)
+}
+
 /// One armour piece.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ArmorStats {
@@ -115,4 +122,17 @@ pub fn armor(id: &str) -> Option<ArmorStats> {
         toughness,
         knockback_resistance,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_weapon_raises_the_damage_of_who_holds_it() {
+        let held = |item| armed_damage(3.0, item).to_bits();
+        assert_eq!(held(None), 3.0_f32.to_bits());
+        assert_eq!(held(Some("minecraft:stick")), 3.0_f32.to_bits());
+        assert_eq!(held(Some("minecraft:iron_sword")), 8.0_f32.to_bits());
+    }
 }

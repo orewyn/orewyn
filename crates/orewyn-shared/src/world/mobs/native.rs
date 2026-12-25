@@ -19,6 +19,10 @@ pub struct MobPlayer {
     pub eye_y: f64,
     /// The items in its main and off hand.
     pub held: [Option<String>; 2],
+    /// It sprints or rides, which scares a mob that rolls up.
+    pub frightening: bool,
+    /// No shy mob runs from them: they are in creative mode, or the world is peaceful.
+    pub harmless: bool,
 }
 
 /// Another mob of the same kind.
@@ -92,10 +96,18 @@ pub struct MobSenses<'a> {
     pub leash: Option<[f64; 3]>,
     /// It was hurt a moment ago.
     pub hurt: bool,
+    /// Something alive hit it in the last seconds.
+    pub attacked: bool,
+    /// It is rolled up, or about to be, as what clients see says.
+    pub curled: bool,
+    /// The feet of the undead mobs of its world, for one that rolls up.
+    pub undead: &'a [[f64; 3]],
     /// It was told to sit.
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// The feet of the player who hurt it a moment ago.
+    pub threat: Option<[f64; 3]>,
     /// The feet of whom it is angry at.
     pub target: Option<[f64; 3]>,
     /// For a mob that lives in a hive.
@@ -124,6 +136,32 @@ pub enum Graze {
     Bites,
 }
 
+/// A step of a squid's stroke, as `Squid.aiStep` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Jet {
+    /// Its tentacles start a new stroke, which its clients must hear of.
+    Starts,
+    /// It pushes off with this velocity.
+    Push([f64; 3]),
+    /// It glides and slows down.
+    Glide,
+}
+
+/// A change of a mob that rolls up, as the states of `Armadillo` of 26.4.1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Curl {
+    /// It starts to roll up.
+    Rolls,
+    /// It is rolled up.
+    Hides,
+    /// It puts its head out for a moment.
+    Peeks,
+    /// It starts to unroll.
+    Unrolls,
+    /// It stands again.
+    Stands,
+}
+
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobAction {
@@ -140,6 +178,8 @@ pub struct MobAction {
     pub mate: Option<u128>,
     /// It lays an egg now.
     pub lays: bool,
+    /// It hops now, with this jump strength.
+    pub hop: Option<f32>,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
     /// It bites whom it is angry at now.
@@ -150,6 +190,10 @@ pub struct MobAction {
     pub gathered: bool,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
+    /// The step of its stroke, for a mob that moves by jets.
+    pub jet: Option<Jet>,
+    /// What it does with its shell now.
+    pub curl: Option<Curl>,
 }
 
 /// What one mob keeps from tick to tick.

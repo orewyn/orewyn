@@ -29,6 +29,7 @@ mod hit;
 mod launch;
 mod loyalty;
 mod numbers;
+mod particles;
 mod pickup;
 mod potion;
 mod riptide;

@@ -1,14 +1,16 @@
-//! Whether the manifest of a plugin lets its component import an interface.
+//! Whether a component may import an interface with these functions.
 
 use crate::plugin::Manifest;
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
+use crate::plugin::host::host_contracts::declares;
 
 pub(super) fn allow(
     manifest: &Manifest,
     contract: &str,
     version: &str,
     import: &str,
+    functions: &[&str],
 ) -> Result<(), String> {
     let known = CONTRACTS.iter().find(|c| c.id == contract);
     let Some(known) = known else {
@@ -25,6 +27,11 @@ pub(super) fn allow(
         return Err(format!(
             "it imports `{import}` but the host has {contract}@{}",
             known.version
+        ));
+    }
+    if let Some(function) = functions.iter().find(|f| !declares(contract, f)) {
+        return Err(format!(
+            "it imports `{import}` with the function `{function}`, which {contract} does not have"
         ));
     }
     if let Some((_, permission)) = HOST_CONTRACTS.iter().find(|(c, _)| *c == contract) {

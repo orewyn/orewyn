@@ -8,6 +8,7 @@
 mod census;
 mod crafted;
 mod diff;
+mod tally;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::Body;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
 
 /// The event.
 const ITEM_FLOW: &str = "orewyn:world/item-flow";
@@ -28,7 +30,7 @@ const ITEM_FLOW: &str = "orewyn:world/item-flow";
 pub(crate) enum Holder {
     /// A player: inventory, ender chest, cursor, open station and plugin menu.
     Player(Uuid),
-    /// A dropped item, a projectile, a minecart, an armour stand or a frame.
+    /// A dropped item, a projectile, a minecart, a boat, an armour stand or a frame.
     Entity(Uuid),
     /// A block that holds items.
     Block(String, Pos),
@@ -78,6 +80,9 @@ pub(crate) struct ItemFlow {
     on: bool,
     /// The causes named in this tick, by owner and item ID; `None` for all of its items.
     notes: BTreeMap<(Holder, Option<Arc<str>>), Cause>,
+    /// What the game made of one item out of something else in this tick, by item ID. It is
+    /// the cause of as many gains that nothing else explains, and no more.
+    made: BTreeMap<Arc<str>, (Cause, u32)>,
     /// Why the item entities that spawn now are new.
     spawning: Option<Cause>,
     last: census::Census,
@@ -92,6 +97,15 @@ impl ItemFlow {
     pub(crate) fn note(&mut self, holder: Holder, item: Option<&str>, cause: Cause) {
         if self.on {
             self.notes.insert((holder, item.map(Arc::from)), cause);
+        }
+    }
+
+    /// Counts `count` of `item` as made for `cause`: a filled bucket, a remainder, the
+    /// output of a dispenser. Unlike [`Self::note`], it leaves moves alone.
+    pub(crate) fn made(&mut self, item: &str, count: u32, cause: Cause) {
+        if self.on {
+            let made = self.made.entry(Arc::from(item)).or_insert((cause, 0));
+            *made = (cause, made.1 + count);
         }
     }
 
@@ -126,6 +140,31 @@ impl State {
     /// Whether items are counted now, so that a cause is worth working out.
     pub(crate) const fn flowing(&self) -> bool {
         self.inventories.flow.on
+    }
+
+    /// Counts a stack as made for `cause`. What is inside it was there before, and only
+    /// moves with it.
+    pub(crate) fn made_flow(&mut self, stack: &ItemStack, cause: Cause) {
+        let count = u32::from(stack.count);
+        self.inventories.flow.made(&stack.kind.name, count, cause);
+    }
+
+    /// Counts a stack that a command made, with what is inside it.
+    pub(crate) fn command_made(&mut self, stack: &ItemStack) {
+        if self.inventories.flow.on {
+            for ((item, _), count) in tally::count(&self.inventories.data, [stack]) {
+                self.inventories.flow.made(&item, count, Cause::Command);
+            }
+        }
+    }
+
+    /// Counts what a command wrote into the block at `pos` as its doing.
+    pub(crate) fn command_filled(&mut self, world: &str, pos: Pos) {
+        if self.inventories.flow.on && self.container_at(world, pos).is_some() {
+            for (_, stack) in self.read_container(world, pos).items {
+                self.command_made(&stack);
+            }
+        }
     }
 
     /// Names why the items of a block change in this tick.
@@ -165,7 +204,7 @@ impl State {
         }
         let mut last = std::mem::take(&mut self.inventories.flow.last);
         let now = self.item_census(std::mem::take(&mut last.blocks));
-        let flows = diff::flows(&last, &now, &self.inventories.flow);
+        let flows = diff::flows(&last, &now, &self.inventories.flow, &self.inventories.data);
         let events = flows
             .into_iter()
             .map(|flow| {
@@ -182,6 +221,7 @@ impl State {
         self.inventories.flow = ItemFlow {
             on: true,
             notes: BTreeMap::new(),
+            made: BTreeMap::new(),
             spawning: None,
             last: now,
             out: events,

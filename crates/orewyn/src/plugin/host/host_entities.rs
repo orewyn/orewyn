@@ -130,7 +130,21 @@ pub(crate) fn call(
                 Value::S32(z),
                 Value::Bytes(data),
             ],
-        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data),
+        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data, None),
+        (
+            "restore-tagged",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::Bytes(data),
+                Value::U32(tag),
+            ],
+        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data, Some(*tag)),
+        ("remove-restored", [Value::U32(tag)]) => worlds
+            .remove_restored(&by, world, *tag)
+            .map(|()| Value::Unit)
+            .map_err(failed),
         ("entity", [Value::U32(number)]) => worlds
             .read_entity(&by, world, *number, state)
             .map(Value::Str)

@@ -1,6 +1,6 @@
 # i1197. Item flow is a count of the owners
 
-Status: accepted
+Status: accepted, with [i1400](i1400-every-source-of-an-item-is-named.md)
 
 ## Context
 
@@ -8,7 +8,7 @@ An item ledger ([orewyn/assay#21](https://github.com/orewyn/assay/issues/21)) ne
 
 ## Decision
 
-- While a plugin listens to `orewyn:world/item-flow`, the end of each tick counts what every owner holds: players (inventory, ender chest, cursor, station, plugin menu), dropped items and projectiles, minecarts, armour stands, item frames and block entities. The events are what two counts differ by, delivered in the next tick.
+- While a plugin listens to `orewyn:world/item-flow`, the end of each tick counts what every owner holds: players (inventory, ender chest, cursor, station, plugin menu), dropped items and projectiles, minecarts, armour stands, item frames, the gear of mobs and block entities. The events are what two counts differ by, delivered in the next tick.
 - A loss at one owner matches a gain of the same item at another as a move. What is left is made (no `from`) or destroyed (no `to`).
 - The places that act only name a cause, for an owner and an item. A missing name costs the cause, never the total.
 - What comes into memory with its owner is `loaded`, what leaves is `unloaded`. So the first events after a plugin starts to listen carry all that is there, and a sum of the events needs no other baseline.

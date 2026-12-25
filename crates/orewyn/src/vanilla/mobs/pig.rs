@@ -12,6 +12,7 @@ pub(super) const PIG: Animal = Animal {
     tempt: 1.2,
     tamed_by: None,
     hive: false,
+    curls: false,
     follow_parent: 1.1,
     feeds: &["minecraft:carrot", "minecraft:potato", "minecraft:beetroot"],
     food: &[
@@ -22,4 +23,5 @@ pub(super) const PIG: Animal = Animal {
     ],
     grazes: false,
     lays: false,
+    hare: None,
 };

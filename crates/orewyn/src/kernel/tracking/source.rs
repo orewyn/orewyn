@@ -18,7 +18,8 @@ pub(super) enum Source {
     Player(Uuid, Stance),
     Npc(Uuid, Npc),
     Fall(Uuid, u32),
-    Cart(Uuid, &'static str, Vec<Metadata>),
+    /// A boat or a minecart.
+    Vehicle(Uuid, &'static str, Vec<Metadata>),
     Tnt(Uuid, u16),
     Entity,
     /// A placed entity of the chunk at this position, by UUID.
@@ -41,9 +42,11 @@ impl Source {
                 sneaking: npc.sneaking,
                 ..Stance::default()
             }),
-            Self::Fall(..) | Self::Tnt(..) | Self::Cart(..) | Self::Entity | Self::Placed(..) => {
-                None
-            }
+            Self::Fall(..)
+            | Self::Tnt(..)
+            | Self::Vehicle(..)
+            | Self::Entity
+            | Self::Placed(..) => None,
         }
     }
 }
@@ -68,7 +71,7 @@ impl State {
                     },
                 )
             }
-            Source::Cart(uuid, kind, metadata) => {
+            Source::Vehicle(uuid, kind, metadata) => {
                 let look = EntityLook::Object {
                     kind: EntityKind::by_name(kind.strip_prefix("minecraft:")?)?.0,
                     data: 0,

@@ -20,7 +20,12 @@ pub(super) fn gamerule(st: &mut State, by: &Source, i: &Invocation) {
     };
     let text = i.arg("value");
     if text.is_empty() {
-        let now = shown(st.rules_of(&world).value(rule));
+        let value = st.rules_of(&world).value(rule);
+        st.result(match value {
+            RuleValue::Bool(b) => i32::from(b),
+            RuleValue::Int(i) => i,
+        });
+        let now = shown(value);
         let message = format!("Gamerule {} is currently set to: {now}", rule.id());
         return st.answer(by, &message);
     }

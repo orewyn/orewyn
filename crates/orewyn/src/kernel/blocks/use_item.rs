@@ -34,7 +34,9 @@ impl State {
     ) -> Result<(), String> {
         // ponytail: the providers see only the main hand, as for placing.
         let [yaw, pitch] = used.rotation;
-        if self.throw(player, used.hand, hotbar, used.rotation) {
+        if self.throw(player, used.hand, hotbar, used.rotation)
+            || self.place_boat(player, used.hand, hotbar, used.rotation)
+        {
             return Ok(());
         }
         if used.hand == Hand::Main && self.use_held(player, hotbar, None, (yaw, pitch))? {

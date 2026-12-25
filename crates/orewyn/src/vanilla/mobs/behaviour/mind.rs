@@ -2,17 +2,20 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Goal, GoalSelector, is_full_tick};
-use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::anger::{Attack, Jaws};
 use super::breed::Breed;
+use super::curl::Curling;
+use super::flee::Flee;
 use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
 use super::graze::Graze;
 use super::head::Head;
 use super::home::Home;
+use super::hop::Hop;
 use super::hover::Hover;
 use super::lay::Lay;
 use super::leash;
@@ -33,6 +36,10 @@ pub struct Mind {
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
     lay: Option<Lay>,
+    /// The shell of one that rolls up.
+    curling: Option<Curling>,
+    /// The hops of one that hops.
+    hop: Option<Hop>,
     head: Head,
     jaws: Jaws,
     age: u32,
@@ -56,9 +63,14 @@ impl Mind {
         if animal.fights.is_some() {
             goals.add_boxed(3, Box::new(Attack));
         }
-        goals.add_boxed(3, Box::new(Breed::default()));
+        let breed = animal.hare.map_or(1.0, |h| h.breed);
+        goals.add_boxed(3, Box::new(Breed::new(breed)));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
-        goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        if let Some(hare) = animal.hare {
+            goals.add_boxed(5, Box::new(Flee::new(hare.flee)));
+        } else {
+            goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        }
         if animal.hive {
             goals.add_boxed(5, Box::new(Pollinate::default()));
             goals.add_boxed(5, Box::new(Home));
@@ -73,8 +85,12 @@ impl Mind {
                 goals.add_boxed(7, Box::new(Graze::default()));
             }
             goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
-            goals.add_boxed(9, Box::new(look::AtPlayer::default()));
-            goals.add_boxed(10, Box::new(look::Around::default()));
+            let range = animal.hare.map_or(look::RANGE, |h| h.look);
+            goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
+            // `Rabbit` has no `RandomLookAroundGoal`.
+            if animal.hare.is_none() {
+                goals.add_boxed(10, Box::new(look::Around::default()));
+            }
         }
         let mut random = TickRandom::new(&[seed]);
         let lay = animal.lays.then(|| Lay::new(&mut random));
@@ -86,6 +102,8 @@ impl Mind {
             body: Body::new(random),
             path: None,
             lay,
+            curling: animal.curls.then(Curling::default),
+            hop: animal.hare.map(|_| Hop::default()),
             head: Head::default(),
             jaws: Jaws::default(),
             age: 0,
@@ -101,7 +119,8 @@ impl Mind {
         self.body.walking = self.path.is_some();
         self.body.see(senses.feet, senses.players);
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
-        self.body.hurt = senses.hurt;
+        // One that rolls up runs from its surroundings only, not from who hits it.
+        self.body.hurt = senses.hurt && !(self.curling.is_some() && senses.attacked);
         (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.target = senses.target;
         self.body.mate = None;
@@ -143,8 +162,53 @@ impl Mind {
     }
 }
 
+impl Mind {
+    /// Moves the shell of one that rolls up.
+    fn curl(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) -> Option<Curl> {
+        let panics = senses.hurt && !senses.attacked;
+        let calm = !panics && senses.leash.is_none() && !world.water(block_of(senses.feet));
+        self.curling
+            .as_mut()?
+            .tick(senses, calm, &mut self.body.random)
+    }
+
+    /// What a mob does that is curled up: nothing, but what grows in it still does.
+    fn lie(&mut self, senses: &MobSenses<'_>, curl: Option<Curl>) -> MobAction {
+        (self.path, self.body.wanted) = (None, None);
+        MobAction {
+            yaw: senses.yaw,
+            head: [senses.yaw, 0.0],
+            drive: Drive {
+                floats: true,
+                ..Drive::default()
+            },
+            flight: None,
+            mate: None,
+            lays: self.shed(senses),
+            hop: None,
+            teleport: None,
+            enter: None,
+            gathered: false,
+            graze: None,
+            bites: false,
+            jet: None,
+            curl,
+        }
+    }
+
+    /// Whether a grown one lays an egg or sheds now.
+    fn shed(&mut self, senses: &MobSenses<'_>) -> bool {
+        let grown = self.lay.as_mut().filter(|_| !senses.baby);
+        grown.is_some_and(|lay| lay.tick(&mut self.body.random))
+    }
+}
+
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
+        let curl = self.curl(&senses, world);
+        if self.curling.as_ref().is_some_and(Curling::curled) {
+            return self.lie(&senses, curl);
+        }
         self.choose(&senses, world);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
@@ -155,6 +219,10 @@ impl MobMind for Mind {
         let walks = step.is_some();
         let (yaw, mut drive) = step.unwrap_or_else(|| (senses.yaw, Drive::default()));
         drive.floats = true;
+        let hop = self.hop.as_mut().and_then(|hop| {
+            let pace = self.path.as_ref().map_or(0.0, |p| p.speed);
+            hop.step(senses.on_ground, walks, pace, &mut drive)
+        });
         // A flier goes up by its vertical input and never jumps.
         let flight = self.flight.map(|_| {
             drive.jump = false;
@@ -168,8 +236,7 @@ impl MobMind for Mind {
         let (look, eye_y) = (self.body.look, self.body.eye_y);
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
         let mate = self.body.mate.take();
-        let grown = self.lay.as_mut().filter(|_| !senses.baby);
-        let lays = grown.is_some_and(|lay| lay.tick(&mut self.body.random));
+        let lays = self.shed(&senses);
         let bites = self.jaws.tick(&self.body, senses.size);
         MobAction {
             bites,
@@ -179,10 +246,13 @@ impl MobMind for Mind {
             flight,
             mate,
             lays,
+            hop,
             teleport,
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
+            jet: None,
+            curl,
         }
     }
 }
