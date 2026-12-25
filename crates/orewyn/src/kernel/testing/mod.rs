@@ -2,7 +2,8 @@
 //! framework runs a test.
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
-//! function test that is built in. `ponytail:` an environment changes nothing, and a
+//! function test that is built in. Its environment holds while it runs.
+//! `ponytail:` a
 //! structure is placed unturned and without its entities.
 
 use orewyn_shared::world::behaviour::Pos;
@@ -11,15 +12,18 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ContainerFormat;
 use crate::model::{
-    ClientAction, GameMode, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
+    ClientAction, Structure, TestBlockMode, TestDefinition, TestDescription, TestInstance,
 };
 
 mod buttons;
+mod environment;
+mod find;
 mod place;
 mod run;
 mod save;
+mod start;
 
-pub(crate) use run::TestRun;
+pub(crate) use run::{TestRun, translated};
 
 const ALWAYS_PASS: &str = "minecraft:always_pass";
 
@@ -39,6 +43,7 @@ fn always_pass() -> TestDefinition {
         id: ALWAYS_PASS.to_owned(),
         function: Some(ALWAYS_PASS.to_owned()),
         environment: "minecraft:default".to_owned(),
+        conditions: Vec::new(),
         structure_id: "minecraft:empty".to_owned(),
         structure: Some(Structure {
             size: [1, 1, 1],
@@ -60,6 +65,7 @@ pub(crate) fn born(
     match name {
         "minecraft:test_instance_block" => Some(format.test_instance(&TestInstance::default())),
         "minecraft:test_block" => Some(format.test_block(mode_of(state)?, "", false)),
+        "minecraft:structure_block" => Some(crate::kernel::structure_blocks::born(format, state)),
         _ => None,
     }
 }
@@ -83,13 +89,13 @@ impl State {
     pub(crate) fn test_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
         match action {
             ClientAction::SetTestBlock { pos, mode, message } => {
-                if let Some(world) = self.test_editor(player, *pos, "minecraft:test_block") {
+                if let Some(world) = self.game_master_editor(player, *pos, "minecraft:test_block") {
                     self.set_test_block(&world, *pos, *mode, message);
                 }
             }
             ClientAction::TestInstance { pos, action, data } => {
-                if let Some(world) = self.test_editor(player, *pos, "minecraft:test_instance_block")
-                {
+                let block = "minecraft:test_instance_block";
+                if let Some(world) = self.game_master_editor(player, *pos, block) {
                     self.test_instance_action(player, &world, *pos, *action, data);
                 }
             }
@@ -98,20 +104,8 @@ impl State {
         true
     }
 
-    /// The world of the block named `name` at `pos`, if the player is an operator in
-    /// creative mode (`canUseGameMasterBlocks`).
-    fn test_editor(&mut self, player: EntityId, pos: Pos, name: &str) -> Option<String> {
-        let world = self.members.get(&player)?.clone();
-        let may = self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2;
-        (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
-    }
-
-    fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
-        self.chunks.get(world)?.live.items.as_ref()?.format.clone()
-    }
-
     fn set_test_block(&mut self, world: &str, pos: Pos, mode: TestBlockMode, message: &str) {
-        let Some(format) = self.test_format(world) else {
+        let Some(format) = self.container_format(world) else {
             return;
         };
         let registry = self.chunks.get(world).and_then(|c| c.registry());
@@ -129,7 +123,7 @@ impl State {
     }
 
     /// The test instance named `test`.
-    fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
+    pub(crate) fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
         let id = test?;
         if id == ALWAYS_PASS {
             return Some(always_pass());

@@ -11,8 +11,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::{GameTests, Structure, TestDefinition};
+use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
 use crate::storage::anvil::{read_structure, write_structure};
+use environment::MAX_NESTING;
+
+mod environment;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
@@ -27,14 +30,7 @@ struct Folder {
 /// that could leave that folder.
 fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let plain = |part: &str| {
-        !part.is_empty()
-            && !part.starts_with('.')
-            && part.bytes().all(|b| {
-                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'_' | b'-' | b'.')
-            })
-    };
-    if !plain(namespace) || !path.split('/').all(plain) {
+    if !plain_id_part(namespace) || !path.split('/').all(plain_id_part) {
         return None;
     }
     Some(
@@ -57,8 +53,10 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
         // An environment may be written out in place; vanilla names it then by its type.
         environment: json["environment"]
             .as_str()
+            .or_else(|| json["environment"]["type"].as_str())
             .unwrap_or("minecraft:default")
             .to_owned(),
+        conditions: Vec::new(),
         structure_id: json["structure"].as_str()?.to_owned(),
         structure: None,
         setup_ticks: ticks("setup_ticks").unwrap_or(0).max(0),
@@ -82,19 +80,20 @@ impl Folder {
     }
 
     /// A saved structure wins over a pack's, as in vanilla.
-    fn structure(&self, id: &str) -> Option<Structure> {
-        if id == "minecraft:empty" {
-            return Some(Structure {
-                size: [1, 1, 1],
-                blocks: Vec::new(),
-            });
-        }
+    fn resolve(&self, id: &str) -> Option<Structure> {
         let mut roots = self.packs();
         roots.push(self.world.join("generated"));
         let found = roots
             .iter()
             .rev()
-            .find_map(|root| file(root, id, "structure", "nbt").filter(|path| path.is_file()))?;
+            .find_map(|root| file(root, id, "structure", "nbt").filter(|path| path.is_file()));
+        let Some(found) = found else {
+            // Built in, unless a file has its name.
+            return (id == "minecraft:empty").then(|| Structure {
+                size: [1, 1, 1],
+                blocks: Vec::new(),
+            });
+        };
         read_structure(&found)
             .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
             .ok()
@@ -113,13 +112,22 @@ impl GameTests for Folder {
         let path = self.packs().iter().rev().find_map(|data| {
             file(data, id, "test_instance", "json").filter(|path| path.is_file())
         })?;
-        let json = serde_json::from_str(&text(&path)?).ok();
-        let Some(mut test) = json.and_then(|json| definition(id, &json)) else {
+        let json: Value = serde_json::from_str(&text(&path)?).unwrap_or_default();
+        let Some(mut test) = definition(id, &json) else {
             tracing::warn!("test instance `{id}` is not understood: {}", path.display());
             return None;
         };
-        test.structure = self.structure(&test.structure_id);
+        let Some(conditions) = self.conditions(&json["environment"], MAX_NESTING) else {
+            tracing::warn!("test instance `{id}`: its environment is not understood");
+            return None;
+        };
+        test.conditions = conditions;
+        test.structure = self.resolve(&test.structure_id);
         Some(test)
+    }
+
+    fn structure(&self, id: &str) -> Option<Structure> {
+        self.resolve(id)
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {

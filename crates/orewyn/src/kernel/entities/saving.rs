@@ -28,7 +28,7 @@ impl State {
         for (pos, stored) in chunks.take_arrived() {
             let dormant = stored
                 .into_iter()
-                .filter_map(|saved| self.revive(world, Some(pos), saved).err().flatten())
+                .filter_map(|saved| self.revive_entity(world, Some(pos), saved).err().flatten())
                 .map(|kept| *kept)
                 .collect();
             if let Some(chunks) = self.chunks.get_mut(world) {

@@ -4,12 +4,12 @@
 
 use std::sync::Arc;
 
-use crate::kernel::{Hide, Sender, Worlds};
-use crate::model::{Npc, NpcLook, NpcSkin};
+use crate::kernel::{Hide, NpcChange, NpcGesture, Sender, Worlds};
+use crate::model::{EquipmentSlot, Equipped, Hand, Npc, NpcLook, NpcSkin};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::host_hidden;
+use crate::plugin::host::{host_hidden, host_items};
 
 /// The longest name that a game profile has.
 const MAX_NAME: usize = 16;
@@ -55,6 +55,57 @@ fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
 
 /// Vanilla's limit on a horizontal coordinate, which also bounds the height here.
 const MAX_COORDINATE: f64 = 3.0e7;
+
+/// The equipment slots in the order of their numbers, vanilla's.
+const SLOTS: [EquipmentSlot; 6] = [
+    EquipmentSlot::MainHand,
+    EquipmentSlot::OffHand,
+    EquipmentSlot::Feet,
+    EquipmentSlot::Legs,
+    EquipmentSlot::Chest,
+    EquipmentSlot::Head,
+];
+
+/// What packed items put on an NPC: each entry's slot is its number in [`SLOTS`].
+fn equipment(worlds: &Worlds, bytes: &[u8]) -> Result<Vec<Equipped>, ContractError> {
+    let data = worlds.item_data().map_err(failed)?;
+    let mut worn: Vec<Equipped> = Vec::new();
+    for (number, stack) in host_items::read(&data, bytes, None)? {
+        let slot = SLOTS.get(usize::from(number)).copied();
+        let slot = slot.ok_or_else(|| failed("an equipment slot is 0 to 5"))?;
+        if worn.iter().any(|(s, _)| *s == slot) {
+            return Err(failed("an equipment slot is given once"));
+        }
+        if stack.is_some() {
+            worn.push((slot, stack));
+        }
+    }
+    // The same items in another order are no change.
+    worn.sort_by_key(|(slot, _)| SLOTS.iter().position(|s| s == slot));
+    Ok(worn)
+}
+
+fn gesture(animation: &str) -> Result<NpcGesture, ContractError> {
+    match animation {
+        "swing" => Ok(NpcGesture::Swing(Hand::Main)),
+        "swing-off-hand" => Ok(NpcGesture::Swing(Hand::Off)),
+        "hurt" => Ok(NpcGesture::Hurt),
+        _ => Err(failed(
+            "an animation is `swing`, `swing-off-hand` or `hurt`",
+        )),
+    }
+}
+
+/// `yaw pitch`, in degrees.
+fn angles_of(text: &str) -> Result<[f32; 2], ContractError> {
+    let wrong = || failed(format!("`{text}` is not `yaw pitch`"));
+    let angles: Vec<f32> = text
+        .split_whitespace()
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .map_err(|_| wrong())?;
+    <[f32; 2]>::try_from(angles).map_err(|_| wrong())
+}
 
 /// Where an NPC is, `[yaw, pitch]` and whether it sneaks.
 pub(crate) type Pose = ([f64; 3], [f32; 2], bool);
@@ -118,11 +169,39 @@ pub(crate) fn call(
                     name: name(npc_name)?,
                     skin: skin(textures)?,
                     skin_parts: *skin_parts,
+                    name_shown: true,
+                    viewer_skin: false,
                 }),
+                equipment: Vec::new(),
             };
             worlds.spawn_npc(by, world, *number, npc)
         }
         ("remove", [Value::U32(number)]) => worlds.remove_npc(by, world, *number),
+        ("equip", [Value::U32(number), Value::Bytes(items)]) => {
+            let change = NpcChange::Equip(equipment(worlds, items)?);
+            worlds.change_npc(by, world, *number, change)
+        }
+        ("name-shown", [Value::U32(number), Value::Bool(shown)]) => {
+            worlds.change_npc(by, world, *number, NpcChange::NameShown(*shown))
+        }
+        ("viewer-skin", [Value::U32(number), Value::Bool(on)]) => {
+            worlds.change_npc(by, world, *number, NpcChange::ViewerSkin(*on))
+        }
+        ("animate", [Value::U32(number), Value::Str(animation)]) => {
+            let change = NpcChange::Gesture(gesture(animation)?);
+            worlds.change_npc(by, world, *number, change)
+        }
+        (
+            "turn",
+            [
+                Value::U32(number),
+                Value::Handle(viewer),
+                Value::Str(angles),
+            ],
+        ) => {
+            let angles = angles_of(angles)?;
+            worlds.turn_npc(by, world, *number, *viewer, angles)
+        }
         (f, _) => return Err(bad(f)),
     };
     done.map(|()| Value::Unit).map_err(failed)

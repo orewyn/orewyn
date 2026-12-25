@@ -18,6 +18,7 @@ mod blocks;
 mod night;
 mod phantom;
 mod point;
+pub(crate) use point::Spot;
 mod wake;
 
 /// What is kept about sleeping and respawn points.

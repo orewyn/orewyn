@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use anyhow::{Context as _, bail};
 use orewyn::net::link::{InstanceName, Role, certs};
 
-const USAGE: &str = "usage: orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--days <n>]";
+const USAGE: &str = "usage: orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--service <name>]... [--days <n>]";
 
 /// How long an instance certificate is valid unless `--days` says otherwise.
 const DAYS: u64 = 365;
@@ -29,6 +29,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
         match a.as_str() {
             "--proxy" => instances.push((value()?.parse()?, Role::Proxy)),
             "--game" => instances.push((value()?.parse()?, Role::Game)),
+            "--service" => instances.push((value()?.parse()?, Role::Service)),
             "--days" => days = value()?.parse().context("--days needs a number")?,
             _ if dir.is_none() && !a.starts_with('-') => dir = Some(PathBuf::from(a)),
             _ => bail!(USAGE),

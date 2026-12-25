@@ -318,7 +318,7 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
-## Values on items, worlds, chunks and blocks
+## Values on items, worlds, chunks, blocks and players
 
 A plugin stores values where they are saved: on an item, a world, a chunk or a block. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
 
@@ -338,9 +338,23 @@ let key = Item::new("tripwire_hook").with_data("acme:kit/door", 7);
 assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 ```
 
-`world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk or a block, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
+`world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk, a block or a player, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
 
 `ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
+
+`player_data`, `set_player_data`, `share_player_data` and `remove_player_data` do the same for a player, named by UUID and online or not; they need no loaded chunk. The values are saved in the player data. A write is refused for a UUID that was never on the instance.
+
+```rust
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+    let visits = ctx.player_data(uuid)?.get("acme:greet/visits").and_then(|v| v.as_int());
+    ctx.set_player_data(uuid, "acme:greet/visits", visits.unwrap_or(0) + 1)
+}
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# let _ = visit;
+```
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
 

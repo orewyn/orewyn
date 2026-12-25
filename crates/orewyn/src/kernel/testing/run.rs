@@ -9,6 +9,7 @@ use super::place::around;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::Setting;
 use crate::model::{
     Message, PlayerCommand, Span, TestBlockMode, TestDefinition, TestInstance, TestProgress, Text,
 };
@@ -20,6 +21,8 @@ pub(crate) struct TestRun {
     /// The tick of the test; below 0 while it is set up.
     pub(super) tick: i32,
     pub(super) test: Arc<TestDefinition>,
+    /// What puts back what its environment changed.
+    pub(super) restore: Vec<Setting>,
 }
 
 /// How a test ended.
@@ -28,7 +31,7 @@ enum End {
     Failed(String),
 }
 
-pub(super) fn translated(key: &str, params: Vec<String>) -> PlayerCommand {
+pub(crate) fn translated(key: &str, params: Vec<String>) -> PlayerCommand {
     PlayerCommand::SystemMessage {
         message: Message {
             literal: None,
@@ -58,19 +61,9 @@ fn missing(mode: &str, tick: i32) -> End {
 
 impl State {
     pub(super) fn write_test_instance(&mut self, world: &str, pos: Pos, data: &TestInstance) {
-        if let Some(format) = self.test_format(world) {
+        if let Some(format) = self.container_format(world) {
             let nbt = format.test_instance(data);
             self.write_block_entities(world, vec![(pos, nbt)]);
-        }
-    }
-
-    /// Stops the test of the world, or only the one of the block at `of`.
-    pub(super) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks
-                .live
-                .test_run
-                .take_if(|run| of.is_none_or(|at| run.at == at));
         }
     }
 
@@ -142,7 +135,7 @@ impl State {
 
     fn test_message(&self, world: &str, at: Pos) -> String {
         let nbt = self.chunks.get(world).and_then(|c| c.block_entity(at));
-        match (self.test_format(world), nbt) {
+        match (self.container_format(world), nbt) {
             (Some(format), Some(nbt)) => format.read_test_message(nbt),
             _ => String::new(),
         }
@@ -213,7 +206,8 @@ impl State {
     /// Marks the block's test as done and tells every player of the server, as vanilla does.
     fn end_test(&mut self, world: &str, run: &TestRun, end: End) {
         let found = self.chunks.get(world).and_then(|c| c.block_entity(run.at));
-        let (Some(format), Some(nbt)) = (self.test_format(world), found.map(<[u8]>::to_vec)) else {
+        let (Some(format), Some(nbt)) = (self.container_format(world), found.map(<[u8]>::to_vec))
+        else {
             return;
         };
         let status = TestProgress::Finished;
@@ -234,6 +228,8 @@ impl State {
             }
             End::Failed(error) => colored(format!("(optional) {id} failed! {error}"), "yellow"),
         };
+        // Standard input and RCON hear no chat.
+        tracing::info!(target: "orewyn::console", "{}", message.to_plain());
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for p in players {
             self.send_command(p, PlayerCommand::Message(message.clone()));

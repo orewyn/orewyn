@@ -131,6 +131,16 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 - Worlds that share a `path` are all read-only or none is.
 - Plugin state and the plugin database are not part of a world and are still written.
 
+## Structures
+
+An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
+
+- **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
+- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved (unlike vanilla, floating sand and water still move). Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
+- **Detect** takes the size from the structure blocks in corner mode with the same name within 80 blocks along x and z, in loaded chunks. With one corner, the box lies between it and the save block.
+
+A side is at most 48 blocks. Entities are neither saved nor loaded, and a redstone signal does not press the buttons ([ADR i1029](../adr/i1029-structure-blocks.md)).
+
 ## Entity and point of interest files
 
 A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins do not see them ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. A mob is shown without its variants (age, colour and so on), which are kept. Arrows and other things in flight are not saved, nor is an entity that is in a chunk which is not loaded. orewyn keeps every other entity, such as a display of a vanilla world, as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
@@ -220,6 +230,30 @@ A copy starts at the end of the tick. Its changes live in memory and are gone wh
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.paste` write any number of blocks over several ticks, with block entities and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
+
+## Saved worlds
+
+A plugin with `host:saved-worlds/manage` creates worlds that are there after a restart, such as one island for each player, with no edit of the config.
+
+```rust,ignore
+let island = ctx.create_saved_world("acme:island-1", &orewyn::SavedWorldOptions::default())?;
+```
+
+| Call | What it does |
+|---|---|
+| `create_saved_world(name, options)` | Makes a saved world and loads it. `options` has `spawn` (`x y z`; empty takes the default world's), `generator` and `seed`. With no generator it is empty. |
+| `load_world(name)` | Loads a saved world. Nothing loads one by itself after a restart. |
+| `copy_world(source, target)` | Copies a saved world, loaded or not. The copy is not loaded. |
+| `saved_worlds()` | The names of all saved worlds. |
+| `unload_world(world)` | Writes its changes, moves its players to the default world and unloads it (`host:worlds/manage`). It stays loaded if it cannot be written. |
+| `delete_saved_world(name)` | Unloads it and deletes its files. This cannot be undone, and needs `host:saved-worlds/delete`. |
+
+- A change applies at the end of the tick. One that fails then, for a full disk for example, is logged.
+- A name is `namespace:name` without `/`. The config's worlds, the default world among them, and temporary worlds are not saved worlds, so these calls cannot delete them.
+- Each is an Anvil folder `<saved-folder>/<namespace>/<name>` with `orewyn-world.toml` beside it. `[worlds] saved-folder` (`worlds/saved`) and `max-saved` (64; 0 turns them off) limit them. The folder is read at the start.
+- As in every world with storage, a write of blocks reaches only loaded chunks: write when a player is near, or after `keep_chunk`.
+- A saved world is an overworld. It keeps the [values plugins store](sdk/data.md#values-on-items-worlds-chunks-and-blocks) on it, its chunks and its blocks, and a copy takes them along. Its time, weather, game rules and border are not kept.
+- A world whose generator is gone does not load ([ADR i0545](../adr/i0545-saved-worlds-record-themselves.md)).
 
 ## Save and export a world from a plugin
 
@@ -321,7 +355,7 @@ A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chu
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
 
-What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-and-blocks) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
+What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-blocks-and-players) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
 
 ## A generator that is a plugin
 

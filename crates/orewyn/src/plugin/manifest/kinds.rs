@@ -14,6 +14,7 @@ pub const ENGINE_CONTRACTS: &[&str] = &[
     "orewyn:world-storage/api",
     "orewyn:lighting/api",
     "orewyn:world-upgrade/api",
+    "orewyn:service-storage/api",
     "test:engine-motion/api",
     "test:engine-collision/api",
     "test:greeter/api",

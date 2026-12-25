@@ -24,6 +24,8 @@ pub struct WorldRow {
     pub handle: Handle,
     /// Whether it is a copy of a template.
     pub copy: bool,
+    /// Whether it is a saved world.
+    pub saved: bool,
 }
 
 #[derive(Debug, Default)]
@@ -42,6 +44,8 @@ struct Queue {
     op_seq: BTreeMap<(String, String, u64), u64>,
     /// Worlds that this tick creates, and whether each is a copy of a template.
     pending: BTreeMap<String, bool>,
+    /// The saved worlds that this tick makes.
+    saving: std::collections::BTreeSet<String>,
     bus: Vec<Sent>,
     seq: BTreeMap<(String, String, u64), u64>,
     this_tick: BTreeMap<(String, String, u64), u32>,
@@ -113,6 +117,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// Where the values that plugins store on players are read from.
+    player_data: RwLock<plugin_data::Players>,
     /// The values that plugins store on each world.
     values: RwLock<world_data::WorldValues>,
     /// The named texts that plugins set for players.
@@ -159,6 +165,7 @@ impl Worlds {
             entity_views: RwLock::default(),
             values: RwLock::default(),
             placeholders: RwLock::default(),
+            player_data: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),
@@ -203,6 +210,7 @@ mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
 pub(crate) use rays::Target;
+pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
@@ -215,7 +223,7 @@ mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 mod world_data;
-pub use plugin_data::{DataOwner, DataWrite};
+pub use plugin_data::{DataOwner, DataWrite, PlayerWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 pub use world_data::WorldWrite;
 mod reads;
@@ -228,7 +236,7 @@ mod structures;
 pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
-pub use npcs::NpcKey;
+pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
 pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
@@ -236,6 +244,7 @@ mod kernel_side;
 pub(crate) use kernel_side::sort_bus;
 mod hidden;
 mod requests;
+mod saved;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};

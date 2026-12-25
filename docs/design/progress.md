@@ -63,13 +63,17 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `levitation` | Telling advancements of a kill or death, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
-| `target_hit`, `used_ender_eye`, `channeled_lightning`, `lightning_strike`, `fall_after_explosion`, `avoid_vibration` | Projectiles, lightning, explosions and vibrations |
+| `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
+| `target_hit`, `used_ender_eye`, `avoid_vibration` | Projectiles and vibrations |
 | `bred_animals`, `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `fishing_rod_hooked`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |
 | `started_riding`, `ride_entity_in_lava` | Riding |
-| `slept_in_bed`, `slide_down_block`, `fall_from_height` | Sleeping, sliding and fall distance |
+| `slept_in_bed` | Lying down in a bed |
+| `slide_down_block` | Moving down in the air against the side of a honey block, which also starts the fall again |
+| `fall_from_height` | A fall that ends alive: a landing, or what starts it again, such as water or a ladder. A teleport ends it untold |
+| `fall_after_explosion` | The top of the throw of a wind burst, with the distance from where the burst threw the player. Other explosions do not feed it yet |
 | `impossible` | Never fires, as in vanilla |
 
 ## Visibility

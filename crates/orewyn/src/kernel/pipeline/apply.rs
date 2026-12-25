@@ -39,6 +39,7 @@ impl State {
             Body::Lightning(call) => self.apply_lightning(call),
             Body::Rest(call) => self.apply_rest(&core.world, call),
             Body::Change(call) => self.apply_change_call(&core.world, call),
+            Body::Life(call) => self.apply_life(call, res),
             Body::Damage(call) => self.apply_damage(call, res),
             Body::Effect(call) => self.apply_effect_change(&core.world, call, res),
             Body::Item(call) => self.apply_item(&core.world, call),

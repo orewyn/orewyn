@@ -21,7 +21,7 @@ impl State {
     ///
     /// The kernel does not run it: `Some` of it if the chunk is to keep it, `None` if a
     /// live entity has taken its place.
-    pub(super) fn revive(
+    pub(super) fn revive_entity(
         &mut self,
         world: &str,
         at: Option<ChunkPos>,
@@ -91,7 +91,7 @@ impl State {
         };
         let mut dormant = Vec::new();
         for rider in riders {
-            match self.revive(world, None, rider) {
+            match self.revive_entity(world, None, rider) {
                 Ok(id) => {
                     if let Some(uuid) = self.entities.all.get(&id).map(|e| e.uuid) {
                         self.entities.ride(uuid, Some(carrier));

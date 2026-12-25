@@ -7,6 +7,7 @@ mod alloc_stats;
 mod cluster_certs;
 mod console;
 mod proxy;
+mod service;
 mod signals;
 
 use std::collections::BTreeMap;
@@ -73,11 +74,14 @@ async fn main() -> anyhow::Result<()> {
         .inspect_err(|e| tracing::error!("{e:#}"))
 }
 
-/// Runs the instance, or the proxy, until it is told to stop.
+/// Runs the instance, the proxy or the service instance until it is told to stop.
 async fn run(config: &Config, args: &Args) -> anyhow::Result<()> {
     let signals = signals::Signals::catch()?;
     if matches!(config.cluster, Cluster::Proxy { .. }) {
         return proxy::run(config, signals).await;
+    }
+    if matches!(config.cluster, Cluster::Service { .. }) {
+        return service::run(config, signals).await;
     }
     orewyn::instance::metrics::set_alloc_stats(alloc_stats);
     let crashes = CrashReporter::new(config);

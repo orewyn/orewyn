@@ -1,4 +1,4 @@
-//! The operator level that the client is told.
+//! What entity events tell a client about itself: its operator level and its debug screen.
 
 use crate::protocol::marker;
 
@@ -20,5 +20,13 @@ impl Control {
     ) -> Result<(), EdgeError> {
         self.operator_level = level;
         self.tell_operator_level(io).await
+    }
+
+    pub(super) async fn set_reduced_debug(
+        &self,
+        io: &mut Io<marker::Play>,
+        reduced: bool,
+    ) -> Result<(), EdgeError> {
+        crate::edge::states::operator::reduced_debug(io, self.entity_id, reduced).await
     }
 }

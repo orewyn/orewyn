@@ -16,7 +16,7 @@ use crate::instance::world_providers::WorldProviders;
 
 mod block_behaviour;
 
-const ANVIL: &str = "vanilla:anvil";
+pub(crate) const ANVIL: &str = "vanilla:anvil";
 const LINEAR: &str = "linear:storage";
 const SLIME: &str = "slime:storage";
 const POLAR: &str = "polar:storage";
@@ -42,7 +42,7 @@ pub(crate) fn add(
         .iter()
         .any(|w| w.lighting.as_deref() == Some(LIGHT));
     // Temporary worlds with a generator light what it makes.
-    let wants = wants || !config.templates.templates.is_empty();
+    let wants = wants || !config.templates.templates.is_empty() || config.worlds.max_saved > 0;
     if wants && !p.lightings.contains_key(LIGHT) {
         let path = config
             .data_dir
@@ -127,7 +127,9 @@ fn storages(
             .worlds
             .iter()
             .any(|w| w.storage.as_deref() == Some(id))
-            || config.templates.templates.iter().any(|t| t.storage == id);
+            || config.templates.templates.iter().any(|t| t.storage == id)
+            // Saved worlds are Anvil worlds.
+            || (id == ANVIL && config.worlds.max_saved > 0);
         if wants && !p.storages.contains_key(id) {
             let keep = config.worlds.keep_upgrade_backup;
             let storage = storage(id, &config.data_dir, blocks, biomes, keep)?;

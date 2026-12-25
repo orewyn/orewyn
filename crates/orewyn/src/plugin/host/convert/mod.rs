@@ -9,6 +9,7 @@ mod client;
 mod effect_events;
 mod events;
 mod item_events;
+mod life;
 mod pack;
 mod rest;
 

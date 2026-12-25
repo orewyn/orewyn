@@ -35,6 +35,13 @@ impl JavaRandom {
         self.next(32)
     }
 
+    /// `nextFloat()`.
+    pub fn next_float(&mut self) -> f32 {
+        #[allow(clippy::cast_precision_loss, reason = "24 bits are exact")]
+        let bits = self.next(24) as f32;
+        bits * 5.960_464_5e-8
+    }
+
     /// `nextLong()`.
     pub fn next_long(&mut self) -> i64 {
         (i64::from(self.next(32)) << 32).wrapping_add(i64::from(self.next(32)))

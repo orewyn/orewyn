@@ -21,11 +21,13 @@ mod hide;
 mod hits;
 mod interaction;
 mod items;
+mod life;
 mod lightning;
 mod links;
 mod menu;
 mod message_click;
 mod npc;
+mod npc_acts;
 mod packs;
 mod portals;
 mod rest;
@@ -52,11 +54,13 @@ use hits::Hits;
 use interaction::Hands;
 use effects::{ChangeEffects, KeepEffects, SeeEffects};
 use items::{KeepItems, SeeItems, UnwornItems};
+use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
 use message_click::Buttons;
 use npc::Guide;
+use npc_acts::Actor;
 use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
@@ -405,9 +409,14 @@ orewyn::export!(
     ChangeDrops,
     NoDrops,
     Screens,
+    Actor,
     Packs,
     Hits,
-    Buttons
+    Buttons,
+    NoDeath,
+    KeepAtDeath,
+    NotYet,
+    ToTheEnd
 );
 
 /// A chunk that no view reaches, and the block in it that the test storage sets.
