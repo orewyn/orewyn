@@ -494,6 +494,15 @@ Version 0.1.0; exclusive: one provider.
 
 - `light(target: Handle, chunk: Vec<u8>, neighbours: Vec<u8>) -> Vec<u8>`
 
+## `orewyn:service-storage/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `open(settings: String) -> ()`
+- `get(key: String) -> Vec<u8>`
+- `put(key: String, epoch: u64, value: Vec<u8>) -> ()`
+- `close() -> ()`
+
 ## `orewyn:world-gen/api`
 
 Version 0.1.0; exclusive: one provider.

@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "worlds.saved-folder",
-        doc: "The folder of the saved worlds that plugins with `host:worlds/saved` create, one folder `<namespace>/<name>` each.",
+        doc: "The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each.",
     },
     Key {
         name: "worlds.max-saved",

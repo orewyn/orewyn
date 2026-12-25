@@ -23,6 +23,8 @@ pub enum InstanceMode {
     Proxy,
     /// Runs worlds and plugins behind a proxy.
     Game,
+    /// Keeps the data that the instances of a cluster share.
+    Service,
 }
 
 /// The `[cluster]` table as written.
@@ -33,10 +35,12 @@ pub struct ClusterFile {
     pub name: String,
     /// The folder with `ca.pem` and this instance's certificate and key.
     pub certificates: String,
-    /// Where a game instance accepts links from proxies.
+    /// Where a game or service instance accepts links.
     pub listen: String,
     /// The game instances of a proxy: name to `host:port`.
     pub games: BTreeMap<String, String>,
+    /// The service instance of a game instance: name to `host:port`, at most one.
+    pub service: BTreeMap<String, String>,
 }
 
 impl Default for ClusterFile {
@@ -46,6 +50,7 @@ impl Default for ClusterFile {
             certificates: "cluster-certs".to_owned(),
             listen: "127.0.0.1:25566".to_owned(),
             games: BTreeMap::new(),
+            service: BTreeMap::new(),
         }
     }
 }
@@ -73,6 +78,15 @@ pub enum Cluster {
     },
     /// Accepts links from proxies.
     Game {
+        /// Who it is.
+        member: Member,
+        /// The address of the link listener.
+        listen: SocketAddr,
+        /// The name and `host:port` of the service instance, if the cluster has one.
+        service: Option<(String, String)>,
+    },
+    /// Accepts links from game instances.
+    Service {
         /// Who it is.
         member: Member,
         /// The address of the link listener.
@@ -108,14 +122,23 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
             Ok(())
         }
     };
+    // Services that the mode would not dial are refused, like listeners.
+    refuse(
+        f.mode != InstanceMode::Game && !table.service.is_empty(),
+        "cluster.service",
+    )?;
+    // An instance with no worlds has none of these listeners.
+    let refuse_admin = || {
+        refuse(f.metrics.enabled, "metrics.enabled")?;
+        refuse(f.rcon.enabled, "rcon.enabled")?;
+        refuse(f.management.enabled, "management.enabled")?;
+        refuse(f.http.enabled, "http.enabled")?;
+        refuse(f.query.enabled, "query.enabled")
+    };
     Ok(match f.mode {
         InstanceMode::Standalone => Cluster::Standalone,
         InstanceMode::Proxy => {
-            refuse(f.metrics.enabled, "metrics.enabled")?;
-            refuse(f.rcon.enabled, "rcon.enabled")?;
-            refuse(f.management.enabled, "management.enabled")?;
-            refuse(f.http.enabled, "http.enabled")?;
-            refuse(f.query.enabled, "query.enabled")?;
+            refuse_admin()?;
             if table.games.is_empty() {
                 return Err(bad("cluster.games", "a proxy needs a game instance"));
             }
@@ -126,7 +149,18 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         }
         InstanceMode::Game => {
             refuse(f.query.enabled, "query.enabled")?;
+            if table.service.len() > 1 {
+                return Err(bad("cluster.service", "names one service instance at most"));
+            }
             Cluster::Game {
+                member: member()?,
+                listen,
+                service: table.service.clone().pop_first(),
+            }
+        }
+        InstanceMode::Service => {
+            refuse_admin()?;
+            Cluster::Service {
                 member: member()?,
                 listen,
             }
@@ -138,7 +172,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
 pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "cluster.name",
-        doc: "Name of this instance, as given to `orewyn certs`. Needed by a proxy and a game instance.",
+        doc: "Name of this instance, as given to `orewyn certs`. Needed by every mode but `standalone`.",
     },
     Key {
         name: "cluster.certificates",
@@ -146,41 +180,17 @@ pub(crate) const KEYS: &[Key] = &[
     },
     Key {
         name: "cluster.listen",
-        doc: "IP address and port where a game instance accepts links from proxies. Open it to a private network only.",
+        doc: "IP address and port where a game instance accepts links from proxies, and a service instance from game instances. Open it to a private network only.",
     },
     Key {
         name: "cluster.games",
         doc: "The game instances of a proxy, each as `name = \"host:port\"`.",
     },
+    Key {
+        name: "cluster.service",
+        doc: "The service instance that a game instance links to, as one `name = \"host:port\"`. Empty for none.",
+    },
 ];
 
 #[cfg(test)]
-mod tests {
-    use crate::config::Config;
-
-    fn refused(toml: &str) -> bool {
-        Config::from_toml(toml).is_err()
-    }
-
-    #[test]
-    fn a_mode_needs_its_keys() {
-        const NAME: &str = "[cluster]\nname = \"a\"\n";
-        const GAMES: &str = "[cluster.games]\ng = \"127.0.0.1:1\"\n";
-        assert!(!refused("mode = \"standalone\""));
-        assert!(refused("mode = \"game\""));
-        assert!(!refused(&format!("mode = \"game\"\n{NAME}")));
-        assert!(refused(&format!("mode = \"proxy\"\n{NAME}")));
-        assert!(!refused(&format!("mode = \"proxy\"\n{NAME}{GAMES}")));
-        assert!(refused(&format!("mode = \"proxy\"\n{GAMES}")));
-        assert!(refused("[cluster]\nlisten = \"localhost\""));
-    }
-
-    #[test]
-    fn a_listener_that_the_mode_leaves_closed_is_refused() {
-        let query = "[query]\nenabled = true\n[cluster]\nname = \"a\"\n";
-        assert!(refused(&format!("mode = \"game\"\n{query}")));
-        assert!(refused(&format!(
-            "mode = \"proxy\"\n{query}[cluster.games]\ng = \"h:1\""
-        )));
-    }
-}
+mod tests;
