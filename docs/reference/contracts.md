@@ -212,6 +212,8 @@ Version 0.1.0; implemented by the host.
 - `tick-time-micros() -> u64`
 - `max-players() -> u32`
 - `plugins() -> String`
+- `plugin-versions() -> String`
+- `instance-name() -> String`
 
 ## `host:inventory/read`
 
@@ -259,6 +261,8 @@ Version 0.1.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `open-screen(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `open-station(player: Handle, station: String) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
 ## `host:npcs/write`

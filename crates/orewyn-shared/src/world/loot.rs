@@ -61,6 +61,23 @@ pub struct BlockExperience {
     pub player_only: bool,
 }
 
+/// A catch on a fishing rod, for what it brings up.
+#[derive(Debug, Clone, Copy)]
+pub struct FishingLoot<'a> {
+    /// The world of the bobber.
+    pub world: &'a str,
+    /// The seed of that world, which seeds the table's random sequence.
+    pub world_seed: i64,
+    /// The rod.
+    pub tool: &'a LootStack,
+    /// The luck of the rod's enchantment and of the player.
+    pub luck: f32,
+    /// Whether the bobber has open water around it, which treasure needs.
+    pub open_water: bool,
+    /// The biome at the bobber.
+    pub biome: Option<&'a str>,
+}
+
 /// Loot tables that plugins read, edit and roll.
 ///
 /// Edits are kept for each plugin and keyed, so doing one again changes nothing.
@@ -128,6 +145,12 @@ pub trait LootBook: super::enchanting::EnchantingTable + core::fmt::Debug + Send
         world_seed: i64,
         table: &str,
     ) -> Result<alloc::vec::Vec<LootStack>, Refused>;
+
+    /// What `gameplay/fishing` gives for a catch.
+    ///
+    /// # Errors
+    /// When the vanilla data cannot be read.
+    fn fishing(&self, loot: FishingLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// Drops every edit of `plugin`.
     fn forget(&self, plugin: &str);

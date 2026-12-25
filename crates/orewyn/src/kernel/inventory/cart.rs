@@ -35,6 +35,7 @@ impl State {
             kind,
             at: Vec::new(),
             cart: Some(cart),
+            free: false,
             choice: None,
         });
         self.show_window(player);

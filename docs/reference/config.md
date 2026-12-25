@@ -86,7 +86,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `tick.random-tick-speed` | `3` | Random ticks in each chunk section in each tick, within the simulation distance This starts the game rule `random_tick_speed` of a world with no saved rules; a save or `/gamerule` wins. 0 turns random ticks off; at most 4096. |
 | `worlds.saved-folder` | `"worlds/saved"` | The folder of the saved worlds that plugins with `host:saved-worlds/manage` create, one folder `<namespace>/<name>` each. |
 | `worlds.max-saved` | `64` | Most saved worlds that the folder holds, loaded or not; a plugin cannot create or copy past it. 0 turns saved worlds off. Loaded ones also count toward `worlds.max`. |
-| `cluster.name` | `""` | Name of this instance, as given to `orewyn certs`. Needed by every mode but `standalone`. |
+| `cluster.name` | `""` | Name of this instance, as given to `orewyn certs`; plugins read it through `host:instance/read`. Needed by every mode but `standalone`. |
 | `cluster.certificates` | `"cluster-certs"` | Folder with `ca.pem`, `<name>.pem` and `<name>.key`. |
 | `cluster.listen` | `"127.0.0.1:25566"` | IP address and port where a game instance accepts links from proxies, and a service instance from game instances. Open it to a private network only. |
 | `cluster.games` | `{}` | The game instances of a proxy, each as `name = "host:port"`. |

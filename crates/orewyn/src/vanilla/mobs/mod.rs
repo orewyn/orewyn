@@ -2,8 +2,8 @@
 //! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! `ponytail:` they are what a new mob of 26.4.1 does without the goals that need health,
-//! age or an owner: panic, breeding, following the parent. Upgrade path: issue 212.
+//! `ponytail:` they are what a new mob of 26.4.1 does without the goals that need health or
+//! an owner, such as panic. Upgrade path: issue 212.
 
 pub mod behaviour;
 mod cow;
@@ -47,5 +47,10 @@ impl NativeMobs for VanillaMobs {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>> {
         let (_, animal) = self.on.iter().find(|(name, _)| *name == kind)?;
         Some(Box::new(Mind::new(*animal, seed)))
+    }
+
+    fn eats(&self, kind: &str, item: &str) -> bool {
+        let on = self.on.iter().find(|(name, _)| *name == kind);
+        on.is_some_and(|(_, animal)| animal.feeds.contains(&item))
     }
 }

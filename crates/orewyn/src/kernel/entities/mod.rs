@@ -9,6 +9,7 @@
 //! entity files (issue 191).
 
 mod apply;
+mod breeding;
 mod eggs;
 mod grids;
 mod living;
@@ -26,7 +27,7 @@ use crate::model::Metadata;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
-use orewyn_shared::world::mobs::MobMind;
+use orewyn_shared::world::mobs::{Life, MobMind};
 use orewyn_shared::world::physics::Mover;
 use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
@@ -74,6 +75,10 @@ pub(crate) struct Entity {
     pub steered: bool,
     /// The head yaw in degrees of a mob that turns its head apart from its body.
     pub head: Option<f32>,
+    /// The age and love of an animal.
+    pub life: Life,
+    /// The player whose food made it fall in love.
+    pub lover: Option<EntityId>,
 }
 
 /// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
@@ -129,6 +134,8 @@ impl Entity {
             natural: None,
             head: None,
             steered: false,
+            life: Life::default(),
+            lover: None,
         }
     }
 }

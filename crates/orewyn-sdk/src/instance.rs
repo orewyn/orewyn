@@ -74,5 +74,24 @@ mod calls {
             let ids = read::plugins().unwrap_or_default();
             ids.lines().map(String::from).collect()
         }
+
+        /// The ID and version of each plugin that runs, sorted by ID; empty
+        /// when the host refuses the call.
+        #[must_use]
+        pub fn running_plugin_versions(&self) -> Vec<(String, String)> {
+            let lines = read::plugin_versions().unwrap_or_default();
+            lines
+                .lines()
+                .filter_map(|l| l.split_once(' '))
+                .map(|(id, version)| (id.into(), version.into()))
+                .collect()
+        }
+
+        /// The name of the instance (`cluster.name`); empty when the config
+        /// sets none and when the host refuses the call.
+        #[must_use]
+        pub fn instance_name(&self) -> String {
+            read::instance_name().unwrap_or_default()
+        }
     }
 }
