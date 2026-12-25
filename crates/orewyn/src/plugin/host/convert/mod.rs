@@ -122,6 +122,8 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
                     kind: i.kind.clone(),
                     plugin: i.plugin.clone(),
                     number: i.number,
+                    uuid_high: uuid::Uuid::from_u128(i.uuid).as_u64_pair().0,
+                    uuid_low: uuid::Uuid::from_u128(i.uuid).as_u64_pair().1,
                     x: i.position[0],
                     y: i.position[1],
                     z: i.position[2],

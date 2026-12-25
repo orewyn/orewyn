@@ -191,6 +191,7 @@ fn hanging(
         rotation: hanging_rotation(face),
         body,
         nbt: Vec::new(),
+        values: Vec::new(),
     };
     Planned {
         sound: sound(name, SoundCategory::Neutral, random),

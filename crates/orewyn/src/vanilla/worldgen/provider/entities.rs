@@ -121,6 +121,7 @@ fn item_frame(block: [i32; 3], facing: u8, item: &str, encode: EncodeBlockEntity
             ..Frame::default()
         }),
         nbt: Vec::new(),
+        values: Vec::new(),
     }
 }
 

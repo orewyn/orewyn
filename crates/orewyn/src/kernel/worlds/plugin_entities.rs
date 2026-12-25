@@ -7,7 +7,7 @@ use crate::model::Metadata;
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::physics::Drive;
 
-use super::{Op, Sender, Worlds, lock_err};
+use super::{EntityTarget, Op, Sender, Worlds, lock_err};
 
 /// The most entities that one plugin has, over all worlds.
 pub const MAX_PLUGIN_ENTITIES: usize = 1024;
@@ -134,7 +134,8 @@ impl Worlds {
                 }
                 q.entities.insert(key.clone(), kind.clone());
                 // Not what an entity that had the number before held.
-                q.data.entities.insert(key.clone(), Vec::new());
+                let owned = EntityTarget::Owned(key.clone());
+                q.data.entities.insert(owned, Vec::new());
             }
             EntityChange::Remove => {
                 q.entities.remove(&key);
