@@ -146,7 +146,9 @@ pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
     TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress, TestRotation,
 };
-pub use text::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text};
+pub use text::{
+    Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
+};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
