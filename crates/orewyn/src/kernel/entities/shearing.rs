@@ -61,6 +61,7 @@ impl State {
             e.world == world
                 && e.owner.is_none()
                 && !e.steered
+                && !e.wounds.is_dying()
                 && body(e).is_some_and(|b| b.intersects(&block))
         });
         mobs.map(|(&id, _)| id).collect()
