@@ -35,6 +35,17 @@ impl WorldChunks {
         self.populated.insert(pos, dormant);
     }
 
+    /// The stored entities of a chunk that the running world does not run.
+    pub(crate) fn dormant(&self, pos: ChunkPos) -> &[SavedEntity] {
+        self.populated.get(&pos).map_or(&[], Vec::as_slice)
+    }
+
+    /// Adds one to them, in a chunk that is loaded.
+    pub(crate) fn add_dormant(&mut self, pos: ChunkPos, entity: SavedEntity) {
+        self.populated.entry(pos).or_default().push(entity);
+        self.touch(pos);
+    }
+
     /// Writes the entities that a chunk has now into it, and marks it changed if they differ.
     /// A chunk that has not reached `full` keeps what storage gave it.
     pub(crate) fn stow_entities(&mut self, pos: ChunkPos, live: Vec<SavedEntity>) {

@@ -63,7 +63,10 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
 }
 
 /// The compound of an entity: what was loaded, with what the running world knows now.
-pub(super) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, AnvilError> {
+pub(in crate::storage::anvil::convert) fn write(
+    saved: &SavedEntity,
+    what: &str,
+) -> Result<NbtCompound, AnvilError> {
     let mut entity = if saved.nbt.is_empty() {
         Entity::default()
     } else {

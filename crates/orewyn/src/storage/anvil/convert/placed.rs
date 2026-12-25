@@ -52,10 +52,10 @@ pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
     one(&NbtCompound::decode_stored(&mut nbt).ok()?)
 }
 
-/// The network NBT of one entity: what it was loaded with, or what it is, under the
+/// The compound of one entity: what it was loaded with, or what it is, under the
 /// position, rotation, UUID and, where it hangs, the block and face that `placed` has now.
 #[must_use]
-pub(in crate::storage::anvil) fn saved_entity(placed: &SavedPlaced) -> Option<Vec<u8>> {
+pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     let mut entity = Entity::decode(&compound(placed, "a structure").ok()?);
     entity.base.uuid = Some(uuid_ints(placed.uuid));
     entity.base.pos = Some(placed.position);
@@ -72,7 +72,7 @@ pub(in crate::storage::anvil) fn saved_entity(placed: &SavedPlaced) -> Option<Ve
         }
         _ => {}
     }
-    Some(encode_to_vec(&entity.encode()))
+    Some(entity.encode())
 }
 
 fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
@@ -83,7 +83,7 @@ fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
     out
 }
 
-fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
+pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
     let entity = Entity::decode(nbt);
     let glowing = entity.id.as_deref() == Some(GLOW_FRAME);
     let body = match &entity.family {

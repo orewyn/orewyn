@@ -197,6 +197,22 @@ impl Worlds {
         true
     }
 
+    /// The number of `key` if it is free, else the highest free one of its plugin in its
+    /// world, far from those that plugins count up from: what a copy of an entity gets.
+    pub(crate) fn number_for_copy(&self, key: &EntityKey) -> u32 {
+        let Ok(q) = self.queue.lock() else {
+            return key.number;
+        };
+        let mut wanted = key.clone();
+        for number in (0..=u32::MAX).rev() {
+            if !q.entities.contains_key(&wanted) {
+                break;
+            }
+            wanted.number = number;
+        }
+        wanted.number
+    }
+
     /// Stops counting the entities that are gone.
     pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
         if let Ok(mut q) = self.queue.lock() {

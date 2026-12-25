@@ -1,0 +1,41 @@
+//! One entity of a structure, by the reader and writer of the chunk list of its kind.
+
+use orewyn_shared::world::BlockRegistry;
+
+use super::{entities, falling, minecart, placed};
+use crate::model::StructureThing;
+use crate::wire::NbtCompound;
+
+const WHAT: &str = "a structure";
+
+/// In the order in which a chunk takes its entity list apart.
+pub(in crate::storage::anvil) fn structure_entity(
+    mut nbt: NbtCompound,
+    blocks: &BlockRegistry,
+) -> Option<StructureThing> {
+    if let Some(entity) = entities::one(&nbt) {
+        return Some(StructureThing::Entity(Box::new(entity)));
+    }
+    if let Some(fall) = falling::fall(blocks, &nbt, WHAT) {
+        return Some(StructureThing::Fall(fall));
+    }
+    if let Some(placed) = placed::one(&nbt) {
+        return Some(StructureThing::Placed(placed));
+    }
+    // `ponytail:` no entity rides a cart in the running world, so the riders of a cart of a
+    // file are left out. Upgrade path: with mobs in carts.
+    nbt.remove("Passengers");
+    minecart::cart(&nbt).map(StructureThing::Cart)
+}
+
+pub(in crate::storage::anvil) fn structure_compound(
+    thing: &StructureThing,
+    blocks: &BlockRegistry,
+) -> Option<NbtCompound> {
+    match thing {
+        StructureThing::Placed(placed) => placed::saved_entity(placed),
+        StructureThing::Cart(cart) => minecart::compound(cart, WHAT).ok(),
+        StructureThing::Fall(fall) => falling::compound(blocks, fall, WHAT).ok(),
+        StructureThing::Entity(entity) => entities::compound::write(entity, WHAT).ok(),
+    }
+}

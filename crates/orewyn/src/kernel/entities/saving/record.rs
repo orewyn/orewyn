@@ -15,7 +15,7 @@ pub(super) fn is_mob(kind: &str) -> bool {
 
 impl State {
     /// Whether an entity is saved with its chunk.
-    pub(super) fn is_saved(&self, id: EntityId) -> bool {
+    pub(crate) fn is_saved(&self, id: EntityId) -> bool {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
@@ -24,7 +24,7 @@ impl State {
     }
 
     /// An entity and its riders as a chunk holds them.
-    pub(super) fn record(&self, id: EntityId) -> Option<SavedEntity> {
+    pub(crate) fn record(&self, id: EntityId) -> Option<SavedEntity> {
         let e = self.entities.all.get(&id)?;
         let kind = e.kind.info()?.name;
         let kept = e.kept.as_deref().cloned().unwrap_or_default();

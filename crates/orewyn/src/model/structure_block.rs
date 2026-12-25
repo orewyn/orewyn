@@ -1,7 +1,20 @@
 //! Structure blocks, as their screens and block entities hold them.
 
-use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
+use orewyn_shared::world::{BlockRegistry, SavedCart, SavedEntity, SavedFall, SavedPlaced};
+
+/// An entity of a structure, as the list of a chunk that holds its kind has it.
+#[derive(Debug, Clone, PartialEq)]
+pub enum StructureThing {
+    /// An armour stand, item frame or painting.
+    Placed(SavedPlaced),
+    /// A minecart.
+    Cart(SavedCart),
+    /// A falling block or primed TNT.
+    Fall(SavedFall),
+    /// A mob, a loose item or orb, or an entity of a plugin or a command, with its riders.
+    Entity(Box<SavedEntity>),
+}
 
 /// What a structure block does, vanilla's `StructureMode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -116,13 +129,12 @@ pub trait StructureBlockFormat {
     /// The settings that the block entity `nbt` of a structure block holds.
     fn read_structure_block(&self, nbt: &[u8]) -> StructureSettings;
 
-    /// The armour stand, item frame or painting that the network NBT `nbt` holds; `None`
-    /// for another entity.
-    fn read_entity(&self, nbt: &[u8]) -> Option<SavedPlaced>;
+    /// The entity that the network NBT `nbt` holds; `None` if it cannot be read. A
+    /// minecart is read without its riders.
+    fn read_entity(&self, nbt: &[u8], blocks: &BlockRegistry) -> Option<StructureThing>;
 
-    /// The network NBT of `placed`, with its position, rotation, UUID and, where it hangs,
-    /// its block and face.
-    fn write_entity(&self, placed: &SavedPlaced) -> Option<Vec<u8>>;
+    /// The network NBT of `thing` as it is now.
+    fn write_entity(&self, thing: &StructureThing, blocks: &BlockRegistry) -> Option<Vec<u8>>;
 }
 
 /// Whether `part` of an ID can name a file without leaving its folder.

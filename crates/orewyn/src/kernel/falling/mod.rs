@@ -46,6 +46,19 @@ pub(crate) struct Faller {
     nbt: Vec<u8>,
 }
 
+impl Faller {
+    fn saved(&self) -> SavedFall {
+        SavedFall {
+            state: self.state,
+            position: self.position,
+            motion: self.velocity,
+            fuse: self.fuse,
+            time: self.time,
+            nbt: self.nbt.clone(),
+        }
+    }
+}
+
 /// The falling blocks of one world.
 #[derive(Debug, Default)]
 pub(crate) struct Fallers {
@@ -156,6 +169,11 @@ impl Fallers {
         }
     }
 
+    /// Every block in the air as chunk data holds it.
+    pub(crate) fn all_saved(&self) -> impl Iterator<Item = SavedFall> {
+        self.all.values().map(Faller::saved)
+    }
+
     /// Whether a chunk has or had a falling block since it loaded.
     pub(crate) fn tracks(&self, pos: ChunkPos) -> bool {
         self.chunks.contains_key(&pos)
@@ -167,18 +185,7 @@ impl Fallers {
             return;
         };
         let saved = ids.iter().filter_map(|id| self.all.get(id));
-        chunk.falling = Some(
-            saved
-                .map(|f| SavedFall {
-                    state: f.state,
-                    position: f.position,
-                    motion: f.velocity,
-                    fuse: f.fuse,
-                    time: f.time,
-                    nbt: f.nbt.clone(),
-                })
-                .collect(),
-        );
+        chunk.falling = Some(saved.map(Faller::saved).collect());
     }
 
     /// Drops the falling blocks of a chunk that left memory.

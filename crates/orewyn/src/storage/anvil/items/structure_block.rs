@@ -3,11 +3,11 @@
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 
 use super::{VanillaContainers, decode, int};
-use orewyn_shared::world::SavedPlaced;
+use orewyn_shared::world::BlockRegistry;
 
-use crate::model::{StructureBlockFormat, StructureMode, StructureSettings};
-use crate::storage::anvil::convert::{placed_entity, saved_entity};
-use crate::wire::{Encode as _, Nbt, NbtCompound};
+use crate::model::{StructureBlockFormat, StructureMode, StructureSettings, StructureThing};
+use crate::storage::anvil::convert::{structure_compound, structure_entity};
+use crate::wire::{Encode as _, Nbt, NbtCompound, encode_to_vec};
 
 /// The names of `Mirror.LEGACY_CODEC`, in the order of the values.
 const MIRRORS: [&str; 3] = ["NONE", "LEFT_RIGHT", "FRONT_BACK"];
@@ -29,12 +29,12 @@ fn index(c: &NbtCompound, key: &str, names: &[&str]) -> Option<usize> {
 }
 
 impl StructureBlockFormat for VanillaContainers {
-    fn read_entity(&self, nbt: &[u8]) -> Option<SavedPlaced> {
-        placed_entity(nbt)
+    fn read_entity(&self, mut nbt: &[u8], blocks: &BlockRegistry) -> Option<StructureThing> {
+        structure_entity(NbtCompound::decode_stored(&mut nbt).ok()?, blocks)
     }
 
-    fn write_entity(&self, placed: &SavedPlaced) -> Option<Vec<u8>> {
-        saved_entity(placed)
+    fn write_entity(&self, thing: &StructureThing, blocks: &BlockRegistry) -> Option<Vec<u8>> {
+        structure_compound(thing, blocks).map(|c| encode_to_vec(&c))
     }
 
     fn structure_block(&self, s: &StructureSettings) -> Vec<u8> {

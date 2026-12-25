@@ -141,7 +141,7 @@ An operator in creative mode saves, loads and measures structures with structure
 
 A redstone signal that arrives presses the button of the block's mode once: a save block keeps the structure in memory until the instance stops and writes no file, a load block places it at once whatever size it shows, and a corner block drops what a save kept in memory.
 
-A side is at most 48 blocks. With **Include entities** on, a save takes the armour stands, item frames and paintings of the box and a load places new copies of them, mirrored and turned with the blocks. Other entities are neither saved nor loaded ([ADR i1029](../adr/i1029-structure-blocks.md)).
+A side is at most 48 blocks. With **Include entities** on, a save takes every entity whose hit box meets the box, with its riders, and a load places new copies of them, mirrored and turned with the blocks. Players and what is in flight (arrows, thrown items) are not saved. A copy of a plugin's entity keeps its components and gets a new number, counted down from the highest, if the one that was saved has it still; if its plugin does not run, it is kept in the chunk until it does. A minecart of a file loses its riders ([ADR i1029](../adr/i1029-structure-blocks.md)).
 
 ## Entity and point of interest files
 

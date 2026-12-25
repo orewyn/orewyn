@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::common;
 
+mod others;
 mod signals;
 
 use common::building::{joined, place, start, state_of, world};
@@ -23,7 +24,7 @@ use orewyn::tools::testclient::protocol::{BoundedString, Nbt, Position, VarLong}
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The structure block that loads and saves, above the block of `[1, 62, 2]`.
-const AT: [i32; 3] = [1, 63, 2];
+pub(crate) const AT: [i32; 3] = [1, 63, 2];
 
 fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlock {
     let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
@@ -47,7 +48,7 @@ fn pair() -> Structure {
     }
 }
 
-fn file(folder: &Path, name: &str) -> PathBuf {
+pub(crate) fn file(folder: &Path, name: &str) -> PathBuf {
     folder.join(format!("generated/acme/structure/{name}.nbt"))
 }
 
@@ -67,7 +68,7 @@ async fn placed(name: &str) -> (Instance, TestClient, PathBuf) {
 }
 
 /// A screen that loads `name` one block above the structure block, unchanged.
-fn screen(mode: StructureMode, name: &str, size: [i8; 3]) -> SetStructureBlock {
+pub(crate) fn screen(mode: StructureMode, name: &str, size: [i8; 3]) -> SetStructureBlock {
     let [x, y, z] = AT;
     SetStructureBlock {
         pos: Position::new(x, y, z).unwrap(),
@@ -94,7 +95,7 @@ fn screen(mode: StructureMode, name: &str, size: [i8; 3]) -> SetStructureBlock {
     }
 }
 
-async fn press(
+pub(crate) async fn press(
     client: &mut TestClient,
     update_type: StructureUpdateType,
     screen: &SetStructureBlock,

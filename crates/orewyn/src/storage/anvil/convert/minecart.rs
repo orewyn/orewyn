@@ -39,7 +39,7 @@ pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedCart>> {
     Some(carts)
 }
 
-fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
+pub(super) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
     let entity = Entity::decode(nbt);
     let kind = CartKind::of(entity.id.as_deref()?)?;
     if !entity.passengers.is_empty() {
@@ -107,7 +107,7 @@ pub(super) fn write(
     Ok(())
 }
 
-fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
+pub(super) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = if cart.nbt.is_empty() {
         Entity::default()
     } else {
