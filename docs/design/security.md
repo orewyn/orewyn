@@ -125,7 +125,7 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 The six questions for the connection of a proxy to a Paper or vanilla server ([ADR i0271](../adr/i0271-external-instances.md)):
 
 1. **Untrusted input.** The instance's packets are decoded by the generated codecs during login, with the frame limit of configuration. Later the proxy carries frames without decoding them, with the frame and decompression limits of the protocol. The client's frames get the same limits and the packet budget.
-2. **Limits.** One frame is read at a time on each side and written before the next is read, so a slow side slows the other down. The login has `handshake-timeout-ms`, and `pre-play-timeout-ms` covers it too. A write that takes too long ends the connection.
+2. **Limits.** The frames that arrived together are written before more are read, at most 64 KiB and one frame at a time, so a slow side slows the other down and small compressed frames cannot fill memory. The login has `handshake-timeout-ms`, and `pre-play-timeout-ms` covers it too. A write that takes too long ends the connection.
 3. **Identity.** The proxy has checked the player before it connects. The instance does not: it runs with `online-mode=false` and trusts whoever reaches it, which the guide says and the proxy logs at start.
 4. **Authority.** The instance can send a player anything, as a server they joined directly could. It is in the cluster because the admin named it.
 5. **Failure.** A refusal, a dead address or an instance in online mode ends that login with a reason. Nothing else is affected.

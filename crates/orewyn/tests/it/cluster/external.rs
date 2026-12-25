@@ -4,6 +4,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
+use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -46,14 +47,17 @@ async fn proxy(
         "plugins = {{ dir = {:?}, cache-dir = \"\" }}\n",
         package.path.display().to_string()
     );
-    let tables: String = externals
-        .iter()
-        .map(|(name, address)| format!("[cluster.external.{name}]\naddress = \"{address}\"\n"))
-        .collect();
     let game = offline(ops, "");
     let (games, addresses) = games_of(dir, &[&game]).await;
     // The tables of the external instances come after `[cluster.games]`.
-    let lines = format!("{addresses}{tables}");
+    let mut lines = addresses;
+    for (name, address) in externals {
+        write!(
+            lines,
+            "[cluster.external.{name}]\naddress = \"{address}\"\n"
+        )
+        .unwrap();
+    }
     let proxy = start_proxy(dir, "proxy-1", &lines, &plugins).await;
     let mut linked = proxy.linked();
     tokio::time::timeout(WAIT, linked.wait_for(|linked| !linked.is_empty()))

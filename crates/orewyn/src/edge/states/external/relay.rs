@@ -2,13 +2,13 @@
 //! proxy does not read them: each side compresses with its own threshold.
 
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use super::Relayed;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::rate::PacketBudget;
-use crate::net::{Connection, NetError};
+use crate::net::Connection;
 use crate::protocol::Uuid;
 
 /// Serves the player until a side closes, the player logs in again or the
@@ -35,6 +35,13 @@ pub(crate) async fn relay(relayed: Relayed, ctx: &Arc<EdgeContext>) -> Result<()
     result
 }
 
+/// The bytes queued to a side that are written before more are read. A small
+/// frame can unpack to megabytes, so a batch is bounded in bytes.
+const BATCH: usize = 64 * 1024;
+
+/// How long an instance that no longer takes packets has to say why.
+const LAST_WORDS: Duration = Duration::from_secs(1);
+
 /// Moves packets until a side fails. A write that waits holds back the reads,
 /// so a slow side slows the other down and nothing piles up.
 async fn carry(
@@ -45,33 +52,56 @@ async fn carry(
     loop {
         tokio::select! {
             frame = client.read_frame() => {
-                let mut frame = Some(frame?);
-                while let Some(payload) = frame {
-                    if !budget.take(Instant::now()) {
-                        return Err(EdgeError::Flood { per_second: budget.per_second() });
+                let sent = forward(frame?, client, instance, Some(&mut budget)).await;
+                if let Err(e) = sent {
+                    // An instance that kicks a player or stops closes while
+                    // the client still sends: its reason is still to be read.
+                    if matches!(e, EdgeError::Net(_)) {
+                        let _ = tokio::time::timeout(LAST_WORDS, drain(instance, client)).await;
                     }
-                    instance.queue_frame(&payload);
-                    frame = client.buffered_frame()?;
+                    return Err(e);
                 }
-                instance.flush().await?;
             }
             frame = instance.read_frame() => {
-                forward_all(frame?, instance, client).await?;
+                forward(frame?, instance, client, None).await?;
             }
         }
     }
 }
 
-/// Queues `first` and every frame that arrived with it, and writes them once.
-async fn forward_all(
+/// Carries what `from` still sends until it closes.
+async fn drain(from: &mut Connection, to: &mut Connection) -> Result<(), EdgeError> {
+    loop {
+        let frame = from.read_frame().await?;
+        forward(frame, from, to, None).await?;
+    }
+}
+
+/// Queues `first` and every frame that arrived with it, and writes them.
+async fn forward(
     first: Vec<u8>,
     from: &mut Connection,
     to: &mut Connection,
-) -> Result<(), NetError> {
+    mut budget: Option<&mut PacketBudget>,
+) -> Result<(), EdgeError> {
     let mut frame = Some(first);
     while let Some(payload) = frame {
+        if let Some(budget) = budget.as_deref_mut()
+            && !budget.take(Instant::now())
+        {
+            return Err(EdgeError::Flood {
+                per_second: budget.per_second(),
+            });
+        }
+        if !to.can_frame(&payload) {
+            return Err(EdgeError::Unexpected("a packet too long to carry"));
+        }
         to.queue_frame(&payload);
+        if to.queued() >= BATCH {
+            to.flush().await?;
+        }
         frame = from.buffered_frame()?;
     }
-    to.flush().await
+    to.flush().await?;
+    Ok(())
 }
