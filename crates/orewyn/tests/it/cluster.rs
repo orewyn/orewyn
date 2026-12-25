@@ -7,4 +7,6 @@ mod modes;
 mod play;
 mod plugins;
 mod proxies;
+mod service;
+mod storage;
 mod switch;

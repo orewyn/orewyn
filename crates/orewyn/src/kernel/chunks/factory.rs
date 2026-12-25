@@ -7,10 +7,11 @@ use std::sync::Arc;
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::behaviour::BlockBehaviour;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{Lighting, WorldCtx, WorldGenerator, WorldStorage};
 
 use super::Providers;
 use super::export::Exporter;
+use super::saved::{Record, SavedWorlds};
 use super::settings::Settings;
 use super::template::Template;
 use super::world::WorldChunks;
@@ -47,6 +48,8 @@ pub struct TemplateWorlds {
     pub max_chunks: usize,
     /// Writes the exports of plugins; `None` refuses them.
     pub exporter: Option<Arc<dyn Exporter>>,
+    /// The saved worlds of plugins; `None` when `worlds.max-saved` is 0.
+    pub saved: Option<SavedWorlds>,
 }
 
 impl TemplateWorlds {
@@ -54,35 +57,60 @@ impl TemplateWorlds {
     #[must_use]
     pub fn chunks_for(&self, world: &str, req: &CopyRequest) -> Option<WorldChunks> {
         let template = req.template.as_ref().and_then(|id| self.templates.get(id));
-        let generator = req
-            .generator
-            .as_ref()
-            .and_then(|id| self.generators.get(id));
-        let settings = self.settings.clone()?;
-        let mut ctx = WorldCtx {
+        let ctx = WorldCtx {
             world: world.to_owned(),
             seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
             structures: true,
             preset: template.map(|t| t.preset.clone()).unwrap_or_default(),
         };
+        let chunks = self.chunks(ctx, req.generator.as_deref(), None)?;
+        Some(match template {
+            Some(t) => chunks.copy_of(Arc::clone(t)),
+            None => chunks,
+        })
+    }
+
+    /// The chunks of a saved world, kept in `storage`.
+    #[must_use]
+    pub fn saved_chunks(
+        &self,
+        world: &str,
+        record: &Record,
+        storage: Arc<dyn WorldStorage>,
+    ) -> Option<WorldChunks> {
+        let ctx = WorldCtx {
+            world: world.to_owned(),
+            seed: record.seed,
+            structures: true,
+            preset: Preset::default(),
+        };
+        self.chunks(ctx, record.generator.as_deref(), Some(storage))
+    }
+
+    fn chunks(
+        &self,
+        mut ctx: WorldCtx,
+        generator: Option<&str>,
+        storage: Option<Arc<dyn WorldStorage>>,
+    ) -> Option<WorldChunks> {
+        let generator = generator.and_then(|id| self.generators.get(id));
+        let settings = self.settings.clone()?;
         // A template can keep a preset that names what only a data pack has.
         if generator.is_some_and(|g| g.dimension_types(&ctx).is_err()) {
             ctx.preset = Preset::Normal;
         }
+        // A stored chunk keeps its light, so what is stored is lit as the config's worlds are.
+        let lit = generator.is_some() || storage.is_some();
         let providers = Providers {
             generator: generator.cloned(),
-            storage: None,
-            lighting: self.lighting.clone().filter(|_| generator.is_some()),
+            storage,
+            lighting: self.lighting.clone().filter(|_| lit),
             blocks: self.blocks.clone(),
             physics: self.physics.clone(),
             spawning: None,
             mobs: None,
         };
-        let chunks = WorldChunks::new(ctx, providers, settings);
-        Some(match template {
-            Some(t) => chunks.copy_of(Arc::clone(t)),
-            None => chunks,
-        })
+        Some(WorldChunks::new(ctx, providers, settings))
     }
 
     /// Writes the chunks of a copy to `path` as a new world of its template's storage, and adds it
@@ -149,6 +177,12 @@ impl TemplateWorlds {
                 .map(|(id, t)| (id.clone(), t.spawn))
                 .collect(),
             generators: self.generators.keys().cloned().collect(),
+            saved: self
+                .saved
+                .as_ref()
+                .map(SavedWorlds::ids)
+                .unwrap_or_default(),
+            max_saved: self.saved.as_ref().map_or(0, |s| s.max),
         }
     }
 }

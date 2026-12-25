@@ -3,6 +3,7 @@
 use alloc::vec::Vec;
 use proptest::prelude::*;
 
+use super::life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
 use super::player::{JOIN_FIELDS, LOGIN_FIELDS, MOVE_FIELDS};
 use super::portal::{PORTAL_FIELDS, PlayerPortal};
 use super::status::PING_FIELDS;
@@ -81,4 +82,20 @@ fn portal_builders_make_accepted_kinds() {
         .set_target("orewyn:end")
         .override_target("orewyn:end");
     assert!(accepted(PORTAL_FIELDS, d.as_slice()));
+}
+
+#[test]
+fn death_and_respawn_builders_make_accepted_kinds() {
+    let death = Decisions::<PlayerDeath>::new()
+        .cancel()
+        .allow()
+        .set_keep_inventory(true)
+        .override_keep_inventory(false);
+    assert!(accepted(DEATH_FIELDS, death.as_slice()));
+    let respawn = Decisions::<PlayerRespawn>::new()
+        .cancel()
+        .allow()
+        .set_respawn_world("orewyn:end")
+        .override_respawn_world("orewyn:end");
+    assert!(accepted(RESPAWN_FIELDS, respawn.as_slice()));
 }

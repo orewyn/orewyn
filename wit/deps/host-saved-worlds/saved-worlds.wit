@@ -1,0 +1,35 @@
+package host:saved-worlds@0.1.0;
+
+/// Creates, loads and copies saved worlds: worlds that outlast a restart. Needs the permission
+/// `host:saved-worlds/manage`. A saved world is unloaded with `host:worlds/manage`.
+///
+/// orewyn:contract host
+interface manage {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Creates a saved world and loads it, from the end of the tick. `world-name` is
+  /// `namespace:name` without `/`. Every empty string means none. `spawn` is `x y z`; empty
+  /// takes the spawn point of the default world. `generator` is a plugin ID that makes its
+  /// chunks; without one the world is empty. `seed` is read as the config seed is.
+  create: func(world-name: string, spawn: string, generator: string, seed: string) -> result<world-handle, string>;
+
+  /// Loads a saved world that is not loaded, from the end of the tick.
+  load: func(world-name: string) -> result<world-handle, string>;
+
+  /// Copies a saved world, loaded or not, to a new saved world that is not loaded, at the end
+  /// of the tick.
+  copy: func(source: string, target: string) -> result<_, string>;
+
+  /// The IDs of all saved worlds, loaded or not, one on each line, in ID order.
+  all: func() -> result<string, string>;
+}
+
+/// Deletes saved worlds, which cannot be undone. Needs the permission
+/// `host:saved-worlds/delete`.
+///
+/// orewyn:contract host
+interface delete {
+  /// Unloads the saved world if it is loaded, and deletes its files, at the end of the tick.
+  /// Worlds of the config and temporary worlds are never saved worlds.
+  delete-world: func(world-name: string) -> result<_, string>;
+}

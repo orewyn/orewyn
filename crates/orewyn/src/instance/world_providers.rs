@@ -136,7 +136,7 @@ pub(crate) fn chunked(
         let g: Arc<WasmGenerator> = Arc::clone(g);
         p.generators.insert(id.clone(), g);
     }
-    out.templates = crate::instance::templates::open(&shared, &p)?;
+    out.templates = crate::instance::templates::open(&shared, &p, replay.is_some())?;
     Ok(out)
 }
 

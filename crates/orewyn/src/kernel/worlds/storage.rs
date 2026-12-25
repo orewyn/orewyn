@@ -46,6 +46,17 @@ impl Worlds {
         }
     }
 
+    /// Adds or takes one world whose changes reach storage.
+    pub(crate) fn set_written(&self, world: &str, written: bool) {
+        if let Ok(mut s) = self.storage.lock() {
+            if written {
+                s.writable.insert(world.to_owned());
+            } else {
+                s.writable.remove(world);
+            }
+        }
+    }
+
     /// The ID of a world that storage is written for.
     fn writable(&self, world: Handle) -> Result<String, String> {
         let id = self.known(world)?;

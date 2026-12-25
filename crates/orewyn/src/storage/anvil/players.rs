@@ -58,6 +58,7 @@ pub struct PlayerData {
 }
 
 mod inventory;
+mod plugin_data;
 mod respawn;
 
 use inventory::{read_items, write_items};
