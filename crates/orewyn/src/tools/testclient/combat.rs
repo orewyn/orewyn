@@ -26,6 +26,8 @@ pub enum Fought {
     },
     /// The food or drink in use is finished.
     Consumed,
+    /// A totem of undying saved this entity.
+    Totem(i32),
     /// The difficulty that the client was told.
     Difficulty(Difficulty),
     /// An entity took damage: its ID, the damage type ID and who caused it.
@@ -82,6 +84,7 @@ pub enum Fought {
 const DEATH_ANIMATION: i8 = 3;
 const IMMEDIATE_RESPAWN: u8 = 11;
 const USE_FINISHED: i8 = 9;
+const TOTEM_ANIMATION: i8 = 35;
 
 /// `key(argument,argument)` of a translated component.
 fn translated(text: &TextComponent) -> Option<String> {
@@ -137,6 +140,7 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         }
         Clientbound::EntityEvent(e) if e.event_id == USE_FINISHED => Fought::Consumed,
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
+        Clientbound::EntityEvent(e) if e.event_id == TOTEM_ANIMATION => Fought::Totem(e.entity_id),
         Clientbound::PlayerCombatKill(k) => {
             Fought::Died(translated(&k.message).unwrap_or_default())
         }

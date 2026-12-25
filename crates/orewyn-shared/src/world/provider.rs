@@ -1,25 +1,20 @@
-//! The typed form of the three engine contracts, for native providers.
+//! The typed form of the world generation contract, for native generators.
 //!
-//! The WIT contracts carry bytes (see [`crate::world::codec`]); a native provider implements these
-//! traits and the kernel calls them without encoding. A WebAssembly provider goes through the
-//! contract and the codec. Generation, storage and light code depend on these traits and on this
-//! crate, not on each other.
+//! The WIT contract carries bytes (see [`crate::world::codec`]); a native generator implements the
+//! trait and the kernel calls it without encoding. A WebAssembly generator goes through the
+//! contract and the codec.
 //!
 //! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
-use crate::world::behaviour::Pos;
 use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
-use crate::world::light::{ChunkLight, LightSection};
 use crate::world::prelude::*;
 use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan};
 use alloc::sync::Arc;
 
-mod storage;
-mod upgrade;
-pub use storage::{OldChunk, WorldStorage};
-pub use upgrade::WorldUpgrader;
+mod old;
+pub use old::{OldChunk, OldChunks};
 
 /// A neighbour chunk, with its offset from the chunk that is made.
 #[derive(Debug, Clone, Copy)]
@@ -70,9 +65,9 @@ pub trait WorldGenerator: Send + Sync {
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
 
     /// Tells the generator that `world` keeps its chunks in `storage`, so that it can blend
-    /// new terrain with the chunks of an older version ([`WorldStorage::old_chunk`]).
+    /// new terrain with the chunks of an older version ([`OldChunks::old_chunk`]).
     /// The default generator does not blend.
-    fn use_storage(&self, _world: &WorldCtx, _storage: Arc<dyn WorldStorage>) {}
+    fn use_storage(&self, _world: &WorldCtx, _storage: Arc<dyn OldChunks>) {}
 
     /// Whether a new chunk of `world` comes with the animals of its biome, which the
     /// spawning of the world places.
@@ -163,46 +158,6 @@ pub fn check_dimension(
     ))
 }
 
-/// The kind of data that [`WorldUpgrader::upgrade`] takes: a chunk.
-pub const UPGRADE_CHUNK: &str = "chunk";
-/// The root compound of `level.dat`.
-pub const UPGRADE_LEVEL: &str = "level.dat";
-/// One block entity.
-pub const UPGRADE_BLOCK_ENTITY: &str = "block-entity";
-/// One chunk of an entity file: `DataVersion`, `Position` and `Entities`.
-pub const UPGRADE_ENTITIES: &str = "entities";
-
 /// The key of a chunk's entities in the opaque part of a chunk: the `Entities` list of an
 /// entity chunk. Storage keeps it, generation adds to it and spawning reads it.
 pub const ENTITIES_KEY: &str = "orewyn:entities";
-/// The oldest `DataVersion` that is upgraded: 1.18.
-pub const UPGRADE_OLDEST: i32 = 2860;
-
-/// `orewyn:lighting/api`.
-pub trait Lighting: Send + Sync {
-    /// The light of `chunk`, with its neighbours at `features` or higher.
-    ///
-    /// # Errors
-    ///
-    /// Returns a message if the light cannot be calculated.
-    fn light(
-        &self,
-        world: &WorldCtx,
-        chunk: &Chunk,
-        neighbours: &[NeighbourRef<'_>],
-    ) -> Result<ChunkLight, String>;
-
-    /// The light that differs after `changed`. `chunks` have the new blocks and the old light.
-    fn update(&self, chunks: &[&Chunk], changed: &[Pos]) -> Vec<LightSection>;
-
-    /// Whether a change from the state `old` to `new` can change light; yes if unsure.
-    fn changes_light(&self, _old: u32, _new: u32) -> bool {
-        true
-    }
-
-    /// The light levels that the state takes from what passes it, 0 to 15. A beacon's beam
-    /// stops at 15.
-    fn dampening(&self, _state: u32) -> u8 {
-        0
-    }
-}

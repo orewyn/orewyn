@@ -39,8 +39,7 @@ impl State {
         let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
             return;
         };
-        // ponytail: a mob only takes the fireball, until mobs have health (issue 207).
-        if let Some(target) = target.filter(|t| self.members.contains_key(t)) {
+        if let Some(target) = target {
             let blow = Projectile {
                 attacker: shot.owner,
                 velocity: shot.flight.velocity,
@@ -73,6 +72,7 @@ impl State {
     /// dispensed fire charge to be this.
     fn fireball_lights(&mut self, world: &str, block: Pos, face: Side) {
         let burnt = Dispensed {
+            components: &[],
             item: "minecraft:fire_charge",
             from: block,
             facing: face,

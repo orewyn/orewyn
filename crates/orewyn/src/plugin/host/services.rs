@@ -5,6 +5,7 @@
 use crate::kernel::PluginFolder;
 
 use crate::plugin::host::db::PluginDb;
+use crate::plugin::host::host_cluster::ClusterCalls;
 use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::jobs::JobPool;
@@ -28,6 +29,8 @@ pub struct HostServices {
     pub images: Renderer,
     /// `host:jobs`.
     pub jobs: JobPool,
+    /// `host:cluster`.
+    pub cluster: ClusterCalls,
     /// `host:profiles`.
     pub profiles: PluginProfiles,
     /// `host:http/send`.

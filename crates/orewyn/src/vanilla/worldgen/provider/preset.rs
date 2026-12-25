@@ -3,7 +3,7 @@
 use std::sync::{Arc, PoisonError};
 
 use orewyn_shared::world::Preset;
-use orewyn_shared::world::provider::{OldChunk, WorldCtx, WorldStorage};
+use orewyn_shared::world::provider::{OldChunk, OldChunks, WorldCtx};
 
 use super::VanillaGenerator;
 use crate::vanilla::worldgen::blending::OldTerrain;
@@ -47,7 +47,7 @@ impl VanillaGenerator {
 
     /// Makes the generator that serves `world` blend with the old chunks in `storage`.
     /// Only the overworld has old terrain to blend with.
-    pub(super) fn blend(&self, world: &WorldCtx, storage: Arc<dyn WorldStorage>) {
+    pub(super) fn blend(&self, world: &WorldCtx, storage: Arc<dyn OldChunks>) {
         if self.stem.id != Stem::OVERWORLD.id || !storage.may_hold_old_chunks(&world.world) {
             return;
         }

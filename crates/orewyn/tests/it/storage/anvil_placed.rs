@@ -2,9 +2,9 @@
 //! their chunk loads, and written back as they were.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use orewyn::protocol::Encode;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{ChunkPos, Frame, PlacedBody, SavedPlaced, Stand};
 
 use crate::storage::anvil_entities::{HERE, entry, load_and_save, open, stored, world};
@@ -127,6 +127,7 @@ fn the_stack_of_a_frame_that_generation_hung_is_saved() {
             ..Frame::default()
         }),
         nbt: Vec::new(),
+        values: Vec::new(),
     }]);
     storage.save("orewyn:world", &[chunk]).unwrap();
     let again = open(dir.path())

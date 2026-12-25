@@ -40,6 +40,8 @@ pub struct Grids {
 /// One recipe of the smithing table: a template, a base and an addition.
 #[derive(Debug, Clone)]
 pub struct Smithing {
+    /// Its ID, which advancements name.
+    pub name: Arc<str>,
     /// What each of the three places takes, in that order.
     pub inputs: [Ingredient; 3],
     /// What the three stacks make, which reads components and so is storage's.
@@ -120,6 +122,13 @@ impl Recipes {
     #[must_use]
     pub fn smith(&self, grid: &[Option<&ItemStack>]) -> Option<Made> {
         self.smithing.iter().find_map(|s| s.recipe.craft(grid, 3))
+    }
+
+    /// The ID of the recipe by which the smithing table makes something of these.
+    #[must_use]
+    pub fn smithed_by(&self, grid: &[Option<&ItemStack>]) -> Option<Arc<str>> {
+        let made = |s: &&Smithing| s.recipe.craft(grid, 3).is_some();
+        self.smithing.iter().find(made).map(|s| Arc::clone(&s.name))
     }
 
     /// The items that each place of the smithing table takes, over every recipe.

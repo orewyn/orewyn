@@ -1,4 +1,4 @@
-//! The providers of the three world engine contracts that are linked into the server, and the
+//! The providers of the world generator, storage and lighting that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
 mod set;
@@ -202,7 +202,7 @@ fn one_world(
     let meta = match &providers.storage {
         Some(s) if w.read_only => s.open_read_only(&w.id, &w.path, &dimension),
         Some(s) => s.open(&w.id, &w.path, &dimension),
-        None => Ok(orewyn_shared::world::codec::WorldMeta::default()),
+        None => Ok(crate::model::world_storage::WorldMeta::default()),
     }
     .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
     let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());

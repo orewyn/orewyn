@@ -1,63 +1,48 @@
-//! Moving a player of a proxy to another game instance on the same connection:
-//! the client is asked for the cookies that the new instance wants, that
-//! instance is asked to take the player, and then the client goes back to
+//! Moving a player of a proxy to another instance on the same connection: the
+//! client is asked for the cookies that a game instance wants, the new instance
+//! is asked to take the player, and then the client goes back to
 //! configuration, which makes it forget the world that it was in
-//! ([ADR i0268](../../../../docs/adr/i0268-switching-instances.md)).
+//! ([ADR i0268](../../../../docs/adr/i0268-switching-instances.md),
+//! [ADR i0273](../../../../docs/adr/i0273-switching-to-external-instances.md)).
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use tokio::sync::mpsc;
-use tokio::task::JoinHandle;
-
-use crate::model::{ClientInfo, ConnectionInfo, LoginDecision, LoginRequest, PlayerProfile, Text};
+use crate::model::{ClientInfo, ConnectionInfo, Text};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
-use crate::protocol::generated::play::clientbound::{CookieRequest, StartConfiguration};
-use crate::protocol::generated::play::serverbound::CookieResponse;
-use crate::protocol::{Identifier, marker};
+use crate::protocol::generated::play::clientbound::StartConfiguration;
+use crate::protocol::marker;
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, frame_limit};
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::control::Control;
+use crate::edge::states::external;
 use crate::edge::states::login::LoginSlot;
-use crate::edge::states::{budget, client_info, configuration, world};
+use crate::edge::states::{budget, client_info, world};
 
-/// Where the player goes: the edge of a game instance that accepted them.
-pub(crate) struct Next {
-    pub(crate) ctx: Arc<EdgeContext>,
-    /// Gives the place back if the player does not get there.
-    pub(crate) slot: LoginSlot,
+mod moves;
+mod pending;
+mod rescue;
+
+pub(super) use moves::Moves;
+pub(super) use pending::{Switching, start};
+
+/// Where the player goes: an instance that accepted them.
+pub(crate) enum Next {
+    /// The edge of a game instance.
+    Game {
+        ctx: Arc<EdgeContext>,
+        /// Gives the place back if the player does not get there.
+        slot: LoginSlot,
+    },
+    /// An external instance, whose login waits for the client.
+    External(Box<external::LoggedIn>),
 }
 
-/// A cookie that the client answered with: its name and, if the client has
-/// it, its bytes.
-type Cookie = (String, Option<Vec<u8>>);
-
-/// A move that waits for the client's cookies and the game instance's answer.
-/// The wait is a task of its own: when the connection ends first, the task
-/// still takes the answer and drops it, which gives an accepted player's
-/// place back.
-pub(crate) struct Switching {
-    /// Takes the client's answers to the cookie requests.
-    cookies: mpsc::Sender<Cookie>,
-    next: JoinHandle<Result<Next, Text>>,
-}
-
-impl Switching {
-    /// Passes on a `cookie_response`. One that nothing asked for is dropped.
-    pub(super) fn cookie(&self, answer: &CookieResponse) {
-        let payload = answer.payload.as_ref().map(|p| p.to_vec());
-        // Only a client that sends more than it was asked for fills the queue.
-        let _ = self.cookies.try_send((answer.key.to_string(), payload));
-    }
-}
-
-/// Asks the game instance `name` to take the player, after the client gave
-/// the cookies that it wants. The player plays on until it answers. A second
-/// ask meanwhile is dropped.
+/// A move of a player on a game instance. A second ask meanwhile is dropped.
 pub(super) async fn ask(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
@@ -68,68 +53,15 @@ pub(super) async fn ask(
     if switching.is_some() {
         return Ok(());
     }
-    let why = match ctx.shared.game(name) {
-        None => format!("There is no instance named {name} to move to."),
-        Some(next) if std::ptr::eq(next.as_ref(), ctx) => format!("You are already on {name}."),
-        Some(next) => {
-            let mut asked = Vec::new();
-            for name in next.link.wanted_cookies().iter() {
-                if let Ok(key) = Identifier::new(name) {
-                    io.send(&CookieRequest { key }).await?;
-                    asked.push(name.clone());
-                }
+    match start(ctx, ctx.game.as_deref(), name, profile, connection) {
+        Ok(moving) => {
+            for request in moving.requests() {
+                io.send(&request).await?;
             }
-            let (cookies, answers) = mpsc::channel(asked.len().max(1));
-            let uuid = profile.id;
-            let mut request = LoginRequest {
-                profile: PlayerProfile {
-                    uuid,
-                    name: profile.name.clone(),
-                },
-                connection: connection.clone(),
-                cookies: Vec::new(),
-            };
-            let timeout = ctx.settings.handshake_timeout;
-            let task = tokio::spawn(async move {
-                request.cookies = collect(answers, asked, timeout).await?;
-                match next.link.login(request).await {
-                    LoginDecision::Allow | LoginDecision::Route(_) => {
-                        let slot = LoginSlot::new(&next.link, uuid);
-                        Ok(Next { ctx: next, slot })
-                    }
-                    LoginDecision::Refuse(reason) => Err(reason),
-                }
-            });
-            *switching = Some(Switching {
-                cookies,
-                next: task,
-            });
-            return Ok(());
+            *switching = Some(moving);
+            Ok(())
         }
-    };
-    world::message(io, &Text::plain(why)).await
-}
-
-/// The cookies of `asked` that the client has, once it answered for each.
-async fn collect(
-    mut answers: mpsc::Receiver<Cookie>,
-    mut asked: Vec<String>,
-    within: Duration,
-) -> Result<Vec<(String, Vec<u8>)>, Text> {
-    let mut found = Vec::new();
-    let all = async {
-        while !asked.is_empty() {
-            let (name, payload) = answers.recv().await?;
-            if let Some(at) = asked.iter().position(|a| *a == name) {
-                asked.swap_remove(at);
-                found.extend(payload.map(|p| (name, p)));
-            }
-        }
-        Some(())
-    };
-    match tokio::time::timeout(within, all).await {
-        Ok(Some(())) => Ok(found),
-        _ => Err(Text::plain("Your client did not answer, so you stay here.")),
+        Err(why) => world::message(io, &why).await,
     }
 }
 
@@ -153,7 +85,9 @@ pub(super) async fn take(
     match answer {
         Ok(next) => {
             // Its link may have ended since it answered.
-            if !ctx.shared.is_linked(&next.ctx) {
+            if let Next::Game { ctx: there, .. } = &next
+                && !ctx.shared.is_linked(there)
+            {
                 let why = Text::plain("The instance that you were moving to is gone.");
                 return world::message(io, &why).await.map(|()| None);
             }
@@ -164,18 +98,16 @@ pub(super) async fn take(
     }
 }
 
-/// Takes the client from play through configuration with the new game
-/// instance's registries, and back to play.
-pub(crate) async fn reconfigure(
+/// Takes the client out of play: it forgets its world and is in
+/// configuration, where the next instance takes it.
+pub(crate) async fn leave_play(
     mut io: Io<marker::Play>,
     ctx: &EdgeContext,
     info: &mut ClientInfo,
-) -> Result<Io<marker::Play>, EdgeError> {
+) -> Result<Io<marker::Configuration>, EdgeError> {
     io.send(&StartConfiguration).await?;
     acknowledged(&mut io, ctx, info).await?;
-    let io = io.into_state(frame_limit::CONFIGURATION);
-    let io = configuration::begin(io, ctx, info).await?;
-    configuration::finish(io, ctx, info).await
+    Ok(io.into_state(frame_limit::CONFIGURATION))
 }
 
 /// Reads play packets until the client has left play. What they say about the
@@ -204,27 +136,5 @@ async fn acknowledged(
             }
             _ => {}
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn a_move_waits_for_each_cookie_that_it_asked_for_and_not_forever() {
-        let (answers, queue) = mpsc::channel(4);
-        let asked = vec!["test:a".to_owned(), "test:b".to_owned()];
-        for (name, payload) in [("test:b", None), ("test:c", Some(1)), ("test:a", Some(2))] {
-            let payload = payload.map(|byte| vec![byte]);
-            let _ = answers.send((name.to_owned(), payload)).await;
-        }
-        let got = collect(queue, asked.clone(), Duration::from_millis(100)).await;
-        assert_eq!(got.ok(), Some(vec![("test:a".to_owned(), vec![2])]));
-
-        // A client that stays silent: the sender is kept, so only time ends it.
-        let (_silent, queue) = mpsc::channel(1);
-        let got = collect(queue, asked, Duration::from_millis(100)).await;
-        assert!(got.is_err());
     }
 }

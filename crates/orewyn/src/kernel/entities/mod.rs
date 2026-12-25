@@ -5,26 +5,31 @@
 //! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
 //! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! All are saved with their chunk (module `saving`), but for those in flight.
+//! All are saved with their chunk (module `saving`).
 //!
 //! `ponytail:` the caller moves the others.
 
 mod apply;
 mod breeding;
+mod bucket;
 mod clicks;
 mod eggs;
 mod grids;
+mod handwork;
 mod leash;
 mod living;
 mod native;
 mod op;
 mod plugins;
 mod saving;
+mod shearing;
 pub(crate) mod sizes;
 mod spawning;
+mod taming;
+mod using;
 mod values;
 mod walkers;
-mod wounds;
+pub(crate) mod wounds;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
@@ -34,7 +39,7 @@ pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::SavedEntity;
-use orewyn_shared::world::mobs::{Life, MobMind};
+use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
 use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
@@ -88,6 +93,8 @@ pub(crate) struct Entity {
     pub head: Option<f32>,
     /// The age and love of an animal.
     pub life: Life,
+    /// Who tamed it, and whether it sits.
+    pub tame: Option<Tame>,
     /// What hits left of it.
     pub wounds: wounds::Wounds,
     /// The player whose food made it fall in love.
@@ -161,6 +168,7 @@ impl Entity {
             head: None,
             steered: false,
             life: Life::default(),
+            tame: None,
             wounds: wounds::Wounds::default(),
             lover: None,
             leash: None,

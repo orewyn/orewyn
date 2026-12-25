@@ -131,6 +131,8 @@ pub const IMAGES_SENDER: &str = "host:images";
 
 /// The sender of the message that carries the result of a job to the copy that started it.
 pub const JOBS_SENDER: &str = "host:jobs";
+/// The sender of the answers of cluster calls.
+pub const CLUSTER_SENDER: &str = "host:cluster";
 /// The sender of the one message that a job copy gets: its input.
 pub const JOB_INPUT_SENDER: &str = "host:jobs/run";
 /// The event that a job copy raises with its result.

@@ -2,7 +2,7 @@
 
 use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
-use crate::plugin::host::{HostServices, JobPool, Locator, Renderer};
+use crate::plugin::host::{ClusterCalls, HostServices, JobPool, Locator, Renderer};
 use crate::plugin::host::{PluginFetch, PluginProfiles};
 use std::sync::Arc;
 
@@ -113,6 +113,7 @@ pub(crate) fn services(
     config: &Config,
     link: &EdgeLink,
     names: Arc<crate::instance::directory::Names>,
+    cluster: ClusterCalls,
 ) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
@@ -123,6 +124,7 @@ pub(crate) fn services(
         structures: Locator::new(link.clone())?,
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,
+        cluster,
         profiles: PluginProfiles::new(names, link.clone()),
         fetch: PluginFetch::new(
             crate::instance::plugin_fetch::of(config.plugins.hosts.clone()),

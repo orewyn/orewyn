@@ -11,6 +11,7 @@ use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::Deed;
 
 impl State {
     /// Carries out a click of a client, then shows the true contents.
@@ -127,7 +128,7 @@ impl State {
         })
     }
 
-    /// Unlocks the recipe of what a click took from a crafting grid.
+    /// Tells of the recipe of what a click took from a crafting grid or a smithing table.
     fn award_taken(
         &mut self,
         player: EntityId,
@@ -135,14 +136,24 @@ impl State {
         grid: Option<&Grid>,
         before: &[Slot],
     ) {
-        if let (Some(made), Some(grid)) = (taken, grid)
-            && let Make::Craft(_) = grid.make
-        {
-            let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
-            let items: Vec<i32> = inputs
-                .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
-                .collect();
-            self.award_crafted(player, made.kind.id, &items);
+        let (Some(made), Some(grid)) = (taken, grid) else {
+            return;
+        };
+        let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
+        match grid.make {
+            Make::Craft(_) => {
+                let items: Vec<i32> = inputs
+                    .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
+                    .collect();
+                self.award_crafted(player, made.kind.id, &items);
+            }
+            Make::Smith => {
+                let stacks: Vec<_> = inputs.map(|s| s.stack.as_ref()).collect();
+                if let Some(recipe) = self.inventories.data.recipes.smithed_by(&stacks) {
+                    self.deed(player, || Deed::Crafted(recipe.to_string()));
+                }
+            }
+            _ => {}
         }
     }
 

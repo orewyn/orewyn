@@ -52,4 +52,4 @@ For a map that the plugin ships, such as a minigame arena, do not write `generat
 
 ## Does not cover
 
-Storage and lighting providers (the same pattern, not bridged to plugins yet). Reading blocks in a game plugin: `orewyn-extension`. Engine contracts in general: `orewyn-foundation`.
+Lighting and storage, which a plugin cannot provide. Reading blocks in a game plugin: `orewyn-extension`. Engine contracts in general: `orewyn-foundation`.

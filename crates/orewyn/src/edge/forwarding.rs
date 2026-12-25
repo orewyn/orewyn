@@ -74,6 +74,14 @@ pub struct Forwarded {
     pub profile: Profile,
 }
 
+impl Forwarded {
+    /// The player of `profile`, who connected from `address`.
+    #[must_use]
+    pub const fn new(address: IpAddr, profile: Profile) -> Self {
+        Self { address, profile }
+    }
+}
+
 /// Why a forwarding payload is refused.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]

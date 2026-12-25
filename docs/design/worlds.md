@@ -19,15 +19,13 @@ A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecra
 
 ## Engine contracts for worlds (0.1.0)
 
-Three exclusive engine contracts, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
+One exclusive engine contract, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
 
 | Contract | What it does | First-party provider |
 |---|---|---|
 | `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `vanilla:overworld`, `test:flat` |
-| `orewyn:world-storage/api` | `open` (with a read-only flag), `stored`, `load`, `save`, `close` | `vanilla:anvil`, `polar:storage` |
-| `orewyn:lighting/api` | `light` | `vanilla:lighting` |
 
-A world names its provider of each in its config ([guide](../guides/worlds.md)). Chunks travel as bytes in the formats of `orewyn_shared::world::codec`; native providers implement the typed traits in `orewyn_shared::world::provider` and skip the bytes.
+A world names its generator, storage and lighting in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are built in ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)): the storages implement the trait `orewyn::model::world_storage::WorldStorage` ([ADR i1174](../adr/i1174-world-storage-lives-in-the-instance.md)), and `vanilla:lighting` implements `orewyn::model::lighting::Lighting` ([ADR i1178](../adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)). The chunks of a WebAssembly generator travel as bytes in the formats of `orewyn_shared::world::codec`; a native generator implements the trait in `orewyn_shared::world::provider` and skips the bytes.
 
 ## Lighting (0.1.0)
 
@@ -155,7 +153,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Templates and copies (0.1.3)
 
-A template is a named, read-only world, declared by the admin in config and opened read-only through `orewyn:world-storage/api` ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
+A template is a named, read-only world, declared by the admin in config and opened read-only by its storage ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
 - A copy shares the template's chunk objects. The first write to a chunk copies only that chunk ([ADR 0224](../adr/0224-copy-on-write-chunks.md)). Memory per copy is the written chunks plus a fixed cost for each loaded chunk.
 - A chunk of a copy comes from its own changes, then the template, then the generator. Without a generator, a chunk outside the template is empty.
@@ -189,7 +187,7 @@ Not as vanilla: a player that joins inside a portal has no cooldown, an End arri
 
 ## Entity and point of interest files ([ADR 0221](../adr/0221-entity-and-poi-files-and-the-coverage-table.md))
 
-Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Falling blocks, primed TNT, minecarts and the placed entities are chunk data. Mobs, dropped items, experience orbs and the entities of plugins are entities of the store that are saved with their chunk ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the kernel writes them into the chunk before a save or an unload, and takes them up when the chunk loads. A chunk that is not loaded and has an entity in it loads for that, so that it can be saved ([ADR i1125](../adr/i1125-entities-load-the-chunk-they-are-in.md)). A mob of a vanilla world shows the colour, variant and name of its NBT, which `vanilla:anvil` reads ([ADR i1123](../adr/i1123-loaded-mobs-show-their-looks.md)). Its display and interaction entities are run too, and show their saved looks ([ADR i1126](../adr/i1126-loaded-displays-are-shown.md)). Every other entity is kept as it is.
+Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Falling blocks, primed TNT, minecarts and the placed entities are chunk data. Mobs, dropped items, experience orbs, arrows, tridents, thrown things ([ADR i1124](../adr/i1124-shots-are-saved-with-their-chunk.md)) and the entities of plugins are entities of the store that are saved with their chunk ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the kernel writes them into the chunk before a save or an unload, and takes them up when the chunk loads. A chunk that is not loaded and has an entity in it loads for that, so that it can be saved ([ADR i1125](../adr/i1125-entities-load-the-chunk-they-are-in.md)). A mob of a vanilla world shows the colour, variant and name of its NBT, which `vanilla:anvil` reads ([ADR i1123](../adr/i1123-loaded-mobs-show-their-looks.md)). Its display and interaction entities are run too, and show their saved looks ([ADR i1126](../adr/i1126-loaded-displays-are-shown.md)). Every other entity is kept as it is.
 
 Armour stands, item frames, glow item frames and paintings are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
 
@@ -199,14 +197,14 @@ A player places them as in vanilla: on the same faces, with the same need for su
 - An armour stand does not fall, and does not rest on slabs.
 - A hanging entity is not popped off when its support goes, and none of the four can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
 - The `entity_data` and `custom_name` components of the item are not applied.
-- Plugins do not see these entities.
+- Plugins do not list these entities. They can store values on one that a player hits or uses, by its UUID ([ADR i1140](../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).
 
 A point of interest is a block that is looked up by type, with a number of tickets to claim ([ADR i0228](../adr/i0228-one-index-of-points-of-interest.md)). The kernel has one index of them. For the chunks in memory, `WorldChunks::points_within` finds the points of some types in a square around a block, by whether their tickets are free or taken, and `claim_point` and `release_point` change a claim at once. A search of the whole world, as for a portal or `locate poi`, also reads the `poi/` files of the other chunks. The points follow the blocks: a point whose block goes loses its claims. Claims are saved as vanilla's `free_tickets`. Plugins cannot query the index yet.
 
 ## World storage
 
-World storage is an exclusive slot for each world. The default foundation is vanilla:anvil.
+Each world has one storage, built into the instance. The default is `vanilla:anvil`.
 
 | Format | Description | Use | Milestone |
 |---|---|---|---|
@@ -217,20 +215,20 @@ World storage is an exclusive slot for each world. The default foundation is van
 | Bedrock LevelDB | Bedrock world format | Bedrock worlds | After v1 |
 | Database | Chunks in a database | Sharding | After v1 |
 
-- The core chunk model is independent of format. Storage foundations convert to and from it.
+- The core chunk model is independent of format. Storages convert to and from it.
 - A separate world-upgrade foundation upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
 ## The upgrade foundation (0.1.4)
 
-`orewyn:world-upgrade/api` is a shared engine contract ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
+The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). A plugin cannot replace it: it is not a contract ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
 `vanilla:anvil` calls it when it opens an older world (`level.dat` and the folder layout) and when it loads an older chunk or entity chunk. As vanilla does on load, it then makes the biomes of each block from the 4x4x4 biomes and the world seed, builds missing heightmaps, and has the chunk lit again. Originals are kept in a backup ([ADR 0145](../adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)). The known differences from vanilla are in [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
 
 ## Blending with old chunks ([ADR i0422](../adr/i0422-blending-with-old-chunks.md))
 
-The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `WorldStorage::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `OldChunks::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
 
-Planned build order: the chunk model, generation, storage and lighting contracts, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
 ## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
 

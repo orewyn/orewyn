@@ -5,12 +5,14 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod allow;
 mod bindings;
 mod boot;
 mod byte_calls;
 mod cache;
 mod cell;
 mod clock;
+mod cluster_serve;
 mod collect;
 mod convert;
 mod copy;
@@ -30,6 +32,7 @@ mod host_blocks;
 mod host_bytes;
 mod host_causes;
 mod host_clients;
+mod host_cluster;
 mod host_contracts;
 mod host_data;
 mod host_database;
@@ -86,8 +89,11 @@ mod wasm_generator;
 mod wasm_plugin;
 
 pub use boot::{Host, LoadReport};
+pub(crate) use cluster_serve::serve as serve_cluster_call;
 pub use error::BootError;
 pub use events::PipelineSettings;
+pub use host_cluster::ClusterCalls;
+pub(crate) use host_cluster::{ClusterCall, MAX_CALL_BYTES};
 pub use host_fetch::PluginFetch;
 pub use host_profiles::PluginProfiles;
 pub use jobs::JobPool;

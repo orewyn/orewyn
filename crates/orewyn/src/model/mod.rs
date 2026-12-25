@@ -36,6 +36,7 @@ mod instance_facts;
 mod interaction;
 pub mod item;
 mod leash;
+pub mod lighting;
 mod link;
 mod live;
 mod live_world;
@@ -50,7 +51,7 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod plugin_folder;
-pub use appearance::AppearanceFormat;
+pub use appearance::{AppearanceFormat, Bucketed};
 pub(crate) use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
@@ -87,6 +88,8 @@ mod weather;
 mod world;
 mod world_info;
 mod world_set;
+pub mod world_storage;
+pub mod world_upgrade;
 
 mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
@@ -166,8 +169,8 @@ pub use status_effect::{
     Effects, INFINITE, Operation,
 };
 pub use structure_block::{
-    StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
-    StructureThing, plain_id_part, structure_id,
+    MAX_RIDER_DEPTH, SchematicEntity, StructureBlockFormat, StructureButton, StructureMode,
+    StructureSettings, StructureSubmit, StructureThing, each_rider, plain_id_part, structure_id,
 };
 pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};

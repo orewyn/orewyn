@@ -1,12 +1,14 @@
 //! A box of a world as a Sponge schematic. The format is
 //! `orewyn_shared::schematic`; this
-//! reads the blocks and block entities out of stored chunks.
+//! reads the blocks, block entities and entities out of stored chunks.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
+
+mod entities;
 
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::schematic::{BlockEntity, Error, MAX_VOLUME, Schematic};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos};
 
 /// Why a schematic was not made.
@@ -74,6 +76,7 @@ pub fn schematic(
             .unwrap_or(&air_name)
     })?;
     out.block_entities = block_entities(&chunks, min, max);
+    out.entities = entities::entities(&chunks, (min, max), blocks);
     Ok(out.write()?)
 }
 

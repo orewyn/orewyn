@@ -1,0 +1,44 @@
+//! The facts of what a player does with items: buckets, rods, tools, beacons, loot and
+//! recipes.
+
+use super::{id, item};
+use crate::model::Deed;
+use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
+
+/// The events of a deed with an item.
+pub(super) fn events(event: &impl Fn(Trigger) -> TriggerEvent, deed: &Deed) -> Vec<TriggerEvent> {
+    let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
+    match deed {
+        Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
+        Deed::Fished { rod, item: caught } => {
+            let hooked = event(Trigger::FishingRodHooked).with("rod", item(rod));
+            vec![match caught {
+                Some(caught) => hooked.with("item", item(caught)),
+                None => hooked,
+            }]
+        }
+        Deed::Durability {
+            item: tool,
+            left,
+            delta,
+        } => vec![
+            event(Trigger::ItemDurabilityChanged)
+                .with("item", item(tool))
+                .with("durability", Fact::Number((*left).into()))
+                .with("delta", Fact::Number((*delta).into())),
+        ],
+        Deed::ConstructBeacon(levels) => one(
+            Trigger::ConstructBeacon,
+            "level",
+            Fact::Number((*levels).into()),
+        ),
+        Deed::ContainerLoot(table) => one(
+            Trigger::PlayerGeneratesContainerLoot,
+            "loot_table",
+            id(table),
+        ),
+        Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
+        Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),
+        _ => Vec::new(),
+    }
+}

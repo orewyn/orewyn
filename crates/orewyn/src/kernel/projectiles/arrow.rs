@@ -91,8 +91,9 @@ impl State {
             self.damage_cart(&world, number, Harm::hit(amount, shot.owner));
             return self.end_or_pierce(id, shot, pierces);
         }
-        // ponytail: a mob only takes the arrow, until mobs have health (issue 207).
-        if !self.members.contains_key(&target) {
+        // ponytail: a mob that has no health only takes the arrow.
+        let player = self.members.contains_key(&target);
+        if !player && self.mob_at(target).is_none() {
             return self.end_or_pierce(id, shot, pierces);
         }
         let hit = Projectile {
@@ -104,13 +105,16 @@ impl State {
             shove: shove(shot.flight.velocity, enchanted.knockback),
         };
         if self.projectile_hit(target, &hit) {
-            if let Some(owner) = shot.owner.filter(|&o| o != target) {
+            if let Some(owner) = shot.owner.filter(|&o| player && o != target) {
                 self.sound_to(owner, "entity.arrow.hit_player");
             }
             if enchanted.burning {
                 self.ignite(target, FLAME_SECONDS);
             }
-            self.arrow_effects(id, &shot, target);
+            // ponytail: mobs have no status effects, so a tipped arrow only hurts them.
+            if player {
+                self.arrow_effects(id, &shot, target);
+            }
             return self.end_or_pierce(id, shot, pierces);
         }
         // Who cannot be hurt now sends it back.

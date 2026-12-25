@@ -1,0 +1,76 @@
+//! What a thrown thing can hit, and their boxes.
+
+use orewyn_shared::world::physics::Aabb;
+
+use super::Shot;
+use crate::kernel::entities::Entity;
+use crate::kernel::minecart::{HEIGHT, WIDTH};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::GameMode;
+
+/// The width and height of a player, standing and sneaking.
+const PLAYER: f64 = 0.6;
+const STANDING: f64 = 1.8;
+const SNEAKING: f64 = 1.5;
+
+impl State {
+    /// The box of a player that a thing can hit.
+    pub(crate) fn player_box(&self, world: &str, player: EntityId) -> Option<Aabb> {
+        let there = self.members.get(&player).is_some_and(|w| w == world);
+        let mode = self.worlds.client_of(player).map(|c| c.mode);
+        let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
+        let at = self.parts.positions.get(&player)?.block();
+        let height = if sneaking { SNEAKING } else { STANDING };
+        (there && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(player))
+            .then(|| Aabb::of_entity(at, PLAYER, height))
+    }
+
+    /// Whether the thrower is still in the way that the thing is about to fly.
+    pub(super) fn near_owner(&self, world: &str, shot: &Shot) -> bool {
+        let owner = shot.owner.and_then(|o| self.player_box(world, o));
+        let way = shot
+            .flight
+            .body()
+            .expanded(shot.flight.velocity)
+            .shrunk(-1.0);
+        owner.is_some_and(|owner| way.intersects(&owner))
+    }
+
+    /// The players, mobs and carts that a thing can hit, with their boxes.
+    pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+        // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
+        let past = shot.arrow.is_some() && self.pvp_forbids(shot.owner, world);
+        let players = self.players.values().filter_map(|&p| {
+            let own = shot.owner == Some(p) && !shot.left_owner;
+            if past || own || shot.has_passed(p) {
+                return None;
+            }
+            Some((p, self.player_box(world, p)?))
+        });
+        let mobs = self.entities.all.iter().filter_map(|(&id, e)| {
+            let body = mob_box(e)?;
+            (e.world == world && !shot.has_passed(id)).then_some((id, body))
+        });
+        let carts = self
+            .known_carts(world)
+            .into_iter()
+            .filter(|&(id, _)| !shot.has_passed(id))
+            .map(|(id, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+        players.chain(mobs).chain(carts).collect()
+    }
+}
+
+fn mob_box(e: &Entity) -> Option<Aabb> {
+    // Nothing meets a body that falls over.
+    if e.wounds.is_dying() {
+        return None;
+    }
+    let build = e.living.as_ref()?.build;
+    let [height, ..] = build.heights;
+    Some(Aabb::of_entity(
+        e.position,
+        f64::from(build.width),
+        f64::from(height),
+    ))
+}

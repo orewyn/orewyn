@@ -1,5 +1,6 @@
 //! The providers that the server links in.
 
+use crate::model::world_storage::WorldStorage;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -9,7 +10,6 @@ use crate::storage::anvil::RegionFormat;
 use crate::vanilla::worldgen::provider::VanillaGenerator;
 use crate::vanilla::worldgen::stem::Stem;
 use anyhow::Context as _;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 
 use crate::instance::world_providers::WorldProviders;

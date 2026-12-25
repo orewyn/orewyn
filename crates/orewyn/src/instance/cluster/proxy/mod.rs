@@ -6,7 +6,6 @@ mod front;
 #[cfg(not(feature = "java"))]
 #[path = "no_front.rs"]
 mod front;
-mod plugins;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
@@ -68,6 +67,8 @@ impl Proxy {
             member,
             games,
             external,
+            secret_file,
+            fallback,
         } = &config.cluster
         else {
             anyhow::bail!("`mode` is not \"proxy\"");
@@ -89,8 +90,10 @@ impl Proxy {
             );
         }
         let front = Arc::new(Front::prepare(config)?);
-        front.external(external.clone());
-        let (host, plugins) = crate::instance::running::off_the_runtime(|| plugins::start(config))?;
+        front.external(external, secret_file)?;
+        front.fallback(fallback);
+        let (host, plugins) =
+            crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);
         let (addr, accept) = front.listen().await?;
         let (set, linked) = watch::channel(BTreeSet::new());

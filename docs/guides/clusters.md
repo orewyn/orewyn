@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and a lost game instance disconnects its players. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished (milestone 0.6.0): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and the players of a lost game instance [move to another one](#when-a-game-instance-is-lost). [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
 
 ## Make the certificates
 
@@ -65,13 +65,52 @@ address = "10.0.0.20:25565"
 
 In the server's `server.properties`, set `online-mode=false`: the proxy has checked the player already. The server then trusts whoever reaches it, so **let only the proxy connect to it**, with a firewall or a private network. A vanilla or Paper server that has its whitelist on refuses everyone who is not on it.
 
-The server sees the proxy's address, and gives each player an offline UUID and no skin, so `ops.json`, bans and player data there go by the offline UUID. Forwarding the real identity to Paper is [#272](https://github.com/orewyn/orewyn/issues/272).
+### Forwarding the player to Paper
 
-A player stays on an external instance until they disconnect; switching is [#273](https://github.com/orewyn/orewyn/issues/273). There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
+Without forwarding, the server sees the proxy's address and gives each player an offline UUID and no skin. Paper can take the real identity from the proxy with Velocity's "modern" forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)):
+
+```toml
+# orewyn.toml of the proxy
+[forwarding]
+secret-file = "forwarding.secret"   # or set OREWYN_FORWARDING_SECRET
+
+[cluster.external.lobby]
+address = "10.0.0.20:25565"
+forwarding = "velocity"
+```
+
+```yaml
+# config/paper-global.yml of the Paper server
+proxies:
+  velocity:
+    enabled: true
+    online-mode: true   # the proxy's `online-mode`
+    secret: the same text as in forwarding.secret
+```
+
+Keep `online-mode=false` in `server.properties`. A player is refused if the secrets differ, or if the instance does not ask for forwarding.
+
+A vanilla server has no forwarding: leave `forwarding` at its default, `"none"`. It sees the proxy's address, and `ops.json`, bans and player data there go by the offline UUID.
+
+Every server that has the secret can log in as any player on the others, so give it only to servers you trust as much as the proxy. The forwarded data has no nonce or timestamp, so whoever can read the link to the server can send it again. Keeping the server reachable by the proxy only matters with forwarding too.
+
+There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
+
+A player moves to and from an external instance on the same connection, as between game instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR i1192](../adr/i1192-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
+
+```java
+ByteArrayDataOutput out = ByteStreams.newDataOutput();
+out.writeUTF("Connect");
+out.writeUTF("game-1");
+getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
+player.sendPluginMessage(this, "BungeeCord", out.toByteArray());
+```
+
+The external instance logs the player in again at each move, so its own data for the player is what it saved last. What that instance refuses, such as a ban or a full server, is told to the player, who stays where they are.
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans) and their [chat](#chat). It runs no world, only the [plugins of the role `service`](#shared-plugin-state), needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -121,15 +160,25 @@ A program that embeds the instance can also take a value for this instance alone
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
+### Shared plugin state
+
+A plugin that lists the role `service` runs once for the cluster, here, and the plugins of the game instances call it ([cluster scope](sdk/contracts.md#cluster-scope)). Put its package into the plugin folder of the service instance and approve its permissions there, and `plugins.approved` of the caller on each game instance must list the contract that it calls, such as `"acme:bank/api"`. A provider that uses the database needs `[database]` in the config of the service instance. While the service is down, calls fail and play goes on; what the provider keeps in memory is lost when the service process ends.
+
+## Chat
+
+What a player says reaches the players of every game instance that names the same service instance ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). There is nothing to set up.
+
+- The line arrives as the instance of the sender shows it, after its chat plugins.
+- A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
+- A click that tells a plugin does not work on the other instances; other clicks and hovers do.
+- While the service instance is away, chat goes on within each instance. What was said then is not sent later.
+- `say`, `me` and `msg` reach the players of one instance.
+
 ## Operators and bans
-
-`op`, `deop`, `ban`, `ban-ip`, `pardon` and `pardon-ip` on a game instance with `[cluster.service]` hold on every such instance, also when a management client makes the change. A player who is banned is disconnected wherever they are. While the service is down, a change holds where it was made and reaches the others when it is back; of two changes to one entry, the one that reaches the service last wins ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)).
-
-Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.json`, which it rewrites as changes arrive. When an instance links, entries that the service does not know are shared, such as the files of a server that joins the cluster. Entries that the service knows win over the files, so change them with commands, not by editing a file of a stopped instance. The whitelist is not shared, and a proxy has lists of its own.
 
 ## What players see
 
-A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link disconnects its players.
+A new player goes to the first linked game instance of `cluster.games` by name, unless a [proxy plugin](#plugins) picks a game instance or an [external one](#external-instances). While none is linked, the proxy closes new connections. A lost link [moves its players](#when-a-game-instance-is-lost) to another instance.
 
 | Set on the proxy | Set on the game instance |
 |---|---|
@@ -139,7 +188,7 @@ The proxy needs the vanilla data in `data-dir`, of the same release as the game 
 
 ## Plugins
 
-The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, or both. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
+The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, `service` on the service instance, or more than one. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
 A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
 
@@ -187,15 +236,33 @@ An operator of level 2 moves players to another game instance, by its name in `c
 
 The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
 
+## When a game instance is lost
+
+A proxy counts a game instance as lost when their link ends: at once when its process dies or closes the link, and after 30 seconds without a byte when it hangs or the network fails. Its players stay connected. They read that the instance is gone, and the proxy asks other instances to take them until one does:
+
+```toml
+# orewyn.toml of the proxy
+[cluster]
+fallback = ["game-2", "holding"]
+```
+
+The names are of `cluster.games` or `cluster.external`, tried in this order and then again from the start. Without `fallback`, every linked game instance is tried by name. A player whom no instance takes within 60 seconds is disconnected with a reason. An instance that refuses them, such as by its whitelist or player limit, is passed over, and the lost instance takes them back if the list names it and it links again in time.
+
+The new instance checks the player as at [a move](#move-players), and the plugins of the proxy are not asked. With a [service instance](#players-across-instances) the player arrives with what was last saved, once the service has not heard from the lost instance for 25 seconds. Without one, they have what the new instance knows of them.
+
+A **holding world** is an ordinary game instance that does nothing else: a small world, last in `fallback`, with no `[cluster.service]`, so it takes players at once. Players then wait there until they or a plugin move on.
+
+A game instance that stops cleanly disconnects its players itself, and they are not moved: draining is [#281](https://github.com/orewyn/orewyn/issues/281). Players on an external instance that is lost are disconnected.
+
 ## Players across instances
 
-A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)). Advancements and statistics still stay on each instance. The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
+A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects, advancements, statistics and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md), [ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)). The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
 
 A player is saved when they leave, every five minutes and when the instance stops. An instance that is killed loses what happened since the last save, and nothing else. Its players can join another instance once the service has not heard from it for 25 seconds; they wait that long in the loading screen.
 
 While the service is away, players who are online go on playing, and their saves wait in the outbox and arrive later. A join or a switch is refused with a reason, so nobody starts with an empty inventory.
 
-A player whom the service does not know yet brings the player file of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
+A player whom the service does not know yet brings the player file, advancements and statistics of the default world of the instance that they join first. So an instance that joins a cluster keeps its players, but a player who played on several instances before keeps only what the first one they join had.
 
 ## Two proxies
 

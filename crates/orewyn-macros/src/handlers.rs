@@ -14,7 +14,7 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 22] = [
+const PLAIN: [&str; 23] = [
     "tick",
     "timer",
     "message",
@@ -25,6 +25,7 @@ const PLAIN: [&str; 22] = [
     "rendered",
     "job",
     "job_done",
+    "cluster_done",
     "profiled",
     "settings_changed",
     "http",

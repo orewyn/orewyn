@@ -12,7 +12,6 @@ use tokio::time::timeout_at;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::external::{self, Relayed};
 use crate::edge::states::login::slot::LoginSlot;
 
 mod stay;
@@ -32,7 +31,18 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
-        Ok(Some(Arrival::External(relayed))) => external::relay(*relayed, &ctx).await,
+        Ok(Some(Arrival::External(there))) => {
+            let login::Carried {
+                relayed,
+                profile,
+                connection,
+                place,
+            } = *there;
+            let start = stay::Start::External(relayed);
+            let result = stay::run(start, Arc::clone(&ctx), &profile, connection).await;
+            drop(place);
+            result
+        }
         Ok(Some(Arrival::Game(player))) => {
             let Arrived {
                 io,
@@ -41,7 +51,8 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
                 ctx,
                 place,
             } = *player;
-            let result = stay::run(io, ctx, &profile, connection).await;
+            let result =
+                stay::run(stay::Start::Game(Box::new(io)), ctx, &profile, connection).await;
             // The proxy's plugins count the player until here.
             drop(place);
             result
@@ -61,7 +72,7 @@ enum Arrival {
     /// The player is in play.
     Game(Box<Arrived>),
     /// The player is on an external instance.
-    External(Box<Relayed>),
+    External(Box<login::Carried>),
 }
 
 /// A player who reached play.
@@ -96,7 +107,7 @@ async fn before_play(
         .map_err(late)??
     {
         Some(Asked::Game(joining)) => joining,
-        Some(Asked::External(relayed)) => return Ok(Some(Arrival::External(relayed))),
+        Some(Asked::External(there)) => return Ok(Some(Arrival::External(there))),
         None => return Ok(None),
     };
     let ctx = &joining.ctx;
@@ -126,7 +137,7 @@ async fn before_play(
 /// What the client has said when the player may be asked.
 enum Asked {
     Game(Box<Joining>),
-    External(Box<Relayed>),
+    External(Box<login::Carried>),
 }
 
 /// A player in configuration who is not yet through it.
@@ -165,8 +176,8 @@ async fn until_asked(
             let mut connection = connection_info(&hello, remote_ip);
             let player = match login::run(io, &hello, connection.clone(), admission, ctx).await? {
                 login::Outcome::Game(player) => *player,
-                login::Outcome::External(relayed) => {
-                    return Ok(Some(Asked::External(relayed)));
+                login::Outcome::External(there) => {
+                    return Ok(Some(Asked::External(there)));
                 }
             };
             let profile = player.profile;

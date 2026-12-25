@@ -7,10 +7,14 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::Key;
 use crate::config::file::ConfigFile;
+use crate::config::forwarding::ForwardingMode;
 use crate::config::plugins::bad;
 use crate::config::settings::ConfigError;
+
+mod keys;
+
+pub(crate) use keys::KEYS;
 
 /// The values of `mode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -41,6 +45,8 @@ pub struct ClusterFile {
     pub games: BTreeMap<String, String>,
     /// The external instances of a proxy, by name.
     pub external: BTreeMap<String, ExternalFile>,
+    /// Where the players of a lost game instance go, in order.
+    pub fallback: Vec<String>,
     /// The service instance of a game instance: name to `host:port`, at most one.
     pub service: BTreeMap<String, String>,
     /// Where a game instance keeps the writes that wait for the service instance.
@@ -55,6 +61,7 @@ impl Default for ClusterFile {
             listen: "127.0.0.1:25566".to_owned(),
             games: BTreeMap::new(),
             external: BTreeMap::new(),
+            fallback: Vec::new(),
             service: BTreeMap::new(),
             outbox: "outbox.db".to_owned(),
         }
@@ -67,6 +74,9 @@ impl Default for ClusterFile {
 pub struct ExternalFile {
     /// Its `host:port`.
     pub address: String,
+    /// Whether the proxy forwards who a player is to it.
+    #[serde(default)]
+    pub forwarding: ForwardingMode,
 }
 
 /// Who this instance is in its cluster.
@@ -89,8 +99,13 @@ pub enum Cluster {
         member: Member,
         /// Name to `host:port`, at least one.
         games: BTreeMap<String, String>,
-        /// External instances: name to `host:port`.
-        external: BTreeMap<String, String>,
+        /// External instances, by name.
+        external: BTreeMap<String, ExternalFile>,
+        /// The file with the secret for those that take forwarding, read when
+        /// the environment has none.
+        secret_file: PathBuf,
+        /// Where the players of a lost game instance go; empty for every game instance.
+        fallback: Vec<String>,
     },
     /// Accepts links from proxies.
     Game {
@@ -157,11 +172,15 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         refuse(f.http.enabled, "http.enabled")?;
         refuse(f.query.enabled, "query.enabled")
     };
+    refuse(
+        f.mode != InstanceMode::Proxy && !table.fallback.is_empty(),
+        "cluster.fallback",
+    )?;
     Ok(match f.mode {
         InstanceMode::Standalone => Cluster::Standalone,
         InstanceMode::Proxy => {
             refuse_admin()?;
-            proxy(table, member()?)?
+            proxy(table, member()?, &f.forwarding.secret_file)?
         }
         InstanceMode::Game => {
             refuse(f.query.enabled, "query.enabled")?;
@@ -188,55 +207,29 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     })
 }
 
-fn proxy(table: &ClusterFile, member: Member) -> Result<Cluster, ConfigError> {
+fn proxy(table: &ClusterFile, member: Member, secret_file: &str) -> Result<Cluster, ConfigError> {
     if table.games.is_empty() {
         return Err(bad("cluster.games", "a proxy needs a game instance"));
     }
     if table.external.keys().any(|n| table.games.contains_key(n)) {
         return Err(bad("cluster.external", "a name is in `cluster.games` too"));
     }
+    let known = |n: &String| table.games.contains_key(n) || table.external.contains_key(n);
+    if !table.fallback.iter().all(known) {
+        return Err(bad("cluster.fallback", "names no instance of the cluster"));
+    }
+    let forwards = |e: &ExternalFile| e.forwarding == ForwardingMode::Velocity;
+    if secret_file.is_empty() && table.external.values().any(forwards) {
+        return Err(bad("forwarding.secret-file", "must name a file"));
+    }
     Ok(Cluster::Proxy {
         member,
         games: table.games.clone(),
-        external: table
-            .external
-            .iter()
-            .map(|(name, e)| (name.clone(), e.address.clone()))
-            .collect(),
+        external: table.external.clone(),
+        secret_file: PathBuf::from(secret_file),
+        fallback: table.fallback.clone(),
     })
 }
-
-/// The keys of the table, a group of [`crate::config::KEYS`].
-pub(crate) const KEYS: &[Key] = &[
-    Key {
-        name: "cluster.name",
-        doc: "Name of this instance, as given to `orewyn certs`; plugins read it through `host:instance/read`. Needed by every mode but `standalone`.",
-    },
-    Key {
-        name: "cluster.certificates",
-        doc: "Folder with `ca.pem`, `<name>.pem` and `<name>.key`.",
-    },
-    Key {
-        name: "cluster.listen",
-        doc: "IP address and port where a game instance accepts links from proxies, and a service instance from game instances. Open it to a private network only.",
-    },
-    Key {
-        name: "cluster.games",
-        doc: "The game instances of a proxy, each as `name = \"host:port\"`.",
-    },
-    Key {
-        name: "cluster.external",
-        doc: "The external instances of a proxy, Paper or vanilla servers, each as a table `[cluster.external.<name>]` with `address = \"host:port\"`. A proxy plugin sends a player to one by its name. A name must not be in `cluster.games` too. The instance must run with `online-mode=false` and must be reachable by the proxy only.",
-    },
-    Key {
-        name: "cluster.service",
-        doc: "The service instance that a game instance links to, as one `name = \"host:port\"`. Empty for none.",
-    },
-    Key {
-        name: "cluster.outbox",
-        doc: "The file where a game instance with a `cluster.service` keeps the writes that wait for the service instance. It is created when missing. Each instance needs its own, on a local disk.",
-    },
-];
 
 #[cfg(test)]
 mod tests;

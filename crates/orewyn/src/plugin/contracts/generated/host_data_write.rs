@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-block", true),
         ("set-player", false),
         ("set-entity", true),
+        ("set-any-entity", true),
     ],
 };
 
@@ -82,6 +83,18 @@ pub trait DataWrite: Send + Sync {
         target: Handle,
         plugin: String,
         number: u32,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `set-any-entity`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_any_entity(
+        &self,
+        target: Handle,
+        uuid: String,
         key: String,
         entry: Vec<u8>,
     ) -> Result<(), ContractError>;
@@ -143,6 +156,18 @@ impl DataWrite for Guard {
         }
         self.inner.set_entity(target, plugin, number, key, entry)
     }
+    fn set_any_entity(
+        &self,
+        target: Handle,
+        uuid: String,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.set_any_entity(target, uuid, key, entry)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -200,6 +225,17 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0
                     .set_entity(target, plugin, number, key, entry)
+                    .map(Value::from)
+            }
+            "set-any-entity" => {
+                let mut a = Args::new("set-any-entity", args);
+                let target = a.handle()?;
+                let uuid = a.string()?;
+                let key = a.string()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0
+                    .set_any_entity(target, uuid, key, entry)
                     .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
@@ -277,6 +313,23 @@ impl DataWrite for Proxy {
                 Value::from(target),
                 Value::from(plugin),
                 Value::from(number),
+                Value::from(key),
+                Value::from(entry),
+            ],
+        )?)
+    }
+    fn set_any_entity(
+        &self,
+        target: Handle,
+        uuid: String,
+        key: String,
+        entry: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-any-entity",
+            vec![
+                Value::from(target),
+                Value::from(uuid),
                 Value::from(key),
                 Value::from(entry),
             ],

@@ -84,10 +84,12 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
         | Input::Looked { .. }
         | Input::Rendered(_)
         | Input::Computed(_)
+        | Input::Cluster(_)
         | Input::Profiled(_)
         | Input::Folder(_)
         | Input::Fetched(_)
         | Input::Http(_)
+        | Input::ClusterChat(_)
         | Input::Management(_) => 0,
         Input::Acted(_) | Input::Console(_) | Input::Rcon(_) => 1,
         Input::Login(_) => 2,

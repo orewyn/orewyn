@@ -6,9 +6,9 @@ sources = ["docs/guides/sdk/generators.md", "wit/deps/orewyn-world-gen/**", "tes
 [fingerprint]
 "crates/orewyn-shared/src/world/codec/chunk.rs" = "18b29ac84114290a"
 "crates/orewyn-shared/src/world/codec/light.rs" = "4ff25acff95b23e5"
-"crates/orewyn-shared/src/world/codec/lists.rs" = "6e63fa5136b19409"
-"crates/orewyn-shared/src/world/codec/mod.rs" = "e7fa5aa0800a2757"
-"crates/orewyn-shared/src/world/codec/reader.rs" = "7c922ec446619282"
+"crates/orewyn-shared/src/world/codec/lists.rs" = "ce250b0ffc511b59"
+"crates/orewyn-shared/src/world/codec/mod.rs" = "49036a7a352deea4"
+"crates/orewyn-shared/src/world/codec/reader.rs" = "d48b0589d73669c4"
 "crates/orewyn-shared/src/world/codec/ticks.rs" = "a680bcb15eb43a28"
 "crates/orewyn-shared/src/world/status.rs" = "b34112c8314b59e6"
 "docs/guides/sdk/generators.md" = "afe480083b610d66"

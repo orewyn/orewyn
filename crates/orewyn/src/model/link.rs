@@ -9,19 +9,17 @@ mod events;
 mod listing;
 mod login;
 
-pub use events::{LoginEvent, StatusEvent};
+pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::Duration;
 
-use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::sync::{Notify, mpsc};
 use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
-use crate::model::command::Suggestions;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
-use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
@@ -30,86 +28,6 @@ pub const COMMAND_QUEUE: usize = 256;
 /// Queued client actions for each place in the presence queue. A client sends
 /// about one a tick, so the queue holds a few ticks of a full instance.
 const ACTIONS_PER_PLAYER: usize = 4;
-
-/// A change in who is playing.
-#[derive(Debug)]
-pub enum EdgeEvent {
-    /// A player entered the play state.
-    Joined {
-        /// Who.
-        profile: PlayerProfile,
-        /// How they connected.
-        connection: ConnectionInfo,
-        /// What a replay knows of them; the edge gives `None` and the
-        /// kernel reads its player store.
-        saved: Option<Box<crate::model::player_data::SavedPlayer>>,
-        /// Where the kernel sends what the player's client must show.
-        commands: mpsc::Sender<PlayerCommand>,
-    },
-    /// A player left.
-    Left {
-        /// Who.
-        uuid: Uuid,
-    },
-    /// An accepted login ended before play.
-    LoginAbandoned {
-        /// Who.
-        uuid: Uuid,
-    },
-    /// A command line from standard input or RCON.
-    Console {
-        /// The line, with or without its `/`.
-        line: String,
-        /// Where the kernel sends what the command says, for RCON; `None` for
-        /// standard input, which reads the log.
-        answer: Option<oneshot::Sender<String>>,
-    },
-    /// A call of a management client.
-    Manage {
-        /// What it asks.
-        call: crate::model::management::ManagementCall,
-        /// Where the kernel sends the result.
-        answer: oneshot::Sender<crate::model::management::ManagementReply>,
-    },
-    /// The console asks what may complete its line. Not an input of a tick:
-    /// it changes nothing, so a replay does not hold it.
-    Complete {
-        /// The line up to the cursor, with or without its `/`.
-        line: String,
-        /// Where the kernel sends the completions.
-        answer: oneshot::Sender<Suggestions>,
-    },
-    /// A player's client changed in play.
-    Client {
-        /// Who.
-        uuid: Uuid,
-        /// What changed.
-        change: ClientChange,
-    },
-    /// The recorded answer of a name lookup, in a replay.
-    Looked {
-        /// Which lookup.
-        ticket: u64,
-        /// What it found.
-        found: crate::model::directory::Lookup,
-    },
-    /// The database answered a plugin.
-    Database(Box<crate::model::reply::HostReply>),
-    /// A structure search of a plugin ended.
-    Located(Box<crate::model::reply::HostReply>),
-    /// A picture of a plugin was drawn.
-    Rendered(Box<crate::model::reply::HostReply>),
-    /// A job of a plugin ended.
-    Computed(Box<crate::model::reply::HostReply>),
-    /// The profile service answered a plugin.
-    Profiled(Box<crate::model::reply::HostReply>),
-    /// The folder of a plugin changed on disk.
-    Folder(Box<crate::model::FolderChange>),
-    /// An HTTP request of a plugin was answered.
-    Fetched(Box<crate::model::reply::HostReply>),
-    /// An HTTP request for a plugin.
-    Http(Box<crate::model::http::HttpCall>),
-}
 
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
@@ -226,24 +144,5 @@ impl EdgeLink {
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
         self.bell.notify_one();
-    }
-
-    /// Raises the status event and waits for the decisions. Returns no
-    /// decisions when the queue is full, the kernel is gone or the wait is over.
-    pub async fn status(&self, request: StatusRequest) -> StatusDecision {
-        let (reply, answer) = oneshot::channel();
-        match self.status.try_send(StatusEvent { request, reply }) {
-            Ok(()) => {}
-            Err(TrySendError::Full(_)) => {
-                tracing::warn!("the status queue is full; answering with the defaults");
-                return StatusDecision::default();
-            }
-            Err(TrySendError::Disconnected(_)) => return StatusDecision::default(),
-        }
-        self.bell.notify_one();
-        match tokio::time::timeout(self.status_wait, answer).await {
-            Ok(Ok(decision)) => decision,
-            Ok(Err(_)) | Err(_) => StatusDecision::default(),
-        }
     }
 }

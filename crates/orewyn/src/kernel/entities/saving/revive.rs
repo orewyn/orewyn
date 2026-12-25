@@ -1,6 +1,6 @@
 //! Makes an entity of the running world from what a chunk holds.
 
-use orewyn_shared::world::{ChunkPos, SavedEntity, SavedLoose, SavedOwner};
+use orewyn_shared::world::{ChunkPos, SavedEntity, SavedOwner};
 use uuid::Uuid;
 
 use super::record::is_mob;
@@ -34,6 +34,7 @@ impl State {
         // One that another program wrote is run when the kernel knows how.
         let known = saved.state.is_some()
             || saved.loose.is_some()
+            || saved.shot.is_some()
             || is_mob(&saved.kind)
             || is_display_or_interaction(&saved.kind);
         let Some(kind) = kind.filter(|_| known) else {
@@ -42,6 +43,13 @@ impl State {
         let loose = match &saved.loose {
             Some(loose) => match self.revive_loose(loose) {
                 Some(loose) => Some(loose),
+                None => return Err(Some(Box::new(saved))),
+            },
+            None => None,
+        };
+        let shot = match &saved.shot {
+            Some(_) => match self.revive_shot(&saved) {
+                Some(shot) => Some(shot),
                 None => return Err(Some(Box::new(saved))),
             },
             None => None,
@@ -69,8 +77,10 @@ impl State {
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
-        if let Some(owner) = owner {
-            entity.values.clone_from(&owner.values);
+        if let Some((shot, told)) = shot {
+            entity.metadata.extend(told);
+            entity.velocity = shot.velocity();
+            entity.shot = Some(shot);
         }
         if let Some(key) = key {
             entity.owner = Some(key.clone());
@@ -161,28 +171,9 @@ impl State {
                 .all(|(name, version, _)| self.component_version(name) == Some(*version))
     }
 
-    fn revive_loose(&self, loose: &SavedLoose) -> Option<Loose> {
-        let content = if loose.item.is_empty() {
-            Content::Orb(loose.value)
-        } else {
-            let items = self.worlds.item_data().ok()?;
-            Content::Item(
-                items
-                    .format
-                    .as_ref()?
-                    .read_stack(&items.table, &loose.item)?,
-            )
-        };
-        Some(Loose {
-            content,
-            age: loose.age,
-            delay: loose.delay,
-        })
-    }
-
     /// The stored UUID, or a new one when a live entity has it, as in a second copy of a
     /// template.
-    fn free_uuid(&self, stored: [u8; 16], id: EntityId) -> Uuid {
+    pub(crate) fn free_uuid(&self, stored: [u8; 16], id: EntityId) -> Uuid {
         let mut uuid = Uuid::from_bytes(stored);
         while self.entities.find(uuid).is_some() {
             let hash = crate::model::hash_bytes(uuid.as_bytes());
@@ -206,6 +197,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
     }));
     if let Some(state) = &saved.state {
         entity.data = state.data;
+        entity.values.clone_from(&state.values);
         entity.steered = state.steered;
         let synced: Vec<Metadata> = serde_json::from_slice(&state.synced).unwrap_or_default();
         entity.metadata = synced;
@@ -223,6 +215,9 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.grown_to(saved.life);
     }
     entity.life = saved.life;
+    if let Some(tame) = saved.tame {
+        entity.tamed(tame);
+    }
     entity.wounds.health = saved.health.filter(|h| *h > 0.0);
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {

@@ -74,6 +74,7 @@ impl State {
             rocket: None,
             arrow: Some(Arrow {
                 item: thrown,
+                tipped: None,
                 critical: false,
                 stuck_for: 0,
                 shakes: 0,
@@ -111,7 +112,7 @@ impl State {
         Ok(())
     }
 
-    /// The trident met a player or a mob: it hurts a player and drops off either.
+    /// The trident met a player or a mob: it hurts and drops off.
     pub(super) fn trident_hit(
         &mut self,
         id: EntityId,
@@ -130,9 +131,10 @@ impl State {
         if let Some(number) = self.tracking.cart_number(world, target.0) {
             self.damage_cart(world, number, Harm::hit(DAMAGE, shot.owner));
         }
-        // ponytail: a mob takes no damage, until mobs have health (issue 207).
+        // A cart, and a mob that has no health, count as hurt.
+        let player = self.members.contains_key(&target);
         let mut hurt = true;
-        if self.members.contains_key(&target) {
+        if player || self.mob_at(target).is_some() {
             let hit = Projectile {
                 attacker: shot.owner,
                 // The flight has turned back already.

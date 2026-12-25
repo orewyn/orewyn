@@ -42,6 +42,7 @@ mod world;
 pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use container::{RegionContainer, RegionFormat};
+pub(crate) use convert::structure_compound;
 pub use convert::{ChunkCodec, Registries, placed_entity};
 pub use error::AnvilError;
 pub use items::VanillaContainers;
@@ -50,7 +51,10 @@ pub use linear::LinearRegion;
 pub use lock::SessionLock;
 pub use players::PlayerData;
 #[cfg(feature = "instance")]
-pub(crate) use players::{decode_player, encode_player, player_values, with_player_values};
+pub(crate) use players::{
+    ProgressFile, decode_player, encode_player, player_values, progress_text, with_player_values,
+    with_progress_text,
+};
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use saved::{
     AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather,

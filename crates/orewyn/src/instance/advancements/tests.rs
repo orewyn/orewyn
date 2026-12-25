@@ -57,6 +57,7 @@ fn placed(how: BlockDeed) -> Deed {
         },
         at: here("minecraft:overworld", 1.0),
         tool: Some(stack("wheat_seeds")),
+        smokey: false,
     }
 }
 

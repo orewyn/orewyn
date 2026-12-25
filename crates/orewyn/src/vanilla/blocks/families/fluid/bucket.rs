@@ -3,7 +3,7 @@
 //! from the water source that the player looks at, which stays.
 
 use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
-use orewyn_shared::world::ticks::Reaction;
+use orewyn_shared::world::ticks::{Reaction, Released};
 
 use super::release::{mob_of, release};
 use super::{Fluid, Kind, ray, shape};
@@ -133,7 +133,11 @@ fn used_up(done: Option<Done>) -> Used {
                 .mob
                 .map(|kind| {
                     let [x, y, z] = done.at.map(f64::from);
-                    (kind, [x + 0.5, y, z + 0.5])
+                    Released {
+                        kind,
+                        at: [x + 0.5, y, z + 0.5],
+                        components: Vec::new(),
+                    }
                 })
                 .into_iter()
                 .collect(),

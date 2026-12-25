@@ -66,6 +66,23 @@ fn a_foundation_needs_an_engine_contract_and_an_engine_contract_needs_a_foundati
 }
 
 #[test]
+fn a_foundation_of_a_removed_contract_is_refused_and_named() {
+    for removed in [
+        "orewyn:world-storage/api",
+        "orewyn:lighting/api",
+        "orewyn:world-upgrade/api",
+        "orewyn:service-storage/api",
+    ] {
+        let provides = format!("[provides]\n\"{removed}\" = \"0.1\"\n");
+        let why = reason(parse("\"foundation\"", &provides));
+        assert!(
+            why.contains("acme:physics") && why.contains(&format!("not among them: {removed}")),
+            "{why}"
+        );
+    }
+}
+
+#[test]
 fn the_engine_list_is_not_empty() {
     assert!(!ENGINE_CONTRACTS.is_empty());
 }

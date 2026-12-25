@@ -1,11 +1,11 @@
 //! Checks that need more than one field of a manifest.
 
+mod cluster;
+
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
-use crate::plugin::manifest::{
-    DatabaseRequest, ENGINE_CONTRACTS, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
-};
+use crate::plugin::manifest::{DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
 use crate::plugin::permissions::WRITE_PREFIX;
 
 /// The largest row of a component, in bytes.
@@ -34,13 +34,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
             reason: "permissions.network is not available: plugins open no sockets".to_owned(),
         });
     }
-    if !m.permissions.cluster_services.is_empty() {
-        return Err(ManifestError::Unsupported {
-            plugin,
-            reason: "permissions.cluster-services needs cluster scope, which is not built yet"
-                .to_owned(),
-        });
-    }
+    cluster::services(m, &invalid)?;
     for contract in m.requires.keys() {
         if m.optional.contains_key(contract) {
             return Err(invalid(format!("{contract} is both required and optional")));
@@ -52,7 +46,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         )));
     }
     limits(m, &invalid)?;
-    kinds(m, &invalid)?;
+    super::kinds::check(m, &invalid)?;
     components(m, &invalid)?;
     queries(m, &invalid)?;
     events(m, &invalid)
@@ -69,31 +63,6 @@ fn limits(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
     if memory.is_some_and(|mib| !(1..=MAX_MEMORY_MIB).contains(&mib)) {
         return Err(invalid(format!(
             "[limits] memory-mib must be 1 to {MAX_MEMORY_MIB}"
-        )));
-    }
-    Ok(())
-}
-
-/// A foundation provides an engine contract, and only a foundation does.
-fn kinds(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
-    let engine: Vec<&str> = m
-        .provides
-        .keys()
-        .map(String::as_str)
-        .filter(|c| ENGINE_CONTRACTS.contains(c))
-        .collect();
-    if m.kind.is_foundation() && engine.is_empty() {
-        return Err(invalid(format!(
-            "the kind `foundation` needs an engine contract in [provides] ({}); \
-             a plugin that provides none is an `extension`",
-            ENGINE_CONTRACTS.join(", ")
-        )));
-    }
-    if !m.kind.is_foundation() && !engine.is_empty() {
-        return Err(invalid(format!(
-            "{} is an engine contract; a plugin that provides it needs the kind \
-             `foundation` (use `kind = [\"foundation\", \"extension\"]` to add game logic)",
-            engine.join(", ")
         )));
     }
     Ok(())
@@ -221,7 +190,8 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
             }
             continue;
         };
-        if !m.roles.iter().any(|r| def.roles.contains(r)) {
+        // The role of a plugin's own event is its plugin's.
+        if !m.defines.contains_key(id) && !m.roles.iter().any(|r| def.roles.contains(r)) {
             return Err(invalid(format!(
                 "event {id} is handled by other roles than this plugin's"
             )));

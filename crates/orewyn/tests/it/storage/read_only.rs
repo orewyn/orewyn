@@ -1,14 +1,15 @@
 //! A read-only open, as a template is read: the files stay as they were.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use std::sync::Arc;
 
+use orewyn::model::world_upgrade::WorldUpgrader;
 use orewyn::storage::anvil::{AnvilStorage, ChunkCodec, Registries};
 use orewyn::storage::{Polar, WholeWorld};
-use orewyn_shared::world::provider::{WorldStorage, WorldUpgrader};
 use orewyn_shared::world::{
     BiomeRegistry, BlockRegistry, Chunk, ChunkPos, Dimension, DimensionType, Status,
 };

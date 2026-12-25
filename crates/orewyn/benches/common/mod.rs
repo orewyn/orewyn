@@ -43,7 +43,7 @@ pub fn limits() -> PluginLimits {
 
 pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
     PluginSettings {
-        proxy: false,
+        mode: orewyn::config::InstanceMode::Standalone,
         log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: true,

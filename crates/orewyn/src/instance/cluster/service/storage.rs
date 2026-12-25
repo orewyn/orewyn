@@ -1,4 +1,5 @@
-//! The native form of the engine contract `orewyn:service-storage`.
+//! The storage of a service instance. No plugin can provide it
+//! ([ADR i1175](../../../../../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)).
 
 use std::pin::Pin;
 use std::sync::Arc;

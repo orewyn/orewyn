@@ -11,15 +11,14 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
-use super::{Entity, SPAWNED, sizes::living_size, walker};
+use super::shearing::SHORN;
+use super::{Entity, SPAWNED, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 const OWN: u8 = 8;
-/// The metadata index and bit of a shorn sheep.
-const SHORN: (u8, i8) = (18, 0x10);
 /// The metadata index of `AgeableMob`'s baby flag.
 const BABY: u8 = 16;
 /// The entity event that shows hearts.
@@ -57,7 +56,8 @@ fn inherited(like: &Entity) -> Vec<Metadata> {
 }
 
 impl State {
-    /// A player uses an entity with `hand`: an animal takes its food, and a cart does what
+    /// A player uses an entity with `hand`: shears, a brush, a bucket or a bowl take what it
+    /// gives, a water bucket scoops a fish up, an animal takes its food, and a cart does what
     /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(
         &mut self,
@@ -67,8 +67,12 @@ impl State {
         queued: Option<u8>,
     ) {
         self.note_click(player, target, false);
-        if !self.use_leash(player, EntityId(target), hand, queued)
+        if !self.snip(player, EntityId(target), hand, queued)
+            && !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.handwork(player, EntityId(target), hand, queued)
+            && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
+            && !self.tame_or_order(player, EntityId(target), hand, queued)
         {
             self.use_cart(player, target, hand, queued);
         }
@@ -76,41 +80,20 @@ impl State {
 
     /// Returns whether `target` is an animal that took the food in the hand.
     fn feed(&mut self, player: EntityId, target: EntityId, hand: Hand, queued: Option<u8>) -> bool {
-        let mode = self.mode_of(player);
-        if mode == GameMode::Spectator {
-            return false;
-        }
-        self.sync_held(player);
-        let selected = queued.unwrap_or_else(|| self.inventory(player).selected);
-        let slot = match hand {
-            Hand::Main => 36 + usize::from(selected),
-            Hand::Off => 45,
-        };
-        let held = self.inventory(player).own.get(slot);
-        let Some(item) = held.and_then(Option::as_ref).map(|s| s.kind.name.clone()) else {
+        let Some(used) = self.used_on_mob(player, target, hand, queued) else {
             return false;
         };
-        let Some(e) = self.entities.all.get(&target) else {
-            return false;
-        };
-        let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
-        if self.members.get(&player) != Some(&e.world) || own {
-            return false;
-        }
         let mobs = self
             .chunks
-            .get(&e.world)
+            .get(&used.world)
             .and_then(|c| c.providers.mobs.as_ref());
-        let kind = e.kind.info().map(|k| k.name);
-        let Some(kind) = kind.filter(|k| mobs.is_some_and(|m| m.eats(k, &item))) else {
+        let held = used
+            .held
+            .filter(|(_, i)| mobs.is_some_and(|m| m.eats(used.kind, i)));
+        let Some((slot, item)) = held else {
             return false;
         };
-        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
-        let (width, height, _) = living_size(kind).unwrap_or_default();
-        let [width, height] = [width, height].map(|v| f64::from(v) * scale);
-        if !self.reaches_box(player, e.position, width, height) {
-            return false;
-        }
+        let mode = self.mode_of(player);
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };

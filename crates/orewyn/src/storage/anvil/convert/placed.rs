@@ -1,19 +1,26 @@
 //! The armour stands, item frames and paintings in the entity list of a chunk, which travels
 //! under [`ENTITIES_KEY`].
 
+mod compose;
+
+use compose::{compound, uuid_ints};
+
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
 use super::bad;
-use super::equipment::{SLOTS, worn};
+use super::equipment::SLOTS;
 use crate::storage::anvil::ENTITIES_KEY;
-use crate::storage::anvil::entity::{ArmorStand, Entity, Family, ItemFrame, Painting};
+use crate::storage::anvil::entity::{ArmorStand, Entity, Family};
 use crate::storage::anvil::error::AnvilError;
 
 const STAND: &str = "minecraft:armor_stand";
 const FRAME: &str = "minecraft:item_frame";
 const GLOW_FRAME: &str = "minecraft:glow_item_frame";
 const PAINTING: &str = "minecraft:painting";
+/// The key of what plugins store on one. Not the `orewyn` compound, which marks the entities
+/// that the kernel runs.
+const VALUES: &str = "orewyn:data";
 
 /// The keys of `Pose`, in the order of [`Stand::pose`].
 const LIMBS: [&str; 6] = ["Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"];
@@ -75,12 +82,19 @@ pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     Some(entity.encode())
 }
 
-fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
-    let mut out = [0; 4];
-    for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {
-        *out = i32::from_be_bytes(*part);
+/// The stand `placed`, which the running world made, with the keys of `data` on it. Where
+/// and which it is stays.
+pub(in crate::storage::anvil) fn stand_with(
+    placed: &SavedPlaced,
+    data: &NbtCompound,
+) -> Option<SavedPlaced> {
+    let mut entity = compound(placed, "a stand").ok()?;
+    for (key, value) in data.iter() {
+        if !matches!(key, "id" | "UUID" | "Pos" | "Rotation") {
+            entity.insert(key.to_owned(), value.clone());
+        }
     }
-    out
+    one(&entity)
 }
 
 pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
@@ -118,6 +132,10 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
         rotation: entity.base.rotation.unwrap_or_default(),
         body,
         nbt: encode_to_vec(nbt),
+        values: match nbt.get(VALUES) {
+            Some(Nbt::ByteArray(v)) => v.iter().map(|b| b.cast_unsigned()).collect(),
+            _ => Vec::new(),
+        },
     })
 }
 
@@ -169,63 +187,4 @@ pub(super) fn write(
     let list = NbtList::new(items).map_err(|e| bad(what, e.to_string()))?;
     out.insert(ENTITIES_KEY, Nbt::List(list));
     Ok(())
-}
-
-/// The loaded compound as it was, or that of an entity the running world made.
-fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
-    if !placed.nbt.is_empty() {
-        return NbtCompound::decode_stored(&mut placed.nbt.as_slice())
-            .map_err(|e| bad(what, format!("a placed entity: {e}")));
-    }
-    let (id, family) = family(&placed.body);
-    let mut entity = Entity {
-        id: Some(id.to_owned()),
-        family,
-        ..Entity::default()
-    };
-    entity.base.uuid = Some(uuid_ints(placed.uuid));
-    entity.base.pos = Some(placed.position);
-    entity.base.motion = Some([0.0; 3]);
-    entity.base.rotation = Some(placed.rotation);
-    Ok(entity.encode())
-}
-
-/// The fields of an entity as placing it makes it: a plain stand, an empty frame.
-fn family(body: &PlacedBody) -> (&'static str, Family) {
-    match body {
-        PlacedBody::Stand(s) => {
-            let stand = ArmorStand {
-                equipment: worn(s),
-                ..ArmorStand::default()
-            };
-            (STAND, Family::ArmorStand(Box::new(stand)))
-        }
-        PlacedBody::Frame(f) => {
-            // The stack of a frame that generation hung. Bytes that do not read leave it empty.
-            let item = (!f.item.is_empty())
-                .then(|| NbtCompound::decode_stored(&mut f.item.as_slice()).ok())
-                .flatten();
-            let frame = ItemFrame {
-                block_pos: Some(f.block),
-                facing: i8::try_from(f.facing).ok(),
-                item,
-                ..ItemFrame::default()
-            };
-            let id = if f.glowing { GLOW_FRAME } else { FRAME };
-            (id, Family::ItemFrame(Box::new(frame)))
-        }
-        PlacedBody::Painting {
-            block,
-            facing,
-            variant,
-        } => {
-            let flat = FLAT.iter().position(|f| f == facing);
-            let painting = Painting {
-                block_pos: Some(*block),
-                facing: flat.and_then(|f| i8::try_from(f).ok()),
-                variant: Some(variant.clone()),
-            };
-            (PAINTING, Family::Painting(Box::new(painting)))
-        }
-    }
 }

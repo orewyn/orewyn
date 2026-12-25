@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use crate::edge::context::EdgeContext;
 use crate::edge::directory::Directory;
 use crate::edge::sessions::Sessions;
+use crate::edge::states::external::Target;
 use crate::edge::throttle::LoginThrottle;
 use crate::model::EdgeLink;
 
@@ -30,8 +31,10 @@ pub(crate) struct Shared {
     pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
-    /// On a proxy, its external instances: name to `host:port`.
-    external: OnceLock<BTreeMap<String, String>>,
+    /// On a proxy, its external instances, by name.
+    external: OnceLock<BTreeMap<String, Target>>,
+    /// On a proxy, where a player of a lost game instance goes, in order.
+    fallback: OnceLock<Vec<String>>,
 }
 
 impl Shared {
@@ -45,6 +48,7 @@ impl Shared {
             directory: Directory::default(),
             proxy: OnceLock::new(),
             external: OnceLock::new(),
+            fallback: OnceLock::new(),
         }
     }
 
@@ -60,13 +64,27 @@ impl Shared {
     }
 
     /// Sets the external instances of a proxy, once, before the first connection.
-    pub(crate) fn set_external(&self, external: BTreeMap<String, String>) {
+    pub(crate) fn set_external(&self, external: BTreeMap<String, Target>) {
         let _ = self.external.set(external);
     }
 
-    /// The `host:port` of the external instance `name`.
-    pub(crate) fn external(&self, name: &str) -> Option<&str> {
-        Some(self.external.get()?.get(name)?.as_str())
+    /// The external instance `name`.
+    pub(crate) fn external(&self, name: &str) -> Option<&Target> {
+        self.external.get()?.get(name)
+    }
+
+    /// Sets `cluster.fallback` of a proxy, once, before the first connection.
+    pub(crate) fn set_fallback(&self, order: Vec<String>) {
+        let _ = self.fallback.set(order);
+    }
+
+    /// The instances for a player of a lost game instance, in the order to try
+    /// them: `cluster.fallback`, or else every linked game instance by name.
+    pub(crate) fn fallbacks(&self) -> Vec<String> {
+        match self.fallback.get() {
+            Some(order) if !order.is_empty() => order.clone(),
+            _ => self.games().keys().cloned().collect(),
+        }
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {

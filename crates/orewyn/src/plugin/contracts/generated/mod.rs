@@ -11,6 +11,7 @@ pub mod host_blocks_write;
 pub mod host_bus_send;
 pub mod host_clients_manage;
 pub mod host_clients_read;
+pub mod host_cluster_services;
 pub mod host_data_read;
 pub mod host_data_write;
 pub mod host_database_query;
@@ -54,11 +55,7 @@ pub mod host_structures_query;
 pub mod host_templates_write;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
-pub mod orewyn_lighting_api;
-pub mod orewyn_service_storage_api;
 pub mod orewyn_world_gen_api;
-pub mod orewyn_world_storage_api;
-pub mod orewyn_world_upgrade_api;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
@@ -73,6 +70,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_bus_send::INFO,
     host_clients_manage::INFO,
     host_clients_read::INFO,
+    host_cluster_services::INFO,
     host_data_read::INFO,
     host_data_write::INFO,
     host_database_query::INFO,
@@ -116,11 +114,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_templates_write::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
-    orewyn_lighting_api::INFO,
-    orewyn_service_storage_api::INFO,
     orewyn_world_gen_api::INFO,
-    orewyn_world_storage_api::INFO,
-    orewyn_world_upgrade_api::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
@@ -133,6 +127,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
 /// # Errors
 ///
 /// Fails if the contract is unknown or exclusive and provided already.
+#[allow(clippy::too_many_lines, reason = "one arm for each contract")]
 pub fn provide_dynamic(
     reg: &Registry,
     contract: &str,
@@ -146,6 +141,7 @@ pub fn provide_dynamic(
         "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
         "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
+        "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
         "host:data/read" => host_data_read::provide_dynamic(reg, plugin, provider),
         "host:data/write" => host_data_write::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
@@ -199,17 +195,7 @@ pub fn provide_dynamic(
         "host:templates/write" => host_templates_write::provide_dynamic(reg, plugin, provider),
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
-        "orewyn:lighting/api" => orewyn_lighting_api::provide_dynamic(reg, plugin, provider),
-        "orewyn:service-storage/api" => {
-            orewyn_service_storage_api::provide_dynamic(reg, plugin, provider)
-        }
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
-        "orewyn:world-storage/api" => {
-            orewyn_world_storage_api::provide_dynamic(reg, plugin, provider)
-        }
-        "orewyn:world-upgrade/api" => {
-            orewyn_world_upgrade_api::provide_dynamic(reg, plugin, provider)
-        }
         "test:engine-collision/api" => {
             test_engine_collision_api::provide_dynamic(reg, plugin, provider)
         }

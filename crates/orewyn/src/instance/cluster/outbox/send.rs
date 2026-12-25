@@ -6,9 +6,9 @@ use anyhow::ensure;
 
 use super::Outbox;
 use super::claim::{Claims, Request};
-use crate::instance::cluster::protocol::{CLAIMS, SHARING, decode, encode};
+use crate::instance::cluster::chat::Peers;
+use crate::instance::cluster::protocol::{CHATTING, CLAIMS, SHARING, decode, encode};
 use crate::instance::cluster::service::messages::{FromService, ToService};
-use crate::instance::cluster::shared_lists::Incoming;
 use crate::net::link::{LinkReceiver, LinkSender};
 
 /// The most writes on the way at once, so that neither side's queue fills
@@ -26,8 +26,9 @@ pub(in crate::instance::cluster) async fn send(
     sender: &LinkSender,
     receiver: &mut LinkReceiver,
     progressed: &mut bool,
-    mut lists: Incoming<'_>,
+    mut peers: Peers<'_>,
 ) -> anyhow::Result<()> {
+    peers.chat.forget();
     let mut requests = outbox.0.requests.lock().await;
     let ended = exchange(
         outbox,
@@ -35,7 +36,7 @@ pub(in crate::instance::cluster) async fn send(
         receiver,
         &mut requests,
         progressed,
-        &mut lists,
+        &mut peers,
     )
     .await;
     // Whoever still waits hears now that the link is gone.
@@ -49,7 +50,7 @@ async fn exchange(
     receiver: &mut LinkReceiver,
     requests: &mut tokio::sync::mpsc::Receiver<Request>,
     progressed: &mut bool,
-    lists: &mut Incoming<'_>,
+    peers: &mut Peers<'_>,
 ) -> anyhow::Result<()> {
     let mut sent = VecDeque::new();
     let mut claims = Claims::default();
@@ -83,15 +84,17 @@ async fn exchange(
                         *progressed = true;
                     }
                     FromService::Claimed { id, claim } => claims.answered(outbox, id, claim).await?,
-                    FromService::Shared { key, value } => lists.entry(key, value),
-                    FromService::AllShared => lists.all_sent(),
-                    FromService::Wanted { key } => lists.wanted(&key),
+                    other => peers.take(other).await,
                 }
             }
             Some(request) = requests.recv() => {
                 claims.queue(request);
                 // Its writes may not be announced yet: look again.
                 more = true;
+            }
+            call = peers.calls.recv(), if open => open = peers.calls.forward(call, sender).await?,
+            Some(line) = peers.chat.next(), if open && sender.version() >= CHATTING => {
+                open = sender.send(encode(&ToService::Chat { line })?).await.is_ok();
             }
             // Only when idle: else each write of a busy caller would restart
             // the read below, and nothing would be sent.

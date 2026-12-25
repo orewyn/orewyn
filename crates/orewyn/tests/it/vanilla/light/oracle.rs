@@ -16,8 +16,9 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use orewyn::model::lighting::Lighting;
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
-use orewyn_shared::world::provider::{Lighting, NeighbourRef};
+use orewyn_shared::world::provider::NeighbourRef;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension, Formats, Strategy};
 
 const SECTIONS: usize = 24;

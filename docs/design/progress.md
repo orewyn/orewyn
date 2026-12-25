@@ -1,6 +1,6 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world. [Statistics](#statistics) are counted.
+`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/i1095-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
 
 ## Parts
 
@@ -23,7 +23,7 @@ A plugin reads, grants and revokes advancements, reads and changes statistics an
 
 ## Statistics
 
-`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)).
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)).
 
 Counted:
 
@@ -50,25 +50,29 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `tick`, `location` | Once a second for each player. A location's biome and dimension are known; structures and `stepping_on` are not yet |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
-| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Waxing, glow ink and lodestones, which the vanilla advancements use, are not built |
+| `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Lodestones, which a vanilla advancement uses, are not built |
 | `enter_block` | The block at the feet or the head, when it is new there |
 | `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
-| `filled_bucket` | A use that turns the held item into a bucket. Vanilla's advancements want a mob in the bucket, which waits for mobs |
+| `filled_bucket` | A use that turns the held item into a bucket, and catching a fish, axolotl or tadpole with one |
 | `item_durability_changed` | A tool that wears |
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
-| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided; smithing is not told |
+| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item`, `using_item` | Eating and using an item over time |
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
-| `player_killed_entity`, `entity_killed_player`, `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `used_totem`, `levitation` | Telling advancements of a kill or death, effects and mobs |
+| `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
+| `entity_killed_player` | A player killed by another player |
+| `used_totem` | A [totem of undying](../adr/i1208-the-totem-of-undying.md) saving a player |
+| `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit`, `used_ender_eye`, `avoid_vibration` | Projectiles and vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
-| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |

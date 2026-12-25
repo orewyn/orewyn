@@ -91,7 +91,7 @@ impl Instance {
         Self::start_full(config, natives, recording, &WorldProviders::default()).await
     }
 
-    /// Like [`Instance::start_recorded`], with the providers of the world engine contracts that
+    /// Like [`Instance::start_recorded`], with the world providers that
     /// worlds can name in `generator`, `storage` and `lighting`.
     ///
     /// # Errors
@@ -118,13 +118,16 @@ impl Instance {
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
         let notices = access.notices().clone();
         let management = listeners.serve_management(link.clone(), notices, front_instance);
+        let (calls, relay) = cluster::Calls::new(link.clone());
         let start = load::Start {
             config,
+            calls,
             natives,
             recording,
             providers,
             access: Arc::clone(&access),
             outbox: service.outbox(),
+            chat: service.chat(),
         };
         let load::Loaded {
             host,
@@ -158,7 +161,7 @@ impl Instance {
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
         let outbox = service.outbox();
-        let (service, service_end) = service.start(players);
+        let (service, service_end) = service.start(players, relay, console.clone());
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {

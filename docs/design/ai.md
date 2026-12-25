@@ -156,13 +156,15 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each cow, mooshroom, pig and sheep in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each cow, mooshroom, pig, sheep and wolf in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
 | Panic | A hurt animal runs to a random block within 5 to each side for 2 seconds, faster than it walks | `PanicGoal` |
+| Sit | A tamed animal that its owner told to sit stays where it is | `SitWhenOrderedToGoal` |
 | Breed | An animal in love walks to the nearest one of its kind in love within 8 blocks; after 60 ticks together they have a baby | `BreedGoal` |
 | Tempt | Follows the nearest player within 10 blocks who holds its food in a hand, and stops at 2.5 blocks | `TemptGoal` |
+| Follow the owner | From 10 blocks away a tamed animal walks up to 2 blocks of its owner, and from 12 it jumps to a place near them | `FollowOwnerGoal` |
 | Follow a parent | A baby walks to a grown one of its kind within 8 blocks, and 4 up or down, that is 3 blocks away or more | `FollowParentGoal` |
 | Stroll | Now and then walks to a block within 10 to each side that it can stand on and that holds no water | `WaterAvoidingRandomStrollGoal` |
 | Look at a player | Turns its head to a player within 6 blocks | `LookAtPlayerGoal` |
@@ -170,15 +172,19 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ### Hits
 
-The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. A mob has no fire and no status effects yet, so a burning arrow drops raw meat. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
-Not yet as in vanilla: only a player's swing hurts, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
+Not yet as in vanilla: the surroundings do not hurt, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
 
 ### Leads
 
 A player uses a lead on an animal to lead it, and uses the animal again to take the lead back, which drops it unless the player is in creative. Nobody takes what another player leads. A led animal walks to within 2 blocks of its holder, whatever its goals ask. A leash longer than 6 blocks, less the widths of both ends, pulls, and one longer than 12 breaks and drops the lead, as does one whose holder dies or leaves; the game rule `entity_drops` turns the drop off.
 
 A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
+
+### Taming
+
+A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR i1172](../adr/i1172-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type is the mob's; taming, sitting and following are shared.
 
 ### Breeding and growth
 
@@ -190,9 +196,10 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - Sheep do not eat grass.
+- A wolf has no anger: it cannot be hurt and fights for nobody. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
-- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these four can be led. Spawn eggs and `/summon` give grown animals only.
+- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these five can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.
 - Minds are not saved, and the movement is in no replay.

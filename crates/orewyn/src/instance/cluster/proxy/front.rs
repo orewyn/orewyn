@@ -2,7 +2,9 @@
 //! game instance, which hold what each client has seen
 //! ([ADR i0267](../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
+use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
 use anyhow::Context as _;
@@ -12,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
-use crate::config::Config;
+use crate::config::{Config, ExternalFile};
 use crate::edge::{Member, Shared};
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::instance::java::{self, Java};
@@ -53,8 +55,19 @@ impl Front {
     }
 
     /// Lets plugins send players to these external instances.
-    pub(super) fn external(&self, external: std::collections::BTreeMap<String, String>) {
-        self.shared.set_external(external);
+    pub(super) fn external(
+        &self,
+        external: &BTreeMap<String, ExternalFile>,
+        secret_file: &Path,
+    ) -> anyhow::Result<()> {
+        self.shared
+            .set_external(java::external(external, secret_file)?);
+        Ok(())
+    }
+
+    /// Sets where the players of a lost game instance go.
+    pub(super) fn fallback(&self, order: &[String]) {
+        self.shared.set_fallback(order.to_vec());
     }
 
     /// Sends each login to the kernel of the proxy's own plugins first.
@@ -151,6 +164,13 @@ impl GameEdge {
         Ok(())
     }
 
+    /// Takes the edge away. It comes before the players hear that the link
+    /// ended, so that they see the instance as lost.
+    pub(super) fn unlink(&self) {
+        self.front.shared.set_game(&self.name, None);
+        self.front.shared.directory.forget(&self.name);
+    }
+
     /// The profile properties of one of this proxy's players.
     pub(super) fn properties(&self, uuid: Uuid) -> Vec<ProfileProperty> {
         let edge = self.front.shared.game(&self.name);
@@ -198,7 +218,6 @@ impl GameEdge {
 /// The link is over: no player gets its edge any more.
 impl Drop for GameEdge {
     fn drop(&mut self) {
-        self.front.shared.set_game(&self.name, None);
-        self.front.shared.directory.forget(&self.name);
+        self.unlink();
     }
 }

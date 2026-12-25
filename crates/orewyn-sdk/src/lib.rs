@@ -28,6 +28,7 @@
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
 //! | [`jobs`] | Long calculations beside the tick |
+//! | [`cluster`] | Calls of contracts that the whole cluster shares |
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
@@ -76,6 +77,7 @@ pub mod advancements;
 pub mod baked;
 pub mod blocks;
 pub mod clients;
+pub mod cluster;
 pub mod cmd;
 pub mod commands;
 pub mod components;
@@ -152,11 +154,11 @@ pub mod world;
 pub use ctx::{Ctx, Query};
 pub use error::Error;
 pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests};
-/// The chunk model and the bytes that the world contracts carry (`orewyn-world`), for a plugin
+/// The chunk model and the bytes that the world generator contract carries (`orewyn-world`), for a plugin
 /// that implements `orewyn:world-gen/api`. See the [generators guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/generators.md).
 pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::BlockPos;
-pub use orewyn_shared::{schematic, structure_file};
+pub use orewyn_shared::{nbt, schematic, structure_file};
 pub use scope::Scope;
 pub use vec3::Vec3;
 

@@ -18,6 +18,9 @@ pub struct TargetEntity {
     pub plugin: String,
     /// That plugin's number for it, or 0.
     pub number: u32,
+    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data); 0 for a
+    /// minecart.
+    pub uuid: u128,
     /// Where it is.
     pub position: [f64; 3],
 }
@@ -121,6 +124,7 @@ fn hit_target(target: pe::HitTarget) -> HitTarget {
             kind: e.kind,
             plugin: e.plugin,
             number: e.number,
+            uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
             position: [e.position.x, e.position.y, e.position.z],
         }),
     }

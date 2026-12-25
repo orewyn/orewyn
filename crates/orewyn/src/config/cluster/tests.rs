@@ -29,6 +29,15 @@ fn a_listener_that_the_mode_leaves_closed_is_refused() {
 }
 
 #[test]
+fn a_fallback_is_a_proxy_s_and_names_its_instances() {
+    const PROXY: &str = "mode = \"proxy\"\n[cluster]\nname = \"a\"\n";
+    const GAMES: &str = "[cluster.games]\ng = \"h:1\"\n";
+    assert!(!refused(&format!("{PROXY}fallback = [\"g\"]\n{GAMES}")));
+    assert!(refused(&format!("{PROXY}fallback = [\"x\"]\n{GAMES}")));
+    assert!(refused("[cluster]\nfallback = [\"g\"]\n"));
+}
+
+#[test]
 fn a_service_instance_and_its_games_need_their_keys() {
     const NAME: &str = "[cluster]\nname = \"a\"\n";
     const ONE: &str = "[cluster.service]\ns = \"h:1\"\n";
@@ -54,4 +63,10 @@ fn an_external_instance_is_a_proxy_s_and_has_its_own_name() {
         "mode = \"standalone\"\n{}",
         external("lobby")
     )));
+    let forwarding = |mode: &str| format!("{PROXY}{}forwarding = \"{mode}\"\n", external("p"));
+    assert!(!refused(&forwarding("velocity")));
+    assert!(!refused(&forwarding("none")));
+    assert!(refused(&forwarding("bungee")));
+    let unnamed = format!("forwarding.secret-file = \"\"\n{}", forwarding("velocity"));
+    assert!(refused(&unnamed));
 }

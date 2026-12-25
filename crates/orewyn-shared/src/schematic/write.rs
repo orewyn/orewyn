@@ -4,12 +4,13 @@ use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use super::nbt::{self, Tag};
-use super::{BlockEntity, Error, MAX_VOLUME, Schematic, gzip};
+use super::{BlockEntity, Error, MAX_VOLUME, Schematic};
+use crate::nbt::{self, Tag, gzip};
 
 impl Schematic {
     /// A schematic of `size` (width, height, length) with the block state that `block` gives
-    /// for each position, asked by `y`, then `z`, then `x`. Offset zero, no block entities.
+    /// for each position, asked by `y`, then `z`, then `x`. Offset zero, no block entities
+    /// and no entities.
     ///
     /// # Errors
     /// [`Error::TooLarge`] over [`MAX_VOLUME`] blocks.
@@ -47,6 +48,7 @@ impl Schematic {
             palette,
             indices,
             block_entities: Vec::new(),
+            entities: Vec::new(),
         })
     }
 
@@ -54,7 +56,7 @@ impl Schematic {
     ///
     /// # Errors
     /// [`Error::BadData`] when the indices do not match the size or the palette, and
-    /// [`Error::Nbt`] for block entity data that is not a compound.
+    /// [`Error::Nbt`] for block entity or entity data that is not a compound.
     pub fn write(&self) -> Result<Vec<u8>, Error> {
         let volume = u64::from(self.width) * u64::from(self.height) * u64::from(self.length);
         if u64::try_from(self.indices.len()).ok() != Some(volume) {
@@ -80,6 +82,7 @@ impl Schematic {
         ]);
         // A short read as unsigned, as the specification says.
         let dim = |v: u16| Tag::Short(i16::from_ne_bytes(v.to_ne_bytes()));
+        let entities = self.entities.iter().map(super::entities::write);
         let schematic = compound([
             ("Version", Tag::Int(3)),
             ("DataVersion", Tag::Int(self.data_version)),
@@ -88,6 +91,7 @@ impl Schematic {
             ("Length", dim(self.length)),
             ("Offset", Tag::Ints(self.offset.to_vec())),
             ("Blocks", blocks),
+            ("Entities", Tag::List(entities.collect::<Result<_, _>>()?)),
         ]);
         let mut out = Vec::new();
         nbt::write(&compound([("Schematic", schematic)]), &mut out);
@@ -95,7 +99,7 @@ impl Schematic {
     }
 }
 
-fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
+pub(super) fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
     Tag::Compound(entries.map(|(n, t)| (n.to_string(), t)).into())
 }
 

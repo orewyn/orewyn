@@ -1,0 +1,67 @@
+//! `host:entities/write.restore`: saved entities as a plugin gives them.
+
+use crate::kernel::{Sender, Worlds};
+use crate::model::SchematicEntity;
+use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::failed;
+
+pub(super) fn restore(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    world: Handle,
+    at: [i32; 3],
+    data: &[u8],
+) -> Result<Value, ContractError> {
+    let entities = entries(data).ok_or_else(|| failed("the entities are not valid".to_owned()))?;
+    worlds
+        .restore_entities(by, world, at, &entities)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}
+
+/// The next `n` bytes.
+fn take<'a>(data: &mut &'a [u8], n: usize) -> Option<&'a [u8]> {
+    let (head, rest) = data.split_at_checked(n)?;
+    *data = rest;
+    Some(head)
+}
+
+fn array<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
+    take(data, N)?.try_into().ok()
+}
+
+fn entries(mut data: &[u8]) -> Option<Vec<SchematicEntity>> {
+    let mut out = Vec::new();
+    while !data.is_empty() {
+        let mut pos = [0.0; 3];
+        for v in &mut pos {
+            *v = f64::from_le_bytes(array(&mut data)?);
+        }
+        let n = usize::from(u16::from_le_bytes(array(&mut data)?));
+        let id = std::str::from_utf8(take(&mut data, n)?).ok()?.to_owned();
+        let n = usize::try_from(u32::from_le_bytes(array(&mut data)?)).ok()?;
+        let data = take(&mut data, n)?.to_vec();
+        out.push(SchematicEntity { pos, id, data });
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_entry_is_read_and_a_cut_one_is_refused() {
+        let mut bytes = [1.5_f64, 2.0, -0.5].map(f64::to_le_bytes).concat();
+        bytes.extend(13_u16.to_le_bytes());
+        bytes.extend(b"minecraft:cow");
+        bytes.extend(2_u32.to_le_bytes());
+        bytes.extend([10, 0]);
+        let read = entries(&bytes).unwrap_or_default();
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].id, "minecraft:cow");
+        for cut in 1..bytes.len() {
+            assert!(entries(&bytes[..cut]).is_none(), "{cut}");
+        }
+    }
+}

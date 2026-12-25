@@ -17,9 +17,9 @@ A proxy should route players to Paper and vanilla instances, which speak the Jav
 ## Consequences
 
 - Any server of the same Java version works, with no entity or registry rewriting.
-- Without forwarding, the instance sees the proxy's address and gives the player an offline UUID and no skin. Forwarding is #272.
+- Without forwarding, the instance sees the proxy's address and gives the player an offline UUID and no skin. Forwarding came later ([ADR i0272](i0272-forwarding-to-external-instances.md)).
 - The proxy does not see what a player does there: its player list, chat and bans in play do not reach an external instance. The server list of the proxy counts these players but does not name them.
-- The proxy does not know which state a carried client is in, so a second login of the player or a shutdown of the proxy closes the connection without a reason. The switching of #273 has to know the state, and can then give one.
-- A player stays on the instance until they disconnect. Switching is #273 and needs the proxy to read the few packets that move a client back to configuration.
+- The proxy does not know which state a carried client is in, so a second login of the player or a shutdown of the proxy closes the connection without a reason. [Switching](i0273-switching-to-external-instances.md) reads the state, so a later change can give one.
+- A player moves off the instance as [ADR i0273](i0273-switching-to-external-instances.md) says, for which the proxy reads a few of the packets it carries.
 - Each frame is decompressed and compressed again. When both thresholds are equal, the bytes could pass unread; do that if the benchmark of 0.6.1 shows the cost.
 - A player whom no plugin routes goes to a game instance, so a proxy still needs one.

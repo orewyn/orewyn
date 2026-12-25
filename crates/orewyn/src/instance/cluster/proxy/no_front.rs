@@ -8,7 +8,9 @@
     reason = "the signatures of `front`"
 )]
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
+use std::path::Path;
 use std::sync::Arc;
 
 use tokio::task::JoinHandle;
@@ -16,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
-use crate::config::Config;
+use crate::config::{Config, ExternalFile};
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::model::{EdgeLink, ListedPlayer};
 use crate::net::auth::session::ProfileProperty;
@@ -33,7 +35,15 @@ impl Front {
 
     pub(super) fn plugins(&self, _: EdgeLink) {}
 
-    pub(super) fn external(&self, _: std::collections::BTreeMap<String, String>) {}
+    pub(super) fn fallback(&self, _: &[String]) {}
+
+    pub(super) fn external(
+        &self,
+        _: &BTreeMap<String, ExternalFile>,
+        _: &Path,
+    ) -> anyhow::Result<()> {
+        Ok(())
+    }
 
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         anyhow::bail!("no Java protocol in this build")
@@ -47,6 +57,8 @@ impl Front {
 pub(super) struct GameEdge;
 
 impl GameEdge {
+    pub(super) fn unlink(&self) {}
+
     pub(super) fn view(&self, _: GameView) -> anyhow::Result<()> {
         Ok(())
     }
