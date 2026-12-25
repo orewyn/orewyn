@@ -1,9 +1,9 @@
 //! The equipment of a mob in vanilla's NBT: `equipment`, `drop_chances` and `CanPickUpLoot`.
 
-use super::super::convert::EQUIPMENT_SLOTS;
-use super::VanillaContainers;
-use super::stack::read_stack;
+use super::read_stack;
 use crate::model::item::{DROP_CHANCE, Gear, GearFormat, ItemTable};
+use crate::storage::anvil::convert::EQUIPMENT_SLOTS;
+use crate::storage::anvil::items::VanillaContainers;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 const EQUIPMENT: &str = "equipment";
@@ -81,5 +81,4 @@ fn write(mut bytes: &[u8], gear: &Gear) -> Vec<u8> {
 }
 
 #[cfg(test)]
-#[path = "gear/tests.rs"]
 mod tests;

@@ -26,6 +26,7 @@ mod maps;
 mod ops;
 mod parts;
 mod recipe;
+mod spawner;
 mod station;
 mod tool;
 mod window;
@@ -48,6 +49,7 @@ pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
+pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use tool::{Tool, ToolRule};
 pub use window::{

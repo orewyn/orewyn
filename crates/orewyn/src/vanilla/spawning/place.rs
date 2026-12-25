@@ -15,6 +15,8 @@ pub(super) struct Place<'a> {
     pub view: &'a dyn SpawnView,
     pub cycle: &'a Cycle<'a>,
     pub pos: [i32; 3],
+    /// Asked for a spawner, which needs no ground to spawn on.
+    pub spawner: bool,
 }
 
 impl Place<'_> {

@@ -66,7 +66,7 @@ impl State {
         }));
     }
 
-    pub(super) fn egg_mob(
+    pub(crate) fn egg_mob(
         &mut self,
         world: &str,
         kind: &str,
