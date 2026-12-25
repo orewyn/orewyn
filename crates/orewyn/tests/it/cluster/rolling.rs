@@ -2,8 +2,9 @@
 //! game instance, then each proxy
 //! ([ADR i0281](../../../../docs/adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)).
 //!
-//! An instance of the release before is this build speaking the link version
-//! before this one, so that each link of a half upgraded cluster agrees on it.
+//! An instance of the release before is this build speaking only the oldest
+//! link version that it still speaks, `OLDEST`, so that each link of a half
+//! upgraded cluster agrees on it.
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
@@ -30,7 +31,8 @@ use crate::common::lists::{Lists, offline, run};
 const GAMES: [&str; 2] = ["game-1", "game-2"];
 const PROXIES: [&str; 2] = ["proxy-1", "proxy-2"];
 
-/// Makes `config` that of an instance of the release before, or of this one.
+/// Makes `config` that of an instance of the oldest release still spoken to, or
+/// of this one.
 fn release(config: &mut Config, old: bool) {
     let (Cluster::Proxy { member, .. }
     | Cluster::Game { member, .. }
@@ -38,7 +40,7 @@ fn release(config: &mut Config, old: bool) {
     else {
         panic!("not part of a cluster");
     };
-    member.link_version = old.then_some(protocol::VERSION.0 - 1);
+    member.link_version = old.then_some(protocol::OLDEST.0);
 }
 
 /// The example cluster of the guide: a service instance, two game instances
