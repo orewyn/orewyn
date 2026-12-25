@@ -102,6 +102,7 @@ mod weather;
 mod world_events;
 mod world_plugin;
 mod world_settings;
+mod world_values;
 mod worlds;
 mod writes;
 
@@ -170,9 +171,9 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
-    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, PluginFolder,
-    Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow, WorldState, Worlds,
-    check_template_path,
+    ExportRequest, FakeChange, FolderWrite, MAX_PLUGIN_ENTITIES, MAX_STORED_CHUNKS, NpcChange,
+    NpcGesture, PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow,
+    WorldState, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

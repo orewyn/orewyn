@@ -35,6 +35,7 @@ impl State {
                     self.blocks_asked(op);
                 }
                 Op::Data(write) => self.write_data(write),
+                Op::WorldData(write) => self.write_world_data(&write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
@@ -55,6 +56,7 @@ impl State {
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),

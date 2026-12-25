@@ -13,6 +13,7 @@ impl State {
             self.tick_clocks();
             self.tick_borders();
             self.tick_debug_info();
+            self.autosave_values();
             self.tick_weather();
         }
         self.poll_locate();

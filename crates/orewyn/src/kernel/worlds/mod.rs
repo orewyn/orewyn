@@ -113,6 +113,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// The values that plugins store on each world.
+    values: RwLock<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: RwLock<placeholders::Placeholders>,
 }
@@ -155,6 +157,7 @@ impl Worlds {
             items: RwLock::default(),
             carried: RwLock::default(),
             entity_views: RwLock::default(),
+            values: RwLock::default(),
             placeholders: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
@@ -211,8 +214,10 @@ mod permissions;
 mod placeholders;
 mod plugin_data;
 mod plugin_entities;
+mod world_data;
 pub use plugin_data::{DataOwner, DataWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
+pub use world_data::WorldWrite;
 mod reads;
 mod settings;
 pub use settings::{Edited, FolderWrite, PluginFolder};
@@ -223,7 +228,7 @@ mod structures;
 pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
-pub use npcs::NpcKey;
+pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
 pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
