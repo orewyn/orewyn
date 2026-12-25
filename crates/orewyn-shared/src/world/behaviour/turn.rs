@@ -3,7 +3,8 @@
 use crate::world::prelude::*;
 
 /// A turn around the vertical axis, vanilla's `Rotation`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 pub enum StructureRotation {
     /// Not turned.
     #[default]
@@ -49,7 +50,8 @@ impl StructureRotation {
 }
 
 /// The flip that comes before the turn, vanilla's `Mirror`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 pub enum StructureMirror {
     /// Not flipped.
     #[default]
