@@ -161,3 +161,21 @@ fn a_blow_between_players_earns_for_both() {
     assert!(earns("player_hurt_entity", &strong, &hit(true)));
     assert!(earns("entity_hurt_player", &strong, &hit(false)));
 }
+
+#[test]
+fn what_a_rod_brings_in_earns() {
+    let caught = Deed::Fished {
+        rod: stack("fishing_rod"),
+        item: Some(stack("cod")),
+    };
+    let conditions = json!({
+        "item": { "items": "minecraft:cod" },
+        "rod": { "items": "minecraft:fishing_rod" },
+    });
+    assert!(earns("fishing_rod_hooked", &conditions, &caught));
+    let empty = Deed::Fished {
+        rod: stack("fishing_rod"),
+        item: None,
+    };
+    assert!(!earns("fishing_rod_hooked", &conditions, &empty));
+}

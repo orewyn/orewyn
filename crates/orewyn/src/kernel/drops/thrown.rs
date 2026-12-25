@@ -1,4 +1,4 @@
-//! What blocks throw out: dispensers, droppers and jukeboxes.
+//! What blocks throw out: dispensers, droppers and jukeboxes, and what a fishing rod flings.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
@@ -7,6 +7,22 @@ use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 
 impl State {
+    /// Puts an item on its way at `velocity`, to be picked up at once.
+    pub(crate) fn fling_item(
+        &mut self,
+        world: &str,
+        position: [f64; 3],
+        velocity: [f64; 3],
+        stack: ItemStack,
+    ) {
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: 0,
+        };
+        self.spawn_loose(world, position, velocity, loose);
+    }
+
     /// Throws a stack out of the front of the dispenser or dropper at `pos`, as vanilla's
     /// `DefaultDispenseItemBehavior` does.
     pub(crate) fn throw_from_block(

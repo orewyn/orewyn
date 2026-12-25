@@ -33,8 +33,9 @@ Counted:
 - Damage, in tenths of a health point: dealt by a swing or a spear stab (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
 - Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
+- Fish caught with a fishing rod.
 
-Not counted, because orewyn does not have what they count yet: riding, fishing, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+Not counted, because orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 
@@ -64,9 +65,10 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
+| `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit`, `used_ender_eye`, `avoid_vibration` | Projectiles and vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
-| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `fishing_rod_hooked`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `summoned_entity`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |

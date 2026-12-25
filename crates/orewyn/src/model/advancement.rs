@@ -183,6 +183,13 @@ pub enum Deed {
     },
     /// The player slid down the side of a block.
     SlidDown(DeedBlock),
+    /// A fishing rod brought something in.
+    Fished {
+        /// The rod.
+        rod: DeedItem,
+        /// What was caught: the loot of a bite, or the item that the bobber hung on.
+        item: Option<DeedItem>,
+    },
     /// A bucket was filled.
     FilledBucket(DeedItem),
     /// A tool wore.

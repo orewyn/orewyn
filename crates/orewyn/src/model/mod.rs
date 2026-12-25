@@ -37,6 +37,7 @@ mod link;
 mod live;
 mod live_world;
 mod login;
+mod look;
 mod management;
 mod marks;
 mod menu;
@@ -106,8 +107,7 @@ pub use earned::{
 };
 pub use effect::WorldEffect;
 pub use entity::{
-    EntityLook, EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry,
-    pack_degrees,
+    EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -120,6 +120,7 @@ pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};
+pub use look::{EntityLook, Hooked};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
