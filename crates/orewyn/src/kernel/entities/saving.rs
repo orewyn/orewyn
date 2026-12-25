@@ -1,0 +1,114 @@
+//! Saving the entities of a world with their chunks, and taking them up again when a chunk
+//! loads ([ADR i1036](../../../../../docs/adr/i1036-entities-are-saved-with-their-chunk.md)).
+//! A chunk holds its entities only as they were loaded or as they are about to be saved: the
+//! kernel writes them into it just before a save, and removes them when it has left memory.
+//!
+//! `ponytail:` an entity in a chunk that is not loaded is not saved: one that was spawned,
+//! moved or teleported there is gone after a restart. Upgrade path: load the chunk.
+//! `ponytail:` what flies (arrows, tridents, thrown items, fishing bobbers) and lightning are
+//! not saved.
+//! Upgrade path: the fields of `AbstractArrow` and its kin.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+mod record;
+mod revive;
+
+use orewyn_shared::world::{ChunkPos, SavedEntity};
+
+use crate::kernel::chunks::chunk_of;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// Puts the entities of the chunks that loaded into the world.
+    pub(crate) fn take_up_entities(&mut self, world: &str) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        for (pos, stored) in chunks.take_arrived() {
+            let dormant = stored
+                .into_iter()
+                .filter_map(|saved| self.revive_entity(world, Some(pos), saved).err().flatten())
+                .map(|kept| *kept)
+                .collect();
+            if let Some(chunks) = self.chunks.get_mut(world) {
+                chunks.keep_entities(pos, dormant);
+            }
+        }
+    }
+
+    /// The entities of a world that are saved and ride nothing, by their chunk.
+    fn entities_by_chunk(&self, world: &str) -> BTreeMap<ChunkPos, Vec<EntityId>> {
+        let mut by_chunk: BTreeMap<ChunkPos, Vec<EntityId>> = BTreeMap::new();
+        let roots = self.entities.all.iter();
+        for (&id, e) in roots.filter(|(_, e)| e.world == world && e.vehicle.is_none()) {
+            if self.is_saved(id) {
+                let at = chunk_of(e.position[0], e.position[2]);
+                by_chunk.entry(at).or_default().push(id);
+            }
+        }
+        by_chunk
+    }
+
+    /// Writes the entities of a world into its chunks, ahead of a save.
+    pub(crate) fn stow_entities(&mut self, world: &str) {
+        self.take_up_entities(world);
+        let by_chunk = self.entities_by_chunk(world);
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let all: BTreeSet<ChunkPos> = chunks.populated().chain(by_chunk.keys().copied()).collect();
+        for pos in all {
+            let live: Vec<SavedEntity> = by_chunk
+                .get(&pos)
+                .into_iter()
+                .flatten()
+                .filter_map(|&id| self.record(id))
+                .collect();
+            if let Some(chunks) = self.chunks.get_mut(world) {
+                chunks.stow_entities(pos, live);
+            }
+        }
+    }
+
+    /// Removes the entities of the chunks that left memory, which storage has now.
+    pub(crate) fn drop_stored_entities(&mut self, world: &str, unloaded: &[ChunkPos]) {
+        if unloaded.is_empty() {
+            return;
+        }
+        let gone: Vec<EntityId> = self
+            .entities_by_chunk(world)
+            .into_iter()
+            .filter(|(pos, _)| unloaded.binary_search(pos).is_ok())
+            .flat_map(|(_, ids)| ids)
+            .collect();
+        for id in gone {
+            self.remove_with_riders(id);
+        }
+    }
+
+    fn remove_with_riders(&mut self, id: EntityId) {
+        let riders = self.entities.all.get(&id).map(|e| e.riders.clone());
+        for rider in riders.unwrap_or_default() {
+            self.remove_with_riders(rider);
+        }
+        self.forget_leash(id);
+        self.remove_entity(id);
+    }
+
+    /// Removes the entities of a world that no plugin spawned, as a reset of a copy does.
+    pub(crate) fn drop_unowned_entities(&mut self, world: &str) {
+        let gone: Vec<EntityId> = self
+            .entities
+            .all
+            .iter()
+            .filter(|(_, e)| e.world == world && e.owner.is_none())
+            .map(|(&id, _)| id)
+            .collect();
+        for id in gone {
+            self.forget_leash(id);
+            self.remove_entity(id);
+        }
+    }
+}

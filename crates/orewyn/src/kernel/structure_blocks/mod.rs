@@ -15,6 +15,7 @@ use crate::model::{
 
 mod detect;
 mod entities;
+mod jigsaw;
 mod load;
 mod redstone;
 mod save;

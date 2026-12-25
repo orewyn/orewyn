@@ -171,7 +171,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 A player uses a lead on an animal to lead it, and uses the animal again to take the lead back, which drops it unless the player is in creative. Nobody takes what another player leads. A led animal walks to within 2 blocks of its holder, whatever its goals ask. A leash longer than 6 blocks, less the widths of both ends, pulls, and one longer than 12 breaks and drops the lead, as does one whose holder dies or leaves; the game rule `entity_drops` turns the drop off.
 
-A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. The kernel keeps the leash, and the mind only hears where the holder is.
+A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
 
 ### Breeding and growth
 
@@ -184,7 +184,7 @@ Not as in vanilla:
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - No panic, which needs health; sheep do not eat grass.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes.
-- Age, love and leashes are not saved, as no entity is yet, so a tied animal is free after a restart.
+- A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these four can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.

@@ -1,6 +1,7 @@
-//! The entity and POI region files beside the terrain. orewyn runs neither, so they travel in the
-//! chunk NBT under [`ENTITIES_KEY`] and [`POI_KEY`], end in `Chunk::opaque`, and go back to their
-//! own files.
+//! The entity and POI region files beside the terrain. They travel in the
+//! chunk NBT under [`ENTITIES_KEY`] and [`POI_KEY`]: what the chunk model does not take up ends
+//! in `Chunk::opaque`, and all of it goes back to these
+//! files.
 
 use std::path::Path;
 

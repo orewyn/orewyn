@@ -177,14 +177,13 @@ impl Physics for VanillaPhysics {
     }
 
     fn enters(&self, blocks: &dyn BlockReader, from: Aabb, to: Aabb) -> bool {
-        // As vanilla: per block, with both boxes shrunk by 1e-5.
+        // As vanilla: per block, with both boxes shrunk by 1e-5, and the shapes
+        // as the feet find them before the move.
+        let who = Some(sinking(from));
         let (from, to) = (from.shrunk(1.0e-5), to.shrunk(1.0e-5));
-        self.around(blocks, to, Some(sinking(to)))
-            .iter()
-            .any(|(_, block)| {
-                block.iter().any(|b| b.intersects(&to))
-                    && !block.iter().any(|b| b.intersects(&from))
-            })
+        self.around(blocks, to, who).iter().any(|(_, block)| {
+            block.iter().any(|b| b.intersects(&to)) && !block.iter().any(|b| b.intersects(&from))
+        })
     }
 
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {

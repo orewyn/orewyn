@@ -1,8 +1,5 @@
 //! The animals that appear with newly generated chunks
 //! ([ADR i0682](../../../../../../docs/adr/i0682-animals-of-new-chunks.md)).
-//!
-//! `ponytail:` mobs are in no chunk data, so these go when their chunk unloads, as all natural
-//! mobs do, and do not come back. Upgrade path: save mobs with the entities of their chunk.
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::SPAWN_MOBS;

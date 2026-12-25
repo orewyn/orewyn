@@ -156,6 +156,8 @@ pub enum ClientAction {
     },
     /// A button of a structure block's screen. Not an event.
     SetStructureBlock(Box<crate::model::StructureSubmit>),
+    /// What a jigsaw block's screen sends. Not an event.
+    Jigsaw(Box<crate::model::JigsawScreen>),
     /// A slot of a crafter's screen was switched on or off. Not an event.
     ContainerSlotState {
         /// The window.

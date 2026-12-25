@@ -61,6 +61,14 @@ impl State {
         }
     }
 
+    /// Forgets the leash of a mob whose world or chunk goes: nothing is left to drop a lead
+    /// into, and a chunk that is saved keeps the fence.
+    pub(crate) fn forget_leash(&mut self, mob: EntityId) {
+        if let Some(e) = self.entities.all.get_mut(&mob) {
+            e.leash = None;
+        }
+    }
+
     fn tick_leash(&mut self, mob: EntityId, holder: EntityId) {
         let Some(e) = self.entities.all.get(&mob) else {
             return;

@@ -82,6 +82,7 @@ pub struct Region {
     level_random: random::LevelRandom,
     /// What structure pieces have placed once, for a world that is decorated in one order.
     placed_once: Option<BTreeSet<[i32; 3]>>,
+    writes_anywhere: bool,
 }
 
 /// The index of a block in the states of a chunk that starts at `min_y`.
@@ -108,7 +109,13 @@ impl Region {
             anchors,
             level_random: random::LevelRandom::default(),
             placed_once: None,
+            writes_anywhere: false,
         }
+    }
+
+    /// Lets writes reach every chunk of the region, for a placement that is not a decoration.
+    pub(crate) fn write_anywhere(&mut self) {
+        self.writes_anywhere = true;
     }
 
     /// Adds a chunk as the terrain step leaves it. The `_WG` heightmaps are taken now, because
@@ -172,7 +179,8 @@ impl Region {
     /// `ensureCanWrite`: whether a position is in the 3 by 3 chunks around the centre.
     #[must_use]
     pub fn can_write(&self, x: i32, z: i32) -> bool {
-        (x >> 4).abs_diff(self.center.0) <= 1 && (z >> 4).abs_diff(self.center.1) <= 1
+        self.writes_anywhere
+            || (x >> 4).abs_diff(self.center.0) <= 1 && (z >> 4).abs_diff(self.center.1) <= 1
     }
 
     /// `setBlock(pos, state, flags)`: false when the position cannot be written.

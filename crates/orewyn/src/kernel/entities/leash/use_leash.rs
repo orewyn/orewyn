@@ -140,6 +140,14 @@ impl State {
         tied
     }
 
+    /// Ties a mob that was saved tied to the fence at `pos` to a knot there again.
+    pub(in crate::kernel::entities) fn tie_again(&mut self, world: &str, mob: EntityId, pos: Pos) {
+        let old = self.knot_at(world, pos);
+        if let Some(knot) = old.or_else(|| self.tie_knot(world, pos)) {
+            self.set_leash(mob, Some(knot));
+        }
+    }
+
     fn tie_knot(&mut self, world: &str, pos: Pos) -> Option<EntityId> {
         let kind = EntityKind::by_name("leash_knot")?;
         let [x, y, z] = pos.map(f64::from);

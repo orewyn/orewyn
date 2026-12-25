@@ -1,5 +1,5 @@
 //! Leashes, as `Leashable` of 26.4.1: a mob follows whoever holds it, a knot on a fence holds
-//! it in place, and one pulled too far breaks ([ADR i0625](../../../../../../docs/adr/i0625-leash-knots-come-with-leashing.md)).
+//! it in place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR i0625](../../../../../../docs/adr/i0625-leash-knots-come-with-leashing.md)).
 //!
 //! `ponytail:` a taut leash pulls straight towards its holder, where vanilla's springs also
 //! turn the mob; boats and other entities of 26.4.1 that hang on four leashes are not built.

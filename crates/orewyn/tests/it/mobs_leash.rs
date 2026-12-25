@@ -3,6 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -61,11 +62,19 @@ fn x_of(seen: &[Other], wanted: i32) -> Option<f64> {
     seen.iter().rev().find_map(of)
 }
 
+/// A world with physics, whose chunks leave soon.
+fn config(dir: Option<&Path>) -> String {
+    world("survival", 0.5, dir)
+        .replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+        .replace(
+            "view-distance = 2\n",
+            "view-distance = 2\nunload-delay = 10\n",
+        )
+}
+
 /// Ann in survival with leads, and a cow beside her.
-async fn ranch() -> (Instance, TestClient, i32) {
-    let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
-    let instance = start(&config, "stone").await;
+async fn ranch(config: &str) -> (Instance, TestClient, i32) {
+    let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann lead 4");
     instance.command("setblock 2 63 2 oak_fence");
@@ -85,7 +94,7 @@ async fn lead(ann: &mut TestClient, cow: i32) -> i32 {
 
 #[tokio::test]
 async fn a_led_cow_follows_and_is_let_go() {
-    let (instance, mut ann, cow) = ranch().await;
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
     assert_ne!(lead(&mut ann, cow).await, 0);
 
     instance.command("tp Ann 8.5 63 0.5");
@@ -104,7 +113,7 @@ async fn a_led_cow_follows_and_is_let_go() {
 
 #[tokio::test]
 async fn a_leash_pulled_too_far_breaks_and_drops_the_lead() {
-    let (instance, mut ann, cow) = ranch().await;
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
     lead(&mut ann, cow).await;
 
     instance.command("tp Ann 15.5 63 0.5");
@@ -117,7 +126,7 @@ async fn a_leash_pulled_too_far_breaks_and_drops_the_lead() {
 
 #[tokio::test]
 async fn a_cow_tied_to_a_fence_stays_until_the_knot_or_the_fence_goes() {
-    let (instance, mut ann, cow) = ranch().await;
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
 
     // A fence does nothing with a lead for one who leads nothing.
     ann.use_item_on(FENCE, BlockFace::Up, 1).await.unwrap();
@@ -162,24 +171,37 @@ async fn a_cow_tied_to_a_fence_stays_until_the_knot_or_the_fence_goes() {
     instance.shutdown().await;
 }
 
+/// The cow is shown again, on the leash of a knot that is shown again.
+fn tied_again(seen: &[Other]) -> bool {
+    let cow = spawned(seen, "cow").first().copied();
+    let knot = spawned(seen, "leash_knot").first().copied();
+    cow.zip(knot)
+        .is_some_and(|(c, k)| linked(seen, c) == Some(k))
+}
+
 #[tokio::test]
-async fn a_tied_cow_is_still_tied_after_its_chunk_was_unloaded() {
-    let (instance, mut ann, cow) = ranch().await;
+async fn a_tied_cow_is_still_tied_after_its_chunk_was_unloaded_and_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = config(Some(&dir.path().join("world")));
+    let (instance, mut ann, cow) = ranch(&config).await;
     lead(&mut ann, cow).await;
     ann.use_item_on(FENCE, BlockFace::Up, 1).await.unwrap();
-    let seen = next(&mut ann, |s| !spawned(s, "leash_knot").is_empty()).await;
-    assert!(!spawned(&seen, "leash_knot").is_empty());
+    next(&mut ann, |s| !spawned(s, "leash_knot").is_empty()).await;
 
-    instance.command("tp Ann 500.5 63 0.5");
+    instance.command("tp Ann 1000.5 63 0.5");
     next(&mut ann, |s| removed(s, cow)).await;
+    // The chunk leaves memory after its delay, and nothing drops there.
     ann.others_for(Duration::from_secs(2)).await.unwrap();
     instance.command("tp Ann 0.5 63 0.5");
-    next(&mut ann, |s| {
-        let cow = spawned(s, "cow").first().copied();
-        let knot_back = spawned(s, "leash_knot").first().copied();
-        cow.zip(knot_back)
-            .is_some_and(|(c, k)| linked(s, c) == Some(k))
-    })
-    .await;
+    let seen = next(&mut ann, tied_again).await;
+    assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
+    next(&mut ann, tied_again).await;
     instance.shutdown().await;
 }

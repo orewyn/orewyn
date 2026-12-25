@@ -195,9 +195,7 @@ impl State {
         let gone: Vec<EntityId> = self.entities.all.iter().filter_map(of_world).collect();
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
-            if let Some(e) = self.entities.all.get_mut(&id) {
-                e.leash = None;
-            }
+            self.forget_leash(id);
             self.remove_entity(id);
         }
     }

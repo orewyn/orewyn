@@ -5,6 +5,7 @@
 //! `ponytail:` no riders (#635). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
 
 mod damage;
+mod dispenser;
 mod held;
 mod kind;
 mod lit;

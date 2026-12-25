@@ -114,24 +114,46 @@ impl WorldChunks {
             && (self.tick + 1).is_multiple_of(every)
     }
 
-    pub(super) fn unload_and_save(&mut self, pool: &Pool, report: &mut Report) {
-        let s = &self.settings;
-        if self.autosave && s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {
-            self.save(pool, None);
+    /// Marks a chunk as changed, so that it is saved again.
+    pub(crate) fn touch(&mut self, pos: ChunkPos) {
+        if let Some(e) = self.entries.get_mut(&pos) {
+            e.version += 1;
+            e.written = true;
         }
+    }
+
+    /// The chunks that leave in this tick.
+    pub(super) fn leaving_now(&mut self) -> Vec<ChunkPos> {
         // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
         // Upgrade path: drop chunks that the generator can make again.
         if self.providers.storage.is_none() && self.template.is_none() {
             self.leaving.clear();
-            return;
+            return Vec::new();
         }
-        let gone = self.due();
+        self.due()
+    }
+
+    /// Saves what is due to be saved, and drops the chunks `gone` once storage has them.
+    pub(crate) fn unload_and_save(
+        &mut self,
+        pool: &Pool,
+        gone: Vec<ChunkPos>,
+        report: &mut Report,
+    ) {
+        let s = &self.settings;
+        if self.autosave && s.save_interval > 0 && self.tick.is_multiple_of(s.save_interval) {
+            self.save(pool, None);
+        }
         if gone.is_empty() {
             return;
         }
         self.touch_waiting(&gone);
         self.save(pool, Some(&gone));
         for pos in gone {
+            // A copy or a read-only world keeps what was written since the chunk was due.
+            if self.never_saves() && self.entries.get(&pos).is_some_and(|e| e.written) {
+                continue;
+            }
             let unsaved = self.never_saves() || self.entries.get(&pos).is_some_and(|e| e.failed);
             let clean = self
                 .entries
@@ -146,6 +168,7 @@ impl WorldChunks {
                 self.falls.close(pos);
                 self.carts.close(pos);
                 self.placed.remove(&pos);
+                self.populated.remove(&pos);
                 self.circuits.close(pos);
                 if e.reported {
                     report.unloaded.push(pos);
