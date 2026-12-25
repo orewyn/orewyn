@@ -11,6 +11,7 @@ mod prelude {
     pub use alloc::vec::Vec;
 }
 
+pub mod anvil;
 pub mod behaviour;
 mod bits;
 pub mod border;

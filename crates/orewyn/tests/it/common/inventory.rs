@@ -33,6 +33,8 @@ pub struct Player {
     pub bar: Vec<String>,
     /// How many of each item or orb the client saw picked up.
     pub collected: Vec<i32>,
+    /// The level events, such as the sound of an anvil.
+    pub events: Vec<i32>,
     /// What the client was told about its recipe book.
     pub book: Vec<BookSeen>,
     sequence: i32,
@@ -64,6 +66,7 @@ impl Player {
             editors: Vec::new(),
             bar: Vec::new(),
             collected: Vec::new(),
+            events: Vec::new(),
             book: Vec::new(),
             sequence: 0,
             acked: 0,
@@ -91,6 +94,7 @@ impl Player {
                 Seen::Message(m) => messages.push(m),
                 Seen::ActionBar(m) => self.bar.push(m),
                 Seen::Book(b) => self.book.push(b),
+                Seen::LevelEvent(event, ..) => self.events.push(event),
                 Seen::SignEditor(pos, front) => self.editors.push((pos, front)),
                 Seen::BlockAck(sequence) => self.acked = sequence,
                 _ => {}

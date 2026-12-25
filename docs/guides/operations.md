@@ -152,7 +152,7 @@ These methods are served; `rpc.discover` returns their schema and that of the no
 | `minecraft:serversettings/pause_when_empty_seconds` | Reads the empty time before the worlds stand still; `/set` changes it (0 is never) |
 | `minecraft:serversettings/entity_broadcast_range` | Reads how far entities are shown, in percent; `/set` changes it (10 to 1000) |
 | `minecraft:serversettings/difficulty` | Reads the difficulty of the default world; `/set` gives every world the difficulty and saves it |
-| `minecraft:serversettings/autosave` | Reads whether worlds are saved between ticks; `/set` changes it. A stop, `/save-all` and the unload of a chunk still save |
+| `minecraft:serversettings/autosave` | Reads whether worlds are saved between ticks; `/set` changes it. The commands `save-off` and `save-on` change it too. A stop, `/save-all` and the unload of a chunk still save |
 | `minecraft:gamerules` | Lists the game rules with their types and values |
 | `minecraft:gamerules/update` | Changes one game rule and returns it |
 | `minecraft:players` | Lists the players online |

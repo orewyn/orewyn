@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod admin_commands;
 mod advancements;
 mod advancements_creatures;
 mod advancements_deeds;
@@ -49,6 +50,7 @@ mod configs;
 mod configuration;
 mod console;
 mod containers;
+mod containers_anvil;
 mod containers_enchanting;
 mod containers_experience;
 mod containers_menu_slots;
