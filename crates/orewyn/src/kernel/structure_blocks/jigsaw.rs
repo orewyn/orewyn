@@ -23,15 +23,15 @@ fn side(name: &str) -> Option<Side> {
 }
 
 impl State {
-    /// Takes what the screen of a structure block or a jigsaw block sends. Returns whether
-    /// the action was that.
+    /// Takes what the screen of a structure block, a jigsaw block or a sign sends. Returns
+    /// whether the action was that.
     pub(crate) fn building_block_action(
         &mut self,
         player: EntityId,
         action: &ClientAction,
     ) -> bool {
         let ClientAction::Jigsaw(screen) = action else {
-            return self.structure_block_action(player, action);
+            return self.structure_block_action(player, action) || self.sign_action(player, action);
         };
         match &**screen {
             JigsawScreen::Set { pos, settings } => {

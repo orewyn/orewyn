@@ -47,6 +47,7 @@ pub(crate) mod play;
 mod plugin_packs;
 mod recipe_book;
 pub(crate) mod resource_pack;
+pub(crate) mod sign;
 mod sounds;
 mod statistics;
 pub(crate) mod status;
