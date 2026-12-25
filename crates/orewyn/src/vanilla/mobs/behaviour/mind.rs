@@ -7,9 +7,11 @@ use orewyn_shared::world::paths::{PathMode, PathQuery};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::breed::Breed;
+use super::follow_parent::FollowParent;
 use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
 
-/// The players that any goal can see.
+/// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
 /// How long a path may be: the `follow_range` attribute.
 const FOLLOW_RANGE: f32 = 16.0;
@@ -56,7 +58,9 @@ impl Mind {
     #[must_use]
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
+        goals.add_boxed(2, Box::new(Breed::default()));
         goals.add_boxed(3, Box::new(Tempt::new(animal.food, animal.tempt)));
+        goals.add_boxed(4, Box::new(FollowParent::new(animal.follow_parent)));
         goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
         goals.add_boxed(6, Box::new(look::AtPlayer::default()));
         goals.add_boxed(7, Box::new(look::Around::default()));
@@ -71,6 +75,10 @@ impl Mind {
                 walking: false,
                 wanted: None,
                 look: None,
+                baby: false,
+                in_love: false,
+                peers: Vec::new(),
+                mate: None,
             },
             path: None,
             head: None,
@@ -85,11 +93,19 @@ impl Mind {
         self.body.walking = self.path.is_some();
         let feet = senses.feet;
         self.body.players.clear();
-        let near = senses.players.iter().filter(|p| {
-            let far: f64 = (0..3).map(|i| (p.feet[i] - feet[i]).powi(2)).sum();
+        let near = |at: [f64; 3]| {
+            let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
             far <= SEEN * SEEN
-        });
-        self.body.players.extend(near.cloned());
+        };
+        let seen = senses.players.iter().filter(|p| near(p.feet));
+        self.body.players.extend(seen.cloned());
+        (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
+        self.body.mate = None;
+        self.body.peers.clear();
+        if senses.baby || senses.in_love {
+            let others = senses.peers.iter().filter(|p| p.id != senses.id);
+            self.body.peers.extend(others.filter(|p| near(p.feet)));
+        }
         self.age = self.age.saturating_add(1);
         if is_full_tick(self.age, self.spread) {
             self.goals.tick(&mut self.body);
@@ -202,6 +218,12 @@ impl MobMind for Mind {
                 yaw = wrap(head[0] - HEAD_TURN.copysign(neck));
             }
         }
-        MobAction { yaw, head, drive }
+        let mate = self.body.mate.take();
+        MobAction {
+            yaw,
+            head,
+            drive,
+            mate,
+        }
     }
 }

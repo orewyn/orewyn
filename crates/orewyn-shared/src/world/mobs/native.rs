@@ -21,6 +21,19 @@ pub struct MobPlayer {
     pub held: [Option<String>; 2],
 }
 
+/// Another mob of the same kind.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MobPeer {
+    /// Tells the mobs apart.
+    pub id: u128,
+    /// Where its feet are.
+    pub feet: [f64; 3],
+    /// It is a baby.
+    pub baby: bool,
+    /// It is in love.
+    pub in_love: bool,
+}
+
 /// Where a mob is at the start of a tick.
 #[derive(Debug, Clone, Copy)]
 pub struct MobSenses<'a> {
@@ -34,6 +47,14 @@ pub struct MobSenses<'a> {
     pub on_ground: bool,
     /// The players of its world.
     pub players: &'a [MobPlayer],
+    /// Tells it apart from its peers.
+    pub id: u128,
+    /// It is a baby.
+    pub baby: bool,
+    /// It is in love.
+    pub in_love: bool,
+    /// The mobs of its kind in its world, itself among them.
+    pub peers: &'a [MobPeer],
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -55,6 +76,8 @@ pub struct MobAction {
     pub head: [f32; 2],
     /// The inputs that move it.
     pub drive: Drive,
+    /// The peer that it has a baby with now.
+    pub mate: Option<u128>,
 }
 
 /// What one mob keeps from tick to tick.
@@ -68,4 +91,6 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     /// The mind of a new mob of a type, without `minecraft:`; `None` for a type that does
     /// not act, or that the config turns off.
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
+    /// Whether the item is food that a mob of the type breeds and grows by.
+    fn eats(&self, kind: &str, item: &str) -> bool;
 }
