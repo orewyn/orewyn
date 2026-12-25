@@ -109,7 +109,7 @@ impl TestClient {
     {
         for packet in packets {
             let mut payload = Vec::new();
-            crate::wire::write_varint(&mut payload, P::ID);
+            crate::protocol::write_varint(&mut payload, P::ID);
             packet.encode(&mut payload);
             self.conn.queue_frame(&payload);
         }
