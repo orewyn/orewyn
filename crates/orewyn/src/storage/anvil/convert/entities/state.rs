@@ -77,6 +77,7 @@ fn read_owner(c: &NbtCompound) -> Option<SavedOwner> {
                 Some((name, count(c, "version"), bytes(c, "row")))
             })
             .collect(),
+        values: bytes(c, "values"),
     })
 }
 
@@ -113,11 +114,14 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
             )
         });
         let list = NbtList::new(components.collect()).map_err(|e| bad(what, e.to_string()))?;
-        let owner = NbtCompound::new()
+        let mut plugin = NbtCompound::new()
             .with("plugin", Nbt::String(owner.plugin.clone()))
             .with("number", Nbt::Int(owner.number.cast_signed()))
             .with("components", Nbt::List(list));
-        out.insert("owner", Nbt::Compound(owner));
+        if !owner.values.is_empty() {
+            plugin.insert("values", array(&owner.values));
+        }
+        out.insert("owner", Nbt::Compound(plugin));
     }
     Ok(out)
 }

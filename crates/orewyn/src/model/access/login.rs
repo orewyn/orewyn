@@ -51,6 +51,19 @@ impl Access {
         on && !self.read(|l| l.whitelist.contains_key(&player))
     }
 
+    /// The message key of the ban of a player or of their address, if one holds.
+    #[must_use]
+    pub fn banned(&self, player: Uuid, address: Option<IpAddr>) -> Option<&'static str> {
+        self.read(|l| {
+            if l.banned.get(&player).is_some_and(|b| b.entry.active()) {
+                return Some("multiplayer.disconnect.banned");
+            }
+            let ip = address.and_then(|ip| l.banned_ips.get(&ip));
+            ip.is_some_and(|b| b.entry.active())
+                .then_some("multiplayer.disconnect.ip_banned")
+        })
+    }
+
     /// Why a player at an address may not join, if so. Operators pass the whitelist.
     #[must_use]
     pub fn refusal(&self, player: Uuid, address: IpAddr) -> Option<Refusal> {

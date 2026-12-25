@@ -9,7 +9,7 @@ The entities of the kernel store (mobs, loose items and orbs, entities of plugin
 ## Decision
 
 - They stay entities of the store. A chunk holds them as `Chunk::entities` only as they were loaded or as they are about to be saved. Before the chunks of a world are saved or leave memory, and before an export or a template, the kernel writes its entities into them; a chunk whose list differs is changed, and so is saved. When a chunk leaves memory, its entities leave the world.
-- They are written to `entities/` in vanilla's form: type, UUID, position, motion, rotation, `OnGround`, `PersistenceRequired`, the `Age` and `InLove` of an animal, the stack or value of a loose entity and the riders. What orewyn keeps besides is in one `orewyn` compound, which vanilla ignores: the plugin, its number and components, what the spawn cycle keeps, and the synchronised data of an entity. Every other key of a loaded entity is written back.
+- They are written to `entities/` in vanilla's form: type, UUID, position, motion, rotation, `OnGround`, `PersistenceRequired`, the `Age` and `InLove` of an animal, the stack or value of a loose entity and the riders. What orewyn keeps besides is in one `orewyn` compound, which vanilla ignores: the plugin, its number, components and stored values, what the spawn cycle keeps, and the synchronised data of an entity. Every other key of a loaded entity is written back.
 - An entity that another program wrote is run when it is a mob, a dropped item or an experience orb. Without `PersistenceRequired` a mob despawns as vanilla's does. Every other one is kept in its chunk and written back.
 - An entity of a plugin that is not running, or whose components have another version now, is kept in its chunk and not run, so that no data is lost. One whose number a live entity has taken is dropped.
 - A stored UUID that a live entity has is replaced, as in a second copy of one template.
@@ -22,7 +22,7 @@ Known limits, each a shortcut:
 
 - ~~An entity in a chunk that is not loaded is not saved.~~ Its chunk loads for it ([ADR i1125](i1125-entities-load-the-chunk-they-are-in.md)).
 - What flies (arrows, tridents, thrown items) and lightning are not saved.
-- A loaded vanilla mob shows none of its variants but its age, such as its colour: they are kept and written back, not read. Who fed an animal in love is not saved.
+- A loaded vanilla mob shows its colour, variant and name ([ADR i1123](i1123-loaded-mobs-show-their-looks.md)). Who fed an animal in love is not saved.
 - Display and interaction entities that another program wrote are kept and not shown.
 - A plugin reads nothing of an entity whose chunk is not loaded, and may give its number to another, which then replaces it.
 - A chunk with entities is written again at each save.

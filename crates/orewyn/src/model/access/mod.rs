@@ -10,11 +10,12 @@ mod files;
 mod login;
 mod notices;
 mod records;
+mod shared;
 mod time;
 
 use std::collections::BTreeMap;
 use std::net::IpAddr;
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use uuid::Uuid;
 
@@ -25,6 +26,7 @@ pub use files::{AccessError, AccessFiles};
 use files::{Operator, Player};
 pub use login::{BanBy, Refusal};
 pub use notices::{Change, Notices};
+pub use shared::{NotShared, SHARED, SharedEntry};
 pub use time::{file_time_in, file_time_passed, iso_time, parse_iso_time};
 
 #[derive(Debug, Clone, Default)]
@@ -43,6 +45,8 @@ pub struct Access {
     notices: Notices,
     /// Holds whether the whitelist is on.
     live: Arc<LiveSettings>,
+    /// Where the changes go that the cluster shares.
+    shared: Mutex<Option<tokio::sync::mpsc::Sender<Vec<SharedEntry>>>>,
 }
 
 impl Access {
@@ -58,6 +62,7 @@ impl Access {
             lists: RwLock::new(lists),
             notices: Notices::default(),
             live,
+            shared: Mutex::default(),
         })
     }
 
@@ -75,32 +80,12 @@ impl Access {
             lists: RwLock::new(self.read(Clone::clone)),
             notices: Notices::default(),
             live: Arc::new(self.live.detached()),
+            shared: Mutex::default(),
         }
     }
 
     fn read<T>(&self, f: impl FnOnce(&Lists) -> T) -> T {
         f(&self.lists.read().unwrap_or_else(PoisonError::into_inner))
-    }
-
-    fn change<T>(&self, f: impl FnOnce(&mut Lists) -> T) -> T {
-        let mut lists = self.lists.write().unwrap_or_else(PoisonError::into_inner);
-        // ponytail: a copy of all lists for each change. Upgrade path: each
-        // method names what it changed, when lists are too large to copy.
-        let before = self.notices.heard().then(|| lists.clone());
-        let listed = login::listed(&lists);
-        let out = f(&mut lists);
-        if !listed.is_subset(&login::listed(&lists)) {
-            self.live.recheck_players();
-        }
-        if let Some(before) = before {
-            self.notices.send(notices::changes(&before, &lists));
-        }
-        if let Some(files) = &self.files
-            && let Err(e) = files.write(&lists)
-        {
-            tracing::warn!("an access list was not saved: {e}");
-        }
-        out
     }
 
     /// Where the changes are told.
