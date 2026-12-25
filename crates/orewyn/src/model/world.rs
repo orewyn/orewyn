@@ -160,6 +160,8 @@ pub enum PlayerCommand {
     },
     /// Takes the title off the screen.
     ClearTitle,
+    /// One part of `/title`.
+    TitlePart(crate::model::TitlePart),
     /// Shows or changes a boss bar.
     BossBar {
         /// The bar's ID on the client; the host derives it from the plugin and its bar number.

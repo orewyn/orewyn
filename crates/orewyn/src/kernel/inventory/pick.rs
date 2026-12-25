@@ -1,6 +1,7 @@
 //! The pick key: the item of the block that a player looks at, selected in the hotbar, fetched
 //! from the inventory, or in creative mode added to it, as vanilla does.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::item::{ItemStack, MAX_COMPONENT_BYTES};
 use crate::model::{GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -79,6 +80,7 @@ impl State {
                 true
             }
             None if creative => {
+                self.player_flow(player, Some(&item.kind.name), Cause::Creative);
                 let to = self.slot_to_fill(player);
                 let own = &mut self.inventory(player).own;
                 let held = HOTBAR + usize::from(to);

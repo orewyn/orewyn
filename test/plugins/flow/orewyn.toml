@@ -1,0 +1,16 @@
+# `test:flow` adds up what `orewyn:world/item-flow` says, tells it to the player who picks
+# hotbar slot 7, and gives a gift of its own for slot 8.
+[[plugin]]
+id = "test:flow"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:inventory/write", "host:players/message"]
+
+[plugin.events."orewyn:player/held-slot"]
+react = true
+
+[plugin.events."orewyn:world/item-flow"]
+react = true

@@ -137,6 +137,7 @@ impl State {
             e.pushed = true;
         }
         for id in broken {
+            self.entity_destroyed(id);
             self.remove_entity(id);
         }
     }

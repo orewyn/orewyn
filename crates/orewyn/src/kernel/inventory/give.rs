@@ -1,6 +1,7 @@
 //! Putting items into an inventory from outside: commands, broken containers, what a closed
 //! screen leaves.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::CreativeItem;
 use crate::model::item::ItemStack;
 
@@ -156,6 +157,7 @@ impl State {
             }
             return;
         }
+        self.player_flow(player, None, Cause::Creative);
         let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
         if let Some(s) = at.and_then(|at| self.inventory(player).own.get_mut(at)) {
             *s = stack;

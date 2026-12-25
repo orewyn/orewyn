@@ -60,7 +60,8 @@ async fn rcon_runs_the_commands_after_the_password() {
 
     let mut admin = Rcon::connect(addr).await;
     assert!(admin.login("hunter2-planted").await.unwrap());
-    assert!(admin.run("help").await.contains("/stop"));
+    // The whole of `help` is longer than one packet.
+    assert!(admin.run("help stop").await.contains("/stop"));
     assert_eq!(
         admin.run("list").await,
         "There are 0 of a max of 20 players online: "

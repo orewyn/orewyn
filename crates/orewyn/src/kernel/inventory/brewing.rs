@@ -1,5 +1,6 @@
 //! Brewing stands, as vanilla's `BrewingStandBlockEntity` ticks them.
 
+use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
 
 use crate::kernel::store::EntityId;
@@ -156,6 +157,7 @@ impl State {
                 self.drop_from_block(world, pos, stack);
             }
             if done.brewed {
+                self.block_flow(world, pos, None, Cause::Crafted);
                 let at = pos.map(|c| f64::from(c) + 0.5);
                 let name = "minecraft:block.brewing_stand.brew";
                 self.sound_near(world, at, name, SoundCategory::Block, (1.0, 1.0));

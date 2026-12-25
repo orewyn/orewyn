@@ -9,6 +9,7 @@ mod eggs;
 mod family;
 mod graze;
 mod hare;
+mod hover;
 
 const ANIMAL: Animal = Animal {
     flight: None,

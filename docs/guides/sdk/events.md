@@ -374,6 +374,36 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
 
+### Where items come from and go
+
+`orewyn:world/item-flow` (`ItemFlow`) tells of items that were made, destroyed or moved between owners, one tick after it happened. It has no decision; a plugin reacts to it. The manifest names it under `[plugin.events."orewyn:world/item-flow"]`, and it needs no permission.
+
+| Field | Meaning |
+|---|---|
+| `item`, `count` | The item's ID and how many |
+| `components` | A hash of the changed components, such as a name or enchantments; 0 for none. Damage does not count |
+| `from`, `to` | `ItemOwner::Player`, `Entity` (a dropped item, a projectile, a minecart, a stand or a frame) or `Block`; `None` for what is new or gone |
+| `cause` | `ItemCause`: `Moved`, `PickedUp`, `Dropped`, `Death`, `Loaded`, `Unloaded`, `Mined`, `Loot`, `Crafted`, `Smelted`, `Used`, `Command`, `Plugin`, `Creative`, `Despawned`, `Destroyed` or `Other` |
+
+```rust
+# use orewyn::events::{ItemFlow, Reaction};
+# use orewyn::prelude::*;
+# use std::collections::BTreeMap;
+fn add_up(totals: &mut BTreeMap<String, i64>, event: &Reaction<'_, ItemFlow>) {
+    let flow = event.event;
+    let total = totals.entry(flow.item.clone()).or_default();
+    if flow.from.is_none() {
+        *total += i64::from(flow.count);
+    }
+    if flow.to.is_none() {
+        *total -= i64::from(flow.count);
+    }
+}
+# let _ = add_up;
+```
+
+Summed like this, the events give what is loaded: the first events after a plugin starts to listen are `Loaded` ones for all that is already there. Items inside other items (a shulker box, a bundle) are not told apart from their holder. The crafter and the dispenser report `Other`, and a loss from a player that nothing names is `Used`.
+
 ### Breaking and placing blocks
 
 | Event | SDK type | Fields | Decisions |
