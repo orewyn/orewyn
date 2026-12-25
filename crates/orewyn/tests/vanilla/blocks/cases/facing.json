@@ -20,6 +20,8 @@
     {"do": "use", "item": "minecraft:crafter", "against": [0, -1, -2], "face": "up", "yaw": 0, "pitch": 0},
     {"do": "use", "item": "minecraft:crafter", "against": [1, -1, -2], "face": "up", "yaw": -90, "pitch": 30},
     {"do": "use", "item": "minecraft:crafter", "against": [2, -1, -2], "face": "up", "yaw": 0, "pitch": 80},
-    {"do": "use", "item": "minecraft:crafter", "against": [3, -1, -2], "face": "up", "yaw": 90, "pitch": -60}
+    {"do": "use", "item": "minecraft:crafter", "against": [3, -1, -2], "face": "up", "yaw": 90, "pitch": -60},
+    {"do": "use", "item": "minecraft:jigsaw", "against": [4, -1, -2], "face": "up", "yaw": 90, "pitch": 30},
+    {"do": "use", "item": "minecraft:jigsaw", "against": [0, 1, 2], "face": "south", "yaw": 0, "pitch": 30}
   ]
 }
