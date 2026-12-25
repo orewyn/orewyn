@@ -5,7 +5,7 @@
 use crate::model::{PlayerCommand, Span, Style, Text};
 use orewyn_shared::world::game_rules::{LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK};
 
-use super::Source;
+use super::{Heard, Source};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -22,12 +22,15 @@ impl State {
     /// Tells the sender why a command did not run. No rule hides this.
     pub(crate) fn reply(&mut self, to: &Source, message: &str) {
         // A chain that forked fails quietly, as vanilla's does.
-        if !to.forked {
+        if to.heard == Heard::All {
             self.say_to(to, message);
         }
     }
 
     pub(super) fn say_to(&mut self, to: &Source, message: &str) {
+        if to.heard == Heard::Nothing {
+            return;
+        }
         if let Some(p) = to.player {
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
@@ -67,7 +70,7 @@ impl State {
             None if by.rcon => self.commands.broadcast_rcon,
             None => self.commands.broadcast_console,
         };
-        if !wanted {
+        if !wanted || by.heard == Heard::Nothing {
             return;
         }
         // The console has its own answer already.

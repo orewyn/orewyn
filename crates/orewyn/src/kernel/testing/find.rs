@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
-use super::place::around;
+use super::place::{OFFSET, around};
 use crate::kernel::tick::State;
 use crate::model::{MAX_STRUCTURE_SIDE, TestInstance};
 
@@ -59,5 +59,7 @@ impl State {
         space.push(pos);
         // Quietly, so that nothing drops.
         self.set_blocks_to(world, &space, "minecraft:air", false);
+        let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i]);
+        self.discard_entities(world, origin, size);
     }
 }

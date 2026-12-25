@@ -47,7 +47,7 @@ A client digs and places in creative and survival mode (the `game-mode` key of i
 
 Command, structure, jigsaw and test blocks are placed and broken only by a creative player of operator level 2 or more, as in vanilla; plugins write them freely.
 
-The screens of test blocks and test instance blocks write their block entities under vanilla's keys, and a test instance block places its structure one block up and one south and runs it there as vanilla's game test framework does. It knows vanilla's `minecraft:always_pass` and the block based tests of the data packs in the default world's folder, whose test blocks give and take redstone signals ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). `/test` sets and runs the same blocks, one at a time ([ADR i1023](../adr/i1023-the-test-command-runs-one-test-at-a-time.md)).
+The screens of test blocks and test instance blocks write their block entities under vanilla's keys, and a test instance block places its structure one block up and one south and runs it there as vanilla's game test framework does, with the entities of the structure, after it has taken every entity but the players out of the box. It knows vanilla's `minecraft:always_pass` and the block based tests of the data packs in the default world's folder, whose test blocks give and take redstone signals ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). `/test` sets and runs the same blocks, one at a time ([ADR i1023](../adr/i1023-the-test-command-runs-one-test-at-a-time.md)).
 
 What a block does is the job of its behaviour provider ([ADR 0208](../adr/0208-the-block-behaviour-contract.md)); a provider whose blocks change the world from inside a hook, such as redstone, also gives the kernel live hooks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `vanilla:blocks` is the module `orewyn::vanilla::blocks`, and its `coverage.txt` names, for every class of block, its family and the milestone that adds missing behaviour.
 
@@ -117,7 +117,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ## Signs
 
-`kernel::blocks::sign` does what vanilla's `SignBlock` and `SignBlockEntity` do. The kernel reads and changes the block entity through `SignFormat`, so it reads no NBT. It opens the editor after the blocks of the tick are sent, keeps one open editor for each player, and takes a `sign_update` only for the sign that this player's editor is on, while the player is near it ([ADR i1092](../adr/i1092-the-kernel-grants-the-sign-editor.md)).
+`kernel::blocks::sign` does what vanilla's `SignBlock` and `SignBlockEntity` do. The kernel reads and changes the block entity through `SignFormat`, so it reads no NBT. It opens the editor after the blocks of the tick are sent, keeps one open editor for each player, and takes a `sign_update` only for the sign that this player's editor is on, while the player is near it ([ADR i1092](../adr/i1092-the-kernel-grants-the-sign-editor.md)). A click first runs the face's `run_command` click events, only if the block entity has `allow_op_features`, with a command source that is silent, of level 2 and at the middle of the sign. Only built-in commands run ([ADR i1111](../adr/i1111-signs-run-only-built-in-commands.md)).
 
 ## Beacons and conduits
 

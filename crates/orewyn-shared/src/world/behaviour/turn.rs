@@ -1,5 +1,7 @@
 //! How a structure or a block is flipped and turned.
 
+use alloc::sync::Arc;
+
 use super::BlockView;
 use crate::world::Compound;
 use crate::world::prelude::*;
@@ -114,6 +116,13 @@ pub trait Stamps {
     }
 }
 
+/// The files of the world's data packs and saved structures, which win over the vanilla data.
+pub trait DataPacks: core::fmt::Debug + Send + Sync {
+    /// The JSON of `id` in the folder `kind` of its namespace, such as `structure` or
+    /// `worldgen/template_pool`, or why it cannot be read. `None` where no pack has it.
+    fn read(&self, kind: &str, id: &str) -> Option<Result<String, String>>;
+}
+
 /// What a press of a jigsaw block's Generate button asks for.
 #[derive(Debug, Clone, Copy)]
 pub struct JigsawStart<'a> {
@@ -129,6 +138,8 @@ pub struct JigsawStart<'a> {
     pub keep_jigsaws: bool,
     /// The world's seed.
     pub seed: i64,
+    /// The data packs of the world, if a folder keeps it.
+    pub packs: Option<&'a Arc<dyn DataPacks>>,
 }
 
 /// The blocks of generated pieces.

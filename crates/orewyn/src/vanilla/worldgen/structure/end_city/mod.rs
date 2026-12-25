@@ -8,8 +8,8 @@ use orewyn_shared::world::{Compound, Tag};
 
 use self::sections::{Builder, Part, Parts, Section};
 use super::geom::{Direction, Pos, Rotation};
+use super::library::Library;
 use super::piece::{Site, StructurePiece};
-use super::pool::Library;
 use super::turn::Mirror;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::StructureEntity;

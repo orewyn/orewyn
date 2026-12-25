@@ -151,7 +151,7 @@ pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 pub use setting::{Setting, SettingName};
-pub use sign::{SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit};
+pub use sign::{SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit};
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
