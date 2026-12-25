@@ -4,6 +4,7 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
+use super::enchanted::{ON_FIRE, SHARED};
 use super::launch::{SCATTER, narrow, unit};
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
@@ -18,6 +19,8 @@ const ITEM: u8 = 8;
 const SALT: u64 = 0xD161;
 /// How far to each side a wind charge strays on each axis.
 const WIND_SPREAD: f64 = 0.114_850_000_000_000_01;
+/// The speed that a small fireball starts with; it gains more on the way.
+const FIREBALL_SPEED: f64 = 0.1;
 
 /// How a kind of projectile leaves a dispenser: vanilla's `data/minecraft/dispense_behavior`.
 struct Config {
@@ -39,10 +42,12 @@ impl Config {
             // Vanilla's wind charge ignores the power and the uncertainty of its data.
             Thrown::WindCharge => (1.0, 0.0, 1.0, 0.0),
             Thrown::Rocket => (0.500_009_999_999_747_4, 0.0, 0.5, 1.0),
+            // Vanilla's fire charge ignores the power and the uncertainty of its data too.
+            Thrown::SmallFireball => (1.0, 0.0, FIREBALL_SPEED, 0.0),
             _ => (0.7, 0.1, 1.1, 6.0),
         };
         let scatter = match kind {
-            Thrown::WindCharge => WIND_SPREAD,
+            Thrown::WindCharge | Thrown::SmallFireball => WIND_SPREAD,
             _ => SCATTER * uncertainty,
         };
         Self {
@@ -67,6 +72,7 @@ fn shot_of(item: &str) -> Option<(Thrown, &str)> {
         "experience_bottle" => (Thrown::ExperienceBottle, name),
         "wind_charge" => (Thrown::WindCharge, name),
         "firework_rocket" => (Thrown::Rocket, name),
+        "fire_charge" => (Thrown::SmallFireball, "small_fireball"),
         _ => return None,
     })
 }
@@ -79,6 +85,10 @@ fn shot_sound(kind: Thrown, random: &mut TickRandom) -> (&'static str, (f32, f32
             ("entity.wind_charge.throw", (0.5, pitch))
         }
         Thrown::Rocket => ("entity.firework_rocket.shoot", (1.0, 1.2)),
+        Thrown::SmallFireball => {
+            let pitch = 1.0 + 0.2 * narrow(unit(random) - unit(random));
+            ("entity.blaze.shoot", (2.0, pitch))
+        }
         _ => ("block.dispenser.launch", (1.0, 1.2)),
     }
 }
@@ -110,8 +120,9 @@ impl State {
                 let (rocket, metadata) = self.angled_rocket(&one);
                 (Some(rocket), metadata)
             }
-            // A wind charge shows its own look.
+            // A wind charge shows its own look, and a fireball shows a fire charge unless told.
             Thrown::WindCharge | Thrown::Arrow => (None, Vec::new()),
+            Thrown::SmallFireball => (None, vec![(SHARED, MetadataValue::Byte(ON_FIRE))]),
             _ => (None, vec![(ITEM, MetadataValue::Item(one.clone()))]),
         };
         let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
@@ -125,8 +136,13 @@ impl State {
         let middle = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
         let mut start = [0, 1, 2].map(|i| middle[i] + config.ahead * step[i]);
         start[1] += config.raised;
-        let velocity = step
-            .map(|v| (v + config.scatter * (unit(&mut random) - unit(&mut random))) * config.speed);
+        let mut way = step.map(|v| v + config.scatter * (unit(&mut random) - unit(&mut random)));
+        // Vanilla's fireball alone takes the way without its length.
+        if kind == Thrown::SmallFireball {
+            let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+            way = way.map(|v| v / length);
+        }
+        let velocity = way.map(|v| v * config.speed);
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, made);

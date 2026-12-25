@@ -32,6 +32,14 @@ pub(crate) struct WorldWeather {
     pub(crate) shown: BTreeMap<EntityId, String>,
 }
 
+impl WorldWeather {
+    /// Drops the weather of a world that keeps its own.
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.saved.remove(world);
+        self.levels.remove(world);
+    }
+}
+
 impl State {
     fn weather_id(&self, world: &str) -> String {
         let slot = self.commands.weather.get(world);

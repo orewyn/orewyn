@@ -89,6 +89,8 @@ pub struct Worlds {
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The time of day of each world.
     day_times: RwLock<BTreeMap<String, u64>>,
+    /// The other settings of each world, published by the kernel.
+    states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
     /// The physics of each world that has one.
@@ -163,6 +165,7 @@ impl Worlds {
             tickets: Mutex::default(),
             permissions: RwLock::default(),
             day_times: RwLock::default(),
+            states: RwLock::default(),
             storage: Mutex::default(),
         }
     }
@@ -234,3 +237,5 @@ pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
+mod world_settings;
+pub use world_settings::{Setting, WeatherKind, WorldState};

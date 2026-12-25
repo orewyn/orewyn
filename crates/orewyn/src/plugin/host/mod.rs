@@ -58,6 +58,7 @@ mod host_settings;
 mod host_storage;
 mod host_structures;
 mod host_world_read;
+mod host_world_settings;
 mod host_worlds;
 mod later;
 mod lifecycle;

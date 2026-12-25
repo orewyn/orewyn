@@ -202,6 +202,17 @@ impl State {
         }
     }
 
+    /// Does to the blocks what a dispenser would with `used`, where they take it.
+    pub(crate) fn use_on_blocks(&mut self, world: &str, used: &Dispensed<'_>) {
+        let items = Arc::clone(&self.inventories.data);
+        let mut store = Running {
+            state: self,
+            world,
+            items,
+        };
+        store.use_item(used);
+    }
+
     /// Gives out the items of the dispensers, droppers and crafters whose tick ran.
     pub(crate) fn tick_dispensers(&mut self) {
         let waiting: Vec<(String, Vec<Pos>)> = self

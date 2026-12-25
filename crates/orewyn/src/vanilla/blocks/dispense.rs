@@ -35,6 +35,10 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
             let used = click(dispensed, dispensed.from, dispensed.facing);
             families::fire::ignite::use_item(w, &used)
         }
+        // A dispenser shoots a fire charge, so only the hit of its fireball comes here.
+        "minecraft:fire_charge" => {
+            families::fire::ignite::burn(w, dispensed.from, dispensed.facing)
+        }
         "minecraft:honeycomb" => transform::dispense(w, dispensed.facing.from(dispensed.from)),
         "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
         item @ "minecraft:shears" => {

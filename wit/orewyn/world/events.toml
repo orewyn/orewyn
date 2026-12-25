@@ -13,6 +13,11 @@ world = true
 [event."orewyn:world/reset"]
 world = true
 
+# The time, weather, difficulty, a game rule, the border or the spawn point of a world was
+# set. `other-world` names which.
+[event."orewyn:world/settings-changed"]
+world = true
+
 # An entity that is no player, NPC or falling block appeared or went.
 [event."orewyn:world/entity-spawned"]
 world = true

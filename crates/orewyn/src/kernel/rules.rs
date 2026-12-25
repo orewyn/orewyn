@@ -59,6 +59,14 @@ impl WorldRules {
     }
 }
 
+impl WorldRules {
+    /// Drops the rules and difficulty of a world that keeps its own.
+    pub(crate) fn forget(&mut self, world: &str) {
+        self.0.remove(world);
+        self.1.forget(world);
+    }
+}
+
 impl State {
     /// The game rules of a world.
     pub(crate) fn rules_of(&mut self, world: &str) -> GameRules {
@@ -97,6 +105,7 @@ impl State {
         self.rules.0.insert(id, rules);
         // `advance_time` changes how fast a client counts.
         self.clocks.show_again();
+        self.settings_changed(world, "rule");
         Ok(())
     }
 }
