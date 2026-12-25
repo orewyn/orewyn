@@ -4,13 +4,16 @@
 //! hundred bytes, read at a join and written at a leave. Upgrade path: the
 //! cluster player service of 0.6.2.
 
+use std::collections::BTreeMap;
+
 use crate::model::{GameMode, Notice, PlayerCommand, SavedPlayer, WorldInfo};
+use orewyn_shared::world::plugin_data;
 use uuid::Uuid;
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::ClientOp;
+use crate::kernel::worlds::{ClientOp, PlayerWrite};
 
 /// Ticks between two saves of the players who are online: five minutes, as vanilla.
 const AUTOSAVE: u64 = 6000;
@@ -24,6 +27,41 @@ impl State {
             Err(e) => {
                 tracing::error!(%uuid, "cannot read the player data: {e}");
                 None
+            }
+        }
+    }
+
+    /// Applies the values that plugins stored on players in this tick, one file write for
+    /// each player.
+    pub(crate) fn write_player_data(&mut self, writes: BTreeMap<Uuid, Vec<PlayerWrite>>) {
+        let Some(store) = self.player_settings.store.clone() else {
+            return;
+        };
+        for (uuid, writes) in writes {
+            let mut saved = store.plugin_data(uuid);
+            if matches!(saved, Ok(None)) {
+                // A new player who is online has no file until its first save.
+                self.save_uuid(uuid);
+                saved = store.plugin_data(uuid);
+            }
+            let kept = saved.and_then(|saved| {
+                let Some(before) = saved else {
+                    return Ok(());
+                };
+                // The writes apply by plugin and not as they were asked, so each is checked
+                // again, as for a chunk.
+                let now = writes.iter().fold(before.clone(), |now, w| {
+                    plugin_data::checked(&now, &w.plugin, &w.key, &w.entry)
+                        .and_then(|value| plugin_data::with(&now, &w.key, value))
+                        .unwrap_or(now)
+                });
+                if now == before {
+                    return Ok(());
+                }
+                store.set_plugin_data(uuid, &now)
+            });
+            if let Err(e) = kept {
+                tracing::error!(%uuid, "cannot save what plugins stored on a player: {e}");
             }
         }
     }

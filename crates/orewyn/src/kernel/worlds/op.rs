@@ -164,6 +164,8 @@ pub enum Op {
     },
     /// A value to store on a chunk or a block, from `host:data/write`.
     Data(super::DataWrite),
+    /// A value to store on a player, from `host:data/write`.
+    PlayerData(super::PlayerWrite),
     /// A change of an entity that is no player, falling block or NPC.
     Entity(crate::kernel::entities::EntityOp),
     /// A change of one player's fake blocks, from `host:display/write`.

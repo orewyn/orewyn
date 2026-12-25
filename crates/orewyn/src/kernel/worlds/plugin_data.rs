@@ -7,6 +7,11 @@ use std::sync::Arc;
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data::{self, MAX_CHUNK};
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos};
+use uuid::Uuid;
+
+mod players;
+pub use players::PlayerWrite;
+pub(super) use players::Players;
 
 use super::{Op, Sender, Worlds, lock_err};
 
@@ -34,7 +39,21 @@ pub struct DataWrite {
 #[derive(Debug, Default)]
 pub(super) struct Waiting {
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
+    players: BTreeMap<Uuid, Vec<u8>>,
     used: BTreeMap<String, (usize, usize)>,
+}
+
+impl Waiting {
+    /// Whether the plugin may write `entry` in this tick, and what it has used with it.
+    fn room(&self, plugin: &str, entry: &[u8]) -> Result<(usize, usize), String> {
+        let (writes, bytes) = self.used.get(plugin).copied().unwrap_or_default();
+        if writes >= MAX_WRITES || bytes + entry.len() > MAX_BYTES {
+            return Err(format!(
+                "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
+            ));
+        }
+        Ok((writes + 1, bytes + entry.len()))
+    }
 }
 
 /// What holds values: a chunk, or one of its blocks.
@@ -116,12 +135,7 @@ impl Worlds {
         owner.check(&chunk)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let waiting = &mut q.data;
-        let (writes, bytes) = waiting.used.get(by.plugin).copied().unwrap_or_default();
-        if writes >= MAX_WRITES || bytes + entry.len() > MAX_BYTES {
-            return Err(format!(
-                "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
-            ));
-        }
+        let used = waiting.room(by.plugin, entry)?;
         let owners = waiting
             .chunks
             .entry((world.clone(), owner.chunk))
@@ -135,7 +149,6 @@ impl Worlds {
             return Err(format!("a chunk holds at most {MAX_CHUNK} bytes"));
         }
         owners.insert(owner.block, next);
-        let used = (writes + 1, bytes + entry.len());
         waiting.used.insert(by.plugin.to_owned(), used);
         let write = DataWrite {
             world,

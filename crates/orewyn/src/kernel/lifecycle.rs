@@ -89,6 +89,8 @@ impl State {
         self.worlds
             .set_physics(self.player_settings.physics.clone());
         self.share_item_data();
+        self.worlds
+            .set_player_store(self.player_settings.store.clone());
     }
 
     /// Loads the worlds of the config.

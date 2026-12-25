@@ -1,8 +1,9 @@
 package host:data@0.1.0;
 
-/// Reads the values that plugins store on chunks and blocks. Needs the permission
+/// Reads the values that plugins store on chunks, blocks and players. Needs the permission
 /// `host:data/read`. A read sees the values as the last tick left them and never loads a
-/// chunk: it answers from the loaded and the fetched ones.
+/// chunk: it answers from the loaded and the fetched ones. A player is named by its UUID and is
+/// answered from its saved data, online or not.
 ///
 /// The answer is a binary NBT compound with one entry for each key, `<plugin ID>/<name>`, and
 /// is empty when there is none. An entry is a compound with the value in `v`, and `s` when
@@ -17,16 +18,20 @@ interface read {
 
   /// The values of the block at a position.
   block: func(target: world-handle, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
+
+  /// The values of the player with this UUID, written with or without hyphens.
+  player: func(uuid: string) -> result<list<u8>, string>;
 }
 
-/// Stores values on loaded chunks and their blocks. Needs the permission `host:data/write`. A
+/// Stores values on loaded chunks, their blocks and players. Needs the permission `host:data/write`. A
 /// write applies after the plugin calls of this tick, in the order asked, and is saved with
-/// its chunk. A block loses its values when it becomes another block.
+/// its chunk or in the player data. A block loses its values when it becomes another block. A
+/// player takes values when it is online or was saved before.
 ///
 /// `entry` is a binary NBT compound as `read` answers one; empty removes the key. A plugin
 /// writes the keys that begin with its own ID, and changes the value of another plugin's key
 /// only when that entry is shared. It cannot remove or share a key that is not its own. A
-/// chunk or a block holds at most 32 KiB, and a chunk with its blocks at most 1 MiB.
+/// chunk, a block or a player holds at most 32 KiB, and a chunk with its blocks at most 1 MiB.
 ///
 /// orewyn:contract host
 interface write {
@@ -37,4 +42,7 @@ interface write {
 
   /// Sets one key of the block at a position.
   set-block: func(target: world-handle, x: s32, y: s32, z: s32, key: string, entry: list<u8>) -> result<_, string>;
+
+  /// Sets one key of the player with this UUID.
+  set-player: func(uuid: string, key: string, entry: list<u8>) -> result<_, string>;
 }

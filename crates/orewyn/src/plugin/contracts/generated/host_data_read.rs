@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("chunk", true), ("block", true)],
+    functions: &[("chunk", true), ("block", true), ("player", false)],
 };
 
 /// The contract `host:data/read`.
@@ -39,6 +39,12 @@ pub trait DataRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn block(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<Vec<u8>, ContractError>;
+    /// `player`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -59,6 +65,9 @@ impl DataRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.block(target, x, y, z)
+    }
+    fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.player(uuid)
     }
 }
 
@@ -85,6 +94,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.block(target, x, y, z).map(Value::from)
             }
+            "player" => {
+                let mut a = Args::new("player", args);
+                let uuid = a.string()?;
+                a.done()?;
+                self.0.player(uuid).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -110,6 +125,9 @@ impl DataRead for Proxy {
                 Value::from(z),
             ],
         )?)
+    }
+    fn player(&self, uuid: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("player", vec![Value::from(uuid)])?)
     }
 }
 
