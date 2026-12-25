@@ -81,10 +81,12 @@ impl State {
             }
             self.seat(&scene, tracker, &changed, &reseat, out);
             self.tracking.bodies.tell(&scene, tracker, out);
+            self.tell_npcs(&world, tracker, out);
             if scene.entities.is_empty() {
                 trackers.remove(&world);
             }
         }
+        self.npcs_told();
         self.tracking.trackers = trackers;
         for e in self.entities.all.values_mut() {
             e.changed.clear();
@@ -139,7 +141,10 @@ impl State {
             let ridden = self.entities.all.get(&id);
             let vehicle =
                 ridden.and_then(|e| e.vehicle.or_else(|| (!e.riders.is_empty()).then_some(id)));
-            let slots = self.tracking.bodies.filled(id);
+            let slots = match source {
+                Some(Source::Npc(_, npc)) => npc.equipment.clone(),
+                _ => self.tracking.bodies.filled(id),
+            };
             for &client in report.appeared(entry) {
                 out.then(client, Tracked::Spawn(Box::new(spawn.clone())));
                 if !slots.is_empty() {

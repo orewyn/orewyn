@@ -20,6 +20,28 @@ interface write {
   /// Removes the NPC with this number. Does nothing when there is none.
   remove: func(target: world-handle, npc: u32) -> result<_, string>;
 
+  /// Dresses the NPC: `items` are packed items as for `host:inventory`, whose
+  /// slot is 0 main hand, 1 off hand, 2 feet, 3 legs, 4 chest or 5 head. It
+  /// wears these and nothing else. Does nothing when there is no such NPC, as
+  /// for the other changes below. They stay when the NPC is spawned again.
+  equip: func(target: world-handle, npc: u32, items: list<u8>) -> result<_, string>;
+
+  /// Shows or hides the name above its head, which spawns the NPC again for
+  /// those who see it, as `viewer-skin` does. A client hides names by name, so
+  /// this also hides that of a player or another NPC with the same name.
+  name-shown: func(target: world-handle, npc: u32, shown: bool) -> result<_, string>;
+
+  /// Lets each viewer see the NPC in the viewer's own skin, in place of the
+  /// one of `spawn`. A viewer without a signed skin sees that one.
+  viewer-skin: func(target: world-handle, npc: u32, on: bool) -> result<_, string>;
+
+  /// Plays `swing`, `swing-off-hand` or `hurt` for those who see the NPC.
+  animate: func(target: world-handle, npc: u32, animation: string) -> result<_, string>;
+
+  /// Turns the NPC to `yaw pitch` for one viewer who sees it. It looks so to
+  /// the viewer until it moves, or until the viewer gets it again.
+  turn: func(target: world-handle, npc: u32, viewer: player-handle, angles: string) -> result<_, string>;
+
   /// Hides the NPC with this number in a world from one viewer. It lasts, also
   /// across reconnects of the viewer and for a new NPC with the number, until
   /// this plugin shows it again or stops.

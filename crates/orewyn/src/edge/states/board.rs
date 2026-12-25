@@ -25,6 +25,8 @@ pub(crate) struct Board {
     teams: BTreeMap<String, team::Team>,
     /// The colour, a place in the team colours, of each outlined name.
     glows: BTreeMap<String, u8>,
+    /// The names whose name tags are hidden.
+    nameless: BTreeSet<String>,
     /// The places that show numbers, with the names that have one.
     scores: BTreeMap<ScoreSlot, BTreeSet<String>>,
 }

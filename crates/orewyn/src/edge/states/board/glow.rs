@@ -1,12 +1,14 @@
-//! The colours of outlines, which are teams too: a client takes the colour of an outline
-//! from the team of the entity, and has each name in one team. An outlined name is
-//! therefore in a team of its own, with the settings of the plugin's team that it left
-//! ([ADR i0544](../../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md)).
+//! The colours of outlines and the hidden names of NPCs, which are teams too: a client
+//! takes both from the team of the entity, and has each name in one team. An outlined or
+//! hidden name is therefore in a team of its own, with the settings of the plugin's team
+//! that it left
+//! ([ADR i0544](../../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md),
+//! [ADR i0530](../../../../../docs/adr/i0530-npcs-are-clicked-dressed-and-animated.md)).
 
 use crate::model::board::TeamRules;
 use crate::model::{TEAM_COLORS, Text};
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;
-use crate::protocol::generated::types::{TeamChange, TeamParameters};
+use crate::protocol::generated::types::{NameTagVisibility, TeamChange};
 use crate::protocol::marker;
 
 use super::team::{Team, parameters, players, team_color};
@@ -14,7 +16,7 @@ use super::{Board, name};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
-/// The team of an outlined name; no plugin's team begins like this.
+/// The team of an outlined or hidden name; no plugin's team begins like this.
 fn glow_team(member: &str) -> String {
     format!("orewyn_glow_{member}")
 }
@@ -25,19 +27,58 @@ async fn send(io: &mut Io<marker::Play>, team: &str, change: TeamChange) -> Resu
 }
 
 impl Board {
-    /// Gives a name the colour of an outline, or its own team back.
+    /// Gives a name the colour of an outline, or takes it away.
     pub(crate) async fn glow(
         &mut self,
         io: &mut Io<marker::Play>,
         member: &str,
         color: Option<u8>,
     ) -> Result<(), EdgeError> {
-        if let Some(color) = color {
-            let added = self.glows.insert(member.to_owned(), color).is_none();
-            return self.send_glow(io, member, color, added).await;
+        let owned = self.owns(member);
+        match color {
+            Some(color) => {
+                self.glows.insert(member.to_owned(), color);
+            }
+            None if self.glows.remove(member).is_none() => return Ok(()),
+            None => {}
         }
-        if self.glows.remove(member).is_none() {
+        self.own_team(io, member, owned).await
+    }
+
+    /// Hides the name tags of a name, or shows them again.
+    pub(crate) async fn hide_name(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        member: &str,
+        hidden: bool,
+    ) -> Result<(), EdgeError> {
+        let owned = self.owns(member);
+        let changed = if hidden {
+            self.nameless.insert(member.to_owned())
+        } else {
+            self.nameless.remove(member)
+        };
+        if !changed {
             return Ok(());
+        }
+        self.own_team(io, member, owned).await
+    }
+
+    /// Whether a name is in a team of its own.
+    pub(super) fn owns(&self, member: &str) -> bool {
+        self.glows.contains_key(member) || self.nameless.contains(member)
+    }
+
+    /// Sends the team of its own that a name needs now, or gives it its plugin's team
+    /// back. `owned` is whether the client has that team.
+    async fn own_team(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        member: &str,
+        owned: bool,
+    ) -> Result<(), EdgeError> {
+        if self.owns(member) {
+            return self.send_own_team(io, member, !owned).await;
         }
         send(io, &glow_team(member), TeamChange::Remove).await?;
         let Some((home, _)) = self.home(member) else {
@@ -47,46 +88,49 @@ impl Board {
         send(io, home, TeamChange::Join { players }).await
     }
 
-    /// The plugin's team that a name is on, but for its outline.
+    /// The plugin's team that a name is on, but for one of its own.
     fn home(&self, member: &str) -> Option<(&String, &Team)> {
         let mut teams = self.teams.iter();
         teams.find(|(_, t)| t.members.iter().any(|m| m == member))
     }
 
-    /// Takes an outlined name back after a change of the plugins' teams.
+    /// Takes a name with a team of its own back after a change of the plugins' teams.
     pub(super) async fn reglow(
         &mut self,
         io: &mut Io<marker::Play>,
         member: &str,
     ) -> Result<(), EdgeError> {
-        match self.glows.get(member) {
-            Some(&color) => self.send_glow(io, member, color, false).await,
-            None => Ok(()),
+        if self.owns(member) {
+            return self.send_own_team(io, member, false).await;
         }
+        Ok(())
     }
 
-    async fn send_glow(
+    async fn send_own_team(
         &self,
         io: &mut Io<marker::Play>,
         member: &str,
-        color: u8,
         added: bool,
     ) -> Result<(), EdgeError> {
         let team = glow_team(member);
-        let color = TEAM_COLORS
-            .get(usize::from(color))
-            .copied()
-            .unwrap_or("white");
+        let color = self
+            .glows
+            .get(member)
+            .and_then(|&c| TEAM_COLORS.get(usize::from(c)))
+            .copied();
         // The rules of the plugin's team hold on: an outline shows no hidden name tag.
-        let parameters = if let Some((_, home)) = self.home(member) {
-            TeamParameters {
-                color: team_color(color),
-                ..home.parameters.clone()
-            }
+        let mut parameters = if let Some((_, home)) = self.home(member) {
+            home.parameters.clone()
         } else {
             let none = Text::plain("");
-            parameters(&team, [&none, &none], color, TeamRules::default())?
+            parameters(&team, [&none, &none], "white", TeamRules::default())?
         };
+        if let Some(color) = color {
+            parameters.color = team_color(color);
+        }
+        if self.nameless.contains(member) {
+            parameters.name_tag_visibility = NameTagVisibility::Never;
+        }
         let players = players(&[member.to_owned()])?;
         if added {
             let change = TeamChange::Add {

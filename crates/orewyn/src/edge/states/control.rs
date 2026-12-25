@@ -111,6 +111,7 @@ impl Control {
         self.chunks.clear();
         if new_level {
             self.chunks.fakes.clear();
+            self.others.forget_npcs(io, &mut self.board).await?;
             self.others.respawned();
         }
         if let Some(menu) = self.menu.forget() {

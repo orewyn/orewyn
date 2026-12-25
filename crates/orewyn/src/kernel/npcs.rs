@@ -2,12 +2,13 @@
 //! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::model::Npc;
 use uuid::Uuid;
 
 use crate::kernel::tick::State;
-use crate::kernel::worlds::NpcKey;
+use crate::kernel::worlds::{NpcChange, NpcKey};
 
 /// The NPCs of one world, by plugin and number.
 type InWorld = BTreeMap<(String, u32), (Uuid, Npc)>;
@@ -73,10 +74,18 @@ impl State {
             return;
         }
         let loaded = self.worlds.row(&key.world).is_some();
-        if let Some(npc) = npc.filter(|_| loaded) {
+        if let Some(mut npc) = npc.filter(|_| loaded) {
             let uuid = uuid_of(&key);
             let world = self.npcs.0.entry(key.world).or_default();
-            world.insert((key.plugin, key.number), (uuid, npc));
+            let slot = (key.plugin, key.number);
+            // A spawn of a number that is there changes its place and profile only.
+            if let Some((_, old)) = world.get(&slot) {
+                npc.equipment.clone_from(&old.equipment);
+                let look = Arc::make_mut(&mut npc.look);
+                look.name_shown = old.look.name_shown;
+                look.viewer_skin = old.look.viewer_skin;
+            }
+            world.insert(slot, (uuid, npc));
         } else {
             if let Some(world) = self.npcs.0.get_mut(&key.world) {
                 world.remove(&(key.plugin.clone(), key.number));
@@ -84,6 +93,21 @@ impl State {
             if !loaded {
                 self.worlds.forget_npcs(|k| *k == key);
             }
+        }
+    }
+
+    /// Applies one change that a plugin asked for.
+    pub(crate) fn change_npc(&mut self, key: &NpcKey, change: NpcChange) {
+        let slot = (key.plugin.clone(), key.number);
+        let world = self.npcs.0.get_mut(&key.world);
+        let Some((_, npc)) = world.and_then(|w| w.get_mut(&slot)) else {
+            return;
+        };
+        match change {
+            NpcChange::Equip(slots) => npc.equipment = slots,
+            NpcChange::NameShown(shown) => Arc::make_mut(&mut npc.look).name_shown = shown,
+            NpcChange::ViewerSkin(on) => Arc::make_mut(&mut npc.look).viewer_skin = on,
+            NpcChange::Gesture(gesture) => self.tracking.npcs.gesture(key.clone(), gesture),
         }
     }
 }

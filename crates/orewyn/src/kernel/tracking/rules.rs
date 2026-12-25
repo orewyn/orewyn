@@ -169,7 +169,7 @@ impl State {
                 let uuid = self.npcs.uuid(world, plugin, *number)?;
                 // An NPC spawned in this tick has no entity yet; NPCs get theirs before
                 // the trackers run.
-                self.tracking.npc_id(uuid)
+                self.tracking.npcs.id(uuid)
             }
             Subject::Entity { world, number } => {
                 let key = EntityKey {

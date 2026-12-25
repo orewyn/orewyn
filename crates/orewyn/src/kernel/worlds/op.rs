@@ -47,6 +47,13 @@ pub enum Op {
         /// Plain text.
         text: String,
     },
+    /// A change of an NPC, from `host:npcs/write`.
+    NpcChange {
+        /// Which.
+        key: super::NpcKey,
+        /// What happens to it.
+        change: super::NpcChange,
+    },
     /// A change of an entity that a plugin spawns, from `host:entities/write`.
     PluginEntity {
         /// Which.
