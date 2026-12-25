@@ -9,10 +9,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 use flate2::read::GzDecoder;
-use orewyn::wire::{Nbt, NbtCompound};
-use serde_json::{Map, Value};
-
-use super::typed;
+use orewyn::storage::anvil::template_json;
+use orewyn::wire::NbtCompound;
 
 /// Where the templates sit inside the jar.
 const RESOURCES: &str = "data/minecraft/structure";
@@ -60,49 +58,7 @@ fn convert(gzipped: &[u8]) -> Result<String> {
     let mut bytes = Vec::new();
     GzDecoder::new(gzipped).read_to_end(&mut bytes)?;
     let (_, root) = NbtCompound::decode_named(&mut bytes.as_slice())?;
-    Ok(serde_json::to_string(&template(&root))?)
-}
-
-/// A template: the data of each block and entity keeps its tag types, which block entities
-/// and placed entities need.
-fn template(root: &NbtCompound) -> Value {
-    let mut out = compound(root);
-    for key in ["blocks", "entities"] {
-        let Some(Nbt::List(list)) = root.get(key) else {
-            continue;
-        };
-        for (at, entry) in list.items().iter().enumerate() {
-            if let Some(nbt) = entry.as_compound().and_then(|e| e.get("nbt")) {
-                out[key][at]["nbt"] = typed::value(nbt);
-            }
-        }
-    }
-    out
-}
-
-fn json(tag: &Nbt) -> Value {
-    match tag {
-        Nbt::Byte(v) => Value::from(*v),
-        Nbt::Short(v) => Value::from(*v),
-        Nbt::Int(v) => Value::from(*v),
-        Nbt::Long(v) => Value::from(*v),
-        Nbt::Float(v) => Value::from(*v),
-        Nbt::Double(v) => Value::from(*v),
-        Nbt::String(v) => Value::from(v.as_str()),
-        Nbt::ByteArray(v) => Value::from(v.clone()),
-        Nbt::IntArray(v) => Value::from(v.clone()),
-        Nbt::LongArray(v) => Value::from(v.clone()),
-        Nbt::List(list) => Value::Array(list.items().iter().map(json).collect()),
-        Nbt::Compound(c) => compound(c),
-    }
-}
-
-fn compound(tags: &NbtCompound) -> Value {
-    Value::Object(
-        tags.iter()
-            .map(|(name, value)| (name.to_owned(), json(value)))
-            .collect::<Map<_, _>>(),
-    )
+    Ok(serde_json::to_string(&template_json(&root))?)
 }
 
 #[cfg(test)]
@@ -110,7 +66,7 @@ mod tests {
     use std::io::Write;
 
     use flate2::{Compression, write::GzEncoder};
-    use orewyn::wire::NbtList;
+    use orewyn::wire::{Nbt, NbtList};
 
     use super::*;
 
@@ -124,18 +80,5 @@ mod tests {
         gz.write_all(&raw).unwrap();
         let text = convert(&gz.finish().unwrap()).unwrap();
         assert_eq!(text, r#"{"size":[1,2,3]}"#);
-    }
-
-    #[test]
-    fn the_data_of_a_template_entity_keeps_its_tag_types() {
-        let nbt = NbtCompound::new().with("Small", Nbt::Byte(1));
-        let entity = NbtCompound::new().with("nbt", Nbt::Compound(nbt));
-        let entities = NbtList::new(vec![Nbt::Compound(entity)]).unwrap();
-        let root = NbtCompound::new().with("entities", Nbt::List(entities));
-        let out = template(&root);
-        assert_eq!(
-            out["entities"][0]["nbt"],
-            serde_json::json!({ "compound": { "Small": { "byte": 1 } } })
-        );
     }
 }

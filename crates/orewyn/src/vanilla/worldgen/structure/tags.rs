@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use super::data::biome_tag;
-use super::pool::Library;
+use super::library::Library;
 use crate::vanilla::worldgen::data::DataError;
 
 impl Library {

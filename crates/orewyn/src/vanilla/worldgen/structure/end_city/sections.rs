@@ -1,7 +1,7 @@
 //! The sections of a city, each a few pieces that may grow further ones.
 
 use super::super::geom::{BBox, Pos, Rotation, add};
-use super::super::pool::Library;
+use super::super::library::Library;
 use super::super::turn::Mirror;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::template_piece::template_box;
