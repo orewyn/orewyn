@@ -81,6 +81,20 @@ pub(crate) fn call(
             "save-template",
             [Value::Handle(w), Value::Str(id), Value::Str(path)],
         ) => done(worlds.save_template(by, *w, id, path)),
+        (c, f, a) if c.starts_with("host:saved-worlds/") => saved(worlds, by, c, f, a),
+        (_, f, _) => Err(bad(f)),
+    }
+}
+
+/// Answers one call of `host:saved-worlds`.
+fn saved(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match (contract, function, args) {
         (
             "host:saved-worlds/manage",
             "create",
