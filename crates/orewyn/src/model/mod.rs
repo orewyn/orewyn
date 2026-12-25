@@ -93,6 +93,7 @@ mod world_set;
 pub mod world_storage;
 pub mod world_upgrade;
 
+pub mod health;
 mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
@@ -132,6 +133,7 @@ pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};
 pub use leash::LeashHolder;
+pub use link::Meter;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;
 pub use login::{LoginDecision, LoginRequest};

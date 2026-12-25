@@ -161,6 +161,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/connection`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/consume-item`
 
 Raised with a world: yes.

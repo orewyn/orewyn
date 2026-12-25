@@ -36,6 +36,7 @@ impl State {
                 a.arrival = u32::try_from(after).unwrap_or(u32::MAX);
             }
         }
+        actions.extend(self.connection_figures());
         actions
     }
 

@@ -43,7 +43,7 @@ fn sounds(seen: &[Seen]) -> Vec<String> {
 
 /// A mob of `kind` in a pen two blocks from Ann, who holds `tool` in a world of `mode`.
 pub async fn farm(kind: &str, tool: &str, mode: &str) -> Farm {
-    // Boxed, so that no caller's future grows with the setup's.
+    // Boxed: the setup of three players is a large future.
     Box::pin(farm_in(kind, tool, &world(mode, 0.5, None))).await
 }
 
