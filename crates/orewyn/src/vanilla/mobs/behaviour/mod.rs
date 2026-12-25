@@ -2,13 +2,16 @@
 //! food that differ. Nothing here names a mob.
 
 mod breed;
+mod follow_owner;
 mod follow_parent;
 mod graze;
+mod ground;
 mod head;
 mod leash;
 mod look;
 mod mind;
 mod panic;
+mod sit;
 mod stroll;
 mod tempt;
 #[cfg(test)]
@@ -22,8 +25,8 @@ use orewyn_shared::world::ticks::TickRandom;
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
 pub struct Animal {
-    /// The `max_health` attribute.
-    pub health: f32,
+    /// The `max_health` attribute; `None` for one that cannot be hurt.
+    pub health: Option<f32>,
     /// The speed modifier of running away when hurt.
     pub panic: f32,
     /// The `movement_speed` attribute.
@@ -38,6 +41,8 @@ pub struct Animal {
     pub follow_parent: f32,
     /// The items that it breeds and grows by.
     pub feeds: &'static [&'static str],
+    /// The item that tames it.
+    pub tamed_by: Option<&'static str>,
     /// Whether it eats grass.
     pub grazes: bool,
 }
@@ -51,6 +56,8 @@ enum Wanted {
     Follow([f64; 3], f32),
     /// Nowhere: stop.
     Stay,
+    /// At once to the first of these blocks that it can stand on.
+    Teleport(Vec<[i32; 3]>),
 }
 
 /// What the goals of one mob see and ask for.
@@ -78,6 +85,10 @@ struct Body {
     peers: Vec<MobPeer>,
     /// The peer that it has a baby with in this tick.
     mate: Option<u128>,
+    /// It was told to sit.
+    sitting: bool,
+    /// The feet of its owner, when it can follow them.
+    owner: Option<[f64; 3]>,
     /// There is grass to eat where it stands.
     grazeable: bool,
     /// The step of eating that it takes in this tick.

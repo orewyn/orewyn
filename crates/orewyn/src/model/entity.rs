@@ -78,6 +78,8 @@ pub enum MetadataValue {
     Text(Text),
     /// A block state ID, of a block display.
     BlockState(i32),
+    /// Who an entity belongs to, such as the owner of a tamed animal.
+    Owner(Uuid),
     /// A name that an entity may lack, such as its custom name.
     OptionalText(Text),
     /// An entry of a synchronised registry by name, such as a cow's variant.

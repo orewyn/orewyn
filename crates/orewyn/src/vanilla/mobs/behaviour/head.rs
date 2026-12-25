@@ -2,6 +2,8 @@
 
 use orewyn_shared::world::mobs::MobSenses;
 
+use super::look::wrap;
+
 /// The most that the head turns in a tick, and that it turns from the body, in degrees.
 const HEAD_SPEED: f32 = 10.0;
 pub(super) const HEAD_TURN: f32 = 75.0;
@@ -28,9 +30,4 @@ pub(super) fn turn(
     });
     let turn = wrap(to_yaw - was).clamp(-HEAD_SPEED, HEAD_SPEED);
     [wrap(was + turn), pitch.clamp(-HEAD_PITCH, HEAD_PITCH)]
-}
-
-/// An angle in degrees, from -180 to 180.
-pub(super) fn wrap(degrees: f32) -> f32 {
-    (degrees + 180.0).rem_euclid(360.0) - 180.0
 }

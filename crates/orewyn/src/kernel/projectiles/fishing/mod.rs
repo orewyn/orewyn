@@ -162,7 +162,7 @@ impl State {
         bobbers.find(|b| b.entity == entity).map(|b| b.owner)
     }
 
-    fn player_uuid(&self, player: EntityId) -> Option<Uuid> {
+    pub(crate) fn player_uuid(&self, player: EntityId) -> Option<Uuid> {
         let mut players = self.players.iter();
         players.find(|&(_, &id)| id == player).map(|(&u, _)| u)
     }

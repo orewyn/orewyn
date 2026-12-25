@@ -63,6 +63,10 @@ pub struct MobSenses<'a> {
     pub leash: Option<[f64; 3]>,
     /// It was hurt a moment ago.
     pub hurt: bool,
+    /// It was told to sit.
+    pub sitting: bool,
+    /// The feet of its owner, when they are in its world and no spectator.
+    pub owner: Option<[f64; 3]>,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -98,6 +102,8 @@ pub struct MobAction {
     pub drive: Drive,
     /// The peer that it has a baby with now.
     pub mate: Option<u128>,
+    /// Where it jumps to at once, instead of walking there.
+    pub teleport: Option<[f64; 3]>,
     /// The step of eating grass that it takes in this tick.
     pub graze: Option<Graze>,
 }
@@ -117,6 +123,8 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn eats(&self, kind: &str, item: &str) -> bool;
     /// The `max_health` of a mob of the type; `None` for one that cannot be hurt.
     fn health(&self, kind: &str) -> Option<f32>;
+    /// The item that tames a mob of the type; `None` for one that cannot be tamed.
+    fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
 }
