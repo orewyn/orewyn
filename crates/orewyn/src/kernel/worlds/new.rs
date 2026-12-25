@@ -1,0 +1,46 @@
+//! The start of the world service.
+
+use std::sync::{Mutex, RwLock};
+
+use crate::kernel::handles::SharedHandles;
+
+use super::{WorldLimits, Worlds, advancements, rays, settings};
+
+impl Worlds {
+    /// An empty directory.
+    #[must_use]
+    pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
+        Self {
+            handles,
+            default,
+            limits,
+            dir: RwLock::default(),
+            queue: Mutex::default(),
+            folders: settings::Folders::default(),
+            chunks: RwLock::default(),
+            fetched: RwLock::default(),
+            registry: RwLock::default(),
+            loot: RwLock::default(),
+            progress: advancements::Progress::default(),
+            facts: RwLock::default(),
+            catalog: RwLock::default(),
+            items: RwLock::default(),
+            carried: RwLock::default(),
+            entity_views: RwLock::default(),
+            values: RwLock::default(),
+            placeholders: RwLock::default(),
+            player_data: RwLock::default(),
+            searchable: RwLock::default(),
+            physics: RwLock::default(),
+            paths: Mutex::default(),
+            senses: Mutex::default(),
+            targets: rays::Targets::default(),
+            timers: Mutex::default(),
+            tickets: Mutex::default(),
+            permissions: RwLock::default(),
+            day_times: RwLock::default(),
+            states: RwLock::default(),
+            storage: Mutex::default(),
+        }
+    }
+}
