@@ -8,7 +8,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use super::{VERSION_NAME, json, load};
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, Merchant};
 
 #[test]
 fn every_recipe_type_is_built_or_listed() {
@@ -86,4 +86,43 @@ fn every_brewing_recipe_mixes() {
         tried += 1;
     }
     assert!(tried > 200, "{tried}");
+}
+
+#[test]
+fn a_trade_for_several_villager_types_is_offered_by_each() {
+    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
+    let version = data.join(VERSION_NAME);
+    let registries = json(&version.join("reports/registries.json")).unwrap();
+    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(name, e)| {
+            let id = e["protocol_id"].as_i64().unwrap();
+            (name.clone(), i32::try_from(id).unwrap())
+        })
+        .collect();
+    let trades = load(data, &ids).unwrap().trades.clone();
+    // A fisherman of level 5 buys the boat of its village, which two types share.
+    let boats = |villager_type: &str| {
+        let fisherman = Merchant {
+            profession: "minecraft:fisherman".to_owned(),
+            villager_type: villager_type.to_owned(),
+            level: 5,
+            xp: 0,
+            offers: None,
+        };
+        let drawn = trades.draw(&fisherman, |_| 0);
+        drawn
+            .iter()
+            .filter(|o| o.cost.kind.name.ends_with("_boat"))
+            .count()
+    };
+    for villager_type in ["desert", "jungle", "snow", "taiga", "plains"] {
+        assert_eq!(
+            boats(&format!("minecraft:{villager_type}")),
+            1,
+            "{villager_type}"
+        );
+    }
 }

@@ -39,6 +39,7 @@ mod spawning;
 mod sunburn;
 mod tags;
 mod taming;
+mod trading;
 mod using;
 mod values;
 mod walkers;

@@ -177,7 +177,7 @@ impl State {
                     self.block_sound(&open.world, open.used, WOVEN, 1.0);
                 }
             }
-            Make::Cut(_) | Make::Chart | Make::Anvil => {}
+            Make::Cut(_) | Make::Chart | Make::Anvil | Make::Trade => {}
         }
     }
 

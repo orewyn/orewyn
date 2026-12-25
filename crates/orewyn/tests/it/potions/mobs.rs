@@ -163,13 +163,23 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
     instance.command("clear Ann");
     instance.command("give Ann bow");
     let slowness = potion_of("slowness");
-    hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", slowness).await;
     lane(&instance);
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    line_up(&instance);
-    shoot(&mut ann, (-90.0, 12.0), 1100).await;
-    let seen = next(&mut ann, |s| particles(s, cow) == Some(1)).await;
+    // The cow wanders and can get out of the way of an arrow, so she shoots until one hits.
+    let mut seen = Vec::new();
+    for _ in 0..5 {
+        if particles(&seen, cow) == Some(1) {
+            break;
+        }
+        let arrow = slowness.clone();
+        hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
+        line_up(&instance);
+        // Short of a full draw: a critical hit of one can kill the cow, which then shows
+        // nothing.
+        shoot(&mut ann, (-90.0, 12.0), 600).await;
+        seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+    }
+    assert_eq!(particles(&seen, cow), Some(1), "{seen:#?}");
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     instance.shutdown().await;
 }

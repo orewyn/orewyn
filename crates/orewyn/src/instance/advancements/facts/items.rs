@@ -38,6 +38,14 @@ pub(super) fn events(event: &impl Fn(Trigger) -> TriggerEvent, deed: &Deed) -> V
             id(table),
         ),
         Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
+        Deed::Traded(stack) => {
+            let villager = Fact::record([("type", id("minecraft:villager"))]);
+            vec![
+                event(Trigger::VillagerTrade)
+                    .with("villager", villager)
+                    .with("item", item(stack)),
+            ]
+        }
         Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),
         _ => Vec::new(),
     }

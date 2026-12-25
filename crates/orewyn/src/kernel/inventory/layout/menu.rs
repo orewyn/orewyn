@@ -42,6 +42,8 @@ pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
         Kind::Brewing => ("brewing_stand", "Brewing Stand"),
         Kind::Beacon => ("beacon", "Beacon"),
         Kind::Lectern => ("lectern", "Lectern"),
+        // The villager's job is the title, which heading fills in.
+        Kind::Merchant(_) => ("merchant", "Villager"),
         // No screen opens for a campfire.
         // Blocks without a screen never ask for one.
         Kind::Campfire

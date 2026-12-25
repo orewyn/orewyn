@@ -16,6 +16,7 @@ mod special;
 mod stations;
 #[cfg(test)]
 mod tests;
+mod trades;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -89,6 +90,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         &edits::Changes::default(),
     )?;
     let edits = edits::Editor::new(version.clone(), table.clone());
+    let trades = trades::load(&version, &table, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),
         table,
@@ -96,6 +98,7 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
         paintings: paintings::load(&version, &tags("painting_variant"))?,
         format: Some(format),
         picks: picks(&version)?,
+        trades,
     }))
 }
 

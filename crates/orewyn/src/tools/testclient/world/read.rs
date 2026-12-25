@@ -74,6 +74,7 @@ impl TestClient {
                 }
                 other => {
                     crate::tools::testclient::message_click::keep(&mut self.message_click, &other);
+                    crate::tools::testclient::merchant::keep(&mut self.merchant, &other);
                     let screen = crate::tools::testclient::inventory::seen(&other).or_else(|| {
                         let book = crate::tools::testclient::book::seen(&other);
                         book.filter(|_| self.recipe_book)

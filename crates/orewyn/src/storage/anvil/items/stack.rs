@@ -4,6 +4,7 @@ use crate::model::item::{ItemStack, ItemTable};
 use crate::wire::{Encode, Nbt, NbtCompound};
 
 mod gear;
+mod trades;
 
 const DAMAGE: &str = "minecraft:damage";
 
