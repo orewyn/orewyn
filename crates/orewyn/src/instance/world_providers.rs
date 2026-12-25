@@ -170,7 +170,6 @@ fn one_world(
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let config = sh.config;
     let mut providers = Providers {
-        spawning: None,
         generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
             .storage
@@ -191,6 +190,7 @@ fn one_world(
                 .get(crate::instance::first_party::PHYSICS)
                 .cloned(),
         },
+        ..Providers::default()
     };
     // A replay reads the worlds and writes nothing to them.
     if replay.is_some() {

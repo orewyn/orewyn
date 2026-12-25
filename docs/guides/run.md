@@ -1,6 +1,6 @@
 # Run orewyn
 
-This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, but do not act yet.
+This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, and only a few animals act yet.
 
 ## What you need
 
@@ -101,7 +101,7 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 
 ## What does not work
 
-- Mobs spawn and despawn as in vanilla, and `/summon` adds one, but vanilla mobs do not act: they do not walk on their own, attack or trade, and players cannot hurt them, as mobs have no health yet. A [plugin can make its own mobs](sdk/mobs.md).
+- Mobs spawn and despawn as in vanilla, and `/summon` adds one. In a world with `physics`, cows, mooshrooms, pigs and sheep walk about, look around and at players, and follow a player who holds their food; `"vanilla:mobs" = false` or one mob's ID in `[plugins]` turns that off ([AI](../design/ai.md#vanilla-mobs)). Other vanilla mobs do not act, no mob attacks or trades, and players cannot hurt them, as mobs have no health yet. A [plugin can make its own mobs](sdk/mobs.md).
 - Boats cannot be placed, and players cannot ride a mount, a minecart or a boat ([#635](https://github.com/orewyn/orewyn/issues/635), [#215](https://github.com/orewyn/orewyn/issues/215)).
 - Players cannot write on signs or in books ([#259](https://github.com/orewyn/orewyn/issues/259)).
 - The anvil, grindstone and loom open no screen ([#249](https://github.com/orewyn/orewyn/issues/249)).

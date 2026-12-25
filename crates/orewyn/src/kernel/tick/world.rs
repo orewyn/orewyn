@@ -46,6 +46,7 @@ impl State {
         self.tick_block_entities();
         self.tick_detectors();
         self.tick_spawning();
+        self.tick_native_mobs();
         self.tick_living();
         self.tick_drops();
         self.tick_lightning();

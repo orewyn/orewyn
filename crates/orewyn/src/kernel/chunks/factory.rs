@@ -76,6 +76,7 @@ impl TemplateWorlds {
             blocks: self.blocks.clone(),
             physics: self.physics.clone(),
             spawning: None,
+            mobs: None,
         };
         let chunks = WorldChunks::new(ctx, providers, settings);
         Some(match template {
