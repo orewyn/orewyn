@@ -25,8 +25,8 @@ impl State {
         for (world, writes) in due {
             for write in writes {
                 match write {
-                    Write::Block(pos, state, updates) => {
-                        self.write_blocks(&world, &[(pos, state)], updates);
+                    Write::Block(pos, state, flags) => {
+                        self.write_flagged(&world, &[(pos, state)], flags);
                     }
                     Write::Entity(pos, nbt) => {
                         self.write_block_entities(&world, vec![(pos, nbt)]);

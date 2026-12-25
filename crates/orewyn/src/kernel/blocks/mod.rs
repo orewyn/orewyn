@@ -6,6 +6,7 @@
 //! changed to every client that has the chunk, and then acknowledges the client's sequence
 //! number, as vanilla does at the end of a tick.
 
+use orewyn_shared::world::behaviour::Flags;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::kernel::explosion::Blast;
@@ -55,6 +56,8 @@ pub(crate) use held::uses_item;
 /// What the kernel keeps about digging and placing.
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
+    /// How many entities of structures were placed, which keeps their UUIDs apart.
+    pub(crate) copied_entities: u64,
     /// The block that a player in survival digs, and the tick it started.
     digging: BTreeMap<EntityId, (Pos, u64)>,
     /// The hotbar slot selected when each use-on-block action was queued, by action number.
@@ -206,19 +209,25 @@ impl State {
 
     /// Sets the blocks that a plugin asked for.
     pub(crate) fn write_blocks(&mut self, world: &str, blocks: &[(Pos, u32)], updates: bool) {
+        let flags = if updates { Flags::ALL } else { Flags::QUIET };
+        self.write_flagged(world, blocks, flags);
+    }
+
+    /// [`Self::write_blocks`] with vanilla's flags.
+    pub(crate) fn write_flagged(&mut self, world: &str, blocks: &[(Pos, u32)], flags: Flags) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
         chunks.load_for_write(&self.pool, blocks.iter().map(|(p, _)| *p));
         let now: Vec<_> = blocks
             .iter()
-            .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, updates)))
+            .filter_map(|(p, s)| chunks.hold(Write::Block(*p, *s, flags)))
             .collect();
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = write::Editor::new(chunks, changed);
         for write in now {
-            if let Write::Block(pos, state, updates) = write {
-                editor.set(pos, state, updates);
+            if let Write::Block(pos, state, flags) = write {
+                editor.change(pos, state, flags);
             }
         }
     }

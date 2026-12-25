@@ -12,8 +12,10 @@ Map makers save and load structures with structure blocks. Test instance blocks 
 - The kernel acts on the screen. What a block state looks like flipped and turned, and which blocks a lower integrity keeps, are asked of the block behaviour provider.
 - The block entity has vanilla's keys, so a saved world keeps its structure blocks in both servers.
 - Every file stays under `<world>/generated` or a pack: a name with a part that starts with a dot, or with a letter outside `a-z 0-9 _ - .`, is no ID.
-- A redstone signal does not press the buttons yet, and structures hold no entities.
+- A redstone signal presses the button of the mode, once for each time that it arrives. As in vanilla, a save then keeps the structure in memory only and a load ignores the size that the block shows.
+- A strict load writes with vanilla's flags for it, so no block hears of being placed.
+- Structures hold the armour stands, item frames and paintings of their box. An entity is in the box if the block it is in is, not its hit box as in vanilla. A load gives each copy a new UUID.
 
 ## Consequences
 
-Entities and SNBT export come once for both kinds of block. A press places or saves up to 48×48×48 blocks in one tick, as in vanilla; only an operator in creative mode can cause that.
+SNBT export and the other entities come once for both kinds of block; test instance blocks do not place entities yet. A press places or saves up to 48×48×48 blocks in one tick, as in vanilla; only an operator in creative mode can cause that.

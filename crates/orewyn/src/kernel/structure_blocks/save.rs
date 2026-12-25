@@ -16,20 +16,36 @@ impl State {
         pos: Pos,
         settings: &StructureSettings,
     ) -> &'static str {
-        let fits = settings.mode == StructureMode::Save && settings.size.iter().all(|s| *s > 0);
-        let origin = [0, 1, 2].map(|i| pos[i] + settings.offset[i]);
-        let saved = fits
-            && self
-                .structure_at(world, origin, settings.size, true)
-                .is_some_and(|structure| {
-                    let store = self.player_settings.tests.as_ref();
-                    store.is_some_and(|t| t.save(&settings.name, &structure))
-                });
+        let saved = self
+            .saved_box(world, pos, settings)
+            .is_some_and(|structure| {
+                let store = self.player_settings.tests.as_ref();
+                store.is_some_and(|t| t.save(&settings.name, &structure))
+            });
         if saved {
             "structure_block.save_success"
         } else {
             "structure_block.save_failure"
         }
+    }
+
+    /// What a save of the block at `pos` takes: the blocks of its box and, unless it
+    /// ignores them, the entities. `None` for a block that does not save.
+    pub(super) fn saved_box(
+        &self,
+        world: &str,
+        pos: Pos,
+        settings: &StructureSettings,
+    ) -> Option<Structure> {
+        if settings.mode != StructureMode::Save || settings.size.iter().any(|s| *s <= 0) {
+            return None;
+        }
+        let origin = [0, 1, 2].map(|i| pos[i] + settings.offset[i]);
+        let mut structure = self.structure_at(world, origin, settings.size, true)?;
+        if !settings.ignore_entities {
+            structure.entities = self.entities_of(world, origin, settings.size);
+        }
+        Some(structure)
     }
 
     /// The blocks in the box of `size` at `origin`, without structure voids and, unless
@@ -75,6 +91,10 @@ impl State {
         // the others, then those with a block entity, each by y, x and z.
         blocks.sort_by_key(|b| b.0);
         let blocks = blocks.into_iter().map(|b| b.1).collect();
-        Some(Structure { size, blocks })
+        Some(Structure {
+            size,
+            blocks,
+            entities: Vec::new(),
+        })
     }
 }
