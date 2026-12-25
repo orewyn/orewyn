@@ -224,6 +224,10 @@ With the permission `host:http/serve`, a `#[orewyn::http]` method gets each requ
 
 You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is called only when something arrives for it, so answer from the handler of what you wait for, such as `#[orewyn::database]`.
 
+## Send HTTP
+
+With the permission `host:http/send`, `ctx.send_http(&Outgoing::post(url, "application/json", body))` sends a request (`Outgoing::get`, `.header(name, value)`) and returns a `Ticket`. The answer arrives in a later tick at `#[orewyn::http_reply]` as `&orewyn::http::Reply`: `ticket`, and `result` with the server's `Response` or why there is none, such as a host that the config does not list. The admin lists the hosts ([guide](../plugins.md#send-http)). At most 8 requests are open, and a decide handler cannot send.
+
 ## Read chunks that are not loaded
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).

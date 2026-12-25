@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::ManagedPlayer;
 use crate::model::link::{EdgeEvent, EdgeLink};
+use orewyn_shared::world::fetch::{Outcome, Outgoing};
 use orewyn_shared::world::profiles::Answer;
 use uuid::Uuid;
 
@@ -63,4 +64,11 @@ impl EdgeLink {
             tracing::warn!("a replayed name lookup found the queue full");
         }
     }
+}
+
+/// Who sends the requests of plugins.
+pub trait Fetcher: Send + Sync {
+    /// Sends the request of the plugin `plugin`, beside the tick, and gives `done` what
+    /// came of it. `done` is called once.
+    fn fetch(&self, plugin: &str, request: Outgoing, done: Box<dyn FnOnce(Outcome) + Send>);
 }
