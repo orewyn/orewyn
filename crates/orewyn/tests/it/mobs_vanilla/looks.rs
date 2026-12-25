@@ -14,11 +14,12 @@ use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, PalettedContainer, Status, StatusPlan};
+use orewyn_shared::world::{
+    Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
+};
 
 use crate::common;
 use common::building::{joined, state, world};
-use common::flat::Flat;
 use common::vanilla::biomes;
 
 use crate::mobs_hurt::spawned;
@@ -31,55 +32,75 @@ const WOLF: u8 = 23;
 const BROWN: i8 = 12;
 const BLACK: i8 = 15;
 
-/// [`Flat`] with every part of a chunk in one biome.
-struct Land(Flat, u32);
+/// One layer of ground at the bottom of the world, all of one biome. The spawn cycle draws a
+/// height between the bottom and the ground, so a thin world has a herd in its first cycle.
+struct Land {
+    ground: u32,
+    biome: u32,
+}
+
+/// The height that mobs and players stand at.
+const FEET: i32 = -63;
 
 impl WorldGenerator for Land {
-    fn plan(&self, ctx: &WorldCtx) -> StatusPlan {
-        self.0.plan(ctx)
+    fn plan(&self, _: &WorldCtx) -> StatusPlan {
+        StatusPlan::single(Status::Features)
     }
 
     fn generate(
         &self,
-        ctx: &WorldCtx,
-        chunk: Chunk,
+        _: &WorldCtx,
+        mut chunk: Chunk,
         status: Status,
-        near: &[NeighbourRef<'_>],
+        _: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
-        let mut chunk = self.0.generate(ctx, chunk, status, near)?;
-        for section in &mut chunk.sections {
-            section.biomes = PalettedContainer::filled(section.biomes.strategy(), self.1);
+        let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
+        for z in z0..z0 + 16 {
+            for x in x0..x0 + 16 {
+                chunk.set_block(x, FEET - 1, z, self.ground);
+            }
         }
+        for section in &mut chunk.sections {
+            section.biomes = PalettedContainer::filled(section.biomes.strategy(), self.biome);
+        }
+        for kind in [
+            HeightmapKind::WorldSurface,
+            HeightmapKind::OceanFloor,
+            HeightmapKind::MotionBlocking,
+            HeightmapKind::MotionBlockingNoLeaves,
+        ] {
+            chunk.heightmaps.set_map(kind, [1; 256]);
+        }
+        chunk.status = status;
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
-        self.0.spawn(ctx)
+    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+        Some((0, FEET, 0))
     }
 
-    fn dimension_types(&self, ctx: &WorldCtx) -> Result<Vec<String>, String> {
-        self.0.dimension_types(ctx)
+    fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {
+        Ok(vec![DimensionType::OVERWORLD.to_owned()])
     }
 }
 
-/// An instance whose flat world of `ground` is all one biome, with vanilla's physics.
+/// An instance whose world of `ground` is all one biome, with vanilla's physics.
 async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
     common::logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let worlds = world("creative", 0.5, storage)
         .replace("view-distance = 2", "view-distance = 4")
+        .replace("63.0", "-63.0")
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{worlds}"
     );
     let config = Config::from_toml(&text).expect("test config");
-    let flat = Flat {
-        bedrock: state("bedrock").unwrap(),
-        stone: state(ground).unwrap(),
-        glowstone: 0,
+    let generator = Land {
+        ground: state(ground).unwrap(),
+        biome: biomes().id(&format!("minecraft:{biome}")).expect("a biome"),
     };
-    let biome = biomes().id(&format!("minecraft:{biome}")).expect("a biome");
-    let providers = WorldProviders::default().generator("test:flat", Arc::new(Land(flat, biome)));
+    let providers = WorldProviders::default().generator("test:flat", Arc::new(generator));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .expect("instance starts")
@@ -130,7 +151,7 @@ async fn animals_of_a_cold_biome_are_of_its_kind() {
     let mut ann = joined(&instance, "Ann").await;
     let kinds = ["cow", "pig", "chicken", "wolf"];
     for (i, kind) in kinds.iter().enumerate() {
-        instance.command(&format!("summon {kind} {}.5 63 2.5", i * 2));
+        instance.command(&format!("summon {kind} {}.5 {FEET} 2.5", i * 2));
     }
     // Cold is the first of each climate, ashen the first of the wolves.
     let cold = |seen: &[Other], kind: &str, index: u8| {
@@ -164,7 +185,7 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
         let instance = land(biome, "stone", Some(dir.path())).await;
         let mut ann = joined(&instance, "Ann").await;
         for _ in 0..SHEEP_COUNT {
-            instance.command("summon sheep 2.5 63 2.5");
+            instance.command(&format!("summon sheep 2.5 {FEET} 2.5"));
         }
         let before = colours(&mut ann, SHEEP_COUNT).await;
         let usual = before.values().filter(|&&c| c == common).count();
@@ -175,9 +196,9 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
         let instance = land(biome, "stone", Some(dir.path())).await;
         let mut ann = joined(&instance, "Ann").await;
         // What she was told while she joined is gone, so she comes back to them.
-        instance.command("tp Ann 1000 63 0.5");
+        instance.command("tp Ann 1000 -63 0.5");
         ann.others_for(Duration::from_secs(2)).await.unwrap();
-        instance.command("tp Ann 0.5 63 0.5");
+        instance.command("tp Ann 0.5 -63 0.5");
         let after = colours(&mut ann, SHEEP_COUNT).await;
         let sorted = |of: &BTreeMap<i32, i8>| {
             let mut all: Vec<i8> = of.values().copied().collect();
