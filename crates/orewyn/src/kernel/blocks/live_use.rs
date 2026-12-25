@@ -88,7 +88,7 @@ impl State {
         if let Some(reaction) = provider.punched(chunks, pos, &mut random)
             && let Err(why) = self.react_now(player, reaction)
         {
-            tracing::debug!("a punched block stays: {why}");
+            tracing::debug!(exception.message = %why, "a punched block stays");
         }
     }
 

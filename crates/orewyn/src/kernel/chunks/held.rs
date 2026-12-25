@@ -62,7 +62,11 @@ impl WorldChunks {
             return Some(write);
         }
         if self.held.writes >= MAX_HELD || (new && self.held.chunks.len() >= MAX_WAITING) {
-            tracing::debug!(world = %self.ctx.world, chunk = ?pos, "too many writes wait for the generator; one was left out");
+            tracing::debug!(
+                minecraft.world.id = %self.ctx.world,
+                minecraft.world.chunk.position = ?pos,
+                "too many writes wait for the generator; one was left out"
+            );
             return None;
         }
         if new {

@@ -33,7 +33,11 @@ impl State {
         let saved = self.worlds.row(id).is_some_and(|r| r.saved);
         // A saved world stays loaded until its changes are written.
         if saved && let Err(why) = self.flush_world(id) {
-            tracing::error!(world = id, "the world stays loaded: {why}");
+            tracing::error!(
+                minecraft.world.id = id,
+                exception.message = %why,
+                "the world stays loaded"
+            );
             return;
         }
         let default = self.worlds.default_world().to_owned();
@@ -51,9 +55,9 @@ impl State {
         self.inboxes.retain(|(_, w, _), msgs| {
             if w == id && !msgs.is_empty() {
                 tracing::warn!(
-                    world = id,
-                    "{} bus messages dropped: the world unloaded",
-                    msgs.len()
+                    minecraft.world.id = id,
+                    minecraft.operation.dropped = msgs.len(),
+                    "bus messages were dropped: the world unloaded"
                 );
             }
             w != id
@@ -71,7 +75,7 @@ impl State {
             self.close_saved(id);
         }
         self.store.touch_layout();
-        tracing::info!(world = id, "world unloaded");
+        tracing::info!(minecraft.world.id = id, "world unloaded");
     }
 
     /// Drops the chunks of a world that unloaded.
@@ -118,9 +122,21 @@ impl State {
         match self.templates.save(&self.pool, chunks, spawn, id, path) {
             Ok(()) => {
                 self.worlds.set_catalog(self.templates.catalog());
-                tracing::info!(world, template = id, path, "template saved");
+                tracing::info!(
+                    minecraft.world.id = world,
+                    minecraft.world.template.id = id,
+                    file.path = path,
+                    "template saved"
+                );
             }
-            Err(why) => tracing::error!(world, template = id, "the template was not saved: {why}"),
+            Err(why) => {
+                tracing::error!(
+                    minecraft.world.id = world,
+                    minecraft.world.template.id = id,
+                    exception.message = %why,
+                    "the template was not saved"
+                );
+            }
         }
     }
 

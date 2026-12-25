@@ -1,7 +1,6 @@
 //! `cargo xtask selector-record`: join the players of `crates/orewyn/tests/selectors/cases.json`
 //! to the vanilla server, run each case over RCON and commit vanilla's answers.
 
-use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command};
@@ -10,8 +9,7 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
-use crate::reference::server::Server;
-use crate::{flag_value, workspace_root};
+use crate::vanilla::Recorder;
 
 const TESTS: &str = "crates/orewyn/tests/selectors";
 const PORT: u16 = 25_599;
@@ -19,50 +17,22 @@ const RCON_PORT: u16 = 25_597;
 const PASSWORD: &str = "orewyn";
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
-    let root = workspace_root();
-    let version = flag_value(args, "--version").map_or_else(
-        || crate::reference::target_version(&root),
-        |v| Ok(v.to_owned()),
-    )?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
-    let tests = root.join(TESTS);
-    let cases: Value = serde_json::from_str(&fs::read_to_string(tests.join("cases.json"))?)?;
-    let cache = root.join(".cache");
-    let dir = cache.join(format!("selector-{version}"));
-    // A fresh world: nothing of an earlier run is left.
-    if dir.exists() {
-        fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
-    }
-    let jar = cache.join(format!("server-{version}.jar"));
     // A later line wins in `server.properties`, so this port replaces the reference one.
     let extra = format!(
         "level-type=minecraft\\:flat\ndifficulty=peaceful\nwhite-list=false\nenforce-whitelist=false\nserver-port={PORT}\n\
          enable-rcon=true\nrcon.port={RCON_PORT}\nrcon.password={PASSWORD}\n"
     );
-    let mut server = Server::start(&java, &jar, &dir, 0, &extra)?;
-    let mut players = players(&root, &cases)?;
+    let recorder = Recorder::start(args, "selector", TESTS, &extra)?;
+    let version = recorder.version.clone();
+    let mut players = players(&recorder.root, &recorder.cases)?;
     std::thread::sleep(Duration::from_secs(12));
     let answers = match players.try_wait()? {
         Some(status) => bail!("the player client stopped early: {status}"),
-        None => record(&cases),
+        None => record(&recorder.cases),
     };
     players.kill()?;
     players.wait()?;
-    server.stop()?;
-    let out = tests.join("recording.json");
-    let recording = json!({ "version": version, "answers": answers? });
-    fs::write(&out, serde_json::to_string_pretty(&recording)? + "\n")?;
-    eprintln!("wrote {}", out.display());
-    Ok(())
+    recorder.finish(answers.map(|answers| json!({ "version": version, "answers": answers })))
 }
 
 /// Builds the program that holds the players, and starts it.

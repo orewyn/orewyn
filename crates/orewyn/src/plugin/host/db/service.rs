@@ -126,7 +126,11 @@ impl Database {
                     None => db.answer(&plugin, &namespace, request).await,
                 };
                 if let Err(why) = &reply {
-                    tracing::warn!(%plugin, "database request failed: {why}");
+                    tracing::warn!(
+                        plugin.id = %plugin,
+                        exception.message = %why,
+                        "database request failed"
+                    );
                     if migration {
                         broken = Some(why.clone());
                     }

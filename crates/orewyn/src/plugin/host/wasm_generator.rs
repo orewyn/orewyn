@@ -144,7 +144,11 @@ impl WorldGenerator for WasmGenerator {
         self.call(world, |api, h| api.statuses(h))
             .and_then(|b| StatusPlan::decode(&b).map_err(|e| e.to_string()))
             .unwrap_or_else(|e| {
-                tracing::error!(plugin = %self.plugin, "the generator gave no plan: {e}");
+                tracing::error!(
+                    plugin.id = %self.plugin,
+                    exception.message = %e,
+                    "the generator gave no plan"
+                );
                 StatusPlan::single(Status::Empty)
             })
     }

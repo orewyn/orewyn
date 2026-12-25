@@ -79,7 +79,11 @@ fn open_cache(config: &mut Config, dir: &Path) -> Option<std::path::PathBuf> {
     }
     let probe = dir.join(".orewyn-write-test");
     if let Err(e) = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&probe, b"orewyn")) {
-        tracing::warn!(dir = %dir.display(), "the plugin cache directory cannot be written ({e}); plugins compile at every start");
+        tracing::warn!(
+            file.path = %dir.display(),
+            exception.message = %e,
+            "the plugin cache directory cannot be written; plugins compile at every start"
+        );
         return None;
     }
     let _ = std::fs::remove_file(&probe);
@@ -93,7 +97,11 @@ fn open_cache(config: &mut Config, dir: &Path) -> Option<std::path::PathBuf> {
             Some(dir.to_path_buf())
         }
         Err(e) => {
-            tracing::warn!(dir = %dir.display(), "the plugin cache did not open ({e:#}); plugins compile at every start");
+            tracing::warn!(
+                file.path = %dir.display(),
+                exception.message = %format_args!("{e:#}"),
+                "the plugin cache did not open; plugins compile at every start"
+            );
             None
         }
     }

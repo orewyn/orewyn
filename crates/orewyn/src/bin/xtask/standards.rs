@@ -6,6 +6,7 @@
 
 mod adr;
 mod complexity;
+mod copies;
 mod deps;
 mod file_length;
 mod independence;
@@ -15,7 +16,9 @@ mod naming;
 mod releases;
 mod skips;
 mod sources;
+mod telemetry;
 mod test_layout;
+mod unused;
 
 use std::fs;
 use std::path::Path;
@@ -33,10 +36,12 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, test layout, ADR numbers, lock files, plugin READMEs, recording skips, the name, no Satchel, the oldest \
+         complexity, copied code, unused code, test layout, ADR numbers, lock files, plugin READMEs, recording skips, telemetry names, the name, no Satchel, the oldest \
          link version)"
     );
     let mut problems = Vec::new();
+    let sources = sources::read(root)?;
+    let words = unused::words(&sources);
     for member in members {
         let dir = root.join(&member.dir);
         let manifest = read(&dir.join("Cargo.toml"))?;
@@ -44,18 +49,27 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
             problems.extend(lints::problem(&member.name, &manifest));
         }
         problems.extend(deps::problems(&member.name, &manifest));
+        copies::check(&sources, &member.dir, &mut problems);
+        unused::items(&sources, &member.dir, &manifest, &words, &mut problems);
+        unused::dependencies(
+            &sources,
+            &member.name,
+            &member.dir,
+            &manifest,
+            &mut problems,
+        );
         lints::check_clippy_file(root, &member.dir, &mut problems)?;
         file_length::check(root, &dir, &mut problems)?;
         test_layout::check(&member.dir, &dir.join("tests"), &mut problems)?;
     }
     // Fuzz targets are not members of the workspace.
     file_length::check(root, &root.join("test/fuzz"), &mut problems)?;
-    let sources = sources::read(root)?;
     complexity::check(&sources, &mut problems)?;
     lints::own_tables(root, members, &mut problems)?;
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;
     skips::check(root, members, &mut problems)?;
+    telemetry::check(root, members, &mut problems)?;
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;

@@ -8,15 +8,16 @@
 //! plugin manifest, registered with [`protect`].
 
 use std::io::Write;
+use std::net::Ipv4Addr;
 use std::sync::{Mutex, PoisonError};
 
-use std::net::Ipv4Addr;
 mod addresses;
 mod cluster;
 mod config;
 mod folder;
 
 use crate::config::Config;
+use crate::instance::logging::logfmt;
 use crate::kernel::replay::TickRecord;
 use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
 use addresses::{anonymise_bans, scrub, v4, v6};
@@ -41,6 +42,10 @@ pub fn protect(secret: &str) {
     let mut all = SECRETS.lock().unwrap_or_else(PoisonError::into_inner);
     if !all.iter().any(|s| s == secret) {
         all.push(secret.to_owned());
+        // A line holds it as logfmt writes it.
+        let mut escaped = String::new();
+        logfmt::escape(&mut escaped, secret);
+        all.extend((escaped != secret).then_some(escaped));
         // Longest first, so a secret that holds another one goes as a whole.
         all.sort_by_key(|s| std::cmp::Reverse(s.len()));
     }

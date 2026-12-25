@@ -7,7 +7,7 @@ use std::path::Path;
 use anyhow::{Context as _, Result};
 
 use crate::extract_data::{generator, mojang};
-use crate::{flag_value, workspace_root};
+use crate::{vanilla, workspace_root};
 
 /// The Java that the library is built for.
 const JAVA: u32 = 25;
@@ -106,16 +106,11 @@ const V12_JARS: [(&str, &str, &str); 2] = [
 ];
 
 pub fn run(args: &[String]) -> Result<()> {
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let java = vanilla::java(args);
     generator::check_java(&java, JAVA)?;
     let out = workspace_root().join(".cache/slime-tool");
     // Jars of an earlier pin must not stay on the class path.
-    if out.exists() {
-        std::fs::remove_dir_all(&out)?;
-    }
+    vanilla::remove(&out)?;
     fetch(&JARS, &out)?;
     fetch(&V12_JARS, &out.join("v12"))?;
     // The tests run this Java; written last, so that a fetch that failed is not taken as done.

@@ -1,5 +1,6 @@
 //! Small NBT reads and writes that the block entity and item steps share.
 
+use crate::model::appearance::DYES;
 use crate::wire::{Nbt, NbtCompound, NbtList};
 
 /// `name` with the `minecraft` namespace if it has none.
@@ -129,27 +130,9 @@ pub(crate) fn map_list(c: &mut NbtCompound, key: &str, f: impl FnMut(&mut Nbt)) 
 
 /// The color name of a dye color number; vanilla takes unknown numbers as white.
 pub(crate) fn dye_name(id: i32) -> &'static str {
-    const NAMES: [&str; 16] = [
-        "white",
-        "orange",
-        "magenta",
-        "light_blue",
-        "yellow",
-        "lime",
-        "pink",
-        "gray",
-        "light_gray",
-        "cyan",
-        "purple",
-        "blue",
-        "brown",
-        "green",
-        "red",
-        "black",
-    ];
     usize::try_from(id)
         .ok()
-        .and_then(|i| NAMES.get(i))
+        .and_then(|i| DYES.get(i))
         .copied()
         .unwrap_or("white")
 }

@@ -16,7 +16,7 @@ use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME, marker};
 
 /// Ends a login that a kernel refused.
 pub(super) async fn refused(io: &mut Io<marker::Login>, name: &str, reason: &Text) -> EdgeError {
-    tracing::info!(%name, "login refused: {}", reason.to_plain());
+    tracing::info!(user.name = %name, "login refused: {}", reason.to_plain());
     disconnect(io, component(reason)).await
 }
 

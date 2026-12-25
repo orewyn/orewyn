@@ -55,15 +55,15 @@ async fn pies_fill_a_composter_and_a_click_takes_the_bone_meal() {
         click(&mut ann, AT).await;
     }
     // Full, and ripe a second later.
-    ann.wait(1_500).await;
-    assert_eq!(block(&ann, AT), state_of("composter[level=8]"));
+    ann.until(|ann| block(ann, AT) == state_of("composter[level=8]"))
+        .await;
     assert_eq!(carries(&ann, "pumpkin_pie"), 1);
     click(&mut ann, AT).await;
     assert_eq!(block(&ann, AT), state_of("composter"));
     // The bone meal hops out in any direction; standing in the composter reaches it all.
     instance.command("tp Ann 1.5 63.2 0.5");
-    ann.wait(1_500).await;
-    assert_eq!(carries(&ann, "bone_meal"), 1, "{:?}", ann.own);
+    // When the item is picked up depends on how fast a busy machine ticks.
+    ann.until(|ann| carries(ann, "bone_meal") == 1).await;
     instance.shutdown().await;
 }
 

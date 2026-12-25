@@ -137,7 +137,11 @@ impl RecipeEdits for Editor {
         // JSON, or a rate limit, if a plugin edits recipes during play.
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
         load::recipes(&self.version, &self.items, &self.tags(), &format, &changes)
-            .map_err(|e| tracing::error!("the recipes were not read again: {e:#}"))
+            .map_err(|e| {
+                tracing::error!(
+                exception.message = %format_args!("{e:#}"),
+                "the recipes were not read again");
+            })
             .ok()
     }
 }

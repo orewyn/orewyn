@@ -152,7 +152,7 @@ impl<D: Driver> Chain<'_, D> {
             if generation >= self.max_depth {
                 let left = batch.len();
                 tracing::warn!(
-                    left,
+                    minecraft.operation.dropped = left,
                     "events raised in react passed {} generations; the rest wait for the next tick",
                     self.max_depth
                 );
@@ -185,7 +185,10 @@ impl<D: Driver> Chain<'_, D> {
         }
         for (ty, events) in groups {
             let Some(def) = self.driver.catalog().get(&ty).cloned() else {
-                tracing::warn!(event = ty, "an event that nobody defines was dropped");
+                tracing::warn!(
+                    plugin.event.id = ty,
+                    "an event that nobody defines was dropped"
+                );
                 continue;
             };
             self.run_group(&def, events, next);

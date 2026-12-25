@@ -176,7 +176,7 @@ impl State {
         let rolled = match book.fishing(loot) {
             Ok(rolled) => rolled,
             Err(why) => {
-                tracing::warn!("nothing was caught: {why}");
+                tracing::warn!(exception.message = %why, "nothing was caught");
                 return Vec::new();
             }
         };

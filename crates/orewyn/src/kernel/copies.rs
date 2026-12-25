@@ -70,12 +70,24 @@ impl State {
                     self.slots.insert(at, slot);
                 }
                 Err(e) => {
-                    tracing::error!(plugin = %wp.manifest.id, %world, region = %key, "the copy did not start: {e}");
+                    tracing::error!(
+                        plugin.id = %wp.manifest.id,
+                        minecraft.world.id = %world,
+                        minecraft.world.region.id = %key,
+                        exception.message = %e,
+                        "the copy did not start"
+                    );
                 }
             }
         }
         if !skipped.is_empty() {
-            tracing::warn!(%world, region = %key, "`plugin-limits.max-copies` is {}; the region runs without a copy of {}", self.cfg.max_copies, skipped.join(", "));
+            tracing::warn!(
+                minecraft.world.id = %world,
+                minecraft.world.region.id = %key,
+                "`plugin-limits.max-copies` is {}; the region runs without a copy of {}",
+                self.cfg.max_copies,
+                skipped.join(", ")
+            );
         }
     }
 
@@ -127,11 +139,22 @@ impl State {
                                 state: &state,
                             })
                         {
-                            tracing::warn!(plugin = %id, %world, "merge-in failed: {e}; the copy lost its state");
+                            tracing::warn!(
+                                plugin.id = %id,
+                                minecraft.world.id = %world,
+                                exception.message = %e,
+                                "merge-in failed; the copy lost its state"
+                            );
                         }
                     }
                     Some(Err(e)) => {
-                        tracing::warn!(plugin = %id, %world, region = %from, "merge-out failed: {e}; its state is lost");
+                        tracing::warn!(
+                            plugin.id = %id,
+                            minecraft.world.id = %world,
+                            minecraft.world.region.id = %from,
+                            exception.message = %e,
+                            "merge-out failed; its state is lost"
+                        );
                     }
                     None => {}
                 }
@@ -171,11 +194,22 @@ impl State {
                             state: &state,
                         })
                     {
-                        tracing::warn!(plugin = %id, %world, "split-in failed: {e}; the copy starts empty");
+                        tracing::warn!(
+                            plugin.id = %id,
+                            minecraft.world.id = %world,
+                            exception.message = %e,
+                            "split-in failed; the copy starts empty"
+                        );
                     }
                 }
                 Some(Err(e)) => {
-                    tracing::warn!(plugin = %id, %world, region = %from, "split-out failed: {e}; the new copy starts empty");
+                    tracing::warn!(
+                        plugin.id = %id,
+                        minecraft.world.id = %world,
+                        minecraft.world.region.id = %from,
+                        exception.message = %e,
+                        "split-out failed; the new copy starts empty"
+                    );
                 }
                 None => {}
             }

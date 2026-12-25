@@ -158,13 +158,13 @@ async fn send(sender: &LinkSender, message: &ToGame) -> Result<(), LinkError> {
     let bytes = match protocol::encode(message) {
         Ok(bytes) => bytes,
         Err(e) => {
-            tracing::error!("a message to the game instance was left out: {e}");
+            tracing::error!(exception.message = %e, "a message to the game instance was left out");
             return Ok(());
         }
     };
     match sender.send(bytes).await {
         Err(e @ LinkError::BadMessageLength { .. }) => {
-            tracing::error!("a message to the game instance was left out: {e}");
+            tracing::error!(exception.message = %e, "a message to the game instance was left out");
             Ok(())
         }
         other => other,

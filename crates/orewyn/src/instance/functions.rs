@@ -73,7 +73,11 @@ fn add(into: &mut Functions, pack: &Pack, left: &mut u64) {
             take(into, &kind, &id, &text)
         });
         if let Err(why) = read {
-            tracing::warn!("data pack file {file}: {why}");
+            tracing::warn!(
+                file.path = %file,
+                exception.message = %why,
+                "a data pack file is left out"
+            );
         }
         MAX_FILE.min(*left)
     });

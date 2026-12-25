@@ -23,7 +23,11 @@ impl State {
                 chunks.kept.read = true;
                 let saved = self.commands.tickets.get(world);
                 let tickets = saved.map(|s| s.read()).transpose().unwrap_or_else(|e| {
-                    tracing::warn!("the chunk tickets of `{world}` were not read: {e}");
+                    tracing::warn!(
+                        minecraft.world.id = %world,
+                        exception.message = %e,
+                        "the chunk tickets were not read"
+                    );
                     None
                 });
                 for ticket in tickets.unwrap_or_default() {
@@ -72,7 +76,11 @@ impl State {
             match saved.write(&kept.saved()) {
                 Ok(()) => (kept.unsaved, kept.fresh) = (false, false),
                 Err(e) => {
-                    tracing::warn!("the chunk tickets of `{world}` were not saved: {e}");
+                    tracing::warn!(
+                        minecraft.world.id = %world,
+                        exception.message = %e,
+                        "the chunk tickets were not saved"
+                    );
                     kept.unsaved = true;
                     failed.push(format!("the chunk tickets of {world}"));
                 }

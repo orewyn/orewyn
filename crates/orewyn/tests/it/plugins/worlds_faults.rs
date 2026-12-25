@@ -115,16 +115,16 @@ async fn a_write_for_rows_the_copy_did_not_get_is_refused_and_the_log_names_the_
     assert!(
         common::logs::has_line(&[
             "write refused",
-            "plugin=test:world-rogue",
-            "world=orewyn:arena"
+            "plugin.id=test:world-rogue",
+            "minecraft.world.id=orewyn:arena"
         ]),
         "{:#?}",
         common::logs::lines()
     );
     let lobby_refused = common::logs::lines().iter().any(|l| {
         l.contains("write refused")
-            && l.contains("plugin=test:world-rogue")
-            && l.contains("world=orewyn:lobby")
+            && l.contains("plugin.id=test:world-rogue")
+            && l.contains("minecraft.world.id=orewyn:lobby")
     });
     assert!(
         !lobby_refused,

@@ -10,7 +10,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail, ensure};
 
 use crate::reference::server::Server;
-use crate::{flag_value, workspace_root};
+use crate::{flag_value, vanilla, workspace_root};
 
 /// The port the vanilla server listens on while capturing.
 const PORT: u16 = 25_599;
@@ -22,22 +22,11 @@ const PROPERTIES: &str = "level-type=minecraft\\:flat\nwhite-list=false\n\
                           motd=orewyn capture\n";
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
+    vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
-    let version = match flag_value(args, "--version") {
-        Some(v) => v.to_owned(),
-        None => crate::reference::target_version(&root)?,
-    };
+    let version = vanilla::version(args, &root)?;
     let seconds = flag_value(args, "--seconds").unwrap_or("10");
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let java = vanilla::java(args);
     let jar = root.join(".cache").join(format!("server-{version}.jar"));
     if !jar.exists() {
         bail!(
@@ -50,10 +39,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let out = out_dir.join("vanilla-server.bin");
 
     let dir = root.join(".cache").join(format!("capture-{version}"));
-    // A fresh world: nothing of an earlier run is left.
-    if dir.exists() {
-        fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
-    }
+    vanilla::remove(&dir)?;
     // A later line wins in `server.properties`, so this port replaces the reference one.
     let properties = format!("{PROPERTIES}server-port={PORT}\n");
     let mut server = Server::start(&java, &jar, &dir, 0, &properties)?;

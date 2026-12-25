@@ -66,8 +66,8 @@ impl State {
         }
         if !routed.dropped.is_empty() {
             tracing::warn!(
-                plugin = %id,
-                dropped = routed.dropped.len(),
+                plugin.id = %id,
+                minecraft.operation.dropped = routed.dropped.len(),
                 "state of worlds that no longer have a copy is dropped"
             );
         }

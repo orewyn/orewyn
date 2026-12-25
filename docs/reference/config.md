@@ -149,6 +149,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `query.bind` | `"127.0.0.1"` | IP address of the Query listener. `0.0.0.0` opens it to every machine that reaches the host. |
 | `query.port` | `0` | UDP port of the Query listener; 0 is the port of the game, as in vanilla. |
 | `log.level` | `"info"` | The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn::net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. Read at start. |
+| `log.color` | `"auto"` | Colours on standard output: `auto` (on a terminal, unless `NO_COLOR` is set), `always` or `never`. The files have none. Read at start. |
 | `log.dir` | `"logs"` | Directory of the log files: `latest.log` and the rotated `YYYY-MM-DD-N.log` (UTC). Empty writes to standard output only. Two instances need two directories. Read at start. |
 | `log.max-size-kib` | `10240` | `latest.log` is rotated before it grows over this many KiB, and also when the day changes. At least 1. |
 | `log.max-files` | `30` | Most rotated files that are kept; the oldest are deleted. Only files named like a rotated log are touched. |

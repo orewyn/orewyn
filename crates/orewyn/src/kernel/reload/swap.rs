@@ -1,9 +1,11 @@
 //! Step 5 of a reload: the swap.
 
+use std::collections::BTreeMap;
+
 use crate::plugin::PluginId;
 
 use super::{Change, StateEntry};
-use crate::kernel::plugin::ScopeContext;
+use crate::kernel::plugin::{PluginInstance, ScopeContext};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
 
@@ -20,11 +22,29 @@ pub(super) struct Staged {
 /// The state of a removed copy: plugin, world, region, version, entries.
 pub(super) type Parked = (PluginId, String, u64, String, Vec<StateEntry>);
 
+/// The states that wait for a copy: by plugin, world and region, with their version.
+type Kept = BTreeMap<(PluginId, String, u64), (String, Vec<StateEntry>)>;
+
+/// Gives a new copy the state that an earlier run saved. A copy at instance scope has no
+/// world: `world` is empty.
+fn unpark(parked: &mut Kept, id: &PluginId, world: &str, instance: &mut dyn PluginInstance) {
+    if let Some((from, entries)) = parked.remove(&(id.clone(), world.to_owned(), 0))
+        && let Err(e) = instance.restore_state(&from, entries)
+    {
+        tracing::warn!(
+            plugin.id = %id,
+            minecraft.world.id = (!world.is_empty()).then_some(world),
+            exception.message = %e,
+            "the saved state of the earlier run was not restored"
+        );
+    }
+}
+
 impl State {
     /// Step 5: the new copies, manifests and plugins go live.
     // complexity: 25, from before the limit (#1446)
     pub(super) fn swap(&mut self, changes: Vec<Change>, staged: Vec<Staged>, parked: Vec<Parked>) {
-        let mut manifests = std::collections::BTreeMap::new();
+        let mut manifests = BTreeMap::new();
         for c in &changes {
             if let Change::Replace { manifest, .. } = c {
                 manifests.insert(manifest.id.clone(), manifest.clone());
@@ -106,7 +126,7 @@ impl State {
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
-        tracing::info!(plugin = %id, "plugin removed by a reload");
+        tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 
     fn add_plugin(
@@ -116,11 +136,7 @@ impl State {
         world: Option<crate::kernel::world_plugin::WorldPlugin>,
     ) {
         if let Some(mut slot) = slot {
-            if let Some((from, entries)) = self.parked.remove(&(id.clone(), String::new(), 0))
-                && let Err(e) = slot.instance.restore_state(&from, entries)
-            {
-                tracing::warn!(plugin = %id, "the saved state of the earlier run was not restored: {e}");
-            }
+            unpark(&mut self.parked, id, "", slot.instance.as_mut());
             let at = self
                 .slots
                 .partition_point(|s| (s.id(), s.world.as_deref()) < (id, None));
@@ -132,7 +148,7 @@ impl State {
                 self.start_world_copy(id, &w);
             }
         }
-        tracing::info!(plugin = %id, "plugin added by a reload");
+        tracing::info!(plugin.id = %id, "plugin added by a reload");
     }
 
     /// Starts the copy of one world-scope plugin in one loaded world.
@@ -155,12 +171,7 @@ impl State {
         };
         match wp.factory.start(&context) {
             Ok(mut instance) => {
-                if let Some((from, entries)) =
-                    self.parked.remove(&(id.clone(), world.to_owned(), 0))
-                    && let Err(e) = instance.restore_state(&from, entries)
-                {
-                    tracing::warn!(plugin = %id, %world, "the saved state of the earlier run was not restored: {e}");
-                }
+                unpark(&mut self.parked, id, world, instance.as_mut());
                 let mut slot = PluginSlot::new(wp.manifest.clone(), instance);
                 slot.world = Some(world.to_owned());
                 slot.select = crate::plugin::WorldSelect::Patterns(vec![world.to_owned()]);
@@ -169,7 +180,14 @@ impl State {
                     .partition_point(|s| (s.id(), s.world.as_deref()) < (id, Some(world)));
                 self.slots.insert(at, slot);
             }
-            Err(e) => tracing::error!(plugin = %id, %world, "the copy did not start: {e}"),
+            Err(e) => {
+                tracing::error!(
+                    plugin.id = %id,
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the copy did not start"
+                );
+            }
         }
     }
 
@@ -192,11 +210,7 @@ impl State {
         ));
         self.components = crate::kernel::pipeline::components::components(&manifests);
         for m in &manifests {
-            for (name, def) in &m.components {
-                if let Err(e) = self.store.define(name, def.size as usize) {
-                    tracing::error!(plugin = %m.id, "cannot define {name}: {e}");
-                }
-            }
+            crate::kernel::component_defs::define_all(&mut self.store, m);
         }
         self.rank = events
             .rank

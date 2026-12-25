@@ -39,7 +39,11 @@ impl UserCache {
             Err(e) => Err(e.to_string()),
         };
         let entries = entries.unwrap_or_else(|why| {
-            tracing::warn!("{}: {why}; the user cache starts empty", path.display());
+            tracing::warn!(
+                file.path = %path.display(),
+                exception.message = %why,
+                "the user cache starts empty"
+            );
             Vec::new()
         });
         Self {

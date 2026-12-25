@@ -119,7 +119,12 @@ async fn address_of(
     loop {
         let line = log.next_line().await.unwrap().expect("the log goes on");
         if line.contains(message) {
-            return line.split("addr=").nth(1).unwrap().trim().parse().unwrap();
+            let value = |key: &str| {
+                let after = line.split_once(&format!(" {key}=")).unwrap().1;
+                after.split(' ').next().unwrap().to_owned()
+            };
+            let port = value("server.port").parse().unwrap();
+            return SocketAddr::new(value("server.address").parse().unwrap(), port);
         }
     }
 }
@@ -167,9 +172,6 @@ async fn the_binary_stops_over_rcon_and_its_log_hides_the_password() {
         rest.push_str(&line);
         rest.push('\n');
     }
-    assert!(
-        rest.contains("command=\"<redacted>\"") || rest.contains("command=<redacted>"),
-        "{rest}"
-    );
+    assert!(rest.contains("minecraft.command.name=<redacted>"), "{rest}");
     assert!(!rest.contains("hunter2"), "{rest}");
 }

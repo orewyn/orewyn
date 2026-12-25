@@ -2,6 +2,7 @@
 //! uses and the Xoroshiro128++ generator, each with its positional factory.
 
 mod any;
+mod draws;
 mod gaussian;
 mod java_random;
 mod legacy;

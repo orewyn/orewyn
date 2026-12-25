@@ -9,6 +9,13 @@ repository.workspace = true
 publish.workspace = true
 build = "build.rs"
 
+# Plugin authors use what the repository itself does not name.
+[package.metadata.standards]
+public-api = true
+
+[package.metadata.standards.unnamed-dependencies]
+wit-bindgen = "the generated bindings of a plugin with its own WIT use it"
+
 [lib]
 name = "orewyn"
 path = "src/lib.rs"

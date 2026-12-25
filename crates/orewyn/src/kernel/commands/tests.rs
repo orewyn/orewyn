@@ -3,7 +3,7 @@ use crate::model::command::RESERVED;
 use super::builtin::ALL;
 
 /// The list of milestone 0.2.4.
-const LISTED: [&str; 30] = [
+const LISTED: [&str; 31] = [
     "execute",
     "forceload",
     "help",
@@ -34,6 +34,7 @@ const LISTED: [&str; 30] = [
     "locate",
     "banlist",
     "dialog",
+    "place",
 ];
 
 #[test]

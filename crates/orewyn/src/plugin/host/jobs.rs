@@ -90,7 +90,11 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
         let Ok(job) = next else { return };
         let answer = run(&job).map_err(|why| capped(why, MAX_ERROR_BYTES));
         if let Err(why) = &answer {
-            tracing::warn!(plugin = %job.reply.plugin, "a job failed: {why}");
+            tracing::warn!(
+                plugin.id = %job.reply.plugin,
+                exception.message = %why,
+                "a job failed"
+            );
         }
         let mut reply = Box::new(job.reply);
         reply.bytes = encode_rendered(&answer);

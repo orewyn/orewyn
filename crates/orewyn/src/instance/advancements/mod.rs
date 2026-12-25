@@ -65,7 +65,11 @@ impl Advancements for Vanilla {
             None => kept,
             Some(Ok(text)) => text,
             Some(Err(e)) => {
-                tracing::error!(%uuid, "cannot read the advancements: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot read the advancements"
+                );
                 return None;
             }
         };
@@ -75,7 +79,11 @@ impl Advancements for Vanilla {
             Some(Ok(progress)) => progress,
             // Nothing is saved over a file that cannot be read.
             Some(Err(e)) => {
-                tracing::error!(%uuid, "cannot read the advancements: {e}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %e,
+                    "cannot read the advancements"
+                );
                 return None;
             }
         };
@@ -129,7 +137,7 @@ fn load(
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
         Ok(book) => book,
         Err(e) => {
-            tracing::warn!("no advancements: {e}");
+            tracing::warn!(exception.message = %e, "no advancements");
             return None;
         }
     };

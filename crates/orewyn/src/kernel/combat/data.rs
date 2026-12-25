@@ -78,12 +78,6 @@ impl CombatData {
     pub fn is(&self, kind: DamageKind, tag: DamageTag) -> bool {
         self.damage_type(kind).is_some_and(|t| t.has(tag))
     }
-
-    /// How many damage types there are.
-    #[must_use]
-    pub fn type_count(&self) -> usize {
-        self.types.len()
-    }
 }
 
 pub(super) fn read_json(path: &Path) -> Result<Value, DataError> {

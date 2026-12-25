@@ -92,6 +92,42 @@ impl WorldStructures {
         generate(&ctx, def, chunk)
     }
 
+    /// A start of `structure` in `chunk` whatever the biomes there are, as `/place
+    /// structure` makes one; `None` where the structure has no room there.
+    ///
+    /// # Errors
+    /// When the data is malformed.
+    pub fn start_anywhere(
+        &self,
+        terrain: &TerrainGenerator,
+        structure: usize,
+        chunk: (i32, i32),
+    ) -> Result<Option<Start>, DataError> {
+        let Some(def) = self.catalog.structures.get(structure) else {
+            return Ok(None);
+        };
+        // Every biome the dimension can give counts as one of the structure's. The filter is
+        // not kept: world generation must go on with the structure's own.
+        let biomes: BTreeSet<String> = terrain.possible_biomes().iter().cloned().collect();
+        let ctx = Context {
+            terrain,
+            heights: &self.heights,
+            library: &self.library,
+            biomes: &biomes,
+            filter: &terrain.biome_filter(&biomes),
+            detail: Detail::Pieces,
+        };
+        Ok(generate(&ctx, def, chunk)?.map(|made| Start {
+            // A placed start belongs to no set.
+            set: usize::MAX,
+            structure,
+            chunk,
+            pieces: made.pieces,
+            after_place: made.after_place,
+            bounds: std::cell::OnceCell::new(),
+        }))
+    }
+
     /// The generation point of `structure` in `chunk`, for a type whose pieces are not built.
     #[cfg(test)]
     pub(super) fn generation_point(

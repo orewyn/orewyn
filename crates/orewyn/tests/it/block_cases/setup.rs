@@ -81,7 +81,7 @@ pub async fn start(case: &Case) -> Instance {
     let text = format!(
         "{ops}bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [tick]\nrandom-tick-speed = 0\n[worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\ngenerator = \"test:case\"\n\
+         [worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\nseed = \"1\"\ngenerator = \"test:case\"\n\
          spawn = [{:?}, {:?}, {:?}]\n",
         spawn[0], spawn[1], spawn[2]
     );

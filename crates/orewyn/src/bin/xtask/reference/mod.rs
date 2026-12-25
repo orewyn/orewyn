@@ -31,24 +31,15 @@ use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 
-use crate::{flag_value, workspace_root};
+use crate::{flag_value, vanilla, workspace_root};
 use dimension::Dimension;
 use run::{Config, Set};
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
+    vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
-    let version = flag_value(args, "--version")
-        .map_or_else(|| target_version(&root), |v| Ok(v.to_owned()))?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
+    let version = vanilla::version(args, &root)?;
+    let java = vanilla::java(args);
     let jar = root.join(".cache").join(format!("server-{version}.jar"));
     if !jar.exists() {
         bail!(

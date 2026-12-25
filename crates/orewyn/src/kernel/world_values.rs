@@ -20,7 +20,11 @@ impl State {
         match saved.read() {
             Ok(values) => self.worlds.load_values(world, values),
             Err(e) => {
-                tracing::error!("the plugin values of `{world}` were not read: {e}");
+                tracing::error!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the plugin values were not read"
+                );
                 self.commands.world_values.remove(world);
             }
         }
@@ -58,7 +62,11 @@ impl State {
                 continue;
             };
             if let Err(e) = saved.write(&self.worlds.values_of(&world)) {
-                tracing::warn!("the plugin values of `{world}` were not saved: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the plugin values were not saved"
+                );
                 failed.push(format!("the plugin values of {world}"));
                 self.worlds.keep_changed_values(world);
             }

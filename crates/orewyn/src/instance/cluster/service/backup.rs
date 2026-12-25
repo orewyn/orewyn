@@ -25,8 +25,8 @@ pub(super) async fn back_up_service(
         let (settings, source) = (settings.clone(), service_source(&database));
         let made = tokio::task::spawn_blocking(move || create(&settings, &[source])).await;
         match made.map_err(|e| e.to_string()).and_then(|made| made) {
-            Ok(name) => tracing::info!("Made the backup {name}"),
-            Err(why) => tracing::error!("a backup failed: {why}"),
+            Ok(name) => tracing::info!(minecraft.backup.name = %name, "made a backup"),
+            Err(why) => tracing::error!(exception.message = %why, "a backup failed"),
         }
     }
 }

@@ -44,7 +44,11 @@ impl FileExporter {
             .map_err(|e| e.to_string())
             .and_then(|report| {
                 if !report.lost.is_empty() {
-                    tracing::warn!(path = job.path.as_str(), lost = ?report.lost, "the format does not hold everything");
+                    tracing::warn!(
+                        file.path = job.path.as_str(),
+                        minecraft.world.export.lost = ?report.lost,
+                        "the format does not hold everything"
+                    );
                 }
                 target.world_ready(KEY, job.seed, Some(job.spawn), &job.preset)
             });

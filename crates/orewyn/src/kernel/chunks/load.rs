@@ -55,7 +55,11 @@ impl WorldChunks {
                         Some(Err(e)) => e,
                         _ => "storage answered with the wrong number of chunks".to_owned(),
                     };
-                    tracing::error!(world = %self.ctx.world, "chunks did not load: {why}");
+                    tracing::error!(
+                        minecraft.world.id = %self.ctx.world,
+                        exception.message = %why,
+                        "chunks did not load"
+                    );
                     for pos in positions {
                         self.set_loaded(pos, None);
                     }
@@ -76,7 +80,11 @@ impl WorldChunks {
             let found = match out {
                 Some(Ok(found)) => found,
                 Some(Err(why)) => {
-                    tracing::error!(world = %self.ctx.world, "template chunks did not load: {why}");
+                    tracing::error!(
+                        minecraft.world.id = %self.ctx.world,
+                        exception.message = %why,
+                        "template chunks did not load"
+                    );
                     for p in positions {
                         self.set_shared(*p, None);
                     }

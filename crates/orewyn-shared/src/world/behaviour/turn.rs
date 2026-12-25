@@ -111,8 +111,24 @@ pub trait Stamps {
 
     /// The pieces that a jigsaw block generates, as vanilla's `JigsawPlacement`; `None`
     /// where the provider grows none.
-    fn jigsaw(&self, _view: &dyn BlockView, _start: &JigsawStart<'_>) -> Option<JigsawBuild> {
+    fn jigsaw(&self, _view: &dyn BlockView, _start: &JigsawStart<'_>) -> Option<Built> {
         None
+    }
+
+    /// The blocks that the configured feature `name` (`namespace:path`) places at `at`, as
+    /// `/place feature` does; `None` where it places nothing.
+    ///
+    /// # Errors
+    ///
+    /// There is no such feature, or the provider places none.
+    fn feature(
+        &self,
+        _view: &dyn BlockView,
+        _name: &str,
+        _at: [i32; 3],
+        _seed: i64,
+    ) -> Result<Option<Built>, String> {
+        Err("the blocks of this world place no features".into())
     }
 }
 
@@ -142,11 +158,13 @@ pub struct JigsawStart<'a> {
     pub packs: Option<&'a Arc<dyn DataPacks>>,
 }
 
-/// The blocks of generated pieces.
+/// The blocks of generated pieces or of a placed feature.
 #[derive(Debug, Default)]
-pub struct JigsawBuild {
+pub struct Built {
     /// The blocks, full ones first.
     pub blocks: Vec<([i32; 3], u32)>,
     /// The data of their block entities.
     pub block_entities: Vec<([i32; 3], Compound)>,
+    /// Whether a block fell where no chunk is loaded, and so is not among `blocks`.
+    pub unloaded: bool,
 }

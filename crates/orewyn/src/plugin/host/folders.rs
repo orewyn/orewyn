@@ -93,9 +93,15 @@ fn write_default(path: &Path, text: &str) {
         std::io::Write::write_all(&mut file, text.as_bytes())
     };
     match write() {
-        Ok(()) => tracing::info!(file = %path.display(), "wrote a default plugin file"),
+        Ok(()) => tracing::info!(file.path = %path.display(), "wrote a default plugin file"),
         Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-        Err(e) => tracing::warn!(file = %path.display(), "cannot write a default plugin file: {e}"),
+        Err(e) => {
+            tracing::warn!(
+                file.path = %path.display(),
+                exception.message = %e,
+                "cannot write a default plugin file"
+            );
+        }
     }
 }
 
@@ -116,7 +122,10 @@ pub(crate) fn read(folder: &Path) -> Result<BTreeMap<String, Vec<u8>>, BootError
             let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
             let kind = entry.file_type().map_err(|e| refused(&path, &e))?;
             if !valid_file_path(&name) || kind.is_symlink() {
-                tracing::warn!(file = %path.display(), "not a plugin file (a link, or a name that is not allowed); skipped");
+                tracing::warn!(
+                    file.path = %path.display(),
+                    "not a plugin file (a link, or a name that is not allowed); skipped"
+                );
             } else if kind.is_dir() {
                 pending.push((path, format!("{name}/")));
             } else if kind.is_file() {
