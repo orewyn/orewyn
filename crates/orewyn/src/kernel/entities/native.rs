@@ -17,6 +17,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
 
+mod act;
+
 /// The nodes that the mobs of one world visit in one tick, as the paths of plugins do.
 const NODES_PER_TICK: u64 = 5_000;
 
@@ -146,6 +148,7 @@ impl State {
     }
 
     fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
+        let forage = self.foraging(world, ids);
         let players = self.noticed(world);
         let physics = self
             .chunks
@@ -208,6 +211,7 @@ impl State {
                     hurt: e.wounds.panics(),
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
@@ -215,31 +219,6 @@ impl State {
         });
         for (id, action) in actions.unwrap_or_default() {
             self.act(id, action);
-        }
-    }
-
-    /// Does what the mind of `id` chose in this tick.
-    fn act(&mut self, id: EntityId, action: MobAction) {
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return;
-        };
-        if let Some(to) = action.teleport {
-            (e.position, e.velocity) = (to, [0.0; 3]);
-        }
-        e.rotation = [action.yaw, action.head[1]];
-        e.head = Some(action.head[0]);
-        if let Some(body) = &mut e.living {
-            body.drive = Some(action.drive);
-            body.flight = action.flight;
-        }
-        if let Some(mate) = action.mate {
-            self.breed(id, mate);
-        }
-        if let Some(step) = action.graze {
-            self.graze(id, step);
-        }
-        if action.lays {
-            self.lay_egg(id);
         }
     }
 }

@@ -72,6 +72,7 @@ impl State {
         self.tick_furnaces();
         self.tick_stands();
         self.tick_beacons();
+        self.tick_hives();
         self.tick_game_tests();
     }
 
