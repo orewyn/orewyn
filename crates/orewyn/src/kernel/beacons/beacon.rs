@@ -111,7 +111,7 @@ impl State {
         let high = [x + 1.0 + range, f64::INFINITY, z + 1.0 + range];
         for player in self.players_in(world, low, high) {
             for effect in &effects {
-                self.living(player).add_effect(effect.clone());
+                self.give_effect_to(player, effect.clone());
             }
         }
     }

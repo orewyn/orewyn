@@ -124,7 +124,7 @@ impl State {
                 {
                     let mut given = effect.clone();
                     given.duration = duration;
-                    self.living(player).add_effect(given);
+                    self.give_effect_to(player, given);
                 }
             }
         }

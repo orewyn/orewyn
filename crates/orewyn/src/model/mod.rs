@@ -95,7 +95,7 @@ pub use dialog::{
     DialogButton, DialogInput, DialogKind, DialogValue, InputKind, Multiline,
 };
 pub use difficulty::Difficulty;
-pub use directory::{Directory, Lookup, ProfileSource, Who, valid_name};
+pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
 pub use earned::{AdvancementBook, Advancements, Announcement, Earned, PlayerAdvancements};
 pub use effect::WorldEffect;
 pub use entity::{
@@ -137,14 +137,14 @@ pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_n
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
-    AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
-    Operation,
+    AttributeModifier, AttributeState, Effect, EffectChange, EffectCommand, EffectInstance,
+    Effects, INFINITE, Operation,
 };
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
-    TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
-    TestRotation,
+    GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
+    TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress, TestRotation,
 };
 pub use text::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};

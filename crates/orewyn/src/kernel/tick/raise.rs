@@ -18,6 +18,7 @@ impl State {
             self.rest_events(),
             self.change_events(),
             self.damage_events(),
+            self.effect_events(),
             self.action_events(),
             self.build_events(),
             self.item_events(),

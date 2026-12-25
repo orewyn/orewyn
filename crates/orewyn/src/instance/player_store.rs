@@ -88,7 +88,7 @@ impl PlayerStore for AnvilPlayers {
 
 /// The default world, if `vanilla:anvil` or `linear:storage` keeps it in a folder, where
 /// players and maps go.
-fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
+pub(crate) fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
     config
         .worlds
         .worlds
@@ -146,6 +146,7 @@ pub(crate) fn settings(
         physics,
         store: of(config, &items)?,
         maps: maps(config)?,
+        tests: crate::instance::game_tests::of(config)?,
         items,
         ..crate::instance::settings::player_settings(config)
     })

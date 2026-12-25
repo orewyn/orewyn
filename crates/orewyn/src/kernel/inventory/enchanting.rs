@@ -126,6 +126,10 @@ impl State {
         let Some(done) = self.enchanted_stack(open, &item, seed, button, offer.cost) else {
             return;
         };
+        let enchanted = crate::model::DeedItem {
+            name: done.kind.name.clone(),
+            count: done.count,
+        };
         let next = new_seed(&[self.tick, u64::from(seed.cast_unsigned())]);
         let inventory = self.inventory(player);
         inventory.table[ITEM] = Some(done);
@@ -140,6 +144,10 @@ impl State {
         let experience = inventory.experience;
         self.send_command(player, crate::model::PlayerCommand::Experience(experience));
         self.count(player, StatType::Custom, "minecraft:enchant_item", 1);
+        self.deed(player, || crate::model::Deed::Enchanted {
+            item: enchanted,
+            levels: price,
+        });
         self.show_window(player);
     }
 

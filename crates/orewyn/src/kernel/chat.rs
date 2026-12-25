@@ -55,7 +55,12 @@ impl State {
         String::from_utf8_lossy(name.get(..end).unwrap_or_default()).into_owned()
     }
 
-    /// Every player, in the order of their UUIDs, receives the message by default.
+    /// Every player, in the order of their UUIDs.
+    fn everyone(&self) -> Vec<EntityId> {
+        self.players.values().copied().collect()
+    }
+
+    /// Every player receives the message by default.
     pub(crate) fn chat_defaults(&self, e: &ClientEvent) -> Defaults {
         let mut d = Defaults::default();
         let ClientAction::Chat(message) = &e.action else {
@@ -66,9 +71,9 @@ impl State {
         d.one
             .insert("format".to_owned(), Datum::Text(Text::plain(FORMAT)));
         let everyone = self
-            .players
-            .values()
-            .map(|p| Datum::Player(self.handles.ensure(*p)))
+            .everyone()
+            .into_iter()
+            .map(|p| Datum::Player(self.handles.ensure(p)))
             .collect();
         d.many.insert("recipients".to_owned(), everyone);
         d
@@ -86,8 +91,7 @@ impl State {
     /// A message that no plugin watches.
     pub(crate) fn chat_now(&mut self, player: EntityId, message: &str) {
         let line = render(&Text::plain(FORMAT), &self.player_name(player), message);
-        let everyone: Vec<EntityId> = self.players.values().copied().collect();
-        self.deliver_chat(&everyone, &line);
+        self.deliver_chat(&self.everyone(), &line);
     }
 
     /// A message with the result of its event.
@@ -99,7 +103,13 @@ impl State {
             return;
         };
         let (mut message, mut format) = (typed.clone(), Text::plain(FORMAT));
-        let mut recipients = Vec::new();
+        // Only decided fields are in the result. A set that the decisions
+        // emptied has no field either, only its winners.
+        let mut recipients = if res.winners.contains_key("recipients") {
+            Vec::new()
+        } else {
+            self.everyone()
+        };
         for f in &res.fields {
             match (f.field.as_str(), f.values.first()) {
                 ("message", Some(Datum::Str(s))) => message.clone_from(s),
