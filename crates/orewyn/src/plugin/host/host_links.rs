@@ -43,6 +43,7 @@ pub(crate) fn call(
 }
 
 #[cfg(test)]
+#[expect(clippy::indexing_slicing, reason = "a test")]
 mod tests {
     use super::parse;
 

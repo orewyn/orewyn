@@ -81,7 +81,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **lint** (`rc_buffer`, `rc_mutex`): `Arc<[T]>` and `Arc<str>` instead of `Arc<Vec<T>>` and `Arc<String>`.
 - **lint** (`large_include_file`): no large file compiled into a binary.
 - **lint** (`disallowed-methods` in `clippy.toml`): no `tokio::sync::mpsc::unbounded_channel`, and no `reqwest` body read without a limit (`Response::text`, `json`, `bytes`).
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`): the crates that read bytes from outside cannot panic on an index ([security.md](security.md)).
+- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in the `lib.rs` of `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`, and `indexing_slicing` in `orewyn::plugin::host`): the code that reads bytes from outside, or answers a plugin, cannot panic on an index ([security.md](security.md)).
 - **review**: every collection that lives longer than one request or tick has a stated bound and a path that removes entries. Every channel is bounded. Every length from the network or a file is checked against a limit before memory is reserved for it.
 - **review**: no reference cycle. A back-pointer is a `Weak` or an ID.
 - **review**: a spawned task or thread has an owner that joins or aborts it. Threads start only through `orewyn::kernel::spawn_thread` (**lint** in `orewyn::kernel` and `orewyn::plugin::host`).
@@ -122,7 +122,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
-| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
+| No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`, `orewyn::plugin::host`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
 | No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |

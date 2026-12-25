@@ -9,14 +9,14 @@ use crate::kernel::Worlds;
 use crate::plugin::Manifest;
 use crate::plugin::contracts::{ContractError, Registry};
 use wasmtime::Engine;
-use wasmtime::component::types::ComponentItem;
-use wasmtime::component::{Component, Linker, LinkerInstance, Val};
+use wasmtime::component::types::{ComponentFunc, ComponentItem};
+use wasmtime::component::{Component, Linker, LinkerInstance, Type, Val};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::services::HostServices;
-use crate::plugin::host::val::{result_val, to_value};
+use crate::plugin::host::val::{answer, result_val, to_value};
 
 /// The contract of the log import.
 const LOG: &str = "host:log/log";
@@ -39,10 +39,12 @@ pub fn build(
         let ComponentItem::ComponentInstance(inst) = item.ty else {
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
-        let funcs: Vec<&str> = inst
+        let funcs: Vec<(&str, ComponentFunc)> = inst
             .exports(engine)
-            .filter(|(_, i)| matches!(i.ty, ComponentItem::ComponentFunc(_)))
-            .map(|(n, _)| n)
+            .filter_map(|(n, i)| match i.ty {
+                ComponentItem::ComponentFunc(ty) => Some((n, ty)),
+                _ => None,
+            })
             .collect();
         if funcs.is_empty() {
             continue; // types only
@@ -52,7 +54,8 @@ pub fn build(
         let mut def = linker
             .instance(name)
             .map_err(|e| format!("linking `{name}`: {e}"))?;
-        for f in funcs {
+        for (f, ty) in funcs {
+            returns_result(&ty).map_err(|why| format!("it imports `{f}` of `{name}` {why}"))?;
             let f = f.to_owned();
             let result = if contract == LOG {
                 let plugin = manifest.id.to_string();
@@ -85,11 +88,12 @@ pub fn build(
                 let worlds = Arc::clone(worlds);
                 def.func_new(&f, move |mut cx, _, p, r| {
                     let deciding = cx.data().deciding;
-                    r[0] = result_val(if deciding && !is_read_only(&c, &fname) {
+                    let answered = if deciding && !is_read_only(&c, &fname) {
                         Err(host_api::read_only_error(&c, &fname))
                     } else {
                         call(&reg, &worlds, &mut cx, &c, &fname, p)
-                    });
+                    };
+                    answer(r, result_val(answered));
                     Ok(())
                 })
             };
@@ -97,6 +101,16 @@ pub fn build(
         }
     }
     Ok(linker)
+}
+
+/// Refuses an import that does not answer with the one `result` of every contract
+/// function (CWE-248): the host function would have nowhere to put its answer.
+fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
+    let mut results = ty.results();
+    match (results.next(), results.next()) {
+        (Some(Type::Result(_)), None) => Ok(()),
+        _ => Err("with a signature that is not the contract's: it must return one `result`"),
+    }
 }
 
 /// The imports of a job: the log, and a trap for everything else, so that a job sees no
@@ -140,7 +154,8 @@ fn link_host(
             .map(to_value)
             .collect::<Result<Vec<_>, _>>()
             .map_err(ContractError::BadCall);
-        r[0] = result_val(args.and_then(|a| host_api::checked(&worlds, cx.data(), &c, &f, &a)));
+        let answered = args.and_then(|a| host_api::checked(&worlds, cx.data(), &c, &f, &a));
+        answer(r, result_val(answered));
         Ok(())
     })
 }
@@ -204,9 +219,10 @@ fn call(
 
 fn log(plugin: &str, params: &[Val], results: &mut [Val]) {
     let (Some(Val::U8(level)), Some(Val::String(msg))) = (params.first(), params.get(1)) else {
-        results[0] = Val::Result(Err(Some(Box::new(Val::String("bad log call".into())))));
+        let why = Val::String("bad log call".into());
+        answer(results, Val::Result(Err(Some(Box::new(why)))));
         return;
     };
     crate::plugin::logs::line(plugin, *level, msg);
-    results[0] = Val::Result(Ok(None));
+    answer(results, Val::Result(Ok(None)));
 }

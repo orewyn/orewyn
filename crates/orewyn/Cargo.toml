@@ -146,6 +146,8 @@ proptest = { workspace = true }
 serde_json = { workspace = true, features = ["float_roundtrip"] }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
+# A hostile plugin that no SDK can build, written as component text.
+wat = { workspace = true }
 
 [[bin]]
 name = "orewyn"
