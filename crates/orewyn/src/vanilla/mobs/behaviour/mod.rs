@@ -22,6 +22,7 @@ mod mind;
 mod panic;
 mod pollinate;
 mod sit;
+mod squid;
 mod stroll;
 mod tempt;
 #[cfg(test)]
@@ -30,6 +31,7 @@ mod way;
 
 pub use fish::FishMind;
 pub use mind::Mind;
+pub use squid::SquidMind;
 
 use body::{Body, SEEN};
 

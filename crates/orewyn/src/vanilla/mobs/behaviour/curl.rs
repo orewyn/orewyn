@@ -143,6 +143,7 @@ impl Mind {
             gathered: false,
             graze: None,
             bites: false,
+            jet: None,
             curl,
         }
     }

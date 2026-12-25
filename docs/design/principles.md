@@ -25,7 +25,7 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 - No `as` casts that can lose data. Use `TryFrom`. Use checked arithmetic on network values.
 - `#[non_exhaustive]` on public enums that can grow. `#[must_use]` on results and builders.
 - `thiserror` in libraries, `anyhow` only in the binary and xtask. Each error says what failed and with which input.
-- Logs use `tracing`, with the connection ID and state on each line.
+- Logs, metrics and traces follow [telemetry.md](telemetry.md).
 - Never iterate a hash map where the order changes output.
 
 ## Reliability

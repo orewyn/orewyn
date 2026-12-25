@@ -55,6 +55,10 @@ impl State {
         let format = self.player_settings.items.format.as_ref();
         let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
         let gear = self.gear_of(kind, &nbt);
+        // A command or a spawn egg made what it wears.
+        for stack in gear.iter().flat_map(|g| g.items.iter().flatten()) {
+            self.command_made(stack);
+        }
         let Some(entity) = self.entities.all.get_mut(&id) else {
             return;
         };

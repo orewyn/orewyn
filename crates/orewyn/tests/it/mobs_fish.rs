@@ -1,4 +1,4 @@
-//! Fish: a client sees one swim in its pool, keep away from a player, flop and suffocate on
+//! Fish, and squids in [`squid`]: a client sees one swim in its pool, keep away from a player, flop and suffocate on
 //! land, and stay as it is when `[plugins]` turns it off.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
@@ -13,6 +13,8 @@ use common::building::{joined, registry_id, start};
 use common::mobs::{dropped, spawned as count};
 
 use crate::mobs_hurt::{config, next, spawned};
+
+mod squid;
 
 /// A pool east of Ann, who stands on the floor at the origin, and a cod in it at `x`.
 async fn pool(extra: &str, x: f64) -> (Instance, TestClient, i32) {
@@ -54,11 +56,13 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
 async fn a_cod_keeps_away_from_a_player() {
     let (instance, mut ann, cod) = pool("", 4.5).await;
 
-    let way = way(&mut ann, cod, Duration::from_secs(10)).await;
-
-    // It began 4 blocks from her, inside the 8 that it keeps.
-    let far = way.iter().any(|&(x, _, z)| (x - 0.5).hypot(z - 0.5) > 8.0);
-    assert!(far, "{way:?}");
+    // It began 4 blocks from her, inside the 8 that it keeps. A busy machine ticks
+    // slowly, so this waits for the distance, not for a time.
+    let far = |o: &Other| {
+        matches!(o, Other::Moved { id, position, .. } if *id == cod
+            && (position.0 - 0.5).hypot(position.2 - 0.5) > 8.0)
+    };
+    next(&mut ann, |s| s.iter().any(far)).await;
     instance.shutdown().await;
 }
 
