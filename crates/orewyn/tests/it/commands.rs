@@ -6,12 +6,11 @@ use crate::common;
 
 use common::clients::{SCOPES, only};
 use common::lists::{Lists, may, offline, refused, run, stops};
+use common::movement::PATIENCE;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::auth::offline_uuid;
-use std::time::Duration;
-
 #[tokio::test]
 async fn the_tree_and_the_commands_follow_the_operator_level() {
     let lists = Lists::new("tree");
@@ -98,9 +97,10 @@ async fn vanilla_ban_and_whitelist_files_decide_who_joins() {
     let (mut cat, _) = join(&instance, "Cat").await;
     ann.command("ban Cat spam").await.unwrap();
     let mut kicked = String::new();
-    while let Ok(Some(s)) = cat.next_seen(Duration::from_secs(2)).await {
+    while let Ok(Some(s)) = cat.next_seen(PATIENCE).await {
         if let Seen::Disconnected(reason) = s {
             kicked = reason;
+            break;
         }
     }
     assert!(kicked.contains("spam"), "{kicked}");

@@ -5,23 +5,13 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::clients::{SCOPES, only};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, next_seen, seen};
 use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
 
-async fn next(client: &mut TestClient) -> Seen {
-    client
-        .next_seen(Duration::from_secs(2))
-        .await
-        .unwrap()
-        .unwrap()
-}
-
 async fn shown(client: &mut TestClient) -> ShownDialog {
-    match next(client).await {
+    match next_seen(client).await {
         Seen::Dialog(dialog) => dialog,
         other => panic!("no dialog but {other:?}"),
     }
@@ -30,7 +20,7 @@ async fn shown(client: &mut TestClient) -> ShownDialog {
 /// Presses a button and takes what the plugin says about the answer.
 async fn answer(client: &mut TestClient, button: usize, said: &str) {
     client.click_dialog(button, &[]).await.unwrap();
-    assert_eq!(next(client).await, Seen::Message(said.into()));
+    assert_eq!(next_seen(client).await, Seen::Message(said.into()));
 }
 
 fn strings(all: &[&str]) -> Vec<String> {
@@ -54,7 +44,10 @@ async fn a_plugin_shows_every_type_of_dialog() {
         .unwrap();
     assert_eq!(seen(&mut ann, 500).await, []);
     ann.click_dialog(0, &[("note", "a\nb")]).await.unwrap();
-    assert_eq!(next(&mut ann).await, Seen::Message("answer 1 0 a/b".into()));
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message("answer 1 0 a/b".into())
+    );
 
     let confirmation = shown(&mut ann).await;
     assert_eq!(confirmation.kind, "confirmation");

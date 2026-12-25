@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use crate::common::movement::PATIENCE;
 use crate::kernel::common;
 
 use common::{
@@ -160,7 +161,7 @@ async fn header_text(settings: EventSettings) -> String {
     let run = start_full(slots, Vec::new(), WorldSet::default(), 3, settings);
     let (_, mut rx) = join_rx(&run.link, "Alex");
     let mut out = String::new();
-    while let Some(cmd) = tokio::time::timeout(std::time::Duration::from_secs(2), rx.recv())
+    while let Some(cmd) = tokio::time::timeout(PATIENCE, rx.recv())
         .await
         .ok()
         .flatten()

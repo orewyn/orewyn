@@ -3,39 +3,37 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
-use std::time::Duration;
-
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, Other, StubSessionService, TestClient};
 
 use crate::common;
 use common::lists::run;
-use common::worlds::{message, seen};
+use common::movement::PATIENCE;
+use common::worlds::{message, others_until, seen};
 
 const NOTCH: Uuid = Uuid::from_u128(0x069a_79f4_44e9_4726_a5be_fca9_0e38_aaf5);
 
 /// Runs a command and waits for the line of chat that the plugin answers with.
 async fn ask(client: &mut TestClient, command: &str, answer: &str) {
     let mut all = run(client, command).await;
-    for _ in 0..20 {
-        if all.contains(&message(answer)) {
-            return;
-        }
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    while !all.contains(&message(answer)) {
+        let late = tokio::time::Instant::now() >= deadline;
+        assert!(
+            !late,
+            "`{command}` was not answered with `{answer}`: {all:?}"
+        );
         all.extend(seen(client, 100).await);
     }
-    panic!("`{command}` was not answered with `{answer}`: {all:?}");
 }
 
 /// The skin of the NPC that the client is shown after a command.
 async fn npc_skin(client: &mut TestClient, command: &str) -> Option<(String, Option<String>)> {
     client.command(command).await.unwrap();
-    let shown = client.others_for(Duration::from_secs(2)).await.unwrap();
-    shown.into_iter().find_map(|o| match o {
-        Other::Listed {
-            name: Some(name),
-            skin,
-            ..
-        } if name == "Notch" => skin,
+    let notch = |o: &Other| matches!(o, Other::Listed { name: Some(name), .. } if name == "Notch");
+    let shown = others_until(client, |shown| shown.iter().any(notch)).await;
+    shown.into_iter().find(notch).and_then(|o| match o {
+        Other::Listed { skin, .. } => skin,
         _ => None,
     })
 }
