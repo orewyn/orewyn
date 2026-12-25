@@ -33,7 +33,7 @@ async fn start(folder: &Path) -> (Instance, TestClient) {
 }
 
 /// Runs a command and waits for an answer that holds `answer`.
-async fn run(client: &mut TestClient, line: &str, answer: &str) {
+pub(crate) async fn run(client: &mut TestClient, line: &str, answer: &str) {
     client.command(line).await.unwrap();
     let until = tokio::time::Instant::now() + Duration::from_secs(20);
     loop {
@@ -52,7 +52,7 @@ const GOLD: &str = "minecraft:gold_block";
 const AIR: &str = "minecraft:air";
 
 /// Goes to `world`, waits for its chunk, and writes gold at `x 70 1` there.
-async fn write_gold(client: &mut TestClient, world: &str, x: i32) {
+pub(crate) async fn write_gold(client: &mut TestClient, world: &str, x: i32) {
     run(client, &format!("sw go {world}"), "done").await;
     expect(client, [x, 70, 1], AIR).await;
     run(client, &format!("sw gold {world} {x}"), "done").await;

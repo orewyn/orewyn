@@ -5,7 +5,7 @@
 use super::plugins::{self, Dir};
 use super::worlds::WORLD_SCOPE;
 
-const ALL: [&str; 61] = [
+const ALL: [&str; 64] = [
     "test:hits",
     "test:kicker",
     "test:lightning-stop",
@@ -25,6 +25,9 @@ const ALL: [&str; 61] = [
     "test:blocks",
     "test:operator",
     "test:menu",
+    "test:kinds",
+    "test:anvil",
+    "test:station",
     "test:form",
     "test:screens",
     "test:moves",

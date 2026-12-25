@@ -30,10 +30,9 @@ use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPic
 use super::life::{PlayerDeath, PlayerRespawn};
 use super::lightning::LightningStrike;
 use super::loot::LootLoad;
+use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
 use super::message_click::PlayerMessageClick;
-use super::player::{
-    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
-};
+use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 use super::recipe::RecipeLoad;
@@ -87,6 +86,8 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
+    /// `orewyn:player/menu-text`.
+    PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
     /// `orewyn:player/message-click`.

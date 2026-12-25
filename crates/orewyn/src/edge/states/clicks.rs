@@ -3,7 +3,7 @@
 use crate::model::ClientAction;
 use crate::model::item::{ClickMode, SlotClick};
 use crate::net::auth::session::Profile;
-use crate::protocol::generated::play::serverbound::ContainerClick;
+use crate::protocol::generated::play::serverbound::{ContainerClick, RenameItem};
 use crate::protocol::generated::types::ContainerInput;
 use crate::protocol::marker;
 
@@ -12,6 +12,22 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::control::Control;
 use crate::edge::states::inbound::acted;
+
+/// A text typed in an anvil menu goes to the plugins, and the contents go again.
+pub(crate) async fn typed(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    profile: &Profile,
+    control: &mut Control,
+    packet: &RenameItem,
+) -> Result<(), EdgeError> {
+    let lower = &control.screens.lower;
+    let typed = control.menu.typed(io, &ctx.components, &packet.name, lower);
+    if let Some(text) = typed.await? {
+        acted(ctx, profile, ClientAction::MenuText(text));
+    }
+    Ok(())
+}
 
 /// A click on a menu is undone at once; any other click goes to the kernel, which owns the
 /// inventory.

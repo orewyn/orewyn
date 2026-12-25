@@ -21,8 +21,9 @@ pub(crate) async fn show(
             name,
             position,
             spread: by,
+            speed,
             count,
-        } => spread(io, &name, position, by, count).await,
+        } => spread(io, &name, position, (by, speed), count).await,
         _ => Ok(()),
     }
 }
@@ -32,7 +33,7 @@ async fn spread(
     io: &mut Io<marker::Play>,
     name: &str,
     position: [f64; 3],
-    spread: [f32; 3],
+    (spread, speed): ([f32; 3], f32),
     count: u32,
 ) -> Result<(), EdgeError> {
     let Some(particle) = Particle::from_name(name) else {
@@ -40,7 +41,7 @@ async fn spread(
         return Ok(());
     };
     let count = i32::try_from(count).unwrap_or(i32::MAX);
-    io.send(&packet(particle, false, position, spread, 0.0, count))
+    io.send(&packet(particle, false, position, spread, speed, count))
         .await
 }
 

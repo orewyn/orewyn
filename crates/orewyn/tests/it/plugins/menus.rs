@@ -11,10 +11,7 @@ use common::worlds::{TWO_WORLDS, join, next_seen, seen};
 use orewyn::tools::testclient::{Seen, ShownItem};
 
 fn opened() -> Seen {
-    Seen::MenuOpened {
-        rows: 2,
-        title: "Shop".into(),
-    }
+    Seen::MenuOpened(2, "Shop".into())
 }
 
 /// The shop's items, with `bread` loaves. The IDs are of the item registry.
@@ -70,6 +67,87 @@ async fn a_plugin_hears_the_player_close_a_menu() {
         assert_eq!(next_seen(&mut ann).await, Seen::Message("closed 1".into()));
         // The plugin stopped changing the menu that the player closed.
         assert_eq!(seen(&mut ann, 800).await, []);
+        instance.shutdown().await;
+    }
+}
+
+/// The registry IDs of the screens that `test:kinds` opens in turn, with their slots.
+const KINDS: [(i32, usize); 16] = [
+    (6, 9),
+    (17, 5),
+    (21, 27),
+    (9, 3),
+    (15, 3),
+    (11, 3),
+    (23, 3),
+    (12, 5),
+    (13, 10),
+    (14, 2),
+    (16, 3),
+    (22, 4),
+    (25, 2),
+    (19, 4),
+    (24, 3),
+    (10, 1),
+];
+
+#[tokio::test]
+async fn a_plugin_opens_every_vanilla_screen() {
+    let instance = plugins::start(&only("test:kinds", ""), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    for (screen, slots) in KINDS {
+        assert_eq!(
+            next_seen(&mut ann).await,
+            Seen::MenuScreenOpened(screen, "Kind".into())
+        );
+        let got = next_seen(&mut ann).await;
+        let Seen::MenuItems(items) = &got else {
+            panic!("no items in {got:?}");
+        };
+        // The last slot of the menu, not one of the player's own below it.
+        assert_eq!(
+            items.iter().map(|i| i.slot).collect::<Vec<_>>(),
+            [slots - 1],
+            "screen {screen}"
+        );
+        ann.click_menu(i16::try_from(slots - 1).unwrap(), 0)
+            .await
+            .unwrap();
+        next_seen(&mut ann).await;
+    }
+    instance.shutdown().await;
+}
+
+fn names(got: &Seen) -> Vec<(usize, String)> {
+    let Seen::MenuItems(items) = got else {
+        panic!("no menu items in {got:?}");
+    };
+    let name = |i: &ShownItem| (i.slot, i.name.clone().unwrap_or_default());
+    items.iter().map(name).collect()
+}
+
+#[tokio::test]
+async fn a_plugin_hears_what_is_typed_in_an_anvil() {
+    for scope in SCOPES {
+        let instance = plugins::start(&only("test:anvil", scope), TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        next_seen(&mut ann).await;
+        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
+        ann.type_in_menu("Bob").await.unwrap();
+        // The contents go again first, which takes away what the client made up.
+        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
+        assert_eq!(
+            next_seen(&mut ann).await,
+            Seen::Message("typed 1 Bob".into())
+        );
+        assert_eq!(
+            names(&next_seen(&mut ann).await),
+            [(0, "Name".to_owned()), (2, "Bob".to_owned())]
+        );
+        // Longer than vanilla's anvil takes: not heard.
+        ann.type_in_menu(&"a".repeat(51)).await.unwrap();
+        next_seen(&mut ann).await;
+        assert_eq!(seen(&mut ann, 500).await, []);
         instance.shutdown().await;
     }
 }

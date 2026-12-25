@@ -139,10 +139,7 @@ impl Config {
     ///
     /// Fails on a bad value.
     pub fn from_file(f: ConfigFile) -> Result<Self, ConfigError> {
-        let ip: IpAddr = f
-            .bind
-            .parse()
-            .map_err(|_| value("bind", format!("{:?} is not an IP address", f.bind)))?;
+        let bind = crate::config::network::bind(&f.bind, f.port)?;
         refuse_unsupported(&f)?;
         crate::config::network::check(&f)?;
         let sessions = crate::config::sessions::settings(&f)?;
@@ -152,7 +149,7 @@ impl Config {
         Ok(Self {
             cluster: crate::config::cluster::settings(&f)?,
             instance_name: f.cluster.name.clone(),
-            bind: SocketAddr::new(ip, f.port),
+            bind,
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
             max_players: f.max_players,

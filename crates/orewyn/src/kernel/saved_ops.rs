@@ -15,6 +15,10 @@ use crate::kernel::worlds::SavedOp;
 
 impl State {
     pub(crate) fn apply_saved(&mut self, op: &SavedOp) {
+        // A copy or a delete while a backup reads the folders would leave half a world in it.
+        if matches!(op, SavedOp::Copy { .. } | SavedOp::Delete { .. }) {
+            self.finish_backup();
+        }
         let done = match op {
             SavedOp::Create { id, record } => self.create_saved(id, record),
             SavedOp::Load { id } => self.load_saved(id),
@@ -91,7 +95,7 @@ impl State {
                     .saved_chunks(id, record, Arc::clone(&storage))
                     .ok_or_else(|| "this instance has no block registry".to_owned())
             });
-        let chunks = match chunks {
+        let mut chunks = match chunks {
             Ok(chunks) => chunks,
             Err(why) => {
                 let _ = storage.close(id);
@@ -101,6 +105,7 @@ impl State {
         if let Some(searchable) = chunks.searchable() {
             self.worlds.publish_generator(searchable);
         }
+        chunks.backing_up = self.health.backups.copying();
         self.chunks.insert(id.to_owned(), chunks);
         let values = self.saved_store()?.values(id)?;
         self.commands.world_values.insert(id.to_owned(), values);
@@ -115,6 +120,10 @@ impl State {
 
     /// Writes the changes of a loaded world. An error when some could not be written.
     pub(crate) fn flush_world(&mut self, id: &str) -> Result<(), String> {
+        // A world that unloads must be written now, so the copy is waited for.
+        if self.chunks.get(id).is_some_and(|c| c.backing_up) {
+            self.finish_backup();
+        }
         let Some(chunks) = self.chunks.get_mut(id) else {
             return Ok(());
         };

@@ -51,7 +51,8 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
             ("advancements", format!("{toasts:?} {obtained:?}"))
         }
         Seen::Statistics(s) => ("statistics", format!("{s:?}")),
-        Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
+        Seen::MenuOpened(rows, title) => ("menu", format!("{rows} {title}")),
+        Seen::MenuScreenOpened(screen, title) => ("menu-screen", format!("{screen} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
         Seen::Dialog(d) => ("dialog", dialog(&d)),
@@ -146,7 +147,8 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Weather(..)
         | Seen::Teleport { .. }
         | Seen::Title { .. }) => effect(&s),
-        s @ (Seen::MenuOpened { .. }
+        s @ (Seen::MenuOpened(..)
+        | Seen::MenuScreenOpened(..)
         | Seen::MenuItems(_)
         | Seen::MenuClosed
         | Seen::Dialog(_)
@@ -222,6 +224,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..) | Seen::Book(_)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),
         Seen::GameMode(m) => ("game-mode", m.to_string()),
+        Seen::LimitedCrafting(on) => ("limited-crafting", on.to_string()),
         // Without the entity ID, which differs between scopes.
         Seen::Camera(_) => ("camera", String::new()),
         s @ Seen::Abilities { .. } => abilities(&s),

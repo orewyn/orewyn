@@ -1,4 +1,4 @@
-//! The `[backup]` table: copies of the saved worlds
+//! The `[backup]` table: copies of what is saved
 //! ([ADR i1052](../../docs/adr/i1052-backups-copy-the-world-folders.md)).
 
 use std::path::{Component, Path, PathBuf};
@@ -77,15 +77,15 @@ pub(crate) fn settings(
             "name a folder of its own".to_owned(),
         ));
     }
-    for world in worlds.worlds.iter().filter(|w| !w.path.is_empty()) {
-        let path = parts(Path::new(&world.path));
+    let paths = worlds.worlds.iter().filter(|w| !w.path.is_empty());
+    let paths = paths.map(|w| (format!("the `path` of `{}`", w.id), &w.path));
+    let saved = ("`worlds.saved-folder`".to_owned(), &worlds.saved_folder);
+    for (name, path) in paths.chain([saved]) {
+        let path = parts(Path::new(path));
         if inner.starts_with(&path) || path.starts_with(&inner) {
             return Err(value(
                 "backup.folder",
-                format!(
-                    "`{}` and the `path` of `{}` hold one another",
-                    f.folder, world.id
-                ),
+                format!("`{}` and {name} hold one another", f.folder),
             ));
         }
     }
@@ -102,7 +102,7 @@ mod tests {
 
     #[test]
     fn a_backup_folder_in_a_world_or_around_one_is_refused() {
-        for folder in ["world/backups", "./world", "."] {
+        for folder in ["world/backups", "./world", ".", "worlds/saved/backups"] {
             let text = format!(
                 "[worlds.\"orewyn:world\"]\nstorage = \"vanilla:anvil\"\npath = \"world\"\n\
                  [backup]\nfolder = \"{folder}\""
