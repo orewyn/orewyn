@@ -81,6 +81,9 @@ impl State {
         }
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
+        if let Some(fence) = saved.leash {
+            self.tie_again(world, id, fence);
+        }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)
     }

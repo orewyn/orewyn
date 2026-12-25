@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedState};
 
-use crate::kernel::drops::{CONTENT, Content, Loose};
+use crate::kernel::drops::{CONTENT, Content, Loose, block_of};
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -21,7 +21,10 @@ impl State {
         };
         let passing =
             |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
-        e.shot.is_none() && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
+        // As vanilla, a knot is never saved: its mobs keep the fence.
+        !self.entities.knots.contains(&id)
+            && e.shot.is_none()
+            && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
 
     /// An entity and its riders as a chunk holds them.
@@ -40,12 +43,19 @@ impl State {
             rotation: e.rotation,
             on_ground: e.on_ground,
             persistent: is_mob(kind) && e.natural.is_none(),
+            leash: self.tied_to(e),
             life: e.life,
             loose: e.loose.as_ref().map(record_loose),
             state: Some(Box::new(self.record_state(id, e))),
             passengers,
             nbt: kept.nbt,
         })
+    }
+
+    /// The fence of the knot that holds it.
+    fn tied_to(&self, e: &Entity) -> Option<[i32; 3]> {
+        let holder = e.leash.filter(|h| self.entities.knots.contains(h))?;
+        Some(block_of(self.entities.all.get(&holder)?.position))
     }
 
     fn record_state(&self, id: EntityId, e: &Entity) -> SavedState {

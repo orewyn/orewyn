@@ -141,6 +141,13 @@ impl State {
                 });
             }
         }
+        let held: BTreeMap<EntityId, [f64; 3]> = ids
+            .iter()
+            .filter_map(|&id| {
+                let e = self.entities.all.get(&id)?;
+                Some((id, self.holder_feet(e.leash?, world)?))
+            })
+            .collect();
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let Ok(minds) = self.entities.minds.get_mut() else {
             return;
@@ -172,6 +179,7 @@ impl State {
                         .info()
                         .and_then(|k| peers.get(k.name))
                         .map_or(&[], Vec::as_slice),
+                    leash: held.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }

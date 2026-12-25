@@ -43,6 +43,9 @@ impl State {
             self.attack_cart(attacker, target, since);
             return;
         }
+        if self.attack_knot(attacker, EntityId(target)) {
+            return;
+        }
         let target = self.players.values().copied().find(|p| p.0 == target);
         let (Some(target), Some(data)) = (target, self.player_settings.combat.clone()) else {
             return;

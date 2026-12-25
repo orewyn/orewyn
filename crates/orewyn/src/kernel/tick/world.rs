@@ -48,6 +48,7 @@ impl State {
         self.tick_block_entities();
         self.tick_detectors();
         self.tick_spawning();
+        self.tick_leashes();
         self.tick_native_mobs();
         self.tick_life();
         self.tick_living();

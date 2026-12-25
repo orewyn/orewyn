@@ -12,6 +12,7 @@ use crate::storage::anvil::error::AnvilError;
 const PERSISTENT: &str = "PersistenceRequired";
 const AGE: &str = "Age";
 const LOVE: &str = "InLove";
+const LEASH: &str = "leash";
 /// What vanilla gives a new item or orb.
 const HEALTH: i16 = 5;
 
@@ -64,6 +65,7 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         rotation: entity.base.rotation.unwrap_or_default(),
         on_ground: entity.base.on_ground.unwrap_or_default(),
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
+        leash: fence(nbt),
         life,
         loose,
         state: nbt
@@ -124,11 +126,24 @@ pub(in crate::storage::anvil::convert) fn write(
             }
         }
     }
+    // A leash to another entity has another form, which is written back as it was.
+    if let Some(pos) = saved.leash {
+        out.insert(LEASH, Nbt::IntArray(pos.to_vec()));
+    } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
+        out.remove(LEASH);
+    }
     out.remove(MARK);
     if let Some(state) = &saved.state {
         out.insert(MARK, Nbt::Compound(state::write(state, what)?));
     }
     Ok(out)
+}
+
+fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
+    match nbt.get(LEASH) {
+        Some(Nbt::IntArray(pos)) => pos.as_slice().try_into().ok(),
+        _ => None,
+    }
 }
 
 fn keep<T: Default + PartialEq>(field: &mut Option<T>, value: T, new: bool) {

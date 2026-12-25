@@ -50,7 +50,8 @@ impl State {
             self.swing(player, used.hand);
             return Ok(());
         }
-        let Some(held) = held else {
+        let tied = self.tie_to_fence(player, used.block, used.hand);
+        let Some(held) = held.filter(|_| !tied) else {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;

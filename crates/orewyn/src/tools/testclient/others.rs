@@ -142,6 +142,13 @@ pub enum Other {
     },
     /// The client's own entity was pushed: what is added to its velocity.
     Pushed((f64, f64, f64)),
+    /// A leash from `source` to its holder; a `dest` of 0 takes it off.
+    Linked {
+        /// The entity on the leash.
+        source: i32,
+        /// The holder.
+        dest: i32,
+    },
     /// Who rides an entity now.
     Passengers {
         /// The entity that is ridden.

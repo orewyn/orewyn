@@ -1,7 +1,8 @@
 //! What ties one entity a client shows to another: who rides what, and the camera of a
 //! spectator ([ADR i0417](../../../../docs/adr/i0417-spectator-camera.md)).
 
-use crate::protocol::generated::play::clientbound::{SetCamera, SetPassengers};
+use crate::model::LeashHolder;
+use crate::protocol::generated::play::clientbound::{SetCamera, SetEntityLink, SetPassengers};
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
 use super::others::Others;
@@ -33,6 +34,28 @@ impl Others {
             passengers,
         })
         .await
+    }
+
+    /// Draws the leash of a shown entity to its holder, or takes it off.
+    pub(super) async fn leash(
+        &self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        entity: u64,
+        holder: Option<LeashHolder>,
+    ) -> Result<(), EdgeError> {
+        let Some(&(source, _)) = self.shown.get(&entity) else {
+            return Ok(());
+        };
+        let dest = match holder {
+            Some(LeashHolder::Player(uuid)) => ctx.roster.get(uuid).map(|m| m.entity_id),
+            Some(LeashHolder::Knot(knot)) => self.shown.get(&knot).map(|&(id, _)| id),
+            None => Some(0),
+        };
+        if let Some(dest) = dest {
+            io.send(&SetEntityLink { source, dest }).await?;
+        }
+        Ok(())
     }
 
     /// Views through a shown entity, or through the player itself.

@@ -93,6 +93,7 @@ impl State {
         for rider in riders.unwrap_or_default() {
             self.remove_with_riders(rider);
         }
+        self.forget_leash(id);
         self.remove_entity(id);
     }
 
@@ -106,6 +107,7 @@ impl State {
             .map(|(&id, _)| id)
             .collect();
         for id in gone {
+            self.forget_leash(id);
             self.remove_entity(id);
         }
     }

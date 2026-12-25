@@ -76,6 +76,10 @@ pub(super) fn other(packet: &Clientbound) -> Option<Other> {
             vehicle: p.vehicle.0,
             riders: p.passengers.iter().map(|v| v.0).collect(),
         },
+        Clientbound::SetEntityLink(p) => Other::Linked {
+            source: p.source,
+            dest: p.dest,
+        },
         _ => return gesture(packet),
     })
 }

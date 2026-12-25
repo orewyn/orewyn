@@ -3,6 +3,7 @@
 
 mod breed;
 mod follow_parent;
+mod leash;
 mod look;
 mod mind;
 mod stroll;

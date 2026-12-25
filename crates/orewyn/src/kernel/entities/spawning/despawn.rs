@@ -14,7 +14,10 @@ impl State {
         let mut gone = Vec::new();
         let mut kept = Vec::new();
         for (&id, e) in &self.entities.all {
-            let Some(mob) = e.natural else { continue };
+            // As `Mob.requiresCustomPersistence`: a leashed mob stays.
+            let Some(mob) = e.natural.filter(|_| e.leash.is_none()) else {
+                continue;
+            };
             let at = chunk_of(e.position);
             let Some(chunks) = self.chunks.get(&e.world) else {
                 continue;

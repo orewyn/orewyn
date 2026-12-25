@@ -10,6 +10,7 @@ mod body;
 mod camera;
 mod deliver;
 mod hidden;
+mod leashes;
 mod loose_scene;
 mod npcs;
 mod outline;
