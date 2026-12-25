@@ -2,6 +2,7 @@
 //! the link a game instance holds to it
 //! ([ADR i0274](../../../../docs/adr/i0274-service-instance-and-its-storage.md)).
 
+mod backup;
 mod client;
 pub(super) mod messages;
 mod sqlite;
@@ -18,6 +19,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use backup::back_up_service;
 pub(in crate::instance) use client::{ServiceEnd, ServiceLink};
 pub(super) use sqlite::open_database;
 pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
@@ -85,6 +87,13 @@ impl Service {
             lost: Arc::default(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
+        if config.backup.interval > 0 {
+            tasks.spawn(back_up_service(
+                config.backup.clone(),
+                config.service.path.clone(),
+                shutdown.clone(),
+            ));
+        }
         Ok(Self {
             addr,
             storage,

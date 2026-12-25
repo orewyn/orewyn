@@ -187,7 +187,7 @@ mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 mod world_data;
-pub use plugin_data::{DataOwner, DataWrite, PlayerWrite};
+pub use plugin_data::{DataOwner, DataWrite, EntityWrite, PlayerWrite};
 pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
 pub use world_data::WorldWrite;
 mod reads;

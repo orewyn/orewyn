@@ -1,4 +1,4 @@
-# `test:data` stores values on a chunk, a block and items when a player says so, and reads them
+# `test:data` stores values on a chunk, a block, an entity and items when a player says so, and reads them
 # back. `test:other` tries to change them. Both IDs share one component, so both ask for all it
 # imports.
 [[plugin]]
@@ -8,7 +8,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:data/read", "host:data/write", "host:blocks/read", "host:blocks/write", "host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
+request = ["host:data/read", "host:data/write", "host:entities/read", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
@@ -20,7 +20,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:data/read", "host:data/write", "host:blocks/read", "host:blocks/write", "host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
+request = ["host:data/read", "host:data/write", "host:entities/read", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:inventory/read", "host:inventory/write", "host:players/message", "host:worlds/read"]
 
 [plugin.events."orewyn:player/chat"]
 react = true

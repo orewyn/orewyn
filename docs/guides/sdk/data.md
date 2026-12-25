@@ -351,9 +351,9 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
-## Values on items, worlds, chunks, blocks and players
+## Values on items, worlds, chunks, blocks, players and entities
 
-A plugin stores values where they are saved: on an item, a world, a chunk or a block. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
+A plugin stores values where they are saved: on an item, a world, a chunk, a block, a player or an entity of a plugin. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
 
 ```rust
 use orewyn::prelude::*;
@@ -371,7 +371,7 @@ let key = Item::new("tripwire_hook").with_data("acme:kit/door", 7);
 assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 ```
 
-`world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk, a block or a player, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
+`world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk, a block, a player or an entity, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
 
 `ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
 
@@ -387,6 +387,24 @@ fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 }
 # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
 # let _ = visit;
+```
+
+`entity_data`, `set_entity_data`, `share_entity_data` and `remove_entity_data` do the same for an [entity of a plugin](#entities-of-a-plugin). A number names one of your own, and `(plugin ID, number)` one of another plugin, as entity events and hits give them. A value may be set in the call that spawns the entity; a read sees it from the next tick. The values are saved with the entity and go when it is removed. An entity that no plugin spawned, such as a zombie of the spawn cycle, holds none ([ADR i1034](../../adr/i1034-data-that-plugins-store-on-entities.md)).
+
+```rust
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.spawn_entity(world, 1, "wolf", [0.5, 64.0, 0.5], [0.0, 0.0])?;
+    ctx.set_entity_data(world, 1, "acme:pets/owner", "Ann")?;
+    // The guard that `acme:guards` spawned as its number 7.
+    let post = ctx.entity_data(world, ("acme:guards", 7))?.get("acme:guards/post");
+    ctx.info(format!("{post:?}"));
+    Ok(())
+}
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# let _ = pet;
 ```
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.

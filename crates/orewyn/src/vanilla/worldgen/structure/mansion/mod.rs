@@ -14,8 +14,8 @@ use std::rc::Rc;
 use orewyn_shared::world::{Compound, Tag};
 
 use super::geom::{BBox, Direction, Mirror, Pos, Rotation, add};
+use super::library::Library;
 use super::piece::{AfterPlace, Site, StructurePiece};
-use super::pool::Library;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::flag;

@@ -23,6 +23,7 @@ pub(crate) mod fire;
 pub(crate) mod fluid;
 mod gate;
 pub(crate) mod ghast;
+mod golem;
 mod grass;
 pub(crate) mod growth;
 pub(crate) mod hand;

@@ -3,7 +3,6 @@
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
 //! function test that is built in. Its environment holds while it runs.
-//! `ponytail:` a structure is placed without its entities.
 
 use orewyn_shared::world::behaviour::{Pos, StructureRotation};
 

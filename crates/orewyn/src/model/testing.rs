@@ -196,8 +196,9 @@ impl TestDefinition {
     }
 }
 
-/// The test instances of the data packs, and where structures are saved.
-pub trait GameTests: Send + Sync {
+/// The test instances of the data packs, and where structures are saved. It reads the other
+/// files of the packs too.
+pub trait GameTests: orewyn_shared::world::behaviour::DataPacks {
     /// The test instance `id`.
     fn find(&self, id: &str) -> Option<TestDefinition>;
 
