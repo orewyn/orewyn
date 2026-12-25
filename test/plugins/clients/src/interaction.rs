@@ -201,7 +201,9 @@ impl Hands {
         // The test asks for what the swings said of their arrival.
         let data = if e.channel == "test:arrivals" {
             let swings = core::mem::take(&mut self.swings).into_iter();
-            swings.map(|(tick, after)| format!("{tick}:{after} ")).collect()
+            swings
+                .map(|(tick, after)| format!("{tick}:{after} "))
+                .collect()
         } else {
             String::from_utf8_lossy(&e.data).into_owned()
         };

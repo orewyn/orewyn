@@ -38,6 +38,9 @@ pub(crate) fn call(
             return Ok(Value::Str(value.to_string()));
         }
         ("host:players/change", "set-vitals", [Value::Str(lines)]) => vitals::parse(lines)?,
+        ("host:players/change", "damage", [Value::Str(kind), Value::Str(amount)]) => {
+            damage(kind, amount)?
+        }
         ("host:players/change", "give-experience", [Value::U32(points)]) => {
             BodyChange::Experience(*points)
         }
@@ -116,6 +119,15 @@ fn set_attribute(name: &str, value: &str) -> Result<BodyChange, ContractError> {
         .filter(|v| (least..=most).contains(v))
         .ok_or_else(|| failed(format!("`{}` is from {least} to {most}", a.name)))?;
     Ok(BodyChange::Attribute(a.name, Some(value)))
+}
+
+fn damage(kind: &str, amount: &str) -> Result<BodyChange, ContractError> {
+    let amount = amount.parse::<f32>().ok();
+    let amount = amount
+        .filter(|a| *a > 0.0 && *a <= 1024.0)
+        .ok_or_else(|| failed("an amount is above 0 and at most 1024"))?;
+    let kind = kind.strip_prefix("minecraft:").unwrap_or(kind);
+    Ok(BodyChange::Damage(kind.to_owned(), amount))
 }
 
 fn set_velocity(text: &str) -> Result<BodyChange, ContractError> {

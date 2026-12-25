@@ -24,6 +24,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("set-vitals", true),
+        ("damage", true),
         ("give-experience", true),
         ("add-effect", true),
         ("remove-effect", true),
@@ -42,6 +43,12 @@ pub trait PlayersChange: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn set_vitals(&self, player: Handle, vitals: String) -> Result<(), ContractError>;
+    /// `damage`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn damage(&self, player: Handle, kind: String, amount: String) -> Result<(), ContractError>;
     /// `give-experience`.
     ///
     /// # Errors
@@ -110,6 +117,12 @@ impl PlayersChange for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.set_vitals(player, vitals)
+    }
+    fn damage(&self, player: Handle, kind: String, amount: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.damage(player, kind, amount)
     }
     fn give_experience(&self, player: Handle, points: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -181,6 +194,14 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.set_vitals(player, vitals).map(Value::from)
             }
+            "damage" => {
+                let mut a = Args::new("damage", args);
+                let player = a.handle()?;
+                let kind = a.string()?;
+                let amount = a.string()?;
+                a.done()?;
+                self.0.damage(player, kind, amount).map(Value::from)
+            }
             "give-experience" => {
                 let mut a = Args::new("give-experience", args);
                 let player = a.handle()?;
@@ -249,6 +270,12 @@ impl PlayersChange for Proxy {
             self.0
                 .call("set-vitals", vec![Value::from(player), Value::from(vitals)])?,
         )
+    }
+    fn damage(&self, player: Handle, kind: String, amount: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "damage",
+            vec![Value::from(player), Value::from(kind), Value::from(amount)],
+        )?)
     }
     fn give_experience(&self, player: Handle, points: u32) -> Result<(), ContractError> {
         from_value(self.0.call(

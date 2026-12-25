@@ -54,6 +54,10 @@ timeout = "open"
 [event."orewyn:player/pong"]
 world = true
 
+# What a player did that costs food. No field: it has happened.
+[event."orewyn:player/exertion"]
+world = true
+
 # No field: what was counted has happened.
 [event."orewyn:player/connection"]
 world = true

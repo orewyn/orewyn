@@ -38,7 +38,11 @@ impl Fetch {
         };
         let (_, player) = self.open.remove(at);
         let said = match &reply.result {
-            Ok(r) => format!("{} {}", r.status, core::str::from_utf8(&r.body).unwrap_or("?")),
+            Ok(r) => format!(
+                "{} {}",
+                r.status,
+                core::str::from_utf8(&r.body).unwrap_or("?")
+            ),
             Err(why) => why.clone(),
         };
         if let Err(e) = ctx.tell(player, &said) {
@@ -48,7 +52,12 @@ impl Fetch {
 }
 
 impl Fetch {
-    fn send(&mut self, ctx: &mut Ctx, player: PlayerHandle, request: &Outgoing) -> Result<(), Error> {
+    fn send(
+        &mut self,
+        ctx: &mut Ctx,
+        player: PlayerHandle,
+        request: &Outgoing,
+    ) -> Result<(), Error> {
         match ctx.send_http(request) {
             Ok(ticket) => self.open.push((ticket, player)),
             Err(e) => ctx.tell(player, e.message())?,

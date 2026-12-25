@@ -327,6 +327,7 @@ Version 0.1.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `set-vitals(player: Handle, vitals: String) -> ()`
+- `damage(player: Handle, kind: String, amount: String) -> ()`
 - `give-experience(player: Handle, points: u32) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`

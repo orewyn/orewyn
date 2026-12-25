@@ -117,12 +117,7 @@ impl Commands {
 
     /// Says where it was run from, past the reply that a sign drops.
     #[orewyn::command("poke <at:position>", level = 2)]
-    fn poke(
-        &mut self,
-        ctx: &mut Ctx,
-        cmd: &Command,
-        at: [f64; 3],
-    ) -> Result<&'static str, Error> {
+    fn poke(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<&'static str, Error> {
         let said = format!("poke {:?} at {at:?}", cmd.sign);
         let _ = ctx.tell(cmd.player()?, &said);
         Ok("never heard from a sign")

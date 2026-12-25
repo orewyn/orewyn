@@ -283,6 +283,12 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `duration` | int | value | override, set, modify | open: the field keeps its default |
 
+## `orewyn:player/exertion`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/game-mode`
 
 Raised with a world: yes.

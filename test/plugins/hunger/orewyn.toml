@@ -1,0 +1,16 @@
+# The test plugin of `orewyn:player/exertion`: it takes a player's food when it sprints and
+# starves it when it jumps.
+[[plugin]]
+id = "test:hunger"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/change"]
+
+[plugin.events."orewyn:player/exertion"]
+react = true
