@@ -75,3 +75,13 @@ fn hunter(animal: &Animal, hostile: Hostile) -> Goals {
     goals.add_boxed(6, Box::new(look::Around::default()));
     goals
 }
+
+/// The goals of a new monster.
+pub(super) fn of_monster() -> Goals {
+    let mut goals = Goals::default();
+    goals.add_boxed(2, Box::new(Attack));
+    goals.add_boxed(7, Box::new(Stroll::new(1.0)));
+    goals.add_boxed(8, Box::new(look::AtPlayer::new(look::RANGE)));
+    goals.add_boxed(8, Box::new(look::Around::default()));
+    goals
+}

@@ -51,6 +51,8 @@ pub(super) struct Body {
     pub(super) attacking: bool,
     /// There is grass to eat where it stands.
     pub(super) grazeable: bool,
+    /// It breaks wooden doors now.
+    pub(super) breaks_doors: bool,
     /// The step of eating that it takes in this tick.
     pub(super) graze: Option<Graze>,
     /// What it knows of flowers and hives, when it lives in one.
@@ -99,6 +101,7 @@ impl Body {
             attacking: false,
             hive: HiveLife::default(),
             grazeable: false,
+            breaks_doors: false,
             graze: None,
         }
     }

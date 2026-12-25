@@ -4,7 +4,9 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod fly;
 mod gear;
+mod zombies;
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

@@ -71,6 +71,7 @@ impl Piece {
     }
 
     /// `fillPillarDownOrChainUp`.
+    // complexity: 26, from before the limit (#1446)
     fn pillar(&self, brush: &mut Brush<'_, '_, '_>, at: Pos) {
         let [x, y, z] = brush.frame.world(at);
         if !brush.site.chunk_box.contains([x, y, z]) {

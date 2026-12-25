@@ -1,8 +1,10 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
-//! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run;
-//! the rest is kept and saved with it, as a spawn egg's. Upgrade path: the other entity types
-//! and what the kernel runs of saved mobs.
+//! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run,
+//! and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
+//! spawn egg's. Upgrade path: the other entity types and what the kernel runs of saved mobs.
+
+use orewyn_shared::world::spawning::Looks;
 
 use crate::model::command::Invocation;
 use crate::model::item::SummonData;
@@ -39,13 +41,18 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
         }
         st.lightning_strikes(&world, at, Cause::Command);
     } else {
-        let Some(id) = st.add_lasting(&world, kind, at, 0.0) else {
+        // As vanilla, one summoned with data gets none of the random looks of a new mob.
+        let looks = data.as_ref().map(|_| Looks::default());
+        let Some(id) = st.add_made(&world, kind, at, 0.0, looks) else {
             return st.reply(by, "Unable to summon entity");
         };
         if let Some(data) = data {
             // Both horns first, so that the data may say otherwise.
             if kind == "goat" {
                 st.horn_goat(id);
+            }
+            if kind == "zombie" {
+                st.set_zombie(id, data.baby, data.breaks_doors);
             }
             st.wear(id, kind, data.nbt);
         }

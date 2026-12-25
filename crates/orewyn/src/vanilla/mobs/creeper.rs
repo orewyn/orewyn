@@ -4,6 +4,8 @@
 //! `ponytail:` no `LeapAtTargetGoal`, and no cloud of its own effects after the explosion.
 //! Upgrade path: issue 1287's leap, and the clouds of lingering potions.
 
+use orewyn_shared::world::mobs::Monster;
+
 use super::behaviour::{Animal, Hostile};
 
 pub(super) const CREEPER: Animal = Animal {
@@ -22,7 +24,14 @@ pub(super) const CREEPER: Animal = Animal {
     lays: false,
     hare: None,
     hostile: Some(Hostile {
-        sight: 16.0,
+        monster: Monster {
+            follow_range: 16.0,
+            armor: 0.0,
+            experience: [5, 5],
+            undead: false,
+            burns: false,
+            alerts: false,
+        },
         flee: 1.2,
     }),
     hive: false,

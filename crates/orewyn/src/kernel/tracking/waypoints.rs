@@ -119,6 +119,7 @@ impl State {
     }
 
     /// Tells each client what changed on its locator bar.
+    // complexity: 22, from before the limit (#1446)
     pub(super) fn show_waypoints(&mut self, players: &[Player], out: &mut Outbox) {
         let view = i64::from(self.player_settings.view_distance.clamp(2, 32));
         let beacons = self.beacons(players);

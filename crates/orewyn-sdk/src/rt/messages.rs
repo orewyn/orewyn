@@ -4,6 +4,7 @@ use super::Instance;
 use crate::ctx::Ctx;
 use crate::messages::Message;
 
+// complexity: 25, from before the limit (#1446)
 pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &Message) {
     if m.from_world == crate::db::SENDER {
         inst.database(ctx, &crate::db::reply(m.seq, &m.payload));

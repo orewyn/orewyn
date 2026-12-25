@@ -13,6 +13,7 @@ use crate::plugin::manifest::Manifest;
 /// # Errors
 ///
 /// The first conflict in plugin-ID order.
+// complexity: 23, from before the limit (#1446)
 pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     let mut sorted: Vec<&Manifest> = plugins.to_vec();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));

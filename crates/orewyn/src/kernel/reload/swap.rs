@@ -22,6 +22,7 @@ pub(super) type Parked = (PluginId, String, u64, String, Vec<StateEntry>);
 
 impl State {
     /// Step 5: the new copies, manifests and plugins go live.
+    // complexity: 25, from before the limit (#1446)
     pub(super) fn swap(&mut self, changes: Vec<Change>, staged: Vec<Staged>, parked: Vec<Parked>) {
         let mut manifests = std::collections::BTreeMap::new();
         for c in &changes {

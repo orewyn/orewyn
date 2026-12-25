@@ -70,6 +70,7 @@ impl Builder {
         self.create(Kind::EndFiller { seed: 0 }, foot, depth)
     }
 
+    // complexity: 23, from before the limit (#1446)
     fn try_draw(&mut self, castle: bool, total: i32, foot: &Foot, depth: i32) -> Option<Piece> {
         let mut pick = self.random.next_int_bounded(total);
         let count = if castle {

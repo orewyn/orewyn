@@ -32,6 +32,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `execute …` | 2 | [Runs a command as others, elsewhere and if something holds](#execute) |
 | `function <name or #tag> [<arguments>]` | 2 | Runs [functions](#functions) of the world's data packs |
 | `return <value>`, `return fail`, `return run <command>` | 2 | Ends a [function](#functions); outside one, `return run` only runs the command |
+| `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
 | `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
@@ -49,7 +50,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
-| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse` |
+| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
@@ -108,9 +109,13 @@ As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector 
 Where orewyn differs:
 
 - `scores`, `advancements`, `nbt` and `predicate` are refused.
-- No entity has a tag or a team yet, so `tag=` and `team=` match everything and a named one nothing.
+- No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
+
+## Tags
+
+A tag marks a player or an entity, and the selector option `tag=` picks by it: `@e[tag=farm]` has the tag, `@e[tag=!farm]` does not, `@e[tag=]` has no tag and `@e[tag=!]` has one. An entity takes at most 1024 tags. They are saved with players and entities as vanilla's `Tags`, so the tags of a vanilla world are there too.
 
 ## Execute
 

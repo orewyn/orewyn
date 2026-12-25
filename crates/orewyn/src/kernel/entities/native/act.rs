@@ -27,7 +27,6 @@ impl State {
         }
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
-            body.flight = action.flight;
         }
         if let Some(mate) = action.mate {
             self.breed(id, mate);
@@ -54,6 +53,9 @@ impl State {
         }
         if let Some(fuse) = action.fuse {
             self.fuse(id, fuse);
+        }
+        if let Some(strike) = action.door {
+            self.strike_door(id, strike);
         }
         if action.bites {
             self.mob_bite(id);

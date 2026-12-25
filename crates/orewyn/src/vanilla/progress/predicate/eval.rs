@@ -4,6 +4,7 @@ use crate::vanilla::progress::{Fact, TriggerEvent};
 impl Pred {
     /// Checks the condition against `fact`, which is part of `event`.
     #[must_use]
+    // complexity: 25, from before the limit (#1446)
     pub fn test(&self, fact: &Fact, event: &TriggerEvent, external: &dyn External) -> Verdict {
         let sub = |p: &Pred, f: &Fact| p.test(f, event, external);
         match self {

@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits, sheep and zombies run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
@@ -130,16 +130,33 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them.
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, light, weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
 Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR i0683](../adr/i0683-the-spawn-cycle-reads-structures-from-chunk-data.md)).
 
+### Looks of new mobs
+
+A mob that the spawn cycle, a new chunk, a spawner, a spawn egg or `/summon` adds looks as vanilla's `finalizeSpawn` draws it ([ADR i1271](../adr/i1271-spawning-draws-the-looks-of-a-new-mob.md)):
+
+| Mob | Looks |
+|---|---|
+| Cow, pig, chicken, frog, wolf | The variant whose `spawn_conditions` hold in the biome; the wolves of a group share one |
+| Sheep | Vanilla's colour odds for warm, temperate and cold biomes, with one pink sheep in about 610 |
+| Horse, llama | A random colour that the herd shares, and for a horse markings of its own |
+| Rabbit | The coat of the biome, shared by the group |
+| Fox | Snow or red by the biome, shared by the group; from the third on a baby |
+| Parrot | One of five colours |
+
+After the first of its group or herd a mob is a baby with vanilla's chance: 1 in 20 for most animals, 1 in 5 for donkeys, mules and pandas, 1 in 10 for dolphins, 1 in 2 for striders, and always for rabbits, ocelots and polar bears. So one from an egg or a command is grown. `/summon` with data, also `{}`, draws none, as vanilla does: what the data does not say stays plain. A plugin's mob looks as the plugin says.
+
+Not as in vanilla: cats, axolotls, tropical fish, salmon and pandas get no random looks yet, a baby of a mob without a mind has the box of a grown one, and variants and colours are saved for orewyn, not as `variant` and `Color` for vanilla.
+
 Not built:
 
 - A structure whose start chunk has not been loaded since the instance started is not seen. This takes a small view distance.
-- The random looks, ages and gear of a new mob, which come with each mob.
+- The random gear of a new mob, which comes with each mob.
 - Saving: a natural mob, also an animal of a new chunk, goes when its chunk unloads.
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
@@ -188,7 +205,7 @@ Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -243,6 +260,14 @@ A player tames a wolf with bones: one bone in three does it, with hearts, and th
 ### Anger
 
 A player who hurts a wolf that lives through it makes it angry for 20 to 39 seconds, and with it each calm wolf within 16 blocks to the sides and 10 up or down; a tamed wolf calls only those of its own owner ([ADR i1250](../adr/i1250-the-kernel-keeps-a-mob-s-anger.md)). An angry wolf stands up, runs to the player and bites for 4, which the difficulty scales as any mob's damage. Armour, a shield and thorns answer the bite, and a player killed by it "was slain by Wolf". It calms down when the time is up, when the player dies, leaves the world or goes into creative or spectator, and in peaceful. Nobody angers a wolf from creative, and its owner does not. An angry wolf takes no bone. A wild wolf has 8 health and a tamed one 40. Its anger shows on the client by the synchronised `anger_end_time`. Which mob fights back, and how hard, is the mob's; the anger and the bite are shared.
+
+### Zombies
+
+A monster goes for players on sight ([ADR i1284](../adr/i1284-a-monster-s-target-is-its-anger.md)). Every half second a zombie with no target takes the nearest player within 35 blocks, less for one who sneaks or wears a zombie head, whom it sees along the line from eye to eye; peaceful, creative and spectator players are passed over. It forgets a target that it has not seen for 3 seconds. While it goes for one it raises its arms, runs at 0.23 (a baby at 0.345) and bites once a second for 3, which the difficulty scales to 2.5, 3 and 4.5. Hurt, it calls the zombies within 35 blocks to the sides and 10 up or down.
+
+A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
+
+Not yet as in vanilla: it goes for no villager, golem or turtle egg, calls no reinforcements, is born with no armour, wears its helmet out in no sun, drowns into no drowned, and whether it is a baby or breaks doors is not saved. The chance to break doors is that of the lowest local difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)). No recording of vanilla is compared with it.
 
 ### Grazing
 

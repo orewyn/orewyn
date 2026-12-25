@@ -93,6 +93,7 @@ fn own() -> Layout {
 }
 
 /// The slots of a container, above the player's own.
+// complexity: 22, from before the limit (#1446)
 fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
     match open.kind {
         Kind::Ender => (0..27).map(|i| (SlotRef::Ender(i), Rule::Any)).collect(),

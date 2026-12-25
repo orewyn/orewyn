@@ -2,9 +2,9 @@
 //! goal says whether the fuse runs, and the fuse counts.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
-use orewyn_shared::world::mobs::Fuse;
+use orewyn_shared::world::mobs::{Fuse, MobSenses};
 
-use super::{Body, Wanted};
+use super::{Body, Mind, Wanted};
 
 /// The square of the blocks within which it starts to swell, and past which it stops.
 const NEAR_SQ: f64 = 9.0;
@@ -62,6 +62,14 @@ impl Charge {
             return Some(Fuse::Explodes);
         }
         turned.then_some(if rises { Fuse::Swells } else { Fuse::Shrinks })
+    }
+}
+
+impl Mind {
+    /// Moves the fuse of one that explodes.
+    pub(super) fn swell(&mut self, senses: &MobSenses<'_>) -> Option<Fuse> {
+        let rises = senses.ignited || self.body.swelling;
+        self.charge.as_mut()?.tick(rises)
     }
 }
 

@@ -95,6 +95,7 @@ impl State {
     }
 
     /// Step 4: save the old copies and make the new ones, with their state restored.
+    // complexity: 28, from before the limit (#1446)
     fn stage(
         &mut self,
         changes: &[Change],

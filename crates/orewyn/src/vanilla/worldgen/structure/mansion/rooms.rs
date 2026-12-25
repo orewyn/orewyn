@@ -146,6 +146,7 @@ fn walls(
 }
 
 /// The rooms of one floor, cell by cell.
+// complexity: 30, from before the limit (#1446)
 pub(super) fn floor(
     pieces: &mut Pieces<'_>,
     plan: &Plan,

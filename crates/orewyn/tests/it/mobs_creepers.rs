@@ -1,4 +1,5 @@
-//! Creepers: flint and steel lights one, a charged one hits twice as far, griefing keeps or
+//! Creepers: one walks up to a player and hisses, flint and steel lights one, a charged
+//! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
@@ -21,13 +22,15 @@ const IGNITED: u8 = 18;
 /// Where Ann stands when it goes off: 4 blocks from it, out of reach of it.
 const BACK_OFF: &str = "execute at @e[type=creeper,limit=1] run tp Ann ~-4 ~ ~";
 
-/// Ann in survival with flint and steel, and a creeper beside her.
+/// Ann with flint and steel, and a creeper beside her, which leaves her alone while she is
+/// in creative mode.
 async fn beside(data: &str, rules: &[&str]) -> (Instance, TestClient, i32) {
     let instance = start(&config(None), "stone").await;
     for rule in rules {
         instance.command(&format!("gamerule {rule}"));
     }
     let mut ann = joined(&instance, "Ann").await;
+    instance.command("gamemode creative Ann");
     instance.command("give Ann flint_and_steel");
     instance.command(&format!("summon creeper 1.5 63 0.5 {data}"));
     let seen = next(&mut ann, |s| !spawned(s, "creeper").is_empty()).await;
@@ -59,6 +62,7 @@ async fn light(
         .unwrap();
     let seen = next(ann, |s| !described(s, creeper, SWELL).is_empty()).await;
     instance.command(BACK_OFF);
+    instance.command("gamemode survival Ann");
     // The fuse takes a second and a half.
     let fought = ann.fought_for(Duration::from_secs(4)).await.unwrap();
     (seen, fought)
@@ -108,6 +112,41 @@ async fn dirt_stays(rules: &[&str]) -> bool {
 async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
     assert!(!dirt_stays(&[]).await);
     assert!(dirt_stays(&["mob_griefing false"]).await);
+}
+
+/// How far from Ann the creeper was when it last moved.
+fn last_at(seen: &[Other], id: i32) -> Option<(f64, f64, f64)> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Moved {
+            id: at, position, ..
+        } if *at == id => Some(*position),
+        _ => None,
+    })
+}
+
+#[tokio::test]
+async fn a_creeper_walks_up_hisses_and_calms_down_when_its_player_gets_away() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon creeper 8.5 63 0.5");
+    let fuse = |way: i32| move |v: &EntityDataValue| matches!(v, EntityDataValue::Int { value } if value.0 == way);
+    let seen = next(&mut ann, |s| {
+        let creeper = spawned(s, "creeper");
+        creeper
+            .first()
+            .is_some_and(|&c| described(s, c, SWELL).iter().any(fuse(1)))
+    })
+    .await;
+    let creeper = spawned(&seen, "creeper")[0];
+    let near = last_at(&seen, creeper).is_some_and(|at| (at.0 - 0.5).hypot(at.2 - 0.5) < 3.5);
+    assert!(near, "{seen:#?}");
+
+    instance.command("tp Ann -20.5 63 0.5");
+    next(&mut ann, |s| {
+        described(s, creeper, SWELL).iter().any(fuse(-1))
+    })
+    .await;
+    instance.shutdown().await;
 }
 
 #[tokio::test]

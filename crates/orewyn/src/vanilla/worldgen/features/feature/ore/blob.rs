@@ -127,6 +127,7 @@ impl Ore {
         cols
     }
 
+    // complexity: 28, from before the limit (#1446)
     pub(super) fn write_columns(
         &self,
         ctx: &mut Ctx,

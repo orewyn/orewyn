@@ -1,13 +1,20 @@
 //! A mob that goes for players and explodes beside them.
 
-use orewyn_shared::world::mobs::{Fuse, MobMind};
+use orewyn_shared::world::mobs::{Fuse, MobMind, Monster};
 
 use super::super::Hostile;
 use super::{ANIMAL, Animal, Floor, Mind, alone};
 
 const CREEPER: Animal = Animal {
     hostile: Some(Hostile {
-        sight: 16.0,
+        monster: Monster {
+            follow_range: 16.0,
+            armor: 0.0,
+            experience: [5, 5],
+            undead: false,
+            burns: false,
+            alerts: false,
+        },
         flee: 1.2,
     }),
     ..ANIMAL

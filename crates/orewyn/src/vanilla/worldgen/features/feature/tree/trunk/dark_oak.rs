@@ -7,6 +7,7 @@ use crate::vanilla::worldgen::features::pos::{Pos, below, off};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::random::RandomSource;
 
+// complexity: 25, from before the limit (#1446)
 pub(super) fn place(t: &Trunk, p: &mut Placer, tree_height: i32, origin: Pos) -> Vec<Attachment> {
     let mut attachments = Vec::new();
     let b = below(origin);

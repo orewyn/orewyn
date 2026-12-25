@@ -4,6 +4,8 @@
 //! `ponytail:` a charged one knocks no head off the mobs that it kills. Upgrade path: the
 //! loot of `charged_creeper`.
 
+use std::collections::BTreeSet;
+
 use orewyn_shared::world::game_rules::{MOB_EXPLOSION_DROP_DECAY, MOB_GRIEFING};
 use orewyn_shared::world::mobs::Fuse;
 
@@ -20,6 +22,28 @@ const RADIUS: f32 = 3.0;
 const CHARGED: f32 = 2.0;
 
 impl State {
+    /// Those of `ids` that explode and see whom they go for.
+    pub(super) fn seen_by_swellers(&self, ids: &[EntityId]) -> BTreeSet<EntityId> {
+        let sees = |&id: &EntityId| {
+            let Some(e) = self.entities.all.get(&id) else {
+                return false;
+            };
+            let mobs = self
+                .chunks
+                .get(&e.world)
+                .and_then(|c| c.providers.mobs.as_ref());
+            let swells = mobs
+                .zip(e.kind.info())
+                .is_some_and(|(m, k)| m.swells(k.name));
+            let range = self.monster_of(id).map(|m| m.follow_range);
+            swells
+                && e.anger
+                    .zip(range)
+                    .is_some_and(|(anger, range)| self.mob_sees(id, anger.at, range))
+        };
+        ids.iter().copied().filter(sees).collect()
+    }
+
     pub(super) fn fuse(&mut self, id: EntityId, fuse: Fuse) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;

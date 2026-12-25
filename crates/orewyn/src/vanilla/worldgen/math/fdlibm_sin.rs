@@ -87,6 +87,7 @@ fn k_cos(x: f64, y: f64) -> f64 {
 }
 
 /// `__ieee754_rem_pio2` for `|x|` up to 12: the quadrant and the remainder as two doubles.
+// complexity: 21, from before the limit (#1446)
 fn rem_pio2(x: f64) -> (i32, f64, f64) {
     let hx = high(x);
     let ix = hx & 0x7FFF_FFFF;

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::mobs::MobPlayer;
+use orewyn_shared::world::mobs::{MobPlayer, Monster};
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::combat::{Cause, Difficulty, Source};
@@ -24,13 +24,18 @@ const CALM: i64 = -1;
 const LASTS: [i32; 2] = [400, 780];
 /// How far a hurt mob calls its kind, to the sides and up: its `follow_range`, and 10.
 const CALL: [f64; 2] = [16.0, 10.0];
+/// How long a monster goes on for a target that it no longer sees.
+pub(super) const MEMORY: u32 = 60;
+/// The metadata of `Mob`: its flags, and the bit of the raised arms in them.
+const MOB_FLAGS: u8 = 15;
+const AGGRESSIVE: i8 = 0x04;
 const SALT: u64 = 0x0061_6e67_6572;
 
 /// Whom a mob is angry at.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Anger {
     pub at: EntityId,
-    left: u32,
+    pub(super) left: u32,
 }
 
 impl State {
@@ -45,10 +50,13 @@ impl State {
             return;
         }
         let owner = tame.map(|t| t.owner);
+        let monster = self.monster_of(victim);
+        let alerts = monster.is_none_or(|m| m.alerts);
+        let range = monster.map_or(CALL[0], |m| m.follow_range);
         let near = |at: [f64; 3]| {
-            (at[0] - position[0]).abs() <= CALL[0]
+            (at[0] - position[0]).abs() <= range
                 && (at[1] - position[1]).abs() <= CALL[1]
-                && (at[2] - position[2]).abs() <= CALL[0]
+                && (at[2] - position[2]).abs() <= range
         };
         let mut called: Vec<EntityId> = self
             .entities
@@ -57,6 +65,7 @@ impl State {
             .filter(|&(&id, e)| id != victim && e.world == world && e.kind == kind)
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
+            .filter(|_| alerts)
             .map(|(&id, _)| id)
             .collect();
         called.push(victim);
@@ -69,7 +78,7 @@ impl State {
 
     /// Whether the mob `id` bites and may go for `target`: a player that can be hurt, and
     /// not its owner.
-    fn may_go_for(&mut self, id: EntityId, target: EntityId) -> bool {
+    pub(super) fn may_go_for(&mut self, id: EntityId, target: EntityId) -> bool {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
@@ -100,14 +109,29 @@ impl State {
         mobs.bite(e.kind.info()?.name)
     }
 
+    pub(super) fn monster_of(&self, id: EntityId) -> Option<Monster> {
+        let e = self.entities.all.get(&id)?;
+        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        mobs.monster(e.kind.info()?.name)
+    }
+
     fn anger(&mut self, id: EntityId, at: EntityId) {
+        if self.monster_of(id).is_some() {
+            return self.anger_for(id, at, MEMORY);
+        }
+        let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
+        let [least, most] = LASTS;
+        let left = random.next_between(least, most).unsigned_abs();
+        self.anger_for(id, at, left);
+    }
+
+    /// Makes the mob `id` go for `at` for `left` ticks.
+    pub(super) fn anger_for(&mut self, id: EntityId, at: EntityId, left: u32) {
+        let monster = self.monster_of(id).is_some();
         let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
             return;
         };
         let now = self.time_of(&world).game;
-        let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
-        let [least, most] = LASTS;
-        let left = random.next_between(least, most).unsigned_abs();
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.anger = Some(Anger { at, left });
             // A hurt animal stands up.
@@ -117,8 +141,13 @@ impl State {
                     ..tame
                 });
             }
-            let end = now.saturating_add(left.into()).cast_signed();
-            e.describe(vec![(ANGER_END, MetadataValue::Long(end))]);
+            let shown = if monster {
+                (MOB_FLAGS, MetadataValue::Byte(AGGRESSIVE))
+            } else {
+                let end = now.saturating_add(left.into()).cast_signed();
+                (ANGER_END, MetadataValue::Long(end))
+            };
+            e.describe(vec![shown]);
         }
     }
 
@@ -133,6 +162,7 @@ impl State {
             .collect();
         for (id, anger) in angry {
             let lasts = anger.left > 1 && self.may_go_for(id, anger.at);
+            let monster = self.monster_of(id).is_some();
             let Some(e) = self.entities.all.get_mut(&id) else {
                 continue;
             };
@@ -143,7 +173,11 @@ impl State {
                 });
             } else {
                 e.anger = None;
-                e.describe(vec![(ANGER_END, MetadataValue::Long(CALM))]);
+                e.describe(vec![if monster {
+                    (MOB_FLAGS, MetadataValue::Byte(0))
+                } else {
+                    (ANGER_END, MetadataValue::Long(CALM))
+                }]);
             }
         }
     }

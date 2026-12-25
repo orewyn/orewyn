@@ -23,6 +23,9 @@ pub struct Keys {
     pub use_item: bool,
 }
 
+/// What a fish whose eyes are under water adds upwards in each tick.
+pub const BUOYANCY: f32 = 0.005;
+
 /// What steers a living entity that is no player: what vanilla's AI sets before a tick
 /// (`xxa`, `zza`, `speed` and `jumping`). It holds until it is changed.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -38,6 +41,40 @@ pub struct Drive {
     /// Its AI can float, as vanilla's `FloatGoal` sets: in a fluid a jump swims up
     /// softly. A mob that cannot leaps up.
     pub floats: bool,
+    /// The vertical input of a mob that flies (`yya`): no gravity pulls it, so 0 hovers.
+    /// For a fish, what it adds to its speed upwards while in water. `None` for a mob that
+    /// gravity pulls. A type that neither flies nor swims ignores it.
+    pub flight: Option<f32>,
+}
+
+impl Drive {
+    /// Stays where it is in the air, as a flier with no path does.
+    pub const HOVER: Self = Self {
+        side: 0.0,
+        ahead: 0.0,
+        speed: 0.0,
+        jump: false,
+        floats: true,
+        flight: Some(0.0),
+    };
+
+    /// Stays where it is under water, as a fish with no path does: it holds itself up
+    /// against its own sinking.
+    pub const AFLOAT: Self = Self {
+        flight: Some(BUOYANCY),
+        ..Self::HOVER
+    };
+
+    /// The same inputs for a mob that flies: up (`climb` 1), down (-1) or level (0) at its
+    /// speed, as vanilla's `FlyingMoveControl`. A flier never jumps.
+    #[must_use]
+    pub fn flying(self, climb: f32) -> Self {
+        Self {
+            jump: false,
+            flight: Some(climb * self.speed),
+            ..self
+        }
+    }
 }
 
 /// How a body holds itself. It decides how tall it is.

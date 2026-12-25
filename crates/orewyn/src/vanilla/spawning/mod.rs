@@ -3,11 +3,10 @@
 //! rules for light and block, and despawning
 //! ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
 //!
-//! `ponytail:` no mob gets the random looks or gear of `finalizeSpawn` (the mob milestones),
+//! `ponytail:` no mob gets the random gear of `finalizeSpawn` (the mob milestones),
 //! and the world is at normal difficulty with no thunder, as the kernel is.
 
 mod biomes;
-mod coats;
 mod commit;
 mod cycle;
 mod data;
@@ -15,6 +14,7 @@ mod error;
 mod generation;
 mod kinds;
 mod light;
+mod looks;
 mod pick;
 mod place;
 mod plugin;
@@ -26,13 +26,14 @@ mod tally;
 mod template_mobs;
 #[cfg(test)]
 mod tests;
+mod variants;
 
 use std::path::Path;
 use std::sync::Arc;
 
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::spawning::{
-    ChunkBounds, Cycle, Fate, NewMob, SpawnRule, SpawnView, Spawning, Watched,
+    ChunkBounds, Cycle, Fate, Group, Looks, NewMob, SpawnRule, SpawnView, Spawning, Watched,
 };
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, ChunkPos};
 
@@ -133,8 +134,15 @@ impl Spawning for VanillaSpawning {
         self.data.kind(kind).map(|k| (k.width, k.height))
     }
 
-    fn coat(&self, view: &dyn SpawnView, kind: &str, pos: [i32; 3], roll: u32) -> Option<i32> {
-        (kind == "rabbit").then(|| self.rabbit_coat(view, pos, roll))
+    fn looks(
+        &self,
+        view: &dyn SpawnView,
+        kind: &str,
+        pos: [i32; 3],
+        roll: u64,
+        group: &mut Group,
+    ) -> Looks {
+        self.new_looks(view, kind, pos, roll, group)
     }
 
     fn monster(&self, kind: &str) -> bool {

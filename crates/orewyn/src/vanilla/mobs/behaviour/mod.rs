@@ -3,6 +3,7 @@
 
 mod anger;
 mod body;
+mod breach;
 mod breed;
 mod curl;
 mod fish;
@@ -36,6 +37,7 @@ pub use mind::Mind;
 pub use squid::SquidMind;
 
 use body::{Body, SEEN};
+use orewyn_shared::world::mobs::Monster;
 
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
@@ -84,8 +86,8 @@ pub struct Animal {
 /// A creeper goes for players, swells beside them and runs from cats.
 #[derive(Debug, Clone, Copy)]
 pub struct Hostile {
-    /// The `follow_range` attribute: how far it goes for a player.
-    pub sight: f64,
+    /// What the kernel needs to know of it.
+    pub monster: Monster,
     /// The speed modifier of running from a cat or an ocelot.
     pub flee: f32,
 }
@@ -99,6 +101,21 @@ pub struct Hare {
     pub breed: f32,
     /// The blocks within which a player draws its eyes.
     pub look: f64,
+}
+
+/// What differs between the monsters.
+#[derive(Debug, Clone, Copy)]
+pub struct Hunter {
+    /// The `max_health` attribute.
+    pub health: f32,
+    /// The `attack_damage` attribute.
+    pub damage: f32,
+    /// The `movement_speed` attribute.
+    pub speed: f32,
+    /// How much faster a baby is.
+    pub baby_speed: f32,
+    /// What the kernel needs to know of it.
+    pub monster: Monster,
 }
 
 /// The numbers of a mob that turns on whoever hurts it.

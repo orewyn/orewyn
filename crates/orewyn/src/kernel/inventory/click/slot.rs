@@ -47,6 +47,7 @@ pub(crate) struct Slot {
 
 impl Slot {
     /// The most of `stack` that the slot takes; 0 for none.
+    // complexity: 25, from before the limit (#1446)
     pub(crate) fn limit(&self, stack: &ItemStack, recipes: &Recipes) -> u8 {
         let max = stack.kind.max_stack;
         match self.rule {
