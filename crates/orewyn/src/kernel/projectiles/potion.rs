@@ -9,11 +9,9 @@ use super::{Shot, Struck, Thrown};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::{Potion, splash_duration, splash_scale};
-use crate::kernel::melee::Projectile;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::EffectInstance;
 use crate::model::item::{ItemStack, PotionContents};
 
 /// The level events of a burst and of one with an instant effect, and their sounds.
@@ -88,7 +86,7 @@ impl State {
         player.or_else(|| self.entities.all.get(&target).map(|e| e.position))
     }
 
-    /// The players whose box is within reach of the potion, with it.
+    /// The players and mobs whose box is within reach of the potion, with it.
     fn around(&self, world: &str, body: &Aabb) -> Vec<(EntityId, Aabb)> {
         let mut reach = *body;
         for (axis, range) in RANGE.iter().enumerate() {
@@ -98,13 +96,15 @@ impl State {
             }
         }
         let players = self.players.values();
-        players
+        let mut all: Vec<_> = players
             .filter_map(|&p| Some((p, self.player_box(world, p)?)))
             .filter(|(_, body)| reach.intersects(body))
-            .collect()
+            .collect();
+        all.extend(self.mobs_around(world, &reach));
+        all
     }
 
-    /// Gives every player near the burst its effects, the more the nearer.
+    /// Gives every player and mob near the burst its effects, the more the nearer.
     fn splash(&mut self, world: &str, shot: &Shot, potion: &Potion) {
         let body = shot.flight.body();
         let margin = f64::from(shot.flight.margin());
@@ -124,42 +124,9 @@ impl State {
                 {
                     let mut given = effect.clone();
                     given.duration = duration;
-                    self.give_effect_to(player, given);
+                    self.affect(player, given);
                 }
             }
-        }
-    }
-
-    /// An instant effect of a potion at `from`, at `scale` of its strength.
-    pub(crate) fn instant(
-        &mut self,
-        player: EntityId,
-        owner: Option<EntityId>,
-        from: [f64; 3],
-        effect: &EffectInstance,
-        scale: f64,
-    ) {
-        use crate::kernel::combat::EffectAction;
-        let living = self.living(player);
-        match living.instant_effect(effect.effect, effect.amplifier, Some(scale)) {
-            Some(EffectAction::Heal(amount)) => living.heal(amount),
-            Some(EffectAction::Feed(points)) => {
-                self.fighter(player).hunger.food.eat(points, 1.0);
-            }
-            Some(EffectAction::Magic(amount)) => {
-                let at = self.feet_of(player).unwrap_or(from);
-                let hurt = Projectile {
-                    attacker: owner,
-                    // The knockback is away from where the potion is.
-                    velocity: [at[0] - from[0], 0.0, at[2] - from[2]],
-                    kind: "indirect_magic",
-                    amount,
-                    knocks_back: false,
-                    shove: None,
-                };
-                self.projectile_hit(player, &hurt);
-            }
-            _ => {}
         }
     }
 
@@ -172,8 +139,13 @@ impl State {
                 apart < RANGE_SQUARED
             });
             if near {
-                let fire = &mut self.exposure(player).fire;
-                *fire = (*fire).min(0);
+                if let Some(e) = self.entities.all.get_mut(&player) {
+                    let fire = &mut e.wounds.exposure.fire;
+                    *fire = (*fire).min(0);
+                } else {
+                    let fire = &mut self.exposure(player).fire;
+                    *fire = (*fire).min(0);
+                }
             }
         }
     }

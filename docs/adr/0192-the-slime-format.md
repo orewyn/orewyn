@@ -1,6 +1,6 @@
 # 0192. The Slime format
 
-Status: accepted; its assumptions were checked against the tool in [ADR i0305](i0305-the-slime-format-checked-against-the-tool.md)
+Status: accepted; its assumptions were checked against the tool in [ADR i0305](i0305-the-slime-format-checked-against-the-tool.md), and [ADR i0306](i0306-slime-maps-of-older-minecraft.md) corrects the layout of version 12
 
 ## Context
 
