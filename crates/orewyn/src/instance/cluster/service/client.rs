@@ -16,10 +16,10 @@ use crate::instance::cluster::chat::{Chat, Peers};
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::shared_lists::{self, Incoming};
-use crate::instance::cluster::{dial, identity, version_of};
+use crate::instance::cluster::{dial, identity, versions_of};
 use crate::model::access::{Access, SharedEntry};
 use crate::model::{ClusterSaid, EdgeLink};
-use crate::net::link::{Identity, InstanceName, Link, Role, Version};
+use crate::net::link::{Identity, InstanceName, Link, Role, Versions};
 
 /// The first and the longest wait before the service instance is dialled again.
 const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
@@ -32,8 +32,8 @@ pub(in crate::instance) struct ServiceLink(Option<Target>);
 
 struct Target {
     identity: Identity,
-    /// The version of the link messages that this instance speaks.
-    version: Version,
+    /// The versions of the link messages that this instance speaks.
+    versions: Versions,
     name: InstanceName,
     address: String,
     outbox: Outbox,
@@ -61,7 +61,7 @@ impl ServiceLink {
         };
         Ok(Self(Some(Target {
             identity: identity(member, Role::Game)?,
-            version: version_of(member),
+            versions: versions_of(member),
             name: name.parse().context("cluster.service")?,
             address: address.clone(),
             outbox: Outbox::open(outbox).await.context("cluster.outbox")?,
@@ -143,7 +143,7 @@ async fn keep(
 ) {
     let Target {
         identity,
-        version,
+        versions,
         name,
         address,
         outbox,
@@ -155,7 +155,7 @@ async fn keep(
     let running = async {
         let takes = (&access, players.as_ref());
         let links = links(
-            (identity, version),
+            (identity, versions),
             name,
             address,
             &outbox,
@@ -174,7 +174,7 @@ async fn keep(
 
 #[allow(clippy::infinite_loop, reason = "the caller cancels it")]
 async fn links(
-    (identity, version): (Identity, Version),
+    (identity, versions): (Identity, Versions),
     name: InstanceName,
     address: String,
     outbox: &Outbox,
@@ -186,7 +186,7 @@ async fn links(
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
-        let dialled = Box::pin(dial(&identity, &name, Role::Service, &address, version));
+        let dialled = Box::pin(dial(&identity, &name, Role::Service, &address, versions));
         match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");

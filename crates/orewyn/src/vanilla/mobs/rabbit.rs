@@ -28,6 +28,7 @@ pub(super) const RABBIT: Animal = Animal {
     lays: false,
     grazes: false,
     hive: false,
+    fights: None,
     hare: Some(Hare {
         flee: 2.2,
         breed: 0.8,

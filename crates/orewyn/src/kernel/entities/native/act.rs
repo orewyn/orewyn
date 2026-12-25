@@ -40,5 +40,8 @@ impl State {
         if action.lays {
             self.lay_egg(id);
         }
+        if action.bites {
+            self.mob_bite(id);
+        }
     }
 }

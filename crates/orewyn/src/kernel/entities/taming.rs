@@ -74,6 +74,15 @@ impl State {
             .get(&used.world)
             .and_then(|c| c.providers.mobs.as_ref())
             .and_then(|m| m.tamed_by(used.kind));
+        // An angry one takes no food.
+        if self
+            .entities
+            .all
+            .get(&target)
+            .is_some_and(|e| e.anger.is_some())
+        {
+            return false;
+        }
         let held = used
             .held
             .filter(|(_, item)| Some(item.as_str()) == taming_item);
@@ -90,6 +99,8 @@ impl State {
                     sitting: true,
                 });
                 e.natural = None;
+                // It has the health of a tamed one, all of it.
+                e.wounds.health = None;
             }
             let kind = format!("minecraft:{}", used.kind);
             self.deed(player, || Deed::TamedAnimal(kind));
