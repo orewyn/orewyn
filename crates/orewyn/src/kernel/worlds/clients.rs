@@ -99,6 +99,17 @@ pub enum ClientOp {
     Show(PlayerCommand),
     /// Open a working station with no block.
     Station(Station),
+    /// Open a written book with these pages.
+    Book(Vec<Text>),
+    /// Open a sign editor with no sign in the world.
+    SignEditor {
+        /// The plugin that hears the answer.
+        plugin: String,
+        /// The plugin's number for the editor.
+        number: u32,
+        /// The four lines that the editor starts with.
+        lines: Box<[Text; 4]>,
+    },
     /// Play a sound that comes from another entity; the kernel names it when it applies.
     Sound(SoundSource, NamedSound),
     /// Change the player's body.

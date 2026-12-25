@@ -67,6 +67,7 @@ mod registries;
 mod reply;
 pub mod rules;
 mod screen;
+mod screens;
 pub mod selector;
 mod setting;
 mod sign;
@@ -162,6 +163,7 @@ pub use registries::{RegistrySync, Tag};
 pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use screen::{ContainerCraft, ContainerDrag, OpenedContainer};
+pub use screens::{BOOK_PAGES, BookView, SignAnswer};
 pub use setting::{Setting, SettingName};
 pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,

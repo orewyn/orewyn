@@ -111,6 +111,7 @@ mod ticks;
 mod tracking;
 mod traps;
 mod vehicle;
+mod virtual_screens;
 mod weather;
 mod world_events;
 #[cfg(test)]

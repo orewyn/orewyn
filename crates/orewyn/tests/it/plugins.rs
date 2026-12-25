@@ -30,6 +30,7 @@ mod graph;
 mod harness;
 mod hide;
 mod http;
+mod hunger;
 mod imports;
 mod instance;
 mod interaction;

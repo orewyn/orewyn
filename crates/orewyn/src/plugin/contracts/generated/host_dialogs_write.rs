@@ -22,7 +22,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[("show", true), ("close", true)],
+    functions: &[
+        ("show", true),
+        ("close", true),
+        ("open-book", true),
+        ("open-sign-editor", true),
+    ],
 };
 
 /// The contract `host:dialogs/write`.
@@ -39,6 +44,23 @@ pub trait DialogsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn close(&self, player: Handle, dialog: u32) -> Result<(), ContractError>;
+    /// `open-book`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_book(&self, player: Handle, pages: Vec<u8>) -> Result<(), ContractError>;
+    /// `open-sign-editor`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_sign_editor(
+        &self,
+        player: Handle,
+        editor: u32,
+        lines: Vec<u8>,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -59,6 +81,23 @@ impl DialogsWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.close(player, dialog)
+    }
+    fn open_book(&self, player: Handle, pages: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.open_book(player, pages)
+    }
+    fn open_sign_editor(
+        &self,
+        player: Handle,
+        editor: u32,
+        lines: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.open_sign_editor(player, editor, lines)
     }
 }
 
@@ -82,6 +121,23 @@ impl DynContract for Adapter {
                 let dialog = a.u32()?;
                 a.done()?;
                 self.0.close(player, dialog).map(Value::from)
+            }
+            "open-book" => {
+                let mut a = Args::new("open-book", args);
+                let player = a.handle()?;
+                let pages = a.bytes()?;
+                a.done()?;
+                self.0.open_book(player, pages).map(Value::from)
+            }
+            "open-sign-editor" => {
+                let mut a = Args::new("open-sign-editor", args);
+                let player = a.handle()?;
+                let editor = a.u32()?;
+                let lines = a.bytes()?;
+                a.done()?;
+                self.0
+                    .open_sign_editor(player, editor, lines)
+                    .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -107,6 +163,23 @@ impl DialogsWrite for Proxy {
             self.0
                 .call("close", vec![Value::from(player), Value::from(dialog)])?,
         )
+    }
+    fn open_book(&self, player: Handle, pages: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("open-book", vec![Value::from(player), Value::from(pages)])?,
+        )
+    }
+    fn open_sign_editor(
+        &self,
+        player: Handle,
+        editor: u32,
+        lines: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "open-sign-editor",
+            vec![Value::from(player), Value::from(editor), Value::from(lines)],
+        )?)
     }
 }
 

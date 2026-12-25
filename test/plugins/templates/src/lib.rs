@@ -98,9 +98,7 @@ impl Templates {
         }
         ctx.build(world, blocks, Vec::new(), false)?;
         match tag {
-            Some(tag) => {
-                ctx.restore_entities_tagged(world, PASTE_AT, &schematic.entities, tag)
-            }
+            Some(tag) => ctx.restore_entities_tagged(world, PASTE_AT, &schematic.entities, tag),
             None => ctx.restore_entities(world, PASTE_AT, &schematic.entities),
         }
     }

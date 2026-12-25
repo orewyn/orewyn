@@ -120,11 +120,11 @@ impl State {
             let ticket = u32::try_from(self.news.asked.len()).unwrap_or(u32::MAX);
             self.news.asked.push(announcement.map(|a| (player, a)));
             let rest = [&ticket.to_le_bytes()[..], id.as_bytes()].concat();
-            events.push(self.progress_event(DONE, player, &rest));
+            events.push(self.player_event(DONE, player, &rest));
         }
         for (player, id) in std::mem::take(&mut self.news.revoked) {
             if self.clients.contains_key(&player) {
-                events.push(self.progress_event(REVOKE, player, id.as_bytes()));
+                events.push(self.player_event(REVOKE, player, id.as_bytes()));
             }
         }
         for (player, kind, key, value, amount) in std::mem::take(&mut self.news.statistics) {
@@ -139,12 +139,13 @@ impl State {
                 key.as_bytes(),
             ]
             .concat();
-            events.push(self.progress_event(STATISTIC, player, &rest));
+            events.push(self.player_event(STATISTIC, player, &rest));
         }
         events
     }
 
-    fn progress_event(&mut self, event: &str, player: EntityId, rest: &[u8]) -> New {
+    /// An event about a player, whose payload starts with the player's handle.
+    pub(crate) fn player_event(&mut self, event: &str, player: EntityId, rest: &[u8]) -> New {
         let handle = self.handles.ensure(player);
         let payload = [
             &handle.slot.to_le_bytes()[..],

@@ -126,7 +126,9 @@ impl Stand {
     fn kept(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let player = cmd.player()?;
         let world = ctx.world("orewyn:world")?;
-        let state = ctx.entity(world, 7)?.map(|s| (s.kind, s.position, s.rotation));
+        let state = ctx
+            .entity(world, 7)?
+            .map(|s| (s.kind, s.position, s.rotation));
         let mark = ctx.entity_component(world, 7, "test:mark")?;
         ctx.tell(player, &format!("kept {state:?} {mark:?}"))
     }

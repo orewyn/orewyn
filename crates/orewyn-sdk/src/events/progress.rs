@@ -10,7 +10,7 @@ use crate::handles::PlayerHandle;
 use crate::progress::StatKind;
 
 /// The player handle that each payload starts with, and the rest.
-fn player(payload: &[u8]) -> Option<(PlayerHandle, &[u8])> {
+pub(super) fn player(payload: &[u8]) -> Option<(PlayerHandle, &[u8])> {
     let (slot, rest) = payload.split_first_chunk::<4>()?;
     let (generation, rest) = rest.split_first_chunk::<4>()?;
     let handle = PlayerHandle::new(u32::from_le_bytes(*slot), u32::from_le_bytes(*generation));

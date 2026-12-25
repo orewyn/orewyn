@@ -47,6 +47,8 @@ pub struct TestClient {
     /// The custom click of the message last received that has one.
     pub(crate) message_click:
         Option<crate::protocol::generated::play::serverbound::CustomClickAction>,
+    /// The book and the sign editor last shown.
+    pub(crate) written: crate::tools::testclient::written::Written,
     /// The list of the villager's screen last shown.
     pub(crate) merchant: Option<crate::protocol::generated::play::clientbound::MerchantOffers>,
     /// Chunks per tick that the client asks for after each chunk batch.
@@ -114,6 +116,7 @@ impl TestClient {
             menu: 0,
             dialog: None,
             message_click: None,
+            written: crate::tools::testclient::written::Written::default(),
             merchant: None,
             entity_id: None,
             last_death: None,

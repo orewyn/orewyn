@@ -29,7 +29,11 @@ impl KeepAtDeath {
 
     #[orewyn::react("orewyn:player/death")]
     fn died(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerDeath>) {
-        let text = format!("died of {}, by another: {}", r.event.kind, r.event.killer.is_some());
+        let text = format!(
+            "died of {}, by another: {}",
+            r.event.kind,
+            r.event.killer.is_some()
+        );
         let _ = ctx.tell(r.event.player, &text);
     }
 }

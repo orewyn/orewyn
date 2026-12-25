@@ -23,6 +23,7 @@ use super::custom_click::PlayerCustomClick;
 use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
 use super::effect::PlayerEffectChange;
+use super::exertion::PlayerExertion;
 use super::flow::ItemFlow;
 use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
@@ -59,6 +60,8 @@ pub enum Raised {
     PlayerPong(PlayerPong),
     /// `orewyn:player/connection`.
     PlayerConnection(PlayerConnection),
+    /// `orewyn:player/exertion`.
+    PlayerExertion(PlayerExertion),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
@@ -95,6 +98,8 @@ pub enum Raised {
     PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
+    /// `orewyn:player/sign-answer`.
+    PlayerSignAnswer(super::sign_answer::PlayerSignAnswer),
     /// `orewyn:player/custom-click`.
     PlayerCustomClick(PlayerCustomClick),
     /// `orewyn:player/message-click`.

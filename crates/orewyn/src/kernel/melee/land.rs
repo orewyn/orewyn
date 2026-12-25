@@ -1,5 +1,6 @@
 //! What a blow that lands does: health, the flash, knockback, shields and the sweep.
 
+use crate::kernel::hunger::Exertion;
 use crate::model::{CombatCommand, Hurt, PlayerCommand};
 
 use crate::kernel::combat::{self, ATTACK_DEFAULT, Outcome, PendingHit, knockback};
@@ -34,9 +35,9 @@ impl State {
         self.wear_gear(&data, blow, &hit);
         let kind = data.damage_type(blow.source.kind);
         let kind = kind.map(|t| format!("minecraft:{}", t.name));
-        self.exhaust(blow.target, outcome.exhaustion);
+        self.exhaust(blow.target, Exertion::Hurt, outcome.exhaustion);
         if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts && outcome.success) {
-            self.exhaust(attacker, combat::ATTACK_EXHAUSTION);
+            self.exhaust(attacker, Exertion::Attack, combat::ATTACK_EXHAUSTION);
         }
         self.count_damage(blow, &hit, &outcome, lost);
         self.send_vitals(blow.target);

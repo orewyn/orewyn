@@ -20,6 +20,7 @@ use super::menu;
 use super::message_click;
 use super::player::{PlayerMove, PlayerPong};
 use super::resource_pack;
+use super::sign_answer::PlayerSignAnswer;
 use crate::cmd::{Arg, Entity, Profile};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -111,6 +112,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuClosed(_)
         | pe::ClientAction::MenuText(_)) => menu::raised(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
+        pe::ClientAction::SignAnswer(a) => sign(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
         pe::ClientAction::CustomClick(a) => custom_click::raised(player, c.seq, a),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
@@ -145,6 +147,17 @@ fn dialog(player: PlayerHandle, seq: u64, a: pe::DialogAnswer) -> Raised {
         dialog: a.dialog,
         button: a.button,
         values: values.map(|(key, v)| (key, dialog_value(v))).collect(),
+    })
+}
+
+fn sign(player: PlayerHandle, seq: u64, a: pe::SignAnswer) -> Raised {
+    let mut lines = a.lines.into_iter();
+    Raised::PlayerSignAnswer(PlayerSignAnswer {
+        player,
+        seq,
+        plugin: a.plugin,
+        editor: a.editor,
+        lines: core::array::from_fn(|_| lines.next().unwrap_or_default()),
     })
 }
 

@@ -11,8 +11,10 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod eat;
+mod exertion;
 
 pub(crate) use eat::Eating;
+pub(crate) use exertion::{Exertion, Spent};
 
 /// The hunger of one player.
 #[derive(Debug, Default)]
@@ -23,6 +25,8 @@ pub(crate) struct Hunger {
     released: bool,
     /// Ticks that the player has lived, which paces the peaceful recovery.
     age: u64,
+    /// What the plugins have not been told it spent.
+    spent: Spent,
     /// The health, food and empty saturation that the client was told last.
     told: Option<(f32, u32, bool)>,
 }
@@ -55,24 +59,29 @@ impl State {
     }
 
     /// Adds exhaustion for what a player did.
-    pub(crate) fn exhaust(&mut self, player: EntityId, amount: f32) {
+    pub(crate) fn exhaust(&mut self, player: EntityId, cause: Exertion, amount: f32) {
         if self.gets_hungry(player) {
+            self.note_exertion(player, cause, amount);
             self.fighter(player).hunger.food.exhaust(amount);
         }
     }
 
     /// Exhaustion for a jump.
     pub(crate) fn jumped(&mut self, player: EntityId, sprinting: bool) {
-        if self.gets_hungry(player) {
-            self.fighter(player).hunger.food.jump(sprinting);
-        }
+        let mut cost = FoodData::empty();
+        cost.jump(sprinting);
+        self.exhaust(player, Exertion::Jump, cost.exhaustion);
     }
 
     /// Exhaustion for one move.
     pub(crate) fn travelled(&mut self, player: EntityId, travel: Travel, by: [f64; 3]) {
-        if self.gets_hungry(player) {
-            self.fighter(player).hunger.food.travel(travel, by);
-        }
+        let mut cost = FoodData::empty();
+        cost.travel(travel, by);
+        let cause = match travel {
+            Travel::Sprinting => Exertion::Sprint,
+            _ => Exertion::Swim,
+        };
+        self.exhaust(player, cause, cost.exhaustion);
     }
 
     /// Tells the client its health and food.

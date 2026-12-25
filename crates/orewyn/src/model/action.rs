@@ -221,6 +221,8 @@ pub enum ClientAction {
     /// `orewyn:player/connection`: what the connection did since the last tick. The kernel
     /// takes it from the edge's counts, once a tick.
     Connection(crate::model::health::ConnectionHealth),
+    /// `orewyn:player/sign-answer`: what was typed in a plugin's sign editor.
+    SignAnswer(Box<crate::model::SignAnswer>),
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.
