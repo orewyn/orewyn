@@ -25,7 +25,7 @@ pub struct WorldTable {
     pub generator: String,
     /// The built-in storage of the world. Empty: chunks stay in memory.
     pub storage: String,
-    /// The plugin that provides `orewyn:lighting/api`. Empty: full sky light and no block light.
+    /// The built-in lighting, `vanilla:lighting`. Empty: full sky light and no block light.
     pub lighting: String,
     /// The plugin that provides `orewyn:physics/api`. Empty: moves are trusted.
     pub physics: String,

@@ -15,10 +15,10 @@ use crate::storage::diff;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use orewyn::model::world_upgrade::UPGRADE_CHUNK;
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::provider::UPGRADE_CHUNK;
 
 /// The block entities of a chunk, by position.
 fn by_position(chunk: &NbtCompound) -> BTreeMap<String, Nbt> {
