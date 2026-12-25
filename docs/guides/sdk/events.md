@@ -158,6 +158,27 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+## A player's progress and toasts
+
+With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
+
+```rust
+if !ctx.advancement(player, "minecraft:story/root")?.done {
+    ctx.grant_advancement(player, "minecraft:story/root")?;
+}
+let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
+ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
+ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+```
+
+`grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
+
+| Event | Raised |
+|---|---|
+| `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
+| `orewyn:advancement/revoke` | When a plugin revoked something that the player had |
+| `orewyn:statistic/change` | For each change, with the new value and what was added. Distances and counters of time raise nothing |
+
 ## Health, food, effects and movement
 
 With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
@@ -654,6 +675,8 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 ```
 
 An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere.
+
+**A click that runs a command** (a span of text, a dialog button, a written book) needs no permission: the command runs as the player who clicks. When the command needs an operator level, the client shows an operator the whole command and asks before it runs. A command that everyone may run is not asked about, so one that costs the player something, such as paying money, asks for itself. A name that runs alone only with a level, but has words everyone may use (`/arena` beside `/arena join`), asks an operator for those words too.
 
 **To watch or stop any command**, subscribe to `orewyn:player/command` and set `cancel` in `decide`. `name()` and `args()` are the line as typed, and `player` is `None` for standard input and RCON.
 

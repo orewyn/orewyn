@@ -129,6 +129,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { self.#name(ctx, request); } }),
         "http_reply" => handlers.push(quote! { fn http_reply(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::http::Reply) { self.#name(ctx, reply); } }),
         "profiled" => handlers.push(quote! { fn profiled(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::profiles::Profiled) { self.#name(ctx, reply); } }),
+        "settings_changed" => handlers.push(quote! { fn settings_changed(&mut self, ctx: &mut ::orewyn::Ctx, changed: &::orewyn::settings::SettingsChanged) { self.#name(ctx, changed); } }),
         "rendered" => handlers.push(quote! { fn rendered(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::images::Rendered) { self.#name(ctx, reply); } }),
         "located" => handlers.push(quote! { fn located(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::structures::Located) { self.#name(ctx, reply); } }),
         "pathed" => handlers.push(quote! { fn pathed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::paths::Pathed) { self.#name(ctx, reply); } }),

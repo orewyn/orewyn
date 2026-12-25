@@ -38,6 +38,8 @@ pub enum Input {
         /// Who.
         uuid: Uuid,
     },
+    /// The folder of a plugin changed on disk.
+    Folder(Box<crate::model::FolderChange>),
     /// A player's client changed.
     Client {
         /// Who.
@@ -93,6 +95,13 @@ pub enum Fed {
 }
 
 impl EdgeLink {
+    fn feed_folder(&self, change: crate::model::FolderChange) -> Fed {
+        if !self.folder(change) {
+            tracing::warn!("a replayed folder change found the queue full");
+        }
+        Fed::Nothing
+    }
+
     /// Feeds a recorded input to the kernel, as the edge did when it was
     /// recorded, and returns where the answer arrives. A replay uses this
     /// instead of a connection.
@@ -147,6 +156,7 @@ impl EdgeLink {
                 }
                 Fed::Nothing
             }
+            Input::Folder(change) => self.feed_folder(*change),
             Input::Profiled(reply) => {
                 if self.profiled(reply).is_err() {
                     tracing::warn!("a replayed profile found the queue full");

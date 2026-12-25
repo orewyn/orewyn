@@ -9,7 +9,7 @@ pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
 pub(crate) use load::off_the_runtime;
 pub use operators::Completer;
 
-use crate::instance::{cluster, commands, replay};
+use crate::instance::{cluster, commands, folder_watch, replay};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -128,6 +128,12 @@ impl Instance {
         log_disabled(&host);
         let console = link.clone();
         let tasks = TaskTracker::new();
+        tasks.spawn(folder_watch::start(
+            &config.plugins.dir,
+            host.worlds(),
+            link.clone(),
+            shutdown.clone(),
+        ));
         let parts = Parts {
             link,
             worlds,

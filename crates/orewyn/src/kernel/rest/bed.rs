@@ -211,8 +211,8 @@ impl State {
             let lying = [x + 0.5, y + LYING, z + 0.5];
             self.set_position(player, old.moved(Some(lying), None));
         }
-        if let Some(statistics) = self.statistics.get_mut(&player) {
-            statistics.reset(
+        if let Some(statistics) = self.statistics.get(&player) {
+            statistics.lock().reset(
                 crate::model::statistics::StatType::Custom,
                 "minecraft:time_since_rest",
             );

@@ -42,6 +42,7 @@ mod loot;
 mod message_click;
 mod player;
 mod portal;
+mod progress;
 mod raised;
 mod recipe;
 mod resource_pack;
@@ -95,6 +96,7 @@ pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
+pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
 pub use resource_pack::{PackState, PlayerResourcePack};
