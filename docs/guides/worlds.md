@@ -99,6 +99,35 @@ pregenerate cancel
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
 
+## Back up and restore
+
+```text
+backup          # back up the saved worlds now
+backup list     # the backups that there are, the oldest first
+```
+
+`backup` needs operator level 4. At the end of the tick the instance saves everything, as `save-all` does, and then copies the world folders beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+
+```toml
+[backup]
+folder   = "backups"
+interval = 72000     # ticks, an hour; 0, the default, makes none
+keep     = 10        # the oldest are removed
+```
+
+- A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. It does not include [saved worlds](#saved-worlds) that plugins created, plugin state or the plugin database.
+- Players play on while the files are copied. No chunk of those worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. The other small files, such as a player who leaves, are still written, so they can be a moment newer than the chunks.
+- A `save-all`, a plugin that saves a world, or a stop during a copy waits for it, and the game stands still for that time.
+- Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
+
+To restore, stop the instance and run:
+
+```sh
+orewyn restore <name> --config orewyn.toml
+```
+
+Each world path gets the files of the backup. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, so nothing can check it. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+
 ## Hardcore worlds
 
 ```toml

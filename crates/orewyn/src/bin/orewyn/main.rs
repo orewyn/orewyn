@@ -19,6 +19,7 @@ use orewyn::config::{Cluster, Config, LogLevel, LogSettings};
 mod convert_cli;
 mod import_cli;
 mod offline_cli;
+mod restore_cli;
 
 use alloc_stats::alloc_stats;
 use orewyn::instance::{CrashReporter, Instance};
@@ -40,7 +41,11 @@ async fn main() -> anyhow::Result<()> {
     let args = parse_args()?;
     let (mut config, created, path) = load_config(args.config.clone())?;
     // The tools that run beside an instance leave its log files alone.
-    if args.upgrade.is_some() || args.check_plugins || args.replay.is_some() {
+    if args.upgrade.is_some()
+        || args.restore.is_some()
+        || args.check_plugins
+        || args.replay.is_some()
+    {
         config.log.dir = None;
     }
     start_log(&config.log, &config.plugins.log_levels);
@@ -57,6 +62,9 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(world) = &args.upgrade {
         return upgrade(&config, world);
+    }
+    if let Some(name) = &args.restore {
+        return restore_cli::run(&config, name);
     }
     if args.check_plugins {
         return offline_cli::check_plugins(&config);
@@ -154,6 +162,7 @@ struct Args {
     replay: Option<PathBuf>,
     full: bool,
     upgrade: Option<String>,
+    restore: Option<String>,
 }
 
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
@@ -167,6 +176,7 @@ fn parse_args() -> anyhow::Result<Args> {
         replay: None,
         full: false,
         upgrade: None,
+        restore: None,
     };
     let mut upgrade = false;
     while let Some(a) = args.next() {
@@ -188,11 +198,14 @@ fn parse_args() -> anyhow::Result<Args> {
             }
             "--full" => out.full = true,
             "upgrade" => upgrade = true,
+            "restore" => {
+                out.restore = Some(args.next().context("restore needs the name of a backup")?);
+            }
             "--world" if upgrade => {
                 out.upgrade = Some(args.next().context("--world needs a world ID")?);
             }
             _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn import <vanilla server folder> [--config <file>]"
+                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]"
             ),
         }
     }

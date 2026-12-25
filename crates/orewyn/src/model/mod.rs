@@ -9,6 +9,7 @@
 pub mod access;
 mod action;
 mod advancement;
+pub mod backup;
 pub mod board;
 mod body;
 mod chunk_bytes;

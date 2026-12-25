@@ -4,6 +4,7 @@ use crate::model::{GameMode, PlayerCommand, WorldInfo};
 
 use crate::kernel::lifecycle::{ENTERED, LEFT};
 use crate::kernel::rest::Spot;
+use crate::kernel::spread::Found;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -32,6 +33,16 @@ impl State {
             self.deaths.returning.remove(&player);
             return;
         };
+        // Without a bed or an anchor the player is spread around the spawn point, which may
+        // wait for a chunk.
+        let mut position = spot.position;
+        if position.is_none() {
+            match self.spread_spot(player, &to) {
+                Found::Waiting => return,
+                Found::AtSpawn => {}
+                Found::At(at) => position = Some((at, 0.0)),
+            }
+        }
         self.deaths.dead.remove(&player);
         self.deaths.returning.remove(&player);
         self.deaths.revived.insert(player);
@@ -67,7 +78,7 @@ impl State {
         // The client builds the level anew, with a clear sky.
         self.weather.shown.remove(&player);
         self.actions.teleported(player);
-        if let Some((position, yaw)) = spot.position {
+        if let Some((position, yaw)) = position {
             let rotation = [yaw, 0.0];
             self.apply_client(player, ClientOp::Teleport { position, rotation });
         }

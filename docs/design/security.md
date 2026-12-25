@@ -118,6 +118,17 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
 
+### Backups
+
+`/backup`, its schedule and `orewyn restore` ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
+- **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
+- **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
+- **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
+- **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance.
+- **review**: off by default: nothing is copied until a command or `backup.interval` asks.
+
 ### Pre-generation
 
 `pregenerate` and its file ([ADR i0431](../adr/i0431-pregeneration.md)). The [six questions](#before-you-merge-a-change):
@@ -248,7 +259,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `max-logins-per-address-per-minute` | 60 | A reconnect loop cannot spend the session service's patience with the instance |
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
-| `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 3 traps | A plugin cannot take the tick |
+| `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 10 s for a job, 3 traps | A plugin cannot take the tick |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |

@@ -47,16 +47,18 @@ impl Moves {
 }
 
 /// How far a player gets who walks 5 blocks east from the spawn point, and
-/// whether this one sneaks. Both may be asked while deciding.
+/// whether this one sneaks or uses an item. Both may be asked while deciding.
 fn found(ctx: &mut Ctx, player: PlayerHandle) -> String {
     let walk = BoxMove::player([0.5, 63.0, 0.5], [5.0, -1.0, 0.0], true);
     let name = ctx.event_world().to_owned();
     let got = ctx.world(&name).and_then(|w| ctx.collide(w, &[walk]));
-    let sneaking = ctx.stance(player).is_ok_and(|s| s.sneaking);
+    let stance = ctx.stance(player).unwrap_or_default();
+    let sneaking = stance.sneaking;
+    let using = if stance.using_item { " using" } else { "" };
     match got.as_deref() {
-        Ok([[x, y, z]]) => format!("gets {x:.1} {y:.1} {z:.1} sneaking {sneaking}"),
+        Ok([[x, y, z]]) => format!("gets {x:.1} {y:.1} {z:.1} sneaking {sneaking}{using}"),
         Ok(other) => format!("gets {} answers", other.len()),
-        Err(why) => why.to_string(),
+        Err(why) => format!("{why}{using}"),
     }
 }
 
