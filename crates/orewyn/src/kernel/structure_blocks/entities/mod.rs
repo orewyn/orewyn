@@ -6,4 +6,5 @@
 mod collect;
 mod discard;
 mod place;
+mod remove;
 mod shape;
