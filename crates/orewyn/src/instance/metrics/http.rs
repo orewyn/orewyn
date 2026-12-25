@@ -1,15 +1,16 @@
 //! The metrics endpoint: enough HTTP to answer `GET /metrics`.
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use crate::kernel::KernelStats;
+use ::prometheus::Registry;
+use anyhow::Context as _;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpListener, TcpStream};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-use super::{AllocStats, prometheus};
+use super::prometheus;
+use crate::config::Config;
 use crate::instance::places::Places;
 
 /// Most scrapes at once.
@@ -21,11 +22,21 @@ const MAX_REQUEST: usize = 8 * 1024;
 /// Time for a whole request and answer.
 const TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Binds the endpoint if the config turns it on, so that a taken port stops the start.
+pub(crate) async fn bind(config: &Config) -> anyhow::Result<Option<TcpListener>> {
+    let Some(addr) = config.metrics else {
+        return Ok(None);
+    };
+    let listener = TcpListener::bind(addr)
+        .await
+        .with_context(|| format!("binding the metrics endpoint to {addr}"))?;
+    Ok(Some(listener))
+}
+
 /// Serves `/metrics` until `stop` is cancelled.
-pub(crate) async fn serve(
+pub(super) async fn serve(
     listener: TcpListener,
-    stats: Arc<KernelStats>,
-    alloc: AllocStats,
+    registry: Registry,
     stop: CancellationToken,
     tasks: TaskTracker,
 ) {
@@ -42,19 +53,15 @@ pub(crate) async fn serve(
         let Some(place) = places.take(peer.ip()) else {
             continue;
         };
-        let stats = Arc::clone(&stats);
+        let registry = registry.clone();
         tasks.spawn(async move {
-            let _ = tokio::time::timeout(TIMEOUT, answer(stream, &stats, alloc)).await;
+            let _ = tokio::time::timeout(TIMEOUT, answer(stream, &registry)).await;
             drop(place);
         });
     }
 }
 
-async fn answer(
-    mut stream: TcpStream,
-    stats: &KernelStats,
-    alloc: AllocStats,
-) -> std::io::Result<()> {
+async fn answer(mut stream: TcpStream, registry: &Registry) -> std::io::Result<()> {
     let mut request = Vec::new();
     let mut buf = [0; 1024];
     while !request.windows(4).any(|w| w == b"\r\n\r\n") && request.len() < MAX_REQUEST {
@@ -65,7 +72,10 @@ async fn answer(
         request.extend_from_slice(buf.get(..n).unwrap_or_default());
     }
     let (code, body) = if request.starts_with(b"GET /metrics ") {
-        ("200 OK", prometheus::render(stats, alloc))
+        match prometheus::render(registry) {
+            Ok(text) => ("200 OK", text),
+            Err(e) => ("500 Internal Server Error", format!("{e}\n")),
+        }
     } else {
         ("404 Not Found", "only /metrics is served\n".to_owned())
     };

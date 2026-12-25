@@ -2,23 +2,27 @@
 
 # Metrics
 
-Served at `/metrics` in the Prometheus text format when `metrics.enabled` is true. `--metrics-out` writes the same source as JSON lines.
+The metrics of an instance, from the registry in `orewyn::telemetry`: served at `/metrics` when `metrics.enabled` is true, pushed over OTLP when `otlp.metrics` is true ([guide](../guides/telemetry.md#metrics)). A histogram has `_bucket`, `_sum` and `_count` on the endpoint.
 
-| Name | Type | Label | What it is |
-|---|---|---|---|
-| `orewyn_ticks_total` | counter |  | Ticks run. |
-| `orewyn_tick_duration_seconds` | histogram |  | Time the kernel thread spent on each tick. |
-| `orewyn_players` | gauge |  | Players online. |
-| `orewyn_chunks_loaded` | gauge |  | Chunks held in memory, over all worlds. |
-| `orewyn_entities` | gauge |  | Entities in the kernel's store. |
-| `orewyn_plugins_disabled` | gauge |  | Plugins turned off while running, for example after repeated traps. |
-| `orewyn_save_failures_total` | counter |  | Saves of chunks, players, times and world borders that failed. |
-| `orewyn_disk_usable_bytes` | gauge |  | Usable space on the fullest disk of the worlds that are saved; absent when unknown. |
-| `orewyn_plugin_time_seconds_total` | counter | `plugin` | Time spent in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
-| `orewyn_plugin_calls_total` | counter | `plugin` | Tick calls of each plugin, over all its copies. |
-| `orewyn_packets_in_total` | counter |  | Frames read from clients. Only in a build with the `metrics` feature. |
-| `orewyn_bytes_in_total` | counter |  | Bytes read from client sockets. Only in a build with the `metrics` feature. |
-| `orewyn_packets_out_total` | counter |  | Frames written to clients. Only in a build with the `metrics` feature. |
-| `orewyn_bytes_out_total` | counter |  | Bytes written to client sockets. Only in a build with the `metrics` feature. |
-| `orewyn_allocations_total` | counter |  | Heap allocations. Only in a build with the `metrics` feature. |
-| `orewyn_allocated_bytes_total` | counter |  | Heap bytes allocated. Only in a build with the `metrics` feature. |
+| Name | On the endpoint | Instrument | Unit | Attributes | What it is |
+|---|---|---|---|---|---|
+| `cluster.link.count` | `cluster_link_count` | updowncounter | `{link}` |  | Other instances that are linked now: game instances on a proxy or a service instance, the service instance on a game instance. |
+| `db.client.operation.duration` | `db_client_operation_duration_seconds` | histogram | `s` | `db.operation.name`, `db.system.name`, `error.type` | Time of each database request of a plugin, with the wait for a connection. |
+| `http.client.request.duration` | `http_client_request_duration_seconds` | histogram | `s` | `error.type`, `http.request.method`, `http.response.status_code`, `server.address`, `server.port` | Time of each request to the Minecraft session service. |
+| `http.server.request.duration` | `http_server_request_duration_seconds` | histogram | `s` | `error.type`, `http.request.method`, `http.response.status_code`, `url.scheme` | Time of each request to the HTTP listener of the plugins. |
+| `minecraft.entity.count` | `minecraft_entity_count` | updowncounter | `{entity}` |  | Entities in memory, players among them. |
+| `minecraft.network.io` | `minecraft_network_io_bytes_total` | counter | `By` | `network.io.direction` | Bytes on the connections of clients, as they are on the wire. |
+| `minecraft.network.packets` | `minecraft_network_packets_total` | counter | `{packet}` | `network.io.direction` | Packets on the connections of clients. |
+| `minecraft.save.failures` | `minecraft_save_failures_total` | counter | `{failure}` |  | Saves of chunks, players, times and world borders that failed. |
+| `minecraft.server.allocation.size` | `minecraft_server_allocation_size_bytes_total` | counter | `By` |  | Heap bytes that were allocated, freed or not. Only in a build with the cargo feature `metrics`. |
+| `minecraft.server.allocations` | `minecraft_server_allocations_total` | counter | `{allocation}` |  | Heap allocations. Only in a build with the cargo feature `metrics`. |
+| `minecraft.storage.available` | `minecraft_storage_available_bytes` | gauge | `By` |  | Usable space on the fullest disk of the worlds that are saved. Absent while it is not known. |
+| `minecraft.tick.duration` | `minecraft_tick_duration_seconds` | histogram | `s` |  | Time the kernel thread spent on each tick. A tick has 0.05 s. |
+| `minecraft.world.chunk.count` | `minecraft_world_chunk_count` | updowncounter | `{chunk}` |  | Chunks in memory, over all worlds. |
+| `player.count` | `player_count` | updowncounter | `{player}` |  | Players online: in the worlds of this instance, or connected to this proxy. |
+| `player.login.duration` | `player_login_duration_seconds` | histogram | `s` | `error.type` | Time from the handshake to the end of the login, with the session check. |
+| `plugin.call.time` | `plugin_call_time_seconds_total` | counter | `s` | `plugin.id` | Time in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
+| `plugin.calls` | `plugin_calls_total` | counter | `{call}` | `plugin.id` | Tick calls of each plugin, over all its copies. |
+| `plugin.count` | `plugin_count` | updowncounter | `{plugin}` | `plugin.state` | Plugins, by whether they run or were turned off while running, for example after repeated traps. |
+| `process.cpu.time` | `process_cpu_time_seconds_total` | counter | `s` | `cpu.mode` | Processor time of the process. Linux only. |
+| `process.memory.usage` | `process_memory_usage_bytes` | updowncounter | `By` |  | Physical memory in use by the process. Linux only. |

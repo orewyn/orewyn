@@ -47,7 +47,6 @@ mod look;
 mod management;
 mod marks;
 mod menu;
-pub mod metrics;
 mod movement;
 mod npc;
 pub mod particles;

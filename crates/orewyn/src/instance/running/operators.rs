@@ -23,7 +23,7 @@ impl Instance {
     /// The address of the metrics endpoint, when the config turns it on.
     #[must_use]
     pub const fn metrics_addr(&self) -> Option<SocketAddr> {
-        self.admin.metrics_addr()
+        self.metrics.address()
     }
 
     /// The address of RCON, when the config turns it on.

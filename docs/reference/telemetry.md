@@ -2,7 +2,7 @@
 
 # Telemetry
 
-The attributes of the log, from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).
+The attributes of the log and of the [metrics](metrics.md), from the registry in `orewyn::telemetry`. How they are chosen is in [the telemetry design](../design/telemetry.md).
 
 ## Attributes of the OpenTelemetry semantic conventions
 
@@ -10,15 +10,23 @@ With the name, type and meaning of [the conventions](https://opentelemetry.io/do
 
 | Name | Type | What it says |
 |---|---|---|
+| `cpu.mode` | string | `user` or `system`. |
+| `db.operation.name` | string | `batch` or `migrate`. |
+| `db.system.name` | string | `sqlite`, `mysql` or `postgresql`. |
+| `error.type` | string | The class of a failure, from a small set. Absent on success. |
 | `exception.message` | string | What went wrong, as the error says it. |
 | `file.path` | string | A file or a folder. |
 | `file.size` | int | Size of a file, in bytes. |
+| `http.request.method` | string | The method of a request, or `_OTHER` for one that HTTP does not know. |
+| `http.response.status_code` | int | The status of a response. |
+| `network.io.direction` | string | `receive` or `transmit`. |
 | `network.peer.address` | string | IP address of the other end of a connection. Redacted unless `log.player-addresses` is on. |
 | `network.peer.port` | int | Port of the other end of a connection. |
 | `rpc.method` | string | A method of the management protocol. |
 | `server.address` | string | The address that an instance listens on, or that it calls. |
 | `server.port` | int | The port that an instance listens on, or that it calls. |
 | `service.peer.name` | string | The name of another instance of the cluster. |
+| `url.scheme` | string | The scheme of a URL. |
 | `user.id` | string | The UUID of a player. |
 | `user.name` | string | The profile name of a player. |
 
@@ -72,4 +80,5 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `plugin.id` | string | A plugin, such as `acme:arena`. |
 | `plugin.ids` | string | Several plugins, separated by commas. |
 | `plugin.package` | string | The file that holds a plugin. |
+| `plugin.state` | string | `running` or `disabled`. |
 | `plugin.traps` | int | How often a plugin has trapped. |

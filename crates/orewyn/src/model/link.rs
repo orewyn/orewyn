@@ -24,6 +24,7 @@ use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::world::PlayerCommand;
+use crate::telemetry::Instruments;
 
 /// Commands the kernel may queue for one player before it drops the newest.
 pub const COMMAND_QUEUE: usize = 256;
@@ -42,6 +43,8 @@ pub struct EdgeLink {
     status_wait: Duration,
     said: cookies::Said,
     meters: Meters,
+    /// The instruments of the instance, for what happens at the edge.
+    pub instruments: Instruments,
     pub(crate) bell: Bell,
 }
 
@@ -84,6 +87,7 @@ pub fn edge_channel(
             status_wait,
             said: said.clone(),
             meters: meters.clone(),
+            instruments: Instruments::default(),
             bell: Arc::clone(&bell),
         },
         EdgeEvents {
@@ -99,6 +103,15 @@ pub fn edge_channel(
 }
 
 impl EdgeLink {
+    /// The same channels, whose users record with `instruments`.
+    #[must_use]
+    pub fn measured(self, instruments: Instruments) -> Self {
+        Self {
+            instruments,
+            ..self
+        }
+    }
+
     /// Tells the kernel that a player entered play. The edge reads what the
     /// kernel wants the client to show from the returned receiver.
     #[must_use]

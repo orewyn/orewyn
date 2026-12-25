@@ -1,6 +1,6 @@
 # 0062. The `metrics` feature and the counting allocator
 
-Status: accepted
+Status: accepted; packets and bytes are counted in every build ([ADR i1459](i1459-metrics-are-opentelemetry-instruments.md))
 
 ## Context
 

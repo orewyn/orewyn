@@ -1,12 +1,12 @@
 # Telemetry
 
-orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes orewyn; the [operations guide](../guides/operations.md) is for whoever runs it. The reasons are in [ADR i1457](../adr/i1457-opentelemetry-for-logs-metrics-and-traces.md).
+orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes orewyn; the [telemetry guide](../guides/telemetry.md) is for whoever runs it. The reasons are in [ADR i1457](../adr/i1457-opentelemetry-for-logs-metrics-and-traces.md).
 
 | Part | State |
 |---|---|
 | These conventions | in force |
 | logfmt log, attribute registry and its check | in force |
-| OpenTelemetry metrics, Prometheus and OTLP | [#1459](https://github.com/orewyn/orewyn/issues/1459) |
+| OpenTelemetry metrics, Prometheus and OTLP | in force |
 | Traces, and logs over OTLP | [#1460](https://github.com/orewyn/orewyn/issues/1460) |
 | Trace context over the link | [#1461](https://github.com/orewyn/orewyn/issues/1461) |
 | Metrics and spans of plugins | [#1462](https://github.com/orewyn/orewyn/issues/1462) |
@@ -114,6 +114,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 - **Base units**: seconds and bytes, never milliseconds or KiB, in [UCUM](https://ucum.org/) notation. The unit is not in the name. Neither is `total`: the Prometheus exporter adds both, so `minecraft.tick.duration` is served as `minecraft_tick_duration_seconds`.
 - **Every attribute value is a time series for ever.** An attribute of a metric comes from a set that is small and does not grow with players or time: a plugin ID, a direction, an `error.type`. Never a player, an address, a position, a message, or the ID of a world, since temporary worlds have a new one each match. Those belong on spans and logs.
 - **One metric for success and failure**, told apart by `error.type`, rather than two metrics.
+- **Add it in `telemetry/metrics/list.rs`.** An observable instrument is wired in `instance/metrics/observe.rs`; a histogram gets a method of `telemetry::Instruments`.
 - **Read, do not record, on the tick path.** The kernel keeps plain counters and an observable instrument reads them when somebody collects. Recording into a histogram is for things that happen at most a few times a tick.
 - **Histogram bounds fit the budget.** Those of the tick are dense around 50 ms.
 
@@ -151,6 +152,6 @@ A new name under one of these needs only its registry entry. A new namespace is 
 |---|---|
 | Every field of a log line or span is in the registry | `cargo xtask check`, step "coding standards" |
 | The reference lists what the code has | `cargo xtask docs --check` |
-| Names have the right form, units are UCUM base units, no metric has an attribute that is not marked for metrics | the tests of `orewyn::telemetry` (units and metric attributes with [#1459](https://github.com/orewyn/orewyn/issues/1459)) |
+| Names have the right form, units are UCUM base units, no metric has an attribute that is not marked for metrics | the tests of `orewyn::telemetry` |
 | Metrics, traces and OTLP are off by default | `crates/orewyn/tests/it/config/secure_defaults.rs` |
 | Levels, constant messages, what deserves a span | review |

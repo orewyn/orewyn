@@ -6,6 +6,7 @@ use crate::config::{Compression, Config, Forwarding, Mode};
 use crate::edge::{Auth, EdgeSettings};
 use crate::net::Limits;
 use crate::net::auth::session::SessionService;
+use crate::telemetry::Instruments;
 
 /// The settings of the edge, mapped from the config.
 pub(super) fn edge_settings(
@@ -45,7 +46,7 @@ pub(super) fn edge_settings(
 }
 
 /// How players are checked: by a proxy, by Mojang or not at all.
-pub(super) fn auth(config: &Config) -> anyhow::Result<Auth> {
+pub(super) fn auth(config: &Config, instruments: Instruments) -> anyhow::Result<Auth> {
     if let Forwarding::Velocity { secret_file } = &config.forwarding {
         let variable = std::env::var_os(crate::instance::java::forwarding::SECRET_VARIABLE);
         let secret = crate::instance::java::forwarding::secret(variable, secret_file)?;
@@ -56,10 +57,11 @@ pub(super) fn auth(config: &Config) -> anyhow::Result<Auth> {
         return Ok(Auth::Forwarded(secret));
     }
     Ok(match config.mode {
-        Mode::Online => Auth::Online(Arc::new(SessionService::new(
-            &config.services_discovery_url,
-            config.session_timeout,
-        )?)),
+        Mode::Online => {
+            let url = &config.services_discovery_url;
+            let service = SessionService::new(url, config.session_timeout)?;
+            Auth::Online(Arc::new(service.measured(instruments)))
+        }
         Mode::Offline => {
             tracing::warn!("offline mode: players are not checked; use it only for development");
             Auth::Offline
