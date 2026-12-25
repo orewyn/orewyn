@@ -5,8 +5,9 @@
 //! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
 //! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! `ponytail:` the caller moves the others, and none is saved with its chunk. Upgrade path:
-//! entity files (issue 191).
+//! All are saved with their chunk (module `saving`), but for those in flight.
+//!
+//! `ponytail:` the caller moves the others.
 
 mod apply;
 mod eggs;
@@ -14,6 +15,7 @@ mod grids;
 mod living;
 mod op;
 mod plugins;
+mod saving;
 mod sizes;
 mod spawning;
 mod walkers;
@@ -24,6 +26,7 @@ use crate::model::Metadata;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
+use orewyn_shared::world::SavedEntity;
 use orewyn_shared::world::physics::Mover;
 use orewyn_shared::world::spawning::Category;
 pub(crate) use plugins::{REMOVED, SPAWNED};
@@ -67,13 +70,21 @@ pub(crate) struct Entity {
     pub living: Option<Box<Mover>>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<Natural>,
+    /// What storage gave that the kernel does not run, to be written back.
+    pub kept: Option<Box<Kept>>,
+}
+
+/// The part of a loaded entity that the kernel only keeps.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Kept {
+    /// The entity as network NBT.
+    pub nbt: Vec<u8>,
+    /// The riders that the kernel does not run.
+    pub passengers: Vec<SavedEntity>,
 }
 
 /// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
 /// that plugins and operators spawn by a call or a command stay.
-///
-/// `ponytail:` not saved with its chunk, so it goes when the chunk unloads. Upgrade path:
-/// entity files in the chunk storage, which `storage::anvil::entity` reads and writes.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Natural {
     pub width: f64,
@@ -120,6 +131,7 @@ impl Entity {
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
             natural: None,
+            kept: None,
         }
     }
 }

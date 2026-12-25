@@ -1,0 +1,149 @@
+//! One entity and its riders, from and to their compound.
+
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use orewyn_shared::world::{SavedEntity, SavedLoose};
+
+use super::{MARK, state};
+use crate::storage::anvil::convert::bad;
+use crate::storage::anvil::entity::{Entity, ExperienceOrb, Family, Item};
+use crate::storage::anvil::error::AnvilError;
+
+const PERSISTENT: &str = "PersistenceRequired";
+/// What vanilla gives a new item or orb.
+const HEALTH: i16 = 5;
+
+/// An entity with a type, a UUID and a position, whose riders have them too.
+pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
+    let entity = Entity::decode(nbt);
+    let id = entity.id.as_deref()?;
+    let passengers = match nbt.get("Passengers") {
+        Some(Nbt::List(list)) => list
+            .items()
+            .iter()
+            .map(|p| read(p.as_compound()?))
+            .collect::<Option<Vec<_>>>()?,
+        _ => Vec::new(),
+    };
+    let loose = match &entity.family {
+        Family::Item(item) => Some(SavedLoose {
+            item: encode_to_vec(item.stack.as_ref()?),
+            value: 0,
+            age: u32::try_from(item.age.unwrap_or_default()).unwrap_or_default(),
+            delay: u32::try_from(item.pickup_delay.unwrap_or_default()).unwrap_or_default(),
+        }),
+        Family::ExperienceOrb(orb) => Some(SavedLoose {
+            item: Vec::new(),
+            value: u32::try_from(orb.value?).ok()?,
+            age: u32::try_from(orb.age.unwrap_or_default()).unwrap_or_default(),
+            delay: 0,
+        }),
+        _ => None,
+    };
+    let mut uuid = [0; 16];
+    let parts = uuid.as_chunks_mut::<4>().0.iter_mut();
+    for (out, part) in parts.zip(entity.base.uuid?) {
+        *out = part.to_be_bytes();
+    }
+    Some(SavedEntity {
+        kind: id.strip_prefix("minecraft:").unwrap_or(id).to_owned(),
+        uuid,
+        position: entity.base.pos?,
+        motion: entity.base.motion.unwrap_or_default(),
+        rotation: entity.base.rotation.unwrap_or_default(),
+        on_ground: entity.base.on_ground.unwrap_or_default(),
+        persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
+        loose,
+        state: nbt
+            .get(MARK)
+            .and_then(Nbt::as_compound)
+            .map(|c| Box::new(state::read(c))),
+        passengers,
+        nbt: encode_to_vec(nbt),
+    })
+}
+
+/// The compound of an entity: what was loaded, with what the running world knows now.
+pub(super) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, AnvilError> {
+    let mut entity = if saved.nbt.is_empty() {
+        Entity::default()
+    } else {
+        let original = stored(&saved.nbt, what)?;
+        // One that did not change is written as it was, with its keys in their order.
+        if read(&original).as_ref() == Some(saved) {
+            return Ok(original);
+        }
+        Entity::decode(&original)
+    };
+    entity.id = Some(format!("minecraft:{}", saved.kind));
+    let mut uuid = [0; 4];
+    for (out, part) in uuid.iter_mut().zip(saved.uuid.as_chunks::<4>().0) {
+        *out = i32::from_be_bytes(*part);
+    }
+    entity.base.uuid = Some(uuid);
+    entity.base.pos = Some(saved.position);
+    // A field that was left out stays left out while it has its default, so that an entity
+    // that did not change is written as it was.
+    let new = saved.nbt.is_empty();
+    keep(&mut entity.base.motion, saved.motion, new);
+    keep(&mut entity.base.rotation, saved.rotation, new);
+    keep(&mut entity.base.on_ground, saved.on_ground, new);
+    if let Some(loose) = &saved.loose {
+        hold(&mut entity, loose, new, what)?;
+    }
+    entity.passengers = saved
+        .passengers
+        .iter()
+        .map(|p| Ok(Entity::decode(&write(p, what)?)))
+        .collect::<Result<_, AnvilError>>()?;
+    let mut out = entity.encode();
+    if saved.persistent {
+        out.insert(PERSISTENT, Nbt::Byte(1));
+    } else if matches!(out.get(PERSISTENT), Some(Nbt::Byte(1))) {
+        out.remove(PERSISTENT);
+    }
+    out.remove(MARK);
+    if let Some(state) = &saved.state {
+        out.insert(MARK, Nbt::Compound(state::write(state, what)?));
+    }
+    Ok(out)
+}
+
+fn keep<T: Default + PartialEq>(field: &mut Option<T>, value: T, new: bool) {
+    if new || field.is_some() || value != T::default() {
+        *field = Some(value);
+    }
+}
+
+fn stored(mut bytes: &[u8], what: &str) -> Result<NbtCompound, AnvilError> {
+    NbtCompound::decode_stored(&mut bytes).map_err(|e| bad(what, format!("an entity: {e}")))
+}
+
+/// Writes what an item or an orb holds into its family.
+fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Result<(), AnvilError> {
+    let ticks = |v: u32| i16::try_from(v).unwrap_or(i16::MAX);
+    if loose.item.is_empty() {
+        if !matches!(entity.family, Family::ExperienceOrb(_)) {
+            entity.family = Family::ExperienceOrb(Box::<ExperienceOrb>::default());
+        }
+        if let Family::ExperienceOrb(orb) = &mut entity.family {
+            orb.value = Some(i16::try_from(loose.value).unwrap_or(i16::MAX));
+            keep(&mut orb.age, ticks(loose.age), new);
+            if new {
+                orb.health = Some(HEALTH);
+            }
+        }
+        return Ok(());
+    }
+    if !matches!(entity.family, Family::Item(_)) {
+        entity.family = Family::Item(Box::<Item>::default());
+    }
+    if let Family::Item(item) = &mut entity.family {
+        item.stack = Some(stored(&loose.item, what)?);
+        keep(&mut item.age, ticks(loose.age), new);
+        keep(&mut item.pickup_delay, ticks(loose.delay), new);
+        if new {
+            item.health = Some(HEALTH);
+        }
+    }
+    Ok(())
+}
