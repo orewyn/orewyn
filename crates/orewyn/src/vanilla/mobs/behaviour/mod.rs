@@ -5,6 +5,7 @@ mod anger;
 mod body;
 mod breach;
 mod breed;
+mod curl;
 mod fish;
 mod flee;
 mod follow_owner;
@@ -36,6 +37,10 @@ use orewyn_shared::world::mobs::Monster;
 
 /// What differs between the animals.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub struct Animal {
     /// The `max_health` attribute; `None` for one that cannot be hurt.
     pub health: Option<f32>,
@@ -64,8 +69,10 @@ pub struct Animal {
     pub hive: bool,
     /// Whether it eats grass.
     pub grazes: bool,
-    /// Whether a grown one lays an egg from time to time.
+    /// Whether a grown one lays an egg, or sheds what its kind sheds, from time to time.
     pub lays: bool,
+    /// Whether it rolls up when it is scared, and panics only at its surroundings.
+    pub curls: bool,
     /// What a rabbit does that the others do not.
     pub hare: Option<Hare>,
 }

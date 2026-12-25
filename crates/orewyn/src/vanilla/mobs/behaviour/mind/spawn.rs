@@ -7,6 +7,7 @@ use super::Mind;
 use crate::vanilla::mobs::behaviour::anger::{Attack, Jaws};
 use crate::vanilla::mobs::behaviour::breach::Breach;
 use crate::vanilla::mobs::behaviour::breed::Breed;
+use crate::vanilla::mobs::behaviour::curl::Curling;
 use crate::vanilla::mobs::behaviour::flee::Flee;
 use crate::vanilla::mobs::behaviour::follow_owner::FollowOwner;
 use crate::vanilla::mobs::behaviour::follow_parent::FollowParent;
@@ -66,6 +67,7 @@ impl Mind {
             grazes: animal.grazes,
             flight: animal.flight,
             lay,
+            curling: animal.curls.then(Curling::default),
             hop: animal.hare.map(|_| Hop::default()),
             ..Self::with(goals, random, animal.speed, seed)
         }
@@ -105,6 +107,7 @@ impl Mind {
             body: Body::new(random),
             path: None,
             lay: None,
+            curling: None,
             hop: None,
             head: Head::default(),
             jaws: Jaws::default(),

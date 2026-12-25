@@ -9,6 +9,7 @@
 //! `ponytail:` of the goals that fight, the animals have only the turn on whoever hurts them.
 //! Upgrade path: issue 212.
 
+mod armadillo;
 mod bee;
 pub mod behaviour;
 mod chicken;
@@ -27,7 +28,8 @@ use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs};
 use behaviour::{Animal, FishMind, Hunter, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 9] = [
+const MOBS: [(&str, Animal); 10] = [
+    ("armadillo", armadillo::ARMADILLO),
     ("bee", bee::BEE),
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),

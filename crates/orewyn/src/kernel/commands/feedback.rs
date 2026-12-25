@@ -19,8 +19,14 @@ impl State {
         }
     }
 
+    /// What the command that runs answers to `return run`, where it counts something.
+    pub(crate) fn result(&mut self, value: impl TryInto<i32>) {
+        self.functions.outcome = Some(value.try_into().unwrap_or(i32::MAX));
+    }
+
     /// Tells the sender why a command did not run. No rule hides this.
     pub(crate) fn reply(&mut self, to: &Source, message: &str) {
+        self.functions.outcome.get_or_insert(0);
         // A chain that forked fails quietly, as vanilla's does.
         if to.heard == Heard::All {
             self.say_to(to, message);
@@ -52,6 +58,7 @@ impl State {
     /// Answers a command that only asked something. A player with the rule off hears
     /// nothing; the console and RCON always do.
     pub(crate) fn answer(&mut self, to: &Source, message: &str) {
+        self.functions.outcome.get_or_insert(1);
         if to.player.is_none() || self.feedback_on(to) {
             self.say_to(to, message);
         }

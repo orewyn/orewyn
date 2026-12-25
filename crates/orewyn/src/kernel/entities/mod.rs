@@ -14,6 +14,7 @@ mod apply;
 mod breeding;
 mod bucket;
 mod clicks;
+mod curling;
 mod eggs;
 mod gear;
 mod goats;
@@ -117,9 +118,7 @@ pub(crate) struct Entity {
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
     pub anger: Option<anger::Anger>,
-    /// A zombie that breaks wooden doors in a hard world.
-    ///
-    /// `ponytail:` not saved, as no vanilla tag of a mob is yet. Upgrade path: `CanBreakDoors`.
+    /// Breaks wooden doors in a hard world. `ponytail:` not saved; upgrade: `CanBreakDoors`.
     pub breaks_doors: bool,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,

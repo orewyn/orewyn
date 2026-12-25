@@ -202,6 +202,7 @@ impl MobMind for FishMind {
             gathered: false,
             graze: None,
             door: None,
+            curl: None,
         }
     }
 }
@@ -224,6 +225,7 @@ mod tests {
             feet: [3.0, 0.0, 0.0],
             eye_y: 1.6,
             held: [None, None],
+            frightening: false,
         };
         mind.body.see([0.0; 3], &[near]);
 

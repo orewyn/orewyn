@@ -9,8 +9,8 @@ mod wire;
 
 pub use life::Life;
 pub use native::{
-    DOOR_BREAKS_IN, DoorStrike, Graze, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer,
-    MobSenses, MobSurroundings, MobWorld, Monster, NativeMobs,
+    Curl, DOOR_BREAKS_IN, DoorStrike, Graze, MobAction, MobForage, MobHive, MobMind, MobPeer,
+    MobPlayer, MobSenses, MobSurroundings, MobWorld, Monster, NativeMobs,
 };
 pub use tame::Tame;
 
