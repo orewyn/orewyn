@@ -49,7 +49,8 @@ let step = pig
 
 ## Traps
 
-- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee: a plugin cannot fly it, so it falls and walks.
+- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee and the fish (cod, salmon, tropical fish, pufferfish).
+- A bee flies only while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly(position, width, speed)` (0.6 in the air), and hover with `Drive::HOVER`. `Drive::default()` lets it fall. A fish follows a `PathMode::Swim` path with `walk.swim(position, width, 0.7)` and stays with `Drive::AFLOAT`. A `Drive` written field by field needs `flight: None` or `..Drive::default()`.
 - A new entity is there from the next tick.
 - Do not teleport a mob to walk it: it would pass through walls.
 - Mobs that you spawn are outside vanilla's spawn cycle. Despawn them yourself: sense with `follow_range` 128 and remove a mob with no `players`.

@@ -19,11 +19,15 @@ impl Wire for MobDrive {
         }
         u8::from(self.drive.jump).put(out);
         u8::from(self.drive.floats).put(out);
+        u8::from(self.drive.flight.is_some()).put(out);
+        self.drive.flight.unwrap_or(0.0).to_bits().put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
         let number = u32::take(input)?;
         let [yaw, side, ahead, speed] = [(); 4].map(|()| u32::take(input).map(f32::from_bits));
+        let [jump, floats, flies] = [(); 3].map(|()| u8::take(input).map(|v| v != 0));
+        let flight = f32::from_bits(u32::take(input)?);
         Some(Self {
             number,
             yaw: yaw?,
@@ -31,8 +35,9 @@ impl Wire for MobDrive {
                 side: side?,
                 ahead: ahead?,
                 speed: speed?,
-                jump: u8::take(input)? != 0,
-                floats: u8::take(input)? != 0,
+                jump: jump?,
+                floats: floats?,
+                flight: flies?.then_some(flight),
             },
         })
     }

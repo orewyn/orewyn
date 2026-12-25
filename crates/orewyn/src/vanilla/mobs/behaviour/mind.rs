@@ -2,7 +2,7 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
-use orewyn_shared::world::mobs::{Curl, MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 
 use super::anger::Jaws;
@@ -27,9 +27,9 @@ pub struct Mind {
     pub(super) body: Body,
     pub(super) path: Option<Path>,
     /// The wait for the next egg of one that lays.
-    lay: Option<Lay>,
+    pub(super) lay: Option<Lay>,
     /// The shell of one that rolls up.
-    curling: Option<Curling>,
+    pub(super) curling: Option<Curling>,
     /// The hops of one that hops.
     hop: Option<Hop>,
     head: Head,
@@ -105,48 +105,6 @@ impl Mind {
     }
 }
 
-impl Mind {
-    /// Moves the shell of one that rolls up.
-    fn curl(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) -> Option<Curl> {
-        let panics = senses.hurt && !senses.attacked;
-        let calm = !panics && senses.leash.is_none() && !world.water(block_of(senses.feet));
-        self.curling
-            .as_mut()?
-            .tick(senses, calm, &mut self.body.random)
-    }
-
-    /// What a mob does that is curled up: nothing, but what grows in it still does.
-    fn lie(&mut self, senses: &MobSenses<'_>, curl: Option<Curl>) -> MobAction {
-        (self.path, self.body.wanted) = (None, None);
-        MobAction {
-            yaw: senses.yaw,
-            head: [senses.yaw, 0.0],
-            drive: Drive {
-                floats: true,
-                ..Drive::default()
-            },
-            flight: None,
-            mate: None,
-            lays: self.shed(senses),
-            hop: None,
-            teleport: None,
-            enter: None,
-            gathered: false,
-            graze: None,
-            bites: false,
-            jet: None,
-            curl,
-            door: None,
-        }
-    }
-
-    /// Whether a grown one lays an egg or sheds now.
-    fn shed(&mut self, senses: &MobSenses<'_>) -> bool {
-        let grown = self.lay.as_mut().filter(|_| !senses.baby);
-        grown.is_some_and(|lay| lay.tick(&mut self.body.random))
-    }
-}
-
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         let curl = self.curl(&senses, world);
@@ -167,15 +125,13 @@ impl MobMind for Mind {
             let pace = self.path.as_ref().map_or(0.0, |p| p.speed);
             hop.step(senses.on_ground, walks, pace, &mut drive)
         });
-        // A flier goes up by its vertical input and never jumps.
-        let flight = self.flight.map(|_| {
-            drive.jump = false;
+        if self.flight.is_some() {
             let climb = self
                 .path
                 .as_ref()
                 .map_or(0.0, |p| p.walk.climb(senses.feet));
-            climb * drive.speed
-        });
+            drive = drive.flying(climb);
+        }
         drive.jump |= world.water(block_of(senses.feet));
         let (look, eye_y) = (self.body.look, self.body.eye_y);
         let (yaw, head) = self.head.turn(&senses, look, eye_y, yaw, walks);
@@ -192,7 +148,6 @@ impl MobMind for Mind {
             yaw,
             head,
             drive,
-            flight,
             mate,
             lays,
             hop,

@@ -27,7 +27,6 @@ impl State {
         }
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
-            body.flight = action.flight;
         }
         if let Some(mate) = action.mate {
             self.breed(id, mate);

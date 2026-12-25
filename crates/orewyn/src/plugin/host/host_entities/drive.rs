@@ -18,7 +18,7 @@ fn decode(data: &[u8]) -> Result<Vec<MobDrive>, ContractError> {
     }
     if let Some(bad) = drives.iter().find(|d| !d.is_valid()) {
         return Err(failed(format!(
-            "mob {}: the yaw is finite and side, ahead and speed are at most {MAX_DRIVE}",
+            "mob {}: the yaw is finite and side, ahead, speed and flight are at most {MAX_DRIVE}",
             bad.number
         )));
     }
