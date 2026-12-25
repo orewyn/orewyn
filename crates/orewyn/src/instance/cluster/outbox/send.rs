@@ -6,6 +6,7 @@ use anyhow::ensure;
 
 use super::Outbox;
 use super::claim::{Claims, Request};
+use crate::instance::cluster::calls::Calls;
 use crate::instance::cluster::protocol::{CLAIMS, SHARING, decode, encode};
 use crate::instance::cluster::service::messages::{FromService, ToService};
 use crate::instance::cluster::shared_lists::Incoming;
@@ -27,6 +28,7 @@ pub(in crate::instance::cluster) async fn send(
     receiver: &mut LinkReceiver,
     progressed: &mut bool,
     mut lists: Incoming<'_>,
+    calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let mut requests = outbox.0.requests.lock().await;
     let ended = exchange(
@@ -36,6 +38,7 @@ pub(in crate::instance::cluster) async fn send(
         &mut requests,
         progressed,
         &mut lists,
+        calls,
     )
     .await;
     // Whoever still waits hears now that the link is gone.
@@ -50,6 +53,7 @@ async fn exchange(
     requests: &mut tokio::sync::mpsc::Receiver<Request>,
     progressed: &mut bool,
     lists: &mut Incoming<'_>,
+    calls: &mut Calls,
 ) -> anyhow::Result<()> {
     let mut sent = VecDeque::new();
     let mut claims = Claims::default();
@@ -85,6 +89,7 @@ async fn exchange(
                     FromService::Claimed { id, claim } => claims.answered(outbox, id, claim).await?,
                     FromService::Shared { key, value } => lists.entry(key, value),
                     FromService::AllShared => lists.all_sent(),
+                    FromService::Answered { id, answer } => calls.answered(id, answer).await,
                     FromService::Wanted { key } => lists.wanted(&key),
                 }
             }
@@ -93,6 +98,7 @@ async fn exchange(
                 // Its writes may not be announced yet: look again.
                 more = true;
             }
+            call = calls.recv(), if open => open = calls.forward(call, sender).await?,
             // Only when idle: else each write of a busy caller would restart
             // the read below, and nothing would be sent.
             () = outbox.0.added.notified(), if !more => more = true,

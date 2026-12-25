@@ -1,6 +1,6 @@
 # i1144. The service storage contract carries records as MessagePack
 
-Status: accepted
+Status: superseded by [i1175](i1175-only-generation-is-a-plugin-engine-contract.md)
 
 ## Context
 

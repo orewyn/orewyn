@@ -82,6 +82,7 @@ impl State {
                 rocket: None,
                 arrow: Some(Arrow {
                     item: item.clone().filter(|_| own),
+                    tipped: ammo.tipped.clone(),
                     critical: true,
                     stuck_for: 0,
                     shakes: 0,

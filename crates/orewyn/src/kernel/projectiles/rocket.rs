@@ -125,6 +125,7 @@ impl State {
             kind: Thrown::Rocket,
             flight: super::Flight::rocket(at, velocity, false),
             owner: Some(owner),
+            thrower: None,
             left_owner: false,
             arrow: None,
             rocket: Some(rocket),

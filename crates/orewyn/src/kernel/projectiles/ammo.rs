@@ -35,6 +35,8 @@ pub(super) struct Ammo {
     pub entity: &'static str,
     /// The effects that it gives, of a tipped one.
     pub potion: Option<Box<Potion>>,
+    /// One of the tipped arrow, which its potion is read off again.
+    pub tipped: Option<ItemStack>,
 }
 
 impl Ammo {
@@ -52,6 +54,7 @@ impl State {
             return Ammo {
                 entity: "spectral_arrow",
                 potion: None,
+                tipped: None,
             };
         }
         let potion = stack.map(|s| {
@@ -63,9 +66,14 @@ impl State {
             Box::new(potion)
         });
         // A tipped arrow without effects, as of water, still has its colour.
+        let mut one = stack.filter(|s| tipped(s)).cloned();
+        if let Some(one) = &mut one {
+            one.count = 1;
+        }
         Ammo {
             entity: "arrow",
             potion: potion.filter(|p| !p.effects.is_empty() || stack.is_some_and(tipped)),
+            tipped: one,
         }
     }
 
@@ -99,6 +107,9 @@ impl State {
             .is_some_and(|a| a.stuck_for >= WEARS_OFF);
         if shot.kind != Thrown::Arrow || !worn || shot.potion.take().is_none() {
             return;
+        }
+        if let Some(arrow) = &mut shot.arrow {
+            arrow.tipped = None;
         }
         let plain = self.inventories.data.table.get("minecraft:arrow");
         if let Some(item) = shot.arrow.as_mut().and_then(|a| a.item.as_mut())

@@ -23,7 +23,7 @@ impl State {
             |k: &str| matches!(k, "lightning_bolt" | "area_effect_cloud" | "fishing_bobber");
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
-            && e.shot.is_none()
+            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && !e.wounds.is_dying()
             && (e.owner.is_some() || e.kind.info().is_some_and(|k| !passing(k.name)))
     }
@@ -49,6 +49,7 @@ impl State {
             tame: e.tame,
             health: e.wounds.health,
             loose: e.loose.as_ref().map(record_loose),
+            shot: e.shot.as_ref().map(|s| Box::new(s.record(&e.metadata))),
             state: Some(Box::new(self.record_state(id, e))),
             passengers,
             nbt: kept.nbt,
@@ -94,8 +95,8 @@ impl State {
                         (name.to_owned(), version, row.to_vec())
                     })
                     .collect(),
-                values: e.values.clone(),
             }),
+            values: e.values.clone(),
         }
     }
 
@@ -104,6 +105,25 @@ impl State {
         let slots = self.slots.iter().map(|s| &s.manifest);
         let mut manifests = slots.chain(self.world_plugins.iter().map(|w| &w.manifest));
         manifests.find_map(|m| m.components.get(name).map(|c| c.version))
+    }
+
+    pub(super) fn revive_loose(&self, loose: &SavedLoose) -> Option<Loose> {
+        let content = if loose.item.is_empty() {
+            Content::Orb(loose.value)
+        } else {
+            let items = self.worlds.item_data().ok()?;
+            Content::Item(
+                items
+                    .format
+                    .as_ref()?
+                    .read_stack(&items.table, &loose.item)?,
+            )
+        };
+        Some(Loose {
+            content,
+            age: loose.age,
+            delay: loose.delay,
+        })
     }
 }
 

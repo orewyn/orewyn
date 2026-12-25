@@ -6,9 +6,8 @@
 //! An entity in a chunk that is not loaded stays in the store, and its chunk loads for it
 //! ([ADR i1125](../../../../../docs/adr/i1125-entities-load-the-chunk-they-are-in.md)).
 //!
-//! `ponytail:` what flies (arrows, tridents, thrown items, fishing bobbers) and lightning are
-//! not saved.
-//! Upgrade path: the fields of `AbstractArrow` and its kin.
+//! `ponytail:` firework rockets, fishing bobbers and lightning are not saved. Upgrade path:
+//! the fields of `FireworkRocketEntity`.
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -57,8 +57,8 @@ fn inherited(like: &Entity) -> Vec<Metadata> {
 }
 
 impl State {
-    /// A player uses an entity with `hand`: an animal takes its food, and a cart does what
-    /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
+    /// A player uses an entity with `hand`: a water bucket scoops a fish up, an animal takes
+    /// its food, and a cart does what its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(
         &mut self,
         player: EntityId,
@@ -68,6 +68,7 @@ impl State {
     ) {
         self.note_click(player, target, false);
         if !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
         {

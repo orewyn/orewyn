@@ -66,6 +66,9 @@ interface types {
     kind: string,
     plugin: string,
     number: u32,
+    /// The high and low half of its UUID.
+    uuid-high: u64,
+    uuid-low: u64,
     x: f64,
     y: f64,
     z: f64,
@@ -348,6 +351,7 @@ world world-plugin {
   import host:rays/query@0.1.0;
   import host:images/render@0.1.0;
   import host:jobs/run@0.1.0;
+  import host:cluster/services@0.1.0;
   import host:profiles/lookup@0.1.0;
   import host:http/serve@0.1.0;
   import host:http/send@0.1.0;

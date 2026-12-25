@@ -3,9 +3,10 @@
 use serde_json::Value;
 use tokio::net::TcpStream;
 
+use super::Target;
+use crate::edge::forwarding::{self, Forwarded, ForwardingSecret};
 use crate::edge::io::{frame_limit, payload_into};
 use crate::edge::text::plain;
-use crate::net::auth::session::Profile;
 use crate::net::{Connection, ConnectionConfig, NetError};
 use crate::protocol::generated::handshake::serverbound::Intention;
 use crate::protocol::generated::login::Clientbound;
@@ -14,7 +15,9 @@ use crate::protocol::generated::login::serverbound::{
 };
 use crate::protocol::generated::types::{GameProfile, Intent};
 use crate::protocol::marker::Serverbound;
-use crate::protocol::{BoundedString, DecodeError, Packet, Uuid, read_varint};
+use crate::protocol::{
+    BoundedString, BoundsError, DecodeError, Packet, RestBytes, Uuid, read_varint,
+};
 
 /// Flag of `apply_options`: turn on encryption.
 const OPTION_ENCRYPTION: i8 = 1;
@@ -32,8 +35,14 @@ pub(super) enum Failure {
     Decode(#[from] DecodeError),
     #[error("it has online-mode on: set online-mode=false, the proxy checks the players")]
     Online,
+    #[error(
+        "it did not ask who the player is: turn on Velocity forwarding there, or set `forwarding = \"none\"`"
+    )]
+    NotForwarded,
     #[error("it refused the login: {0}")]
     Refused(Value),
+    #[error(transparent)]
+    Answer(#[from] BoundsError),
 }
 
 impl Failure {
@@ -71,14 +80,14 @@ impl Pending {
     }
 }
 
-/// Connects to `address` and logs in as `player`, with the version and the
+/// Connects to `to` and logs in as `player`, with the version and the
 /// address that the player's own handshake named.
 pub(super) async fn run(
-    address: &str,
+    to: &Target,
     hello: &Intention,
-    player: &Profile,
+    player: &Forwarded,
 ) -> Result<Joined, Failure> {
-    let stream = TcpStream::connect(address).await?;
+    let stream = TcpStream::connect(&to.address).await?;
     let peer = stream.peer_addr()?;
     let mut conn = Connection::new(stream, peer, ConnectionConfig::default());
     conn.set_frame_limit(frame_limit::CONFIGURATION);
@@ -95,12 +104,13 @@ pub(super) async fn run(
     send(
         &mut conn,
         &Hello {
-            name: BoundedString::truncated(&player.name),
-            profile_id: player.id,
+            name: BoundedString::truncated(&player.profile.name),
+            profile_id: player.profile.id,
         },
     )
     .await?;
     let mut compression = None;
+    let mut forwarded = false;
     loop {
         let frame = conn.read_frame().await?;
         let mut body = frame.as_slice();
@@ -114,6 +124,10 @@ pub(super) async fn run(
             // A negative threshold means no compression.
             Clientbound::SetupCompression(c) => compression = usize::try_from(c.threshold.0).ok(),
             Clientbound::LoginFinished(f) => {
+                // Without the question the instance made up an identity of its own.
+                if to.forwarding.is_some() && !forwarded {
+                    return Err(Failure::NotForwarded);
+                }
                 let compression = compression.filter(|_| f.options & OPTION_COMPRESSION != 0);
                 return Ok(Joined {
                     profile: f.profile,
@@ -122,7 +136,7 @@ pub(super) async fn run(
                 });
             }
             Clientbound::LoginDisconnect(d) => return Err(Failure::Refused(d.reason.value())),
-            // The proxy has no cookies for another server and no plugin channels.
+            // The proxy has no cookies for another server.
             Clientbound::CookieRequest(c) => {
                 let answer = CookieResponse {
                     key: c.key,
@@ -131,14 +145,32 @@ pub(super) async fn run(
                 send(&mut conn, &answer).await?;
             }
             Clientbound::CustomQuery(q) => {
+                let asked = q.channel.to_string() == forwarding::CHANNEL;
+                let payload = match &to.forwarding {
+                    Some(secret) if asked => {
+                        forwarded = true;
+                        Some(signed(secret, player, &q.payload)?)
+                    }
+                    // Any other question is one that the proxy does not know.
+                    _ => None,
+                };
                 let answer = CustomQueryAnswer {
                     transaction_id: q.transaction_id,
-                    payload: None,
+                    payload,
                 };
                 send(&mut conn, &answer).await?;
             }
         }
     }
+}
+
+/// The answer to the forwarding question with data `requested`.
+fn signed(
+    secret: &ForwardingSecret,
+    player: &Forwarded,
+    requested: &[u8],
+) -> Result<RestBytes<1_048_576>, BoundsError> {
+    RestBytes::new(forwarding::write(secret, player, requested))
 }
 
 async fn send<P: Packet<DirectionMarker = Serverbound>>(

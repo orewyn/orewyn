@@ -11,6 +11,11 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 mod book;
 mod brewing;
 mod container;
+// Only the kernel reads it.
+#[cfg(feature = "instance")]
+mod entity;
+#[cfg(feature = "instance")]
+pub(crate) use entity::ItemEntity;
 mod food;
 mod kept;
 mod kind;

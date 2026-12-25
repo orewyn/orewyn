@@ -23,9 +23,6 @@ pub(super) fn mob_of(item: &str) -> Option<(&'static str, &'static str)> {
 }
 
 /// Lets the mob of `item` out where its water went, even where the water boiled away.
-///
-/// ponytail: the mob takes no variant, name or health from the item. Upgrade path: the item
-/// components of entities (#680).
 pub(super) fn release(w: &World<'_>, item: &str, mut done: Done) -> Done {
     if let Some((kind, sound)) = mob_of(item) {
         done.mob = Some(kind);
