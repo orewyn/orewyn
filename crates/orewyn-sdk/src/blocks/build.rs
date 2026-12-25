@@ -1,11 +1,10 @@
-//! Large builds: blocks and block entities over as many ticks as they take, with shapes and
-//! block text of [`satchel`](crate::satchel).
+//! Large builds: blocks and block entities over as many ticks as they take.
 
 use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::vec::Vec;
 
-use satchel::geom::BlockPos;
+use orewyn_shared::world::BlockPos;
 
 use super::calls::block_bytes;
 use super::{BlockEntity, BlockState};
@@ -123,8 +122,8 @@ impl Ctx {
         Ok(())
     }
 
-    /// Sets one state at every position of a shape or of block text, such as
-    /// [`satchel::shapes`](crate::satchel::shapes), over as many ticks as it takes, as
+    /// Sets one state at every position of a list, such as the blocks of a
+    /// shape, over as many ticks as it takes, as
     /// [`Ctx::build`] does.
     ///
     /// # Errors

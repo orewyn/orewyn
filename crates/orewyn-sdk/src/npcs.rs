@@ -1,4 +1,4 @@
-//! Player NPCs (`host:npcs/write`): spawns what [`satchel::npc::Npc`] describes, and
+//! Player NPCs (`host:npcs/write`): spawns what [`Npc`] describes, and
 //! dresses and animates it. A hit or a use of one is the event
 //! [`PlayerAttack`](crate::events::PlayerAttack) or
 //! [`PlayerInteractEntity`](crate::events::PlayerInteractEntity).
@@ -14,9 +14,11 @@
 
 mod acts;
 mod form;
+mod npc;
 mod pose;
 pub use acts::{NpcAnimation, NpcSlot};
 pub use form::NpcForm;
+pub use npc::{ALL_SKIN_PARTS, Npc, Skin};
 pub use pose::NpcPose;
 
 #[cfg(orewyn_worlds)]
@@ -35,9 +37,7 @@ impl NpcForm {
 mod calls {
     use alloc::format;
 
-    use satchel::npc::Npc;
-
-    use super::NpcForm;
+    use super::{Npc, NpcForm};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
@@ -48,8 +48,7 @@ mod calls {
         /// plugin numbers its own NPCs in each world. Needs `host:npcs/write`.
         ///
         /// ```
-        /// use orewyn::satchel::geom::Vec3;
-        /// use orewyn::satchel::npc::Npc;
+        /// use orewyn::npcs::Npc;
         /// use orewyn::prelude::*;
         ///
         /// fn guide(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -95,8 +94,7 @@ mod calls {
         ///
         /// ```
         /// use orewyn::npcs::NpcForm;
-        /// use orewyn::satchel::geom::Vec3;
-        /// use orewyn::satchel::npc::Npc;
+        /// use orewyn::npcs::Npc;
         /// use orewyn::prelude::*;
         ///
         /// fn shopkeeper(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {

@@ -1,6 +1,6 @@
 # 0605. Satchel in its own repository
 
-Status: accepted
+Status: superseded in part by [ADR i0552](i0552-the-sdk-stands-without-satchel.md): orewyn no longer depends on Satchel, and its guide and skill moved to orewyn/satchel
 
 ## Context
 
