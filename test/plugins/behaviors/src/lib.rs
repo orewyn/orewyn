@@ -41,6 +41,7 @@ fn text(s: &str) -> Vec<Span> {
         text: s.to_string(),
         color: None,
         style: 0,
+        extra: None,
     }]
 }
 
@@ -328,11 +329,13 @@ fn field_decision(field: &str) -> PingDecision {
                     text: "Hello ".to_string(),
                     color: Some("gold".to_string()),
                     style: 1,
+                    extra: None,
                 },
                 Span {
                     text: "from a plugin".to_string(),
                     color: None,
                     style: 2,
+                    extra: None,
                 },
             ]),
             ..nothing()

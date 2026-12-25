@@ -35,12 +35,17 @@ async fn start(plugin: &str) -> (Instance, Dir) {
     (instance, dir)
 }
 
-/// Says a word to the plugin and returns what it answers, if anything.
-async fn say(ann: &mut Player, word: &str) -> String {
+/// Says a word to the plugin and returns the messages that answer it.
+async fn heard(ann: &mut Player, word: &str) -> Vec<String> {
     ann.client.say(word).await.unwrap();
     let mut told = ann.wait(500).await;
     told.retain(|m| !m.starts_with('<'));
-    told.join("\n")
+    told
+}
+
+/// What [`heard`] returns, as one text.
+async fn say(ann: &mut Player, word: &str) -> String {
+    heard(ann, word).await.join("\n")
 }
 
 #[tokio::test]
@@ -51,12 +56,11 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
     ann.wait(300).await;
 
     // The kit's armour earns an advancement, which the chat tells of; the plugin says nothing.
-    let answer = say(&mut ann, "kit").await;
+    let answer = heard(&mut ann, "kit").await;
     assert!(
-        answer.starts_with("chat.type.advancement.task(Ann,"),
-        "{answer}"
+        matches!(&answer[..], [only] if only.starts_with("chat.type.advancement.task(Ann,")),
+        "{answer:?}"
     );
-    assert!(!answer.contains('\n'), "{answer}");
     // The client sees it: the helmet worn, the items in the hotbar.
     assert_eq!(
         ann.own.at(5).map(|s| (s.item, s.damage)),

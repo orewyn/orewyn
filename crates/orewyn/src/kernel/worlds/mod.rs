@@ -113,6 +113,8 @@ pub struct Worlds {
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    /// The named texts that plugins set for players.
+    placeholders: RwLock<placeholders::Placeholders>,
 }
 
 pub(super) fn lock_err() -> String {
@@ -153,6 +155,7 @@ impl Worlds {
             items: RwLock::default(),
             carried: RwLock::default(),
             entity_views: RwLock::default(),
+            placeholders: RwLock::default(),
             searchable: RwLock::default(),
             physics: RwLock::default(),
             paths: Mutex::default(),
@@ -201,8 +204,11 @@ pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod inventory;
 mod jobs;
+mod limits;
+pub use limits::WorldLimits;
 mod offers;
 mod permissions;
+mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 pub use plugin_data::{DataOwner, DataWrite};
@@ -228,7 +234,7 @@ mod requests;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
-pub use sender::{Sender, Sent, WorldLimits};
+pub use sender::{Sender, Sent};
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
 mod world_settings;

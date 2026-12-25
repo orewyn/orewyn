@@ -1,4 +1,4 @@
-//! Who asks something of the worlds, what travels on the bus, and the limits on both.
+//! Who asks something of the worlds, and what travels on the bus.
 
 /// The copy that makes a request: its plugin, world and region. Requests
 /// from different copies are put in the order of their senders, so the
@@ -30,15 +30,4 @@ pub struct Sent {
     pub seq: u64,
     /// The bytes.
     pub payload: Vec<u8>,
-}
-
-/// Limits of the bus and of the world count.
-#[derive(Debug, Clone, Copy)]
-pub struct WorldLimits {
-    /// Most worlds, persistent and temporary.
-    pub max_worlds: usize,
-    /// Largest bus payload in bytes.
-    pub bus_payload: usize,
-    /// Most bus messages that one copy sends in one tick.
-    pub bus_per_tick: u32,
 }

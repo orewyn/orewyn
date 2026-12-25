@@ -1,6 +1,6 @@
 # Run orewyn
 
-This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. There are no mobs yet.
+This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, but do not act yet.
 
 ## What you need
 
@@ -59,6 +59,9 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Opening a vanilla world saved by 26.4.1. A world from 1.18 or newer is upgraded as it opens ([worlds](worlds.md#open-a-world-of-an-older-version)).
 - Temporary worlds made from templates, and worlds in the Polar or Slime format.
 - Walking in survival mode (the default world), with other players visible, with what they hold and wear, their arm swings and the cracks in the blocks that they mine; impossible moves and moves into blocks are set back. Position, rotation and game mode survive a restart.
+- Water and lava that flow, ladders and other climbing, blocks that slow, lift or bounce a player, and gliding on an elytra.
+- Bows, crossbows, tridents, snowballs, eggs, ender pearls, thrown potions, wind charges and firework rockets.
+- Placing armour stands, item frames, paintings and minecarts.
 - Breaking and placing blocks in creative and survival mode, with neighbour rules and light updates.
 - The pick key (middle click) on a block, which selects its item, fetches it from the inventory, or in creative mode adds it, with the block entity's data when the client asks for it. A block placed from an item keeps what the item holds; only an operator gives signs, lecterns, command blocks and spawners their data. On an entity it does nothing yet.
 - Beds, sleeping through the night, respawn anchors and the phantoms that come to those who do not sleep, as in vanilla ([what differs](../design/world-rules.md#phantoms)).
@@ -77,10 +80,10 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 - Jukeboxes: using a disc on an empty one puts it in, and using a full one pops the disc out; a hopper or dropper fills them too. They play the disc, give a signal of 15 while it plays and tell comparators which disc it is; a hopper takes the disc out when the song ends. A broken jukebox drops its disc.
 - Flower pots, decorated pots, chiseled bookshelves and shelves hold what a player or a hopper puts in, keep it over a restart and drop it when broken; powered shelves join and swap the hotbar.
 - Eyeblossoms, in the ground and in flower pots, open at night and close by day on random ticks, with their sound and particle, and one that turns takes those near it along.
-- Campfires, beehives, copper golem statues, creaking hearts, dried ghasts, the dragon egg and scaffolding answer clicks, water and time as in vanilla, and cooked food drops off a campfire. An axe strips logs and wood and scrapes a stage of weathering or the wax off copper, honeycomb waxes copper, a hoe tills dirt into farmland (coarse and rooted dirt into dirt, rooted dirt dropping hanging roots) and a shovel makes dirt paths. There are no bees ([#810](https://github.com/orewyn/orewyn/issues/810)) or creaking ([#811](https://github.com/orewyn/orewyn/issues/811)) yet, and test blocks have no screens ([#812](https://github.com/orewyn/orewyn/issues/812)).
+- Campfires, beehives, copper golem statues, creaking hearts, dried ghasts, the dragon egg and scaffolding answer clicks, water and time as in vanilla, and cooked food drops off a campfire. An axe strips logs and wood and scrapes a stage of weathering or the wax off copper, honeycomb waxes copper, a hoe tills dirt into farmland (coarse and rooted dirt into dirt, rooted dirt dropping hanging roots) and a shovel makes dirt paths. There are no bees ([#810](https://github.com/orewyn/orewyn/issues/810)) or creaking ([#811](https://github.com/orewyn/orewyn/issues/811)) yet.
 - Dropped items: the drop key and throwing from a screen, containers spill what they held, items merge, are picked up and despawn after 5 minutes (not yet saved over a stop). Furnaces pay their experience as orbs. A block broken in survival drops its vanilla loot (ores give no experience yet; a block that water washes away or a decayed leaf drops nothing).
 - The sounds and block effects of what other players do: placing and breaking, doors, chest lids, fire, lava, portals, buckets, bone meal and plants that break by themselves ([worlds](../design/worlds.md#sounds-and-block-effects)).
-- Chat, vanilla commands that need no mobs (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle ([commands](commands.md)).
+- Chat, vanilla [commands](commands.md) (type `op YourName` in the terminal to use `/gamemode` and F3+F4), operator levels, bans and the whitelist, and the day cycle.
 - [Spectating](#spectating): a spectator views through an entity or a player, and goes to players with the spectator menu.
 - A world border for each dimension, which players see and cannot cross or build beyond (`worldborder`, [commands](commands.md#world-border)). It hurts a survival or adventure player who is past its safe zone.
 - Plugins: they load from the plugin folder, change what players see, and reload while the instance runs.
@@ -98,11 +101,13 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 
 ## What does not work
 
-- No entities or mobs other than players. Potions can be drunk or thrown.
-- No fluid flow, climbing, block effects on movement or elytra physics.
-- Jigsaw structures such as villages and bastion remnants, strongholds, mineshafts, Nether fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals and the ocean structures (monuments, ruins, shipwrecks, buried treasure) place their blocks: the others shape the terrain at most. Mineshafts have their chest minecarts, and end city ships their framed elytra. No mobs come with them, ruined portals do not light, and there is no dragon fight.
-- Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when a player first opens it (treasure maps stay blank, and breaking a container that nobody opened gives nothing), and a block that a player or plugin places gets no block entity (a hopper, beacon, conduit, test block and test instance block do).
-- A thunderstorm strikes lightning and lets monsters spawn by day ([weather](../design/world-rules.md#weather)). Mobs have no health yet, so a strike harms players and changes or removes mobs and things as vanilla does.
+- Mobs spawn and despawn as in vanilla, and `/summon` adds one, but vanilla mobs do not act: they do not walk on their own, attack or trade, and players cannot hurt them, as mobs have no health yet. A [plugin can make its own mobs](sdk/mobs.md).
+- Boats cannot be placed, and players cannot ride a mount, a minecart or a boat ([#635](https://github.com/orewyn/orewyn/issues/635), [#215](https://github.com/orewyn/orewyn/issues/215)).
+- Players cannot write on signs or in books ([#259](https://github.com/orewyn/orewyn/issues/259)).
+- The anvil, grindstone and loom open no screen ([#249](https://github.com/orewyn/orewyn/issues/249)).
+- Every vanilla structure places its blocks, but the mobs that vanilla places with a structure, such as villagers, evokers and elder guardians, do not appear, and there is no dragon fight.
+- Block entities are sent with their data, but nothing runs a spawner, a bee nest or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when it is first opened or broken (treasure maps stay blank), and a block that a player or plugin places gets no block entity until something is written to it (a hopper, beacon, conduit, test block and test instance block do).
+- A thunderstorm strikes lightning and lets monsters spawn by day ([weather](../design/world-rules.md#weather)). A strike harms players, and changes or removes mobs and things as vanilla does.
 - Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds-010)). Loading saved chunks costs far less. [`pregenerate`](worlds.md#generate-a-world-ahead-of-its-players) makes the terrain before players arrive.
 - A save runs inside a tick, so a tick with many changed chunks to save is long ([measurements](../design/performance.md#saving-010)).
 

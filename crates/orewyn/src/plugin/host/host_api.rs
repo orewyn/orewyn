@@ -5,7 +5,8 @@
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{
-    host_data, host_plugin_data, host_queued, host_storage, host_world_settings, host_worlds,
+    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_settings,
+    host_worlds,
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
@@ -73,7 +74,6 @@ pub fn call(
             world_call(worlds, &by, contract, function, args)
         }
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
-        ("host:data/read" | "host:data/write", f, a) => host_plugin_data::call(worlds, &by, f, a),
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
@@ -138,7 +138,24 @@ pub fn call(
         ("host:settings/read", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
-        (_, f, _) => Err(bad(f)),
+        _ => stored(worlds, &by, contract, function, args),
+    }
+}
+
+/// The contracts of what plugins store: values on chunks and blocks, and placeholders.
+fn stored(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    contract: &str,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match contract {
+        "host:data/read" | "host:data/write" => host_plugin_data::call(worlds, by, function, args),
+        "host:placeholders/read" | "host:placeholders/write" => {
+            host_placeholders::call(worlds, by, function, args)
+        }
+        _ => Err(bad(function)),
     }
 }
 

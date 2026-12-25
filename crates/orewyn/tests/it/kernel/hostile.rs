@@ -52,7 +52,7 @@ proptest! {
         let mut decided = Vec::new();
         for (i, (field, op, band, rank)) in list.into_iter().enumerate() {
             let name = def.fields[field % def.fields.len()].name.clone();
-            if let Ok(decision) = ingest::check(def, &declared, Decision { field: name, op }) {
+            if let Ok(decision) = ingest::check(def, &declared, Decision { field: name, op }, &|_| true) {
                 let band = [Band::Admin, Band::Protection, Band::Gameplay, Band::Cosmetic][band];
                 let plugin = format!("f:p{}", i % 5).parse().unwrap();
                 decided.push(Decided { origin: Origin { band, rank, plugin }, decision });

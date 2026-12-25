@@ -136,6 +136,15 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
+### Placeholders
+
+A plugin with `host:placeholders/write` sets named texts that other plugins show ([ADR i0534](../adr/i0534-placeholders.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a name is 1 to 64 of a fixed set of characters and a value one line of at most 256 bytes. A read takes at most 64 keys, and a plugin holds at most 64 names for a player. A player's values go when the player leaves.
+- **review**: the host puts the writer's ID before each name, so no plugin can pose as another.
+- **review**: a value is untrusted text. `fill_placeholders` returns plain text, and a plugin that parses it as markup would let the owner of a value add clicks.
+- **review**: any plugin with the read permission reads all values, so a plugin sets nothing there that another may not see.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR i0529](../adr/i0529-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):
