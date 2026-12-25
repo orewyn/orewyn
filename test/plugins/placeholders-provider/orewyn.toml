@@ -1,0 +1,13 @@
+# Sets a placeholder, hangs and traps on command, for the integration tests of
+# `host:placeholders`.
+[[plugin]]
+id = "test:economy"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:placeholders/write",
+    "host:players/message",
+]
