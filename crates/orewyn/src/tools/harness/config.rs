@@ -38,12 +38,13 @@ impl ScopeKind {
 /// ([ADR 0091](../../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)).
 pub fn text(
     plan: &Plan,
+    data: &Path,
     dir: &Path,
     ids: &[String],
     tested: &[String],
     scope: ScopeKind,
 ) -> String {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let data = data.display().to_string();
     let worlds = world_ids(&plan.worlds);
     let ops = dir.join(OPS_FILE).display().to_string();
     let mut out = format!(
