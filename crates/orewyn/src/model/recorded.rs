@@ -143,7 +143,7 @@ impl EdgeLink {
                 Fed::Nothing
             }
             Input::Acted(acted) => {
-                self.acted(acted);
+                self.queue_action(acted);
                 Fed::Nothing
             }
             Input::Login(request) => self.feed_login(request),

@@ -66,6 +66,7 @@ pub struct Ctx {
     pub(crate) messages: Vec<Message>,
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
+    pub(crate) arrival: Option<core::time::Duration>,
     /// The large builds that still have blocks to write, oldest first.
     #[cfg(orewyn_worlds)]
     pub(crate) builds: alloc::collections::VecDeque<crate::blocks::build::Job>,
@@ -87,6 +88,7 @@ impl Ctx {
             messages: Vec::new(),
             event_id: 0,
             event_world: String::new(),
+            arrival: None,
             #[cfg(orewyn_worlds)]
             builds: alloc::collections::VecDeque::new(),
             #[cfg(orewyn_worlds)]
@@ -116,6 +118,16 @@ impl Ctx {
     #[must_use]
     pub fn event_world(&self) -> &str {
         &self.event_world
+    }
+
+    /// When the client's message behind the event of this call reached the instance,
+    /// measured from when the tick before took the client messages. Two events
+    /// of one tick differ by their real distance, and events of following ticks by
+    /// about 50 ms more. `None` when no client message raised the event, or the
+    /// call is for no event. A replay gives the recorded values.
+    #[must_use]
+    pub const fn arrival(&self) -> Option<core::time::Duration> {
+        self.arrival
     }
 
     /// The rows of a query of the manifest.

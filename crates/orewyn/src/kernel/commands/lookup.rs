@@ -65,6 +65,8 @@ struct Waiting {
     by: Option<EntityId>,
     rcon: bool,
     line: String,
+    /// When the client's line arrived.
+    arrival: Option<u32>,
     /// The RCON client that waits for what the line says.
     reply: Option<oneshot::Sender<String>>,
     answer: Option<Receiver<Lookup>>,
@@ -148,6 +150,7 @@ impl State {
             by: by.player,
             rcon: by.rcon,
             line: line.to_owned(),
+            arrival: self.actions.arrival,
             reply: None,
             answer,
         });
@@ -210,7 +213,9 @@ impl State {
                 // not fill in: raise it again, now that the name is known.
                 if ran.is_ok() && is_plugin_command(&waiting.line) {
                     let again = ClientAction::Command(waiting.line);
+                    self.actions.arrival = waiting.arrival;
                     self.queue_watched(p, again, &mut std::collections::BTreeMap::new());
+                    self.actions.arrival = None;
                 }
             }
             Some(_) => {}

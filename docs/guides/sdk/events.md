@@ -271,6 +271,8 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 # let _ = check;
 ```
 
+`ctx.tick()` tells events of different ticks apart. Inside a tick, `ctx.arrival()` tells when the client's message reached the instance, counted from when the tick before took the client messages, so two clicks of one tick are as far apart as their two values. It holds for every event that a client's action raises, is `None` for all others, and a replay gives the recorded value ([ADR i1196](../../adr/i1196-client-events-carry-their-arrival.md)). Values of 50 ms or more mean that the tick ran long.
+
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
 ### What blocks do by themselves
