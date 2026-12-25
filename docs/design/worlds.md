@@ -15,7 +15,7 @@ A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecra
 
 ## The End (0.1.2)
 
-`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain, biomes, features (spikes, chorus plants, small islands, gateways) and light match vanilla. The dragon fight is 0.3.6.
+`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain, biomes, features (spikes, chorus plants, small islands, gateways) and light match vanilla. Each spike carries its [end crystal](#end-crystals). The dragon fight is 0.3.6.
 
 ## Engine contracts for worlds (0.1.0)
 
@@ -135,6 +135,12 @@ TNT is primed by a redstone signal, flint and steel, a fire charge, fire that bu
 
 Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
+### End crystals
+
+A player places a crystal on obsidian or bedrock that has air above and nothing in the way, and each spike of a new End carries one above its fire ([ADR i1279](../adr/i1279-end-crystals.md)). A hand, an arrow, a trident, anything thrown or a charge takes a crystal away and sets off an explosion of radius 6 where it stood. An explosion that reaches a crystal takes it away without a second one. A crystal is saved as vanilla's `minecraft:end_crystal`, with `ShowBottom` and `beam_target`; a beam shows where saved data gives it a target.
+
+Not yet as in vanilla: loose items and orbs do not keep a crystal from being placed, a placed block may overlap one, mobs' blows and fire leave it alone, and no fire is relit under it. The dragon does not heal from it (0.3.6).
+
 ## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
@@ -189,13 +195,13 @@ Not as vanilla: a player that joins inside a portal has no cooldown, an End arri
 
 Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR i0191](../adr/i0191-entity-data-is-upgraded-as-it-loads.md)). Falling blocks, primed TNT, minecarts and the placed entities are chunk data. Mobs, dropped items, experience orbs, arrows, tridents, thrown things ([ADR i1124](../adr/i1124-shots-are-saved-with-their-chunk.md)) and the entities of plugins are entities of the store that are saved with their chunk ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the kernel writes them into the chunk before a save or an unload, and takes them up when the chunk loads. A chunk that is not loaded and has an entity in it loads for that, so that it can be saved ([ADR i1125](../adr/i1125-entities-load-the-chunk-they-are-in.md)). A mob of a vanilla world shows the colour, variant and name of its NBT, which `vanilla:anvil` reads ([ADR i1123](../adr/i1123-loaded-mobs-show-their-looks.md)). Its display and interaction entities are run too, and show their saved looks ([ADR i1126](../adr/i1126-loaded-displays-are-shown.md)). Every other entity is kept as it is.
 
-Armour stands, item frames, glow item frames and paintings are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
+Armour stands, item frames, glow item frames, paintings and [end crystals](#end-crystals) are chunk data in `Chunk::placed`, as block entities are ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)). They load from the entity files with their chunk, are saved with it and are copied with it. Each keeps its original NBT, which is written back verbatim. While the chunk is loaded, tracking gives each a client-visible ID.
 
 A player places them as in vanilla: on the same faces, with the same need for support and room. A painting gets a variant picked at random among the largest placeable ones that fit, from the facts in `data/vanilla`. Not yet as in vanilla:
 
 - Support is judged by whole cubes, not by collision shapes.
 - An armour stand does not fall, and does not rest on slabs.
-- A hanging entity is not popped off when its support goes, and none of the four can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
+- A hanging entity is not popped off when its support goes, and none of these but the end crystal can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
 - The `entity_data` and `custom_name` components of the item are not applied.
 - Plugins do not list these entities. They can store values on one that a player hits or uses, by its UUID ([ADR i1140](../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).

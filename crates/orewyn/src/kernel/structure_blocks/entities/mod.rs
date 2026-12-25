@@ -7,3 +7,5 @@ mod collect;
 mod discard;
 mod place;
 mod shape;
+
+pub(crate) use shape::placed_box;

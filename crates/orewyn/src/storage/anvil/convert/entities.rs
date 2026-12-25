@@ -19,13 +19,14 @@ mod tame;
 const MARK: &str = "orewyn";
 
 /// The types that are chunk data of another kind, unless orewyn marked the entity.
-const ELSEWHERE: [&str; 6] = [
+const ELSEWHERE: [&str; 7] = [
     "falling_block",
     "tnt",
     "armor_stand",
     "item_frame",
     "glow_item_frame",
     "painting",
+    "end_crystal",
 ];
 
 fn elsewhere(nbt: &NbtCompound) -> bool {

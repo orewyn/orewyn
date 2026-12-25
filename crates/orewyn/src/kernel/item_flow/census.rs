@@ -190,7 +190,7 @@ impl State {
                     let nbt: &[Vec<u8>] = match &entity.body {
                         PlacedBody::Stand(stand) => &stand.equipment,
                         PlacedBody::Frame(frame) => std::slice::from_ref(&frame.item),
-                        PlacedBody::Painting { .. } => &[],
+                        PlacedBody::Painting { .. } | PlacedBody::Crystal { .. } => &[],
                     };
                     let stacks: Vec<ItemStack> = nbt
                         .iter()

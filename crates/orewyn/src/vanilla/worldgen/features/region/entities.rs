@@ -33,6 +33,13 @@ pub enum StructureEntity {
         /// Its saved data, with its position and rotation in the world and no UUID.
         nbt: Compound,
     },
+    /// The end crystal on an obsidian column of the End.
+    EndCrystal {
+        /// The block it stands in.
+        block: [i32; 3],
+        /// Which way it is turned.
+        yaw: f32,
+    },
     /// A mob of a structure template.
     Mob {
         /// The block it stands in.
@@ -49,6 +56,7 @@ impl StructureEntity {
             Self::ChestCart { at, .. } => *at,
             Self::ItemFrame { block, .. }
             | Self::ArmorStand { block, .. }
+            | Self::EndCrystal { block, .. }
             | Self::Mob { block, .. } => *block,
         }
     }
