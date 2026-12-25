@@ -27,7 +27,9 @@ interface read {
   latency: func(player: player-handle) -> result<s32, string>;
 
   /// What the player's body does, as `key=value` lines: `sneaking`, `sprinting`,
-  /// `swimming` and `gliding` (`true` or `false`), as of the start of this tick.
+  /// `swimming`, `gliding` and `using-item` (`true` or `false`), as of the
+  /// start of this tick. `using-item` is eating, drinking, drawing a bow,
+  /// crossbow or trident, or blocking with a shield.
   stance: func(player: player-handle) -> result<string, string>;
 
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not

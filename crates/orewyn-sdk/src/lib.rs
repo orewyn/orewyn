@@ -27,12 +27,11 @@
 //! | [`rays`] | What a line meets first: blocks, entities and players |
 //! | [`sensors`] | What mobs see around them |
 //! | [`images`] | Rendering pictures of a world |
+//! | [`jobs`] | Long calculations beside the tick |
 //! | [`profiles`] | The profiles and skins of players, online or not |
 //! | [`placeholders`] | Named texts that plugins show each other's players |
-//! | [`advancements`] | Advancements |
-//! | [`progress`] | A player's advancements, statistics and toasts |
-//! | [`loot`] | Loot tables |
-//! | [`recipe`] | Recipes |
+//! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
+//! | [`loot`], [`recipe`] | Loot tables and recipes |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
@@ -96,6 +95,7 @@ pub mod images;
 pub mod instance;
 pub mod inventory;
 pub mod items;
+pub mod jobs;
 pub mod loot;
 pub mod manifest;
 pub mod menus;

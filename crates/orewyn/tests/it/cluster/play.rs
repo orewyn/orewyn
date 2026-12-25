@@ -16,8 +16,7 @@ use super::messages::{WAIT, cluster};
 use crate::common;
 
 /// The game settings, the same on both sides of the comparison.
-const WORLDS: &str =
-    "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
+const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
 
 async fn standalone() -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");

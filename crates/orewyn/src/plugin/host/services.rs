@@ -7,6 +7,7 @@ use crate::kernel::PluginFolder;
 use crate::plugin::host::db::PluginDb;
 use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
+use crate::plugin::host::jobs::JobPool;
 use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
 
@@ -15,6 +16,8 @@ use crate::plugin::host::render::Renderer;
 pub struct HostServices {
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
+    /// `host:instance`: `cluster.name`, empty when unset.
+    pub instance_name: String,
     /// `host:instance`: what the kernel says about the running instance.
     pub facts: std::sync::Arc<crate::model::InstanceFacts>,
     /// `host:database`.
@@ -23,6 +26,8 @@ pub struct HostServices {
     pub structures: Locator,
     /// `host:images`.
     pub images: Renderer,
+    /// `host:jobs`.
+    pub jobs: JobPool,
     /// `host:profiles`.
     pub profiles: PluginProfiles,
     /// `host:http/send`.
@@ -34,9 +39,10 @@ pub struct HostServices {
 
 impl HostServices {
     /// For a replay: the services that answer later stay off, the config's facts do not.
-    pub(crate) fn unanswered(offline_mode: bool) -> std::sync::Arc<Self> {
+    pub(crate) fn unanswered(config: &crate::config::Config) -> std::sync::Arc<Self> {
         std::sync::Arc::new(Self {
-            offline_mode,
+            offline_mode: config.offline_mode(),
+            instance_name: config.instance_name.clone(),
             ..Self::default()
         })
     }

@@ -40,6 +40,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
+        name: "plugin-limits.job-deadline-ms",
+        doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. 1 to 60000.",
+    },
+    Key {
         name: "plugin-limits.traps-before-disable",
         doc: "Traps before the host disables the plugin and the plugins that need it.",
     },

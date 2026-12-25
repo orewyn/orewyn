@@ -212,6 +212,8 @@ Version 0.1.0; implemented by the host.
 - `tick-time-micros() -> u64`
 - `max-players() -> u32`
 - `plugins() -> String`
+- `plugin-versions() -> String`
+- `instance-name() -> String`
 
 ## `host:inventory/read`
 
@@ -232,6 +234,12 @@ Version 0.1.0; implemented by the host.
 - `select(player: Handle, slot: u8) -> ()`
 - `set-container(target: Handle, x: i32, y: i32, z: i32, items: Vec<u8>) -> ()`
 - `clear-container(target: Handle, x: i32, y: i32, z: i32) -> ()`
+
+## `host:jobs/run`
+
+Version 0.1.0; implemented by the host.
+
+- `start(input: Vec<u8>) -> u64`
 
 ## `host:log/log`
 
