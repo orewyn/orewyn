@@ -172,9 +172,9 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ### Hits
 
-The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. A mob has no fire and no status effects yet, so a burning arrow drops raw meat. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
-Not yet as in vanilla: only a player's swing hurts, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
+Not yet as in vanilla: the surroundings do not hurt, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
 
 ### Leads
 

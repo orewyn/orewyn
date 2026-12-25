@@ -39,13 +39,6 @@ impl<'a> Reader<'a> {
         Ok(i32::from_le_bytes(self.u32()?.to_le_bytes()))
     }
 
-    pub fn i64(&mut self) -> Result<i64, WorldError> {
-        let b = self.take(8)?;
-        let mut a = [0u8; 8];
-        a.copy_from_slice(b);
-        Ok(i64::from_le_bytes(a))
-    }
-
     /// A length that must fit in what is left, so a lying length cannot make a big allocation.
     pub fn count(&mut self, each: usize) -> Result<usize, WorldError> {
         let n = self.u32()? as usize;

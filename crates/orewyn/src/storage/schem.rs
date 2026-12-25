@@ -2,11 +2,11 @@
 //! `orewyn_shared::schematic`; this
 //! reads the blocks and block entities out of stored chunks.
 
+use crate::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::schematic::{BlockEntity, Error, MAX_VOLUME, Schematic};
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos};
 
 /// Why a schematic was not made.

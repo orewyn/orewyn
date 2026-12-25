@@ -6,7 +6,7 @@ Preview: this API changes before 0.7.3.
 
 # Test a plugin
 
-The command `cargo orewyn test` builds the package, then runs `tests/` against a real core in the test process.
+The command `cargo orewyn test` builds the package, then runs `tests/` against a real core in the test process. The core needs the vanilla data (`cargo xtask extract-data` in an orewyn checkout). The command finds it in the SDK's checkout or in the one that built `cargo-orewyn`; else set `OREWYN_DATA_DIR` to a `data/vanilla` folder.
 
 ## Steps
 

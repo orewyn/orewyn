@@ -5,6 +5,7 @@ use orewyn_shared::world::BiomeRegistry;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
+mod items;
 mod moves;
 mod strikes;
 
@@ -114,6 +115,7 @@ fn block_use(
     at: Fact,
     used: &DeedBlock,
     tool: Option<&DeedItem>,
+    smokey: bool,
 ) -> TriggerEvent {
     let trigger = match how {
         BlockDeed::Placed => Trigger::PlacedBlock,
@@ -121,7 +123,10 @@ fn block_use(
         BlockDeed::Used => Trigger::AnyBlockUse,
         BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
     };
-    let location = at.with("block", block(used)).with("tool", held(tool));
+    let location = at
+        .with("block", block(used))
+        .with("tool", held(tool))
+        .with("smokey", Fact::Bool(smokey));
     event(trigger).with("location", location)
 }
 
@@ -178,12 +183,14 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
             block,
             at,
             tool,
+            smokey,
         } => vec![block_use(
             &event,
             *how,
             place(biomes, at),
             block,
             tool.as_ref(),
+            *smokey,
         )],
         Deed::Entered(_)
         | Deed::ChangedDimension { .. }
@@ -191,38 +198,18 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
         | Deed::SlidDown(_) => moves::events(biomes, &event, doer, deed),
-        Deed::Hit { .. } | Deed::LightningStrike { .. } | Deed::ChanneledLightning { .. } => {
-            strikes::events(&event, doer, deed)
-        }
-        Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(stack)),
-        Deed::Fished { rod, item: caught } => {
-            let hooked = event(Trigger::FishingRodHooked).with("rod", item(rod));
-            vec![match caught {
-                Some(caught) => hooked.with("item", item(caught)),
-                None => hooked,
-            }]
-        }
-        Deed::Durability {
-            item: tool,
-            left,
-            delta,
-        } => vec![
-            event(Trigger::ItemDurabilityChanged)
-                .with("item", item(tool))
-                .with("durability", Fact::Number((*left).into()))
-                .with("delta", Fact::Number((*delta).into())),
-        ],
-        Deed::ConstructBeacon(levels) => one(
-            Trigger::ConstructBeacon,
-            "level",
-            Fact::Number((*levels).into()),
-        ),
-        Deed::ContainerLoot(table) => one(
-            Trigger::PlayerGeneratesContainerLoot,
-            "loot_table",
-            id(table),
-        ),
-        Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
-        Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),
+        Deed::Hit { .. }
+        | Deed::Killed(_)
+        | Deed::KilledByPlayer
+        | Deed::Summoned(_)
+        | Deed::LightningStrike { .. }
+        | Deed::ChanneledLightning { .. } => strikes::events(&event, doer, deed),
+        Deed::FilledBucket(_)
+        | Deed::Fished { .. }
+        | Deed::Durability { .. }
+        | Deed::ConstructBeacon(_)
+        | Deed::ContainerLoot(_)
+        | Deed::Crafted(_)
+        | Deed::Unlocked(_) => items::events(&event, deed),
     }
 }

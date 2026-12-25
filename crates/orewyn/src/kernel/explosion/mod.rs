@@ -6,6 +6,7 @@ mod blocks;
 mod carts;
 mod entities;
 mod exposure;
+mod mobs;
 mod rays;
 mod wind;
 

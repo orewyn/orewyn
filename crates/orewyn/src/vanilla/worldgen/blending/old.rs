@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
-use orewyn_shared::world::provider::{OldChunk, WorldStorage};
+use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{BiomeRegistry, ChunkPos};
 
 use super::data::{BlendingData, NewSides};
@@ -27,7 +27,7 @@ struct Known {
 
 /// The old chunks of a world.
 pub struct OldTerrain {
-    storage: Arc<dyn WorldStorage>,
+    storage: Arc<dyn OldChunks>,
     world: String,
     vanilla_dir: PathBuf,
     pub(crate) biomes: BiomeRegistry,
@@ -39,7 +39,7 @@ impl OldTerrain {
     /// The old chunks of `world` in `storage`, over the data in `vanilla_dir`.
     #[must_use]
     pub fn new(
-        storage: Arc<dyn WorldStorage>,
+        storage: Arc<dyn OldChunks>,
         world: String,
         vanilla_dir: &Path,
         biomes: BiomeRegistry,

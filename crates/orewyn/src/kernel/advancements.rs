@@ -11,6 +11,7 @@ use crate::model::item::ItemStack;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
 
 mod rewards;
+mod smoke;
 mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
@@ -123,11 +124,13 @@ impl State {
             return;
         };
         let tool = tool.map(item);
+        let smokey = self.is_smokey(player, pos);
         self.deed(player, || Deed::Block {
             how,
             block,
             at,
             tool,
+            smokey,
         });
     }
 

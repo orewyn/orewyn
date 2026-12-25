@@ -4,6 +4,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
+use orewyn::model::world_storage::{WorldMeta, WorldStorage};
+use orewyn_shared::world::provider::OldChunks;
 
 use common::clients::only;
 use common::plugins;
@@ -11,8 +13,6 @@ use common::worlds::{join, seen};
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::Seen;
-use orewyn_shared::world::codec::WorldMeta;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, DimensionType, Formats, SectionLight,
     Status, Strategy,
@@ -31,6 +31,8 @@ fn worlds(path: &std::path::Path) -> String {
 
 /// Stores one chunk, far from every player: glowstone with a block entity and full light.
 struct Far;
+
+impl OldChunks for Far {}
 
 impl WorldStorage for Far {
     fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {

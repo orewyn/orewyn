@@ -1,9 +1,9 @@
 //! Opening a world, to be written or read-only.
 
+use crate::model::world_storage::WorldMeta;
 use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::DimensionType;
-use orewyn_shared::world::codec::WorldMeta;
 
 use super::{AnvilStorage, Open, lock};
 use crate::storage::anvil::container::RegionFormat;

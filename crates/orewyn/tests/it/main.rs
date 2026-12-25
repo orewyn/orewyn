@@ -8,6 +8,7 @@
 )]
 
 mod advancements;
+mod advancements_creatures;
 mod advancements_deeds;
 mod advancements_falls;
 mod animals_world;
@@ -65,6 +66,7 @@ mod dispensed_data;
 mod dispensed_equipment;
 mod dispensed_fireballs;
 mod dispensed_minecarts;
+mod dispensed_shears;
 mod dispensers;
 mod displays;
 mod drops;
@@ -138,6 +140,7 @@ mod mobs;
 mod mobs_breeding;
 mod mobs_hurt;
 mod mobs_leash;
+mod mobs_shot;
 mod mobs_taming;
 mod mobs_vanilla;
 mod model;

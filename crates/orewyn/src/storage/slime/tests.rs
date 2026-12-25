@@ -152,7 +152,7 @@ fn an_unfinished_chunk_keeps_its_status() {
 
 #[test]
 fn entities_and_poi_go_through_the_anvil_files() {
-    use orewyn_shared::world::provider::WorldStorage as _;
+    use crate::model::world_storage::WorldStorage as _;
     let dir = tempfile::tempdir().unwrap();
     let anvil = crate::storage::anvil::AnvilStorage::new(slime().codec);
     let path = dir.path().join("world").display().to_string();

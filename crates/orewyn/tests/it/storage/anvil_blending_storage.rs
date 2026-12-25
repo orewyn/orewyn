@@ -1,9 +1,10 @@
 //! Which stored chunks the storage provider calls old, for new terrain to blend with.
 #![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
 
+use orewyn::model::world_storage::WorldStorage;
 use orewyn::storage::anvil::{AnvilStorage, ChunkCodec};
 use orewyn::wire::{Nbt, NbtCompound};
-use orewyn_shared::world::provider::WorldStorage;
+use orewyn_shared::world::provider::OldChunks;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
