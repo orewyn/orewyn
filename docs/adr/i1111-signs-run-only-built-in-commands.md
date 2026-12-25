@@ -1,6 +1,6 @@
 # i1111. Signs run only built-in commands
 
-Status: accepted
+Status: superseded by [i1129](i1129-signs-reach-plugins.md)
 
 ## Context
 

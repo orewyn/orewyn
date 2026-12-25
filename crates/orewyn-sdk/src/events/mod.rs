@@ -30,6 +30,7 @@ mod command;
 mod containers;
 pub(crate) mod convert;
 mod custom;
+mod custom_click;
 mod damage;
 mod decisions;
 mod dialog;
@@ -79,6 +80,7 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 mod effect;
+pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
