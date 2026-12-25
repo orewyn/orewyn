@@ -159,6 +159,10 @@ pub trait PlayerStore: Send + Sync {
     /// The data cannot be written.
     fn save(&self, uuid: Uuid, player: &SavedPlayer) -> Result<(), String>;
 
+    /// The kernel has let go of a player who left, after its last save. A
+    /// store that other instances share gives the player up here.
+    fn left(&self, _uuid: Uuid) {}
+
     /// The values that plugins stored on a player, as `orewyn_shared::world::plugin_data`
     /// writes them; `None` when nothing was ever kept of the player.
     ///

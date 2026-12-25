@@ -18,7 +18,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
-pub(in crate::instance) use client::ServiceLink;
+pub(in crate::instance) use client::{ServiceEnd, ServiceLink};
 pub(super) use sqlite::open_database;
 pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 

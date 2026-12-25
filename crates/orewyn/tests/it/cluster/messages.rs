@@ -51,23 +51,11 @@ pub(crate) async fn cluster_with(
         certs::issue(dir, &name, role, 1).unwrap();
     };
     issue("proxy-1", Role::Proxy);
-    let certificates = dir.display();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let (mut games, mut addresses) = (Vec::new(), String::new());
     for (n, extra) in games_extra.iter().enumerate() {
         let name = format!("game-{}", n + 1);
         issue(&name, Role::Game);
-        let cache = common::user_cache();
-        let config = Config::from_toml(&format!(
-            "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
-             certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
-             [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n"
-        ))
-        .unwrap();
-        let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-        let game = Instance::start_full(&config, Vec::new(), None, &providers)
-            .await
-            .unwrap();
+        let game = start_game(dir, &name, extra, "", "").await;
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
         games.push(game);
     }
@@ -78,6 +66,30 @@ pub(crate) async fn cluster_with(
         .unwrap()
         .unwrap();
     (games, proxy)
+}
+
+/// A game instance called `name`, whose certificate is in `dir`, with more
+/// lines for its top level, for `[cluster]` and for the table of its world.
+pub(crate) async fn start_game(
+    dir: &std::path::Path,
+    name: &str,
+    extra: &str,
+    cluster: &str,
+    world: &str,
+) -> Instance {
+    let certificates = dir.display();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let cache = common::user_cache();
+    let config = Config::from_toml(&format!(
+        "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
+         certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n{cluster}[worlds]\nview-distance = 2\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n{world}"
+    ))
+    .unwrap();
+    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
+    Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .unwrap()
 }
 
 /// A proxy whose certificate is in `dir`, with `games` as the lines of

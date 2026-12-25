@@ -9,7 +9,9 @@ use tokio::sync::Semaphore;
 use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
+use super::super::PlayerHolds;
 use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy, ViewSource};
+use super::Kernel;
 use super::owners::Owners;
 use super::send::send;
 use crate::model::access::Access;
@@ -35,6 +37,7 @@ pub(super) struct Stay {
 pub(super) struct Players {
     pub(super) edge: EdgeLink,
     pub(super) access: Arc<Access>,
+    pub(super) holds: Option<PlayerHolds>,
     pub(super) owners: Owners,
     /// The number of this link among all.
     pub(super) link: u64,
@@ -63,11 +66,19 @@ pub(super) async fn serve(
     proxy: Peer,
     sender: LinkSender,
     mut receiver: LinkReceiver,
-    (edge, access, owners, gate, view): (EdgeLink, Arc<Access>, Owners, Gate, ViewSource),
+    Kernel {
+        edge,
+        access,
+        players: holds,
+        owners,
+        gate,
+        view,
+    }: Kernel,
 ) -> Result<(), String> {
     let mut players = Players {
         edge,
         access,
+        holds,
         link: owners.number(),
         owners,
         proxy,

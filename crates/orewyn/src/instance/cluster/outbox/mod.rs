@@ -143,6 +143,25 @@ impl Outbox {
         self.0.linked.store(linked, Ordering::Release);
     }
 
+    /// Whether a link that takes claims is up.
+    pub(in crate::instance::cluster) fn linked(&self) -> bool {
+        self.0.linked.load(Ordering::Acquire)
+    }
+
+    /// Notes that this instance may hold `key`, until [`Self::drop_hold`].
+    pub(in crate::instance::cluster) async fn note_hold(&self, key: &str) -> anyhow::Result<()> {
+        self.0.store.note_hold(key).await
+    }
+
+    pub(in crate::instance::cluster) async fn drop_hold(&self, key: &str) -> anyhow::Result<()> {
+        self.0.store.drop_hold(key).await
+    }
+
+    /// The keys that were noted and not dropped, such as before a crash.
+    pub(in crate::instance::cluster) async fn noted_holds(&self) -> anyhow::Result<Vec<String>> {
+        self.0.store.holds().await
+    }
+
     /// Ends every wait for an answer when the guard is dropped: the sender holds it.
     pub(in crate::instance::cluster) fn sending(&self) -> DropGuard {
         self.0.stopped.clone().drop_guard()

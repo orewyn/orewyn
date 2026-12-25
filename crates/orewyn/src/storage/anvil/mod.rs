@@ -49,6 +49,8 @@ pub use level::LevelInfo;
 pub use linear::LinearRegion;
 pub use lock::SessionLock;
 pub use players::PlayerData;
+#[cfg(feature = "instance")]
+pub(crate) use players::{decode_player, encode_player, player_values, with_player_values};
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use saved::{
     AnvilBorder, AnvilClock, AnvilMaps, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather,

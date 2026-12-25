@@ -1,12 +1,14 @@
 //! Instances of one cluster working together.
 
 mod certs;
+mod crashes;
 mod identity;
 mod messages;
 mod modes;
 mod outbox;
 mod ownership;
 mod play;
+mod players;
 mod plugins;
 mod proxies;
 mod service;

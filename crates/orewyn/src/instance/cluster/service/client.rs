@@ -9,6 +9,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::config::{Cluster, Config};
+use crate::instance::cluster::PlayerHolds;
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::{dial, identity};
@@ -55,20 +56,44 @@ impl ServiceLink {
 
     /// Keeps the instance linked, if the config names a service instance. The
     /// start does not wait for it: the game goes on while the service is down.
-    /// The answer says whether the link is up.
+    /// The answer says whether the link is up, and ends the link: not with the
+    /// instance's other tasks, because the last saves go over it.
     pub(in crate::instance) fn start(
         self,
-        shutdown: &CancellationToken,
-        tasks: &TaskTracker,
-    ) -> watch::Receiver<bool> {
+        players: Option<PlayerHolds>,
+    ) -> (watch::Receiver<bool>, ServiceEnd) {
         let (up, linked) = watch::channel(false);
+        let end = ServiceEnd {
+            stop: CancellationToken::new(),
+            tasks: TaskTracker::new(),
+            players,
+        };
         if let Some(target) = self.0 {
-            let stop = shutdown.clone();
-            tasks.spawn(async move {
+            let stop = end.stop.clone();
+            end.tasks.spawn(async move {
                 stop.run_until_cancelled(keep(target, up)).await;
             });
         }
-        linked
+        (linked, end)
+    }
+}
+
+/// What a stop of a game instance ends last.
+pub(in crate::instance) struct ServiceEnd {
+    stop: CancellationToken,
+    tasks: TaskTracker,
+    players: Option<PlayerHolds>,
+}
+
+impl ServiceEnd {
+    /// Gives up the players, after the last save, and ends the link.
+    pub(in crate::instance) async fn close(self) {
+        if let Some(players) = &self.players {
+            players.close().await;
+        }
+        self.stop.cancel();
+        self.tasks.close();
+        self.tasks.wait().await;
     }
 }
 
