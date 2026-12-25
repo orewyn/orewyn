@@ -3,20 +3,12 @@
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Cart, Carts, chunk_at};
+use super::{Carts, chunk_at};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::{ContainerData, ItemData};
 
 impl Carts {
-    pub(crate) fn get(&self, id: u64) -> Option<&Cart> {
-        self.all.get(&id)
-    }
-
-    pub(crate) fn get_mut(&mut self, id: u64) -> Option<&mut Cart> {
-        self.all.get_mut(&id)
-    }
-
     /// The oldest cart with slots whose box reaches into the block at `[min, max]`, except
     /// `skip`: a hopper cart does not take from itself.
     pub(crate) fn container_in(

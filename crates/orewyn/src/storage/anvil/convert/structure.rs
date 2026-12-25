@@ -2,7 +2,7 @@
 
 use orewyn_shared::world::BlockRegistry;
 
-use super::{entities, falling, minecart, placed};
+use super::{boat, entities, falling, minecart, placed};
 use crate::model::StructureThing;
 use crate::wire::{Nbt, NbtCompound};
 
@@ -32,7 +32,8 @@ pub(in crate::storage::anvil) fn structure_entity(
     // `ponytail:` no entity rides a cart in the running world, so the riders of a cart of a
     // file are left out. Upgrade path: with mobs in carts.
     nbt.remove("Passengers");
-    minecart::cart(&nbt).map(StructureThing::Cart)
+    let boat = boat::boat(&nbt).map(StructureThing::Boat);
+    boat.or_else(|| minecart::cart(&nbt).map(StructureThing::Cart))
 }
 
 pub(crate) fn structure_compound(
@@ -42,6 +43,7 @@ pub(crate) fn structure_compound(
     match thing {
         StructureThing::Placed(placed) => placed::saved_entity(placed),
         StructureThing::Cart(cart) => minecart::compound(cart, WHAT).ok(),
+        StructureThing::Boat(boat) => boat::compound(boat, WHAT).ok(),
         StructureThing::Fall(fall) => falling::compound(blocks, fall, WHAT).ok(),
         StructureThing::Entity(entity) => entities::compound::write(entity, WHAT).ok(),
     }

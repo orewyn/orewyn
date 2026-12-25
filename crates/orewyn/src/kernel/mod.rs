@@ -7,6 +7,7 @@
 //! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+#![deny(clippy::print_stderr)]
 
 mod actions;
 mod advancements;
@@ -14,6 +15,7 @@ mod after_moves;
 mod backup;
 pub(crate) mod beacons;
 pub mod blocks;
+mod boat;
 mod body;
 mod border;
 pub(crate) mod changes;
@@ -84,6 +86,7 @@ pub mod reload;
 pub mod replay;
 mod replies;
 mod rest;
+mod riding;
 mod rules;
 mod runner;
 mod save_health;
@@ -93,6 +96,7 @@ mod sensors;
 pub mod sim;
 mod sim_carts;
 mod slot;
+mod spawners;
 mod spectate;
 mod spread;
 mod statistics;
@@ -105,6 +109,7 @@ mod tick;
 mod ticks;
 mod tracking;
 mod traps;
+mod vehicle;
 mod weather;
 mod world_events;
 #[cfg(test)]

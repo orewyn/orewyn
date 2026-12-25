@@ -25,12 +25,12 @@ async fn range(held: &str) -> (Instance, TestClient, i32) {
 }
 
 /// Puts the cow, which wanders, back in the line of fire.
-fn line_up(instance: &Instance) {
+pub(crate) fn line_up(instance: &Instance) {
     instance.command("tp @e[type=cow,limit=1] 3.5 63 0.5");
 }
 
 /// Walls on both sides of the line of fire, so that the cow, which wanders, cannot leave it.
-fn lane(instance: &Instance) {
+pub(crate) fn lane(instance: &Instance) {
     for wall in ["0 63 -1 4 64 -1", "0 63 1 4 64 1", "4 63 0 4 64 0"] {
         instance.command(&format!("fill {wall} glass"));
     }

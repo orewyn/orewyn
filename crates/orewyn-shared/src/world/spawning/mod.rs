@@ -164,8 +164,27 @@ pub trait Spawning: Send + Sync {
         position: [f64; 3],
     ) -> u32;
 
+    /// Whether a spawner may put a mob of type `kind`, without `minecraft:`, with its feet at
+    /// `feet`: nothing is in the way there, and, unless the spawner brings `custom` rules of
+    /// its own, the rules of the type allow the place. `cycle` gives the seed, the tick, the
+    /// players and the bodies.
+    fn spawner_allows(
+        &self,
+        view: &dyn SpawnView,
+        cycle: &Cycle<'_>,
+        kind: &str,
+        feet: [f64; 3],
+        custom: bool,
+    ) -> bool;
+
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
+
+    /// The coat of a mob of type `kind` that appears at `pos`, as the number that the client
+    /// knows; `roll` is a random number. `None` for a type whose coat is not by its place.
+    fn coat(&self, _view: &dyn SpawnView, _kind: &str, _pos: [i32; 3], _roll: u32) -> Option<i32> {
+        None
+    }
 
     /// Whether a type is a monster, which a peaceful world does not let appear.
     fn monster(&self, kind: &str) -> bool;

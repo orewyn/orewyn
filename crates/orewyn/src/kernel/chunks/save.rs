@@ -42,6 +42,7 @@ impl WorldChunks {
         if self.entries.get(&pos).is_some_and(|e| e.reported) {
             self.falls.save(pos, &mut chunk);
             self.carts.save(pos, &mut chunk);
+            self.boats.save(pos, &mut chunk);
         }
         chunk
     }
@@ -167,6 +168,7 @@ impl WorldChunks {
                 self.close_moving(pos);
                 self.falls.close(pos);
                 self.carts.close(pos);
+                self.boats.close(pos);
                 self.placed.remove(&pos);
                 self.populated.remove(&pos);
                 self.circuits.close(pos);

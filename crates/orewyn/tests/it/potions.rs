@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod mobs;
+
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,9 +23,13 @@ const SPEED: i32 = 0;
 const DOWN: (f32, f32) = (0.0, 90.0);
 
 /// Puts a potion of `potion` into `slot` of Ann, who is in survival afterwards.
-async fn hold(instance: &Instance, ann: &mut TestClient, slot: i16, kind: &str, potion: &str) {
-    instance.command("gamemode creative Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+pub(crate) async fn hold(
+    instance: &Instance,
+    ann: &mut TestClient,
+    slot: i16,
+    kind: &str,
+    potion: &str,
+) {
     let contents = DataComponent::PotionContents {
         value: PotionContents {
             potion: Some(VarInt(registry_id("potion", potion))),
@@ -32,6 +38,19 @@ async fn hold(instance: &Instance, ann: &mut TestClient, slot: i16, kind: &str, 
             custom_name: None,
         },
     };
+    hold_with(instance, ann, slot, kind, contents).await;
+}
+
+/// Puts a potion item with `contents` into `slot` of Ann, who is in survival afterwards.
+pub(crate) async fn hold_with(
+    instance: &Instance,
+    ann: &mut TestClient,
+    slot: i16,
+    kind: &str,
+    contents: DataComponent,
+) {
+    instance.command("gamemode creative Ann");
+    ann.others_for(Duration::from_millis(300)).await.unwrap();
     ann.set_creative_stack(slot, item(kind), 1, vec![contents])
         .await
         .unwrap();
@@ -53,7 +72,7 @@ async fn pair(kind: &str, potion: &str) -> (Instance, TestClient, TestClient) {
     (instance, ann, bob)
 }
 
-async fn throw(client: &mut TestClient, look: (f32, f32)) {
+pub(crate) async fn throw(client: &mut TestClient, look: (f32, f32)) {
     client
         .use_item(InteractionHand::MainHand, look, 1)
         .await

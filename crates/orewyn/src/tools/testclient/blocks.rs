@@ -2,8 +2,10 @@
 //! applies to its copy of the chunks.
 
 use crate::protocol::generated::play::Clientbound;
+use std::time::Duration;
+
 use crate::protocol::generated::play::serverbound::{
-    PickItemFromBlock, SetCreativeModeSlot, SetStructureBlock, SetTestBlock,
+    KeepAlive, PickItemFromBlock, SetCreativeModeSlot, SetStructureBlock, SetTestBlock,
     TestInstanceBlockAction,
 };
 use crate::protocol::generated::types::{
@@ -18,6 +20,33 @@ use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 
 impl TestClient {
+    /// Reads play packets until the block at `at` is `state`, and looks after each one: a
+    /// state that lasts only a few ticks is not missed by a client that reads late. `false`
+    /// when `time` ends.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection or a bad packet.
+    pub async fn wait_for_block(
+        &mut self,
+        [x, y, z]: [i32; 3],
+        state: u32,
+        time: Duration,
+    ) -> Result<bool, ClientError> {
+        let deadline = tokio::time::Instant::now() + time;
+        while self.block_at(x, y, z) != Some(state) {
+            match tokio::time::timeout_at(deadline, self.recv_play()).await {
+                Err(_) => return Ok(false),
+                Ok(packet) => {
+                    if let Clientbound::KeepAlive(k) = packet? {
+                        self.send_packet(&KeepAlive { id: k.id }).await?;
+                    }
+                }
+            }
+        }
+        Ok(true)
+    }
+
     /// Puts one item of the item registry ID `item` in an inventory slot, as a creative client
     /// does. The hotbar is slots 36 to 44.
     ///

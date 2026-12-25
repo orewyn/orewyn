@@ -14,6 +14,7 @@ mod prelude {
 pub mod anvil;
 pub mod behaviour;
 mod bits;
+mod boat;
 pub mod border;
 mod chunk;
 pub mod cluster;
@@ -50,6 +51,7 @@ pub mod profiles;
 pub mod provider;
 pub mod rays;
 mod registry;
+mod saved_effect;
 mod section;
 mod seed;
 pub mod sensors;
@@ -62,6 +64,7 @@ pub mod ticks;
 pub mod weather;
 
 pub use bits::{BitStorage, pack, unpack};
+pub use boat::{BOATS, BoatKind, SavedBoat};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
 pub use entity::{
@@ -79,6 +82,7 @@ pub use placed::{
 pub use pos::{BlockPos, ChunkPos};
 pub use preset::Preset;
 pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
+pub use saved_effect::SavedEffect;
 pub use section::{ChunkSection, biome_index, block_index};
 pub use seed::{java_hash, seed_from_text};
 pub use status::{Status, StatusPlan, Step};

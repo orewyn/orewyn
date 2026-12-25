@@ -76,4 +76,40 @@ pub enum ClientChange {
     Gliding,
     /// The client pressed the button that leaves the bed.
     LeftBed,
+    /// The client moved the paddles of the boat that it steers.
+    Paddling {
+        /// The left paddle moves.
+        left: bool,
+        /// The right paddle moves.
+        right: bool,
+    },
+    /// The client moved the vehicle that it steers.
+    Steering(Steering),
+    /// The client opened the inventory of what it rides.
+    VehicleInventory,
 }
+
+/// Where the client that steers a vehicle says it is now.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct Steering {
+    /// The middle of the lower face of the vehicle.
+    pub position: [f64; 3],
+    /// Degrees.
+    pub yaw: f32,
+    /// Degrees.
+    pub pitch: f32,
+    /// Whether it stands on a block.
+    pub on_ground: bool,
+}
+
+/// By the bits of the numbers, so that a change stays `Eq`.
+impl PartialEq for Steering {
+    fn eq(&self, other: &Self) -> bool {
+        self.position.map(f64::to_bits) == other.position.map(f64::to_bits)
+            && [self.yaw, self.pitch].map(f32::to_bits)
+                == [other.yaw, other.pitch].map(f32::to_bits)
+            && self.on_ground == other.on_ground
+    }
+}
+
+impl Eq for Steering {}

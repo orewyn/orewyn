@@ -53,4 +53,5 @@ pub(super) const BEE: Animal = Animal {
     hive: true,
     grazes: false,
     lays: false,
+    hare: None,
 };

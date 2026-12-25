@@ -5,7 +5,8 @@
 //! `ponytail:` no plugin hears of the damage, and no kill is counted. Upgrade path: the
 //! damage event for every living entity, then the statistics (#931).
 
-use super::{CREDIT, PANIC, Wounds};
+use super::effects::show;
+use super::{CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -24,7 +25,7 @@ pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
 /// A mob that can be hit.
 pub(crate) struct Target {
     pub(crate) world: String,
-    pub(super) living: Living,
+    pub(crate) living: Living,
     pub(crate) position: [f64; 3],
     on_ground: bool,
 }
@@ -71,17 +72,21 @@ impl State {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
-        let max = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
-        let monster = mobs.monster(e.kind.info()?.name);
-        let undead = monster.is_some_and(|m| m.undead);
+        let name = e.kind.info()?.name;
+        let max = mobs.health(name, e.tame.is_some())?;
+        let monster = mobs.monster(name);
         let traits = Traits {
-            inverted_heal_and_harm: undead,
-            sensitive_to_smite: undead,
+            inverted_heal_and_harm: undead(name),
+            sensitive_to_smite: monster.is_some_and(|m| m.undead),
             ..Traits::default()
         };
         let mut living = Living::new(max, traits);
         living.equipment.armor = monster.map_or(0.0, |m| m.armor);
+        // Health boost raises the maximum, so the effects come first.
+        living.effects.clone_from(&e.wounds.effects);
+        let max = living.max_health();
         living.health = e.wounds.health.map_or(max, |h| h.min(max));
+        living.absorption = e.wounds.absorption;
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
         Some(Target {
@@ -136,7 +141,10 @@ impl State {
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
             exposure: e.wounds.exposure,
+            effects: mob.living.effects.clone(),
+            absorption: mob.living.absorption,
         };
+        show(e, &mob.living);
         e.life.love = 0;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);
