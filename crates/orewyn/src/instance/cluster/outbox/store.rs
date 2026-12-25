@@ -16,6 +16,8 @@ const SCHEMA: &[&str] = &[
      epoch INTEGER NOT NULL, value BLOB NOT NULL) STRICT",
     "CREATE TABLE IF NOT EXISTS stream \
      (one INTEGER PRIMARY KEY CHECK (one = 1), id TEXT NOT NULL) STRICT",
+    // The keys that may be held, so that a restart gives them back.
+    "CREATE TABLE IF NOT EXISTS holds (key TEXT PRIMARY KEY) STRICT",
 ];
 
 /// What a row takes besides its key and value.
@@ -114,5 +116,28 @@ impl Store {
         .fetch_optional(&self.0)
         .await?;
         Ok(usize::try_from(bytes.unwrap_or(0))?)
+    }
+
+    /// Notes that `key` may be held by this instance.
+    pub(super) async fn note_hold(&self, key: &str) -> anyhow::Result<()> {
+        sqlx::query("INSERT OR IGNORE INTO holds (key) VALUES (?)")
+            .bind(key)
+            .execute(&self.0)
+            .await?;
+        Ok(())
+    }
+
+    pub(super) async fn drop_hold(&self, key: &str) -> anyhow::Result<()> {
+        sqlx::query("DELETE FROM holds WHERE key = ?")
+            .bind(key)
+            .execute(&self.0)
+            .await?;
+        Ok(())
+    }
+
+    pub(super) async fn holds(&self) -> anyhow::Result<Vec<String>> {
+        Ok(sqlx::query_scalar("SELECT key FROM holds")
+            .fetch_all(&self.0)
+            .await?)
     }
 }

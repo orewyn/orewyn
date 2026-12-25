@@ -65,6 +65,7 @@ impl State {
             saved.position,
         );
         restore(&mut entity, &saved, loose);
+        self.show_stored(&mut entity, &saved);
         if let Some(owner) = owner {
             entity.values.clone_from(&owner.values);
         }
@@ -89,6 +90,23 @@ impl State {
         }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)
+    }
+
+    /// Adds what the stored NBT says about its looks to what it shows, for one that
+    /// another program wrote. What the running world saved itself stays.
+    fn show_stored(&self, entity: &mut Entity, saved: &SavedEntity) {
+        let items = self.worlds.item_data().ok();
+        let Some(format) = items.and_then(|i| i.format.clone()) else {
+            return;
+        };
+        if saved.nbt.is_empty() {
+            return;
+        }
+        for (index, value) in format.appearance(&saved.kind, &saved.nbt) {
+            if !entity.metadata.iter().any(|(i, _)| *i == index) {
+                entity.metadata.push((index, value));
+            }
+        }
     }
 
     fn revive_riders(&mut self, world: &str, vehicle: EntityId, riders: Vec<SavedEntity>) {

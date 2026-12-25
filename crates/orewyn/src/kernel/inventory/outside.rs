@@ -8,7 +8,7 @@ use crate::model::PlayerCommand;
 use crate::model::item::{InventoryOp, ItemStack, SlotWrite};
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{Inventory, OFF_HAND, WORN};
+use super::{Inventory, OFF_HAND, WORN, plugin_menu};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -139,6 +139,8 @@ impl State {
         if let Some(inventory) = self.inventories.players.get(&player) {
             let (entity, selected, held) = row(player, inventory);
             self.worlds.publish_carried_of(entity, selected, held);
+            let menu = inventory.menu.as_ref().map(plugin_menu::PluginMenu::held);
+            self.worlds.publish_menu(entity, menu);
         }
     }
 

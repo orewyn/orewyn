@@ -127,8 +127,8 @@ fn mode() -> impl Strategy<Value = ClickMode> {
 }
 
 proptest! {
-    /// Survival clicks, valid or not, never make and never lose an item, and no stack goes
-    /// over its limit.
+    /// Survival clicks, valid or not, never make and never lose an item, no stack goes over
+    /// its limit, and an empty output, such as a locked slot of a plugin menu, stays empty.
     #[test]
     fn clicks_never_make_or_lose_items(
         clicks in proptest::collection::vec(
@@ -147,6 +147,7 @@ proptest! {
                 .chain(&screen.board.cursor)
                 .any(|s| s.count == 0 || s.count > s.kind.max_stack);
             prop_assert!(!over);
+            prop_assert_eq!(&screen.board.slots[3].stack, &None);
         }
     }
 }

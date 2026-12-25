@@ -22,7 +22,7 @@ Known limits, each a shortcut:
 
 - An entity in a chunk that is not loaded is not saved.
 - What flies (arrows, tridents, thrown items) and lightning are not saved.
-- A loaded vanilla mob shows none of its variants but its age, such as its colour: they are kept and written back, not read. Who fed an animal in love is not saved.
+- A loaded vanilla mob shows its colour, variant and name ([ADR i1123](i1123-loaded-mobs-show-their-looks.md)). Who fed an animal in love is not saved.
 - Display and interaction entities that another program wrote are kept and not shown.
 - A plugin reads nothing of an entity whose chunk is not loaded, and may give its number to another, which then replaces it.
 - A chunk with entities is written again at each save.

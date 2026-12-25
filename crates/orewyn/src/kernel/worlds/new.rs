@@ -26,6 +26,7 @@ impl Worlds {
             catalog: RwLock::default(),
             items: RwLock::default(),
             carried: RwLock::default(),
+            menus: RwLock::default(),
             entity_views: RwLock::default(),
             values: RwLock::default(),
             placeholders: RwLock::default(),
