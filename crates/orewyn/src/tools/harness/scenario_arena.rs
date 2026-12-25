@@ -1,0 +1,38 @@
+//! The parts of a [`Scenario`] that test a mob: the arena, the console and what to watch.
+
+use crate::tools::harness::scenario::Scripted;
+use crate::tools::harness::scenario_api::Scenario;
+
+impl Scenario {
+    /// Every world, but a [`Scenario::generated_world`], is an arena: an endless flat floor of stone with `vanilla:physics`, on which
+    /// players and mobs stand at `y = 64`. Build walls and pools on it with
+    /// [`Scenario::console`] and `setblock` or `fill`. It takes the place of
+    /// [`Scenario::generator`].
+    #[must_use]
+    pub const fn arena(mut self) -> Self {
+        self.plan.arena = true;
+        self.plan.physics = true;
+        self
+    }
+
+    /// The console runs a command, typed without its `/`, at the start of a step: `summon` puts
+    /// a vanilla mob there, `fill` builds a wall, and a plugin's command makes its mob.
+    #[must_use]
+    pub fn console(mut self, step: u64, line: &str) -> Self {
+        self.plan
+            .script
+            .push((step, Scripted::Console(line.to_owned())));
+        self
+    }
+
+    /// `player` notes, at the end of every step, where each entity that is no player stands.
+    /// Read it with [`View::entities`](crate::tools::harness::View::entities) and
+    /// [`View::reached`](crate::tools::harness::View::reached). The time limit of a mob is the
+    /// number of [`Scenario::steps`].
+    #[must_use]
+    pub fn watch_entities(mut self, player: &str) -> Self {
+        let persona = self.plan.personas.entry(player.to_owned()).or_default();
+        persona.watches_entities = true;
+        self
+    }
+}

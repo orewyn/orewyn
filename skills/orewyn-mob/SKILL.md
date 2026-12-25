@@ -58,4 +58,4 @@ let step = pig
 
 ## Does not cover
 
-Events, decisions and components: `orewyn-extension`. Tests: `orewyn-testing`.
+Events, decisions and components: `orewyn-extension`. Tests: `orewyn-testing`, whose arena shows where a mob walks and by when.
