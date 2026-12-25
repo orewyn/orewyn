@@ -136,6 +136,15 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 - **test**: a replay holds each answer and asks nobody.
 - **review**: the name of a player who is looked up goes to Mojang, as with vanilla. The user cache holds names and IDs, no address.
 
+### Placeholders
+
+A plugin with `host:placeholders/write` sets named texts that other plugins show ([ADR i0534](../adr/i0534-placeholders.md)). The [six questions](#before-you-merge-a-change):
+
+- **test**: a name is 1 to 64 of a fixed set of characters and a value one line of at most 256 bytes. A read takes at most 64 keys, and a plugin holds at most 64 names for a player. A player's values go when the player leaves.
+- **review**: the host puts the writer's ID before each name, so no plugin can pose as another.
+- **review**: a value is untrusted text. `fill_placeholders` returns plain text, and a plugin that parses it as markup would let the owner of a value add clicks.
+- **review**: any plugin with the read permission reads all values, so a plugin sets nothing there that another may not see.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR i0529](../adr/i0529-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):
@@ -145,6 +154,16 @@ A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([AD
 - **review**: a request has `session-timeout-ms`, and none holds the tick.
 - **test**: the address comes from the discovery document, under the TLS rule of the session check. In offline mode the instance connects to it only when a plugin with the permission asks.
 - **review**: names and UUIDs that a plugin asks about go to Mojang. The log holds a failure, not who was asked about.
+
+### Requests of plugins
+
+A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`plugins/fetch.rs`, `instance/plugin_fetch`): a request goes only to a host that the config lists for the plugin, at an address that is public unless the host is in `private-hosts`; each redirect is checked again. The connection uses the addresses that were checked.
+- **test**: a request body and an answer body are at most 1 MiB, and a plugin has at most 8 requests open. A request and its redirects have 10 seconds together, and none holds the tick.
+- **review**: the lists are empty by default, so nothing is sent until the admin names a host. No listener is added.
+- **test**: a replay holds each answer and sends nothing.
+- **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
 
 ### The tab list
 

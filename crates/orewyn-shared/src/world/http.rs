@@ -111,19 +111,19 @@ impl Response {
     }
 }
 
-fn put_bytes(b: &[u8], out: &mut Vec<u8>) {
+pub(super) fn put_bytes(b: &[u8], out: &mut Vec<u8>) {
     u32::try_from(b.len()).unwrap_or(u32::MAX).put(out);
     out.extend_from_slice(b);
 }
 
-fn take_bytes(input: &mut &[u8]) -> Option<Vec<u8>> {
+pub(super) fn take_bytes(input: &mut &[u8]) -> Option<Vec<u8>> {
     let n = usize::try_from(u32::take(input)?).ok()?;
     let (head, rest) = input.split_at_checked(n)?;
     *input = rest;
     Some(head.to_vec())
 }
 
-fn put_headers(headers: &[(String, String)], out: &mut Vec<u8>) {
+pub(super) fn put_headers(headers: &[(String, String)], out: &mut Vec<u8>) {
     u32::try_from(headers.len()).unwrap_or(u32::MAX).put(out);
     for (name, value) in headers {
         name.put(out);
@@ -131,7 +131,7 @@ fn put_headers(headers: &[(String, String)], out: &mut Vec<u8>) {
     }
 }
 
-fn take_headers(input: &mut &[u8]) -> Option<Vec<(String, String)>> {
+pub(super) fn take_headers(input: &mut &[u8]) -> Option<Vec<(String, String)>> {
     // No capacity from the count: it is not yet backed by bytes.
     (0..u32::take(input)?)
         .map(|_| Some((String::take(input)?, String::take(input)?)))

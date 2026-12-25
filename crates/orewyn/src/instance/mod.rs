@@ -24,6 +24,7 @@ mod management;
 pub mod metrics;
 mod places;
 mod player_store;
+mod plugin_fetch;
 mod plugin_http;
 mod portal_links;
 mod pregen_file;
