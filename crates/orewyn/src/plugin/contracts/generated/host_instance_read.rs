@@ -29,6 +29,8 @@ pub const INFO: ContractInfo = ContractInfo {
         ("tick-time-micros", false),
         ("max-players", false),
         ("plugins", false),
+        ("plugin-versions", false),
+        ("instance-name", false),
     ],
 };
 
@@ -70,6 +72,18 @@ pub trait InstanceRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn plugins(&self) -> Result<String, ContractError>;
+    /// `plugin-versions`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn plugin_versions(&self) -> Result<String, ContractError>;
+    /// `instance-name`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn instance_name(&self) -> Result<String, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -96,6 +110,12 @@ impl InstanceRead for Guard {
     }
     fn plugins(&self) -> Result<String, ContractError> {
         self.inner.plugins()
+    }
+    fn plugin_versions(&self) -> Result<String, ContractError> {
+        self.inner.plugin_versions()
+    }
+    fn instance_name(&self) -> Result<String, ContractError> {
+        self.inner.instance_name()
     }
 }
 
@@ -135,6 +155,16 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.plugins().map(Value::from)
             }
+            "plugin-versions" => {
+                let mut a = Args::new("plugin-versions", args);
+                a.done()?;
+                self.0.plugin_versions().map(Value::from)
+            }
+            "instance-name" => {
+                let mut a = Args::new("instance-name", args);
+                a.done()?;
+                self.0.instance_name().map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -161,6 +191,12 @@ impl InstanceRead for Proxy {
     }
     fn plugins(&self) -> Result<String, ContractError> {
         from_value(self.0.call("plugins", vec![])?)
+    }
+    fn plugin_versions(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("plugin-versions", vec![])?)
+    }
+    fn instance_name(&self) -> Result<String, ContractError> {
+        from_value(self.0.call("instance-name", vec![])?)
     }
 }
 
