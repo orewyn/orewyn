@@ -6,6 +6,7 @@ use std::sync::Arc;
 use super::LoginSlot;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
+use crate::edge::forwarding::Forwarded;
 use crate::edge::io::Io;
 use crate::edge::states::external::{self, Relayed};
 use crate::model::ConnectionInfo;
@@ -56,7 +57,9 @@ pub(super) async fn carry(
     (profile, connection, place): (Profile, ConnectionInfo, Option<LoginSlot>),
     to: external::External,
 ) -> Result<Outcome, EdgeError> {
-    let relayed = external::join(io, ctx, hello, &profile, to).await?;
+    let player = Forwarded::new(connection.remote_ip, profile);
+    let relayed = external::join(io, ctx, hello, &player, to).await?;
+    let profile = player.profile;
     Ok(Outcome::External(Box::new(Carried {
         relayed: Box::new(relayed),
         profile,

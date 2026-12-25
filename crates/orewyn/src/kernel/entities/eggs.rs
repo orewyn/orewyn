@@ -8,15 +8,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
-    /// The mob that leaves a bucket: as that of a spawn egg, but it never despawns.
-    pub(crate) fn release_from_bucket(&mut self, world: &str, kind: &str, position: [f64; 3]) {
-        if let Some(id) = self.egg_mob(world, kind, position, 0.0)
-            && let Some(entity) = self.entities.all.get_mut(&id)
-        {
-            entity.natural = None;
-        }
-    }
-
     /// The mob of a spawn egg. One that the spawn cycle knows despawns like any other; the
     /// rest, such as a villager or a golem, stay. Returns whether it appeared.
     pub(crate) fn spawn_from_egg(
@@ -29,7 +20,7 @@ impl State {
         self.egg_mob(world, kind, position, yaw).is_some()
     }
 
-    fn egg_mob(
+    pub(super) fn egg_mob(
         &mut self,
         world: &str,
         kind: &str,

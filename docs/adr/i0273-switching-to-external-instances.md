@@ -27,6 +27,6 @@ The [questions of security.md](../design/security.md#before-you-merge-a-change):
 
 ## Consequences
 
-- Without forwarding (#272), a vanilla or Paper instance knows the player by their offline UUID, while the client keeps the UUID of its first login.
+- A move sends the same forwarded identity as a first join ([ADR i0272](i0272-forwarding-to-external-instances.md)). Without forwarding, a vanilla instance knows the player by their offline UUID, while the client keeps the UUID of its first login.
 - Boss bars, titles and the tab list header of an external instance are left to the client's own reset at reconfiguration, since the proxy does not track them.
 - A plugin of a Paper server cannot move a player. The `bungeecord:main` plugin channel would be the way.

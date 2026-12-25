@@ -27,6 +27,7 @@ fn a_stand_of_the_running_world_keeps_what_it_wears() {
         rotation: [0.0; 2],
         body: PlacedBody::Stand(Box::new(stand)),
         nbt: Vec::new(),
+        values: Vec::new(),
     };
     let mut chunk = NbtCompound::new();
     write(Some(&[placed]), &mut chunk, "a chunk").unwrap();

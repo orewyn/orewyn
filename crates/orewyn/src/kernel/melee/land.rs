@@ -112,52 +112,78 @@ impl State {
             .living
             .equipment
             .knockback_resistance;
-        let mut velocity = [0.0, RESTING, 0.0];
-        // Only a source on top of the victim draws numbers: a fixed direction does.
-        let mut draw = 0.0;
-        let mut random = || {
-            draw = (draw + 0.37_f64).fract();
-            draw
+        let struck = Struck {
+            at: at.block(),
+            on_ground,
+            resistance,
         };
-        let mut moved = false;
-        if default && let Some(from) = blow.source.position {
-            let toward = (from[0] - at.x, from[2] - at.z);
-            let power = ATTACK_DEFAULT;
-            moved |= knockback(
-                &mut velocity,
-                on_ground,
-                power,
-                resistance,
-                toward,
-                &mut random,
-            );
-        }
-        if let Some(Push { power, yaw }) = push {
-            let yaw = f64::from(yaw * 0.017_453_292);
-            let toward = (f64::from(combat::sin(yaw)), f64::from(-combat::cos(yaw)));
-            moved |= knockback(
-                &mut velocity,
-                on_ground,
-                power,
-                resistance,
-                toward,
-                &mut random,
-            );
-        }
-        if let Some([x, z]) = blow.shove {
-            let taken = 1.0 - resistance;
-            velocity = [
-                velocity[0] + x * taken,
-                velocity[1] + 0.1,
-                velocity[2] + z * taken,
-            ];
-            moved |= taken > 0.0;
-        }
-        if moved {
+        if let Some(velocity) = velocity_of(blow, &struck, default, push) {
             self.send_command(
                 blow.target,
                 PlayerCommand::Combat(CombatCommand::Velocity(velocity)),
             );
         }
     }
+}
+
+/// What a blow knocks back.
+pub(in crate::kernel) struct Struck {
+    pub at: [f64; 3],
+    pub on_ground: bool,
+    pub resistance: f64,
+}
+
+/// The velocity that a blow gives its target; `None` when it does not move it.
+pub(in crate::kernel) fn velocity_of(
+    blow: &Blow,
+    struck: &Struck,
+    default: bool,
+    push: Option<Push>,
+) -> Option<[f64; 3]> {
+    let Struck {
+        at,
+        on_ground,
+        resistance,
+    } = *struck;
+    let mut velocity = [0.0, RESTING, 0.0];
+    // Only a source on top of the victim draws numbers: a fixed direction does.
+    let mut draw = 0.0;
+    let mut random = || {
+        draw = (draw + 0.37_f64).fract();
+        draw
+    };
+    let mut moved = false;
+    if default && let Some(from) = blow.source.position {
+        let toward = (from[0] - at[0], from[2] - at[2]);
+        moved |= knockback(
+            &mut velocity,
+            on_ground,
+            ATTACK_DEFAULT,
+            resistance,
+            toward,
+            &mut random,
+        );
+    }
+    if let Some(Push { power, yaw }) = push {
+        let yaw = f64::from(yaw * 0.017_453_292);
+        let toward = (f64::from(combat::sin(yaw)), f64::from(-combat::cos(yaw)));
+        moved |= knockback(
+            &mut velocity,
+            on_ground,
+            power,
+            resistance,
+            toward,
+            &mut random,
+        );
+    }
+    if let Some([x, z]) = blow.shove {
+        let taken = 1.0 - resistance;
+        velocity = [
+            velocity[0] + x * taken,
+            velocity[1] + 0.1,
+            velocity[2] + z * taken,
+        ];
+        moved |= taken > 0.0;
+    }
+    moved.then_some(velocity)
 }

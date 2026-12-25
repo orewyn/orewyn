@@ -1,6 +1,6 @@
 # 0142. The world upgrade contract
 
-Status: accepted
+Status: accepted; the contract is superseded by [i1175](i1175-only-generation-is-a-plugin-engine-contract.md), the typed trait and `vanilla:upgrade` stay
 
 ## Context
 

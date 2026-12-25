@@ -13,6 +13,7 @@ const PERSISTENT: &str = "PersistenceRequired";
 const AGE: &str = "Age";
 const LOVE: &str = "InLove";
 const LEASH: &str = "leash";
+const HURT: &str = "Health";
 /// What vanilla gives a new item or orb.
 const HEALTH: i16 = 5;
 
@@ -67,6 +68,11 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
         leash: fence(nbt),
         life,
+        // An item and an orb have a `Health` of their own, which is a short.
+        health: match nbt.get(HURT) {
+            Some(Nbt::Float(health)) => Some(*health),
+            _ => None,
+        },
         loose,
         state: nbt
             .get(MARK)
@@ -121,10 +127,15 @@ pub(in crate::storage::anvil::convert) fn write(
     }
     if saved.loose.is_none() {
         for (key, value) in [(AGE, saved.life.age), (LOVE, saved.life.love.into())] {
-            if value != 0 || out.get(key).is_some() {
+            // A tadpole counts its age up by itself, so what it was read with stays.
+            let own = key == AGE && saved.kind == "tadpole";
+            if !own && (value != 0 || out.get(key).is_some()) {
                 out.insert(key, Nbt::Int(value));
             }
         }
+    }
+    if let Some(health) = saved.health {
+        out.insert(HURT, Nbt::Float(health));
     }
     // A leash to another entity has another form, which is written back as it was.
     if let Some(pos) = saved.leash {

@@ -36,6 +36,10 @@ pub struct MobPeer {
 
 /// Where a mob is at the start of a tick.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub struct MobSenses<'a> {
     /// Where its feet are.
     pub feet: [f64; 3],
@@ -57,6 +61,8 @@ pub struct MobSenses<'a> {
     pub peers: &'a [MobPeer],
     /// The feet of whoever holds its leash: a player or a knot on a fence.
     pub leash: Option<[f64; 3]>,
+    /// It was hurt a moment ago.
+    pub hurt: bool,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -95,6 +101,8 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
     /// Whether the item is food that a mob of the type breeds and grows by.
     fn eats(&self, kind: &str, item: &str) -> bool;
+    /// The `max_health` of a mob of the type; `None` for one that cannot be hurt.
+    fn health(&self, kind: &str) -> Option<f32>;
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
 }

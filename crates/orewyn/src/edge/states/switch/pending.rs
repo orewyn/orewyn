@@ -89,13 +89,13 @@ pub(in crate::edge::states) fn start(
             next: task,
         });
     }
-    let Some(address) = shared.external(name).map(str::to_owned) else {
+    let Some(target) = shared.external(name).cloned() else {
         let why = format!("There is no instance named {name} to move to.");
         return Err(Text::plain(why));
     };
     let name = name.to_owned();
     let task = tokio::spawn(async move {
-        external::log_in(name, &address, &profile, &connection, timeout)
+        external::log_in(name, &target, &profile, &connection, timeout)
             .await
             .map(|there| Next::External(Box::new(there)))
     });

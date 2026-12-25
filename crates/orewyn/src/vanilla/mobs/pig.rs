@@ -3,6 +3,8 @@
 use super::behaviour::Animal;
 
 pub(super) const PIG: Animal = Animal {
+    health: 10.0,
+    panic: 1.25,
     speed: 0.25,
     stroll: 1.0,
     tempt: 1.2,

@@ -9,19 +9,20 @@ use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
 use orewyn::config::Config;
+use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret, Profile, ProfileProperty};
 use orewyn::instance::{Instance, Proxy, WorldProviders};
-use orewyn::tools::testclient::{LoginOutcome, Pumped, Seen, TestClient};
+use orewyn::tools::testclient::protocol::Uuid;
+use orewyn::tools::testclient::{LoginOutcome, Pumped, TestClient};
 
 use super::messages::{WAIT, games_of, start_proxy};
 use super::play::join;
-use super::switch::{ask, switch};
 use crate::common;
 use common::lists::{Lists, offline, run};
 use common::packages::package_of;
 use common::plugins::Dir;
 use common::worlds::seen;
 
-async fn external(extra: &str) -> Instance {
+pub(super) async fn external(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let config = Config::from_toml(&format!(
         "data-dir = {data:?}\nbind = \"127.0.0.1\"\nport = 0\n{extra}\
@@ -36,28 +37,26 @@ async fn external(extra: &str) -> Instance {
 }
 
 /// A game instance behind a proxy that also knows `externals`, as name and
-/// address. `test:route` sends players to them by their name.
-async fn proxy(
+/// the lines of its table. `test:route` sends players to them by their name.
+/// `extra` goes into the top level of the proxy's config.
+pub(super) async fn proxy(
     dir: &std::path::Path,
     ops: &Lists,
     externals: &[(&str, String)],
+    extra: &str,
 ) -> (Dir, Vec<Instance>, Proxy) {
     // The proxy unloads a plugin whose file is gone, so the folder stays.
     let package = package_of("orewyn_test_route");
     let plugins = format!(
-        "plugins = {{ dir = {:?}, cache-dir = \"\" }}\n",
+        "{extra}plugins = {{ dir = {:?}, cache-dir = \"\" }}\n",
         package.path.display().to_string()
     );
     let game = offline(ops, "");
     let (games, addresses) = games_of(dir, &[&game]).await;
     // The tables of the external instances come after `[cluster.games]`.
     let mut lines = addresses;
-    for (name, address) in externals {
-        write!(
-            lines,
-            "[cluster.external.{name}]\naddress = \"{address}\"\n"
-        )
-        .unwrap();
+    for (name, table) in externals {
+        write!(lines, "[cluster.external.{name}]\n{table}").unwrap();
     }
     // The proxy's own operators may move players off an external instance.
     let extra = format!("{}{plugins}", ops.toml());
@@ -68,6 +67,11 @@ async fn proxy(
         .unwrap()
         .unwrap();
     (package, games, proxy)
+}
+
+/// The table of an external instance with no forwarding.
+pub(super) fn at(address: SocketAddr) -> String {
+    format!("address = \"{address}\"\n")
 }
 
 /// The reason that a login through the proxy is refused with.
@@ -97,11 +101,11 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
         .local_addr()
         .unwrap();
     let externals = [
-        ("lobby", lobby.local_addr().to_string()),
-        ("online", online.local_addr().to_string()),
-        ("gone", closed_port.to_string()),
+        ("lobby", at(lobby.local_addr())),
+        ("online", at(online.local_addr())),
+        ("gone", at(closed_port)),
     ];
-    let (_package, _games, proxy) = proxy(dir.path(), &ops, &externals).await;
+    let (_package, _games, proxy) = proxy(dir.path(), &ops, &externals, "").await;
     let front = proxy.local_addr();
 
     let mut ann = join(front, "Ann").await;
@@ -134,68 +138,93 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
     assert!(end.closed && end.reason.is_some(), "{end:?}");
 }
 
-/// The scenario of the milestone: an operator of the proxy moves from a game
-/// instance to an external one, on to another refusal and back, on one
-/// connection.
-#[tokio::test(flavor = "multi_thread")]
-async fn a_player_switches_to_an_external_instance_and_back() {
-    let dir = tempfile::tempdir().unwrap();
-    let ops = Lists::new("external-switch");
-    let lobby = external(&offline(&ops, "")).await;
-    let online = external(&ops.toml()).await;
-    let externals = [
-        ("lobby", lobby.local_addr().to_string()),
-        ("online", online.local_addr().to_string()),
-    ];
-    let (_package, games, proxy) = proxy(dir.path(), &ops, &externals).await;
-    let front = proxy.local_addr();
-    // `Ann` is an operator of every instance and of the proxy, `Lou` of none
-    // and starts on the external instance.
-    let mut ann = join(front, "Ann").await;
-    let mut lou = join(front, "Lou").await;
-    seen(&mut ann, 400).await;
-    seen(&mut lou, 400).await;
+/// An external instance that accepts forwarding with `secret`, as Paper does.
+async fn accepting(dir: &std::path::Path, secret: &str) -> Instance {
+    let file = dir.join(secret);
+    std::fs::write(&file, secret).unwrap();
+    external(&format!(
+        "[forwarding]\nmode = \"velocity\"\nsecret-file = {:?}\n",
+        file.display().to_string()
+    ))
+    .await
+}
 
-    switch(&mut ann, "instance lobby").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
-    assert!(got.contains("Lou"), "{got}");
-    ann.say("hello from a game instance").await.unwrap();
-    let heard = format!("{:?}", seen(&mut lou, 800).await);
-    assert!(heard.contains("hello from a game instance"), "{heard}");
-
-    // The proxy says why an operator stays.
-    for (command, why) in [
-        ("instance lobby", "You are already on lobby."),
-        (
-            "instance game-9",
-            "There is no instance named game-9 to move to.",
-        ),
-        ("instance online", "Cannot join the instance online."),
-    ] {
-        ask(&mut ann, command, |seen| {
-            assert_ne!(*seen, Seen::Reconfigure, "moved by `{command}`");
-            format!("{seen:?}").contains(why)
-        })
-        .await;
+/// Logs in to a proxy that is itself behind a proxy, so that the player has an
+/// ID and a skin that no instance could make up.
+async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) {
+    let player = Forwarded::new(
+        "203.0.113.7".parse().unwrap(),
+        Profile {
+            id: Uuid::from_u128(0x0123_4567_89ab_4def_8123_4567_89ab_cdef),
+            name: name.to_owned(),
+            properties: vec![ProfileProperty {
+                name: "textures".to_owned(),
+                value: "skin".to_owned(),
+                signature: None,
+            }],
+        },
+    );
+    // The proxy closes connections until its game instance has said what it is.
+    let started = Instant::now();
+    loop {
+        let secret = ForwardingSecret::new("shared").unwrap();
+        let player = player.clone();
+        let mut client = TestClient::connect(front).await.unwrap();
+        client.query_answer = Some(Box::new(move |_, data| {
+            Some(forwarding::write(&secret, &player, data))
+        }));
+        match client.login(name, |_, _| {}).await {
+            Ok(outcome) => return (client, outcome),
+            Err(e) => assert!(started.elapsed() < WAIT, "{name}: {e}"),
+        }
+        tokio::time::sleep(Duration::from_millis(500)).await;
     }
-    // Anyone else's command is the external instance's to answer.
-    let got = format!("{:?}", run(&mut lou, "instance game-1").await);
-    assert!(got.contains("Unknown or incomplete"), "{got}");
+}
 
-    switch(&mut ann, "instance game-1").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
-    assert!(got.contains("Ann") && !got.contains("Lou"), "{got}");
-    ann.say("back again").await.unwrap();
-    assert!(format!("{:?}", seen(&mut ann, 800).await).contains("back again"));
-    assert!(!format!("{:?}", seen(&mut lou, 400).await).contains("back again"));
+#[tokio::test(flavor = "multi_thread")]
+async fn an_external_instance_gets_who_the_player_is_from_the_proxy() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("external-forwarding");
+    let paper = accepting(dir.path(), "shared").await;
+    let other = accepting(dir.path(), "another").await;
+    let vanilla = external(&offline(&ops, "")).await;
+    let velocity = |i: &Instance| at(i.local_addr()) + "forwarding = \"velocity\"\n";
+    let externals = [
+        ("paper", velocity(&paper)),
+        ("other", velocity(&other)),
+        ("vanilla", velocity(&vanilla)),
+        ("plain", at(paper.local_addr())),
+    ];
+    let extra = format!(
+        "forwarding.mode = \"velocity\"\nforwarding.secret-file = {:?}\n",
+        dir.path().join("shared").display().to_string()
+    );
+    let (_package, _games, proxy) = proxy(dir.path(), &ops, &externals, &extra).await;
+    let front = proxy.local_addr();
 
-    // And once more, so that nothing of the first visit is left behind.
-    switch(&mut ann, "instance lobby").await;
-    let got = format!("{:?}", run(&mut ann, "list").await);
-    assert!(got.contains("Lou"), "{got}");
+    // The ID and skin that the instance ends the login with are those that the
+    // proxy signed.
+    let (_client, outcome) = forwarded(front, "to_paper").await;
+    let LoginOutcome::Finished(profile) = outcome else {
+        panic!("refused: {outcome:?}");
+    };
+    assert_eq!(
+        profile.id.as_u128(),
+        0x0123_4567_89ab_4def_8123_4567_89ab_cdef
+    );
+    assert_eq!(profile.properties[0].value.as_str(), "skin");
 
-    proxy.shutdown().await;
-    for instance in games.into_iter().chain([lobby, online]) {
-        instance.shutdown().await;
+    for (name, why) in [
+        // Another secret, and no answer at all.
+        ("to_other", "only through its proxy"),
+        ("to_plain", "only through its proxy"),
+        // An instance that does not ask would give the player another identity.
+        ("to_vanilla", "Cannot join the instance vanilla."),
+    ] {
+        let (_client, outcome) = forwarded(front, name).await;
+        let LoginOutcome::Disconnected(reason) = outcome else {
+            panic!("{name} was let in");
+        };
+        assert!(reason.to_string().contains(why), "{name}: {reason}");
     }
 }

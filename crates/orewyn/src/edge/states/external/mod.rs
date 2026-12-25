@@ -17,6 +17,7 @@ pub(crate) use relay::{Carried, relay};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
+use crate::edge::forwarding::{Forwarded, ForwardingSecret};
 use crate::edge::io::{Io, frame_limit};
 use crate::edge::states::login::{disconnect, finish};
 use crate::edge::text::plain;
@@ -27,12 +28,21 @@ use crate::protocol::generated::handshake::serverbound::Intention;
 use crate::protocol::generated::types::Intent;
 use crate::protocol::{BoundedString, VarInt, marker};
 
+/// How to reach an external instance.
+#[derive(Debug, Clone)]
+pub(crate) struct Target {
+    /// Its `host:port`.
+    pub(crate) address: String,
+    /// The secret to sign who a player is with; `None` if it takes no forwarding.
+    pub(crate) forwarding: Option<ForwardingSecret>,
+}
+
 /// The external instance that a player goes to.
 pub(crate) struct External {
     /// Its name in `cluster.external`.
     pub(crate) name: String,
-    /// Its `host:port`.
-    pub(crate) address: String,
+    /// How to reach it.
+    pub(crate) target: Target,
 }
 
 /// A player who is logged in on both sides.
@@ -72,7 +82,7 @@ impl LoggedIn {
 /// Logs a player who is on another instance in on the external one.
 pub(crate) async fn log_in(
     name: String,
-    address: &str,
+    to: &Target,
     player: &Profile,
     connection: &ConnectionInfo,
     timeout: Duration,
@@ -83,7 +93,8 @@ pub(crate) async fn log_in(
         port: connection.port,
         intention: Intent::Login,
     };
-    match tokio::time::timeout(timeout, login::run(address, &hello, player)).await {
+    let forwarded = Forwarded::new(connection.remote_ip, player.clone());
+    match tokio::time::timeout(timeout, login::run(to, &hello, &forwarded)).await {
         Ok(Ok(joined)) => Ok(LoggedIn {
             pending: joined.pending,
             name,
@@ -105,20 +116,20 @@ pub(crate) async fn join(
     mut io: Io<marker::Login>,
     ctx: &Arc<EdgeContext>,
     hello: &Intention,
-    player: &Profile,
+    player: &Forwarded,
     to: External,
 ) -> Result<Relayed, EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
-    let logged_in = tokio::time::timeout(timeout, login::run(&to.address, hello, player)).await;
+    let logged_in = tokio::time::timeout(timeout, login::run(&to.target, hello, player)).await;
     let joined = match logged_in {
         Ok(Ok(joined)) => joined,
         Ok(Err(e)) => {
-            tracing::warn!(name = %player.name, instance = %to.name, "cannot join: {e}");
+            tracing::warn!(name = %player.profile.name, instance = %to.name, "cannot join: {e}");
             let reason = e.shown(&to.name);
             return Err(disconnect(&mut io, reason).await);
         }
         Err(_) => {
-            tracing::warn!(name = %player.name, instance = %to.name, "cannot join: no answer in {timeout:?}");
+            tracing::warn!(name = %player.profile.name, instance = %to.name, "cannot join: no answer in {timeout:?}");
             let reason = plain(&format!("The instance {} does not answer.", to.name));
             return Err(disconnect(&mut io, reason).await);
         }
@@ -126,7 +137,7 @@ pub(crate) async fn join(
     let client = finish(io, joined.profile, joined.session_id, ctx).await?;
     // The instance starts its configuration only now, when the client can take it.
     let instance = joined.pending.acknowledge().await?;
-    tracing::info!(name = %player.name, instance = %to.name, "joined an external instance");
+    tracing::info!(name = %player.profile.name, instance = %to.name, "joined an external instance");
     Ok(Relayed {
         client: client.into_connection(frame_limit::PLAY),
         instance,
