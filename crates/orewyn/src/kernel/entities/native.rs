@@ -140,6 +140,7 @@ impl State {
     }
 
     fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
+        let forage = self.foraging(world, ids);
         let players = self.noticed(world);
         let physics = self
             .chunks
@@ -199,6 +200,7 @@ impl State {
                     hurt: e.wounds.panics(),
                     sitting: e.tame.is_some_and(|t| t.sitting),
                     owner: owners.get(&id).copied(),
+                    forage: forage.get(&id).copied(),
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }
@@ -225,6 +227,14 @@ impl State {
         }
         if let Some(mate) = action.mate {
             self.breed(id, mate);
+        }
+        if action.gathered {
+            self.set_nectar(id, true);
+        }
+        if let Some(hive) = action.enter
+            && let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone())
+        {
+            self.enter_hive(&world, hive, id);
         }
     }
 }

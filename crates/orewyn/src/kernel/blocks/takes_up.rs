@@ -35,13 +35,22 @@ impl LiveState {
         if source.is_some() {
             self.sources.entry(pos).or_default();
         }
+        let hive = name.and_then(crate::kernel::hives::entity_of);
+        if hive.is_some() {
+            self.hives.insert(pos);
+        }
         let format = self.items.as_ref().and_then(|d| d.format.clone())?;
         let container = source
             .or_else(|| hopper.then_some("minecraft:hopper"))
             .or_else(|| detector.then_some(DETECTOR));
         let nbt = match container {
             Some(entity) => format.write(&[], entity, &ContainerData::default()),
-            None => crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)?,
+            None => match hive {
+                Some(entity) => format.with_data(entity, &[]),
+                None => {
+                    crate::kernel::testing::born(format.as_ref(), name?, registry.state(state)?)?
+                }
+            },
         };
         Some(BlockEntity { pos: at, nbt })
     }

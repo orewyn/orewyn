@@ -18,6 +18,7 @@ const ANIMAL: Animal = Animal {
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
     tamed_by: None,
+    hive: false,
 };
 
 /// A floor at y = 62, under water where `flooded`.
@@ -65,6 +66,7 @@ fn alone() -> MobSenses<'static> {
         hurt: false,
         sitting: false,
         owner: None,
+        forage: None,
     }
 }
 

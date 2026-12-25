@@ -28,6 +28,7 @@ mod crafter;
 mod crossbow;
 mod display;
 mod held;
+mod hive;
 mod jigsaw_block;
 mod loot;
 mod placed;
@@ -42,7 +43,6 @@ mod washing;
 
 use cooking::{read_campfire, read_used, write_cooking};
 use crafter::{DISABLED, read_disabled, write_disabled};
-
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;

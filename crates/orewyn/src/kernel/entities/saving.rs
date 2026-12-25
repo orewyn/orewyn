@@ -116,7 +116,7 @@ impl State {
         }
     }
 
-    fn remove_with_riders(&mut self, id: EntityId) {
+    pub(crate) fn remove_with_riders(&mut self, id: EntityId) {
         let riders = self.entities.all.get(&id).map(|e| e.riders.clone());
         for rider in riders.unwrap_or_default() {
             self.remove_with_riders(rider);

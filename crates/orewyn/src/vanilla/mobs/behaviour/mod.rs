@@ -5,11 +5,13 @@ mod breed;
 mod follow_owner;
 mod follow_parent;
 mod ground;
+mod home;
 mod hover;
 mod leash;
 mod look;
 mod mind;
 mod panic;
+mod pollinate;
 mod sit;
 mod stroll;
 mod tempt;
@@ -19,7 +21,7 @@ mod way;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::{MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{MobHive, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -46,6 +48,8 @@ pub struct Animal {
     pub feeds: &'static [&'static str],
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// It gathers nectar from the items of `food` and lives in a hive.
+    pub hive: bool,
 }
 
 /// Where a goal wants the mob to walk.
@@ -93,6 +97,24 @@ struct Body {
     sitting: bool,
     /// The feet of its owner, when it can follow them.
     owner: Option<[f64; 3]>,
+    /// What it knows of flowers and hives, when it lives in one.
+    hive: HiveLife,
+}
+
+/// What a mob that lives in a hive remembers between its looks around.
+#[derive(Debug, Default)]
+struct HiveLife {
+    nectar: bool,
+    /// It is night or it rains.
+    homeward: bool,
+    flower: Option<[i32; 3]>,
+    home: Option<MobHive>,
+    /// The ticks since it last had nectar.
+    without_nectar: u32,
+    /// The hive that it goes into in this tick.
+    enter: Option<[i32; 3]>,
+    /// It gathered nectar in this tick.
+    gathered: bool,
 }
 
 impl Body {

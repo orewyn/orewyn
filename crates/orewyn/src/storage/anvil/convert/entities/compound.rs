@@ -18,7 +18,7 @@ const HURT: &str = "Health";
 const HEALTH: i16 = 5;
 
 /// An entity with a type, a UUID and a position, whose riders have them too.
-pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
+pub(in crate::storage::anvil) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
     let entity = Entity::decode(nbt);
     let id = entity.id.as_deref()?;
     let passengers = match nbt.get("Passengers") {
@@ -86,7 +86,7 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
 }
 
 /// The compound of an entity: what was loaded, with what the running world knows now.
-pub(in crate::storage::anvil::convert) fn write(
+pub(in crate::storage::anvil) fn write(
     saved: &SavedEntity,
     what: &str,
 ) -> Result<NbtCompound, AnvilError> {

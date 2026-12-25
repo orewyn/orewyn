@@ -1,7 +1,7 @@
 //! `vanilla:mobs/bee`, as `Bee` of 26.4.1.
 //!
-//! `ponytail:` it has no hive, does not pollinate, does not sting back, and a wither rose
-//! that it is fed does not wither it. Upgrade path: issue 810.
+//! `ponytail:` it does not sting back, does not grow crops, and a wither rose that it is
+//! fed does not wither it. Upgrade path: issue 810.
 
 use super::behaviour::Animal;
 
@@ -49,4 +49,5 @@ pub(super) const BEE: Animal = Animal {
     food: FLOWERS,
     feeds: FLOWERS,
     tamed_by: None,
+    hive: true,
 };

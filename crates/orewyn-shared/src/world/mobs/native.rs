@@ -34,6 +34,35 @@ pub struct MobPeer {
     pub in_love: bool,
 }
 
+/// The entrance of a hive with room for a bee.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MobHive {
+    /// The hive or nest.
+    pub hive: [i32; 3],
+    /// The block before its entrance.
+    pub door: [i32; 3],
+}
+
+/// What a look around found for a mob that forages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MobSurroundings {
+    /// The nearest flower.
+    pub flower: Option<[i32; 3]>,
+    /// The nearest hive with room.
+    pub hive: Option<MobHive>,
+}
+
+/// What a mob that lives in a hive senses besides the rest.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MobForage {
+    /// It carries nectar.
+    pub nectar: bool,
+    /// It is night or it rains.
+    pub homeward: bool,
+    /// In the ticks in which it looked around.
+    pub found: Option<MobSurroundings>,
+}
+
 /// Where a mob is at the start of a tick.
 #[derive(Debug, Clone, Copy)]
 #[expect(
@@ -67,6 +96,8 @@ pub struct MobSenses<'a> {
     pub sitting: bool,
     /// The feet of its owner, when they are in its world and no spectator.
     pub owner: Option<[f64; 3]>,
+    /// For a mob that lives in a hive.
+    pub forage: Option<MobForage>,
 }
 
 /// The blocks and paths that a mob may ask for.
@@ -94,6 +125,10 @@ pub struct MobAction {
     pub mate: Option<u128>,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
+    /// The hive that it goes into now.
+    pub enter: Option<[i32; 3]>,
+    /// It gathered nectar now.
+    pub gathered: bool,
 }
 
 /// What one mob keeps from tick to tick.
@@ -115,4 +150,7 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn tamed_by(&self, kind: &str) -> Option<&str>;
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
+    /// The blocks that a mob of the type gathers nectar from; `None` for one that lives in
+    /// no hive.
+    fn forages(&self, kind: &str) -> Option<&[&str]>;
 }
