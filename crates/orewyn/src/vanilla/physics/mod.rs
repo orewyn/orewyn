@@ -194,6 +194,20 @@ impl Physics for VanillaPhysics {
         self.living_tick(blocks, body, drive);
     }
 
+    fn water_height(&self, blocks: &dyn BlockReader, [x, y, z]: [i32; 3]) -> Option<(f64, bool)> {
+        let water = |at_y| {
+            let fluid = self.traits_of(blocks.block(x, at_y, z)).fluid;
+            fluid.filter(|f| !f.lava)
+        };
+        let fluid = water(y)?;
+        let height = if water(y.saturating_add(1)).is_some() {
+            1.0
+        } else {
+            f64::from(f32::from(fluid.amount) / 9.0)
+        };
+        Some((height, fluid.amount == 8 && !fluid.falling))
+    }
+
     fn is_water(&self, state: u32) -> bool {
         self.traits_of(Some(state)).fluid.is_some_and(|f| !f.lava)
     }

@@ -1,8 +1,9 @@
 //! The skeleton trap: a horse that a strike left behind springs when a player comes close,
 //! into four skeletons on four horses, as vanilla's `SkeletonTrapGoal`.
 //!
-//! `ponytail:` the skeletons wear nothing, as mobs carry no equipment yet, and the riders
-//! stay mounted only until something moves them. Upgrade path: mob equipment and goals.
+//! `ponytail:` the helmets and bows of the skeletons are never enchanted, and the riders
+//! stay mounted only until something moves them. Upgrade path: the difficulty's gear
+//! (issue 1325) and goals.
 
 use uuid::Uuid;
 
@@ -117,6 +118,8 @@ impl State {
         let Some(rider) = self.add_lasting(world, "skeleton", at, 0.0) else {
             return;
         };
+        // What vanilla arms the riders with, before it enchants them by the difficulty.
+        self.arm(rider, &["minecraft:iron_helmet", "minecraft:bow"]);
         let uuid = |id: EntityId| -> Option<Uuid> { self.entities.all.get(&id).map(|e| e.uuid) };
         if let (Some(rider), Some(horse)) = (uuid(rider), uuid(horse)) {
             self.entities.ride(rider, Some(horse));

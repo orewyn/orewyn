@@ -180,7 +180,7 @@ impl State {
             return;
         };
         let source = Source::melee(kind, Cause::Mob, position);
-        let mut blow = Blow::new(anger.at, source, damage);
+        let mut blow = Blow::new(anger.at, source, self.armed(id, damage));
         blow.attacker = Some(id);
         self.strike(blow);
     }

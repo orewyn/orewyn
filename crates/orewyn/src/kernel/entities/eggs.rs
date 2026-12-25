@@ -46,7 +46,7 @@ impl State {
         true
     }
 
-    /// Gives a new mob the looks and name of `nbt`, entity NBT that is also kept for when it
+    /// Gives a new mob the looks, name and gear of `nbt`, entity NBT that is also kept for when it
     /// is saved.
     ///
     /// `ponytail:` what the NBT says of anything else, such as `NoAI` or health, is kept and
@@ -54,10 +54,16 @@ impl State {
     pub(crate) fn wear(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
         let format = self.player_settings.items.format.as_ref();
         let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
+        let gear = self.gear_of(kind, &nbt);
+        // A command or a spawn egg made what it wears.
+        for stack in gear.iter().flat_map(|g| g.items.iter().flatten()) {
+            self.command_made(stack);
+        }
         let Some(entity) = self.entities.all.get_mut(&id) else {
             return;
         };
         entity.describe(looks);
+        entity.gear = gear;
         entity.kept = Some(Box::new(Kept {
             nbt,
             passengers: Vec::new(),

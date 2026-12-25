@@ -82,6 +82,9 @@ pub enum Op {
         /// How many they are with their riders.
         count: usize,
     },
+    /// Entities to remove, from `host:entities/write.remove-restored`: the world and the
+    /// mark that they carry.
+    RemoveRestored(String, String),
     /// A change of what a player carries, from `host:inventory/write`.
     Inventory {
         /// The player.

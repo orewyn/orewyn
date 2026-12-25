@@ -75,6 +75,7 @@ pub(crate) fn command(kind: PlayerCommandKind) -> Option<ClientChange> {
         PlayerCommandKind::StopSprinting => Some(ClientChange::Sprinting(false)),
         PlayerCommandKind::StopSleeping => Some(ClientChange::LeftBed),
         PlayerCommandKind::StartFallFlying => Some(ClientChange::Gliding),
+        PlayerCommandKind::OpenInventory => Some(ClientChange::VehicleInventory),
         _ => None,
     }
 }

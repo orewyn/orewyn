@@ -73,6 +73,7 @@ impl State {
             && !self.scoop(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
+            && !self.use_boat(player, target)
         {
             self.use_cart(player, target, hand, queued);
         }
@@ -98,7 +99,8 @@ impl State {
             return false;
         };
         let mut life = e.life;
-        if !life.feed() {
+        // A rolled up armadillo eats nothing.
+        if e.is_curled() || !life.feed() {
             return false;
         }
         e.life = life;

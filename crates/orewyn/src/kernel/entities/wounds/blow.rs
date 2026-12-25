@@ -6,7 +6,7 @@
 //! damage event for every living entity, then the statistics (#931).
 
 use super::effects::show;
-use super::{CREDIT, PANIC, Wounds, undead};
+use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
@@ -86,6 +86,7 @@ impl State {
         living.absorption = e.wounds.absorption;
         living.invulnerable_ticks = e.wounds.invulnerable;
         living.last_hurt = e.wounds.last_hurt;
+        living.equipment = self.mob_protection(e);
         Some(Target {
             world: e.world.clone(),
             living,
@@ -102,9 +103,10 @@ impl State {
             head_yaw: 0.0,
             raised_shield: None,
         };
+        let amount = self.past_shell(blow.target, blow.amount);
         let Some(hit) = mob
             .living
-            .prepare(data, blow.source, blow.amount, &stance, difficulty)
+            .prepare(data, blow.source, amount, &stance, difficulty)
         else {
             return false;
         };
@@ -115,7 +117,7 @@ impl State {
         let struck = Struck {
             at: mob.position,
             on_ground: mob.on_ground,
-            resistance: 0.0,
+            resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();
@@ -134,6 +136,11 @@ impl State {
                 PANIC
             } else {
                 e.wounds.panic
+            },
+            attacked: if blow.attacker.is_some() {
+                ATTACKED
+            } else {
+                e.wounds.attacked
             },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),

@@ -14,7 +14,9 @@ mod apply;
 mod breeding;
 mod bucket;
 mod clicks;
+mod curling;
 mod eggs;
+mod gear;
 mod goats;
 mod grazing;
 mod grids;
@@ -41,6 +43,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 use crate::model::Metadata;
+use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
@@ -91,6 +94,8 @@ pub(crate) struct Entity {
     pub living: Option<Box<Mover>>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<Natural>,
+    /// What it holds and wears; `None` for a mob that neither does nor picks up.
+    pub gear: Option<Box<Gear>>,
     /// What storage gave that the kernel does not run, to be written back.
     pub kept: Option<Box<Kept>>,
     /// The outside spawned or steers it, so it has no mind of its own.
@@ -172,6 +177,7 @@ impl Entity {
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
             natural: None,
+            gear: None,
             kept: None,
             head: None,
             steered: false,
@@ -198,6 +204,8 @@ pub(crate) struct Entities {
     pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
+    /// Who sits on which vehicle that is no entity here, such as a boat.
+    pub riding: crate::kernel::riding::Riding,
     /// The leash knots that players tied; each goes when nothing is tied to it.
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.

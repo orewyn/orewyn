@@ -180,6 +180,8 @@ Version 0.1.0; implemented by the host.
 
 - `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
+- `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
+- `remove-restored(target: Handle, tag: u32) -> ()`
 - `teleport(target: Handle, number: u32, pose: String) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
 - `drive(target: Handle, drives: Vec<u8>) -> ()`

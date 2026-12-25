@@ -39,12 +39,18 @@ impl State {
     pub(crate) fn melee_attack(&mut self, attacker: EntityId, target: u64, seq: Option<u64>) {
         let queued: Option<Option<u64>> = seq.and_then(|s| self.melee.swings.remove(&s));
         self.note_click(attacker, target, true);
+        if self.boat_of(attacker, target).is_some() {
+            let since = queued.unwrap_or_else(|| self.since_reset(attacker));
+            self.attack_boat(attacker, target, since);
+            return;
+        }
         if self.is_cart(attacker, target) {
             let since = queued.unwrap_or_else(|| self.since_reset(attacker));
             self.attack_cart(attacker, target, since);
             return;
         }
-        if self.attack_knot(attacker, EntityId(target))
+        if self.attack_crystal(attacker, EntityId(target))
+            || self.attack_knot(attacker, EntityId(target))
             || self.attack_mob(attacker, EntityId(target), queued)
         {
             return;

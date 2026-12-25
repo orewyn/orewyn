@@ -16,8 +16,9 @@ mod container;
 #[cfg(feature = "instance")]
 mod entity;
 #[cfg(feature = "instance")]
-pub(crate) use entity::ItemEntity;
+pub(crate) use entity::{ItemEntity, SummonData};
 mod food;
+mod gear;
 mod hive;
 mod kept;
 mod kind;
@@ -40,6 +41,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
+pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, ItemKind, Song};

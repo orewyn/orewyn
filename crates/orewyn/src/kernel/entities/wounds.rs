@@ -20,6 +20,8 @@ use crate::model::{Deed, Effects};
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
 const PANIC: u8 = 40;
+/// The ticks for which vanilla remembers who hit a mob.
+const ATTACKED: u8 = 100;
 /// The ticks for which a death still counts as the player's, who last hurt the mob.
 const CREDIT: u8 = 100;
 /// The ticks from the death to the removal of the body.
@@ -38,6 +40,8 @@ pub(crate) struct Wounds {
     last_hurt: f32,
     /// The ticks for which it still runs.
     panic: u8,
+    /// The ticks for which something alive counts as having just hit it.
+    attacked: u8,
     /// The ticks for which its death still gives a player experience.
     credit: u8,
     /// The ticks since it died.
@@ -57,6 +61,10 @@ impl Wounds {
 
     pub(crate) const fn panics(&self) -> bool {
         self.panic > 0
+    }
+
+    pub(crate) const fn was_attacked(&self) -> bool {
+        self.attacked > 0
     }
 }
 
@@ -82,8 +90,12 @@ impl State {
         for rider in riders {
             self.entities.get_off(rider);
         }
-        // Babies leave nothing.
-        if baby || !self.rules_of(&world).bool(MOB_DROPS) {
+        if !self.rules_of(&world).bool(MOB_DROPS) {
+            return;
+        }
+        self.drop_gear(id, killer, credited, baby);
+        // Babies leave nothing else.
+        if baby {
             return;
         }
         for stack in self.mob_loot(&world, id, killer) {
@@ -111,6 +123,7 @@ impl State {
             let wounds = &mut e.wounds;
             wounds.invulnerable = wounds.invulnerable.saturating_sub(1);
             wounds.panic = wounds.panic.saturating_sub(1);
+            wounds.attacked = wounds.attacked.saturating_sub(1);
             wounds.credit = wounds.credit.saturating_sub(1);
             wounds.dead = wounds.dead.map(|t| t.saturating_add(1));
             if wounds.dead.is_some_and(|t| t >= DEATH) {

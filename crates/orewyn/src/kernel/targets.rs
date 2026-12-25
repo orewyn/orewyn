@@ -17,6 +17,7 @@ impl State {
         self.spawned_target(world, id)
             .or_else(|| self.placed_target(world, id))
             .or_else(|| self.cart_target(world, target))
+            .or_else(|| self.boat_target(world, target))
             .or_else(|| self.npc_target(world, id))
             .map(HitTarget::Entity)
     }
@@ -31,6 +32,12 @@ impl State {
             uuid: e.uuid.as_u128(),
             position: e.position,
         })
+    }
+
+    fn boat_target(&self, world: &str, target: u64) -> Option<TargetEntity> {
+        let number = self.tracking.boat_number(world, target)?;
+        let boat = self.chunks.get(world)?.boats.get(number)?;
+        Some(vanilla(boat.kind.id(), boat.position))
     }
 
     fn cart_target(&self, world: &str, target: u64) -> Option<TargetEntity> {

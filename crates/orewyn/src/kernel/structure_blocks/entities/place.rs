@@ -27,6 +27,7 @@ fn finite(thing: &mut StructureThing) -> bool {
     let all = |values: &[f64]| values.iter().all(|v| v.is_finite());
     match thing {
         StructureThing::Cart(e) => all(&e.position) && all(&e.motion),
+        StructureThing::Boat(e) => all(&e.position) && all(&e.motion),
         StructureThing::Fall(e) => all(&e.position) && all(&e.motion),
         StructureThing::Placed(e) => all(&e.position),
         StructureThing::Entity(entity) => {
@@ -119,6 +120,14 @@ impl State {
                         chunks.touch(at);
                     }
                 }
+                StructureThing::Boat(mut boat) => {
+                    boat.rotation[0] = turned_yaw(boat.rotation[0], how);
+                    let at = chunk_of(boat.position[0], boat.position[2]);
+                    if let Some(chunks) = self.chunks.get_mut(world) {
+                        chunks.boats.add_saved(&boat);
+                        chunks.touch(at);
+                    }
+                }
                 StructureThing::Fall(fall) => {
                     let at = chunk_of(fall.position[0], fall.position[2]);
                     if let Some(chunks) = self.chunks.get_mut(world) {
@@ -175,7 +184,7 @@ impl State {
     fn stamp_placed(&mut self, world: &str, block: Pos, mut placed: SavedPlaced, how: &Stamp) {
         let size = self.hanging_size(&placed);
         match &mut placed.body {
-            PlacedBody::Stand(_) => {
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {
                 placed.rotation[0] = turned_yaw(placed.rotation[0], how);
             }
             PlacedBody::Frame(frame) => {

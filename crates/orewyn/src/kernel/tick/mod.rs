@@ -142,6 +142,8 @@ pub(crate) struct State {
     pub consoles: crate::kernel::commands::Consoles,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
+    /// The functions of the data packs and the one that runs.
+    pub functions: crate::kernel::commands::function::FunctionState,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
     /// The day cycle of each world.

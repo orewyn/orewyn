@@ -12,7 +12,7 @@ use orewyn::plugin::host::db::{
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 
-async fn ask(queue: &Queue, request: Request) -> Reply {
+pub(super) async fn ask(queue: &Queue, request: Request) -> Reply {
     let (tx, rx) = oneshot::channel();
     queue
         .submit(request, move |reply| drop(tx.send(reply)))
@@ -20,7 +20,7 @@ async fn ask(queue: &Queue, request: Request) -> Reply {
     rx.await.unwrap()
 }
 
-fn statement(sql: &str, params: Vec<Value>) -> Statement {
+pub(super) fn statement(sql: &str, params: Vec<Value>) -> Statement {
     Statement {
         sql: sql.to_owned(),
         params,

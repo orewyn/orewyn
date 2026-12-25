@@ -8,7 +8,7 @@ Vanilla's `finalizeSpawn` gives a new mob a variant or colour by its biome and m
 
 ## Decision
 
-`Spawning::looks` of the provider answers with the keys of the appearance table and whether the mob is a baby, and takes what the group has in common. `vanilla:spawning` asks it for each mob of a group or herd and puts the answer on the `NewMob`; the kernel asks for one that comes alone. The variants come from the `spawn_conditions` of the data. The random numbers of looks are drawn apart from those of placement, so positions stay those of vanilla. A plugin's mob gets none. `/summon` with `{}` draws none, as vanilla skips `finalizeSpawn` for a mob summoned with data.
+`Spawning::looks` of the provider answers with the keys of the appearance table and whether the mob is a baby, and takes what the group has in common. `vanilla:spawning` asks it for each mob of a group or herd and puts the answer on the `NewMob`; the kernel asks for one that comes alone. The variants come from the `spawn_conditions` of the data. The random numbers of looks are drawn apart from those of placement, so positions stay those of vanilla. A plugin's mob gets none. `/summon` with data draws none, as vanilla skips `finalizeSpawn` for a mob summoned with data.
 
 ## Consequences
 
