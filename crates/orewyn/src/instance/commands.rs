@@ -212,6 +212,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled,
         permissions: config.commands.permissions.clone(),
         access,
+        cluster: None,
         spawns: Spawns::default(),
         clocks: clocks(config),
         rules: rules(config),

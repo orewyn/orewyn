@@ -12,15 +12,20 @@ use tokio_util::task::TaskTracker;
 use crate::config::{Cluster, Config};
 use crate::instance::cluster::PlayerHolds;
 use crate::instance::cluster::calls::Calls;
+use crate::instance::cluster::chat::{Chat, Peers};
 use crate::instance::cluster::outbox::{Outbox, send};
 use crate::instance::cluster::protocol::{CLAIMS, WRITES};
 use crate::instance::cluster::shared_lists::{self, Incoming};
 use crate::instance::cluster::{dial, identity};
 use crate::model::access::{Access, SharedEntry};
+use crate::model::{ClusterSaid, EdgeLink};
 use crate::net::link::{Identity, InstanceName, Link, Role};
 
 /// The first and the longest wait before the service instance is dialled again.
 const RETRY: (Duration, Duration) = (Duration::from_millis(200), Duration::from_secs(10));
+
+/// The chat lines that wait for the link; more than a tick can make.
+const CHAT_WAITING: usize = 256;
 
 /// The link of a game instance to its service instance, not started yet.
 pub(in crate::instance) struct ServiceLink(Option<Target>);
@@ -33,6 +38,7 @@ struct Target {
     access: Arc<Access>,
     /// The changes of the operators and bans that were made here.
     changes: mpsc::Receiver<Vec<SharedEntry>>,
+    chat: (mpsc::Sender<ClusterSaid>, mpsc::Receiver<ClusterSaid>),
 }
 
 impl ServiceLink {
@@ -58,12 +64,19 @@ impl ServiceLink {
             outbox: Outbox::open(outbox).await.context("cluster.outbox")?,
             access: Arc::clone(access),
             changes: access.share(),
+            chat: mpsc::channel(CHAT_WAITING),
         })))
     }
 
     /// Where writes to the service instance go, if the config names one.
     pub(in crate::instance) fn outbox(&self) -> Option<Outbox> {
         self.0.as_ref().map(|target| target.outbox.clone())
+    }
+
+    /// Where what is said to the other game instances goes, if the config
+    /// names a service instance.
+    pub(in crate::instance) fn chat(&self) -> Option<mpsc::Sender<ClusterSaid>> {
+        self.0.as_ref().map(|target| target.chat.0.clone())
     }
 
     /// Keeps the instance linked, if the config names a service instance. The
@@ -75,6 +88,7 @@ impl ServiceLink {
         self,
         players: Option<PlayerHolds>,
         calls: Calls,
+        kernel: EdgeLink,
     ) -> (watch::Receiver<bool>, ServiceEnd) {
         let (up, linked) = watch::channel(false);
         let end = ServiceEnd {
@@ -85,7 +99,7 @@ impl ServiceLink {
         if let Some(target) = self.0 {
             let stop = end.stop.clone();
             end.tasks
-                .spawn(keep(target, end.players.clone(), up, stop, calls));
+                .spawn(keep(target, end.players.clone(), up, stop, (calls, kernel)));
         } else {
             let stop = end.stop.clone();
             end.tasks.spawn(async move {
@@ -122,7 +136,7 @@ async fn keep(
     players: Option<PlayerHolds>,
     up: watch::Sender<bool>,
     stop: CancellationToken,
-    calls: Calls,
+    (calls, kernel): (Calls, EdgeLink),
 ) {
     let Target {
         identity,
@@ -131,10 +145,12 @@ async fn keep(
         outbox,
         access,
         mut changes,
+        chat,
     } = target;
+    let chat = Chat::new(chat.1, kernel);
     let running = async {
         let takes = (&access, players.as_ref());
-        let links = links(identity, name, address, &outbox, takes, up, calls);
+        let links = links(identity, name, address, &outbox, takes, up, (calls, chat));
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
     Box::pin(stop.run_until_cancelled(running)).await;
@@ -152,14 +168,14 @@ async fn links(
     outbox: &Outbox,
     (access, players): (&Arc<Access>, Option<&PlayerHolds>),
     up: watch::Sender<bool>,
-    mut calls: Calls,
+    (mut calls, mut chat): (Calls, Chat),
 ) {
     const DOWN: &str = "the service instance is not linked";
     let _sending = outbox.sending();
     let mut wait = RETRY.0;
     loop {
-        let dialled = dial(&identity, &name, Role::Service, &address);
-        match calls.refusing(DOWN, dialled).await {
+        let dialled = Box::pin(dial(&identity, &name, Role::Service, &address));
+        match calls.refusing(DOWN, chat.unlinked(dialled)).await {
             Ok(link) => {
                 tracing::info!(service = %name, "service instance linked");
                 let linked = Instant::now();
@@ -168,7 +184,8 @@ async fn links(
                 up.send_replace(true);
                 let mut progressed = false;
                 let lists = Incoming::new(access, players);
-                let ended = serve(link, outbox, &mut progressed, lists, &mut calls).await;
+                let peers = Peers::new(lists, &mut chat, &mut calls);
+                let ended = serve(link, outbox, &mut progressed, peers).await;
                 calls.lost().await;
                 outbox.set_linked(false);
                 up.send_replace(false);
@@ -182,7 +199,8 @@ async fn links(
             }
             Err(e) => tracing::warn!(service = %name, %address, "cannot link: {e}"),
         }
-        calls.refusing(DOWN, tokio::time::sleep(wait)).await;
+        let pause = chat.unlinked(tokio::time::sleep(wait));
+        calls.refusing(DOWN, pause).await;
         wait = (wait * 2).min(RETRY.1);
     }
 }
@@ -192,17 +210,16 @@ async fn serve(
     link: Link,
     outbox: &Outbox,
     progressed: &mut bool,
-    lists: Incoming<'_>,
-    calls: &mut Calls,
+    peers: Peers<'_>,
 ) -> anyhow::Result<()> {
     let version = link.version();
     let (sender, mut receiver) = link.split();
     if version >= WRITES {
-        return send(outbox, &sender, &mut receiver, progressed, lists, calls).await;
+        return send(outbox, &sender, &mut receiver, progressed, peers).await;
     }
     tracing::warn!("the service instance is too old to take writes: they wait");
     // It has no message, so a message ends the link.
     let why = "the service instance is too old";
-    calls.refusing(why, receiver.recv()).await?;
+    peers.calls.refusing(why, receiver.recv()).await?;
     Ok(())
 }

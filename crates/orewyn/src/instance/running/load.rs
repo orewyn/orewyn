@@ -29,6 +29,8 @@ pub(super) struct Start<'a> {
     pub(super) calls: ClusterCalls,
     /// Where the players of a cluster are kept.
     pub(super) outbox: Option<Outbox>,
+    /// Where the chat lines for the other game instances go.
+    pub(super) chat: Option<tokio::sync::mpsc::Sender<crate::model::ClusterSaid>>,
 }
 
 /// The running kernel, and what the listener needs of what was loaded.
@@ -65,6 +67,7 @@ pub(super) fn load(
         access,
         calls,
         outbox,
+        chat,
     } = start;
     let registries = vanilla::load(&config.data_dir)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
@@ -81,6 +84,7 @@ pub(super) fn load(
     commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
         .filter_map(|id| biomes.name(id).map(str::to_owned))
         .collect();
+    commands.cluster = chat;
     let spawns = commands.spawns.clone();
     let services = settings::services(config, link, names, calls)?;
     let database = services.database.database();

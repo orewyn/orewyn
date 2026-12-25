@@ -17,6 +17,7 @@ mod chunk_bytes;
 mod chunk_change;
 mod client;
 mod client_info;
+mod cluster_said;
 mod combat;
 pub mod command;
 mod criteria;
@@ -52,6 +53,7 @@ pub mod particles;
 mod player_data;
 mod plugin_folder;
 pub use appearance::{AppearanceFormat, Bucketed};
+pub use cluster_said::{ClusterSaid, Whisper};
 pub(crate) use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
@@ -169,8 +171,8 @@ pub use status_effect::{
     Effects, INFINITE, Operation,
 };
 pub use structure_block::{
-    StructureBlockFormat, StructureButton, StructureMode, StructureSettings, StructureSubmit,
-    StructureThing, plain_id_part, structure_id,
+    MAX_RIDER_DEPTH, SchematicEntity, StructureBlockFormat, StructureButton, StructureMode,
+    StructureSettings, StructureSubmit, StructureThing, each_rider, plain_id_part, structure_id,
 };
 pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};

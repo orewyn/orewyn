@@ -1,7 +1,7 @@
 //! Read a Sponge schematic (`.schem`, versions 2 and 3) and write one (version 3),
 //! the format that the common world editors use, from the
 //! [specification](https://github.com/SpongePowered/Schematic-Specification).
-//! Blocks and block entities are kept; entities and biomes are not.
+//! Blocks, block entities and entities are kept; biomes are not.
 //!
 //! ```no_run
 //! use orewyn_shared::schematic::Schematic;
@@ -20,6 +20,8 @@ use alloc::vec::Vec;
 
 use crate::world::BlockPos;
 
+mod entities;
+pub use entities::Entity;
 mod write;
 
 use crate::nbt::{self, Tag, gzip};
@@ -80,10 +82,9 @@ pub struct BlockEntity {
     pub data: Vec<u8>,
 }
 
-// ponytail: entities and biomes are skipped. Upgrade path: read and write them when plugins
-// can spawn entities and set biomes.
-/// A schematic's size, offset, blocks and block entities.
-#[derive(Debug, Clone, PartialEq, Eq)]
+// ponytail: biomes are skipped. Upgrade path: read and write them when plugins can set biomes.
+/// A schematic's size, offset, blocks, block entities and entities.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Schematic {
     /// The size along x.
     pub width: u16,
@@ -101,6 +102,8 @@ pub struct Schematic {
     pub indices: Vec<u32>,
     /// The blocks with data. Version 2 files read as having none.
     pub block_entities: Vec<BlockEntity>,
+    /// The entities.
+    pub entities: Vec<Entity>,
 }
 
 impl Schematic {
@@ -145,6 +148,10 @@ impl Schematic {
             Some(list) => write::read_block_entities(list)?,
             None => Vec::new(),
         };
+        let entities = match s.get("Entities") {
+            Some(list) => entities::read(list)?,
+            None => Vec::new(),
+        };
         let offset = match s.get("Offset") {
             Some(Tag::Ints(v)) if v.len() == 3 => [v[0], v[1], v[2]],
             _ => [0; 3],
@@ -159,6 +166,7 @@ impl Schematic {
             palette,
             indices,
             block_entities,
+            entities,
         })
     }
 

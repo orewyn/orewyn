@@ -4,10 +4,12 @@ use crate::world::physics::Drive;
 
 mod life;
 mod native;
+mod tame;
 mod wire;
 
 pub use life::Life;
 pub use native::{MobAction, MobMind, MobPeer, MobPlayer, MobSenses, MobWorld, NativeMobs};
+pub use tame::Tame;
 
 /// The largest size of `side`, `ahead` and `speed` of a [`Drive`] that a plugin sends.
 /// Vanilla's mobs stay under 1; the bound keeps the collision sweep of one tick small.

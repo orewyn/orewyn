@@ -6,7 +6,9 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:worlds/read", "host:worlds/manage", "host:players/message", "host:blocks/read", "host:blocks/write", "host:templates/write", "host:storage/write", "host:settings/read"]
+request = ["host:worlds/read", "host:worlds/manage", "host:players/message", "host:blocks/read", "host:blocks/write", "host:templates/write", "host:storage/write", "host:settings/read", "host:entities/write"]
 
 [plugin.events."orewyn:world/player-entered"]
 [plugin.events."orewyn:world/reset"]
+[plugin.events."orewyn:player/chat"]
+react = true

@@ -24,6 +24,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("spawn", true),
+        ("restore", true),
         ("teleport", true),
         ("describe", true),
         ("drive", true),
@@ -54,6 +55,19 @@ pub trait EntitiesWrite: Send + Sync {
         number: u32,
         kind: String,
         pose: String,
+    ) -> Result<(), ContractError>;
+    /// `restore`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn restore(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
     ) -> Result<(), ContractError>;
     /// `teleport`.
     ///
@@ -181,6 +195,19 @@ impl EntitiesWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.spawn(target, number, kind, pose)
+    }
+    fn restore(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.restore(target, x, y, z, entities)
     }
     fn teleport(&self, target: Handle, number: u32, pose: String) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
@@ -316,6 +343,16 @@ impl DynContract for Adapter {
                 let pose = a.string()?;
                 a.done()?;
                 self.0.spawn(target, number, kind, pose).map(Value::from)
+            }
+            "restore" => {
+                let mut a = Args::new("restore", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let entities = a.bytes()?;
+                a.done()?;
+                self.0.restore(target, x, y, z, entities).map(Value::from)
             }
             "teleport" => {
                 let mut a = Args::new("teleport", args);
@@ -459,6 +496,25 @@ impl EntitiesWrite for Proxy {
                 Value::from(number),
                 Value::from(kind),
                 Value::from(pose),
+            ],
+        )?)
+    }
+    fn restore(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        entities: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "restore",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+                Value::from(entities),
             ],
         )?)
     }

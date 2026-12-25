@@ -6,6 +6,7 @@ mod backup;
 mod client;
 mod link;
 pub(super) mod messages;
+mod peers;
 mod providers;
 mod sqlite;
 mod storage;
@@ -31,6 +32,7 @@ use super::protocol::VERSION;
 use crate::config::{Cluster, Config};
 use crate::net::link::{Incoming, Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
+use peers::Peers;
 use providers::Calls;
 
 /// The wait after a failed accept, such as when no file handle is free.
@@ -101,6 +103,7 @@ impl Service {
             changed: broadcast::channel(CHANGES).0,
             calls,
             wanted: broadcast::channel(WANTED).0,
+            peers: Peers::new(),
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
         if config.backup.interval > 0 {
@@ -164,6 +167,8 @@ struct Held {
     calls: Calls,
     /// The holder and key of each claim of a joining player that is held.
     wanted: broadcast::Sender<(String, String)>,
+    /// Chat and private messages between the game instances.
+    peers: Peers,
 }
 
 impl Held {
@@ -219,6 +224,9 @@ async fn hold(incoming: Incoming, held: Held) {
     held.linked.send_modify(|linked| {
         if let Some(at) = linked.iter().position(|name| *name == game) {
             linked.remove(at);
+        }
+        if !linked.contains(&game) {
+            held.peers.gone(&game);
         }
     });
 }

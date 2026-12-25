@@ -74,6 +74,9 @@ pub(super) fn value(
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
+        MetadataValue::Owner(uuid) => {
+            EntityDataValue::OptionalLivingEntityReference { value: Some(uuid) }
+        }
         MetadataValue::Pose(pose) => EntityDataValue::Pose {
             value: wire_pose(pose),
         },

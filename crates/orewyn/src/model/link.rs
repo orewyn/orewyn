@@ -14,13 +14,12 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::{Duration, Instant};
 
-use tokio::sync::{Notify, mpsc, oneshot};
+use tokio::sync::{Notify, mpsc};
 use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::client_info::ClientChange;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
-use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::world::PlayerCommand;
 
 /// Commands the kernel may queue for one player before it drops the newest.
@@ -152,24 +151,5 @@ impl EdgeLink {
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
         self.bell.notify_one();
-    }
-
-    /// Raises the status event and waits for the decisions. Returns no
-    /// decisions when the queue is full, the kernel is gone or the wait is over.
-    pub async fn status(&self, request: StatusRequest) -> StatusDecision {
-        let (reply, answer) = oneshot::channel();
-        match self.status.try_send(StatusEvent { request, reply }) {
-            Ok(()) => {}
-            Err(TrySendError::Full(_)) => {
-                tracing::warn!("the status queue is full; answering with the defaults");
-                return StatusDecision::default();
-            }
-            Err(TrySendError::Disconnected(_)) => return StatusDecision::default(),
-        }
-        self.bell.notify_one();
-        match tokio::time::timeout(self.status_wait, answer).await {
-            Ok(Ok(decision)) => decision,
-            Ok(Err(_)) | Err(_) => StatusDecision::default(),
-        }
     }
 }

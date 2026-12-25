@@ -5,6 +5,7 @@ mod change;
 use crate::model::{
     ConnectionInfo, EdgeEvent, Input, Notice, PlayerCommand, PlayerProfile, SavedPlayer,
 };
+use tokio::sync::oneshot;
 use uuid::Uuid;
 
 use crate::kernel::CLUSTER_SENDER;
@@ -43,6 +44,23 @@ impl State {
         }
     }
 
+    /// Runs a line of standard input or RCON.
+    fn console_event(&mut self, line: &str, answer: Option<oneshot::Sender<String>>) {
+        // Only RCON waits for what its line says.
+        let rcon = answer.is_some();
+        self.note(|| {
+            if rcon {
+                Input::Rcon(line.to_owned())
+            } else {
+                Input::Console(line.to_owned())
+            }
+        });
+        let said = self.run_console(line, rcon);
+        if let Some(answer) = self.hold_for_plugin(answer, &said) {
+            self.answer_console(answer, said);
+        }
+    }
+
     /// Applies the joins and leaves that the edge queued since the last tick.
     pub(crate) fn apply_presence(&mut self) {
         for uuid in std::mem::take(&mut self.places.unanswered) {
@@ -61,28 +79,14 @@ impl State {
                     self.join(profile, &connection, saved.map(|s| *s), commands);
                     self.turn_away(uuid);
                 }
-                EdgeEvent::Console { line, answer } => {
-                    // Only RCON waits for what its line says.
-                    let rcon = answer.is_some();
-                    self.note(|| {
-                        if rcon {
-                            Input::Rcon(line.clone())
-                        } else {
-                            Input::Console(line.clone())
-                        }
-                    });
-                    let said = self.run_console(&line, rcon);
-                    if let Some(answer) = self.hold_for_plugin(answer, &said) {
-                        self.answer_console(answer, said);
-                    }
-                }
+                EdgeEvent::Console { line, answer } => self.console_event(&line, answer),
+                EdgeEvent::Said(said) => self.hear_cluster(said),
                 EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
                 EdgeEvent::Manage { call, answer } => {
                     self.note(|| Input::Management(call.clone()));
                     // The client that asked may have gone.
                     let _ = answer.send(self.manage(call));
                 }
-                // The console that asked may have gone.
                 EdgeEvent::Complete { line, answer } => {
                     // The console that asked may have gone.
                     let _ = answer.send(self.complete_console(&line));

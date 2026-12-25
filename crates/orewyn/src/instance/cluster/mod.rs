@@ -3,6 +3,7 @@
 //! are in [`protocol`].
 
 mod calls;
+mod chat;
 mod game;
 mod outbox;
 mod players;
