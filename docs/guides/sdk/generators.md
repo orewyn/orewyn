@@ -68,22 +68,29 @@ A plugin that implements an engine contract builds with `cargo orewyn build`. `c
 
 ## Bake a world into a plugin
 
-A minigame can ship its own map: the plugin describes it in code as an `orewyn::satchel::blueprint::Blueprint`, an ordered list of filled boxes in which a later box wins, and `orewyn::baked` stamps it into each chunk. Everything outside the blueprint is void.
+A minigame can ship its own map: the plugin paints it in code, and `orewyn::baked` does the rest. Everything that the plugin does not paint is void.
 
 ```rust
-use orewyn::satchel::blueprint::Blueprint;
-use orewyn::satchel::geom::BlockPos;
+use orewyn::chunks::Chunk;
 
-fn platform() -> Blueprint {
-    let mut b = Blueprint::new();
-    b.fill(BlockPos::new(-8, 63, -8), BlockPos::new(8, 63, 8), "minecraft:stone");
-    b.set(BlockPos::new(0, 63, 0), "minecraft:gold_block");
-    b
+fn platform(
+    chunk: &mut Chunk,
+    state: fn(&str) -> Result<u32, String>,
+) -> Result<(), String> {
+    let stone = state("minecraft:stone")?;
+    if chunk.pos.x == 0 && chunk.pos.z == 0 {
+        for x in 0..16 {
+            for z in 0..16 {
+                chunk.set_block(x, 63, z, stone);
+            }
+        }
+    }
+    Ok(())
 }
 # let _ = platform;
 ```
 
-The four functions of the contract hand on to the helper: `orewyn::baked::statuses()`, `orewyn::baked::generate(&blueprint, &chunk, status)`, `orewyn::baked::DIMENSION_TYPES` and `orewyn::baked::spawn([x, y, z])`. A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails every chunk, so a test that observes one block finds it. Test the layout as plain Rust with `Blueprint::block_at`, and the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
+The four functions of the contract hand on to the helper: `orewyn::baked::statuses()`, `orewyn::baked::generate(&chunk, status, platform)`, `orewyn::baked::DIMENSION_TYPES` and `orewyn::baked::spawn([x, y, z])`. `set_block` takes coordinates of the world and leaves out a block outside the chunk. The painter also sets the chunk's `heightmaps` (`Heightmaps::set_map`). A block is a name alone (`minecraft:stone_bricks`, the default state) or a name with every property of the block. A name that does not exist fails the chunk that asks for it. Test the world with a scenario that uses `.generator(...)` and `.observe_block(...)`.
 
 ## What to know
 

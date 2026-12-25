@@ -1,8 +1,6 @@
 //! The test plugin of the sounds of `host:display`.
 
 use orewyn::prelude::*;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 use crate::joined;
 

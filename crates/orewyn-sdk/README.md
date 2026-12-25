@@ -14,8 +14,9 @@ The guest SDK for orewyn plugins written in Rust. The package is `orewyn-sdk` an
 | `messages` | The host message bus, by world or region key |
 | `hooks` | Save, restore, merge and split hooks |
 | `random` | The seeded generator for an entity or chunk |
-| `text` | Text components, the `text!` macro, and parsers: `mini` (MiniMessage-style tags), `legacy` (`&` codes), `gradient` |
-| `satchel` | Pure helpers from [`satchel`](https://github.com/orewyn/satchel): shapes, particle patterns and effects, text to blocks, cooldowns. They compute and never call the host |
+| `text` | Text components and the `text!` macro |
+| `particles` | Particles with options, in frames |
+| `schematic`, `structure_file` | Sponge schematics and vanilla structure files |
 
 Choose the WIT world with a feature: `extension`, `logging-extension` (default), `world-plugin` or `scoped-plugin`. A plugin with its own WIT contract is built with `cargo orewyn build`, which supplies the world ([ADR 0089](../../docs/adr/0089-plugin-defined-contracts-and-where-bindings-go.md)).
 
