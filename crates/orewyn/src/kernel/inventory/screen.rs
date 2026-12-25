@@ -1,8 +1,8 @@
 //! Opening, clicking and closing inventory screens.
 
-use crate::model::Deed;
 use crate::model::item::ItemStack;
 use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
+use crate::model::{Deed, Station};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::Allowed;
@@ -60,9 +60,38 @@ impl State {
             kind,
             at,
             cart: None,
+            free: false,
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
+        self.show_window(player);
+    }
+
+    /// Opens a working station for a plugin, with no block: what it holds goes back to the
+    /// player when it closes, and no `container-open` or `container-close` is raised.
+    pub(crate) fn open_station(&mut self, player: EntityId, station: Station) {
+        let Some(world) = self.members.get(&player).cloned() else {
+            return;
+        };
+        self.close_screen(player, false);
+        let inventory = self.inventory(player);
+        inventory.windows = (inventory.windows + 1) % 100;
+        inventory.open = Some(Open {
+            window: FIRST_WINDOW + inventory.windows,
+            world,
+            used: [0; 3],
+            kind: match station {
+                Station::Crafting => Kind::Crafting,
+                Station::Stonecutter => Kind::Stonecutter,
+                Station::Cartography => Kind::Cartography,
+                Station::Smithing => Kind::Smithing,
+                Station::EnderChest => Kind::Ender,
+            },
+            at: Vec::new(),
+            cart: None,
+            free: true,
+            choice: None,
+        });
         self.show_window(player);
     }
 
@@ -78,7 +107,7 @@ impl State {
 
     /// Moves the lid of a screen that one player no longer has open.
     fn shut(&mut self, open: &Open) {
-        if open.cart.is_some() {
+        if open.cart.is_some() || open.free {
             return;
         }
         let viewers = self.viewers(&open.world, &open.at);
@@ -96,7 +125,7 @@ impl State {
     /// The block of the open container window `window`.
     pub(crate) fn open_block(&self, player: EntityId, window: i32) -> Option<Pos> {
         let open = self.inventories.players.get(&player)?.open.as_ref()?;
-        (open.window == window && open.cart.is_none()).then_some(open.used)
+        (open.window == window && open.cart.is_none() && !open.free).then_some(open.used)
     }
 
     /// Empties the cursor and the crafting grids into the inventory and closes the container
@@ -128,7 +157,7 @@ impl State {
         if let Some(open) = &open {
             self.shut(open);
             // ponytail: plugins hear of the screens of blocks only, as they see no carts.
-            if open.cart.is_none() {
+            if open.cart.is_none() && !open.free {
                 let closed = OpenedContainer {
                     window: open.window,
                     block: open.used,

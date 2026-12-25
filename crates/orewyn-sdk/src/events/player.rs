@@ -103,6 +103,22 @@ pub struct PlayerMenuClick {
     pub shift: bool,
 }
 
+/// `orewyn:player/menu-text`: a player typed in the text field of a menu on an
+/// anvil screen. React to it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerMenuText {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Orders this against other client events.
+    pub seq: u64,
+    /// The ID of the plugin that opened the menu: compare it with your own.
+    pub plugin: String,
+    /// The plugin's number for the menu.
+    pub menu: u32,
+    /// The whole text of the field.
+    pub text: String,
+}
+
 /// `orewyn:player/menu-closed`: the player closed a menu, another menu took its
 /// place or the player changed worlds. React to it. Your own
 /// [`close_menu`](crate::Ctx::close_menu) raises nothing.
@@ -219,6 +235,17 @@ impl Event for PlayerMenuClosed {
     fn from_raised(raised: &Raised) -> Option<&Self> {
         match raised {
             Raised::PlayerMenuClosed(p) => Some(p),
+            _ => None,
+        }
+    }
+}
+
+impl Event for PlayerMenuText {
+    const NAME: &'static str = "orewyn:player/menu-text";
+
+    fn from_raised(raised: &Raised) -> Option<&Self> {
+        match raised {
+            Raised::PlayerMenuText(p) => Some(p),
             _ => None,
         }
     }

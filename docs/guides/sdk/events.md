@@ -683,3 +683,23 @@ An admin changes it with `[commands.permissions]` in the config. For `level = 2`
 ## Plugin-defined events
 
 A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.
+
+## Menus and stations
+
+A menu shows items that no click moves (`host:menus/write`). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
+
+```rust
+use orewyn::prelude::*;
+
+fn rename(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let tag = MenuItem::new("name_tag").name(text!("New name"));
+    ctx.open_menu(player, 1, &Menu::on(Screen::Anvil, text!("Rename")).item(0, tag))
+}
+
+fn workbench(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.open_station(player, Station::Crafting)
+}
+# let _ = (rename, workbench);
+```
+
+`open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.

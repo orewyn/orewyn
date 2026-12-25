@@ -15,7 +15,7 @@ use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
-use crate::model::menu::{MenuClick, MenuId};
+use crate::model::menu::{MenuClick, MenuId, MenuText};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 use crate::model::text::MessageClick;
 
@@ -185,6 +185,8 @@ pub enum ClientAction {
     CommandSuggest(Box<CommandSuggest>),
     /// `orewyn:player/menu-click`: a click on a slot of an open menu.
     MenuClick(MenuClick),
+    /// `orewyn:player/menu-text`: the text of an anvil menu changed.
+    MenuText(MenuText),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.

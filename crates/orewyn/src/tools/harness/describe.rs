@@ -52,6 +52,7 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         }
         Seen::Statistics(s) => ("statistics", format!("{s:?}")),
         Seen::MenuOpened { rows, title } => ("menu", format!("{rows} {title}")),
+        Seen::MenuScreenOpened { screen, title } => ("menu-screen", format!("{screen} {title}")),
         Seen::MenuItems(shown) => ("menu-items", menu_items(&shown, items)),
         Seen::MenuClosed => ("menu-closed", String::new()),
         Seen::Dialog(d) => ("dialog", dialog(&d)),
@@ -147,6 +148,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Teleport { .. }
         | Seen::Title { .. }) => effect(&s),
         s @ (Seen::MenuOpened { .. }
+        | Seen::MenuScreenOpened { .. }
         | Seen::MenuItems(_)
         | Seen::MenuClosed
         | Seen::Dialog(_)

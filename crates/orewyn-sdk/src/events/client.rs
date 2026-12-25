@@ -16,7 +16,7 @@ use super::interaction::{
     PlayerUseOnBlock,
 };
 use super::message_click;
-use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong};
+use super::player::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMove, PlayerPong};
 use super::resource_pack;
 use crate::cmd::{Arg, Entity, Profile};
 use crate::handles::PlayerHandle;
@@ -104,26 +104,31 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::ContainerDrag(_)
         | pe::ClientAction::ContainerClose(_)
         | pe::ClientAction::MenuClick(_)
-        | pe::ClientAction::MenuClosed(_)) => screen(player, c.seq, a),
+        | pe::ClientAction::MenuClosed(_)
+        | pe::ClientAction::MenuText(_)) => screen(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
         pe::ClientAction::ResourcePack(a) => resource_pack::raised(player, c.seq, a),
         pe::ClientAction::Command(c2) => command(Some(player), None, c.seq, c2),
-        pe::ClientAction::CommandSuggest(s) => Raised::PlayerCommandSuggest(PlayerCommandSuggest {
-            player,
-            seq: c.seq,
-            ticket: s.ticket,
-            line: s.line,
-            pattern: s.pattern,
-            argument: s.argument,
-            typed: s.typed,
-        }),
+        pe::ClientAction::CommandSuggest(s) => suggest(player, c.seq, s),
         pe::ClientAction::Chat(message) => Raised::PlayerChat(PlayerChat {
             player,
             seq: c.seq,
             message,
         }),
     }
+}
+
+fn suggest(player: PlayerHandle, seq: u64, s: pe::CommandSuggest) -> Raised {
+    Raised::PlayerCommandSuggest(PlayerCommandSuggest {
+        player,
+        seq,
+        ticket: s.ticket,
+        line: s.line,
+        pattern: s.pattern,
+        argument: s.argument,
+        typed: s.typed,
+    })
 }
 
 fn dialog(player: PlayerHandle, seq: u64, a: pe::DialogAnswer) -> Raised {
@@ -199,6 +204,13 @@ fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
             seq,
             plugin: m.plugin,
             menu: m.menu,
+        }),
+        pe::ClientAction::MenuText(m) => Raised::PlayerMenuText(PlayerMenuText {
+            player,
+            seq,
+            plugin: m.plugin,
+            menu: m.menu,
+            text: m.text,
         }),
         // The caller passes only the screen's actions above.
         _ => Raised::PlayerSwing(PlayerSwing { player, seq }),

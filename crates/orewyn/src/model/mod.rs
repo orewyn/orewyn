@@ -122,7 +122,9 @@ pub use management::{
     SystemMessage,
 };
 pub use marks::{marked_tick, tick_mark};
-pub use menu::{MENU_ROWS, Menu, MenuClick, MenuId, MenuItem};
+pub use menu::{
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, Station,
+};
 pub use movement::Movement;
 pub use npc::{Npc, NpcLook, NpcSkin};
 pub use player_data::{

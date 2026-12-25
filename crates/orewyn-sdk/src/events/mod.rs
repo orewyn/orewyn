@@ -93,7 +93,8 @@ pub use loot::LootLoad;
 pub use message_click::PlayerMessageClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
-    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,
+    PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMove,
+    PlayerPong,
 };
 pub use portal::{PORTAL_FIELDS, PlayerPortal, PortalKind};
 pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};

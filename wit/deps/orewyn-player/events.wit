@@ -128,6 +128,16 @@ interface events {
     shift: bool,
   }
 
+  /// What a player typed in the text field of an anvil menu of `host:menus`.
+  record menu-text {
+    /// The ID of the plugin that opened the menu.
+    plugin: string,
+    /// The plugin's number for the menu.
+    menu: u32,
+    /// The whole text of the field, at most 50 characters.
+    text: string,
+  }
+
   /// A menu of `host:menus` that closed: the player closed it, another menu
   /// took its place or the player changed worlds.
   record menu-closed {
@@ -465,6 +475,8 @@ interface events {
     payload(payload),
     /// `orewyn:player/menu-click`.
     menu-click(menu-click),
+    /// `orewyn:player/menu-text`.
+    menu-text(menu-text),
     /// `orewyn:player/menu-closed`.
     menu-closed(menu-closed),
     /// `orewyn:player/dialog-answer`.
