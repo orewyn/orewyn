@@ -15,6 +15,7 @@ fn while_dead(action: &ClientAction) -> bool {
             | ClientAction::Pong(_)
             | ClientAction::Payload(_)
             | ClientAction::DialogAnswer(_)
+            | ClientAction::MessageClick(_)
             | ClientAction::ResourcePack(_)
             | ClientAction::MenuClosed(_)
             | ClientAction::ContainerClosed(_)

@@ -21,6 +21,8 @@ pub enum Action {
     /// The player presses a button (0 first) of the dialog it was shown, with these
     /// values typed in the inputs of those keys; the other inputs keep theirs.
     ClickDialog(usize, Vec<(String, String)>),
+    /// The player clicks the plugin click of the last message that had one.
+    ClickMessage,
     /// The player turns to `(yaw, pitch)` where it stands.
     Look(f32, f32),
     /// The player swings its arm at nothing: what an attack starts with.

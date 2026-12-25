@@ -44,6 +44,9 @@ pub struct TestClient {
     pub(crate) menu: i32,
     /// The inline dialog last shown.
     pub(crate) dialog: Option<crate::protocol::Nbt>,
+    /// The custom click of the message last received that has one.
+    pub(crate) message_click:
+        Option<crate::protocol::generated::play::serverbound::CustomClickAction>,
     /// Chunks per tick that the client asks for after each chunk batch.
     pub(crate) chunk_rate: f32,
     /// The entity ID that the instance gave this player.
@@ -104,6 +107,7 @@ impl TestClient {
             entities: crate::tools::testclient::entities::Entities::default(),
             menu: 0,
             dialog: None,
+            message_click: None,
             entity_id: None,
             operator_level: None,
             tree: Vec::new(),

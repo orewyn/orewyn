@@ -29,6 +29,8 @@ pub(crate) enum Kind {
     Lever,
     LightningRod,
     Lectern,
+    /// A test block, which powers while its start has triggered.
+    TestBlock,
     Button {
         ticks: u32,
         wooden: bool,

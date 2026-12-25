@@ -4,7 +4,7 @@ mod extra;
 mod inside;
 mod wire;
 
-pub use extra::{Click, Content, Extra, Hover};
+pub use extra::{Click, Content, Extra, Hover, MessageClick, PluginClick};
 pub use wire::KnownItem;
 
 /// The style flags of a span, as bits.

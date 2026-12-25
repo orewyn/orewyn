@@ -39,6 +39,7 @@ mod item;
 mod lightning;
 mod login;
 mod loot;
+mod message_click;
 mod player;
 mod portal;
 mod progress;
@@ -89,6 +90,7 @@ pub use item::{
 };
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
+pub use message_click::PlayerMessageClick;
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
 pub use player::{
     PlayerJoin, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove, PlayerPong,

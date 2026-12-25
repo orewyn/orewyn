@@ -12,7 +12,12 @@ const MAX_DEPTH: u8 = 8;
 /// The most items a hover shows in one stack.
 const MAX_COUNT: u8 = 99;
 
+mod click;
 mod write;
+
+#[cfg(test)]
+use click::MAX_CLICK_DATA;
+use click::plugin_click;
 
 /// Says whether the data has an item of a name.
 pub type KnownItem<'a> = &'a dyn Fn(&str) -> bool;
@@ -108,6 +113,7 @@ fn extras(mut bytes: &[u8], known: KnownItem<'_>, depth: u8) -> Result<Extra, St
                 let argb = value.try_into().map_err(|_| "a shadow colour is 4 bytes")?;
                 extra.shadow = Some(u32::from_le_bytes(argb));
             }
+            13 => extra.click = Some(Click::Plugin(Box::new(plugin_click(value)?))),
             n => return Err(format!("there is no part of a span with tag {n}")),
         }
     }
@@ -197,6 +203,15 @@ mod tests {
         assert!(read_part(6, b"\x01stone").is_ok());
         assert!(read_part(6, b"\x01no_such_item").is_err());
         assert!(read_part(6, b"\x00stone").is_err());
+        let click = |uses: u8, millis: u8, data: usize| {
+            let head = [7, 0, 0, 0, uses, 0, millis, 0, 0, 0];
+            read_part(13, &[&head[..], &vec![b'a'; data]].concat())
+        };
+        assert!(click(1, 1, MAX_CLICK_DATA).is_ok());
+        assert!(click(0, 1, 0).is_err());
+        assert!(click(1, 0, 0).is_err());
+        assert!(click(1, 1, MAX_CLICK_DATA + 1).is_err());
+        assert!(read_part(13, b"short").is_err());
         assert!(read_part(99, b"").is_err());
     }
 
