@@ -181,7 +181,13 @@ impl State {
             for (id, boat) in chunks.boats.iter() {
                 let holder = Holder::Entity(crate::kernel::boat::Boats::uuid(world, id));
                 let held = boat.contents(items).items;
-                census.add(holder, world, boat.position, held.iter().map(|(_, s)| s));
+                census.add(
+                    items,
+                    holder,
+                    world,
+                    boat.position,
+                    held.iter().map(|(_, s)| s),
+                );
             }
             let Some(format) = &items.format else {
                 continue;
