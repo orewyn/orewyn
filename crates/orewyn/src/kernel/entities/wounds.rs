@@ -3,6 +3,7 @@
 
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::game_rules::MOB_DROPS;
+use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 mod blow;
@@ -61,7 +62,11 @@ impl State {
             return;
         };
         if let Some(body) = &mut e.living {
-            body.drive = None;
+            // No inputs, but a flier or a swimmer stays held up as before.
+            body.drive = body.drive.map(|d| Drive {
+                flight: d.flight,
+                ..Drive::default()
+            });
         }
         let (world, position, baby) = (e.world.clone(), e.position, e.life.is_baby());
         let riders = e.riders.clone();

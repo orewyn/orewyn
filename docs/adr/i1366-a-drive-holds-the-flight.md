@@ -1,6 +1,6 @@
 # i1366. A drive holds the flight
 
-Status: accepted. It replaces the decision of [ADR i1206](i1206-a-mobs-flight-is-kept-beside-its-drive.md).
+Status: accepted. It replaces the decision of [ADR i1206](i1206-a-mob-s-flight-is-kept-beside-its-drive.md).
 
 ## Context
 

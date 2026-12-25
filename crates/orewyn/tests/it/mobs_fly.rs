@@ -100,6 +100,7 @@ async fn runs_as_native(case: Case) {
 
     let (mut said, mut arrived) = (Vec::new(), 0);
     while arrived < 40 {
+        assert!(said.len() < 600, "the path was not finished: {said:?}");
         match ann.next_seen(Duration::from_secs(10)).await.unwrap() {
             Some(Seen::Message(m)) => {
                 assert_ne!(m, "no path");

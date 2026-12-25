@@ -53,7 +53,7 @@ goals.add(1, Chase);
 
 ## Fly and swim
 
-A bee flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground. A type that cannot fly ignores `flight` and walks.
+A bee flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground. A type that neither flies nor swims ignores `flight` and walks.
 
 A fish swims the same way. Its `flight` is what it adds to its speed upwards while it is in water: ask for a path with `PathMode::Swim` (set `in_water` on the query), follow it with `walk.swim(position, width, speed)`, and stay with `Drive::AFLOAT`, which holds it up against its own sinking. Vanilla's fish swim at 0.7 and ease to it by an eighth each tick. Out of water a fish falls, and suffocates.
 
