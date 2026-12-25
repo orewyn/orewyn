@@ -1,5 +1,5 @@
 //! The answer of a host service that does not answer in the call: the database, the
-//! structure search, the renderer, the job pool, the profile service and HTTP requests.
+//! structure search, the renderer, the job pool, the profile service, HTTP requests and cluster calls.
 
 use std::sync::mpsc::TrySendError;
 
@@ -19,7 +19,7 @@ pub struct HostReply {
     pub ticket: u64,
     /// The reply in the form of the service: `orewyn_shared::world::db`,
     /// `orewyn_shared::world::structures`, `orewyn_shared::world::images` (also the result of a job) or
-    /// `orewyn_shared::world::profiles`.
+    /// `orewyn_shared::world::profiles` (also `orewyn_shared::world::cluster` for a cluster call).
     pub bytes: Vec<u8>,
 }
 
@@ -61,6 +61,15 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Computed(reply))
     }
 
+    /// Gives the kernel the answer of a cluster call.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn called(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Cluster(reply))
+    }
+
     /// Gives the kernel a looked up profile.
     ///
     /// # Errors
@@ -86,6 +95,7 @@ impl EdgeLink {
                 | EdgeEvent::Located(reply)
                 | EdgeEvent::Rendered(reply)
                 | EdgeEvent::Computed(reply)
+                | EdgeEvent::Cluster(reply)
                 | EdgeEvent::Profiled(reply)
                 | EdgeEvent::Fetched(reply),
             )) => Err(reply),

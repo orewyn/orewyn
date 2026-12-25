@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::config::PluginSettings;
+use crate::config::{InstanceMode, PluginSettings};
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::{
     Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, field_conflicts,
@@ -25,12 +25,10 @@ impl ContractCatalog for Catalog {
     }
 }
 
-/// Why a plugin does not load on an instance of `role`.
-const fn wrong_role(role: Role) -> &'static str {
-    match role {
-        Role::Game => "it runs only in proxy instances",
-        Role::Proxy => "it runs only in game instances",
-    }
+/// Why a plugin does not load here: the instances that it does run in.
+fn wrong_role(roles: &[Role]) -> String {
+    let names: Vec<&str> = roles.iter().map(|r| r.as_str()).collect();
+    format!("it runs only in {} instances", names.join(" and "))
 }
 
 /// The plugins that are off before the graph is resolved, with the reason.
@@ -57,17 +55,17 @@ pub fn initial_off(
              set it to false in the config to approve them one by one"
         );
     }
-    let role = if settings.proxy {
-        Role::Proxy
-    } else {
-        Role::Game
+    let role = match settings.mode {
+        InstanceMode::Proxy => Role::Proxy,
+        InstanceMode::Service => Role::Service,
+        InstanceMode::Standalone | InstanceMode::Game => Role::Game,
     };
     let mut off = BTreeMap::new();
     for m in manifests {
         if !toggles.enabled(&m.id) {
             off.insert(m.id.clone(), "turned off in the config".to_owned());
         } else if !m.roles.contains(&role) {
-            off.insert(m.id.clone(), wrong_role(role).to_owned());
+            off.insert(m.id.clone(), wrong_role(&m.roles));
         } else if !settings.approve_all {
             let missing = missing_approvals(m, &approvals);
             if !missing.is_empty() {

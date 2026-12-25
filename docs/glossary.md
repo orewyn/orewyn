@@ -75,7 +75,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
 | Engine contract | A contract that the core defines, marked `orewyn:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
 | Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
-| Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous). |
+| Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
 | Scope | How the host splits a plugin into copies: instance, world or region. |
 | Kernel | The part of the core that owns the store, runs the tick loop and calls plugins. |
 | Tick | One 50 ms step of the kernel loop (20 TPS). |

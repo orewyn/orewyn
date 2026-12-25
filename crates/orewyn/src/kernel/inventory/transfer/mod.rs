@@ -23,6 +23,7 @@ use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::container::{Kind, resolve};
 use crate::kernel::chunks::WorldChunks;
+use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 pub(crate) use hopper::Hoppers;
@@ -111,7 +112,13 @@ pub(crate) trait Store {
     }
 
     /// Lets a mob of `kind`, without `minecraft:`, appear at `at`. Returns whether it did.
-    fn spawn_mob(&mut self, _kind: &str, _at: [f64; 3], _yaw: f32) -> bool {
+    fn spawn_mob(
+        &mut self,
+        _kind: &str,
+        _at: [f64; 3],
+        _yaw: f32,
+        _data: Option<&ItemEntity>,
+    ) -> bool {
         false
     }
 

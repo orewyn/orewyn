@@ -93,6 +93,10 @@ pub trait Handlers {
     /// A job of this copy ended (`#[orewyn::job_done]`).
     fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::jobs::Done) {}
 
+    /// The answer of a cluster call of this copy (`#[orewyn::cluster_done]`,
+    /// [`crate::cluster`]).
+    fn cluster_done(&mut self, _ctx: &mut Ctx, _answer: &crate::cluster::Answer) {}
+
     /// The answer of a profile lookup of this copy ([`crate::profiles`]).
     fn profiled(&mut self, _ctx: &mut Ctx, _reply: &crate::profiles::Profiled) {}
 

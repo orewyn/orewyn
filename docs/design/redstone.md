@@ -43,12 +43,12 @@ behaviour is not built:
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
-| Armour stand | Stands in front, turned as the dispenser faces | Stays |
+| Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
 | Carved pumpkin | Where the air in front completes a snow, iron or copper golem, the blocks go and the golem appears ([golems](#golems-and-the-wither)). Else it is put on as armour | Stays |
 | Wither skeleton skull | Is set on the soul sand or soil of a wither's body in front, and as the third skull makes the wither. Else it is put on as armour. A peaceful world builds none | Stays |
 | Saddle, carpets and what else only mobs wear | Thrown out: mobs take nothing yet | Thrown out |
-| Spawn egg | Its mob appears in front | Stays |
+| Spawn egg | Its mob appears in front, with the name, type and looks that the item gives. A named mob never despawns | Stays |
 | Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
 | Command block minecart | Thrown out: not built | Thrown out |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
@@ -63,9 +63,11 @@ the item report of the vanilla data. A stand keeps a slot shut that its `Disable
 recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
 Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
-the recorded cases has none. A projectile has no owner, and a stand, a mob or a cart takes no
-name or data from its item. A mob that the spawn cycle knows despawns like any other; the rest
-stay. A peaceful world keeps the egg of a monster.
+the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
+item. Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
+kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
+A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
+the egg of a monster.
 
 Bows, crossbows and dispensers shoot tipped and spectral arrows as vanilla does. A player whom a
 tipped arrow hurts gets the effects of its potion for an eighth of their time, and one whom a

@@ -68,7 +68,7 @@ fn run(dir: &std::path::Path, n: usize) {
         "host:bus/send",
     ];
     let settings = PluginSettings {
-        proxy: false,
+        mode: orewyn::config::InstanceMode::Standalone,
         log_levels: BTreeMap::new(),
         namespaces: BTreeMap::new(),
         approve_all: false,
