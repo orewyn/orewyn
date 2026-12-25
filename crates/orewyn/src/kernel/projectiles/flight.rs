@@ -67,6 +67,7 @@ impl Flight {
         }
         let Numbers {
             gravity,
+            thrust,
             water,
             air,
             ..
@@ -75,6 +76,7 @@ impl Flight {
         let drag = f64::from(if self.wet { water } else { air });
         if !arrow {
             self.velocity[1] -= gravity;
+            self.thrust(thrust);
             self.velocity = self.velocity.map(|v| v * drag);
         }
         let from = self.position;
@@ -99,6 +101,14 @@ impl Flight {
         }
         self.wet = physics.wet(blocks, self.body());
         hit
+    }
+
+    /// Speeds up by `by` the way that the thing flies.
+    fn thrust(&mut self, by: f64) {
+        let speed = self.velocity.iter().map(|v| v * v).sum::<f64>().sqrt();
+        if by > 0.0 && speed > 0.0 {
+            self.velocity = self.velocity.map(|v| v + v / speed * by);
+        }
     }
 
     /// What an arrow does after its way: it sinks into a block, or slows and falls.

@@ -57,6 +57,7 @@ mod crash;
 mod day_cycle;
 mod death;
 mod dispensed_equipment;
+mod dispensed_fireballs;
 mod dispensers;
 mod displays;
 mod drops;
