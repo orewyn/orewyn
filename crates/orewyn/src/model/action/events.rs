@@ -42,6 +42,7 @@ impl ClientAction {
             | Self::SetBeacon { .. }
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
+            | Self::SetStructureBlock(_)
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
             | Self::RecipeSeen(_)

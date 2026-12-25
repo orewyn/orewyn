@@ -60,7 +60,7 @@ impl State {
     }
 
     /// Where `pos` of the player's world is.
-    fn whereabouts(&self, player: EntityId, position: [f64; 3]) -> Option<Whereabouts> {
+    pub(crate) fn whereabouts(&self, player: EntityId, position: [f64; 3]) -> Option<Whereabouts> {
         let chunks = self.chunks.get(self.members.get(&player)?)?;
         #[allow(
             clippy::cast_possible_truncation,
@@ -174,7 +174,7 @@ impl State {
         }
     }
 
-    fn deed_block(&self, player: EntityId, pos: [i32; 3]) -> Option<DeedBlock> {
+    pub(crate) fn deed_block(&self, player: EntityId, pos: [i32; 3]) -> Option<DeedBlock> {
         let chunks = self.chunks.get(self.members.get(&player)?)?;
         let state = chunks.state(pos)?;
         let registry = chunks.registry()?;

@@ -129,6 +129,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::SetBeacon { .. }
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
+        | ClientAction::SetStructureBlock(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
         | ClientAction::RecipeSeen(_)

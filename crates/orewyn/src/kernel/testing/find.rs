@@ -31,7 +31,7 @@ impl State {
     /// The settings of the test instance block at `pos`.
     pub(crate) fn test_instance_at(&self, world: &str, pos: Pos) -> Option<TestInstance> {
         let nbt = self.chunks.get(world)?.block_entity(pos)?;
-        Some(self.test_format(world)?.read_test_instance(nbt))
+        Some(self.container_format(world)?.read_test_instance(nbt))
     }
 
     /// Whether the block at `pos` and the box of a structure of `size` there, with its
