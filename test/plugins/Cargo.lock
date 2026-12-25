@@ -524,6 +524,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-world-settings"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-worlds"
 version = "0.0.2"
 dependencies = [

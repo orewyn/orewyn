@@ -168,12 +168,17 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
 
 ```rust
+# use orewyn::prelude::*;
+# fn progress(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 if !ctx.advancement(player, "minecraft:story/root")?.done {
     ctx.grant_advancement(player, "minecraft:story/root")?;
 }
 let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
 ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
 ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+# Ok(())
+# }
+# let _ = progress;
 ```
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.

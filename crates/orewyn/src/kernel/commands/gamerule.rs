@@ -1,26 +1,12 @@
 //! `gamerule`: asks and sets the rules of the sender's world, with vanilla's messages.
 
 use crate::model::command::Invocation;
-use orewyn_shared::world::game_rules::{GameRule, RuleKind, RuleValue};
+use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
 use super::Source;
 use crate::kernel::tick::State;
 
-/// The value of a word for a rule, or why it is none.
-fn value_of(rule: GameRule, word: &str) -> Result<RuleValue, String> {
-    match rule.kind() {
-        RuleKind::Bool { .. } => word
-            .parse()
-            .map(RuleValue::Bool)
-            .map_err(|_| format!("Invalid boolean, expected 'true' or 'false' but found '{word}'")),
-        RuleKind::Int { .. } => word
-            .parse()
-            .map(RuleValue::Int)
-            .map_err(|_| format!("Invalid integer '{word}'")),
-    }
-}
-
-fn shown(value: RuleValue) -> String {
+pub(crate) fn shown(value: RuleValue) -> String {
     match value {
         RuleValue::Bool(b) => b.to_string(),
         RuleValue::Int(i) => i.to_string(),
@@ -38,7 +24,7 @@ pub(super) fn gamerule(st: &mut State, by: &Source, i: &Invocation) {
         let message = format!("Gamerule {} is currently set to: {now}", rule.id());
         return st.answer(by, &message);
     }
-    let set = value_of(rule, text).and_then(|v| {
+    let set = RuleValue::parse(rule, text).and_then(|v| {
         st.set_rule(&world, rule, v)
             .map(|()| v)
             .map_err(|e| e.to_string())

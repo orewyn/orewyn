@@ -1,0 +1,144 @@
+//! The settings of worlds that plugins read and set: the time, weather, difficulty, game
+//! rules, border and spawn point
+//! ([ADR i0520](../../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
+
+use crate::model::Difficulty;
+use crate::plugin::contracts::Handle;
+use orewyn_shared::world::border::Border;
+use orewyn_shared::world::game_rules::{GameRule, GameRules, RuleValue};
+use orewyn_shared::world::weather::Weather;
+
+use super::{Op, Sender, Worlds, lock_err};
+
+/// What the kernel holds of one world, as of its last tick.
+#[derive(Debug, Clone, Copy)]
+pub struct WorldState {
+    /// The game rules.
+    pub rules: GameRules,
+    /// The difficulty.
+    pub difficulty: Difficulty,
+    /// The weather timers.
+    pub weather: Weather,
+    /// The world border.
+    pub border: Border,
+}
+
+/// The kind of weather that a plugin sets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WeatherKind {
+    /// No rain.
+    Clear,
+    /// Rain without thunder.
+    Rain,
+    /// Rain and thunder.
+    Thunder,
+}
+
+/// One setting that a plugin sets, checked before it is queued.
+#[derive(Debug, Clone, Copy)]
+pub enum Setting {
+    /// The time of day, counted over all days.
+    Time(u64),
+    /// The weather, and for how many ticks; `None` draws a length.
+    Weather(WeatherKind, Option<i32>),
+    /// The difficulty.
+    Difficulty(Difficulty),
+    /// A game rule with a value that fits it.
+    Rule(GameRule, RuleValue),
+    /// The centre of the border.
+    BorderCenter(f64, f64),
+    /// The width of the border, and over how many ticks it gets there.
+    BorderSize(f64, i64),
+    /// What the border does to players past it, and when it warns them.
+    BorderHarm {
+        /// Damage for each block and second.
+        damage_per_block: f64,
+        /// Blocks past the border that do no harm.
+        safe_zone: f64,
+        /// Warning distance in blocks.
+        warning_blocks: i32,
+        /// Warning time in ticks.
+        warning_time: i32,
+    },
+    /// The spawn point.
+    Spawn(f64, f64, f64),
+}
+
+impl Worlds {
+    /// The ID of the world of a handle. A world that this tick creates counts: the changes
+    /// apply in the order asked, so what names it comes after the create.
+    ///
+    /// # Errors
+    ///
+    /// The handle is not a world that is loaded or asked for.
+    pub(crate) fn known_world(&self, world: Handle) -> Result<String, String> {
+        let id = self
+            .handles
+            .resolve_world(world)
+            .ok_or("not a live world handle")?;
+        let known = self.row(&id).is_some()
+            || self
+                .queue
+                .lock()
+                .map_err(|_| lock_err())?
+                .pending
+                .contains_key(&id);
+        if known {
+            Ok(id)
+        } else {
+            Err("unavailable in this world: it is not loaded".to_owned())
+        }
+    }
+
+    /// Asks to set a setting of a world, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The handle is not a world.
+    pub(crate) fn change_setting(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        setting: Setting,
+    ) -> Result<(), String> {
+        let world = self.known_world(world)?;
+        self.push(by, Op::Setting { world, setting })
+    }
+
+    /// Publishes the settings of a world.
+    pub(crate) fn publish_state(&self, id: &str, state: &WorldState) {
+        if let Ok(mut all) = self.states.write() {
+            if let Some(old) = all.get_mut(id) {
+                *old = *state;
+            } else {
+                all.insert(id.to_owned(), *state);
+            }
+        }
+    }
+
+    /// The settings of a world, from its first tick on.
+    ///
+    /// # Errors
+    ///
+    /// The handle is not a world that has run a tick.
+    pub(crate) fn state_of(&self, world: Handle) -> Result<WorldState, String> {
+        let id = self
+            .handles
+            .resolve_world(world)
+            .ok_or("not a live world handle")?;
+        let all = self.states.read().map_err(|_| lock_err())?;
+        all.get(&id)
+            .copied()
+            .ok_or_else(|| format!("`{id}` has not started yet"))
+    }
+
+    /// Drops what was published about a world that unloaded.
+    pub(crate) fn drop_state(&self, id: &str) {
+        if let Ok(mut all) = self.states.write() {
+            all.remove(id);
+        }
+        if let Ok(mut times) = self.day_times.write() {
+            times.remove(id);
+        }
+    }
+}

@@ -23,7 +23,7 @@ fn given(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
 
-fn done(r: Result<(), String>) -> Result<Value, ContractError> {
+pub(super) fn done(r: Result<(), String>) -> Result<Value, ContractError> {
     r.map(|()| Value::Unit).map_err(failed)
 }
 
@@ -36,6 +36,9 @@ pub(crate) fn call(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     match (contract, function, args) {
+        ("host:worlds/manage", f, [Value::Handle(w), rest @ ..]) if f.starts_with("set-") => {
+            crate::plugin::host::host_world_settings::set(worlds, by, f, *w, rest)
+        }
         (
             "host:worlds/manage",
             "create",
