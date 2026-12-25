@@ -212,6 +212,9 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
+    /// `orewyn:player/connection`: what the connection did since the last tick. The kernel
+    /// takes it from the edge's counts, once a tick.
+    Connection(crate::model::health::ConnectionHealth),
 }
 
 /// An action of one player.

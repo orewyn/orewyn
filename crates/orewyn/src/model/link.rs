@@ -6,9 +6,12 @@
 mod console;
 mod cookies;
 mod events;
+mod meter;
 mod listing;
 mod login;
 
+pub use meter::Meter;
+use meter::Meters;
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
@@ -39,6 +42,7 @@ pub struct EdgeLink {
     actions: SyncSender<Acted>,
     status_wait: Duration,
     said: cookies::Said,
+    meters: Meters,
     pub(crate) bell: Bell,
 }
 
@@ -50,6 +54,7 @@ pub struct EdgeEvents {
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
     said: cookies::Said,
+    meters: Meters,
     bell: Bell,
 }
 
@@ -70,6 +75,7 @@ pub fn edge_channel(
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
     let said = cookies::Said::default();
     let bell = Bell::default();
+    let meters = Meters::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -78,6 +84,7 @@ pub fn edge_channel(
             actions: actions_tx,
             status_wait,
             said: said.clone(),
+            meters: meters.clone(),
             bell: Arc::clone(&bell),
         },
         EdgeEvents {
@@ -86,6 +93,7 @@ pub fn edge_channel(
             login: login_rx,
             actions: actions_rx,
             said,
+            meters,
             bell,
         },
     )
@@ -128,6 +136,12 @@ impl EdgeLink {
             tracing::warn!("the client action queue is full; an action was dropped");
         }
         self.bell.notify_one();
+    }
+
+    /// The counts of a player who entered play.
+    #[must_use]
+    pub fn meter(&self, uuid: Uuid) -> Meter {
+        self.meters.open(uuid)
     }
 
     /// Tells the kernel that a player's client changed.

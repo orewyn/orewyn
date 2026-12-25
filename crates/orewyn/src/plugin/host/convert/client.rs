@@ -15,6 +15,7 @@ use target::target_to_wit;
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
+use crate::model::health::ConnectionHealth;
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 
@@ -68,6 +69,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             horizontal_collision: m.horizontal_collision,
         }),
         ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
+        ClientAction::Connection(health) => connection(health),
         ClientAction::Swing => pe::ClientAction::Swing,
         ClientAction::SwapHands => pe::ClientAction::SwapHands,
         ClientAction::Dig(d) => dig(d),
@@ -130,6 +132,25 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
+}
+
+fn connection(c: &ConnectionHealth) -> pe::ClientAction {
+    pe::ClientAction::Connection(pe::ConnectionHealth {
+        moves: c.moves,
+        actions: c.actions,
+        screens: c.screens,
+        chat: c.chat,
+        replies: c.replies,
+        other: c.other,
+        bytes: c.bytes,
+        burst: c.burst,
+        stale_moves: c.stale_moves,
+        unasked_replies: c.unasked_replies,
+        invalid: c.invalid,
+        budget_used: c.budget_used,
+        round_trip_ms: c.round_trip_ms,
+        waiting_ms: c.waiting_ms,
+    })
 }
 
 fn use_on_block(on: &UseOnBlock) -> pe::ClientAction {

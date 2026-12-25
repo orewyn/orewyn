@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{ClientAction, Hand, Input, Movement};
+use crate::model::{Acted, ClientAction, Hand, Input, Movement};
 
 use crate::kernel::blocks::uses_item;
 use crate::kernel::events::wire::Change;
@@ -23,6 +23,8 @@ pub(crate) struct Actions {
     pub(crate) completions: crate::kernel::commands::Completions,
     /// Actions that raise their events in this tick.
     pending: Vec<(EntityId, u64, ClientAction)>,
+    /// Whether the connection figures were taken in the last tick.
+    metering: bool,
     /// The sequence number of the last action.
     seq: u64,
     /// Teleports ordered for each player.
@@ -86,7 +88,9 @@ impl State {
     pub(crate) fn apply_actions(&mut self) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
-        for a in self.events.drain_actions() {
+        let mut queued = self.events.drain_actions();
+        queued.extend(self.connection_figures());
+        for a in queued {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
             };
@@ -169,6 +173,18 @@ impl State {
         for (player, m) in last {
             self.apply_movement(player, &m);
         }
+    }
+
+    /// The figures of the connections, while a plugin watches them.
+    fn connection_figures(&mut self) -> Vec<Acted> {
+        let watched = self.watched("orewyn:player/connection");
+        let was = std::mem::replace(&mut self.actions.metering, watched);
+        if !watched {
+            return Vec::new();
+        }
+        let figures = self.events.take_health();
+        // What piled up while nobody watched is no figure of one tick.
+        if was { figures } else { Vec::new() }
     }
 
     fn is_flying(&self, player: EntityId) -> bool {

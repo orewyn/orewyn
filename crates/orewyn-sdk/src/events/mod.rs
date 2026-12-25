@@ -20,6 +20,7 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod connection;
 mod advancement;
 mod block;
 mod build;
@@ -94,6 +95,7 @@ pub use item::{
     ITEM_FIELDS, PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem,
 };
 pub use life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
+pub use connection::PlayerConnection;
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
 pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};

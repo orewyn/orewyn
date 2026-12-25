@@ -89,6 +89,8 @@ mod world_info;
 mod world_set;
 
 mod resource_pack;
+pub mod health;
+pub use link::Meter;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,

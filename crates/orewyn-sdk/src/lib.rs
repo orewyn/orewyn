@@ -200,7 +200,7 @@ pub mod prelude {
         BlockIgnite, BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions,
         DialogValue, DigStage, EventEntity, GameModeCause, Hand, HitTarget, Kind, LightningCause,
         LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat,
-        PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem, PlayerContainerClick,
+        PlayerCommand, PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem, PlayerContainerClick,
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
         PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath, PlayerDialogAnswer,
         PlayerDig, PlayerDropItem, PlayerEffectChange, PlayerGameMode, PlayerHeldSlot,

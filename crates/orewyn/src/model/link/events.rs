@@ -57,6 +57,12 @@ impl EdgeEvents {
         drain(&self.actions, usize::MAX)
     }
 
+    /// The connection figures of every player who sent something since the last call.
+    #[must_use]
+    pub fn take_health(&self) -> Vec<Acted> {
+        self.meters.take()
+    }
+
     /// Up to `max` status events queued since the last call, in order.
     #[must_use]
     pub fn drain_status(&self, max: usize) -> Vec<StatusEvent> {

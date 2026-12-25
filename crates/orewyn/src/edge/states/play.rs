@@ -1,5 +1,8 @@
 //! The play state: the world, keep-alives and what ends it.
 
+use crate::model::health::ConnectionHealth;
+use crate::model::Meter;
+use crate::edge::states::health;
 use std::time::Instant;
 
 use crate::model::{ConnectionInfo, PlayerCommand, Travel, WorldInfo};
@@ -83,6 +86,7 @@ pub(crate) async fn run(
     let mut heard = start;
     let mut rate = PacketBudget::new(s.max_packets_per_second, start);
     let mut idle = Idle::new(start);
+    let meter = ctx.link.meter(profile.id);
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -109,7 +113,7 @@ pub(crate) async fn run(
             }
             Ok(()) = listed_elsewhere.changed() => control.others.merge(io, ctx, profile.id).await?,
             _ = chunk_tick.tick(), if control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
-            _ = ticker.tick() => keep_alive(io, ctx, (start, heard), &mut pending).await?,
+            _ = ticker.tick() => keep_alive(io, ctx, (start, heard), (&mut pending, &meter)).await?,
             _ = idle.check.tick() => within_idle_limit(io, ctx, &idle).await?,
             packet = io.next(budget::decode) => {
                 heard = Instant::now();
@@ -117,8 +121,10 @@ pub(crate) async fn run(
                 // lets the other branches run.
                 let mut next = Some(packet?);
                 let mut left = PACKETS_PER_WAKE;
+                let mut read = ConnectionHealth::default();
                 while let Some(packet) = next {
                     within_budget(io, (&mut rate, &mut idle), &packet, heard).await?;
+                    health::count(&mut read, &packet, io.read_bytes());
                     if let (Some(moving), Serverbound::CookieResponse(c)) = (&switching, &packet) {
                         moving.cookie(c);
                     }
@@ -128,10 +134,14 @@ pub(crate) async fn run(
                         disconnect(io, key).await;
                         return Err(EdgeError::Refused(key.to_owned()));
                     }
-                    inbound::incoming(ctx, profile, &mut control, &mut connection.client, &mut pending, packet);
+                    if let Some(why) = inbound::incoming(ctx, profile, &mut control, &mut connection.client, (&mut pending, &meter), packet) {
+                        health::refused(&mut read, why);
+                    }
                     left -= 1;
                     next = if left == 0 { None } else { io.buffered(budget::decode)? };
                 }
+                read.budget_used = rate.used_percent();
+                meter.read(&read);
             }
         }
     }
@@ -156,7 +166,7 @@ async fn keep_alive(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     (start, heard): (Instant, Instant),
-    pending: &mut Option<(i64, Instant)>,
+    (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
 ) -> Result<(), EdgeError> {
     let after = ctx.settings.keep_alive_timeout;
     let silent = if heard.elapsed() >= after {
@@ -171,6 +181,7 @@ async fn keep_alive(
         let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
         io.send(&KeepAlive { id }).await?;
         *pending = Some((id, Instant::now()));
+        meter.asked();
         return Ok(());
     };
     disconnect(io, "disconnect.timeout").await;

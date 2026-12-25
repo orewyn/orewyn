@@ -3,6 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::connection::PlayerConnection;
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -55,6 +56,8 @@ pub enum Raised {
     PlayerMove(PlayerMove),
     /// The answer to a ping.
     PlayerPong(PlayerPong),
+    /// `orewyn:player/connection`.
+    PlayerConnection(PlayerConnection),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

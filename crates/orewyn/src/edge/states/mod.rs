@@ -3,6 +3,7 @@
 //!
 //! [`Io`]: crate::edge::io::Io
 
+mod health;
 mod abilities;
 mod advancements;
 pub(crate) mod block_view;
