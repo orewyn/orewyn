@@ -1,4 +1,4 @@
-//! The providers of the three world engine contracts that are linked into the server, and the
+//! The providers of the world generator, storage and lighting that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
 mod set;

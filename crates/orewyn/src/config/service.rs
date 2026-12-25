@@ -12,7 +12,7 @@ use crate::config::settings::{ConfigError, value};
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct ServiceFile {
-    /// The provider of `orewyn:service-storage`.
+    /// The built-in storage of the service instance.
     pub storage: String,
     /// Where the provider keeps its data.
     pub path: String,
@@ -50,7 +50,7 @@ pub(crate) fn settings(f: ServiceFile) -> Result<ServiceSettings, ConfigError> {
 pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "service.storage",
-        doc: "The storage of a service instance, a provider of `orewyn:service-storage`. `sqlite:storage`, one SQLite database file, is the only one.",
+        doc: "The storage of a service instance, built in. `sqlite:storage`, one SQLite database file, is the only one.",
     },
     Key {
         name: "service.path",

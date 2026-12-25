@@ -1,6 +1,6 @@
 # orewyn_shared::world
 
-Purpose: the chunk model. Chunk sections with paletted block states and biomes, heightmaps, light, block entities as data, chunk statuses, the block and biome registries, and the byte formats that the three world engine contracts carry. It has no I/O and no threads, and it knows no Java packet types. It is `no_std` with `alloc`, so a WebAssembly plugin can use it (the SDK re-exports it as `orewyn::chunks`); the default feature `report` adds `BlockRegistry::from_report`, which reads the vanilla block report as a stream with `serde_json` and which a plugin leaves off ([ADR 0131](../../../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+Purpose: the chunk model. Chunk sections with paletted block states and biomes, heightmaps, light, block entities as data, chunk statuses, the block and biome registries, and the byte formats that the world generator contract carries. It has no I/O and no threads, and it knows no Java packet types. It is `no_std` with `alloc`, so a WebAssembly plugin can use it (the SDK re-exports it as `orewyn::chunks`); the default feature `report` adds `BlockRegistry::from_report`, which reads the vanilla block report as a stream with `serde_json` and which a plugin leaves off ([ADR 0131](../../../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
 Public API:
 
@@ -10,7 +10,7 @@ Public API:
 - `codec`: chunk, light, neighbours and spawn as bytes.
 - `http`: the `Request` and `Response` of `host:http`, and the response limits ([ADR 0650](../../../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
 - `db`: the bytes of `host:database`: `Value`, `Statement`, `Migration`, `Request`, `Reply`, `encode` and `decode` ([design](../../../../docs/design/database.md)).
-- `provider`: the typed traits `WorldGenerator` and `Lighting` that native providers implement, and `OldChunks`, which a generator blends with.
+- `provider`: the typed trait `WorldGenerator` that native generators implement, and `OldChunks`, which a generator blends with.
 - `Tag` and `Compound`: typed data with the types of NBT, which a generator writes without an NBT codec (the data of a block entity); `Tag::from_json` reads the typed JSON of extracted data.
 - `seed_from_text`: the seed of a config text, as vanilla reads it.
 - `ticks`: the scheduled ticks of a chunk (`ChunkTicks`, `SavedTick`, `TickPriority`), the random source of a tick (`TickRandom`) and what a tick does (`Reaction`).

@@ -13,10 +13,10 @@ use crate::storage::diff;
 
 use std::path::Path;
 
+use orewyn::model::world_upgrade::UPGRADE_CHUNK;
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::RegionFile;
 use orewyn::storage::upgrade::VanillaUpgrade;
-use orewyn_shared::world::provider::UPGRADE_CHUNK;
 
 /// How many differences a failure shows.
 const SHOWN: usize = 20;

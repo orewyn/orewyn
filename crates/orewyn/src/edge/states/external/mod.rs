@@ -4,8 +4,10 @@
 //! then carries the packets both ways
 //! ([ADR i0271](../../../../../../docs/adr/i0271-external-instances.md)). A
 //! player can move to and from it
-//! ([ADR i0273](../../../../../../docs/adr/i0273-switching-to-external-instances.md)).
+//! ([ADR i0273](../../../../../../docs/adr/i0273-switching-to-external-instances.md)),
+//! and a plugin of the instance can ask for the move.
 
+mod bungee;
 mod login;
 mod relay;
 mod watch;

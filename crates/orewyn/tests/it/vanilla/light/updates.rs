@@ -3,8 +3,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use orewyn::model::lighting::Lighting;
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::provider::Lighting;
 use orewyn_shared::world::{Chunk, SectionLight};
 use proptest::prelude::*;
 
