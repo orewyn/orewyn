@@ -7,11 +7,12 @@ use super::container::Kind;
 use super::layout::Open;
 use super::loot::fill;
 use crate::kernel::boat::{Boat, Boats};
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::item_flow::{Cause, Holder};
 use crate::kernel::minecart::{Cart, Carts};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::{ContainerData, ItemStack};
+use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// The number of the first container window; plugin menus use the numbers below.
 pub(super) const FIRST_WINDOW: i32 = 101;
@@ -23,6 +24,30 @@ pub(crate) enum Holding {
     Cart(u64),
     /// A chest boat, by number.
     Boat(u64),
+}
+
+impl WorldChunks {
+    /// What the slots of a vehicle hold.
+    pub(crate) fn vehicle_contents(&self, held: Holding, items: &ItemData) -> ContainerData {
+        let found = match held {
+            Holding::Cart(n) => self.carts.get(n).map(|v| v.contents(items)),
+            Holding::Boat(n) => self.boats.get(n).map(|v| v.contents(items)),
+        };
+        found.unwrap_or_default()
+    }
+
+    /// Keeps the new contents of a vehicle, so that the next save of its chunk has them.
+    pub(crate) fn set_vehicle_contents(
+        &mut self,
+        held: Holding,
+        items: &ItemData,
+        data: &ContainerData,
+    ) {
+        match held {
+            Holding::Cart(n) => self.set_cart_contents(n, items, data),
+            Holding::Boat(n) => self.set_boat_contents(n, items, data),
+        }
+    }
 }
 
 impl State {
@@ -40,11 +65,8 @@ impl State {
 
     fn held_contents(&self, world: &str, held: Holding) -> ContainerData {
         let items = &self.inventories.data;
-        let found = self.chunks.get(world).and_then(|c| match held {
-            Holding::Cart(n) => c.carts.get(n).map(|v| v.contents(items)),
-            Holding::Boat(n) => c.boats.get(n).map(|v| v.contents(items)),
-        });
-        found.unwrap_or_default()
+        let chunks = self.chunks.get(world);
+        chunks.map_or_else(ContainerData::default, |c| c.vehicle_contents(held, items))
     }
 
     /// Opens the screen of a vehicle of the player's world.
@@ -179,10 +201,7 @@ impl State {
         };
         if let Some(chunks) = self.chunks.get_mut(&open.world) {
             let items = &self.inventories.data;
-            match held {
-                Holding::Cart(n) => chunks.set_cart_contents(n, items, &data),
-                Holding::Boat(n) => chunks.set_boat_contents(n, items, &data),
-            }
+            chunks.set_vehicle_contents(held, items, &data);
         }
         self.show_vehicle_viewers(&open.world, held, Some(player));
     }

@@ -5,9 +5,9 @@ use orewyn_shared::world::behaviour::{Dispensed, Pos, Side};
 
 use super::{Hit, Shot, Struck};
 use crate::kernel::melee::Projectile;
-use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::Harm;
 
 const DAMAGE: f32 = 5.0;
 /// The seconds that whom it hits burns.
@@ -52,13 +52,13 @@ impl State {
                 self.ignite(target, BURNS);
             }
         }
-        if let Some(number) = target.and_then(|t| self.tracking.cart_number(&world, t.0)) {
+        if let Some(target) = target {
             // It burns, so it sets off a TNT cart.
             let harm = Harm {
                 ignites: true,
                 ..Harm::hit(DAMAGE, shot.owner)
             };
-            self.damage_cart(&world, number, harm);
+            self.harm_vehicle(&world, target, harm);
         }
         if let Some(target) = target {
             self.hit_crystal(&world, target, shot.owner);

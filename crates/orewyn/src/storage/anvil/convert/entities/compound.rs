@@ -12,7 +12,7 @@ use crate::storage::anvil::error::AnvilError;
 const PERSISTENT: &str = "PersistenceRequired";
 const AGE: &str = "Age";
 const LOVE: &str = "InLove";
-const LEASH: &str = "leash";
+pub(in crate::storage::anvil) const LEASH: &str = "leash";
 const HURT: &str = "Health";
 /// What vanilla gives a new item or orb.
 const HEALTH: i16 = 5;
@@ -162,7 +162,7 @@ pub(in crate::storage::anvil) fn write(
     Ok(out)
 }
 
-fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
+pub(in crate::storage::anvil) fn fence(nbt: &NbtCompound) -> Option<[i32; 3]> {
     match nbt.get(LEASH) {
         Some(Nbt::IntArray(pos)) => pos.as_slice().try_into().ok(),
         _ => None,
