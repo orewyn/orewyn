@@ -13,7 +13,7 @@ Proxy instances hold all client connections and all protocol code. Game instance
 
 ## Core
 
-The core holds only what every cluster needs. All game behaviour is in plugins.
+The core holds only what every game needs. [What the core is](core.md) says where each behaviour belongs.
 
 | Area | Core responsibility |
 |---|---|

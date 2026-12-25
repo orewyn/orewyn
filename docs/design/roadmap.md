@@ -2,6 +2,8 @@
 
 Each minor version is one capability area. Each patch adds one part. v1 (1.0.0) supports the latest Java version only. This roadmap does not plan work after v1.
 
+Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas below and belongs to plugins there is no longer added in this repository.
+
 ## 0.0.x Core and plugin host
 
 - 0.0.1: The latest Java version connects, shows the MOTD, and encodes and decodes all packets. Codecs come from the versioned packet schema.
