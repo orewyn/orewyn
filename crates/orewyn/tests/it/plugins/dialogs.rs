@@ -45,18 +45,32 @@ fn form() -> Seen {
     })
 }
 
+/// The notice whose one button runs `command`.
+fn run_button(command: &str) -> Seen {
+    Seen::Dialog(ShownDialog {
+        kind: "notice".into(),
+        title: "x".into(),
+        buttons: vec!["Go".into()],
+        actions: vec![format!("run_command {command}")],
+        ..ShownDialog::default()
+    })
+}
+
 #[tokio::test]
 async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
     for scope in SCOPES {
         let instance = plugins::start(&only("test:form", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
-        for refusal in [
-            "a dialog needs a button",
-            "a button that runs a command needs the permission `host:dialogs/commands`",
-            "a button that runs a command needs the permission `host:dialogs/commands`",
-        ] {
-            assert_eq!(next(&mut ann).await, Seen::Message(refusal.into()));
-        }
+        assert_eq!(
+            next(&mut ann).await,
+            Seen::Message("a dialog needs a button".into())
+        );
+        // No permission of its own lets a button run a command.
+        assert_eq!(next(&mut ann).await, run_button("help"));
+        assert_eq!(
+            next(&mut ann).await,
+            Seen::Message("`say $(nobody)` names no input after `$(`".into())
+        );
         assert_eq!(next(&mut ann).await, form());
 
         // Longer than the input takes: dropped, and the dialog stays.

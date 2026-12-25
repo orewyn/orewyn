@@ -32,7 +32,11 @@ fn allowed(work: &Work) -> LoginDecision {
 
 /// The server list fields that decisions set.
 fn status(res: &Resolution) -> StatusDecision {
-    let mut d = StatusDecision::default();
+    // A set that the decisions emptied has no field, only its winners.
+    let mut d = StatusDecision {
+        sample: res.winners.contains_key("sample").then(Vec::new),
+        ..StatusDecision::default()
+    };
     for f in &res.fields {
         let one = f.values.first();
         match (f.field.as_str(), one) {

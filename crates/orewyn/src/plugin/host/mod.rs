@@ -22,7 +22,7 @@ mod engine;
 mod error;
 mod events;
 mod factory;
-mod folders;
+pub(crate) mod folders;
 mod host_advancements;
 mod host_api;
 mod host_blocks;

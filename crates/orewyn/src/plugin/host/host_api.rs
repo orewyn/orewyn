@@ -136,7 +136,7 @@ pub fn call(
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
-        ("host:settings/read", f, args) => {
+        ("host:settings/read" | "host:settings/write", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
         _ => stored(worlds, &by, contract, function, args),
@@ -207,8 +207,7 @@ fn shown(
         "host:display/write" => host_display::call(worlds, by, function, first, rest),
         "host:resource-packs/write" => host_packs::call(worlds, by, function, first, rest),
         "host:dialogs/write" | "host:menus/write" => {
-            let commands = caller.dialog_commands;
-            host_dialogs::screen(worlds, by, commands, contract, function, first, rest)
+            host_dialogs::screen(worlds, by, contract, function, first, rest)
         }
         "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
         _ => host_entities::call(worlds, caller, function, first, rest),

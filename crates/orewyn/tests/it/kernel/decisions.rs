@@ -7,8 +7,13 @@ use crate::kernel::common;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use common::{decided, join, manifest, motd, ping, plugin, plugin_with_traps, start, until};
+use common::{
+    decided, join, manifest, motd, on_ping, op, ping, plugin, plugin_with_traps, request, start,
+    until,
+};
+use orewyn::kernel::events::wire::{Datum, Op};
 use orewyn::kernel::{PluginFault, TickOutput, WriteColumn};
+use orewyn::model::SampleEntry;
 
 #[tokio::test]
 async fn decisions_apply_per_ping_and_undeclared_fields_are_ignored() {
@@ -173,4 +178,32 @@ fn decide(
         }),
         ..TickOutput::default()
     }
+}
+
+#[tokio::test]
+async fn a_sample_that_plugins_emptied_is_empty_not_the_default() {
+    let entry = SampleEntry {
+        name: "Alex".to_owned(),
+        uuid: uuid::Uuid::nil(),
+    };
+    let gone = entry.clone();
+    let (p, _) = plugin(
+        manifest(
+            "t:hider",
+            "[events.\"orewyn:status/ping\"]\ndecide = { sample = [\"remove\"] }\n",
+        ),
+        move |input| {
+            Ok(TickOutput {
+                decided: on_ping(input, || {
+                    vec![op("sample", Op::Remove(Datum::Entry(gone.clone())))]
+                }),
+                ..TickOutput::default()
+            })
+        },
+    );
+    let run = start(vec![p], 3);
+    let mut asked = request();
+    asked.defaults.sample = vec![entry];
+    assert_eq!(run.link.status(asked).await.sample, Some(Vec::new()));
+    run.kernel.shutdown();
 }

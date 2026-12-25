@@ -45,6 +45,40 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
     instance.shutdown().await;
 }
 
+/// A client asks before a click runs a command that needs a restricted node, so
+/// every node that a player without an operator level may not use is one.
+#[tokio::test]
+async fn an_operator_gets_a_tree_that_restricts_what_others_may_not_run() {
+    let lists = Lists::new("restricted");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands", "");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    let restricted = ann.restricted_commands();
+    let is = |line: &str| restricted.iter().any(|r| r == line);
+    // Built-in commands with a level, their aliases, and `execute` down to its steps.
+    for line in [
+        "gamemode",
+        "gamemode <mode>",
+        "tp",
+        "execute",
+        "execute run",
+    ] {
+        assert!(is(line), "{line}: {restricted:?}");
+    }
+    // The syntax of a plugin command that needs a level, not the command itself.
+    assert!(is("kit give"), "{restricted:?}");
+    for line in ["help", "msg", "tell", "kit", "kit list", "kit <name>"] {
+        assert!(!is(line), "{line}: {restricted:?}");
+    }
+    // Who is no operator gets only what they may run, so nothing to ask about.
+    assert_eq!(bob.restricted_commands(), [""; 0]);
+    instance.shutdown().await;
+}
+
 /// What the client is offered for `line`.
 async fn completions(client: &mut TestClient, line: &str) -> Vec<String> {
     client.complete(line).await.unwrap();
