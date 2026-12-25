@@ -48,6 +48,7 @@ fn entries(mut data: &[u8]) -> Option<Vec<SchematicEntity>> {
 }
 
 #[cfg(test)]
+#[expect(clippy::indexing_slicing, reason = "a test")]
 mod tests {
     use super::*;
 

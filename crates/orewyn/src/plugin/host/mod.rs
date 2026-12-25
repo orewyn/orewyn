@@ -4,6 +4,8 @@
 //! ([ADR 0025](../../docs/adr/0025-wasmtime-version.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
+// Code that answers a plugin does not panic on an index: a panic ends the process.
+#![deny(clippy::indexing_slicing)]
 
 mod allow;
 mod bindings;

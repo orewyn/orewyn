@@ -10,7 +10,7 @@ use wasmtime::component::LinkerInstance;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::db::Queue;
 use crate::plugin::host::services::HostServices;
-use crate::plugin::host::val::{result_val, to_value};
+use crate::plugin::host::val::{self, result_val, to_value};
 
 /// Defines `submit` for one plugin.
 pub(crate) fn link(
@@ -23,7 +23,7 @@ pub(crate) fn link(
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
     def.func_new(function, move |cx, _, params, results| {
         let data = cx.data();
-        let answer = if data.deciding {
+        let answered = if data.deciding {
             Err(ContractError::Failed(
                 "a decide handler cannot use the database".to_owned(),
             ))
@@ -44,9 +44,7 @@ pub(crate) fn link(
                     .map_err(ContractError::Failed)
                 })
         };
-        if let Some(result) = results.first_mut() {
-            *result = result_val(answer);
-        }
+        val::answer(results, result_val(answered));
         Ok(())
     })
 }

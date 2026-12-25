@@ -11,7 +11,7 @@ use wasmtime::component::LinkerInstance;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::bad;
 use crate::plugin::host::services::HostServices;
-use crate::plugin::host::val::result_val;
+use crate::plugin::host::val::{self, result_val};
 
 /// Defines one function of the contract.
 pub(crate) fn link(
@@ -22,7 +22,7 @@ pub(crate) fn link(
     let offline = services.offline_mode;
     let name = services.instance_name.clone();
     let facts = Arc::clone(&services.facts);
-    let answer: fn(bool, &str, &InstanceFacts) -> Value = match function {
+    let read: fn(bool, &str, &InstanceFacts) -> Value = match function {
         "offline-mode" => |offline, _, _| Value::Bool(offline),
         "orewyn-version" => |_, _, _| Value::Str(env!("CARGO_PKG_VERSION").to_owned()),
         "minecraft-version" => |_, _, _| Value::Str(VERSION_NAME.to_owned()),
@@ -34,7 +34,7 @@ pub(crate) fn link(
         other => return Err(bad(other).into()),
     };
     def.func_new(function, move |_, _, _, r| {
-        r[0] = result_val(Ok(answer(offline, &name, &facts)));
+        val::answer(r, result_val(Ok(read(offline, &name, &facts))));
         Ok(())
     })
 }

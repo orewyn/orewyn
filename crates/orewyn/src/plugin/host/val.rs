@@ -96,6 +96,15 @@ pub fn to_val(v: &Value) -> Val {
     }
 }
 
+/// Writes the one result of a host function. The plugin chooses the signature of its
+/// import, so the slice is never indexed: [`linker`](crate::plugin::host) refuses an
+/// import with no result, and a function that gets none anyway writes nothing.
+pub fn answer(results: &mut [Val], value: Val) {
+    if let Some(result) = results.first_mut() {
+        *result = value;
+    }
+}
+
 /// The `result<T, string>` that a contract function returns.
 pub fn result_val(r: Result<Value, ContractError>) -> Val {
     match r {

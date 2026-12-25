@@ -31,7 +31,7 @@ fn worlds(handles: &SharedHandles) -> Arc<Worlds> {
 /// the permission of that contract alone.
 fn link(contract: &str, function: &str) -> Result<(), String> {
     let text = format!(
-        r#"(component (import "{contract}@0.1.0" (instance (export "{function}" (func)))))"#
+        r#"(component (import "{contract}@0.1.0" (instance (export "{function}" (func (result (result)))))))"#
     );
     let engine = HostEngine::new(1, Path::new("")).expect("an engine");
     let component = Component::new(engine.engine(), text).expect("compiles");
