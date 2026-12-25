@@ -30,6 +30,8 @@ pub(crate) struct Shared {
     pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
+    /// On a proxy, its external instances: name to `host:port`.
+    external: OnceLock<BTreeMap<String, String>>,
 }
 
 impl Shared {
@@ -42,6 +44,7 @@ impl Shared {
             games: Mutex::default(),
             directory: Directory::default(),
             proxy: OnceLock::new(),
+            external: OnceLock::new(),
         }
     }
 
@@ -54,6 +57,16 @@ impl Shared {
 
     pub(crate) fn proxy(&self) -> Option<&EdgeLink> {
         self.proxy.get()
+    }
+
+    /// Sets the external instances of a proxy, once, before the first connection.
+    pub(crate) fn set_external(&self, external: BTreeMap<String, String>) {
+        let _ = self.external.set(external);
+    }
+
+    /// The `host:port` of the external instance `name`.
+    pub(crate) fn external(&self, name: &str) -> Option<&str> {
+        Some(self.external.get()?.get(name)?.as_str())
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {
