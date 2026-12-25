@@ -30,7 +30,8 @@ pub use placed::placed_entity;
 pub(in crate::storage::anvil) use placed::stand_with;
 pub use registries::Registries;
 pub(super) use registries::block_state;
-pub(super) use structure::{structure_compound, structure_entity};
+pub(crate) use structure::structure_compound;
+pub(super) use structure::structure_entity;
 
 /// Whether reading this chunk makes its biomes from the 4x4x4 ones.
 pub(crate) fn needs_biomes(nbt: &NbtCompound) -> bool {

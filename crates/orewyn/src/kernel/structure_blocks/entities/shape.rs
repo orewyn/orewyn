@@ -1,54 +1,11 @@
-//! Where the entities of a structure are, the box that each takes up, and how they move
-//! and turn.
+//! The box that each entity of a structure takes up, and how it turns.
 
-use orewyn_shared::world::behaviour::{Pos, StructureMirror, StructureRotation};
+use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedEntity, SavedPlaced, Stand, normal};
 
 use crate::kernel::entities::living_size;
 use crate::kernel::structure_blocks::Stamp;
-use crate::model::StructureThing;
-
-/// Where an entity is saved.
-pub(super) fn position(thing: &StructureThing) -> [f64; 3] {
-    match thing {
-        StructureThing::Placed(e) => e.position,
-        StructureThing::Cart(e) => e.position,
-        StructureThing::Fall(e) => e.position,
-        StructureThing::Entity(e) => e.position,
-    }
-}
-
-/// The block that an entity is in: the one that it occupies, for one that hangs.
-pub(super) fn block_of(thing: &StructureThing) -> Pos {
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "a block coordinate; saturates"
-    )]
-    let floor = position(thing).map(|v| v.floor() as i32);
-    match thing {
-        StructureThing::Placed(e) => e.hangs().map_or(floor, |(block, _)| block),
-        _ => floor,
-    }
-}
-
-/// Moves an entity, and those that ride it, by `to`.
-pub(super) fn moved(thing: &mut StructureThing, to: impl Fn([f64; 3]) -> [f64; 3]) {
-    match thing {
-        StructureThing::Placed(e) => e.position = to(e.position),
-        StructureThing::Cart(e) => e.position = to(e.position),
-        StructureThing::Fall(e) => e.position = to(e.position),
-        StructureThing::Entity(e) => each(e, &mut |e| e.position = to(e.position)),
-    }
-}
-
-/// Does `change` to an entity and to those that ride it.
-pub(super) fn each(entity: &mut SavedEntity, change: &mut impl FnMut(&mut SavedEntity)) {
-    change(entity);
-    for rider in &mut entity.passengers {
-        each(rider, change);
-    }
-}
 
 /// The hit box of an armour stand or a hanging entity of `size` blocks.
 pub(super) fn placed_box(placed: &SavedPlaced, [width, height]: [u8; 2]) -> Aabb {
