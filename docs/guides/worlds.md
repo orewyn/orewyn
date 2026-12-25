@@ -359,7 +359,7 @@ To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, 
 
 ## Add an End world
 
-A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the vanilla End for the seed: the main island with its obsidian spikes, the ring of void, and the outer islands with their chorus plants. There is no dragon fight yet, so there are no end crystals and no exit portal.
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the vanilla End for the seed: the main island with its obsidian spikes, the ring of void, and the outer islands with their chorus plants. Each spike carries an end crystal, which explodes when it is hit. There is no dragon fight yet, so there is no exit portal.
 
 ```toml
 [worlds."orewyn:world_the_end"]

@@ -98,7 +98,7 @@ impl State {
     }
 
     /// The blocks that a hanging entity spans, wide and high.
-    pub(super) fn hanging_size(&self, placed: &SavedPlaced) -> [u8; 2] {
+    pub(crate) fn hanging_size(&self, placed: &SavedPlaced) -> [u8; 2] {
         let PlacedBody::Painting { variant, .. } = &placed.body else {
             return [1, 1];
         };

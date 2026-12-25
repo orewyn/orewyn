@@ -21,6 +21,7 @@ mod redstone;
 mod save;
 mod stamp;
 
+pub(crate) use entities::placed_box;
 pub(crate) use stamp::Stamp;
 
 const BLOCK: &str = "minecraft:structure_block";
