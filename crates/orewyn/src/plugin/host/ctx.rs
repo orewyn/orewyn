@@ -81,6 +81,8 @@ pub struct Ctx {
     pub overrun: bool,
     /// Who this copy is.
     pub caller: Caller,
+    /// The code of this copy, which a job runs a fresh copy of.
+    pub shared: std::sync::Arc<crate::plugin::host::copy::Shared>,
     /// The current call decides events: host imports that write, and contract
     /// functions not marked read-only, return an error
     /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).

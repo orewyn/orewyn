@@ -86,6 +86,8 @@ impl State {
 
     /// Moves the spawn point of a world.
     pub(crate) fn set_world_spawn(&mut self, world: &str, spawn: (f64, f64, f64)) {
+        // A spawn point that is set in the game spreads players, as vanilla does.
+        self.player_settings.pinned_spawns.remove(world);
         self.worlds.set_spawn(world, spawn);
         self.commands.spawns.set(world, spawn);
         self.settings_changed(world, "spawn");

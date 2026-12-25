@@ -81,6 +81,18 @@ pub trait Handlers {
 
     /// The picture of a render of this copy ([`crate::images`]).
     fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::images::Rendered) {}
+    /// Computes the result of a job, in a copy of its own ([`crate::jobs`], `#[orewyn::job]`).
+    ///
+    /// # Errors
+    ///
+    /// Why there is no result; the plugin that started the job reads it.
+    fn job(&mut self, _ctx: &mut Ctx, _input: &[u8]) -> Result<Vec<u8>, Error> {
+        Err(Error::new("the plugin has no job handler"))
+    }
+
+    /// A job of this copy ended (`#[orewyn::job_done]`).
+    fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::jobs::Done) {}
+
     /// The answer of a profile lookup of this copy ([`crate::profiles`]).
     fn profiled(&mut self, _ctx: &mut Ctx, _reply: &crate::profiles::Profiled) {}
 

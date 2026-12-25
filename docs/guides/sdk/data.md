@@ -200,6 +200,37 @@ fn drawn(ctx: &mut Ctx, picture: &Rendered) {
 
 To show the picture on a web page, keep the bytes and serve them with `host:http/serve`.
 
+## Run long work beside the tick
+
+A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_job(&input)` (permission `host:jobs/run`) hands a long calculation to the job pool instead and returns a ticket. The `#[orewyn::job]` method gets the input and returns the result, and the result arrives in a later tick at `#[orewyn::job_done]`.
+
+The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
+
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR i0507](../../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+
+```rust
+use orewyn::jobs::Done;
+use orewyn::prelude::*;
+
+fn plan(ctx: &mut Ctx, size: u32) -> Result<(), Error> {
+    ctx.start_job(&size.to_le_bytes())?;
+    Ok(())
+}
+
+// In `#[orewyn::handlers]`, marked `#[orewyn::job]`: no host calls here.
+fn maze(_ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
+    Ok(input.to_vec())
+}
+
+// Marked `#[orewyn::job_done]`.
+fn planned(ctx: &mut Ctx, done: &Done) {
+    match &done.result {
+        Ok(maze) => ctx.info(format!("a maze of {} bytes", maze.len())),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR i0529](../../adr/i0529-plugins-look-up-profiles.md)).
