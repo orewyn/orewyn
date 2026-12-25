@@ -91,6 +91,9 @@ impl State {
             self.damage_cart(&world, number, Harm::hit(amount, shot.owner));
             return self.end_or_pierce(id, shot, pierces);
         }
+        if self.hit_crystal(&world, target, shot.owner) {
+            return self.end_or_pierce(id, shot, pierces);
+        }
         // ponytail: a mob that has no health only takes the arrow.
         let player = self.members.contains_key(&target);
         if !player && self.mob_at(target).is_none() {
@@ -111,10 +114,7 @@ impl State {
             if enchanted.burning {
                 self.ignite(target, FLAME_SECONDS);
             }
-            // ponytail: mobs have no status effects, so a tipped arrow only hurts them.
-            if player {
-                self.arrow_effects(id, &shot, target);
-            }
+            self.arrow_effects(id, &shot, target);
             return self.end_or_pierce(id, shot, pierces);
         }
         // Who cannot be hurt now sends it back.

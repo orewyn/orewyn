@@ -5,6 +5,7 @@
 
 mod backend;
 mod error;
+mod guard;
 mod migrate;
 mod namespace;
 mod plugins;

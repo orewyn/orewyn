@@ -7,7 +7,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::provider::WorldCtx;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, SavedEntity, Status};
+use orewyn_shared::world::{BlockPos, ChunkPos, SavedEntity, Status};
 
 use super::Providers;
 use super::entry::Entry;
@@ -15,6 +15,7 @@ use super::plan::Pipeline;
 use super::settings::Settings;
 use super::template::Template;
 use super::tickets::Shape;
+use crate::kernel::boat::Boats;
 use crate::kernel::{falling::Fallers, minecart::Carts, tick::pool::Pool, ticks::WorldTicks};
 
 /// What changed in a tick, for the code that sends chunks to clients.
@@ -87,6 +88,8 @@ pub struct WorldChunks {
     pub(crate) falls: Fallers,
     /// The minecarts.
     pub(crate) carts: Carts,
+    /// The boats.
+    pub(crate) boats: Boats,
     /// The loaded chunks with placed entities.
     pub(super) placed: BTreeSet<ChunkPos>,
     /// The chunks whose stored entities the kernel has still to take up.
@@ -151,6 +154,7 @@ impl WorldChunks {
             falls: Fallers::default(),
             taken: BTreeMap::new(),
             carts: Carts::default(),
+            boats: Boats::default(),
             placed: BTreeSet::new(),
             arrived: Vec::new(),
             populated: BTreeMap::new(),
@@ -171,19 +175,6 @@ impl WorldChunks {
     /// Whether the generator's new chunks come with animals.
     pub(crate) fn has_animals(&self) -> bool {
         self.pipeline.animals
-    }
-
-    /// The chunk at `pos` if it is at `full`.
-    #[must_use]
-    pub fn full(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
-        let c = self.entries.get(&pos)?.chunk.as_ref()?;
-        (c.status == Status::Full).then(|| Arc::clone(c))
-    }
-
-    /// The chunk at `pos` at any status.
-    #[must_use]
-    pub fn get(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
-        self.entries.get(&pos)?.chunk.clone()
     }
 
     /// How many chunks are in memory.
@@ -240,6 +231,7 @@ impl WorldChunks {
             self.open_moving(pos);
             self.open_falls(pos);
             self.open_carts(pos);
+            self.open_boats(pos);
             self.open_placed(pos);
             self.open_entities(pos);
             self.open_circuits(pos);

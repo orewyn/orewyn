@@ -402,7 +402,7 @@ fn add_up(totals: &mut BTreeMap<String, i64>, event: &Reaction<'_, ItemFlow>) {
 # let _ = add_up;
 ```
 
-Summed like this, the events give what is loaded: the first events after a plugin starts to listen are `Loaded` ones for all that is already there. Items inside other items (a shulker box, a bundle) are not told apart from their holder. The crafter and the dispenser report `Other`, and a loss from a player that nothing names is `Used`.
+Summed like this, the events give what is loaded: the first events after a plugin starts to listen are `Loaded` ones for all that is already there. Items inside other items (a shulker box, a bundle, a loaded crossbow) are counted as items of their own at whoever holds the outer one, so putting them in or taking them out is no loss and no gain, and they are no part of the outer item's `components`. What the game makes out of something else (a crafter's output, a filled bucket, a remainder) is `Crafted`, and a loss from a player that nothing names is `Used`. A gain with no `from` and the cause `Other` is an item that nothing accounts for.
 
 ### Breaking and placing blocks
 

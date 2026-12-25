@@ -15,7 +15,7 @@ use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{ShownEntity, TestClient};
-use orewyn_shared::schematic::Schematic;
+use orewyn_shared::schematic::{Entity, Schematic};
 
 /// Uses one `name` of the creative hotbar on a face of the block at `at`.
 async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {
@@ -139,5 +139,71 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
             ("cow", (12.5, 63.0, 1.5)),
         ])
     );
+    instance.shutdown().await;
+}
+
+/// Waits until the client shows `n` entities, and returns their kinds.
+async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while client.entities().count() != n {
+        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
+        seen(client, 100).await;
+    }
+    shown(client, n).await.iter().map(|e| e.kind).collect()
+}
+
+/// An entity of a schematic with no data of its own.
+fn bare(id: &str, pos: [f64; 3]) -> Entity {
+    Entity {
+        pos,
+        id: id.to_owned(),
+        // An empty network NBT compound.
+        data: vec![10, 0],
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others() {
+    common::logs::capture();
+    let tmp = tempfile::tempdir().unwrap();
+    let source = tmp.path().join("world");
+    build_scene(&source).await;
+    let out = "target/test-schematic-undo";
+    let _ = std::fs::remove_dir_all(out);
+    let bytes = export(&source, out).await;
+    std::fs::remove_dir_all(out).unwrap();
+    let mut schematic = Schematic::read(&bytes).unwrap();
+    // Carts and boats are kept apart from the mobs and from the placed entities.
+    let cart = bare("minecraft:chest_minecart", [3.5, 0.0, 0.5]);
+    let boat = bare("minecraft:oak_boat", [0.5, 0.0, 0.5]);
+    schematic.entities.extend([cart, boat]);
+    let mut hex = String::new();
+    for byte in &schematic.write().unwrap() {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+
+    let saved = tmp.path().join("pasted");
+    let dir = plugins::package_of("orewyn_test_templates")
+        .set("test:templates", "worlds = [\"orewyn:world\"]")
+        .settings("test:templates", &format!("paste = \"{hex}\""));
+    let config = plugins::config(&dir, &world("creative", 0.5, Some(&saved)));
+    let stone = providers("stone");
+    let start = || Instance::start_full(&config, Vec::new(), None, &stone);
+
+    let instance = start().await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    ann.say("paste").await.unwrap();
+    let before = left(&mut ann, 5).await;
+    ann.say("paste tagged").await.unwrap();
+    shown(&mut ann, 10).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    // The note is saved with each entity.
+    let instance = start().await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    shown(&mut ann, 10).await;
+    ann.say("undo").await.unwrap();
+    assert_eq!(left(&mut ann, 5).await, before);
     instance.shutdown().await;
 }

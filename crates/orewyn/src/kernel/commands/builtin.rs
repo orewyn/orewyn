@@ -3,10 +3,10 @@
 pub(super) use super::entry::Builtin;
 use super::entry::builtins;
 use super::{
-    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, game_test, gamerule,
-    info, items, lists, locate, message, moderation, operations, place, players, pregenerate,
-    profiler, recipes, sound, summon, switch, talk, transfer, waypoint, weather, world,
-    worldborder,
+    backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
+    gamerule, info, items, lists, locate, message, moderation, operations, place, players,
+    pregenerate, profiler, recipes, sound, summon, switch, talk, transfer, waypoint, weather,
+    world, worldborder,
 };
 
 builtins! {
@@ -24,6 +24,13 @@ builtins! {
     ];
     "execute" [] 2 execute::execute, "Runs a command as others, at other places and if something holds", [
         "<chain:text>"
+    ];
+    "function" [] 2 function::function, "Runs the functions of data packs", [
+        "<name:word>",
+        "<name:word> <arguments:text>"
+    ];
+    "return" [] 2 function::return_, "Ends a function with a value", [
+        "fail", "run <command:text>", "<value:int>"
     ];
     "gamemode" [] 2 players::gamemode, "Sets the game mode", [
         "<mode:survival|creative|adventure|spectator>",

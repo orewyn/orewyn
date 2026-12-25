@@ -23,6 +23,7 @@ Design topics:
 - [satchel design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md), in orewyn/satchel: the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
+- [riding.md](design/riding.md): riding, and boats: who moves them and what is not built
 - [redstone.md](design/redstone.md): the parity redstone engine, its host and what is verified
 - [data-model.md](design/data-model.md): data model, data access, determinism
 - [worlds.md](design/worlds.md): world storage and sharding

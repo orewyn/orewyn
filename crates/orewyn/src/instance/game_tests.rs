@@ -14,12 +14,12 @@ use serde_json::Value;
 
 use crate::config::Config;
 use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
-use crate::storage::anvil::{parse_structure, parse_structure_json, write_structure};
+use crate::storage::anvil::{parse_structure, write_structure};
 use environment::MAX_NESTING;
 use pack::Pack;
 
 mod environment;
-mod pack;
+pub(crate) mod pack;
 mod packs;
 
 /// The longest JSON file of a test instance that is read.
@@ -29,10 +29,7 @@ const MAX_STRUCTURE_FILE: u64 = 8 * 1024 * 1024;
 
 #[derive(Debug)]
 struct Folder {
-    /// The folder of the saved default world, if it is saved.
-    world: Option<PathBuf>,
-    /// The extracted vanilla data, whose structures every world has.
-    vanilla: PathBuf,
+    world: PathBuf,
     read_only: bool,
     data_version: i32,
     /// The structures that redstone saved, which have no file.
@@ -87,24 +84,13 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
 }
 
 impl Folder {
-    /// The packs, in the order of their names.
-    fn packs(&self) -> Vec<Pack> {
-        let entries = self
-            .world
-            .iter()
-            .flat_map(|w| std::fs::read_dir(w.join("datapacks")));
-        let mut paths: Vec<PathBuf> = entries
-            .flatten()
-            .filter_map(|e| Some(e.ok()?.path()))
-            .collect();
-        paths.sort();
-        paths.into_iter().filter_map(Pack::at).collect()
-    }
-
     /// The file of `id` in the last pack that has it.
     fn packed(&self, id: &str, kind: &str, extension: &str, max: u64) -> Option<pack::Found> {
         let entry = file(Path::new("data"), id, kind, extension)?;
-        self.packs().iter().rev().find_map(|p| p.read(&entry, max))
+        Pack::of_world(&self.world)
+            .iter()
+            .rev()
+            .find_map(|p| p.read(&entry, max))
     }
 
     /// The text of a pack's JSON file.
@@ -117,10 +103,8 @@ impl Folder {
     /// over a pack's, as in vanilla.
     fn structure_file(&self, id: &str) -> Option<(PathBuf, pack::Found)> {
         let saved = file(Path::new("generated"), id, "structure", "nbt")?;
-        let found = self
-            .world
-            .as_ref()
-            .and_then(|w| Pack::Folder(w.clone()).read(&saved, MAX_STRUCTURE_FILE))
+        let found = Pack::Folder(self.world.clone())
+            .read(&saved, MAX_STRUCTURE_FILE)
             .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE))?;
         Some((saved, found))
     }
@@ -128,9 +112,6 @@ impl Folder {
     fn resolve(&self, id: &str) -> Option<Structure> {
         let Some((path, found)) = self.structure_file(id) else {
             // Built in, unless a file has its name.
-            if let Some(vanilla) = self.vanilla_structure(id) {
-                return Some(vanilla);
-            }
             return (id == "minecraft:empty").then(|| Structure {
                 size: [1, 1, 1],
                 blocks: Vec::new(),
@@ -146,15 +127,6 @@ impl Folder {
 }
 
 impl Folder {
-    /// A template of the vanilla data, which `extract-data` keeps as JSON.
-    fn vanilla_structure(&self, id: &str) -> Option<Structure> {
-        let path = file(&self.vanilla.join("data"), id, "structure", "json")?;
-        let text = std::fs::read_to_string(&path).ok()?;
-        parse_structure_json(&text, &path)
-            .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
-            .ok()
-    }
-
     fn kept(&self) -> MutexGuard<'_, BTreeMap<String, Structure>> {
         self.kept.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -194,8 +166,7 @@ impl GameTests for Folder {
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {
-        let generated = self.world.as_ref().map(|w| w.join("generated"));
-        let Some(path) = generated.and_then(|g| file(&g, id, "structure", "nbt")) else {
+        let Some(path) = file(&self.world.join("generated"), id, "structure", "nbt") else {
             return false;
         };
         // The file holds it from now on.
@@ -207,19 +178,14 @@ impl GameTests for Folder {
     }
 }
 
-/// The test instances of the default world, if a folder keeps it, and the structures: those
-/// of its folder and those of the vanilla data.
+/// The test instances of the default world, if a folder keeps it.
 pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> {
-    let world = crate::instance::player_store::saved_world(config);
-    let vanilla = config.data_dir.join(crate::version::VERSION_NAME);
-    // An instance with neither has nothing to read.
-    if world.is_none() && !vanilla.join("version.json").is_file() {
+    let Some(world) = crate::instance::player_store::saved_world(config) else {
         return Ok(None);
-    }
+    };
     Ok(Some(Arc::new(Folder {
-        world: world.map(|w| PathBuf::from(&w.path)),
-        read_only: world.is_none_or(|w| w.read_only),
-        vanilla,
+        world: PathBuf::from(&world.path),
+        read_only: world.read_only,
         data_version: crate::instance::first_party::data_version(&config.data_dir)?,
         kept: Mutex::default(),
     })))

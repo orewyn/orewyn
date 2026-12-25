@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits and sheep run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
@@ -172,9 +172,23 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it walk around a wall past lava to a player, and go when no player is near.
 
+## Gear
+
+The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR i1273](../adr/i1273-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
+
+| What | How |
+|---|---|
+| Shown | Every client that sees the mob gets its filled slots, and each change |
+| Protection | Armour points, toughness, knockback resistance and protection enchantments count in a hit, by the stages that players have |
+| Weapon | The held weapon and its sharpness raise what a hit of the mob deals (`kernel::combat::armed_damage`), such as the bite of an angry wolf |
+| Death | With `mob_drops` on, each piece drops by its chance (8.5% for one the mob spawned with, 1% more for each level of looting) when a player hurt the mob a moment ago, damaged at random. A chance over 1 drops the piece whole whoever killed it. Curse of vanishing drops nothing, and a baby drops gear only if it is a monster |
+| Picking up | A mob with `CanPickUpLoot` takes an item within 1 block of its box: armour with more points or toughness, a weapon with more damage, the same item less damaged or with more enchantments, or anything into an empty hand. What it replaces drops by its chance, what it took drops for certain, and it no longer despawns |
+
+Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)), the attribute modifiers of items, the sound of putting a piece on, the item flying to the mob and a plugin's event for a pickup. The mobs that can be hurt, and so protected and made to drop, are those with health ([vanilla mobs](#vanilla-mobs)).
+
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each armadillo, bee, chicken, cow, goat, mooshroom, pig, rabbit, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -200,13 +214,21 @@ Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee hol
 
 ### Hits
 
-The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. A mob has no fire and no status effects yet, so a burning arrow drops raw meat. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
 **Fish** have a mind of their own (`FishMind`, [ADR i1261](../adr/i1261-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up.
 
+**Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR i1303](../adr/i1303-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
+
 The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
-Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, the potions do nothing, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
+Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, no plugin hears of the damage, and no kill is counted.
+
+### Potions and effects
+
+A splash or lingering potion and a tipped or spectral arrow give their effects to an animal as they give them to a player, by the same code ([ADR i1272](../adr/i1272-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+
+Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; `effect` does not reach mobs; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 
 ### Leads
 
@@ -228,11 +250,19 @@ A sheep eats the short grass, short or tall dry grass or fern that it stands in 
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens; spider eyes for armadillos. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Armadillos
+
+An armadillo is scared by an undead mob, by a player who sprints or rides, and by a hit, within 7 blocks to each side and 2 up and down. It rolls up (10 ticks), hides, and unrolls (30 ticks) once it has seen no danger for 50 ticks, peeking now and then while the danger stays. Rolled up it does not walk, eats no food, loses its love, and takes (damage − 1) / 2. Water, a lead and damage from its surroundings open it, and it runs from the last of these only, not from who hits it. A grown one drops a scute every 5 to 10 minutes (not while `mob_drops` is off) and gives one to a brush. The mind keeps the memory of danger and answers each step of the shell (`Curl` of `orewyn_shared::world::mobs`); the state that clients see is what the kernel reads for the damage ([ADR i1267](../adr/i1267-the-shell-of-an-armadillo.md)).
 
 ### Goats
 
 One new goat in fifty screams and one in ten lacks a horn. A kid takes the voice of the parent that it takes after, or screams on its own one time in fifty, and has both horns. A screaming goat sounds different when milked or fed. A goat takes 10 points off the damage of a fall. `/summon` takes `{IsScreamingGoat:1b}` or `0b`. The kernel keeps all of this; the mind is that of any farm animal.
+
+### Rabbits
+
+A rabbit moves by hops, as vanilla's move and jump controls do: after each it stands for 10 ticks, or 3 when it runs, and the hop is higher when it runs and higher again up a block. The mind says when it hops and how strong (`MobAction::hop`), and the kernel tells the client and plays the sound. It runs from a player within 8 blocks who is not in creative mode, unless they hold its food or the world is peaceful, and it follows no grown rabbit. Its coat comes from its biome when it appears (white in snowy biomes, gold in deserts, else brown, salt or black), which `vanilla:spawning` answers. A kit has the coat of a parent, or one time in 20 that of the place. It does not raid carrot crops or run from wolves and monsters, and there is no killer bunny.
 
 ### Chickens
 
@@ -244,6 +274,7 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
+- An armadillo runs goals and not the brain of `ArmadilloAi`. It takes an undead mob to be as big as a player, and whoever hit it to stay near for 5 seconds. The time to its next scute is not saved, and its state is saved for orewyn, not as `state` for vanilla, though `state` is read from a vanilla world.
 - A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
 - A wolf fights for nobody, and only players anger it. Its anger is not saved, it does not leap at its target, it bites through a corner, and no plugin hears of its bite's attacker. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.

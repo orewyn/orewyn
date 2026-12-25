@@ -1,4 +1,4 @@
-//! An armour stand, item frame or painting as chunk data holds it
+//! An armour stand, item frame, painting or end crystal as chunk data holds it
 //! ([ADR i0190](../../../../docs/adr/i0190-placed-entities-live-in-their-chunk.md)).
 
 use crate::world::prelude::{Box, String, Vec};
@@ -95,6 +95,13 @@ pub enum PlacedBody {
         /// The variant, such as `minecraft:kebab`.
         variant: String,
     },
+    /// An end crystal.
+    Crystal {
+        /// Whether it stands on a plate of bedrock, as the ones of the End do.
+        show_bottom: bool,
+        /// The block that its beam points at; `None` for no beam.
+        beam: Option<[i32; 3]>,
+    },
 }
 
 /// What clients see of an armour stand.
@@ -141,11 +148,11 @@ pub struct Frame {
 }
 
 impl SavedPlaced {
-    /// The block that a hanging entity occupies; `None` for a stand.
+    /// The block that a hanging entity occupies; `None` for one that does not hang.
     #[must_use]
     pub const fn hangs(&self) -> Option<([i32; 3], u8)> {
         match &self.body {
-            PlacedBody::Stand(_) => None,
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => None,
             PlacedBody::Frame(f) => Some((f.block, f.facing)),
             PlacedBody::Painting { block, facing, .. } => Some((*block, *facing)),
         }

@@ -1,9 +1,10 @@
-//! Placing an armour stand, an item frame or a painting from its item
+//! Placing an armour stand, an item frame, a painting or an end crystal from its item
 //! ([ADR i0190](../../../../../docs/adr/i0190-placed-entities-live-in-their-chunk.md)).
 //!
 //! `ponytail:` the `entity_data` and `custom_name` of the item are not applied. Upgrade path:
 //! with the components of spawn eggs (milestone 0.3.3).
 
+mod crystal;
 mod frame;
 mod geometry;
 mod id;
@@ -31,7 +32,7 @@ struct Planned {
     entity: SavedPlaced,
     /// The blocks that it takes.
     cells: Vec<Pos>,
-    sound: NamedSound,
+    sound: Option<NamedSound>,
     from: [f64; 3],
 }
 
@@ -48,7 +49,11 @@ impl State {
     ) -> Result<bool, String> {
         let short = item.strip_prefix("minecraft:").unwrap_or(item);
         let glowing = short == "glow_item_frame";
-        if !matches!(short, "armor_stand" | "item_frame" | "painting") && !glowing {
+        if !matches!(
+            short,
+            "armor_stand" | "item_frame" | "painting" | "end_crystal"
+        ) && !glowing
+        {
             return Ok(false);
         }
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
@@ -67,6 +72,7 @@ impl State {
         let face = used.face as u8;
         let planned = match short {
             "armor_stand" => self.plan_stand(player, used, &mut random)?,
+            "end_crystal" => self.plan_crystal(player, used.block, &mut random)?,
             "painting" => self.plan_painting(chunks, used.block, face, &mut random)?,
             _ => self.plan_frame(chunks, used.block, face, glowing, &mut random),
         };
@@ -93,7 +99,9 @@ impl State {
         if !chunks.add_placed(planned.entity) {
             return Err("outside the loaded world".to_owned());
         }
-        self.play_named(&world, planned.from, &planned.sound);
+        if let Some(sound) = &planned.sound {
+            self.play_named(&world, planned.from, sound);
+        }
         Ok(())
     }
 
@@ -194,7 +202,7 @@ fn hanging(
         values: Vec::new(),
     };
     Planned {
-        sound: sound(name, SoundCategory::Neutral, random),
+        sound: Some(sound(name, SoundCategory::Neutral, random)),
         from: position,
         entity,
         cells,

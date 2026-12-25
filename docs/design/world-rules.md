@@ -22,6 +22,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
 | `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
 | `max_block_modifications` | The most blocks of one `fill` |
+| `max_command_sequence_length` | The most commands that one [function](../guides/commands.md#functions) call, or all tick functions of one tick, run. Values above 1,048,576 count as that |
 | `max_command_forks` | The most sources that one `execute` line takes through its steps and runs. Values above 1,048,576 count as that, so that a line always costs the tick a bounded time |
 | `limited_crafting` | Whether a player crafts only the [recipes unlocked](progress.md) in its book. The client is told. A grid that no entry of the book makes, such as a dyed item, is never refused |
 | `global_sound_events` | Whether an end portal that opens is heard by every player of the instance, or only by those near it |
@@ -59,7 +60,7 @@ In a thunderstorm the sky is as dark to monsters as at night, riptide and condui
 
 A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR i0926](../adr/i0926-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
-Not built yet: bolts and traps are not saved, the skeletons of a trap carry no equipment, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
+Not built yet: bolts and traps are not saved, the helmets and bows of the skeletons of a trap are never enchanted, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
 
 ## Sleeping
 

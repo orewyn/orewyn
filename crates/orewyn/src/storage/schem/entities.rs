@@ -28,11 +28,13 @@ pub(super) fn entities(
 fn things(chunk: &Chunk) -> impl Iterator<Item = StructureThing> {
     let placed = chunk.placed.iter().flatten().cloned();
     let carts = chunk.minecarts.iter().flatten().cloned();
+    let boats = chunk.boats.iter().flatten().cloned();
     let falls = chunk.falling.iter().flatten().cloned();
     let others = chunk.entities.iter().flatten().cloned();
     placed
         .map(StructureThing::Placed)
         .chain(carts.map(StructureThing::Cart))
+        .chain(boats.map(StructureThing::Boat))
         .chain(falls.map(StructureThing::Fall))
         .chain(others.map(|e| StructureThing::Entity(Box::new(e))))
 }
@@ -44,7 +46,7 @@ fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> O
         match &mut placed.body {
             PlacedBody::Frame(frame) => from_min(&mut frame.block),
             PlacedBody::Painting { block, .. } => from_min(block),
-            PlacedBody::Stand(_) => {}
+            PlacedBody::Stand(_) | PlacedBody::Crystal { .. } => {}
         }
     }
     let pos = thing.position();

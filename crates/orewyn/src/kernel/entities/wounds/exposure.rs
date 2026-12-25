@@ -19,7 +19,7 @@ use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{MetadataValue, SoundCategory};
+use crate::model::{Effect, MetadataValue, SoundCategory};
 
 /// Vanilla's `getFireImmuneTicks` of an entity that is no player.
 const FIRE_IMMUNE: i32 = -1;
@@ -104,14 +104,17 @@ impl State {
         Some(at)
     }
 
-    /// A fish holds its breath out of water, not in it (`WaterAnimal.handleAirSupply`),
-    /// and flops about on the floor (`AbstractFish.aiStep`).
+    /// A fish or a squid holds its breath out of water, not in it
+    /// (`WaterAnimal.handleAirSupply`), and a fish flops about on the floor (`AbstractFish.aiStep`).
     fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
         let tick = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        if !e.living.as_ref().is_some_and(|body| body.swims) {
+        let Some((swims, drifts)) = e.living.as_ref().map(|b| (b.swims, b.drifts)) else {
+            return;
+        };
+        if !(swims || drifts) {
             return;
         }
         at.eyes_in_water = !at.water;
@@ -119,7 +122,7 @@ impl State {
             e.wounds.exposure.air = MAX_AIR;
             return;
         }
-        if !e.on_ground || e.wounds.is_dying() {
+        if !swims || !e.on_ground || e.wounds.is_dying() {
             return;
         }
         let (high, low) = e.uuid.as_u64_pair();
@@ -159,6 +162,8 @@ impl State {
         if e.vehicle.is_some() {
             e.wounds.exposure.fallen = 0.0;
         }
+        let has = |effect| e.wounds.effects.get(effect).is_some();
+        at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
         let harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
         show_exposure(e);
         for (kind, amount) in harms {
@@ -180,7 +185,11 @@ impl State {
             return;
         };
         let at = cells.around(feet, width, height);
-        let held = at.water || at.powder_snow || cells.holds_a_fall(feet);
+        let floats = self.entities.all.get(&id).is_some_and(|e| {
+            let has = |effect| e.wounds.effects.get(effect).is_some();
+            has(Effect::SlowFalling) || has(Effect::Levitation)
+        });
+        let held = floats || at.water || at.powder_snow || cells.holds_a_fall(feet);
         let landing = cells.landing(feet);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -217,7 +226,7 @@ impl State {
         }
     }
 
-    fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {
+    pub(super) fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {
         if let Some((mob, kind)) = self.mob_at(id).zip(data.kind(kind)) {
             let blow = Blow::new(id, Source::environment(kind), amount);
             self.wound(data, mob, &blow);

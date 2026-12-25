@@ -2,6 +2,7 @@
 //! kernel is told.
 
 mod screen;
+mod vehicle;
 
 use screen::screen;
 use std::time::Instant;
@@ -159,6 +160,7 @@ fn other(
     control: &mut Control,
     packet: &Serverbound,
 ) -> Option<Refused> {
+    vehicle::tell(ctx, profile.id, packet);
     let action = control
         .attack(packet)
         .or_else(|| control.use_entity(packet));

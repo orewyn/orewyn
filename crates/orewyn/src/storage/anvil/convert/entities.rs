@@ -10,6 +10,7 @@ use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::error::AnvilError;
 
 pub(in crate::storage::anvil) mod compound;
+mod effects;
 mod shot;
 mod state;
 mod tame;
@@ -18,19 +19,22 @@ mod tame;
 const MARK: &str = "orewyn";
 
 /// The types that are chunk data of another kind, unless orewyn marked the entity.
-const ELSEWHERE: [&str; 6] = [
+const ELSEWHERE: [&str; 7] = [
     "falling_block",
     "tnt",
     "armor_stand",
     "item_frame",
     "glow_item_frame",
     "painting",
+    "end_crystal",
 ];
 
 fn elsewhere(nbt: &NbtCompound) -> bool {
     let id = nbt.get("id").and_then(Nbt::as_str).unwrap_or_default();
     let name = id.strip_prefix("minecraft:").unwrap_or(id);
-    ELSEWHERE.contains(&name) || name.ends_with("minecart")
+    ELSEWHERE.contains(&name)
+        || name.ends_with("minecart")
+        || orewyn_shared::world::BoatKind::of(id).is_some()
 }
 
 /// The entity of a compound that is one of these kinds.

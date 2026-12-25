@@ -2,10 +2,11 @@
 //! point and the respawn sequence of a world change
 //! ([ADR 0035](../../../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
 
+use crate::model::Steering;
 use crate::model::{Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
-    CustomPayload, GameEvent, Login, Ping, PlayerPosition, Respawn, SetDefaultSpawnPosition,
-    SystemChat, TabList,
+    CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, Respawn,
+    SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use crate::protocol::generated::types::{
     GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
@@ -215,4 +216,15 @@ pub(crate) fn system_chat(text: &Text) -> Result<SystemChat, EdgeError> {
 /// Sends a ping with this ID; the client answers with a pong.
 pub(crate) async fn ping(io: &mut Io<marker::Play>, id: i32) -> Result<(), EdgeError> {
     io.send(&Ping { id }).await
+}
+
+/// Puts the client's vehicle where the instance has it.
+pub(crate) async fn move_vehicle(io: &mut Io<marker::Play>, at: Steering) -> Result<(), EdgeError> {
+    let [x, y, z] = at.position;
+    io.send(&MoveVehicle {
+        position: Vec3d { x, y, z },
+        y_rot: at.yaw,
+        x_rot: at.pitch,
+    })
+    .await
 }

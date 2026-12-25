@@ -8,9 +8,9 @@ use zip::ZipArchive;
 use zip::result::ZipError;
 
 /// The bytes of a file that a pack has, or why they cannot be read.
-pub(super) type Found = Result<Vec<u8>, io::Error>;
+pub(crate) type Found = Result<Vec<u8>, io::Error>;
 
-pub(super) enum Pack {
+pub(crate) enum Pack {
     Folder(PathBuf),
     Zip(PathBuf),
 }
@@ -35,9 +35,30 @@ fn unzipped(archive: &mut ZipArchive<File>, name: &str, max: u64) -> Option<Foun
     }
 }
 
+/// The files under `root/data`. A link to a folder is not followed, so no walk goes round.
+fn walk(root: &Path, most: usize) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut folders = vec!["data".to_owned()];
+    while let Some(folder) = folders.pop() {
+        let entries = std::fs::read_dir(root.join(&folder));
+        for entry in entries.into_iter().flatten().flatten() {
+            if found.len() + folders.len() >= most {
+                return found;
+            }
+            let name = format!("{folder}/{}", entry.file_name().to_string_lossy());
+            match entry.file_type() {
+                Ok(t) if t.is_dir() => folders.push(name),
+                Ok(_) => found.push(name),
+                Err(_) => {}
+            }
+        }
+    }
+    found
+}
+
 impl Pack {
     /// The pack at `path`, if it is one.
-    pub(super) fn at(path: PathBuf) -> Option<Self> {
+    pub(crate) fn at(path: PathBuf) -> Option<Self> {
         if path.is_dir() {
             return Some(Self::Folder(path));
         }
@@ -45,8 +66,70 @@ impl Pack {
         zipped.then_some(Self::Zip(path))
     }
 
+    /// The packs of a world, in the order of their names.
+    pub(crate) fn of_world(world: &Path) -> Vec<Self> {
+        let entries = std::fs::read_dir(world.join("datapacks"));
+        let mut paths: Vec<PathBuf> = entries
+            .into_iter()
+            .flatten()
+            .filter_map(|e| Some(e.ok()?.path()))
+            .collect();
+        paths.sort();
+        paths.into_iter().filter_map(Self::at).collect()
+    }
+
+    /// The paths of the files under `data/` of the pack, with `/`, at most `most` of them.
+    pub(crate) fn files(&self, most: usize) -> Vec<String> {
+        match self {
+            Self::Folder(root) => walk(root, most),
+            Self::Zip(path) => File::open(path)
+                .map_err(ZipError::from)
+                .and_then(ZipArchive::new)
+                .map(|zip| {
+                    let names = zip
+                        .file_names()
+                        .filter_map(Result::ok)
+                        .filter(|n| n.starts_with("data/"));
+                    names.take(most).map(std::borrow::Cow::into_owned).collect()
+                })
+                .inspect_err(|e| tracing::warn!("data pack {}: {e}", path.display()))
+                .unwrap_or_default(),
+        }
+    }
+
+    /// Reads each of `files` in turn, opening a zip file once. `take` gets what was read
+    /// and says how long the next file may be.
+    pub(crate) fn read_each(
+        &self,
+        files: &[String],
+        mut max: u64,
+        mut take: impl FnMut(&str, Found) -> u64,
+    ) {
+        let mut archive = match self {
+            Self::Folder(_) => None,
+            Self::Zip(path) => {
+                let opened = File::open(path)
+                    .map_err(ZipError::from)
+                    .and_then(ZipArchive::new)
+                    .inspect_err(|e| tracing::warn!("data pack {}: {e}", path.display()))
+                    .ok();
+                let Some(opened) = opened else { return };
+                Some(opened)
+            }
+        };
+        for file in files {
+            let found = match &mut archive {
+                Some(archive) => unzipped(archive, file, max),
+                None => self.read(Path::new(file), max),
+            };
+            if let Some(found) = found {
+                max = take(file, found);
+            }
+        }
+    }
+
     /// The file `entry` of the pack. `None` if the pack does not have it.
-    pub(super) fn read(&self, entry: &Path, max: u64) -> Option<Found> {
+    pub(crate) fn read(&self, entry: &Path, max: u64) -> Option<Found> {
         match self {
             Self::Folder(root) => {
                 let path = root.join(entry);

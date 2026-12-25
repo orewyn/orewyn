@@ -12,9 +12,11 @@ pub(super) const SHEEP: Animal = Animal {
     tempt: 1.1,
     tamed_by: None,
     hive: false,
+    curls: false,
     follow_parent: 1.1,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
     grazes: true,
     lays: false,
+    hare: None,
 };

@@ -56,19 +56,27 @@ impl State {
             .into_iter()
             .map(|i| i.1)
             .collect();
+        // The pot or its sherds, which were the block.
+        let mut made = Vec::new();
         let data = &self.inventories.data;
         let nbt = self.chunks.get(world).and_then(|c| c.block_entity(pos));
         let one = |name: &str| ItemStack::new(data.table.get(name)?, 1);
         if let (Some(format), Some(nbt)) = (&data.format, nbt) {
             if cracked {
-                drops.extend(format.sherds(nbt).iter().filter_map(|name| one(name)));
+                let sherds: Vec<_> = format.sherds(nbt).iter().filter_map(|n| one(n)).collect();
+                made.extend(sherds.iter().cloned());
+                drops.extend(sherds);
             } else if !creative {
                 let pot = one("minecraft:decorated_pot").map(|mut pot| {
                     pot.components = format.picked(&data.table, nbt, &[], false).into();
                     pot
                 });
+                made.extend(pot.iter().cloned());
                 drops.extend(pot);
             }
+        }
+        for stack in &made {
+            self.made_flow(stack, crate::kernel::item_flow::Cause::Mined);
         }
         for stack in drops {
             self.drop_from_block(world, pos, stack);

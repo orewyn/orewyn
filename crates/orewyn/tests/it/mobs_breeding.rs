@@ -60,6 +60,16 @@ async fn two_bees_that_are_fed_have_a_baby() {
     have_a_baby("bee", "poppy").await;
 }
 
+#[tokio::test]
+async fn two_armadillos_that_are_fed_have_a_baby() {
+    have_a_baby("armadillo", "spider_eye").await;
+}
+
+#[tokio::test]
+async fn two_rabbits_that_are_fed_have_a_kit() {
+    have_a_baby("rabbit", "carrot").await;
+}
+
 /// The index of the flag of a goat that screams.
 const SCREAMING: u8 = 18;
 
@@ -95,7 +105,7 @@ async fn two_screaming_goats_have_a_screaming_kid() {
     instance.shutdown().await;
 }
 
-async fn have_a_baby(animal: &str, food: &str) {
+pub(crate) async fn have_a_baby(animal: &str, food: &str) {
     let config = world("survival", 0.5, None)
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
     let instance = start(&config, "stone").await;

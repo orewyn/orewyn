@@ -1,0 +1,106 @@
+//! What the client of the rider who steers says about its boat
+//! (`ServerGamePacketListenerImpl.handleMoveVehicle` and `handlePaddleBoat`).
+
+use orewyn_shared::world::physics::{Aabb, Physics};
+
+use super::float::Sea;
+use super::{HEIGHT, WIDTH};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::kernel::vehicle::chunk_at;
+use crate::model::{PlayerCommand, Steering};
+
+/// The square of the distance from the tick's start that a boat may be moved to.
+const TOO_FAST: f64 = 100.0;
+/// The square of the distance by which the client's position may differ from what the blocks
+/// allow.
+const WRONG: f64 = 0.0625;
+
+impl State {
+    /// The boat that `player` steers: the world, the number and whether it is the first seat.
+    fn steered(&self, player: EntityId) -> Option<(String, u64)> {
+        let vehicle = self.entities.riding.vehicle_of(player)?;
+        let first = self.entities.riding.riders(vehicle).first() == Some(&player);
+        self.tracking.boat_world(vehicle).filter(|_| first)
+    }
+
+    /// Moves the boat that `player` steers, or puts the client's back where the kernel has it.
+    pub(crate) fn steer_boat(&mut self, player: EntityId, to: Steering) {
+        let Some((world, number)) = self.steered(player) else {
+            return;
+        };
+        let Some(chunks) = self.chunks.get_mut(&world) else {
+            return;
+        };
+        let physics = chunks.providers.physics.clone();
+        let Some(mut boat) = chunks.boats.take(number) else {
+            return;
+        };
+        let finite =
+            to.position.iter().all(|v| v.is_finite()) && to.yaw.is_finite() && to.pitch.is_finite();
+        let refused = !finite
+            || squared(to.position, boat.start) > TOO_FAST
+            || physics.is_some_and(|physics| {
+                let sea = Sea {
+                    chunks,
+                    physics: &*physics,
+                };
+                blocked(&sea, &*physics, boat.position, to.position, boat.on_ground)
+            });
+        if refused {
+            let back = PlayerCommand::MoveVehicle(Steering {
+                position: boat.position,
+                yaw: boat.yaw,
+                pitch: boat.pitch,
+                on_ground: boat.on_ground,
+            });
+            chunks.boats.put(number, boat);
+            self.send_command(player, back);
+            return;
+        }
+        let from = chunk_at(boat.position);
+        boat.velocity = std::array::from_fn(|a| to.position[a] - boat.position[a]);
+        boat.position = to.position;
+        boat.yaw = to.yaw % 360.0;
+        boat.pitch = to.pitch.clamp(-90.0, 90.0);
+        boat.on_ground = to.on_ground;
+        chunks.touch(from);
+        chunks.touch(chunk_at(to.position));
+        chunks.boats.put(number, boat);
+    }
+
+    /// The paddles that the client of the rider who steers moves.
+    pub(crate) fn paddle_boat(&mut self, player: EntityId, paddles: [bool; 2]) {
+        let Some((world, number)) = self.steered(player) else {
+            return;
+        };
+        if let Some(boat) = self
+            .chunks
+            .get_mut(&world)
+            .and_then(|c| c.boats.get_mut(number))
+        {
+            boat.paddle(paddles);
+        }
+    }
+}
+
+fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum()
+}
+
+/// Whether the blocks do not let a boat go from `from` to `to`.
+fn blocked(
+    sea: &Sea<'_>,
+    physics: &dyn Physics,
+    from: [f64; 3],
+    to: [f64; 3],
+    ground: bool,
+) -> bool {
+    let old = Aabb::of_entity(from, WIDTH, HEIGHT);
+    let new = Aabb::of_entity(to, WIDTH, HEIGHT);
+    let motion = std::array::from_fn(|a| to[a] - from[a]);
+    let [x, _, z] = physics.collide(sea, old, motion, 0.0, ground);
+    // As vanilla, the height is not compared.
+    let (dx, dz) = (motion[0] - x, motion[2] - z);
+    (dx.mul_add(dx, dz * dz) > WRONG && physics.is_free(sea, old)) || physics.enters(sea, old, new)
+}
