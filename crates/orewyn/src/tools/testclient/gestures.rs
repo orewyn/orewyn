@@ -18,6 +18,10 @@ pub(crate) fn gesture(packet: &Clientbound) -> Option<Other> {
                 slots: slots.map(|(slot, stack)| (*slot, item(stack))).collect(),
             }
         }
+        Clientbound::RotateHead(h) => {
+            Other::HeadTurned(h.entity_id.0, f32::from(h.y_head_rot.0) * 360.0 / 256.0)
+        }
+        Clientbound::DamageEvent(d) => Other::Damaged(d.entity_id.0),
         Clientbound::SwingAnimation(s) => Other::Swung {
             id: s.entity.0,
             off_hand: s.hand == InteractionHand::OffHand,

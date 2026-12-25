@@ -215,7 +215,7 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 A test instance block reads the data packs of the default world and saves structures ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: a test instance is at most 64 KiB of JSON, a structure decompresses to at most the limit of world files and has at most 48 blocks a side.
-- **review**: only a creative player of operator level 2 or more asks, and the files are the admin's own. A press costs that tick the read of the packs and one box of blocks.
+- **review**: only a creative player of operator level 2 or more asks on the screen, and `/test` needs level 2; the files are the admin's own. A press or a `/test run` costs that tick the read of the packs and one box of blocks. `/test clearall` costs a look at the block entities of the loaded chunks and a box of blocks for each test within its radius, at most 1024 blocks; the size a block states is cut to 48 a side.
 - **review**: nothing waits on the peer.
 - **test**: an ID that is not a plain `namespace:path` names no file, so a screen or a pack cannot reach outside the pack or `generated/`. A file that does not parse is refused.
 - **review**: there is no config key; a read-only world is never written to.

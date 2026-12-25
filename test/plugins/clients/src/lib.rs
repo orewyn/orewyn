@@ -26,6 +26,7 @@ mod links;
 mod menu;
 mod message_click;
 mod npc;
+mod npc_acts;
 mod packs;
 mod portals;
 mod rest;
@@ -58,6 +59,7 @@ use links::Links;
 use menu::{Operator, Shop};
 use message_click::Buttons;
 use npc::Guide;
+use npc_acts::Actor;
 use packs::Packs;
 use portals::{Send, Stop};
 use rest::{KeepInBed, NoRest};
@@ -407,6 +409,7 @@ orewyn::export!(
     ChangeDrops,
     NoDrops,
     Screens,
+    Actor,
     Packs,
     Hits,
     Buttons,

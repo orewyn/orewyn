@@ -1,5 +1,7 @@
 //! What plugins asked of the worlds in a tick.
 
+use std::collections::BTreeMap;
+
 use crate::model::{PlayerCommand, RegionKey, WorldInfo};
 
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
@@ -17,6 +19,7 @@ impl State {
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
         self.write_held();
+        let mut players = BTreeMap::<_, Vec<_>>::new();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
@@ -36,6 +39,7 @@ impl State {
                 }
                 Op::Data(write) => self.write_data(write),
                 Op::WorldData(write) => self.write_world_data(&write),
+                Op::PlayerData(write) => players.entry(write.player).or_default().push(write),
                 Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
@@ -56,6 +60,7 @@ impl State {
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
+                Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
@@ -63,6 +68,7 @@ impl State {
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
         }
+        self.write_player_data(players);
         // After the answers of this tick, which the ops above hold.
         self.finish_console_commands();
         crate::kernel::worlds::sort_bus(&mut bus);

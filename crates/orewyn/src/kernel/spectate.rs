@@ -79,7 +79,7 @@ impl State {
         }
         let (world, npc) = self.npcs.find(uuid)?;
         Some(Spot {
-            tracked: self.tracking.npc_id(uuid)?,
+            tracked: self.tracking.npcs.id(uuid)?,
             world: world.to_owned(),
             position: npc.position,
             rotation: npc.rotation,

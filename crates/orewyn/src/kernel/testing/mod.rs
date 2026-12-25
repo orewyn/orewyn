@@ -2,7 +2,8 @@
 //! framework runs a test.
 //!
 //! A test instance is a block based test of a data pack, or `minecraft:always_pass`, the one
-//! function test that is built in. `ponytail:` an environment changes nothing, and a
+//! function test that is built in. Its environment holds while it runs.
+//! `ponytail:` a
 //! structure is placed unturned and without its entities.
 
 use orewyn_shared::world::behaviour::Pos;
@@ -15,9 +16,12 @@ use crate::model::{
 };
 
 mod buttons;
+mod environment;
+mod find;
 mod place;
 mod run;
 mod save;
+mod start;
 
 pub(crate) use run::TestRun;
 
@@ -39,6 +43,7 @@ fn always_pass() -> TestDefinition {
         id: ALWAYS_PASS.to_owned(),
         function: Some(ALWAYS_PASS.to_owned()),
         environment: "minecraft:default".to_owned(),
+        conditions: Vec::new(),
         structure_id: "minecraft:empty".to_owned(),
         structure: Some(Structure {
             size: [1, 1, 1],
@@ -106,7 +111,7 @@ impl State {
         (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
     }
 
-    fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
+    pub(crate) fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
         self.chunks.get(world)?.live.items.as_ref()?.format.clone()
     }
 
@@ -129,7 +134,7 @@ impl State {
     }
 
     /// The test instance named `test`.
-    fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
+    pub(crate) fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
         let id = test?;
         if id == ALWAYS_PASS {
             return Some(always_pass());

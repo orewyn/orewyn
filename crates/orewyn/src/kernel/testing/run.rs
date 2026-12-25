@@ -9,6 +9,7 @@ use super::place::around;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::Setting;
 use crate::model::{
     Message, PlayerCommand, Span, TestBlockMode, TestDefinition, TestInstance, TestProgress, Text,
 };
@@ -20,6 +21,8 @@ pub(crate) struct TestRun {
     /// The tick of the test; below 0 while it is set up.
     pub(super) tick: i32,
     pub(super) test: Arc<TestDefinition>,
+    /// What puts back what its environment changed.
+    pub(super) restore: Vec<Setting>,
 }
 
 /// How a test ended.
@@ -61,16 +64,6 @@ impl State {
         if let Some(format) = self.test_format(world) {
             let nbt = format.test_instance(data);
             self.write_block_entities(world, vec![(pos, nbt)]);
-        }
-    }
-
-    /// Stops the test of the world, or only the one of the block at `of`.
-    pub(super) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks
-                .live
-                .test_run
-                .take_if(|run| of.is_none_or(|at| run.at == at));
         }
     }
 
@@ -234,6 +227,8 @@ impl State {
             }
             End::Failed(error) => colored(format!("(optional) {id} failed! {error}"), "yellow"),
         };
+        // Standard input and RCON hear no chat.
+        tracing::info!(target: "orewyn::console", "{}", message.to_plain());
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for p in players {
             self.send_command(p, PlayerCommand::Message(message.clone()));

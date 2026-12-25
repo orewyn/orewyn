@@ -90,6 +90,8 @@ impl State {
         self.worlds
             .set_physics(self.player_settings.physics.clone());
         self.share_item_data();
+        self.worlds
+            .set_player_store(self.player_settings.store.clone());
     }
 
     /// Loads the worlds of the config.
@@ -136,6 +138,7 @@ impl State {
     /// Takes a leaving player out of its world.
     pub(crate) fn leave(&mut self, entity: EntityId) {
         self.forget_rest(entity);
+        self.rules.forget_player(entity);
         self.entities.drops.forget(entity);
         if let Some(world) = self.members.remove(&entity) {
             let player = self.handles.ensure(entity);

@@ -26,6 +26,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-world", true),
         ("set-chunk", true),
         ("set-block", true),
+        ("set-player", false),
     ],
 };
 
@@ -64,6 +65,12 @@ pub trait DataWrite: Send + Sync {
         key: String,
         entry: Vec<u8>,
     ) -> Result<(), ContractError>;
+    /// `set-player`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_player(&self, uuid: String, key: String, entry: Vec<u8>) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -106,6 +113,9 @@ impl DataWrite for Guard {
         }
         self.inner.set_block(target, x, y, z, key, entry)
     }
+    fn set_player(&self, uuid: String, key: String, entry: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.set_player(uuid, key, entry)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -144,6 +154,14 @@ impl DynContract for Adapter {
                 self.0
                     .set_block(target, x, y, z, key, entry)
                     .map(Value::from)
+            }
+            "set-player" => {
+                let mut a = Args::new("set-player", args);
+                let uuid = a.string()?;
+                let key = a.string()?;
+                let entry = a.bytes()?;
+                a.done()?;
+                self.0.set_player(uuid, key, entry).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -198,6 +216,12 @@ impl DataWrite for Proxy {
                 Value::from(key),
                 Value::from(entry),
             ],
+        )?)
+    }
+    fn set_player(&self, uuid: String, key: String, entry: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-player",
+            vec![Value::from(uuid), Value::from(key), Value::from(entry)],
         )?)
     }
 }

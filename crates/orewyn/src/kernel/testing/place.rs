@@ -24,7 +24,7 @@ pub(super) fn inside(at: Pos, size: [i32; 3], p: Pos) -> bool {
 
 impl State {
     /// With `updates` the blocks around hear of it and a block that loses its support drops.
-    fn set_blocks_to(&mut self, world: &str, at: &[Pos], name: &str, updates: bool) {
+    pub(super) fn set_blocks_to(&mut self, world: &str, at: &[Pos], name: &str, updates: bool) {
         let registry = self.chunks.get(world).and_then(|c| c.registry());
         if let Some(state) = registry.and_then(|r| r.state_id(name, &[])) {
             let blocks: Vec<(Pos, u32)> = at.iter().map(|p| (*p, state)).collect();

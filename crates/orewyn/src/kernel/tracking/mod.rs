@@ -11,6 +11,7 @@ mod camera;
 mod deliver;
 mod hidden;
 mod loose_scene;
+mod npcs;
 mod outline;
 mod placed;
 mod rules;
@@ -21,10 +22,8 @@ mod tab_overrides;
 mod waypoints;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
-use crate::model::{NpcLook, PlayerCommand, Stance, Tracked};
-use uuid::Uuid;
+use crate::model::{PlayerCommand, Stance, Tracked};
 
 use crate::kernel::entities::Grids;
 use crate::kernel::entity_tracking::Tracker;
@@ -58,8 +57,7 @@ pub(crate) struct Tracking {
     carts: BTreeMap<(String, u64), EntityId>,
     /// The entity ID of each placed entity, by world and UUID.
     placed: BTreeMap<(String, [u8; 16]), EntityId>,
-    /// The entity ID and look of each NPC. A new look is a new entity.
-    npcs: BTreeMap<Uuid, (EntityId, Arc<NpcLook>)>,
+    pub(crate) npcs: npcs::NpcViews,
     /// What others see the players' bodies do.
     bodies: body::Bodies,
     waypoints: waypoints::Waypoints,
@@ -80,17 +78,6 @@ impl Tracking {
     pub(crate) fn unload(&mut self, world: &str) {
         self.hidden.rules.unload(world);
         self.outlines.unload(world);
-    }
-
-    /// The entity ID that an NPC is shown with.
-    pub(crate) fn npc_id(&self, uuid: Uuid) -> Option<EntityId> {
-        self.npcs.get(&uuid).map(|(id, _)| *id)
-    }
-
-    /// The look of the NPC that is shown as `entity`.
-    fn npc_look(&self, entity: EntityId) -> Option<&NpcLook> {
-        let mut npcs = self.npcs.values();
-        npcs.find(|(id, _)| *id == entity).map(|(_, look)| &**look)
     }
 
     /// What clients know the minecart `number` of `world` as.
