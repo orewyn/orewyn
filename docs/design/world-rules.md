@@ -57,7 +57,7 @@ Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR i
 
 ## Respawn points
 
-A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point.
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR i0904](../adr/i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it is charged and when it becomes a respawn point; the player who respawns at it hears a charge go.
 
@@ -65,7 +65,7 @@ In the Nether and the End a bed explodes when used, as does a charged anchor out
 
 Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
-Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI). A player who leaves while dead comes back on top of its point, and an anchor keeps its charge.
+Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI).
 
 ## World border
 

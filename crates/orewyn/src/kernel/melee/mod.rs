@@ -100,11 +100,13 @@ impl Melee {
 }
 
 impl State {
-    /// What is saved of a player's health. One who is dead comes back healthy.
+    /// The health to save: none for one who is dead.
     pub(crate) fn saved_health(&self, player: EntityId) -> f32 {
+        if self.deaths.is_dead(player) {
+            return 0.0;
+        }
         let living = self.living_of(player);
-        let alive = living.filter(|_| !self.deaths.is_dead(player));
-        alive.map_or_else(full_health, |l| l.health)
+        living.map_or_else(full_health, |l| l.health)
     }
 
     /// Gives a player who joins the health that it left with.

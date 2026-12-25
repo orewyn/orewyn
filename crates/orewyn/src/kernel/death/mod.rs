@@ -165,6 +165,14 @@ impl State {
         }
     }
 
+    /// Respawns a player who joins dead: it left from its death screen. It stays dead
+    /// while the chunk of its bed or anchor loads, and nobody sees it fall again.
+    pub(crate) fn respawn_joined(&mut self, player: EntityId) {
+        let died = self.tick.saturating_sub(FALLING_TICKS);
+        self.deaths.dead.insert(player, died);
+        self.respawn(player);
+    }
+
     /// The client of a dead player asked to come back.
     pub(crate) fn respawn(&mut self, player: EntityId) {
         if !self.deaths.is_dead(player) {
