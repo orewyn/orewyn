@@ -9,6 +9,7 @@
 
 mod advancements;
 mod advancements_deeds;
+mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
