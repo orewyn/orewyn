@@ -4,6 +4,7 @@
 //! `ponytail:` a helmet keeps the fire off and does not wear out in the sun. Upgrade path:
 //! the durability of the gear of mobs.
 
+use crate::kernel::entities::Role;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -20,14 +21,12 @@ const SALT: u64 = 0x0073_756e;
 impl State {
     /// Sets the monsters in the sun on fire, now and then.
     pub(crate) fn tick_sunburn(&mut self) {
-        let burning: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.living.is_some() && !e.wounds.is_dying() && self.simulates(e))
-            .filter(|&(&id, _)| self.stands_in_the_sun(id))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut burning = self.entities.all.with(Role::Living);
+        burning.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| !e.wounds.is_dying() && self.simulates(e))
+        });
+        burning.retain(|&id| self.stands_in_the_sun(id));
         for id in burning {
             if let Some(e) = self.entities.all.get_mut(&id) {
                 e.wounds.exposure.fire = e.wounds.exposure.fire.max(FIRE);

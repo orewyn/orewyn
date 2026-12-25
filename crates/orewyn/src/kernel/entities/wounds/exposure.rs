@@ -9,6 +9,7 @@
 //! path: the `Fire`, `Air` and `fall_distance` tags, the panic goal of 26.4.1, and the
 //! player code of [`crate::kernel::environment`] for any body.
 
+use crate::kernel::entities::Role;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
@@ -69,13 +70,11 @@ impl State {
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
-        let ids: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.living.is_some() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut ids = self.entities.all.with(Role::Living);
+        ids.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         for id in ids {
             self.expose_mob(&data, id);
         }

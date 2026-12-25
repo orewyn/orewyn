@@ -1,6 +1,7 @@
 //! What hits left of a vanilla mob that acts: its health, its panic, its death and what it
 //! drops, as `LivingEntity.die` of 26.4.1. The hits are [`blow`].
 
+use crate::kernel::entities::Role;
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::physics::Drive;
@@ -132,13 +133,11 @@ impl State {
 
     /// Counts the invulnerability and the panic down, and takes away the bodies of the dead.
     pub(crate) fn tick_wounds(&mut self) {
-        let hurt: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.wounds.health.is_some() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut hurt = self.entities.all.with(Role::Wounded);
+        hurt.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         for id in hurt {
             let Some(e) = self.entities.all.get_mut(&id) else {
                 continue;

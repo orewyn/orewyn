@@ -1,5 +1,6 @@
 //! The flight, merging and end of loose entities in one tick, as vanilla's.
 
+use crate::kernel::entities::Role;
 use crate::kernel::item_flow::{Cause, Holder};
 use std::sync::Arc;
 
@@ -97,13 +98,11 @@ impl State {
     /// Moves, merges and ends the loose entities that a player keeps active, then lets
     /// players pick them up.
     pub(crate) fn tick_drops(&mut self) {
-        let active: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.loose.is_some() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut active = self.entities.all.with(Role::Loose);
+        active.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         if active.is_empty() {
             return;
         }
