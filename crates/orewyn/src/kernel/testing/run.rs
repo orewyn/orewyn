@@ -64,16 +64,6 @@ impl State {
         }
     }
 
-    /// Stops the test of the world, or only the one of the block at `of`.
-    pub(super) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            chunks
-                .live
-                .test_run
-                .take_if(|run| of.is_none_or(|at| run.at == at));
-        }
-    }
-
     /// One tick of the test that runs.
     pub(crate) fn tick_game_tests(&mut self) {
         let mut due = Vec::new();
@@ -235,6 +225,8 @@ impl State {
             }
             End::Failed(error) => colored(format!("(optional) {id} failed! {error}"), "yellow"),
         };
+        // Standard input and RCON hear no chat.
+        tracing::info!(target: "orewyn::console", "{}", message.to_plain());
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for p in players {
             self.send_command(p, PlayerCommand::Message(message.clone()));

@@ -76,18 +76,19 @@ impl Folder {
 
     /// A saved structure wins over a pack's, as in vanilla.
     fn resolve(&self, id: &str) -> Option<Structure> {
-        if id == "minecraft:empty" {
-            return Some(Structure {
-                size: [1, 1, 1],
-                blocks: Vec::new(),
-            });
-        }
         let mut roots = self.packs();
         roots.push(self.world.join("generated"));
         let found = roots
             .iter()
             .rev()
-            .find_map(|root| file(root, id, "structure", "nbt").filter(|path| path.is_file()))?;
+            .find_map(|root| file(root, id, "structure", "nbt").filter(|path| path.is_file()));
+        let Some(found) = found else {
+            // Built in, unless a file has its name.
+            return (id == "minecraft:empty").then(|| Structure {
+                size: [1, 1, 1],
+                blocks: Vec::new(),
+            });
+        };
         read_structure(&found)
             .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
             .ok()

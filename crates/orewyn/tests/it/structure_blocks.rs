@@ -141,6 +141,28 @@ async fn a_load_shows_the_size_first_and_then_places_the_structure() {
 }
 
 #[tokio::test]
+async fn a_placed_block_joins_the_blocks_around_it() {
+    let (instance, mut ann, folder) = placed("structure-join").await;
+    let fence = Structure {
+        size: [1, 1, 1],
+        blocks: vec![block([0, 0, 0], "oak_fence", &[])],
+    };
+    write_structure(&file(&folder, "fence"), &fence, 1).unwrap();
+    let pair_screen = screen(StructureMode::Load, "acme:pair", [2, 1, 1]);
+    press(&mut ann, StructureUpdateType::LoadArea, &pair_screen).await;
+
+    // Two blocks east of the origin, so right of the stone.
+    let east = SetStructureBlock {
+        offset_x: 2,
+        ..screen(StructureMode::Load, "acme:fence", [1, 1, 1])
+    };
+    press(&mut ann, StructureUpdateType::LoadArea, &east).await;
+    let joined = state_of("oak_fence[west=true]");
+    assert_eq!(ann.block_at(AT[0] + 2, AT[1] + 2, AT[2]), joined);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_load_flips_and_then_turns_the_structure() {
     let (instance, mut ann, _) = placed("structure-turn").await;
     let turned = SetStructureBlock {

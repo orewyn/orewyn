@@ -34,6 +34,12 @@ impl WorldChunks {
             .filter(move |(p, _)| [0, 2].iter().all(|&i| (low[i]..=high[i]).contains(&p[i])))
     }
 
+    /// Where the block entities of the full chunks are.
+    pub(crate) fn block_entity_positions(&self) -> impl Iterator<Item = Pos> {
+        let chunks = self.entries.values().filter_map(|e| e.chunk.as_ref());
+        chunks.flat_map(|c| c.block_entities.keys().map(|p| [p.x, p.y, p.z]))
+    }
+
     /// Removes the block entity at a position, so the chunk is saved again.
     pub(crate) fn remove_block_entity(&mut self, [x, y, z]: Pos) {
         let Some(entry) = self.entries.get_mut(&ChunkPos::of_block(x, z)) else {

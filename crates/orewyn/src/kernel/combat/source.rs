@@ -40,6 +40,8 @@ tags! {
     IsFire => "is_fire",
     /// Fall damage.
     IsFall => "is_fall",
+    /// Running out of air.
+    IsDrowning => "is_drowning",
     /// Explosion damage.
     IsExplosion => "is_explosion",
     /// Projectile damage.

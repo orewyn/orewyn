@@ -136,7 +136,7 @@ Players and plugins change a read-only world as any other, but nothing of it is 
 An operator in creative mode saves, loads and measures structures with structure blocks, as in vanilla. The files are vanilla's `.nbt` structures, in the folder of the default world, so a world moves between orewyn and vanilla with them.
 
 - **Save** writes the box that the block shows, with its air and without structure voids, to `<world>/generated/<namespace>/structure/<path>.nbt`. A name without a namespace is `minecraft:`. A read-only world, or one that is not kept in a folder, saves nothing.
-- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved.
+- **Load** reads that file, or else the structure of a data pack in `<world>/datapacks/<pack>/data/<namespace>/structure/`. The first press on a structure of another size only sets the size of the block; the second places it, mirrored and then turned around its corner. **Integrity** below 1 leaves out blocks, chosen by the seed (0 draws another choice each time), and **strict** keeps the shapes of the blocks as saved (unlike vanilla, floating sand and water still move). Without it, the blocks join those around them. A block that can hold water keeps the water source that it is placed into.
 - **Detect** takes the size from the structure blocks in corner mode with the same name within 80 blocks along x and z, in loaded chunks. With one corner, the box lies between it and the save block.
 
 A side is at most 48 blocks. Entities are neither saved nor loaded, and a redstone signal does not press the buttons ([ADR i1029](../adr/i1029-structure-blocks.md)).
@@ -330,6 +330,8 @@ A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chu
 ## World border
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.
+
+What plugins [store on a world](sdk/data.md#values-on-items-worlds-chunks-and-blocks) is in each dimension's `data/orewyn/plugin_data.dat`; keep it when you move or copy a world.
 
 ## A generator that is a plugin
 

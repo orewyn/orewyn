@@ -41,7 +41,7 @@ impl State {
         let (plugin, number, npc) = self
             .npcs
             .keyed(world)
-            .find(|(_, _, uuid, _)| self.tracking.npc_id(*uuid) == Some(id))
+            .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))
             .map(|(plugin, number, _, npc)| (plugin, number, npc))?;
         Some(TargetEntity {
             plugin: plugin.to_owned(),

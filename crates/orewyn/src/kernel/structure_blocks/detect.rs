@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::tick::State;
-use crate::model::{StructureMode, StructureSettings};
+use crate::model::{StructureMode, StructureSettings, structure_id};
 
 /// How far around the block vanilla looks for corners, along x and z.
 const REACH: i32 = 80;
@@ -47,7 +47,8 @@ impl State {
                     .filter(|(at, _)| self.name_of_block(world, *at) == Some(super::BLOCK))
                     .filter(|(_, nbt)| {
                         let other = format.read_structure_block(nbt);
-                        other.mode == StructureMode::Corner && other.name == settings.name
+                        other.mode == StructureMode::Corner
+                            && structure_id(&other.name).as_deref() == Some(&settings.name)
                     })
                     .map(|(at, _)| at)
                     .collect();

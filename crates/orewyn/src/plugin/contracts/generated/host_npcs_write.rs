@@ -25,6 +25,11 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         ("spawn", true),
         ("remove", true),
+        ("equip", true),
+        ("name-shown", true),
+        ("viewer-skin", true),
+        ("animate", true),
+        ("turn", true),
         ("hide", true),
         ("show", true),
         ("hide-from-all", true),
@@ -58,6 +63,42 @@ pub trait NpcsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove(&self, target: Handle, npc: u32) -> Result<(), ContractError>;
+    /// `equip`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn equip(&self, target: Handle, npc: u32, items: Vec<u8>) -> Result<(), ContractError>;
+    /// `name-shown`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn name_shown(&self, target: Handle, npc: u32, shown: bool) -> Result<(), ContractError>;
+    /// `viewer-skin`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn viewer_skin(&self, target: Handle, npc: u32, on: bool) -> Result<(), ContractError>;
+    /// `animate`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn animate(&self, target: Handle, npc: u32, animation: String) -> Result<(), ContractError>;
+    /// `turn`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn turn(
+        &self,
+        target: Handle,
+        npc: u32,
+        viewer: Handle,
+        angles: String,
+    ) -> Result<(), ContractError>;
     /// `hide`.
     ///
     /// # Errors
@@ -150,6 +191,45 @@ impl NpcsWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.remove(target, npc)
+    }
+    fn equip(&self, target: Handle, npc: u32, items: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.equip(target, npc, items)
+    }
+    fn name_shown(&self, target: Handle, npc: u32, shown: bool) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.name_shown(target, npc, shown)
+    }
+    fn viewer_skin(&self, target: Handle, npc: u32, on: bool) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.viewer_skin(target, npc, on)
+    }
+    fn animate(&self, target: Handle, npc: u32, animation: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.animate(target, npc, animation)
+    }
+    fn turn(
+        &self,
+        target: Handle,
+        npc: u32,
+        viewer: Handle,
+        angles: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.turn(target, npc, viewer, angles)
     }
     fn hide(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
@@ -254,6 +334,47 @@ impl DynContract for Adapter {
                 let npc = a.u32()?;
                 a.done()?;
                 self.0.remove(target, npc).map(Value::from)
+            }
+            "equip" => {
+                let mut a = Args::new("equip", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let items = a.bytes()?;
+                a.done()?;
+                self.0.equip(target, npc, items).map(Value::from)
+            }
+            "name-shown" => {
+                let mut a = Args::new("name-shown", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let shown = a.boolean()?;
+                a.done()?;
+                self.0.name_shown(target, npc, shown).map(Value::from)
+            }
+            "viewer-skin" => {
+                let mut a = Args::new("viewer-skin", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let on = a.boolean()?;
+                a.done()?;
+                self.0.viewer_skin(target, npc, on).map(Value::from)
+            }
+            "animate" => {
+                let mut a = Args::new("animate", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let animation = a.string()?;
+                a.done()?;
+                self.0.animate(target, npc, animation).map(Value::from)
+            }
+            "turn" => {
+                let mut a = Args::new("turn", args);
+                let target = a.handle()?;
+                let npc = a.u32()?;
+                let viewer = a.handle()?;
+                let angles = a.string()?;
+                a.done()?;
+                self.0.turn(target, npc, viewer, angles).map(Value::from)
             }
             "hide" => {
                 let mut a = Args::new("hide", args);
@@ -360,6 +481,51 @@ impl NpcsWrite for Proxy {
             self.0
                 .call("remove", vec![Value::from(target), Value::from(npc)])?,
         )
+    }
+    fn equip(&self, target: Handle, npc: u32, items: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "equip",
+            vec![Value::from(target), Value::from(npc), Value::from(items)],
+        )?)
+    }
+    fn name_shown(&self, target: Handle, npc: u32, shown: bool) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "name-shown",
+            vec![Value::from(target), Value::from(npc), Value::from(shown)],
+        )?)
+    }
+    fn viewer_skin(&self, target: Handle, npc: u32, on: bool) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "viewer-skin",
+            vec![Value::from(target), Value::from(npc), Value::from(on)],
+        )?)
+    }
+    fn animate(&self, target: Handle, npc: u32, animation: String) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "animate",
+            vec![
+                Value::from(target),
+                Value::from(npc),
+                Value::from(animation),
+            ],
+        )?)
+    }
+    fn turn(
+        &self,
+        target: Handle,
+        npc: u32,
+        viewer: Handle,
+        angles: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "turn",
+            vec![
+                Value::from(target),
+                Value::from(npc),
+                Value::from(viewer),
+                Value::from(angles),
+            ],
+        )?)
     }
     fn hide(&self, target: Handle, number: u32, viewer: Handle) -> Result<(), ContractError> {
         from_value(self.0.call(

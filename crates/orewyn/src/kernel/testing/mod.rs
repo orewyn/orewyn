@@ -15,9 +15,11 @@ use crate::model::{
 };
 
 mod buttons;
+mod find;
 mod place;
 mod run;
 mod save;
+mod start;
 
 pub(crate) use run::{TestRun, translated};
 
@@ -118,7 +120,7 @@ impl State {
     }
 
     /// The test instance named `test`.
-    fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
+    pub(crate) fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
         let id = test?;
         if id == ALWAYS_PASS {
             return Some(always_pass());

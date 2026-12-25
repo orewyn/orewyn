@@ -48,21 +48,33 @@ impl State {
             for y in 0..size[1] {
                 for z in 0..size[2] {
                     let at = [origin[0] + x, origin[1] + y, origin[2] + z];
-                    let state = chunks.state(at)?;
+                    let Some(state) = chunks.state(at) else {
+                        // Outside the build height there is nothing; a height of 0 is in
+                        // every dimension, so no block there means no chunk.
+                        chunks.state([at[0], 0, at[2]])?;
+                        continue;
+                    };
                     let (info, name) = (registry.state(state)?, registry.block_name(state)?);
                     if name == VOID || (!air && registry.is_air(state)) {
                         continue;
                     }
                     let properties = info.pairs().map(|(k, v)| (k.to_owned(), v.to_owned()));
-                    blocks.push(StructureBlock {
+                    let nbt = chunks.block_entity(at).map(<[u8]>::to_vec);
+                    let group = (nbt.is_some(), !chunks.conducts(state), [y, x, z]);
+                    let block = StructureBlock {
                         pos: [x, y, z],
                         name: name.to_owned(),
                         properties: properties.collect(),
-                        nbt: chunks.block_entity(at).map(<[u8]>::to_vec),
-                    });
+                        nbt,
+                    };
+                    blocks.push((group, block));
                 }
             }
         }
+        // Vanilla's order, which the seed of a lower integrity draws along: whole blocks,
+        // the others, then those with a block entity, each by y, x and z.
+        blocks.sort_by_key(|b| b.0);
+        let blocks = blocks.into_iter().map(|b| b.1).collect();
         Some(Structure { size, blocks })
     }
 }

@@ -73,6 +73,7 @@ pub mod tickets;
 pub mod time;
 mod tracking;
 mod travel;
+pub mod values;
 mod waypoint;
 mod weather;
 mod world;

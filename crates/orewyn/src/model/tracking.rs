@@ -187,6 +187,15 @@ pub enum Tracked {
         /// The slots.
         slots: Vec<Equipped>,
     },
+    /// An entity in view turns its head, as only this client is shown it.
+    Turn {
+        /// The entity.
+        id: u64,
+        /// Degrees.
+        yaw: f32,
+        /// Degrees.
+        pitch: f32,
+    },
     /// An entity in view swings an arm.
     Swing {
         /// The entity.

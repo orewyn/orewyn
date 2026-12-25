@@ -101,7 +101,7 @@ pub mod manifest;
 pub mod menus;
 pub mod messages;
 pub mod mobs;
-mod npcs;
+pub mod npcs;
 pub mod paths;
 pub mod placeholders;
 #[cfg(orewyn_worlds)]
@@ -197,8 +197,8 @@ pub mod prelude {
         PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
         PlayerDamage, PlayerDamageItem, PlayerDialogAnswer, PlayerDig, PlayerDropItem,
         PlayerEffectChange, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity,
-        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMove,
-        PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMessageClick,
+        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
         PlayerResourcePack, PlayerRespawnPoint, PlayerSettings, PlayerSleep, PlayerSwapHands,
         PlayerSwing, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
         PlayerToggleSprint, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake,
@@ -223,7 +223,7 @@ pub mod prelude {
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
-    pub use crate::{Ctx, Error, Query, Scope, text};
+    pub use crate::{Ctx, Error, Query, Scope, npcs::NpcAnimation, npcs::NpcSlot, text};
 }
 
 /// The Rust blocks of the SDK guides are compiled as doctests, so they cannot go stale.

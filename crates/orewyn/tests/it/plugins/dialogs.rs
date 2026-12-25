@@ -8,21 +8,11 @@ mod types;
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::clients::{SCOPES, only};
 use common::lists::{Lists, offline, run};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
-use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
-
-async fn next(client: &mut TestClient) -> Seen {
-    client
-        .next_seen(Duration::from_secs(2))
-        .await
-        .unwrap()
-        .unwrap()
-}
+use common::worlds::{TWO_WORLDS, join, message, next_seen, seen};
+use orewyn::tools::testclient::{Seen, ShownDialog};
 
 fn input(key: &str, kind: &str) -> (String, String) {
     (key.to_owned(), format!("minecraft:{kind}"))
@@ -62,16 +52,16 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
         let instance = plugins::start(&only("test:form", scope), TWO_WORLDS).await;
         let (mut ann, _) = join(&instance, "Ann").await;
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("a dialog needs a button".into())
         );
         // No permission of its own lets a button run a command.
-        assert_eq!(next(&mut ann).await, run_button("help"));
+        assert_eq!(next_seen(&mut ann).await, run_button("help"));
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("`say $(nobody)` names no input after `$(`".into())
         );
-        assert_eq!(next(&mut ann).await, form());
+        assert_eq!(next_seen(&mut ann).await, form());
 
         // Longer than the input takes: dropped, and the dialog stays.
         let typed = [("nick", "Annabelle Lee")];
@@ -82,7 +72,7 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
         let click = ann.dialog_click(0, &typed).unwrap();
         ann.send_packet(&click).await.unwrap();
         assert_eq!(
-            next(&mut ann).await,
+            next_seen(&mut ann).await,
             Seen::Message("answer 1 0 Annie blue true 1".into())
         );
         // The same click again answers nothing: the dialog is closed.
@@ -97,17 +87,17 @@ async fn a_plugin_closes_its_dialog_and_a_click_on_it_is_dropped() {
     let instance = plugins::start(&only("test:form", SCOPES[0]), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     for _ in 0..3 {
-        next(&mut ann).await;
+        next_seen(&mut ann).await;
     }
-    assert_eq!(next(&mut ann).await, form());
+    assert_eq!(next_seen(&mut ann).await, form());
     ann.click_dialog(1, &[("size", "4")]).await.unwrap();
     assert_eq!(
-        next(&mut ann).await,
+        next_seen(&mut ann).await,
         Seen::Message("answer 1 1  red false 4".into())
     );
-    assert_eq!(next(&mut ann).await, form());
+    assert_eq!(next_seen(&mut ann).await, form());
     let late = ann.dialog_click(0, &[]).unwrap();
-    assert_eq!(next(&mut ann).await, Seen::DialogCleared);
+    assert_eq!(next_seen(&mut ann).await, Seen::DialogCleared);
     ann.send_packet(&late).await.unwrap();
     assert_eq!(seen(&mut ann, 500).await, []);
     instance.shutdown().await;
