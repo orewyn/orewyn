@@ -6,5 +6,7 @@ pub(super) const COW: Animal = Animal {
     speed: 0.2,
     stroll: 1.0,
     tempt: 1.25,
+    follow_parent: 1.25,
+    feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
 };

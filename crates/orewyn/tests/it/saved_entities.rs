@@ -141,7 +141,8 @@ fn vanilla_pig(uuid: Uuid) -> Entity {
         .with("UUID", Nbt::IntArray(ints))
         .with("Pos", doubles([5.5, 63.0, 5.5]))
         .with("PersistenceRequired", Nbt::Byte(1))
-        .with("Health", Nbt::Float(3.0));
+        .with("Health", Nbt::Float(3.0))
+        .with("Age", Nbt::Int(-20_000));
     Entity::decode(&nbt)
 }
 
@@ -189,4 +190,10 @@ async fn an_entity_of_an_anvil_world_loads_and_keeps_what_orewyn_does_not_read()
     assert_eq!(saved.len(), 1, "{saved:?}");
     assert_eq!(saved[0].id.as_deref(), Some("minecraft:pig"));
     assert_eq!(saved[0].extra.get("Health"), Some(&Nbt::Float(3.0)));
+    // It grew while it was loaded, and is a baby still.
+    let age = saved[0].extra.get("Age");
+    assert!(
+        matches!(age, Some(Nbt::Int(age)) if (-19_999..0).contains(age)),
+        "{age:?}"
+    );
 }

@@ -48,6 +48,7 @@ impl State {
         self.tick_detectors();
         self.tick_spawning();
         self.tick_native_mobs();
+        self.tick_life();
         self.tick_living();
         self.tick_drops();
         self.tick_lightning();
@@ -60,6 +61,7 @@ impl State {
         self.tick_hunger();
         self.tick_flight();
         self.tick_rest();
+        self.tick_spread();
         self.tick_advancements();
     }
 

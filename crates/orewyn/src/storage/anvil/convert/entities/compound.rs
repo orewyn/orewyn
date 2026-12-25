@@ -1,6 +1,7 @@
 //! One entity and its riders, from and to their compound.
 
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::{SavedEntity, SavedLoose};
 
 use super::{MARK, state};
@@ -9,6 +10,8 @@ use crate::storage::anvil::entity::{Entity, ExperienceOrb, Family, Item};
 use crate::storage::anvil::error::AnvilError;
 
 const PERSISTENT: &str = "PersistenceRequired";
+const AGE: &str = "Age";
+const LOVE: &str = "InLove";
 /// What vanilla gives a new item or orb.
 const HEALTH: i16 = 5;
 
@@ -44,6 +47,15 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
     for (out, part) in parts.zip(entity.base.uuid?) {
         *out = part.to_be_bytes();
     }
+    // An item and an orb have an `Age` of their own.
+    let animal = |key| match nbt.get(key) {
+        Some(Nbt::Int(v)) if loose.is_none() => *v,
+        _ => 0,
+    };
+    let life = Life {
+        age: animal(AGE),
+        love: u16::try_from(animal(LOVE)).unwrap_or_default(),
+    };
     Some(SavedEntity {
         kind: id.strip_prefix("minecraft:").unwrap_or(id).to_owned(),
         uuid,
@@ -52,6 +64,7 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         rotation: entity.base.rotation.unwrap_or_default(),
         on_ground: entity.base.on_ground.unwrap_or_default(),
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
+        life,
         loose,
         state: nbt
             .get(MARK)
@@ -100,6 +113,13 @@ pub(super) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         out.insert(PERSISTENT, Nbt::Byte(1));
     } else if matches!(out.get(PERSISTENT), Some(Nbt::Byte(1))) {
         out.remove(PERSISTENT);
+    }
+    if saved.loose.is_none() {
+        for (key, value) in [(AGE, saved.life.age), (LOVE, saved.life.love.into())] {
+            if value != 0 || out.get(key).is_some() {
+                out.insert(key, Nbt::Int(value));
+            }
+        }
     }
     out.remove(MARK);
     if let Some(state) = &saved.state {

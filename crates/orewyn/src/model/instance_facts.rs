@@ -1,8 +1,16 @@
 //! What the kernel says about the running instance, for plugins to read
 //! ([ADR i0536](../../../../docs/adr/i0536-facts-about-the-running-instance.md)).
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// The plugins that run, as the two texts that plugins read.
+#[derive(Debug, Default)]
+struct Running {
+    ids: String,
+    versions: String,
+}
 
 /// The facts that change while the instance runs. The kernel writes them
 /// before it runs a tick's plugins, so they are stable within a tick.
@@ -10,8 +18,7 @@ use std::sync::{Mutex, PoisonError};
 pub struct InstanceFacts {
     tick_micros: AtomicU32,
     max_players: AtomicU32,
-    /// The IDs of the plugins that run, one on each line.
-    plugins: Mutex<String>,
+    plugins: Mutex<Running>,
 }
 
 impl InstanceFacts {
@@ -30,8 +37,17 @@ impl InstanceFacts {
     /// The plugins that run, sorted, one ID on each line.
     #[must_use]
     pub fn plugins(&self) -> String {
-        let plugins = self.plugins.lock();
-        plugins.unwrap_or_else(PoisonError::into_inner).clone()
+        self.running().ids.clone()
+    }
+
+    /// The plugins that run with their versions, sorted, `id version` on each line.
+    #[must_use]
+    pub fn plugin_versions(&self) -> String {
+        self.running().versions.clone()
+    }
+
+    fn running(&self) -> MutexGuard<'_, Running> {
+        self.plugins.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// Sets what the next tick's plugins read.
@@ -40,8 +56,13 @@ impl InstanceFacts {
         self.max_players.store(max_players, Ordering::Relaxed);
     }
 
-    /// Sets the plugins that run.
-    pub fn set_plugins(&self, plugins: String) {
-        *self.plugins.lock().unwrap_or_else(PoisonError::into_inner) = plugins;
+    /// Sets the plugins that run: ID to version.
+    pub fn set_plugins(&self, plugins: &BTreeMap<String, String>) {
+        let ids: Vec<&str> = plugins.keys().map(String::as_str).collect();
+        let lines: Vec<String> = plugins.iter().map(|(i, v)| format!("{i} {v}")).collect();
+        *self.running() = Running {
+            ids: ids.join("\n"),
+            versions: lines.join("\n"),
+        };
     }
 }

@@ -3,6 +3,7 @@
 //! items and orbs, and what plugins and commands spawned. The falling blocks, minecarts and
 //! placed entities have their own lists.
 
+use crate::world::mobs::Life;
 use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
 
@@ -23,6 +24,8 @@ pub struct SavedEntity {
     pub on_ground: bool,
     /// Whether it never despawns, as vanilla's `PersistenceRequired`.
     pub persistent: bool,
+    /// The age and love of an animal, as vanilla's `Age` and `InLove`.
+    pub life: Life,
     /// What a dropped item or an experience orb holds.
     pub loose: Option<SavedLoose>,
     /// What only orewyn keeps; `None` for an entity that another program wrote.
@@ -100,7 +103,8 @@ impl SavedEntity {
 impl PartialEq for SavedEntity {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
-            && (&self.kind, self.uuid, &self.loose) == (&other.kind, other.uuid, &other.loose)
+            && (&self.kind, self.uuid, &self.loose, self.life)
+                == (&other.kind, other.uuid, &other.loose, other.life)
             && (&self.state, &self.passengers, &self.nbt)
                 == (&other.state, &other.passengers, &other.nbt)
     }

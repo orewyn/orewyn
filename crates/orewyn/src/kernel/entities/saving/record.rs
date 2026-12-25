@@ -39,6 +39,7 @@ impl State {
             rotation: e.rotation,
             on_ground: e.on_ground,
             persistent: is_mob(kind) && e.natural.is_none(),
+            life: e.life,
             loose: e.loose.as_ref().map(record_loose),
             state: Some(Box::new(self.record_state(id, e))),
             passengers,
