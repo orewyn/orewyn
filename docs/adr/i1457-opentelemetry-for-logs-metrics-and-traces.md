@@ -8,7 +8,7 @@ The log is text whose field names differ from call to call (`name`, `player` and
 
 ## Decision
 
-- **Conventions**: [telemetry.md](../design/telemetry.md) holds them. A name comes from the OpenTelemetry semantic conventions where they have one; everything else is `orewyn.*`, listed in one registry in the code, from which the reference is generated and against which `cargo xtask check` compares every log field and span.
+- **Conventions**: [telemetry.md](../design/telemetry.md) holds them. A name comes from the OpenTelemetry semantic conventions where they have one; everything else is under `minecraft.*`, `player.*`, `plugin.*` or `cluster.*`, by what it is about; the owner asked that names do not carry `orewyn`. A namespace of the conventions may be extended where a name belongs in it. All are listed in one registry in the code, from which the reference is generated and against which `cargo xtask check` compares every log field and span.
 - **Logs and spans are written with `tracing`**, as before. It is the API of the Rust ecosystem, costs one atomic load when nothing listens, and dependencies use it. Spans reach OpenTelemetry through `tracing-opentelemetry`, log lines through a small layer of our own, because each value must pass the redaction module ([ADR 0251](0251-one-redaction-module.md)) and `opentelemetry-appender-tracing` has no hook for it.
 - **Metrics are OpenTelemetry instruments**, made from a meter that each instance owns, not a global one: a test process can run a proxy and two games. What the kernel counts already is read by observable instruments when somebody collects.
 - **Exporters are those of the OpenTelemetry project**: `opentelemetry-otlp` for HTTP (protobuf) and gRPC, `opentelemetry-prometheus` for the endpoint. Both read the same instruments, so the two cannot disagree. The endpoint keeps its own small HTTP listener and its limits.
@@ -26,4 +26,4 @@ The log is text whose field names differ from call to call (`name`, `player` and
 
 ## Consequences
 
-Metric names change (`orewyn_players` becomes `orewyn_player_count`), so dashboards must change once. The binary gains `tonic`, `prost` and the OpenTelemetry crates. The trace API and SDK and the Prometheus exporter of OpenTelemetry Rust are in beta: an update can break the build, never the names, which are ours. A field name must be in the registry before a log line can use it.
+Metric names change (`orewyn_players` becomes `player_count`), so dashboards must change once. The binary gains `tonic`, `prost` and the OpenTelemetry crates. The trace API and SDK and the Prometheus exporter of OpenTelemetry Rust are in beta: an update can break the build, never the names, which are ours. A field name must be in the registry before a log line can use it.

@@ -127,7 +127,12 @@ impl State {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
                 self.worlds.publish_chunks(id, ready, &report.unloaded);
                 world_events::chunks(&self.slots, &mut self.pending_events, id, &report);
-                tracing::debug!(world = %id, ready = report.ready.len(), unloaded = report.unloaded.len(), "chunks changed");
+                tracing::debug!(
+                    minecraft.world.id = %id,
+                    minecraft.world.chunk.ready = report.ready.len(),
+                    minecraft.world.chunk.unloaded = report.unloaded.len(),
+                    "chunks changed"
+                );
                 reports.insert(id.clone(), report);
             }
         }
@@ -177,7 +182,11 @@ impl State {
         for (id, chunks) in &mut self.chunks {
             let took = chunks.flush(&self.pool);
             if !chunks.is_empty() {
-                tracing::info!(world = %id, ?took, "chunks saved");
+                tracing::info!(
+                    minecraft.world.id = %id,
+                    minecraft.operation.duration = took.as_secs_f64(),
+                    "chunks saved"
+                );
             }
         }
     }

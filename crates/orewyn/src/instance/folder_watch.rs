@@ -76,7 +76,11 @@ impl Watch {
             let now = match crate::plugin::host::folders::read(&folder) {
                 Ok(now) => now,
                 Err(e) => {
-                    tracing::warn!(%plugin, "cannot read the folder again: {e}");
+                    tracing::warn!(
+                        plugin.id = %plugin,
+                        exception.message = %e,
+                        "cannot read the folder again"
+                    );
                     continue;
                 }
             };
@@ -115,7 +119,11 @@ fn change(plugin: &str, before: &Files, now: &Files) -> FolderChange {
         match values_of(config.as_deref().unwrap_or_default()) {
             Ok(read) => values = Some(read),
             Err(e) => {
-                tracing::warn!(%plugin, "config.toml is not valid and was not applied: {e}");
+                tracing::warn!(
+                    plugin.id = %plugin,
+                    exception.message = %e,
+                    "config.toml is not valid and was not applied"
+                );
                 files.remove(crate::plugin::host::folders::CONFIG);
             }
         }
@@ -140,7 +148,12 @@ fn save(dir: &Path, write: &FolderWrite) {
     let folder = dir.join(write.plugin.replace([':', '/'], "."));
     let path = folder.join(&write.path);
     if let Err(e) = replace(&folder, &path, write) {
-        tracing::warn!(file = %path.display(), key = %write.key, "cannot add the key to the file: {e}");
+        tracing::warn!(
+            file.path = %path.display(),
+            minecraft.config.key = %write.key,
+            exception.message = %e,
+            "cannot add the key to the file"
+        );
     }
 }
 

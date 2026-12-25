@@ -59,7 +59,7 @@ pub(super) async fn pick(
                 To::External(External { name: to, target })
             } else {
                 tracing::warn!(
-                    %name,
+                    user.name = %name,
                     "a plugin sent the player to `{to}`, which is neither a linked game instance nor an external one"
                 );
                 let why = Text::plain(format!("There is no instance named {to} to join."));

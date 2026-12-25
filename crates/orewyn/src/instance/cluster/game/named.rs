@@ -25,9 +25,17 @@ impl Players {
         // Once a link: a proxy can cause this as often as it likes.
         let proxy = &self.proxy.name;
         if std::mem::replace(&mut self.warned, true) {
-            tracing::debug!(%proxy, "a player's identity is refused: {refused}");
+            tracing::debug!(
+                service.peer.name = %proxy,
+                exception.message = %refused,
+                "a player's identity is refused"
+            );
         } else {
-            tracing::warn!(%proxy, "a player's identity is refused: {refused}");
+            tracing::warn!(
+                service.peer.name = %proxy,
+                exception.message = %refused,
+                "a player's identity is refused"
+            );
         }
         None
     }
@@ -52,7 +60,7 @@ impl Players {
         }
         let identity = take(&mut lock(&self.accepted), uuid, Vec::pop);
         let Some(PlayerIdentity { profile, remote_ip }) = identity else {
-            tracing::debug!(player = %uuid, "a join without an accepted login");
+            tracing::debug!(user.id = %uuid, "a join without an accepted login");
             self.answer(ToProxy::Closed { session });
             return;
         };
@@ -145,7 +153,11 @@ impl Players {
         }
         // The bans and whitelist of this instance, which `ban` and `whitelist` change.
         if let Some(refused) = self.access.refusal(profile.uuid, remote_ip) {
-            tracing::info!(name = %profile.name, "login refused: {refused:?}");
+            tracing::info!(
+                user.name = %profile.name,
+                exception.message = ?refused,
+                "login refused"
+            );
             let decision = LoginDecision::Refuse(Text::plain(refusal(refused)));
             let uuid = profile.uuid;
             self.answer(ToProxy::Login { id, uuid, decision });

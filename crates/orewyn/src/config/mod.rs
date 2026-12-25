@@ -58,7 +58,7 @@ pub use join::{ConductSettings, JoinFile, JoinSettings, PackFile, PackSettings};
 pub(crate) use join::{check_pack_sha1, check_pack_url};
 pub use keys::KEYS;
 pub use limits::{LimitsFile, PluginLimits};
-pub use log::{LogFile, LogLevel, LogSettings};
+pub use log::{LogColor, LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };

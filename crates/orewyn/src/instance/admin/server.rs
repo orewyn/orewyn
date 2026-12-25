@@ -47,7 +47,11 @@ impl Listeners {
         if let Some((listener, loaded)) = self.management.take() {
             address = listener.local_addr().ok();
             if let Some(addr) = address {
-                tracing::info!(%addr, "management protocol listening");
+                tracing::info!(
+                    server.address = %addr.ip(),
+                    server.port = addr.port(),
+                    "management protocol listening"
+                );
             }
             let shared = Arc::new(Control::new(loaded.heartbeat));
             control = Some(Arc::clone(&shared));

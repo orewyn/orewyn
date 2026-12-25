@@ -14,7 +14,7 @@ pub(crate) fn statistic_keys(data_dir: &Path) -> Option<Arc<StatIds>> {
     match statistic_ids(data_dir) {
         Ok(ids) => Some(Arc::new(ids)),
         Err(why) => {
-            tracing::warn!("plugins get no statistics: {why}");
+            tracing::warn!(exception.message = %why, "plugins get no statistics");
             None
         }
     }

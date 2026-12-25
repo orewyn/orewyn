@@ -73,40 +73,47 @@ impl Cell {
     /// ([ADR 0079](../../docs/adr/0079-periodic-saves-for-trap-recovery.md)).
     pub(crate) fn renew(&mut self, why: &str) {
         self.traps.fetch_add(1, Ordering::Relaxed);
-        let id = self.shared.manifest.id.clone();
-        tracing::warn!(plugin = %id, "the plugin trapped: {why}; starting a new copy");
+        tracing::warn!(
+            plugin.id = %self.shared.manifest.id,
+            exception.message = %why,
+            "the plugin trapped; starting a new copy"
+        );
         self.copy = self.fresh_copy();
     }
 
     fn start_copy(&self) -> Option<Copy> {
-        match Copy::new(&self.shared, &self.context) {
-            Ok(c) => Some(c),
-            Err(e) => {
-                tracing::error!(plugin = %self.shared.manifest.id, "a new copy did not start: {e}");
-                None
-            }
-        }
+        Copy::new(&self.shared, &self.context)
+            .inspect_err(|e| {
+                tracing::error!(
+                    plugin.id = %self.shared.manifest.id,
+                    exception.message = %e,
+                    "a new copy did not start"
+                );
+            })
+            .ok()
     }
 
     /// A new copy with the last save restored. A restore that fails counts as
     /// one more trap and the copy starts empty.
     fn fresh_copy(&mut self) -> Option<Copy> {
         let mut copy = self.start_copy()?;
-        let id = self.shared.manifest.id.clone();
-        let Some((from, entries)) = self.saved.clone() else {
+        let saved = self.saved.as_ref().filter(|s| !s.1.is_empty());
+        let Some((from, entries)) = saved.filter(|_| copy.has_state()) else {
             return Some(copy);
         };
-        if entries.is_empty() || !copy.has_state() {
-            return Some(copy);
-        }
-        match copy.restore(&from, &entries) {
+        let id = &self.shared.manifest.id;
+        match copy.restore(from, entries) {
             Ok(()) => {
-                tracing::info!(plugin = %id, "the new copy restored the last save");
+                tracing::info!(plugin.id = %id, "the new copy restored the last save");
                 Some(copy)
             }
             Err(e) => {
                 self.traps.fetch_add(1, Ordering::Relaxed);
-                tracing::warn!(plugin = %id, "the restore after a trap failed: {e}; the copy starts empty");
+                tracing::warn!(
+                    plugin.id = %id,
+                    exception.message = %e,
+                    "the restore after a trap failed; the copy starts empty"
+                );
                 self.start_copy()
             }
         }
@@ -134,7 +141,11 @@ impl Cell {
             Ok(Some(entries)) => self.saved = Some((version, entries)),
             Ok(None) => {}
             Err(e) => {
-                tracing::warn!(plugin = %self.shared.manifest.id, "the periodic save failed: {e}; the previous save stays");
+                tracing::warn!(
+                    plugin.id = %self.shared.manifest.id,
+                    exception.message = %e,
+                    "the periodic save failed; the previous save stays"
+                );
             }
         }
     }

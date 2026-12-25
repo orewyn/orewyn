@@ -170,7 +170,7 @@ fn keep_natives(live: &Live, settings: &PluginSettings, off: &mut BTreeMap<Plugi
             continue;
         }
         tracing::warn!(
-            plugin = %id,
+            plugin.id = %id,
             "the config changes the native foundation {id}; a native foundation changes only with a restart, so this applies at the next start"
         );
         if was_on {

@@ -79,7 +79,7 @@ async fn connection(stream: TcpStream, exchange: Arc<Exchange>) {
         .keep_alive(false)
         .serve_connection(TokioIo::new(stream), service);
     match tokio::time::timeout(CONNECTION_TIMEOUT, served).await {
-        Ok(Err(e)) => tracing::debug!("HTTP connection ended: {e}"),
+        Ok(Err(e)) => tracing::debug!(exception.message = %e, "HTTP connection ended"),
         Err(_) => tracing::debug!("HTTP connection timed out"),
         Ok(Ok(())) => {}
     }

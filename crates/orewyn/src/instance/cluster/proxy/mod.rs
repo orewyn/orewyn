@@ -202,7 +202,7 @@ async fn keep(
         match dial(&identity, &name, Role::Game, &address, versions).await {
             Ok(link) => {
                 wait = RETRY.0;
-                tracing::info!(game = %name, "game instance linked");
+                tracing::info!(service.peer.name = %name, "game instance linked");
                 let (sender, receiver) = link.split();
                 let (edge, events) = edge_channel(4096, 256, STATUS_WAIT);
                 let set = |edge: Option<EdgeLink>| {
@@ -224,9 +224,20 @@ async fn keep(
                 linked.send_modify(|linked| {
                     linked.remove(name.as_str());
                 });
-                tracing::warn!(game = %name, "game instance unlinked: {ended}");
+                tracing::warn!(
+                    service.peer.name = %name,
+                    exception.message = %ended,
+                    "game instance unlinked"
+                );
             }
-            Err(e) => tracing::warn!(game = %name, %address, "cannot link: {e}"),
+            Err(e) => {
+                tracing::warn!(
+                    service.peer.name = %name,
+                    server.address = %address,
+                    exception.message = %e,
+                    "cannot link"
+                );
+            }
         }
         tokio::time::sleep(wait).await;
         wait = (wait * 2).min(RETRY.1);

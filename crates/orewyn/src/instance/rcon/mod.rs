@@ -77,7 +77,7 @@ pub(crate) async fn serve(
         let rcon = Arc::clone(&rcon);
         tasks.spawn(async move {
             if let Err(e) = rcon.client(stream, peer.ip(), place).await {
-                tracing::debug!("RCON connection ended: {e}");
+                tracing::debug!(exception.message = %e, "RCON connection ended");
             }
             drop(slot);
         });
@@ -127,7 +127,7 @@ impl Rcon {
             if !locked {
                 self.guard.failed(address);
             }
-            tracing::warn!(%address, "RCON login refused");
+            tracing::warn!(network.peer.address = %address, "RCON login refused");
             return protocol::write(&mut stream, -1, COMMAND, "").await;
         }
         protocol::write(&mut stream, login.id, COMMAND, "").await?;
@@ -135,7 +135,7 @@ impl Rcon {
             let answer = if packet.kind == COMMAND {
                 let line = String::from_utf8_lossy(&packet.body);
                 let name = line.split_whitespace().next().unwrap_or_default();
-                tracing::info!(command = name, "RCON command");
+                tracing::info!(minecraft.command.name = name, "RCON command");
                 self.run(line.into_owned()).await
             } else {
                 format!("Unknown request {:x}", packet.kind)

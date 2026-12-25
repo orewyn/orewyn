@@ -23,7 +23,7 @@ pub(crate) fn load_data(
     if let Some(loot) = &pipeline.loot {
         match loot.load() {
             Ok(()) => tracing::info!("the loot tables were read"),
-            Err(why) => tracing::error!("the loot tables were not read: {why}"),
+            Err(why) => tracing::error!(exception.message = %why, "the loot tables were not read"),
         }
     }
     if let Some(facts) = pipeline
@@ -32,7 +32,7 @@ pub(crate) fn load_data(
         .filter(|_| wants("host:registry/read"))
         && let Err(why) = facts.load()
     {
-        tracing::error!("the block and item facts were not read: {why}");
+        tracing::error!(exception.message = %why, "the block and item facts were not read");
     }
     if wants("host:paths/find") {
         load_paths(&pipeline.path_report, worlds);
@@ -58,8 +58,9 @@ fn load_paths(file: &std::path::Path, worlds: &Worlds) {
     match read {
         Ok(states) => worlds.set_path_states(Arc::new(states)),
         Err(why) => tracing::error!(
-            "{}: {why}; plugins and mobs get no paths, run `cargo xtask extract-data`",
-            file.display()
+            file.path = %file.display(),
+            exception.message = %why,
+            "plugins and mobs get no paths, run `cargo xtask extract-data`"
         ),
     }
 }

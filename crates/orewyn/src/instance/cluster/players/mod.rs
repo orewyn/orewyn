@@ -136,7 +136,11 @@ impl PlayerHolds {
         };
         for uuid in held {
             if let Err(e) = self.settle(uuid).await {
-                tracing::error!(%uuid, "cannot keep the last save of a player: {e:#}");
+                tracing::error!(
+                    user.id = %uuid,
+                    exception.message = %format_args!("{e:#}"),
+                    "cannot keep the last save of a player"
+                );
             }
         }
         if self.available() {

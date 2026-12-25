@@ -41,7 +41,13 @@ impl State {
                     profiler.trapped(&id, n);
                 }
                 let world = slot.world.clone().unwrap_or_default();
-                tracing::warn!(plugin = %id, %world, traps = *total, limit, "the plugin trapped; a new copy runs it");
+                tracing::warn!(
+                    plugin.id = %id,
+                    minecraft.world.id = %world,
+                    plugin.traps = *total,
+                    minecraft.operation.limit = limit,
+                    "the plugin trapped; a new copy runs it"
+                );
                 if *total >= limit && !off.contains(&id) {
                     off.push(id);
                 }
@@ -95,7 +101,11 @@ impl State {
             } else {
                 format!("it needs {id}, which was disabled")
             };
-            tracing::error!(target: "orewyn::alert", plugin = %gone, "plugin disabled: {why}");
+            tracing::error!(
+                target: "orewyn::alert",
+                { plugin.id = %gone, exception.message = %why },
+                "plugin disabled"
+            );
             self.stats.disabled(gone.to_string(), why);
             self.publish_running();
         }

@@ -39,13 +39,16 @@ impl Recorder {
                 // whole up to the last tick when a crash report copies it.
                 for record in std::iter::once(first).chain(rx.try_iter()) {
                     if let Err(e) = write_record(&mut sink, &record) {
-                        tracing::error!("the replay recording stopped: {e}");
+                        tracing::error!(exception.message = %e, "the replay recording stopped");
                         flag.store(true, Ordering::Relaxed);
                         return;
                     }
                 }
                 if let Err(e) = sink.flush() {
-                    tracing::error!("the replay recording could not be flushed: {e}");
+                    tracing::error!(
+                        exception.message = %e,
+                        "the replay recording could not be flushed"
+                    );
                 }
             }
         })?;

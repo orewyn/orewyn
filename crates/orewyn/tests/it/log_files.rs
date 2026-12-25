@@ -63,6 +63,25 @@ async fn a_run_leaves_a_log_without_the_info_lines_of_a_plugin_at_warn() {
         assert!(!log.contains("test:world-bus started"), "{log}");
     }
     assert!(!file.contains('\u{1b}'), "no colour codes: {file}");
+    for line in file.lines() {
+        assert!(line.starts_with("time=2"), "logfmt: {line}");
+        assert!(line.contains(" level=") && line.contains(" msg="), "{line}");
+    }
+}
+
+#[tokio::test]
+async fn a_pipe_gets_colours_only_when_asked_and_the_files_never() {
+    for (color, painted) in [("auto", false), ("always", true)] {
+        let dir = tempfile::tempdir().unwrap();
+        let toml = format!(
+            "{}\n[log]\ncolor = \"{color}\"\n",
+            config_text(&stage(&[]), "")
+        );
+        let printed = run(dir.path(), &toml, "").await;
+        assert_eq!(printed.contains("\u{1b}[32minfo"), painted, "{printed}");
+        let file = std::fs::read_to_string(dir.path().join("logs/latest.log")).unwrap();
+        assert!(!file.contains('\u{1b}'), "{file}");
+    }
 }
 
 #[tokio::test]

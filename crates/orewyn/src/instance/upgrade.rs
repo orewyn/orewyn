@@ -65,9 +65,9 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
         }
         files += batch.len();
         tracing::info!(
-            files,
-            total,
-            chunks = done.upgraded,
+            minecraft.operation.done = files,
+            minecraft.operation.total = total,
+            minecraft.world.chunk.count = done.upgraded,
             "upgrading region files"
         );
     }

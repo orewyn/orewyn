@@ -72,7 +72,10 @@ impl TimerBooks {
                 continue;
             }
             if runs.is_none() && held.is_some_and(|t| t.len() >= MAX_TIMERS) {
-                tracing::warn!(plugin = %owner.0, "a timer was dropped: {MAX_TIMERS} are pending");
+                tracing::warn!(
+                    plugin.id = %owner.0,
+                    "a timer was dropped: {MAX_TIMERS} are pending"
+                );
                 continue;
             }
             self.put(owner, name, timer);

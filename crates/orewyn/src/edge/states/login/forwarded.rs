@@ -49,6 +49,6 @@ pub(super) async fn run(
         Some(Err(e)) => e.to_string(),
         None => "no forwarding data".to_owned(),
     };
-    tracing::warn!("forwarded login refused: {why}");
+    tracing::warn!(exception.message = %why, "forwarded login refused");
     Err(disconnect(io, plain(REFUSED)).await)
 }

@@ -167,7 +167,12 @@ impl State {
                 None if self.tick.saturating_sub(travel.since) < PATIENCE => {
                     self.portals.travels.insert(player, travel);
                 }
-                None => tracing::warn!(world = %travel.to, "a portal destination did not load"),
+                None => {
+                    tracing::warn!(
+                        minecraft.world.id = %travel.to,
+                        "a portal destination did not load"
+                    );
+                }
             }
         }
     }
@@ -222,7 +227,7 @@ impl State {
 fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds) -> Option<Pos> {
     let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
     let found = found.finish().unwrap_or_else(|why| {
-        tracing::error!("stored portals were not read: {why}");
+        tracing::error!(exception.message = %why, "stored portals were not read");
         Vec::new()
     });
     let inside = found

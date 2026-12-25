@@ -40,7 +40,13 @@ impl Player {
                 self.progress = progress;
                 self.catalogue = catalogue;
             }
-            Err(e) => tracing::error!(uuid = %self.uuid, "cannot move the advancements: {e}"),
+            Err(e) => {
+                tracing::error!(
+                    user.id = %self.uuid,
+                    exception.message = %e,
+                    "cannot move the advancements"
+                );
+            }
         }
         self.version = version;
     }

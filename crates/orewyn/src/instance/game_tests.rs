@@ -127,7 +127,12 @@ impl Folder {
         found
             .map_err(anyhow::Error::from)
             .and_then(|bytes| Ok(parse_structure(&bytes, &path)?))
-            .inspect_err(|e| tracing::warn!("structure `{id}`: {e:#}"))
+            .inspect_err(|e| {
+                tracing::warn!(
+                minecraft.structure.id = %id,
+                exception.message = %format_args!("{e:#}"),
+                "a test structure was not read");
+            })
             .ok()
     }
 }
@@ -151,15 +156,23 @@ impl GameTests for Folder {
     fn find(&self, id: &str) -> Option<TestDefinition> {
         let written = self.json(id, "test_instance")?;
         let written = written
-            .inspect_err(|e| tracing::warn!("test instance `{id}`: {e}"))
+            .inspect_err(|e| {
+                tracing::warn!(
+                minecraft.test.id = %id,
+                exception.message = %e,
+                "a test instance was not read");
+            })
             .ok()?;
         let json: Value = serde_json::from_str(&written).unwrap_or_default();
         let Some(mut test) = definition(id, &json) else {
-            tracing::warn!("test instance `{id}` is not understood");
+            tracing::warn!(minecraft.test.id = %id, "a test instance is not understood");
             return None;
         };
         let Some(conditions) = self.conditions(&json["environment"], MAX_NESTING) else {
-            tracing::warn!("test instance `{id}`: its environment is not understood");
+            tracing::warn!(
+                minecraft.test.id = %id,
+                "the environment of a test instance is not understood"
+            );
             return None;
         };
         test.conditions = conditions;
@@ -189,7 +202,12 @@ impl GameTests for Folder {
         self.forget(id);
         !self.read_only
             && write_structure(&path, structure, self.data_version)
-                .inspect_err(|e| tracing::warn!("structure `{id}`: {e}"))
+                .inspect_err(|e| {
+                    tracing::warn!(
+                    minecraft.structure.id = %id,
+                    exception.message = %e,
+                    "a test structure was not read");
+                })
                 .is_ok()
     }
 }

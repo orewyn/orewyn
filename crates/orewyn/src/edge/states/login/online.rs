@@ -55,7 +55,7 @@ pub(super) async fn run(
             return Err(disconnect(io, reason).await);
         }
         Err(e) => {
-            tracing::warn!("session check failed: {e}");
+            tracing::warn!(exception.message = %e, "session check failed");
             let reason = translate("multiplayer.disconnect.authservers_down", &[]);
             return Err(disconnect(io, reason).await);
         }

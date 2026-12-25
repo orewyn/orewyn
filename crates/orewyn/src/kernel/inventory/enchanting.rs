@@ -78,7 +78,7 @@ impl State {
             bookshelves: self.bookshelves(&open.world, open.used),
         };
         book.offers(on).unwrap_or_else(|e| {
-            tracing::error!("no enchantment offers: {e}");
+            tracing::error!(exception.message = %e, "no enchantment offers");
             none
         })
     }

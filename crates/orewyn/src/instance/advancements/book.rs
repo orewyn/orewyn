@@ -67,7 +67,12 @@ impl Book {
             // after a change. Upgrade path: build it on a worker and swap it in.
             match self.source.catalogue(added) {
                 Ok(built) => state.built = Arc::new(built),
-                Err(e) => tracing::error!("the advancements of the plugins were not added: {e}"),
+                Err(e) => {
+                    tracing::error!(
+                        exception.message = %e,
+                        "the advancements of the plugins were not added"
+                    );
+                }
             }
             state.built_at = version;
         }

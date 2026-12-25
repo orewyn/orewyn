@@ -216,7 +216,11 @@ impl WorldChunks {
         let light = match job.light {
             Some(Ok(light)) => light,
             Some(Err(why)) => {
-                tracing::error!(chunk = ?job.pos, "a chunk was not lit again: {why}");
+                tracing::error!(
+                    minecraft.world.chunk.position = ?job.pos,
+                    exception.message = %why,
+                    "a chunk was not lit again"
+                );
                 return;
             }
             None => return,
