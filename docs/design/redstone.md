@@ -38,7 +38,8 @@ behaviour is not built:
 | Powder snow bucket | Places powder snow in the air in front | Thrown out |
 | Glass bottle | Takes the honey of a full beehive or bee nest, else fills from any water in front, which stays | Thrown out |
 | Water bottle | Turns dirt, coarse dirt and rooted dirt into mud, without splash particles; the bottle stays | Thrown out, as is every other potion |
-| Shears | Cuts the combs out of a full beehive or bee nest; not yet wool from mobs | Stays, with the click of an empty one |
+| Shears | Cuts the combs out of a full beehive or bee nest. Else cuts the leashes of whoever is in front, else shears the mob there: wool of its colour from a sheep, the pumpkin of a snow golem, mushrooms from a bogged or from a mooshroom, which turns into a cow. They lose 1 durability | Stays, with the click of an empty one |
+| Brush | Takes an armadillo scute from the grown armadillo in front and loses 16 durability | Stays, with the click of an empty one |
 | Flint and steel, bone meal | Lights or grows | Stays, with the click of an empty one |
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
 | Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
@@ -66,6 +67,8 @@ Blocks are changed by the block providers
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
 item. Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
+A shorn sheep or bogged stays shorn, as nothing eats grass yet, and the flower of a copper golem
+and the block of a sulfur cube are not cut.
 A mob that the spawn cycle knows despawns like any other; the rest stay. A peaceful world keeps
 the egg of a monster.
 

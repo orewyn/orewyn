@@ -11,6 +11,7 @@ use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
+use super::shearing::SHORN;
 use super::{Entity, SPAWNED, sizes::living_size, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -18,8 +19,6 @@ use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 const OWN: u8 = 8;
-/// The metadata index and bit of a shorn sheep.
-const SHORN: (u8, i8) = (18, 0x10);
 /// The metadata index of `AgeableMob`'s baby flag.
 const BABY: u8 = 16;
 /// The entity event that shows hearts.
