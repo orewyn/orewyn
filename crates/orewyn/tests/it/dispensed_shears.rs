@@ -3,12 +3,11 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use orewyn::tools::testclient::Other;
-use orewyn::tools::testclient::protocol::generated::types::{
-    BlockFace, EntityDataValue, InteractionHand,
-};
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
 use crate::common;
 use common::building::{item, world};
+use common::mobs::{byte, spawned};
 use common::worlds::{entity_kind, others_until};
 
 mod farm;
@@ -18,24 +17,6 @@ use farm::{creative, farm, of_item};
 /// The metadata index of the looks of a sheep and of a snow golem.
 const SHEEP: u8 = 18;
 const GOLEM: u8 = 16;
-
-/// The byte that `of` says the entity has now at `index`.
-fn byte(of: &[Other], entity: i32, index: u8) -> Option<i8> {
-    of.iter().rev().find_map(|o| match o {
-        Other::Described { id, values } if *id == entity => values.iter().find_map(|v| match v {
-            (i, EntityDataValue::Byte { value }) if *i == index => Some(*value),
-            _ => None,
-        }),
-        _ => None,
-    })
-}
-
-fn spawned(of: &[Other], kind: &str) -> usize {
-    let wanted = entity_kind(kind);
-    of.iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted))
-        .count()
-}
 
 #[tokio::test]
 async fn shears_take_the_wool_of_a_sheep_once() {
