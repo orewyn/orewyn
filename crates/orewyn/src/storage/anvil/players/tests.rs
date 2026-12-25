@@ -38,6 +38,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
             ender: vec![(1, stick)],
             selected: 4,
         },
+        tags: vec!["red".to_owned()],
         respawn: Some(RespawnPoint {
             dimension: "minecraft:overworld".to_owned(),
             pos: [1, 64, -2],

@@ -33,6 +33,7 @@ mod saving;
 mod shearing;
 pub(crate) mod sizes;
 mod spawning;
+mod tags;
 mod taming;
 mod using;
 mod values;
@@ -195,6 +196,8 @@ impl Entity {
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
     pub all: BTreeMap<EntityId, Entity>,
+    /// The tags of these and of the players.
+    pub tags: tags::Tags,
     /// The minds of the vanilla mobs that act.
     pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,

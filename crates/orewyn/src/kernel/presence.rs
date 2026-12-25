@@ -242,6 +242,7 @@ impl State {
         self.forget_waypoints(entity);
         self.offered.forget(entity);
         self.fakes.forget(entity);
+        self.entities.tags.forget(entity);
         self.store.despawn(entity);
     }
 }
