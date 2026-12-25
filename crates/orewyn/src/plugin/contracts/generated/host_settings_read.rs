@@ -27,6 +27,7 @@ pub const INFO: ContractInfo = ContractInfo {
         ("keys", false),
         ("files", false),
         ("file", false),
+        ("tree", false),
     ],
 };
 
@@ -56,6 +57,12 @@ pub trait SettingsRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn file(&self, path: String) -> Result<Vec<u8>, ContractError>;
+    /// `tree`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn tree(&self, path: String) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -76,6 +83,9 @@ impl SettingsRead for Guard {
     }
     fn file(&self, path: String) -> Result<Vec<u8>, ContractError> {
         self.inner.file(path)
+    }
+    fn tree(&self, path: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.tree(path)
     }
 }
 
@@ -107,6 +117,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.file(path).map(Value::from)
             }
+            "tree" => {
+                let mut a = Args::new("tree", args);
+                let path = a.string()?;
+                a.done()?;
+                self.0.tree(path).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -127,6 +143,9 @@ impl SettingsRead for Proxy {
     }
     fn file(&self, path: String) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call("file", vec![Value::from(path)])?)
+    }
+    fn tree(&self, path: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("tree", vec![Value::from(path)])?)
     }
 }
 

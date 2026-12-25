@@ -99,9 +99,11 @@ alerts = true
 exempt-worlds = ["orewyn:lobby", "orewyn:arena"]
 ```
 
-Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A nested table stops the start. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)).
+Values are read as text; a list arrives as `orewyn:lobby,orewyn:arena`. A plugin reads nested tables and lists as a tree, with the line of each value, so its messages can point into your file. A plugin also reads the settings of its parent IDs for keys it does not set (`acme:guard/fly` reads `acme.guard/config.toml`). A plugin reads only these, through the permission `host:settings/read` ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)).
 
-Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning. A folder is read when its plugin starts; a restart applies a change.
+Limits: 64 files and 8 MiB for each folder, paths of up to four parts made of letters, digits, `.`, `_` and `-`. Symbolic links and other names are skipped with a warning.
+
+The instance reads the folders again every second. A change reaches the plugin without a restart; a `config.toml` that is not valid TOML is logged and the plugin keeps what it had. A plugin with `host:settings/write` can add keys that are not there, such as those of a new version, and never changes or removes yours, comments included ([ADR i0527](../adr/i0527-nested-settings-and-changes.md)).
 
 ## Limits
 
@@ -236,7 +238,8 @@ The instance does not start, and the message names the plugin, when:
 | `host:placeholders/write` | `host:placeholders/write` | `set` and `clear`: the plugin's own values for a player, at the end of the tick; one line of at most 256 bytes, 64 names for each plugin and player ([ADR i0534](../adr/i0534-placeholders.md)) |
 | `host:profiles/lookup` | `host:profiles/read` | `by-name` and `by-uuid`: the UUID, name and signed skin of a player, online or not; the answer comes in a later tick ([guide](sdk/data.md#look-up-profiles)); at most 8 open for each plugin; decide cannot call it |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
-| `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's own `settings` table, and `keys`; decide may call them |
+| `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's `config.toml`, `keys`, `files`, `file` and `tree`; decide may call them |
+| `host:settings/write` | `host:settings/write` | `add` a key to a TOML file of the plugin's own folder when it is not set |
 | `host:clients/manage` | `host:clients/manage` | `kick` a player with a reason, `teleport` a player within its world (a setback: moves are dropped until the client confirms), `set-game-mode`, `set-abilities`, `ping` (the answer raises `orewyn:player/pong`), `send-payload` (a `namespace:path` channel and at most 32767 bytes), `store-cookie` (a `namespace:path` name and at most 5120 bytes), `transfer` (a host and a port) and `send-to-instance` (a game instance of the proxy, on the same connection) |
 | `host:players/state` | `host:players/state` | `vitals` (`health`, `max-health`, `absorption`, `food`, `saturation`, `level`, `progress`, `total`), `effects` and the base value of an `attribute` of a player, as the last tick left them; decide may call them |
 | `host:progress/read` | `host:progress/read` | a player's `advancement` and `statistic`; decide may call them ([guide](sdk/events.md#a-players-progress-and-toasts)) |

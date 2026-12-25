@@ -115,6 +115,7 @@ impl State {
                     let sender = crate::kernel::FETCH_SENDER;
                     self.job_reply(Input::Fetched, Job::Fetch, sender, reply);
                 }
+                EdgeEvent::Folder(change) => self.folder_changed(*change),
                 EdgeEvent::Http(call) => self.http_request(*call),
                 EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
                 EdgeEvent::Left { uuid } => self.quit(uuid),

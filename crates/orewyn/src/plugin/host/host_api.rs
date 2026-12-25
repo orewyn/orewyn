@@ -136,7 +136,7 @@ pub fn call(
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
-        ("host:settings/read", f, args) => {
+        ("host:settings/read" | "host:settings/write", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)
         }
         _ => stored(worlds, &by, contract, function, args),

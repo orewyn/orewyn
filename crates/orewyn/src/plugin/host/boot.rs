@@ -164,6 +164,11 @@ impl Host {
         self.kernel.entity(op);
     }
 
+    /// The worlds that the plugins see.
+    pub(crate) fn worlds(&self) -> Arc<crate::kernel::Worlds> {
+        Arc::clone(&self.kernel.worlds)
+    }
+
     /// What the kernel reports: ticks and plugins disabled at run time.
     #[must_use]
     pub fn stats(&self) -> Arc<KernelStats> {
