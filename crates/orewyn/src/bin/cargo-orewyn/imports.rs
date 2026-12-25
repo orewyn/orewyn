@@ -4,59 +4,8 @@
 
 use anyhow::{Result, bail};
 use orewyn::plugin::Manifest;
+use orewyn::plugin::host_contracts::{CLUSTER, HOST_CONTRACTS};
 use wasmparser::{Chunk, Parser, Payload};
-
-/// Each host contract with the permission that asks for it.
-const HOST_CONTRACTS: [(&str, &str); 48] = [
-    ("host:log/log", "host:log/write"),
-    ("host:worlds/read", "host:worlds/read"),
-    ("host:worlds/manage", "host:worlds/manage"),
-    ("host:players/message", "host:players/message"),
-    ("host:players/state", "host:players/state"),
-    ("host:players/change", "host:players/change"),
-    ("host:bus/send", "host:bus/send"),
-    ("host:schedule/timers", "host:schedule/timers"),
-    ("host:clients/read", "host:clients/read"),
-    ("host:clients/manage", "host:clients/manage"),
-    ("host:settings/read", "host:settings/read"),
-    ("host:settings/write", "host:settings/write"),
-    ("host:display/write", "host:display/write"),
-    ("host:menus/write", "host:menus/write"),
-    ("host:dialogs/write", "host:dialogs/write"),
-    ("host:resource-packs/write", "host:resource-packs/write"),
-    ("host:inventory/read", "host:inventory/read"),
-    ("host:inventory/write", "host:inventory/write"),
-    ("host:npcs/write", "host:npcs/write"),
-    ("host:entities/read", "host:entities/read"),
-    ("host:entities/write", "host:entities/write"),
-    ("host:blocks/read", "host:blocks/read"),
-    ("host:blocks/write", "host:blocks/write"),
-    ("host:loot/tables", "host:loot/write"),
-    ("host:recipes/edit", "host:recipes/write"),
-    ("host:advancements/tree", "host:advancements/write"),
-    ("host:progress/read", "host:progress/read"),
-    ("host:progress/write", "host:progress/write"),
-    ("host:registry/read", "host:registry/read"),
-    ("host:templates/write", "host:templates/write"),
-    ("host:saved-worlds/manage", "host:saved-worlds/manage"),
-    ("host:saved-worlds/delete", "host:saved-worlds/delete"),
-    ("host:storage/write", "host:storage/write"),
-    ("host:database/query", "host:database/use"),
-    ("host:structures/query", "host:structures/read"),
-    ("host:images/render", "host:images/render"),
-    ("host:jobs/run", "host:jobs/run"),
-    ("host:profiles/lookup", "host:profiles/read"),
-    ("host:paths/query", "host:paths/find"),
-    ("host:sensors/query", "host:sensors/read"),
-    ("host:rays/query", "host:rays/read"),
-    ("host:http/serve", "host:http/serve"),
-    ("host:http/send", "host:http/send"),
-    ("host:instance/read", "host:instance/read"),
-    ("host:data/read", "host:data/read"),
-    ("host:data/write", "host:data/write"),
-    ("host:placeholders/read", "host:placeholders/read"),
-    ("host:placeholders/write", "host:placeholders/write"),
-];
 
 /// The interfaces that the component imports, without versions.
 pub fn imported(wasm: &[u8]) -> Result<Vec<String>> {
@@ -99,7 +48,7 @@ pub fn problems(manifest: &Manifest, imports: &[String]) -> Vec<String> {
         if name.starts_with("orewyn:") || name == "host:types/handles" {
             continue;
         }
-        if name == "host:cluster/services" {
+        if name == CLUSTER {
             if manifest.permissions.cluster_services.is_empty() {
                 out.push(format!(
                     "{}: the component imports `{name}`, but orewyn.toml lists no contract in [plugin.permissions] cluster-services; add the contracts that it calls",

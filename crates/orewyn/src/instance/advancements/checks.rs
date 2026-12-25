@@ -3,31 +3,13 @@
 
 use serde_json::Value;
 
+use crate::model::TEAM_COLORS;
 use crate::model::item::ItemData;
 
 /// The longest identifier or criterion name, in bytes.
 const MAX_NAME: usize = 256;
 /// The longest string in a title or description, in bytes.
 const MAX_TEXT: usize = 4096;
-
-const COLORS: [&str; 16] = [
-    "black",
-    "dark_blue",
-    "dark_green",
-    "dark_aqua",
-    "dark_red",
-    "dark_purple",
-    "gold",
-    "gray",
-    "dark_gray",
-    "blue",
-    "green",
-    "aqua",
-    "red",
-    "light_purple",
-    "yellow",
-    "white",
-];
 
 /// Whether `name` is short enough to send.
 pub(super) fn short(name: &str) -> bool {
@@ -93,7 +75,7 @@ fn part(key: &str, value: &Value) -> bool {
 
 fn color(name: &str) -> bool {
     let hex = name.strip_prefix('#');
-    COLORS.contains(&name)
+    TEAM_COLORS.contains(&name)
         || hex.is_some_and(|h| h.len() == 6 && h.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 

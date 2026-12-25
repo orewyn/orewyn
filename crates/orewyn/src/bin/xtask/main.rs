@@ -36,6 +36,7 @@ mod slime_tool;
 mod standards;
 mod templates;
 mod upgrades;
+mod vanilla;
 mod workspace;
 
 use std::path::PathBuf;

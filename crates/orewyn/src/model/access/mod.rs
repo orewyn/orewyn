@@ -66,12 +66,6 @@ impl Access {
         })
     }
 
-    /// Lists that live in memory only, for tests and replays.
-    #[must_use]
-    pub fn in_memory() -> Self {
-        Self::default()
-    }
-
     /// The same lists with no files behind them: changes are not written.
     #[must_use]
     pub fn detached(&self) -> Self {

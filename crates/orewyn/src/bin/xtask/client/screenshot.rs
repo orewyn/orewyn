@@ -10,7 +10,7 @@ use anyhow::{Context, Result, ensure};
 
 use super::driver::Driver;
 use super::launch::{self, JOIN_LIMIT, Session};
-use crate::{flag_value, workspace_root};
+use crate::{flag_value, vanilla, workspace_root};
 
 /// The name loft's `camera` tool moves.
 const PLAYER: &str = "loft_camera";
@@ -21,10 +21,10 @@ const DISTANCE: u32 = 8;
 const SETTLED: Duration = Duration::from_secs(3);
 
 pub fn run(args: &[String]) -> Result<()> {
-    super::accepted(args)?;
+    vanilla::accept_eula(args, "Minecraft client")?;
     let root = workspace_root();
-    let java = super::java(args);
-    let version = super::version(args, &root)?;
+    let java = vanilla::java(args);
+    let version = vanilla::version(args, &root)?;
     let distance = flag_value(args, "--distance")
         .map_or(Ok(DISTANCE), str::parse)
         .context("--distance takes a number of chunks")?;

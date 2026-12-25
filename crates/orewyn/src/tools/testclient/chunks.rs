@@ -83,11 +83,6 @@ fn merge(old: &mut [SectionLight], new: Vec<SectionLight>) {
 }
 
 impl TestClient {
-    /// Sets how chunk bytes are read: the registry sizes and the height of the world.
-    pub fn expect_chunks(&mut self, format: ChunkFormat) {
-        self.view.format = format;
-    }
-
     /// Reads what a play packet means for the chunks, and answers a finished batch like the
     /// vanilla client does.
     pub(crate) async fn observe(&mut self, packet: &Clientbound) -> Result<(), ClientError> {

@@ -64,6 +64,7 @@ impl TerrainGenerator {
     ///
     /// # Errors
     /// When the data is missing or malformed.
+    // copy: `FeatureWorld` has the same ways to be made, and each documents its own.
     pub fn new(vanilla_dir: &Path, seed: i64) -> Result<Self, DataError> {
         Self::for_stem(vanilla_dir, Stem::OVERWORLD, seed)
     }

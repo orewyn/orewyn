@@ -3,15 +3,13 @@
 //! ([ADR 0700](../../docs/adr/0700-the-query-listener.md)).
 
 use std::fmt::Write as _;
-use std::fs;
 use std::net::UdpSocket;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail, ensure};
 use serde_json::{Value, json};
 
-use crate::reference::server::Server;
-use crate::{flag_value, workspace_root};
+use crate::vanilla::Recorder;
 
 const TESTS: &str = "crates/orewyn/tests/query";
 /// The Query port of the reference server.
@@ -20,38 +18,11 @@ const PORT: u16 = 25_599;
 const HANDSHAKE: [u8; 7] = [0xfe, 0xfd, 9, 1, 2, 3, 4];
 
 pub fn run(args: &[String]) -> Result<()> {
-    if !args.iter().any(|a| a == "--accept-eula") {
-        bail!(
-            "the vanilla server needs the Minecraft EULA (https://aka.ms/MinecraftEULA); \
-             pass --accept-eula to accept it"
-        );
-    }
-    let root = workspace_root();
-    let version = flag_value(args, "--version").map_or_else(
-        || crate::reference::target_version(&root),
-        |v| Ok(v.to_owned()),
-    )?;
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
-    let tests = root.join(TESTS);
-    let cases: Value = serde_json::from_str(&fs::read_to_string(tests.join("cases.json"))?)?;
-    let cache = root.join(".cache");
-    let dir = cache.join(format!("query-{version}"));
-    if dir.exists() {
-        fs::remove_dir_all(&dir).with_context(|| format!("removing {}", dir.display()))?;
-    }
-    let jar = cache.join(format!("server-{version}.jar"));
     let extra = format!("level-type=minecraft\\:flat\nenable-query=true\nquery.port={PORT}\n");
-    let mut server = Server::start(&java, &jar, &dir, 0, &extra)?;
-    let answers = record(&cases);
-    server.stop()?;
-    let out = tests.join("recording.json");
-    let recording = json!({ "version": version, "answers": answers? });
-    fs::write(&out, serde_json::to_string_pretty(&recording)? + "\n")?;
-    eprintln!("wrote {}", out.display());
-    Ok(())
+    let recorder = Recorder::start(args, "query", TESTS, &extra)?;
+    let version = recorder.version.clone();
+    let answers = record(&recorder.cases);
+    recorder.finish(answers.map(|answers| json!({ "version": version, "answers": answers })))
 }
 
 /// The answer of vanilla to each case, in hex; `null` for none.

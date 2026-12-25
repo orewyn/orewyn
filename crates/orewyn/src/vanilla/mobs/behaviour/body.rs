@@ -1,5 +1,6 @@
 //! What the goals of one mob see and ask for.
 
+use orewyn_shared::ai::block_of;
 use orewyn_shared::world::mobs::{Graze, MobHive, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -100,6 +101,21 @@ impl Body {
             far <= SEEN * SEEN
         });
         self.players.extend(near.cloned());
+    }
+
+    /// Asks to walk at `speed` to one of a few random blocks at most `side` blocks away and
+    /// `height` up or down.
+    pub(super) fn walk_near(&mut self, [side, height]: [i32; 2], speed: f32) {
+        const TRIES: usize = 10;
+        let [x, y, z] = block_of(self.feet);
+        let targets = (0..TRIES)
+            .map(|_| {
+                let mut near = |r: i32| self.random.next_between(-r, r);
+                [x + near(side), y + near(height), z + near(side)]
+            })
+            .collect();
+        self.wanted = Some(Wanted::Stroll(targets, speed));
+        self.walking = true;
     }
 
     /// The square of the distance from its feet to `to`.
