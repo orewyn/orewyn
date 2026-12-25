@@ -157,6 +157,16 @@ interface events {
     values: list<tuple<string, dialog-value>>,
   }
 
+  /// A click in a message that a plugin sent with a plugin click.
+  record message-click {
+    /// The ID of the plugin that sent the message.
+    plugin: string,
+    /// The plugin's number for the click.
+    id: u32,
+    /// The plugin's own data.
+    data: string,
+  }
+
   /// What a client says happened to a resource pack.
   enum pack-state {
     loaded,
@@ -459,6 +469,8 @@ interface events {
     menu-closed(menu-closed),
     /// `orewyn:player/dialog-answer`.
     dialog-answer(dialog-answer),
+    /// `orewyn:player/message-click`.
+    message-click(message-click),
     /// `orewyn:player/resource-pack`.
     resource-pack(resource-pack),
     /// `orewyn:player/chat`: the message as the player typed it.

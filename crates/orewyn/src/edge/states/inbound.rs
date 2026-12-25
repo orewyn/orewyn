@@ -179,6 +179,8 @@ fn screen(ctx: &EdgeContext, profile: &Profile, control: &mut Control, packet: S
         Serverbound::CustomClickAction(c) => {
             if let Some(answer) = control.dialog.answered(&c) {
                 acted(ctx, profile, ClientAction::DialogAnswer(answer));
+            } else if let Some(click) = control.message_clicks.clicked(&c, Instant::now()) {
+                acted(ctx, profile, ClientAction::MessageClick(click));
             }
         }
         _ => {}

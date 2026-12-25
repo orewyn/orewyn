@@ -42,6 +42,10 @@ impl TestFormat for VanillaContainers {
         bytes(&c.with("data", Nbt::Compound(settings)))
     }
 
+    fn read_test_message(&self, nbt: &[u8]) -> String {
+        string(&decode(nbt), "message").unwrap_or_default()
+    }
+
     fn read_test_instance(&self, nbt: &[u8]) -> TestInstance {
         let Some(Nbt::Compound(c)) = decode(nbt).remove("data") else {
             return TestInstance::default();

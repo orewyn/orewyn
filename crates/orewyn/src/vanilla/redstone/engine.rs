@@ -166,6 +166,10 @@ impl Redstone {
             Kind::Dispenser => self.dispenser_check(h, pos, state),
             Kind::Crafter => self.crafter_check(h, pos, state),
             Kind::Shelf => self.shelf_check(h, pos, state),
+            Kind::TestBlock => {
+                let powered = self.has_neighbor_signal(h, pos);
+                h.test_input(pos, powered);
+            }
             Kind::BigDripleaf => self.dripleaf_neighbor_changed(h, pos, state),
             _ => {}
         }

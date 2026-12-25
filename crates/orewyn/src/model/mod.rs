@@ -145,10 +145,12 @@ pub use status_effect::{
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
-    TestAction, TestBlockMode, TestDescription, TestFormat, TestInstance, TestProgress,
-    TestRotation,
+    GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, TestAction, TestBlockMode,
+    TestDefinition, TestDescription, TestFormat, TestInstance, TestProgress, TestRotation,
 };
-pub use text::{Click, Content, Extra, Hover, KnownItem, Span, Style, Text};
+pub use text::{
+    Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
+};
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
