@@ -49,4 +49,5 @@ pub(super) const BEE: Animal = Animal {
     food: FLOWERS,
     feeds: FLOWERS,
     tamed_by: None,
+    lays: false,
 };

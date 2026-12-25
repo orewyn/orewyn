@@ -131,6 +131,17 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 5. **Failure.** A refusal, a dead address, an instance in online mode or one that should take forwarding and does not ask ends that login with a reason. Nothing else is affected.
 6. **Defaults.** No external instance is configured, and one that is takes no forwarding until `forwarding = "velocity"`: the proxy then signs nothing for it.
 
+### Connection figures
+
+`orewyn:player/connection` ([ADR i1195](../adr/i1195-connection-health.md)) counts what a client sends. The [six questions](#before-you-merge-a-change):
+
+- **test** (`model/health.rs`): every count saturates, and a client adds at most what its packet budget lets through; the figures are one fixed-size record for each connection, never a queue.
+- **review**: it is counted only after a login, from packets that the codecs decoded; no packet body is kept or passed on.
+- **review**: a plugin needs no permission for it, as for the other client events, and gets no packet type, address or content.
+- **test** (`crates/orewyn/tests/it/plugins/connection.rs`): a refused packet is counted and changes nothing else.
+- **review**: a client that goes over its budget is disconnected as before; its last figures are lost.
+- **review**: there is no key for it; without a subscriber nothing reaches the kernel.
+
 ### Backups
 
 `/backup`, its schedule and `orewyn restore` ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):

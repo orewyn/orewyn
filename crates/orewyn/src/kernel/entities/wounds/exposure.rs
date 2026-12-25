@@ -26,6 +26,8 @@ const FIRE_IMMUNE: i32 = -1;
 const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
+/// The mobs that act of the entity type tag `#fall_damage_immune`.
+const FALL_IMMUNE: [&str; 2] = ["bee", "chicken"];
 
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
@@ -124,9 +126,9 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        // What flies takes no harm from a fall, as the bee of `#fall_damage_immune`.
-        let flies = e.living.as_ref().is_some_and(|body| body.flight.is_some());
-        if flies || (e.wounds.exposure.fallen <= 0.0 && drop <= 0.0) {
+        let kind = e.kind.info().map(|i| i.name);
+        let immune = kind.is_some_and(|name| FALL_IMMUNE.contains(&name));
+        if immune || (e.wounds.exposure.fallen <= 0.0 && drop <= 0.0) {
             return;
         }
         let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {

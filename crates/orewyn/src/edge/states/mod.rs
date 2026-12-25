@@ -29,6 +29,7 @@ pub(crate) mod external;
 pub(crate) mod fakes;
 mod gestures;
 pub(crate) mod handshake;
+mod health;
 mod idle;
 mod inbound;
 mod interact;

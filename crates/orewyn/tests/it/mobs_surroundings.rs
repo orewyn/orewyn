@@ -103,3 +103,16 @@ async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
     assert_eq!(flames, 0, "{seen:#?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_chicken_that_falls_far_is_not_hurt() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon chicken 1.5 75 0.5");
+    let mut seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
+    let chicken = spawned(&seen, "chicken")[0];
+    // It flaps down 12 blocks in 6 seconds at most.
+    seen.extend(ann.others_for(Duration::from_secs(8)).await.unwrap());
+    assert!(!seen.contains(&Other::Damaged(chicken)), "{seen:#?}");
+    instance.shutdown().await;
+}

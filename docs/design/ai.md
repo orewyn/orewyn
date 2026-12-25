@@ -180,7 +180,7 @@ Not yet as in vanilla: no hive, pollination, crop growth or sting; a wither rose
 
 The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. A mob has no fire and no status effects yet, so a burning arrow drops raw meat. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
-The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (a bee takes nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
+The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
 Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, the potions do nothing, a sweep passes animals over, no plugin hears of the damage, no kill is counted, and clients are not told the health.
 
@@ -196,7 +196,11 @@ A player tames a wolf with bones: one bone in three does it, with hearts, and th
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Chickens
+
+A grown chicken lays an egg after 6,000 to 12,000 ticks and starts to wait anew: what `minecraft:gameplay/chicken_lay` gives for its variant, a white egg, a brown one of the warm kind or a blue one of the cold kind, with the sound of laying. It lays nothing while the game rule `mob_drops` is off. The mind counts the wait and says when (`MobAction::lays`); the kernel drops the egg. A falling chicken keeps 0.6 of its speed of falling in each tick.
 
 The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
 
@@ -204,6 +208,7 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - Sheep do not eat grass.
+- The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
 - A wolf has no anger: it cannot be hurt and fights for nobody. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.

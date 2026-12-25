@@ -5,7 +5,9 @@ mod breed;
 mod follow_owner;
 mod follow_parent;
 mod ground;
+mod head;
 mod hover;
+mod lay;
 mod leash;
 mod look;
 mod mind;
@@ -46,6 +48,8 @@ pub struct Animal {
     pub feeds: &'static [&'static str],
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.
