@@ -86,6 +86,7 @@ mod game_master_blocks;
 mod game_rules;
 mod game_rules_built;
 mod game_rules_player;
+mod game_test_entities;
 mod game_tests;
 mod gate;
 mod gestures;

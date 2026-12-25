@@ -1,5 +1,6 @@
 //! The carts between the chunk data and the running world.
 
+use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 
 use super::{Cart, Carts, chunk_at};
@@ -53,6 +54,17 @@ impl Carts {
     /// Every cart as chunk data holds it.
     pub(crate) fn all_saved(&self) -> impl Iterator<Item = SavedCart> {
         self.all.values().map(Cart::saved)
+    }
+
+    /// Takes away the carts whose hit box meets `area`, with what they hold. Returns their
+    /// chunks, which have a change to save.
+    pub(crate) fn discard(&mut self, area: &Aabb) -> Vec<ChunkPos> {
+        let body = |c: &Cart| Aabb::of_entity(c.position, 0.98, 0.7);
+        let met = self.all.iter().filter(|(_, c)| body(c).intersects(area));
+        let gone: Vec<u64> = met.map(|(&id, _)| id).collect();
+        gone.iter()
+            .filter_map(|&id| Some(chunk_at(self.take(id)?.position)))
+            .collect()
     }
 
     /// Forgets every cart, for a world that goes back to its template. The numbers go on, so

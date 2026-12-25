@@ -46,18 +46,22 @@ impl State {
         pos: Pos,
         structure: &Structure,
         rotation: StructureRotation,
+        entities: bool,
     ) {
         let size = rotation.size(structure.size);
         self.remove_barriers(world, pos, size);
         let space: Vec<Pos> = around(pos, size, false).collect();
         // Quietly, so that nothing of the last run drops.
         self.set_blocks_to(world, &space, "minecraft:air", false);
+        let low = [0, 1, 2].map(|i| pos[i] + OFFSET[i]);
+        self.discard_entities(world, low, size);
         // The structure turns about its corner, which moves so that the box stays put.
         let [x, _, z] = structure.size;
         let far = rotation.apply([x - 1, 0, z - 1]);
         let origin = [0, 1, 2].map(|i| pos[i] + OFFSET[i] - far[i].min(0));
         let how = Stamp {
             rotation,
+            entities,
             ..Stamp::default()
         };
         self.stamp_structure(world, origin, structure, &how);
