@@ -207,6 +207,17 @@ pub enum Op {
         /// What it asks.
         change: crate::kernel::packs::PackChange,
     },
+    /// A placeholder of a player, from `host:placeholders/write`.
+    Placeholder {
+        /// The plugin that sets it.
+        plugin: String,
+        /// The player.
+        entity: EntityId,
+        /// Its name.
+        name: String,
+        /// The text; `None` removes it.
+        value: Option<String>,
+    },
     /// A change of a player's client: kick, teleport, game mode, abilities.
     Client {
         /// The player.

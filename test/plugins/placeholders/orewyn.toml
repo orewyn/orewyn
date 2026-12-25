@@ -1,0 +1,12 @@
+# Shows other plugins' placeholders, for the integration tests of `host:placeholders`.
+[[plugin]]
+id = "test:placeholders"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:placeholders/read",
+    "host:players/message",
+]
