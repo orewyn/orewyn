@@ -8,10 +8,9 @@ use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
 use crate::edge::states::chat::ChatGate;
 use crate::edge::states::control::Control;
+use crate::edge::states::health;
 use crate::edge::states::idle::Idle;
-use crate::edge::states::inbound;
 use crate::edge::states::switch::{Moves, Next};
-use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::PlayerInfoUpdate;
 use crate::protocol::generated::types::{GameType, PlayerInfoAdd, PlayerInfoEntry};
 use crate::protocol::{Masked, MaskedVec, marker};
@@ -25,8 +24,10 @@ use crate::edge::io::Io;
 use crate::edge::states::world;
 
 mod limits;
+mod wake;
 
-use self::limits::{disconnect, keep_alive, part, within_budget, within_idle_limit};
+use self::limits::{disconnect, keep_alive, part, within_idle_limit};
+use self::wake::Inbound;
 
 /// The most packets that one wake-up handles before the other work of the connection
 /// (commands, chunks, keep-alives) gets its turn.
@@ -58,12 +59,10 @@ pub(crate) async fn run(
     } = end;
     let _online = ctx.shared.join();
     let mut moves = Moves::new();
-    let mut gate = ChatGate::new();
     let mut control = Control::new(entity_id);
     enter(io, ctx, profile, &mut control).await?;
     let s = &ctx.settings;
     let (mut ticker, mut chunk_tick) = timers(s.keep_alive_interval);
-    let mut pending: Option<(i64, Instant)> = None;
     // Registered once: each registration takes the lock that every connection shares.
     let shutdown = ctx.shutdown.cancelled();
     tokio::pin!(shutdown);
@@ -71,8 +70,14 @@ pub(crate) async fn run(
     listed_elsewhere.mark_changed();
     let start = Instant::now();
     let mut heard = start;
-    let mut rate = PacketBudget::new(s.max_packets_per_second, start);
-    let mut idle = Idle::new(start);
+    let mut inbound = Inbound {
+        gate: ChatGate::new(),
+        rate: PacketBudget::new(s.max_packets_per_second, start),
+        idle: Idle::new(start),
+        pending: None,
+        meter: ctx.link.meter(profile.id),
+        burst: health::Burst::default(),
+    };
     loop {
         tokio::select! {
             () = &mut shutdown => {
@@ -98,32 +103,12 @@ pub(crate) async fn run(
             }
             Ok(()) = listed_elsewhere.changed() => control.others.merge(io, ctx, profile.id).await?,
             _ = chunk_tick.tick(), if !moves.lost() && control.chunks.is_due() => control.chunks.pump(io, ctx).await?,
-            _ = ticker.tick() => keep_alive(io, ctx, (start, heard), &mut pending).await?,
-            _ = idle.check.tick() => within_idle_limit(io, ctx, &idle).await?,
+            _ = ticker.tick() => keep_alive(io, ctx, (start, heard), (&mut inbound.pending, &inbound.meter)).await?,
+            _ = inbound.idle.check.tick() => within_idle_limit(io, ctx, &inbound.idle).await?,
             packet = io.next(budget::decode) => {
                 heard = Instant::now();
-                // What arrived with it is handled in this wake-up, up to a limit that
-                // lets the other branches run.
-                let mut next = Some(packet?);
-                let mut left = PACKETS_PER_WAKE;
-                while let Some(packet) = next {
-                    within_budget(io, (&mut rate, &mut idle), &packet, heard).await?;
-                    if let Serverbound::CookieResponse(c) = &packet {
-                        moves.cookie(c);
-                    }
-                    let op = ctx.settings.access.level(profile.id) > 0;
-                    // Nothing can answer for a game instance that is lost.
-                    let kick = if moves.lost() { None } else {
-                        inbound::answer(io, ctx, profile, (&mut gate, op), &mut control, &packet).await?
-                    };
-                    if let Some(key) = kick {
-                        disconnect(io, key).await;
-                        return Err(EdgeError::Refused(key.to_owned()));
-                    }
-                    inbound::incoming(ctx, profile, &mut control, &mut connection.client, &mut pending, packet);
-                    left -= 1;
-                    next = if left == 0 { None } else { io.buffered(budget::decode)? };
-                }
+                let who = (profile, &mut *connection);
+                inbound.wake(io, ctx, who, (&mut control, &moves), (packet?, heard)).await?;
             }
         }
     }

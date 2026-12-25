@@ -7,6 +7,7 @@
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
 | Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash or hang | The link ends, at once or after 30 seconds of silence | Players on that instance | The proxy moves players to another instance, in the order of `cluster.fallback`, on the same connection ([ADR i0279](../adr/i0279-players-of-a-lost-instance-move.md)). |
+| Game instance stops cleanly | It says so on the link | Players on that instance | The proxy moves them first, in the same order, and sends it no new players; then the instance stops ([ADR i1220](../adr/i1220-a-stopping-instance-drains.md)). |
 | Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. The newest login of a player wins across them ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). |
 | Proxy stop | The process is told to stop | Clients on that proxy | With `cluster.transfer-to`, the proxy sends the players in play to another proxy ([ADR i1227](../adr/i1227-a-stopping-proxy-transfers-its-players.md)). Without it they are disconnected. |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |

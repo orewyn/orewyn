@@ -3,7 +3,7 @@
 //! ([ADR i0268](../../../docs/adr/i0268-switching-instances.md)). A standalone
 //! instance has one edge, which has this to itself.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -27,6 +27,8 @@ pub(crate) struct Shared {
     next_entity_id: AtomicI32,
     /// The edge of each linked game instance, by its name.
     games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+    /// On a proxy, the linked game instances that are stopping.
+    draining: Mutex<BTreeSet<String>>,
     /// On a proxy, who is listed on which game instance.
     pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
@@ -47,6 +49,7 @@ impl Shared {
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),
+            draining: Mutex::default(),
             directory: Directory::default(),
             proxy: OnceLock::new(),
             external: OnceLock::new(),
@@ -111,6 +114,22 @@ impl Shared {
             Some(edge) => games.insert(name.to_owned(), edge),
             None => games.remove(name),
         };
+    }
+
+    /// Records whether the game instance `name` is stopping.
+    pub(crate) fn set_draining(&self, name: &str, draining: bool) {
+        let mut names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
+        if draining {
+            names.insert(name.to_owned());
+        } else {
+            names.remove(name);
+        }
+    }
+
+    /// Whether the game instance `name` said that it stops.
+    pub(crate) fn draining(&self, name: &str) -> bool {
+        let names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
+        names.contains(name)
     }
 
     /// The edge of a linked game instance.

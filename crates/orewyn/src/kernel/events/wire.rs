@@ -146,6 +146,8 @@ pub struct ClientEvent {
     pub player: Handle,
     /// Orders the actions of a client across event types.
     pub seq: u64,
+    /// The arrival of the action behind it, if a client's action raised it.
+    pub arrival: Option<u32>,
     /// What it did.
     pub action: ClientAction,
     /// For `orewyn:player/command`: the declaration of a plugin that the line

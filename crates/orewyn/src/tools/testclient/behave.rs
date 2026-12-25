@@ -97,6 +97,25 @@ impl TestClient {
         }
     }
 
+    /// Sends several serverbound packets of one kind in one write, so that they arrive
+    /// together.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the write fails.
+    pub async fn send_together<P>(&mut self, packets: &[P]) -> Result<(), ClientError>
+    where
+        P: crate::protocol::Packet<DirectionMarker = crate::protocol::marker::Serverbound>,
+    {
+        for packet in packets {
+            let mut payload = Vec::new();
+            crate::protocol::write_varint(&mut payload, P::ID);
+            packet.encode(&mut payload);
+            self.conn.queue_frame(&payload);
+        }
+        Ok(self.conn.flush().await?)
+    }
+
     /// Tells the instance that the player stands at `(x, y, z)`.
     ///
     /// # Errors

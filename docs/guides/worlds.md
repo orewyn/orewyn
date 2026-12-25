@@ -123,6 +123,8 @@ keep     = 10        # the oldest are removed
 - A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
 - Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
 
+To copy the world folders with a tool of your own instead, run `save-off` and `save-all flush` first and `save-on` afterwards, as on a vanilla server. A chunk that unloads and a player who leaves are still written in between, so such a copy is not the pinned picture that `backup` takes.
+
 To restore, stop the instance and run:
 
 ```sh
