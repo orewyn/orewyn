@@ -1,5 +1,6 @@
 //! The things that hang on a leash: mobs, and boats, which are no entities.
 
+use crate::kernel::entities::Role;
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::boat;
@@ -65,8 +66,8 @@ impl State {
 
     /// Everything that hangs on a leash, with its holder.
     pub(crate) fn leashed(&self) -> Vec<(EntityId, EntityId)> {
-        let mobs = self.entities.all.iter();
-        let mobs = mobs.filter_map(|(&id, e)| Some((id, e.leash?)));
+        let mobs = self.entities.all.peek(Role::Leashed).into_iter();
+        let mobs = mobs.filter_map(|id| Some((id, self.entities.all.get(&id)?.leash?)));
         let boats = self.chunks.iter().flat_map(|(world, c)| {
             c.boats.iter().filter_map(move |(number, b)| {
                 Some((self.tracking.boat_id(world, number)?, b.leash?))

@@ -1,5 +1,6 @@
 //! The flights of one tick.
 
+use crate::kernel::entities::Role;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::BlockView;
@@ -37,13 +38,11 @@ pub(super) fn facing([x, y, z]: [f64; 3]) -> [f32; 2] {
 impl State {
     /// Moves every thrown thing that a player keeps active, and does what its hit does.
     pub(crate) fn tick_projectiles(&mut self) {
-        let flying: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.shot.is_some() && self.simulates(e))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut flying = self.entities.all.with(Role::Shot);
+        flying.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| self.simulates(e))
+        });
         for id in flying {
             self.step_shot(id);
         }
@@ -56,10 +55,10 @@ impl State {
     /// Renews the ticket of the chunk of each ender pearl in the air, as vanilla does, so that
     /// it flies on with no player near. One whose chunk is still loading keeps its ticket too.
     fn keep_pearls(&mut self) {
-        let pearls: Vec<(String, [f64; 3])> = self
-            .entities
-            .all
-            .values()
+        let shots = self.entities.all.with(Role::Shot);
+        let pearls: Vec<(String, [f64; 3])> = shots
+            .iter()
+            .filter_map(|id| self.entities.all.get(id))
             .filter(|e| {
                 e.shot
                     .as_ref()

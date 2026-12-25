@@ -1,5 +1,6 @@
 //! The mobs that leave the players.
 
+use crate::kernel::entities::Role;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::spawning::{Fate, Watched};
@@ -13,7 +14,10 @@ impl State {
     pub(super) fn despawn(&mut self, players: &BTreeMap<String, Vec<[f64; 3]>>) {
         let mut gone = Vec::new();
         let mut kept = Vec::new();
-        for (&id, e) in &self.entities.all {
+        for id in self.entities.all.with(Role::Natural) {
+            let Some(e) = self.entities.all.get(&id) else {
+                continue;
+            };
             // As `Mob.requiresCustomPersistence`: a leashed mob stays.
             let Some(mob) = e.natural.filter(|_| e.leash.is_none()) else {
                 continue;

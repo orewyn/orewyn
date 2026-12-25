@@ -92,7 +92,7 @@ impl State {
         self.npcs_told();
         self.tracking.trackers = trackers;
         self.entities.leashes_changed.clear();
-        for e in self.entities.all.values_mut() {
+        for (_, e) in self.entities.all.iter_mut_in_place() {
             e.changed.clear();
         }
     }
