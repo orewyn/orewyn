@@ -67,7 +67,8 @@ impl State {
         if let Some(multiplier) = burst
             && let Some(from) = self.parts.positions.get(&attacker).map(|p| [p.x, p.y, p.z])
         {
-            self.wind_burst(&world, from, BURST, multiplier, Some(attacker));
+            let by = Some(attacker);
+            self.wind_burst(&world, from, BURST, multiplier, by, "minecraft:player");
         }
     }
 
