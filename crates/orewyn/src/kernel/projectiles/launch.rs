@@ -215,7 +215,7 @@ impl State {
 
 impl State {
     /// The UUID of a player who is here.
-    pub(super) fn uuid_of(&self, player: EntityId) -> Option<Uuid> {
+    pub(crate) fn uuid_of(&self, player: EntityId) -> Option<Uuid> {
         let found = self.players.iter().find(|&(_, &p)| p == player);
         found.map(|(&uuid, _)| uuid)
     }

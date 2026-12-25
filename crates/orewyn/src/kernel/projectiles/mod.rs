@@ -130,6 +130,13 @@ pub(crate) struct Projectiles {
     bobbers: BTreeMap<EntityId, fishing::Bobber>,
 }
 
+impl Shot {
+    /// The stack that picking it up gives.
+    pub(crate) fn item(&self) -> Option<&ItemStack> {
+        self.arrow.as_ref()?.item.as_ref()
+    }
+}
+
 impl Projectiles {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ready.remove(&player);
