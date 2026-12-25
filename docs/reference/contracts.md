@@ -79,6 +79,7 @@ Version 0.1.0; implemented by the host.
 - `block(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
 - `player(uuid: String) -> Vec<u8>`
 - `entity(target: Handle, plugin: String, number: u32) -> Vec<u8>`
+- `any-entity(target: Handle, uuid: String) -> Vec<u8>`
 
 ## `host:data/write`
 
@@ -89,6 +90,7 @@ Version 0.1.0; implemented by the host.
 - `set-block(target: Handle, x: i32, y: i32, z: i32, key: String, entry: Vec<u8>) -> ()`
 - `set-player(uuid: String, key: String, entry: Vec<u8>) -> ()`
 - `set-entity(target: Handle, plugin: String, number: u32, key: String, entry: Vec<u8>) -> ()`
+- `set-any-entity(target: Handle, uuid: String, key: String, entry: Vec<u8>) -> ()`
 
 ## `host:database/query`
 

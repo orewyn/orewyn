@@ -353,7 +353,7 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Values on items, worlds, chunks, blocks, players and entities
 
-A plugin stores values where they are saved: on an item, a world, a chunk, a block, a player or an entity of a plugin. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
+A plugin stores values where they are saved: on an item, a world, a chunk, a block, a player or an entity. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.
 
 ```rust
 use orewyn::prelude::*;
@@ -389,7 +389,7 @@ fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 # let _ = visit;
 ```
 
-`entity_data`, `set_entity_data`, `share_entity_data` and `remove_entity_data` do the same for an [entity of a plugin](#entities-of-a-plugin). A number names one of your own, and `(plugin ID, number)` one of another plugin, as entity events and hits give them. A value may be set in the call that spawns the entity; a read sees it from the next tick. The values are saved with the entity and go when it is removed. An entity that no plugin spawned, such as a zombie of the spawn cycle, holds none ([ADR i1034](../../adr/i1034-data-that-plugins-store-on-entities.md)).
+`entity_data`, `set_entity_data`, `share_entity_data` and `remove_entity_data` do the same for an [entity of a plugin](#entities-of-a-plugin). A number names one of your own, and `(plugin ID, number)` one of another plugin, as entity events and hits give them. A value may be set in the call that spawns the entity; a read sees it from the next tick. The values are saved with the entity and go when it is removed ([ADR i1034](../../adr/i1034-data-that-plugins-store-on-entities.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -405,6 +405,24 @@ fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
 # let _ = pet;
+```
+
+Any other entity but a player, such as a zombie of the spawn cycle, a dropped item or a placed armour stand, is named by `EntityName::Uuid`. The UUID is in `entity-spawned`, `entity-removed`, `attack` and `interact-entity`, and in what rays and sensors answer. An entity can be written in the handler of its `entity-spawned`. The values go with the entity: a mob that despawns or dies, an item that is picked up, a stand or frame that is broken. Dropped stacks with different values do not merge. NPCs, minecarts, falling blocks and primed TNT hold none ([ADR i1140](../../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
+
+```rust
+use orewyn::data::EntityName;
+use orewyn::events::{HitTarget, PlayerInteractEntity};
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Result<(), Error> {
+    let HitTarget::Entity(entity) = &used.target else {
+        return Ok(());
+    };
+    ctx.set_entity_data(world, EntityName::Uuid(entity.uuid), "acme:claims/owner", "Ann")
+}
+# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# let _ = claim;
 ```
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.

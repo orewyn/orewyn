@@ -36,6 +36,10 @@ impl State {
             return;
         };
         let Some(kind) = e.kind.info() else { return };
+        if event == SPAWNED && self.worlds.wants_named_entities() {
+            let name = (e.world.clone(), e.uuid);
+            self.worlds.publish_named_entity(name, e.values.clone());
+        }
         let (plugin, number) = e
             .owner
             .as_ref()
@@ -54,6 +58,7 @@ impl State {
                 kind: kind.name.to_owned(),
                 plugin,
                 number,
+                uuid: e.uuid.as_u128(),
                 position: e.position,
             }),
             chunk: None,

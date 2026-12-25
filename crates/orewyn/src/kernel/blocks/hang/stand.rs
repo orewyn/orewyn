@@ -61,6 +61,7 @@ impl State {
             rotation: [yaw, 0.0],
             body: PlacedBody::Stand(Box::default()),
             nbt: Vec::new(),
+            values: Vec::new(),
         };
         let mut sound = sound("armor_stand", SoundCategory::Block, random);
         (sound.volume, sound.pitch) = (0.75, 0.8);

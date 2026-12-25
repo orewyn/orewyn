@@ -127,6 +127,7 @@ fn the_stack_of_a_frame_that_generation_hung_is_saved() {
             ..Frame::default()
         }),
         nbt: Vec::new(),
+        values: Vec::new(),
     }]);
     storage.save("orewyn:world", &[chunk]).unwrap();
     let again = open(dir.path())

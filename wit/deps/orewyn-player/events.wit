@@ -424,6 +424,9 @@ interface events {
     plugin: string,
     /// That plugin's number for it, or 0.
     number: u32,
+    /// The high and low half of its UUID; both 0 for a minecart, which has none here.
+    uuid-high: u64,
+    uuid-low: u64,
     position: position,
   }
 

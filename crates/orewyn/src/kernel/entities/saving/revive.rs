@@ -65,9 +65,6 @@ impl State {
             saved.position,
         );
         restore(&mut entity, &saved, loose);
-        if let Some(owner) = owner {
-            entity.values.clone_from(&owner.values);
-        }
         if let Some(key) = key {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);
@@ -170,6 +167,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
     }));
     if let Some(state) = &saved.state {
         entity.data = state.data;
+        entity.values.clone_from(&state.values);
         entity.steered = state.steered;
         let synced: Vec<Metadata> = serde_json::from_slice(&state.synced).unwrap_or_default();
         entity.metadata = synced;

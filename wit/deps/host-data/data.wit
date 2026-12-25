@@ -4,7 +4,9 @@ package host:data@0.1.0;
 /// `host:data/read`. A read sees the values as the last tick left them and never loads a
 /// chunk: it answers from the loaded and the fetched ones. A player is named by its UUID and is
 /// answered from its saved data, online or not. An entity of a plugin is named by the ID of that
-/// plugin, empty for the calling one, its world and its number.
+/// plugin, empty for the calling one, its world and its number. Any entity but a player is
+/// also named by its world and UUID, such as a mob of the spawn cycle or a placed armour
+/// stand.
 ///
 /// The answer is a binary NBT compound with one entry for each key, `<plugin ID>/<name>`, and
 /// is empty when there is none. An entry is a compound with the value in `v`, and `s` when
@@ -28,10 +30,13 @@ interface read {
 
   /// The values of the entity that `plugin` spawned with this number.
   entity: func(target: world-handle, plugin: string, number: u32) -> result<list<u8>, string>;
+
+  /// The values of the entity with this UUID, written with or without hyphens.
+  any-entity: func(target: world-handle, uuid: string) -> result<list<u8>, string>;
 }
 
 /// Stores values on worlds, loaded chunks, their blocks, players and
-/// entities of plugins. Needs the permission
+/// entities. Needs the permission
 /// `host:data/write`. A write applies after the plugin calls of this tick, in the order asked,
 /// and is saved with its owner. A block loses its values when it becomes another block. A player
 /// takes values when it is online or was saved before.
@@ -59,4 +64,7 @@ interface write {
 
   /// Sets one key of the entity that `plugin` spawned with this number.
   set-entity: func(target: world-handle, plugin: string, number: u32, key: string, entry: list<u8>) -> result<_, string>;
+
+  /// Sets one key of the entity with this UUID.
+  set-any-entity: func(target: world-handle, uuid: string, key: string, entry: list<u8>) -> result<_, string>;
 }
