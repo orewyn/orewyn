@@ -173,6 +173,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         play: crate::kernel::pause::PlayState::default(),
         statistics: BTreeMap::new(),
         news: crate::kernel::plugin_progress::News::default(),
+        item_flow: crate::kernel::item_flow::ItemFlow::default(),
         advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),
         cameras: BTreeMap::new(),

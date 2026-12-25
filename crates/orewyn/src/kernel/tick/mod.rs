@@ -83,6 +83,8 @@ pub(crate) struct State {
     pub advancements: BTreeMap<EntityId, crate::kernel::advancements::Watched>,
     /// What plugins are told of statistics and advancements.
     pub news: crate::kernel::plugin_progress::News,
+    /// The count of items, while a plugin listens to their flow.
+    pub item_flow: crate::kernel::item_flow::ItemFlow,
     /// The pose of each player.
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
@@ -218,6 +220,7 @@ impl State {
         self.flush_blocks();
         self.tick_senses();
         self.track_entities();
+        self.count_item_flow();
         self.autosave_players();
         self.end_autosave(autosave);
         self.periodic_saves();

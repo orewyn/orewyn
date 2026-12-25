@@ -251,6 +251,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-flow"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-greeter-consumer"
 version = "0.0.2"
 dependencies = [

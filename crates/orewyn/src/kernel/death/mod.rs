@@ -4,6 +4,7 @@
 //! A dead player stays where it fell, does nothing and takes nothing until its client asks to
 //! respawn. Plugins decide both ([ADR i0960](../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)).
 
+use crate::kernel::item_flow::Cause;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::game_rules::{
@@ -156,6 +157,7 @@ impl State {
         if keep || spectator {
             return;
         }
+        self.player_flow(player, None, Cause::Death);
         let level = self.experience(player).level;
         let inventory = self.inventory(player);
         // The result of the crafting grid is only a preview of what closing gave back.

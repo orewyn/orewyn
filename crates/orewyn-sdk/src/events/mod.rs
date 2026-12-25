@@ -34,6 +34,7 @@ mod custom_click;
 mod damage;
 mod decisions;
 mod dialog;
+mod flow;
 mod hit;
 mod interaction;
 mod item;
@@ -85,6 +86,7 @@ pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
+pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,

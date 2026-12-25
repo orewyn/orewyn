@@ -1,5 +1,6 @@
 //! What a broken block drops: its loot table, with the tool of who broke it.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::BLOCK_DROPS;
@@ -49,7 +50,7 @@ impl State {
         explosion_radius: Option<f32>,
     ) {
         for stack in self.block_loot(world, pos, state, breaker, explosion_radius) {
-            self.drop_from_block(world, pos, stack);
+            self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
         }
     }
 

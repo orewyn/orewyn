@@ -1,5 +1,6 @@
 //! The flight, merging and end of loose entities in one tick, as vanilla's.
 
+use crate::kernel::item_flow::{Cause, Holder};
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
@@ -139,6 +140,14 @@ impl State {
             physics.is_none_or(|p| fly(e, orb, chunks, &*p))
         });
         if age >= LIFE || !kept {
+            let cause = if kept {
+                Cause::Destroyed
+            } else {
+                Cause::Despawned
+            };
+            let cause = if age >= LIFE { Cause::Despawned } else { cause };
+            let holder = Holder::Entity(e.uuid);
+            self.item_flow.note(holder, None, cause);
             self.remove_entity(id);
         }
     }

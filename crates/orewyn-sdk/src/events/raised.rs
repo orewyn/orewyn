@@ -22,6 +22,7 @@ use super::custom_click::PlayerCustomClick;
 use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
 use super::effect::PlayerEffectChange;
+use super::flow::ItemFlow;
 use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
@@ -187,6 +188,8 @@ pub enum Raised {
     AdvancementDone(AdvancementDone),
     /// `orewyn:advancement/revoke`.
     AdvancementRevoke(AdvancementRevoke),
+    /// `orewyn:world/item-flow`.
+    ItemFlow(ItemFlow),
     /// `orewyn:statistic/change`.
     StatisticChange(StatisticChange),
     /// An event that a plugin defines. The payload is that plugin's own bytes.

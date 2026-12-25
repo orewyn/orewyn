@@ -1,6 +1,8 @@
 //! The screens and slots of the minecarts that hold items.
 
+use crate::kernel::item_flow::{Cause, Holder};
 use crate::kernel::minecart::Cart;
+use crate::kernel::minecart::Carts;
 use orewyn_shared::world::loot::ContainerLoot;
 
 use super::layout::Open;
@@ -77,6 +79,8 @@ impl State {
         if fill(&*book, &*format, &items.table, loot, size, &mut data).is_some() {
             *held = unfilled;
             chunks.set_cart_contents(cart, items, &data);
+            let holder = Holder::Entity(Carts::uuid(world, cart));
+            self.item_flow.note(holder, None, Cause::Loot);
         }
     }
 

@@ -1,6 +1,7 @@
 //! What plugins read and change of inventories and containers (`host:inventory`,
 //! [ADR i0440](../../../../../docs/adr/i0440-plugins-change-inventories.md)).
 
+use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -51,6 +52,9 @@ impl State {
     ) {
         if !self.clients.contains_key(&player) {
             return;
+        }
+        if !matches!(op, InventoryOp::Select(_)) {
+            self.player_flow(player, None, Cause::Plugin);
         }
         let own = &mut self.inventories.players.entry(player).or_default().own;
         let old = before.players.entry(player).or_insert_with(|| own.clone());
@@ -121,6 +125,7 @@ impl State {
             if changes.is_empty() {
                 continue;
             }
+            self.block_flow(world, block, None, Cause::Plugin);
             let data = self.read_container(world, block);
             self.set_container_slots(world, block, kind, data, &changes);
             self.show_viewers(world, block, None);

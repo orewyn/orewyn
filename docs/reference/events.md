@@ -582,6 +582,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/item-flow`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/lightning-strike`
 
 Raised with a world: yes.

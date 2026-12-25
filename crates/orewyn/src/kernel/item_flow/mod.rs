@@ -1,0 +1,186 @@
+//! `orewyn:world/item-flow`: each item that is made, destroyed or moved between owners
+//! ([ADR i1197](../../../../docs/adr/i1197-item-flow-is-a-count-of-the-owners.md)).
+//!
+//! While a plugin listens, the end of each tick counts what every owner holds and compares that
+//! with the last count. What the counts differ by is the flow, so the sum of the events is what
+//! is there. The places that act only name a cause.
+
+mod census;
+mod diff;
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::Pos;
+use uuid::Uuid;
+
+use crate::kernel::events::chain::New;
+use crate::kernel::events::wire::Body;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The event.
+const ITEM_FLOW: &str = "orewyn:world/item-flow";
+
+/// Who holds items.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Holder {
+    /// A player: inventory, ender chest, cursor, open station and plugin menu.
+    Player(Uuid),
+    /// A dropped item, a projectile, a minecart, an armour stand or a frame.
+    Entity(Uuid),
+    /// A block that holds items.
+    Block(String, Pos),
+}
+
+/// Why a count changed. The numbers cross to the plugins: add at the end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Cause {
+    Moved,
+    PickedUp,
+    Dropped,
+    Death,
+    Other,
+    Loaded,
+    Unloaded,
+    Mined,
+    Loot,
+    Crafted,
+    Smelted,
+    Used,
+    Command,
+    Plugin,
+    Creative,
+    Despawned,
+    Destroyed,
+}
+
+impl Cause {
+    /// Whether what changed for this cause may have gone to, or come from, another owner.
+    /// The others make or destroy.
+    const fn moves(self) -> bool {
+        matches!(
+            self,
+            Self::Moved | Self::PickedUp | Self::Dropped | Self::Death | Self::Other
+        )
+    }
+}
+
+/// What makes two items the same here: the ID, and a hash of the changed components, 0 for
+/// none. Damage is left out, so that wear is no flow.
+pub(crate) type Item = (Arc<str>, u64);
+
+/// What the kernel keeps about the flow of items.
+#[derive(Debug, Default)]
+pub(crate) struct ItemFlow {
+    /// Whether a plugin listened at the end of the last tick.
+    on: bool,
+    /// The causes named in this tick, by owner and item ID; `None` for all of its items.
+    notes: BTreeMap<(Holder, Option<Arc<str>>), Cause>,
+    /// Why the item entities that spawn now are new.
+    spawning: Option<Cause>,
+    last: census::Census,
+    /// The events of the last count, for the next tick.
+    out: Vec<New>,
+}
+
+impl ItemFlow {
+    /// Names why `item` of `holder`, or each of its items, changes in this tick.
+    // ponytail: one cause for each owner and item in a tick; the last one wins. Upgrade path:
+    // a cause on each change, once an inventory has one way to write it.
+    pub(crate) fn note(&mut self, holder: Holder, item: Option<&str>, cause: Cause) {
+        if self.on {
+            self.notes.insert((holder, item.map(Arc::from)), cause);
+        }
+    }
+
+    /// Takes note of an item entity that just spawned.
+    pub(crate) fn spawned(&mut self, uuid: Uuid) {
+        if let Some(cause) = self.spawning {
+            self.note(Holder::Entity(uuid), None, cause);
+        }
+    }
+
+    fn cause(&self, holder: &Holder, item: &Arc<str>) -> Option<Cause> {
+        let named = (holder.clone(), Some(Arc::clone(item)));
+        self.notes
+            .get(&named)
+            .or_else(|| self.notes.get(&(holder.clone(), None)))
+            .copied()
+    }
+}
+
+impl State {
+    /// Names why the items of a player change in this tick.
+    pub(crate) fn player_flow(&mut self, player: EntityId, item: Option<&str>, cause: Cause) {
+        if self.item_flow.on
+            && let Some(uuid) = self.uuid_of(player)
+        {
+            self.item_flow.note(Holder::Player(uuid), item, cause);
+        }
+    }
+
+    /// Whether items are counted now, so that a cause is worth working out.
+    pub(crate) const fn flowing(&self) -> bool {
+        self.item_flow.on
+    }
+
+    /// Names why the items of a block change in this tick.
+    pub(crate) fn block_flow(&mut self, world: &str, pos: Pos, item: Option<&str>, cause: Cause) {
+        if self.item_flow.on {
+            let holder = Holder::Block(world.to_owned(), pos);
+            self.item_flow.note(holder, item, cause);
+        }
+    }
+
+    /// Names an item entity as destroyed: burnt, blown up or struck.
+    pub(crate) fn entity_destroyed(&mut self, id: EntityId) {
+        if let Some(e) = self.entities.all.get(&id) {
+            self.item_flow
+                .note(Holder::Entity(e.uuid), None, Cause::Destroyed);
+        }
+    }
+
+    /// Runs `act`, which drops items that are new for `cause`.
+    pub(crate) fn making(&mut self, cause: Cause, act: impl FnOnce(&mut Self)) {
+        let before = self.item_flow.spawning.replace(cause);
+        act(self);
+        self.item_flow.spawning = before;
+    }
+
+    /// The events of what the last count found.
+    pub(crate) fn item_flow_events(&mut self) -> Vec<New> {
+        std::mem::take(&mut self.item_flow.out)
+    }
+
+    /// Counts the items at the end of a tick, if a plugin listens.
+    pub(crate) fn count_item_flow(&mut self) {
+        if !self.watched(ITEM_FLOW) {
+            self.item_flow = ItemFlow::default();
+            return;
+        }
+        let mut last = std::mem::take(&mut self.item_flow.last);
+        let now = self.item_census(std::mem::take(&mut last.blocks));
+        let flows = diff::flows(&last, &now, &self.item_flow);
+        let events = flows
+            .into_iter()
+            .map(|flow| {
+                let region = self.region_at_point(&flow.world, flow.at);
+                New {
+                    event: ITEM_FLOW.to_owned(),
+                    region,
+                    body: Body::Custom(flow.payload()),
+                    world: flow.world,
+                    reply: None,
+                }
+            })
+            .collect();
+        self.item_flow = ItemFlow {
+            on: true,
+            notes: BTreeMap::new(),
+            spawning: None,
+            last: now,
+            out: events,
+        };
+    }
+}
