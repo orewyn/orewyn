@@ -3,6 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -122,10 +123,7 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     drop(ann);
     instance.shutdown().await;
 
-    let files = folder.join("players/advancements");
-    let file = std::fs::read_dir(files).unwrap().next().unwrap().unwrap();
-    let saved: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(file.path()).unwrap()).unwrap();
+    let saved = saved(&folder);
     for (advancement, criterion) in [
         ("adventure/adventuring_time", "minecraft:plains"),
         ("husbandry/plant_seed", "wheat"),
@@ -134,8 +132,7 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
         ("nether/loot_bastion", "loot_bastion_other"),
         ("end/enter_end_gateway", "entered_end_gateway"),
     ] {
-        let criteria = &saved[format!("minecraft:{advancement}")]["criteria"];
-        assert!(criteria[criterion].is_string(), "{advancement}: {saved:#}");
+        earned(&saved, advancement, criterion);
     }
 
     let instance = start(&config, "stone").await;
@@ -144,4 +141,16 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     let mut told = Told::default();
     told.hear(&mut ann, "story/mine_stone", "get_stone").await;
     instance.shutdown().await;
+}
+
+/// The advancements file of the one player of the world in `folder`.
+pub(crate) fn saved(folder: &Path) -> serde_json::Value {
+    let files = folder.join("players/advancements");
+    let file = std::fs::read_dir(files).unwrap().next().unwrap().unwrap();
+    serde_json::from_str(&std::fs::read_to_string(file.path()).unwrap()).unwrap()
+}
+
+pub(crate) fn earned(saved: &serde_json::Value, advancement: &str, criterion: &str) {
+    let criteria = &saved[format!("minecraft:{advancement}")]["criteria"];
+    assert!(criteria[criterion].is_string(), "{advancement}: {saved:#}");
 }

@@ -383,6 +383,34 @@ timeout = "open"
 min     = 0
 max     = 2048000
 
+# A player is about to get or lose a status effect. A cancel keeps the effects as they are.
+# `amplifier` is the level minus one, `duration` is in ticks; the largest number is one that
+# never ends. A removal ignores both.
+[event."orewyn:player/effect-change"]
+world = true
+
+[event."orewyn:player/effect-change".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/effect-change".field.amplifier]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 255
+
+[event."orewyn:player/effect-change".field.duration]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 2147483647
+
 # A player is about to drop an item. A cancel keeps it where it was.
 [event."orewyn:player/drop-item"]
 world = true

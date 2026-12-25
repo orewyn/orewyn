@@ -6,6 +6,7 @@ use crate::model::{Extra, SampleEntry, Span, StatusRequest, StatusView, Style, T
 mod build_events;
 mod changes;
 mod client;
+mod effect_events;
 mod events;
 mod item_events;
 mod pack;

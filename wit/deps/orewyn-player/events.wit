@@ -329,6 +329,29 @@ interface events {
     count: u8,
   }
 
+  /// What happens to a status effect.
+  enum effect-action {
+    /// The player gets it, or gets it anew.
+    add,
+    /// The player loses it.
+    remove,
+  }
+
+  /// The body of `orewyn:player/effect-change`: a status effect that a player is about to
+  /// get or lose.
+  record effect-request {
+    player: player-handle,
+    /// Its name, such as `speed`.
+    effect: string,
+    action: effect-action,
+    /// The level minus one.
+    amplifier: u8,
+    /// Ticks, or -1 for one that never ends.
+    duration: s32,
+    /// Whether it shows particles.
+    particles: bool,
+  }
+
   /// The body of `orewyn:player/damage-item`: an item that is about to lose durability.
   record item-damage-request {
     player: player-handle,

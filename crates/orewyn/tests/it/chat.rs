@@ -63,3 +63,28 @@ async fn a_plugin_cancels_changes_and_formats_chat_and_picks_who_hears_it() {
         instance.shutdown().await;
     }
 }
+
+/// A decision on one field leaves the recipients as they were
+/// (orewyn/orewyn#972), and a set that decisions emptied stays empty.
+#[tokio::test]
+async fn a_decision_on_the_format_or_message_alone_keeps_every_recipient() {
+    for scope in SCOPES {
+        let instance = plugins::start(&only("test:chat", scope), TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        let (mut bob, _) = join(&instance, "Bob").await;
+        heard(&mut ann).await;
+        for (typed, line) in [("hi", "[gold][Ann] hi"), ("only psst", "<Ann> psst")] {
+            ann.say(typed).await.unwrap();
+            assert_eq!(heard(&mut ann).await, [said(line)], "{scope}");
+            assert_eq!(heard(&mut bob).await, [said(line)], "{scope}");
+        }
+        instance.shutdown().await;
+
+        let instance = plugins::start(&only("test:chat", scope), TWO_WORLDS).await;
+        let (mut ann, _) = join(&instance, "Ann").await;
+        heard(&mut ann).await;
+        ann.say("mumble").await.unwrap();
+        assert_eq!(heard(&mut ann).await, [], "{scope}");
+        instance.shutdown().await;
+    }
+}

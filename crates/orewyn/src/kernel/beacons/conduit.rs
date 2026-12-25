@@ -99,10 +99,11 @@ impl State {
             if away >= f64::from(range).powi(2) || !self.in_water_or_rain(player) {
                 continue;
             }
-            self.living(player).add_effect(EffectInstance {
+            let power = EffectInstance {
                 ambient: true,
                 ..EffectInstance::new(Effect::ConduitPower, 0, DURATION)
-            });
+            };
+            self.give_effect_to(player, power);
         }
     }
 }

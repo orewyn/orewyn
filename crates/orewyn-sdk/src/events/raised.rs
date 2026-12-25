@@ -20,6 +20,7 @@ use super::containers::{
 };
 use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
+use super::effect::PlayerEffectChange;
 use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
     PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
@@ -110,6 +111,8 @@ pub enum Raised {
     PlayerPickupItem(PlayerPickupItem),
     /// `orewyn:player/consume-item`.
     PlayerConsumeItem(PlayerConsumeItem),
+    /// `orewyn:player/effect-change`.
+    PlayerEffectChange(PlayerEffectChange),
     /// `orewyn:player/damage-item`.
     PlayerDamageItem(PlayerDamageItem),
     /// `orewyn:player/break-block`.
