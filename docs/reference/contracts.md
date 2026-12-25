@@ -270,6 +270,8 @@ Version 0.2.0; implemented by the host.
 
 - `open(player: Handle, menu: u32, rows: u8, title: Vec<u8>, items: Vec<u8>) -> ()`
 - `open-screen(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>) -> ()`
+- `open-with-slots(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>, open_slots: Vec<u8>) -> ()`
+- `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
@@ -515,11 +517,14 @@ Version 0.1.0; exclusive: one provider.
 
 ## `orewyn:service-storage/api`
 
-Version 0.2.0; exclusive: one provider.
+Version 0.3.0; exclusive: one provider.
 
 - `open(settings: String) -> ()`
 - `get(key: String) -> Vec<u8>`
 - `put(writer: String, seq: u64, oldest: u64, key: String, epoch: u64, value: Vec<u8>) -> bool`
+- `keys(prefix: String) -> Vec<u8>`
+- `claim(key: String, holder: String, gone: String) -> Vec<u8>`
+- `release(writer: String, seq: u64, oldest: u64, key: String, epoch: u64) -> bool`
 - `close() -> ()`
 
 ## `orewyn:world-gen/api`

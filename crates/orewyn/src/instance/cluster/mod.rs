@@ -5,6 +5,7 @@
 mod calls;
 mod game;
 mod outbox;
+mod players;
 mod plugins;
 pub mod protocol;
 mod proxy;
@@ -19,9 +20,10 @@ use crate::net::link::{Identity, InstanceName, Limits, Link, Role, connect};
 pub(super) use calls::Calls;
 pub(super) use game::accept_proxies;
 pub use outbox::{Delivery, Outbox};
+pub(in crate::instance) use players::PlayerHolds;
 pub use proxy::Proxy;
-pub(super) use service::ServiceLink;
 pub use service::{Claim, Service, ServiceStorage, WriteId, open_service_storage};
+pub(super) use service::{ServiceEnd, ServiceLink};
 
 /// Stops the config of an instance with no worlds from starting one.
 pub(super) fn refuse_without_worlds(config: &Config) -> anyhow::Result<()> {

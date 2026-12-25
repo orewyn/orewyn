@@ -6,6 +6,7 @@ use std::sync::Arc;
 use tokio::runtime::{Handle, RuntimeFlavor};
 
 use crate::config::Config;
+use crate::instance::cluster::{Outbox, PlayerHolds};
 use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
     advancements, commands, facts, hardcore, player_store, replay, settings, vanilla,
@@ -26,6 +27,8 @@ pub(super) struct Start<'a> {
     pub(super) access: Arc<Access>,
     /// Where the cluster calls of the plugins go.
     pub(super) calls: ClusterCalls,
+    /// Where the players of a cluster are kept.
+    pub(super) outbox: Option<Outbox>,
 }
 
 /// The running kernel, and what the listener needs of what was loaded.
@@ -35,6 +38,7 @@ pub(super) struct Loaded {
     pub(super) blocks: Arc<orewyn_shared::world::BlockRegistry>,
     pub(super) spawns: crate::model::Spawns,
     pub(super) registries: crate::model::RegistrySync,
+    pub(super) players: Option<PlayerHolds>,
 }
 
 /// Runs `work`, which blocks, so that the other tasks of a runtime with
@@ -60,6 +64,7 @@ pub(super) fn load(
         providers,
         access,
         calls,
+        outbox,
     } = start;
     let registries = vanilla::load(&config.data_dir)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
@@ -80,7 +85,8 @@ pub(super) fn load(
     let services = settings::services(config, link, names, calls)?;
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
-    let mut players = player_store::settings(config, chunked.physics, &items)?;
+    let holds = outbox.map(PlayerHolds::new);
+    let mut players = player_store::settings(config, chunked.physics, &items, holds.as_ref())?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes);
@@ -116,5 +122,13 @@ pub(super) fn load(
         blocks: chunked.blocks,
         spawns,
         registries,
+        players: holds,
     })
+}
+
+/// Says why each plugin that is off is off.
+pub(crate) fn log_disabled(host: &Host) {
+    for (plugin, why) in &host.report().disabled {
+        tracing::info!(%plugin, "plugin is off: {why}");
+    }
 }

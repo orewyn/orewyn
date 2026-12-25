@@ -38,6 +38,7 @@ mod outside;
 mod payment;
 mod pick;
 mod place;
+mod plugin_menu;
 mod record;
 mod screen;
 pub(crate) mod signal;
@@ -74,6 +75,7 @@ pub(crate) struct Inventory {
     pub selected: u8,
     pub open: Option<Open>,
     pub drag: click::Drag,
+    pub menu: Option<plugin_menu::PluginMenu>,
     /// The number of the last container window.
     pub windows: i32,
     pub experience: Experience,
@@ -96,6 +98,7 @@ impl Default for Inventory {
             selected: 0,
             open: None,
             drag: click::Drag::default(),
+            menu: None,
             windows: 0,
             experience: Experience::default(),
             book: RecipeBook::default(),

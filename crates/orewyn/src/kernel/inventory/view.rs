@@ -1,14 +1,11 @@
 //! The slots of a screen: read from where they are kept, written back and shown.
 
-use std::borrow::Cow;
-
 use crate::model::PlayerCommand;
 use crate::model::item::{ContainerData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{Board, Rule, Slot};
 use super::container::Kind;
-use super::layout::menu;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -24,6 +21,7 @@ impl State {
             SlotRef::Own(i) => slot(&inventory.own, i),
             SlotRef::Ender(i) => slot(&inventory.ender, i),
             SlotRef::Table(i) => slot(&inventory.table, i),
+            SlotRef::Menu(i) => slot(&inventory.menu.as_ref()?.slots, i),
             SlotRef::Cart(i) => {
                 let open = inventory.open.as_ref()?;
                 slot(&self.cart_slots(open), i)
@@ -98,6 +96,7 @@ impl State {
                 SlotRef::Own(i) => inventory.own.get_mut(i),
                 SlotRef::Ender(i) => inventory.ender.get_mut(i),
                 SlotRef::Table(i) => inventory.table.get_mut(i),
+                SlotRef::Menu(i) => inventory.menu.as_mut().and_then(|m| m.slots.get_mut(i)),
                 SlotRef::Block(pos, i) => {
                     if let Some(b) = blocks.iter_mut().find(|b| b.0 == pos) {
                         b.1.push((i, stack));
@@ -196,8 +195,7 @@ impl State {
             dragged: Vec::new(),
         };
         board.refresh();
-        let (menu, title) = open.as_ref().map(menu).unzip();
-        let menu = menu.map(Cow::Borrowed);
+        let (menu, title, plugin_menu) = self.heading(player, open.as_ref());
         let timers = open.as_ref().and_then(|o| self.screen_timers(o));
         let stonecutter = open
             .as_ref()
@@ -220,12 +218,14 @@ impl State {
             let page = self.read_container(&o.world, o.used).page;
             i16::try_from(page).unwrap_or(i16::MAX)
         });
-        let slots = board.slots.into_iter().take(layout.visible);
+        let mut slots: Vec<_> = board.slots.into_iter().map(|s| s.stack).collect();
+        slots.truncate(layout.visible);
+        self.show_locked(player, &mut slots);
         let window = Window {
             id: open.as_ref().map_or(0, |o| o.window),
             menu,
-            title: title.unwrap_or_default(),
-            slots: slots.map(|s| s.stack).collect(),
+            title,
+            slots,
             cursor: self.inventory(player).cursor.clone(),
             timers,
             stonecutter,
@@ -234,6 +234,7 @@ impl State {
             smithing,
             beacon,
             page,
+            plugin_menu,
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
         self.publish_inventory(player);

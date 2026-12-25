@@ -6,7 +6,7 @@ mod operators;
 #[cfg(feature = "java")]
 pub(crate) use front::random_uuid;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call};
-pub(crate) use load::off_the_runtime;
+pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
 
 use crate::instance::{cluster, commands, folder_watch, replay};
@@ -44,6 +44,8 @@ pub struct Instance {
     service: tokio::sync::watch::Receiver<bool>,
     /// The writes that wait for the service instance.
     outbox: Option<cluster::Outbox>,
+    /// The players held there and the link, which end last.
+    service_end: cluster::ServiceEnd,
     tasks: TaskTracker,
     accept: JoinHandle<()>,
     host: Host,
@@ -124,6 +126,7 @@ impl Instance {
             recording,
             providers,
             access: Arc::clone(&access),
+            outbox: service.outbox(),
         };
         let load::Loaded {
             host,
@@ -131,6 +134,7 @@ impl Instance {
             blocks,
             spawns,
             registries,
+            players,
         } = off_the_runtime(|| load::load(start, &link, events))?;
         log_disabled(&host);
         let console = link.clone();
@@ -148,6 +152,7 @@ impl Instance {
             access,
             spawns,
             registries: &registries,
+            players: players.clone(),
         };
         let Listening {
             addr,
@@ -155,7 +160,7 @@ impl Instance {
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
         let outbox = service.outbox();
-        let service = service.start(&shutdown, &tasks, relay);
+        let (service, service_end) = service.start(players, relay);
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {
@@ -163,6 +168,7 @@ impl Instance {
             shutdown,
             service,
             outbox,
+            service_end,
             tasks,
             accept,
             host,
@@ -235,14 +241,8 @@ impl Instance {
             tracing::warn!("some connections did not close within {SHUTDOWN_GRACE:?}");
         }
         self.host.shutdown();
+        self.service_end.close().await;
         // After the last save, which its clients are told of.
         self.admin.shutdown_management().await;
-    }
-}
-
-/// Says why each plugin that is off is off.
-pub(crate) fn log_disabled(host: &Host) {
-    for (plugin, why) in &host.report().disabled {
-        tracing::info!(%plugin, "plugin is off: {why}");
     }
 }

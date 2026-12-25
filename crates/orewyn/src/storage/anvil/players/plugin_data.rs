@@ -24,8 +24,7 @@ impl WorldFolder {
             return Ok(None);
         }
         let root = read_gzip_nbt(&path)?;
-        let values = root.get(KEY).and_then(Nbt::as_compound);
-        Ok(Some(values.map(encode_to_vec).unwrap_or_default()))
+        Ok(Some(values_of(&root)))
     }
 
     /// Writes the values of a player into its file; empty removes them.
@@ -36,15 +35,31 @@ impl WorldFolder {
     pub fn write_player_values(&self, uuid: Uuid, mut values: &[u8]) -> Result<(), AnvilError> {
         let path = self.player_dat(uuid);
         let mut root = read_gzip_nbt(&path)?;
-        if values.is_empty() {
-            root.remove(KEY);
-        } else {
-            let values = NbtCompound::decode_stored(&mut values).map_err(|e| AnvilError::Nbt {
-                what: path.display().to_string(),
-                reason: e.to_string(),
-            })?;
-            root.insert(KEY, Nbt::Compound(values));
-        }
+        set_values(&mut root, &mut values, &path)?;
         write_gzip_nbt(&path, &root)
     }
+}
+
+/// The values under [`KEY`], empty when there are none.
+pub(super) fn values_of(root: &NbtCompound) -> Vec<u8> {
+    let values = root.get(KEY).and_then(Nbt::as_compound);
+    values.map(encode_to_vec).unwrap_or_default()
+}
+
+/// Puts `values` under [`KEY`]; empty removes them. `path` names them in an error.
+pub(super) fn set_values(
+    root: &mut NbtCompound,
+    values: &mut &[u8],
+    path: &std::path::Path,
+) -> Result<(), AnvilError> {
+    if values.is_empty() {
+        root.remove(KEY);
+    } else {
+        let values = NbtCompound::decode_stored(values).map_err(|e| AnvilError::Nbt {
+            what: path.display().to_string(),
+            reason: e.to_string(),
+        })?;
+        root.insert(KEY, Nbt::Compound(values));
+    }
+    Ok(())
 }

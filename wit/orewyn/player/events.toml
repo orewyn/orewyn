@@ -336,6 +336,11 @@ world = true
 [event."orewyn:player/settings"]
 world = true
 
+# The server gives the player's own client a velocity: knockback, an explosion, a pull or a
+# launch. It reaches plugins before the moves that it can explain.
+[event."orewyn:player/push"]
+world = true
+
 # A player uses a player or an entity. A cancel leaves it as it is.
 [event."orewyn:player/interact-entity"]
 world = true

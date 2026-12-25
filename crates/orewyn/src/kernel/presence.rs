@@ -137,6 +137,7 @@ impl State {
         self.stow(uuid);
         self.count_leave(uuid);
         self.save_uuid(uuid);
+        self.places.departed.push(uuid);
         if let Some(entity) = self.players.remove(&uuid) {
             self.worlds.set_online(uuid, false);
             self.notify_presence(entity, Notice::Left);
