@@ -56,14 +56,28 @@ pub fn text(
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
         let own = plan.generated.iter().find(|(id, ..)| id == w);
-        if let Some(g) = own.map(|(_, g, _)| g).or(plan.generator.as_ref()) {
+        let generator = own.map(|(_, g, _)| g).or(plan.generator.as_ref());
+        let flat = plan.arena && own.is_none();
+        if flat {
+            out.push_str("generator = \"vanilla:overworld\"\npreset = \"flat\"\n");
+        } else if let Some(g) = generator {
             let _ = writeln!(out, "generator = {g:?}");
         }
         if plan.physics {
             out.push_str("physics = \"vanilla:physics\"\n");
         }
-        if let Some((.., seed)) = own {
+        // The arena's world seed is the scenario's: without one, each run draws its own.
+        let seed = own.map(|(.., seed)| seed.to_string());
+        if let Some(seed) = seed.or_else(|| flat.then(|| plan.seed.to_string())) {
             let _ = writeln!(out, "seed = \"{seed}\"");
+        }
+        if flat {
+            // A table of the world, so it comes after its keys. The floor's top is at y = 63.
+            let _ = writeln!(
+                out,
+                "[worlds.{w:?}.flat]\nlayers = [\"minecraft:bedrock\", \"127*minecraft:stone\"]\n\
+                 structure-sets = []"
+            );
         }
     }
     out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");

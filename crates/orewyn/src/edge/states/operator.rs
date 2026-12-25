@@ -1,7 +1,7 @@
 //! Telling a client its own operator level, which its shortcuts such as the
 //! game mode switcher need.
 
-use crate::protocol::generated::play::clientbound::EntityEvent;
+use crate::protocol::generated::play::clientbound::{EntityEvent, GameEvent};
 use crate::protocol::marker;
 
 use crate::edge::error::EdgeError;
@@ -39,6 +39,18 @@ pub(crate) async fn reduced_debug(
     io.send(&EntityEvent {
         entity_id,
         event_id,
+    })
+    .await
+}
+
+/// The game event that says whether only unlocked recipes can be crafted.
+const LIMITED_CRAFTING_EVENT: u8 = 12;
+
+/// Tells the client whether its recipe book can craft only what is unlocked.
+pub(crate) async fn limited_crafting(io: &mut Io<marker::Play>, on: bool) -> Result<(), EdgeError> {
+    io.send(&GameEvent {
+        event: LIMITED_CRAFTING_EVENT,
+        param: f32::from(u8::from(on)),
     })
     .await
 }

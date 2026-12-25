@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use crate::protocol::Uuid;
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::types::{EntityDataValue, PositionPath};
+use crate::protocol::{Movement, Uuid};
 
 use crate::tools::testclient::client::TestClient;
+use crate::tools::testclient::placed::moved;
 
 /// An entity as the client shows it.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,6 +60,8 @@ impl Entities {
                     entity.position = (end.x, end.y, end.z);
                 }
             }
+            Clientbound::MoveEntityPos(m) => self.shift(m.entity_id.0, &m.delta.movement),
+            Clientbound::MoveEntityPosRot(m) => self.shift(m.entity_id.0, &m.delta.movement),
             Clientbound::RemoveEntities(r) => {
                 for id in r.entity_ids.iter() {
                     self.0.remove(&id.0);
@@ -66,6 +69,14 @@ impl Entities {
             }
             Clientbound::Respawn(_) => self.0.clear(),
             _ => {}
+        }
+    }
+}
+
+impl Entities {
+    fn shift(&mut self, id: i32, by: &Movement) {
+        if let (Some(entity), Movement::Linear(d)) = (self.0.get_mut(&id), by) {
+            entity.position = moved(entity.position, *d);
         }
     }
 }

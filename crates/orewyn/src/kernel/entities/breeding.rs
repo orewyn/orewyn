@@ -3,8 +3,8 @@
 //! [`Life`].
 //!
 //! `ponytail:` a baby is half the box of its type, and takes the values of one parent, so a
-//! lamb gets no mix of the dyes of both. Age and love go with the entity, which is not saved
-//! yet. Upgrade path: the baby dimensions with the report of the sizes, and entity files.
+//! lamb gets no mix of the dyes of both. Upgrade path: the baby dimensions with the report of the
+//! sizes.
 
 use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::mobs::Life;
@@ -24,7 +24,7 @@ const SALT: u64 = 0x0062_7265_6564;
 
 impl Entity {
     /// Shows it as old as it is, and gives it the box of that age.
-    fn grown_to(&mut self, life: Life) {
+    pub(super) fn grown_to(&mut self, life: Life) {
         self.life = life;
         let baby = life.is_baby();
         self.describe(vec![(BABY, MetadataValue::Bool(baby))]);

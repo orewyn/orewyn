@@ -440,7 +440,12 @@ fn shop(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 A value that the type does not have is an error. A text has at most 512 styled runs, and a call at most 16 KiB. Clicks on an interaction entity do not reach plugins yet.
 
-An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is not saved, so a restart loses it. A plugin has at most 1024.
+An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
+
+- While its chunk is not loaded, `entity` reads nothing and calls on its number fail. A spawn with that number succeeds and then replaces the stored one, so spawn at the start only what `entity` does not find, and where a player keeps the chunk loaded.
+- An entity that is spawned or teleported into a chunk that is not loaded is not saved.
+- If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
+- `entity-spawned` and `entity-removed` are raised when it loads and unloads.
 
 ## NPCs of other kinds
 

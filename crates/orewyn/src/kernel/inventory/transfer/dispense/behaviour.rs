@@ -16,6 +16,7 @@ pub(super) enum Behaviour {
     GlassBottle,
     Glowstone,
     Honeycomb,
+    Minecart,
     Potion,
     Shears,
     ShulkerBox,
@@ -49,6 +50,7 @@ impl Behaviour {
                 | Self::GlassBottle
                 | Self::Glowstone
                 | Self::Honeycomb
+                | Self::Minecart
                 | Self::Potion
         )
     }
@@ -84,6 +86,9 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         // ponytail: shears cut a full hive only. Upgrade path: shearing of mobs (#680).
         "shears" => Behaviour::Shears,
         "tnt" => Behaviour::Tnt,
+        // ponytail: a command block minecart is thrown out, and a cart takes no name or data
+        // from its item. Upgrade path: the other kinds of minecart (#680).
+        name if name.ends_with("minecart") => Behaviour::Minecart,
         name if wearable(name) => Behaviour::Equipment,
         name if name.ends_with("shulker_box") => Behaviour::ShulkerBox,
         name if name.ends_with("_spawn_egg") => Behaviour::SpawnEgg,
