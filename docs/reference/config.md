@@ -43,6 +43,9 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `broadcast-console-to-ops` | `true` | Operators who are online see a grey line for each command of the console that changed something. The game rule `send_command_feedback` turns it off too. |
 | `broadcast-rcon-to-ops` | `true` | The same for the commands of RCON; `false` also keeps them out of the log that `log_admin_commands` writes. |
 | `enforce-secure-chat` | `false` | Require signed chat. orewyn sends chat as unsigned messages, so `true` is refused at start. |
+| `backup.folder` | `"backups"` | The folder that `/backup` and the schedule write backups into. It may not be inside the `path` of a world, or hold one. |
+| `backup.interval` | `0` | Ticks between two scheduled backups of the saved worlds (72000 is an hour). 0 makes none. |
+| `backup.keep` | `10` | The most backups that are kept, at least 1. The oldest are removed after a new one is made. |
 | `pause-when-empty-seconds` | `60` | Seconds with no player online after which the worlds stand still, as vanilla: time, blocks, mobs and drops wait, while joins, commands, chunk loading and plugin systems go on. `0` never. The management method `serversettings/pause_when_empty_seconds/set` changes it until the instance stops. |
 | `spawn-protection` | `16` | Blocks around the spawn point of an overworld in which only operators break, place and use blocks, as vanilla: it applies only while the operator list is not empty. `0` turns it off. The management method `serversettings/spawn_protection_radius/set` changes it until the instance stops. |
 | `allow-flight` | `false` | Whether a player who floats may stay. With `false`, a player in survival or adventure mode who stays in the air for more than 80 ticks without being allowed to fly is kicked. Only a world with physics checks this. The management method `serversettings/allow_flight/set` changes it until the instance stops. |
