@@ -15,6 +15,8 @@ use crate::config::settings::ConfigError;
 pub struct LogFile {
     /// `off`, `error`, `warn`, `info`, `debug` or `trace`.
     pub level: String,
+    /// `auto`, `always` or `never`.
+    pub color: String,
     /// Directory of the log files; empty writes none.
     pub dir: String,
     /// KiB at which the current file is rotated.
@@ -29,6 +31,7 @@ impl Default for LogFile {
     fn default() -> Self {
         Self {
             level: "info".to_owned(),
+            color: "auto".to_owned(),
             dir: "logs".to_owned(),
             max_size_kib: 10 * 1024,
             max_files: 30,
@@ -72,11 +75,39 @@ impl LogLevel {
     }
 }
 
+/// Whether the lines on standard output have colours. The files never do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LogColor {
+    /// On a terminal, unless `NO_COLOR` is set.
+    #[default]
+    Auto,
+    /// Also into a pipe or a file.
+    Always,
+    /// Never.
+    Never,
+}
+
+impl LogColor {
+    fn parse(name: &str) -> Result<Self, ConfigError> {
+        Ok(match name {
+            "auto" => Self::Auto,
+            "always" => Self::Always,
+            "never" => Self::Never,
+            other => {
+                let why = format!("`{other}` is not auto, always or never");
+                return Err(bad("log.color", &why));
+            }
+        })
+    }
+}
+
 /// The log settings, checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogSettings {
     /// The level of the instance.
     pub level: LogLevel,
+    /// Whether standard output has colours.
+    pub color: LogColor,
     /// Directory of the log files, if any are written.
     pub dir: Option<PathBuf>,
     /// Bytes at which the current file is rotated.
@@ -92,6 +123,7 @@ impl Default for LogSettings {
     fn default() -> Self {
         Self {
             level: LogLevel::Info,
+            color: LogColor::Auto,
             dir: None,
             max_size: 0,
             max_files: 0,
@@ -106,6 +138,7 @@ pub(crate) fn settings(f: LogFile) -> Result<LogSettings, ConfigError> {
     }
     Ok(LogSettings {
         level: LogLevel::parse("log.level", &f.level)?,
+        color: LogColor::parse(&f.color)?,
         dir: (!f.dir.is_empty()).then(|| PathBuf::from(f.dir)),
         max_size: u64::from(f.max_size_kib) * 1024,
         max_files: usize::try_from(f.max_files).unwrap_or(usize::MAX),
@@ -118,6 +151,10 @@ pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "log.level",
         doc: "The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn::net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. Read at start.",
+    },
+    Key {
+        name: "log.color",
+        doc: "Colours on standard output: `auto` (on a terminal, unless `NO_COLOR` is set), `always` or `never`. The files have none. Read at start.",
     },
     Key {
         name: "log.dir",

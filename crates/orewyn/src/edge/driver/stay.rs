@@ -79,7 +79,7 @@ pub(super) async fn run(
         };
     };
     stay.session.end(|| {});
-    tracing::info!(name = %profile.name, "left the game");
+    tracing::info!(user.name = %profile.name, "left the game");
     result
 }
 
@@ -197,7 +197,7 @@ async fn go(
         () = replaced.cancelled() => return Err(taken()),
         () = ctx.shutdown.cancelled() => return Err(EdgeError::Shutdown),
     };
-    tracing::info!(name = %profile.name, "moved to another instance");
+    tracing::info!(user.name = %profile.name, "moved to another instance");
     let (io, slot) = match arrived {
         Arrived::External(relayed) => {
             let arrived = stay.session.arrive(Uuid::nil(), || ());

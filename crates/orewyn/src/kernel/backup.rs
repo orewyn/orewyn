@@ -124,7 +124,7 @@ impl State {
                 }
             }
             Err(why) => {
-                tracing::error!("a backup failed: {why}");
+                tracing::error!(exception.message = %why, "a backup failed");
                 if let Some(by) = by {
                     self.reply(by, &format!("The backup failed: {why}"));
                 }

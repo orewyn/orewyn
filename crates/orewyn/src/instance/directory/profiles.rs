@@ -115,7 +115,7 @@ impl ProfileSource for Names {
                     Ok(Some(profile)) => found(profile),
                     Ok(None) => Answer::Unknown,
                     Err(e) => {
-                        tracing::warn!("a profile was not looked up: {e}");
+                        tracing::warn!(exception.message = %e, "a profile was not looked up");
                         Answer::Unavailable
                     }
                 };

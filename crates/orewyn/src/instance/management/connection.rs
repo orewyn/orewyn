@@ -39,7 +39,7 @@ async fn answer(links: &Links, item: Item) -> Option<Value> {
     match item {
         Item::Call(mut call) => {
             let id = call.id.take();
-            tracing::debug!(method = %call.method, "management call");
+            tracing::debug!(rpc.method = %call.method, "management call");
             let outcome = methods::run(links, call).await;
             id.map(|id| response(&id, outcome))
         }

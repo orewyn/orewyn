@@ -203,7 +203,11 @@ impl State {
         for name in names {
             // Each is in the library, and a tick has no sender to tell what went wrong.
             if let Err(why) = self.call_function(&by, &name, None, None) {
-                tracing::warn!("{why}");
+                tracing::warn!(
+                    minecraft.function.id = %name,
+                    exception.message = %why,
+                    "a tagged function did not run"
+                );
             }
         }
         self.drive(0);

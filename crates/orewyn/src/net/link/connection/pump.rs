@@ -56,7 +56,7 @@ pub(super) async fn write(
     tokio::select! {
         () = failed.cancelled() => {}
         result = work => if let Err(e) = result {
-            tracing::debug!(error = %e, "link write ended");
+            tracing::debug!(exception.message = %e, "link write ended");
             failed.cancel();
         }
     }

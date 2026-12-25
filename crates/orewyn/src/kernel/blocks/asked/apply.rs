@@ -136,7 +136,7 @@ impl State {
         let mut out = Vec::new();
         for element in elements {
             let Some((item, count)) = element.split_once(' ') else {
-                tracing::warn!(%element, "a drop is not `<item> <count>`");
+                tracing::warn!(minecraft.item.drop = %element, "a drop is not `<item> <count>`");
                 continue;
             };
             let rolled = loot.iter().filter(|s| s.kind.name == item);
@@ -146,7 +146,7 @@ impl State {
             } else if let Ok(count) = count.parse() {
                 out.extend(self.plain_stacks(item, count));
             } else {
-                tracing::warn!(%element, "a drop has no count");
+                tracing::warn!(minecraft.item.drop = %element, "a drop has no count");
             }
         }
         out.truncate(MOST_STACKS);
@@ -160,7 +160,7 @@ impl State {
             .as_ref()
             .and_then(|f| f.loot_stack(&data.table, item, 1, "{}"));
         let Some(stack) = stack else {
-            tracing::warn!(%item, "a plugin drops an item that there is not");
+            tracing::warn!(minecraft.item.id = %item, "a plugin drops an item that there is not");
             return Vec::new();
         };
         let mut left = count.min(MOST_DROPPED);

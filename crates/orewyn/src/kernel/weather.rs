@@ -54,7 +54,11 @@ impl State {
             slot.map(|s| s.saved.read())
                 .transpose()
                 .unwrap_or_else(|e| {
-                    tracing::warn!("the weather of `{world}` was not read: {e}");
+                    tracing::warn!(
+                        minecraft.world.id = %world,
+                        exception.message = %e,
+                        "the weather was not read"
+                    );
                     None
                 })
                 .flatten()
@@ -184,7 +188,11 @@ impl State {
                 && written.insert(&slot.id)
                 && let Err(e) = slot.saved.write(weather)
             {
-                tracing::warn!("the weather of `{world}` was not saved: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the weather was not saved"
+                );
                 failed.push(format!("the weather of {world}"));
             }
         }

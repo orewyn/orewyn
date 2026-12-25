@@ -6,6 +6,7 @@ mod names;
 mod phases;
 pub mod pool;
 mod raise;
+mod region_log;
 mod stances;
 mod world;
 

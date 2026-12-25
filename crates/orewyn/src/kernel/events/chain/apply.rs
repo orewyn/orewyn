@@ -99,8 +99,8 @@ impl<D: Driver> Chain<'_, D> {
             let defined = self.driver.catalog().definer(&c.event).is_some();
             if !defined || c.payload.len() > MAX_PAYLOAD {
                 tracing::warn!(
-                    parent = parent.core.id,
-                    event = c.event,
+                    plugin.event.parent_id = parent.core.id,
+                    plugin.event.id = c.event,
                     "a child event is not defined or is over the payload limit; dropped"
                 );
                 continue;
@@ -130,7 +130,11 @@ impl<D: Driver> Chain<'_, D> {
                     self.max_depth,
                     chain.join(" > ")
                 );
-                tracing::warn!(event = child.core.event, "{why}");
+                tracing::warn!(
+                    plugin.event.id = child.core.event,
+                    exception.message = %why,
+                    "a child event was dropped"
+                );
                 self.insp.note(self.tick, Some(&child.core), &why);
                 let _ = child.cut(self.insp, self.tick);
                 continue;

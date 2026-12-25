@@ -173,7 +173,7 @@ fn other(
     if let Some(action) = action.or_else(|| interact::action(&ctx.components, packet)) {
         return (!acted(ctx, profile, action)).then_some(Refused::Invalid);
     }
-    tracing::trace!(packet = packet.name(), "play packet");
+    tracing::trace!(minecraft.packet.name = packet.name(), "play packet");
     None
 }
 

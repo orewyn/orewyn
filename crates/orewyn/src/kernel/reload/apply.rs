@@ -50,7 +50,11 @@ impl State {
         let ReloadRequest { plan, reply } = request;
         let outcome = self.apply_reload(plan);
         if let Err(why) = &outcome {
-            tracing::error!(target: "orewyn::alert", "the reload was rolled back and nothing changed: {why}");
+            tracing::error!(
+                target: "orewyn::alert",
+                { exception.message = %why },
+                "the reload was rolled back and nothing changed"
+            );
         }
         self.stats.pace().reloaded(&outcome);
         if outcome.is_ok() {
@@ -87,8 +91,8 @@ impl State {
         commit();
         self.note_reload(record);
         tracing::info!(
-            plugins = %ids.join(", "),
-            took = ?clock.started.elapsed(),
+            plugin.ids = %ids.join(", "),
+            minecraft.operation.duration = clock.started.elapsed().as_secs_f64(),
             "reload applied between two ticks"
         );
         Ok(())

@@ -51,14 +51,14 @@ async fn main() -> anyhow::Result<()> {
     start_log(&config.log, &config.plugins.log_levels);
     if let Some(from) = config.upgraded_from {
         tracing::warn!(
-            path = %path.display(),
-            from,
+            file.path = %path.display(),
+            minecraft.config.version = from,
             "the config file is of an older version and was upgraded in memory; add `config-version = {}`",
             orewyn::config::CONFIG_VERSION
         );
     }
     if created {
-        tracing::info!(path = %path.display(), "created a config file with the defaults");
+        tracing::info!(file.path = %path.display(), "created a config file with the defaults");
     }
     if let Some(world) = &args.upgrade {
         return upgrade(&config, world);
@@ -79,7 +79,9 @@ async fn main() -> anyhow::Result<()> {
     run(&config, &args)
         .await
         // The files say why the instance stopped, too.
-        .inspect_err(|e| tracing::error!("{e:#}"))
+        .inspect_err(
+            |e| tracing::error!(exception.message = %format_args!("{e:#}"), "the instance failed"),
+        )
 }
 
 /// Runs the instance, the proxy or the service instance until it is told to stop.
@@ -219,9 +221,9 @@ fn parse_args() -> anyhow::Result<Args> {
 fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
     let done = orewyn::instance::upgrade_world(config, world)?;
     tracing::info!(
-        world,
-        chunks = done.chunks,
-        upgraded = done.upgraded,
+        minecraft.world.id = world,
+        minecraft.world.chunk.count = done.chunks,
+        minecraft.world.chunk.upgraded = done.upgraded,
         "the world is upgraded"
     );
     Ok(())

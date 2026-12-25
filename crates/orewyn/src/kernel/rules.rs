@@ -63,7 +63,11 @@ impl WorldRules {
         let saved = slots.get(world).map(|s| s.saved.read()).transpose();
         let rules = saved
             .unwrap_or_else(|e| {
-                tracing::warn!("the game rules of `{world}` were not read: {e}");
+                tracing::warn!(
+                    minecraft.world.id = %world,
+                    exception.message = %e,
+                    "the game rules were not read"
+                );
                 None
             })
             .flatten()
@@ -114,7 +118,11 @@ impl State {
         }
         let slot = self.commands.rules.get(world);
         if let Some(Err(e)) = slot.map(|s| s.saved.write(&rules)) {
-            tracing::warn!("the game rules of `{world}` were not saved: {e}");
+            tracing::warn!(
+                minecraft.world.id = %world,
+                exception.message = %e,
+                "the game rules were not saved"
+            );
         }
         let id = id_of(&self.commands.rules, world).to_owned();
         // Management clients know the rules of the default world only.

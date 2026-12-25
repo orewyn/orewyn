@@ -92,7 +92,12 @@ impl Pack {
                         .filter(|n| n.starts_with("data/"));
                     names.take(most).map(std::borrow::Cow::into_owned).collect()
                 })
-                .inspect_err(|e| tracing::warn!("data pack {}: {e}", path.display()))
+                .inspect_err(|e| {
+                    tracing::warn!(
+                    file.path = %path.display(),
+                    exception.message = %e,
+                    "a data pack was not read");
+                })
                 .unwrap_or_default(),
         }
     }
@@ -111,7 +116,12 @@ impl Pack {
                 let opened = File::open(path)
                     .map_err(ZipError::from)
                     .and_then(ZipArchive::new)
-                    .inspect_err(|e| tracing::warn!("data pack {}: {e}", path.display()))
+                    .inspect_err(|e| {
+                        tracing::warn!(
+                        file.path = %path.display(),
+                        exception.message = %e,
+                        "a data pack was not read");
+                    })
                     .ok();
                 let Some(opened) = opened else { return };
                 Some(opened)
@@ -141,7 +151,12 @@ impl Pack {
                 let mut archive = File::open(path)
                     .map_err(ZipError::from)
                     .and_then(ZipArchive::new)
-                    .inspect_err(|e| tracing::warn!("data pack {}: {e}", path.display()))
+                    .inspect_err(|e| {
+                        tracing::warn!(
+                        file.path = %path.display(),
+                        exception.message = %e,
+                        "a data pack was not read");
+                    })
                     .ok()?;
                 // A zip names its entries with `/` on every system.
                 let parts: Vec<_> = entry.iter().map(|p| p.to_string_lossy()).collect();

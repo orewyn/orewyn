@@ -12,7 +12,7 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 37] = [
+pub(super) const MODULES: [ModuleRule; 38] = [
     ("config", &[]),
     (
         "edge",
@@ -113,6 +113,8 @@ pub(super) const MODULES: [ModuleRule; 37] = [
     ("storage::json", &["wire", "storage::upgrade"]),
     ("storage::upgrade", &["model", "wire", "storage::json"]),
     ("storage::zstd", &[]),
+    // Names only: whoever writes telemetry may look them up.
+    ("telemetry", &[]),
     // The benchmark tool and the harness observe through the neutral methods of
     // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
     (

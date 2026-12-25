@@ -198,10 +198,18 @@ impl View<'_> {
 fn log_fault(slot: &PluginSlot, r: &Result<TickOutput, PluginFault>) {
     match r {
         Err(PluginFault::Trap(why)) => {
-            tracing::warn!(plugin = %slot.manifest.id, "trapped: {why}");
+            tracing::warn!(
+                plugin.id = %slot.manifest.id,
+                exception.message = %why,
+                "trapped"
+            );
         }
         Err(PluginFault::Failed(why)) => {
-            tracing::warn!(plugin = %slot.manifest.id, "returned an error: {why}");
+            tracing::warn!(
+                plugin.id = %slot.manifest.id,
+                exception.message = %why,
+                "returned an error"
+            );
         }
         Ok(_) => {}
     }

@@ -70,7 +70,7 @@ pub(crate) fn code(
     )?;
     if !has_state(env.engine, component) {
         tracing::info!(
-            plugin = %manifest.id,
+            plugin.id = %manifest.id,
             "the plugin has no state hooks (orewyn:lifecycle/state): it loses its memory state at a reload and after a trap"
         );
     }
@@ -97,14 +97,14 @@ fn limits_of(env: &Env<'_>, manifest: &Manifest) -> PluginLimits {
     let (plugin, ms) = (&manifest.id, raised.hard_deadline.as_millis());
     let mib = raised.memory_mib;
     if env.raised.contains(&plugin.to_string()) {
-        tracing::info!(%plugin, "the plugin has raised limits: {ms} ms and {mib} MiB for each call");
+        tracing::info!(
+            plugin.id = %plugin,
+            "the plugin has raised limits: {ms} ms and {mib} MiB for each call"
+        );
         return raised;
     }
-    tracing::warn!(
-        %plugin,
-        "the plugin asks for {ms} ms and {mib} MiB for each call and keeps the instance's limits; \
-         set `raise-limits = true` in its `[plugins]` table to allow it"
-    );
+    tracing::warn!(plugin.id = %plugin, "the plugin asks for {ms} ms and {mib} MiB for each call and keeps the instance's limits; \
+         set `raise-limits = true` in its `[plugins]` table to allow it");
     env.limits
 }
 
@@ -184,7 +184,7 @@ pub(crate) fn wasm(
             if scope == crate::plugin::Scope::Region {
                 if !hooks {
                     tracing::info!(
-                        plugin = %manifest.id,
+                        plugin.id = %manifest.id,
                         "the plugin exports no region hooks: a copy that is dropped in a merge or split loses its in-memory state; components survive"
                     );
                 }

@@ -101,7 +101,12 @@ impl State {
                         payload: m.payload,
                     });
             } else {
-                tracing::warn!(plugin = %m.plugin, world = %m.to, region = m.to_region, "a bus message was dropped: no copy runs there");
+                tracing::warn!(
+                    plugin.id = %m.plugin,
+                    minecraft.world.id = %m.to,
+                    minecraft.world.region.id = m.to_region,
+                    "a bus message was dropped: no copy runs there"
+                );
             }
         }
     }

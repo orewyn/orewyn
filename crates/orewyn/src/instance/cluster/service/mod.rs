@@ -92,7 +92,11 @@ impl Service {
         .await
         .with_context(|| format!("binding {listen}"))?;
         let addr = listener.local_addr()?;
-        tracing::info!(%addr, "listening for game instances");
+        tracing::info!(
+            server.address = %addr.ip(),
+            server.port = addr.port(),
+            "listening for game instances"
+        );
         let (set, linked) = watch::channel(Vec::new());
         let held = Held {
             linked: set,
@@ -148,7 +152,10 @@ impl Service {
         self.tasks.wait().await;
         crate::instance::running::off_the_runtime(|| self.host.shutdown());
         if let Err(e) = self.storage.close().await {
-            tracing::warn!("closing the storage failed: {e:#}");
+            tracing::warn!(
+                exception.message = %format_args!("{e:#}"),
+                "closing the storage failed"
+            );
         }
     }
 }
@@ -193,7 +200,7 @@ async fn accept(listener: Listener, held: Held, stop: CancellationToken, tasks: 
                 });
             }
             Err(e) => {
-                tracing::warn!("accepting a link failed: {e}");
+                tracing::warn!(exception.message = %e, "accepting a link failed");
                 tokio::time::sleep(ACCEPT_RETRY).await;
             }
         }
@@ -206,14 +213,22 @@ async fn hold(incoming: Incoming, held: Held) {
     let link = match incoming.handshake().await {
         Ok(link) => link,
         // Debug: anyone who reaches the port can cause this as often as they like.
-        Err(e) => return tracing::debug!(%address, "link refused: {e}"),
+        Err(e) => {
+            return tracing::debug!(network.peer.address = %address.ip(), network.peer.port = address.port(), exception.message = %e, "link refused");
+        }
     };
     let game = link.peer().name.to_string();
-    tracing::info!(%game, "game instance linked");
+    tracing::info!(service.peer.name = %game, "game instance linked");
     held.linked.send_modify(|linked| linked.push(game.clone()));
     match link::serve(link, &game, &held).await {
-        Ok(()) => tracing::info!(%game, "game instance unlinked"),
-        Err(e) => tracing::warn!(%game, "link lost: {e:#}"),
+        Ok(()) => tracing::info!(service.peer.name = %game, "game instance unlinked"),
+        Err(e) => {
+            tracing::warn!(
+                service.peer.name = %game,
+                exception.message = %format_args!("{e:#}"),
+                "link lost"
+            );
+        }
     }
     // Noted before the name goes, so that no claim sees it gone without a time.
     held.lost

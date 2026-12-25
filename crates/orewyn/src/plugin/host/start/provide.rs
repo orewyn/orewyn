@@ -114,8 +114,24 @@ impl Provider {
         Ok(self)
     }
 
-    /// Registers the contracts of `manifest`, after removing those of its plugin.
+    /// Registers the contracts of `manifest`, after removing those of its plugin. A failure
+    /// is logged: the reload that calls this can no longer be undone.
     pub(crate) fn register(
+        &self,
+        manifest: &Manifest,
+        registry: &Arc<Registry>,
+        worlds: &Arc<Worlds>,
+    ) {
+        if let Err(e) = self.try_register(manifest, registry, worlds) {
+            tracing::error!(
+                plugin.id = %manifest.id,
+                exception.message = %e,
+                "the contracts of a plugin did not register"
+            );
+        }
+    }
+
+    fn try_register(
         &self,
         manifest: &Manifest,
         registry: &Arc<Registry>,

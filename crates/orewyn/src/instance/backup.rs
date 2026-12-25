@@ -76,7 +76,7 @@ pub(in crate::instance) fn create(
     let name =
         backup::create(&settings.folder, sources, &sqlite_snapshot).map_err(|e| e.to_string())?;
     if let Err(e) = backup::prune(&settings.folder, settings.keep) {
-        tracing::warn!("old backups were not removed: {e}");
+        tracing::warn!(exception.message = %e, "old backups were not removed");
     }
     Ok(name)
 }

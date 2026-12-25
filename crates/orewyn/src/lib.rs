@@ -20,6 +20,7 @@ pub mod plugin;
 #[cfg(feature = "java")]
 pub mod protocol;
 pub mod storage;
+pub mod telemetry;
 pub mod tools;
 pub mod vanilla;
 pub mod version;
