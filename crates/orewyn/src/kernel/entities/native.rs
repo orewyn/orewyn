@@ -12,7 +12,8 @@ use orewyn_shared::world::mobs::{MobAction, MobPeer, MobSenses, MobWorld};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::grazing;
-use crate::kernel::path::{PathWorld, Scratch, query};
+use crate::kernel::combat::Difficulty;
+use crate::kernel::path::{PathType, PathWorld, Scratch, query};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -46,6 +47,10 @@ impl MobWorld for Ground<'_> {
 
     fn water(&self, [x, y, z]: [i32; 3]) -> bool {
         self.blocks.block(BlockPos { x, y, z }).water
+    }
+
+    fn wooden_door(&self, [x, y, z]: [i32; 3]) -> bool {
+        self.blocks.block(BlockPos { x, y, z }).kind == PathType::DoorWoodClosed
     }
 
     fn grazeable(&self, block: [i32; 3]) -> bool {
@@ -106,13 +111,8 @@ impl State {
             .collect()
     }
 
-    fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
-        let forage = self.foraging(world, ids);
-        let players = self.noticed(world);
-        let physics = self
-            .chunks
-            .get(world)
-            .and_then(|c| c.providers.physics.clone());
+    /// The mobs of `ids` by kind, as the others of a kind see them.
+    fn peers_of(&self, ids: &[EntityId]) -> BTreeMap<&'static str, Vec<MobPeer>> {
         let mut peers: BTreeMap<&str, Vec<MobPeer>> = BTreeMap::new();
         for e in ids.iter().filter_map(|id| self.entities.all.get(id)) {
             if let Some(kind) = e.kind.info() {
@@ -124,6 +124,17 @@ impl State {
                 });
             }
         }
+        peers
+    }
+
+    fn tick_minds(&mut self, world: &str, ids: &[EntityId]) {
+        let forage = self.foraging(world, ids);
+        let players = self.noticed(world);
+        let physics = self
+            .chunks
+            .get(world)
+            .and_then(|c| c.providers.physics.clone());
+        let peers = self.peers_of(ids);
         let owners = self.owners_in_sight(ids, &players);
         let threats = self.threats(ids);
         let undead = self.undead(world);
@@ -135,6 +146,7 @@ impl State {
             })
             .collect();
         let targets = self.targets_in_sight(ids, &players);
+        let hard = self.difficulty_of(world) == Difficulty::Hard;
         let (entities, worlds) = (&self.entities.all, &self.worlds);
         let (chunks, tags) = (self.chunks.get(world), &self.commands.block_tags);
         let grazeable = |block| chunks.is_some_and(|c| grazing::food(c, tags, block).is_some());
@@ -179,6 +191,7 @@ impl State {
                     threat: threats.get(&id).copied(),
                     target: targets.get(&id).copied(),
                     forage: forage.get(&id).copied(),
+                    breaks_doors: hard && e.breaks_doors,
                 };
                 actions.push((id, mind.tick(senses, &mut ground)));
             }

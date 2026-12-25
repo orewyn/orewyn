@@ -84,7 +84,7 @@ impl WorldChunks {
     }
 
     /// Whether the dimension has the `day` timeline.
-    pub(super) fn has_day(&self) -> bool {
+    pub(crate) fn has_day(&self) -> bool {
         // ponytail: vanilla's dimensions without it, by name. Upgrade path: the timelines of
         // the dimension type.
         let kind = self.dimension_type();

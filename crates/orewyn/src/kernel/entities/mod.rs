@@ -23,23 +23,27 @@ mod grazing;
 mod grids;
 mod handwork;
 mod hopping;
+mod hunting;
 mod laying;
 mod leash;
 mod living;
 mod native;
 mod noticed;
 mod op;
+mod parts;
 mod plugins;
 mod saving;
 mod shearing;
 pub(crate) mod sizes;
 mod spawning;
+mod sunburn;
 mod tags;
 mod taming;
 mod using;
 mod values;
 mod walkers;
 pub(crate) mod wounds;
+mod zombies;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
@@ -49,13 +53,13 @@ use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
-use orewyn_shared::world::SavedEntity;
 use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
-use orewyn_shared::world::spawning::Category;
+pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub(crate) use sizes::{living_size, target_size};
 use uuid::Uuid;
+pub(crate) use zombies::Doors;
 
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_tracking::EntityKind;
@@ -64,6 +68,10 @@ use crate::kernel::worlds::EntityKey;
 
 /// One entity.
 #[derive(Debug, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub(crate) struct Entity {
     pub world: String,
     pub uuid: Uuid,
@@ -112,6 +120,8 @@ pub(crate) struct Entity {
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
     pub anger: Option<anger::Anger>,
+    /// Breaks wooden doors in a hard world. `ponytail:` not saved; upgrade: `CanBreakDoors`.
+    pub breaks_doors: bool,
     /// The player whose food made it fall in love.
     pub lover: Option<EntityId>,
     /// Who holds its leash: a player, or a knot of [`Entities::knots`].
@@ -119,29 +129,6 @@ pub(crate) struct Entity {
     /// `ponytail:` only the fence of a knot is saved: a leash that a player holds is gone
     /// after a crash. Upgrade path: the holder's UUID, as vanilla keeps it.
     pub leash: Option<EntityId>,
-}
-
-/// The part of a loaded entity that the kernel only keeps.
-#[derive(Debug, Clone, Default)]
-pub(crate) struct Kept {
-    /// The entity as network NBT.
-    pub nbt: Vec<u8>,
-    /// The riders that the kernel does not run.
-    pub passengers: Vec<SavedEntity>,
-}
-
-/// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those
-/// that plugins and operators spawn by a call or a command stay.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct Natural {
-    pub width: f64,
-    pub height: f64,
-    /// The category of a plugin mob; `None` takes the one of its type.
-    pub category: Option<Category>,
-    /// Ticks since it spawned, while its place was simulated.
-    pub age: u32,
-    /// Ticks since a player was last near.
-    pub idle: u32,
 }
 
 impl Entity {
@@ -188,6 +175,7 @@ impl Entity {
             wounds: wounds::Wounds::default(),
             lover: None,
             anger: None,
+            breaks_doors: false,
             leash: None,
         }
     }
@@ -214,6 +202,8 @@ pub(crate) struct Entities {
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.
     pub leashes_changed: BTreeSet<EntityId>,
+    /// The doors that monsters are breaking.
+    pub doors: Doors,
     /// What is kept about the loose items and orbs among them.
     pub drops: crate::kernel::drops::Drops,
 }
