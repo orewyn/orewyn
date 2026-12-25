@@ -1,6 +1,6 @@
 # 0194. Link framing, versions, limits and backpressure
 
-Status: accepted
+Status: accepted; the version rule is replaced by [ADR i1254](i1254-the-link-speaks-back-to-the-last-release.md)
 
 ## Context
 

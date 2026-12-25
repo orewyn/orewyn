@@ -9,15 +9,17 @@
 //! path: the `Fire`, `Air` and `fall_distance` tags, the panic goal of 26.4.1, and the
 //! player code of [`crate::kernel::environment`] for any body.
 
+use orewyn_shared::world::ticks::TickRandom;
+
 use super::mob_size;
-use crate::kernel::combat::{CombatData, Source, Surroundings, fall_damage};
-use crate::kernel::entities::Entity;
+use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::{Entity, goats};
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::MetadataValue;
+use crate::model::{MetadataValue, SoundCategory};
 
 /// Vanilla's `getFireImmuneTicks` of an entity that is no player.
 const FIRE_IMMUNE: i32 = -1;
@@ -102,10 +104,53 @@ impl State {
         Some(at)
     }
 
-    fn expose_mob(&mut self, data: &CombatData, id: EntityId) {
-        let Some(at) = self.around_mob(id) else {
+    /// A fish holds its breath out of water, not in it (`WaterAnimal.handleAirSupply`),
+    /// and flops about on the floor (`AbstractFish.aiStep`).
+    fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
+        let tick = self.tick;
+        let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
+        if !e.living.as_ref().is_some_and(|body| body.swims) {
+            return;
+        }
+        at.eyes_in_water = !at.water;
+        if at.water {
+            e.wounds.exposure.air = MAX_AIR;
+            return;
+        }
+        if !e.on_ground || e.wounds.is_dying() {
+            return;
+        }
+        let (high, low) = e.uuid.as_u64_pair();
+        let mut random = TickRandom::new(&[high, low, tick]);
+        let mut side = || f64::from(random.next_between(-50, 50)) / 1000.0;
+        e.velocity = [
+            e.velocity[0] + side(),
+            e.velocity[1] + 0.4,
+            e.velocity[2] + side(),
+        ];
+        (e.on_ground, e.pushed) = (false, true);
+        let Some(kind) = e.kind.info().map(|k| k.name) else {
+            return;
+        };
+        // The one sound whose name is not the type's.
+        let kind = if kind == "pufferfish" {
+            "puffer_fish"
+        } else {
+            kind
+        };
+        let (world, at) = (e.world.clone(), e.position);
+        let neutral = SoundCategory::Neutral;
+        let flop = format!("entity.{kind}.flop");
+        self.sound_near(&world, at, &flop, neutral, (1.0, 1.0));
+    }
+
+    fn expose_mob(&mut self, data: &CombatData, id: EntityId) {
+        let Some(mut at) = self.around_mob(id) else {
+            return;
+        };
+        self.out_of_water(id, &mut at);
         let age = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -163,7 +208,10 @@ impl State {
             return;
         };
         let counted = fallen * landing.shorter + landing.extra;
-        let damage = fall_damage(&mob.living, counted, landing.softer);
+        let mut damage = fall_damage(&mob.living, counted, landing.softer);
+        if kind == Some("goat") {
+            damage -= goats::FALL_REDUCTION;
+        }
         if damage > 0.0 {
             self.hurt_mob(&data, id, landing.kind, damage);
         }

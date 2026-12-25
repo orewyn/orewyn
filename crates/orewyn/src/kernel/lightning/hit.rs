@@ -1,5 +1,6 @@
 //! What a bolt does to what stands by it, as vanilla's `thunderHit`.
 
+use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::physics::Aabb;
 
 use super::Bolt;
@@ -112,6 +113,7 @@ impl State {
     fn thunder_hit(&mut self, world: &str, id: EntityId) -> Option<EntityId> {
         let entity = self.entities.all.get(&id)?;
         if entity.loose.is_some() {
+            self.entity_destroyed(id);
             self.remove_entity(id);
             return None;
         }
@@ -139,7 +141,9 @@ impl State {
                 self.remove_entity(id);
                 let bowl = self.inventories.data.table.get("minecraft:bowl");
                 if let Some(bowl) = bowl.and_then(|k| ItemStack::new(k, 1)) {
-                    self.drop_from_block(world, block_at(at), bowl);
+                    self.making(Cause::Loot, |st| {
+                        st.drop_from_block(world, block_at(at), bowl);
+                    });
                 }
             }
             _ => {}

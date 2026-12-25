@@ -33,6 +33,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         Clientbound::SystemChat(m) if m.overlay => Seen::ActionBar(markup(&m.content)),
         Clientbound::SystemChat(m) => Seen::Message(markup(&m.content)),
         Clientbound::SetActionBarText(a) => Seen::ActionBar(markup(&a.text)),
+        Clientbound::ClearTitles(c) => Seen::TitlesCleared(c.reset_times),
         Clientbound::Disconnect(d) => Seen::Disconnected(
             crate::tools::testclient::play::reason_of(&d.reason).unwrap_or_default(),
         ),

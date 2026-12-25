@@ -9,7 +9,7 @@ use orewyn::tools::testclient::Seen;
 
 use crate::common;
 use common::building::{HOTBAR, item};
-use common::farm::{farm, has, led, untied};
+use common::farm::{acting_farm, farm, farm_with, has, led, untied};
 use common::mobs::{byte, dropped, spawned};
 
 /// The inventory slot of the first hotbar slot.
@@ -78,6 +78,22 @@ async fn a_bucket_milks_a_cow_and_a_goat() {
         assert!(!has(&used.own, &milk), "{used:?}");
         farm.instance.shutdown().await;
     }
+}
+
+#[tokio::test]
+async fn a_screaming_goat_screams_when_milked_and_fed() {
+    let screams = "{IsScreamingGoat:1b}";
+    let mut farm = farm_with("goat", screams, "bucket", "survival").await;
+    let used = farm.click().await;
+    let milk = "Player minecraft:entity.goat.screaming.milk";
+    assert!(has(&used.heard, milk), "{used:?}");
+    farm.instance.shutdown().await;
+
+    let mut farm = acting_farm("goat", screams, "wheat").await;
+    let used = farm.click().await;
+    let eat = "Neutral minecraft:entity.goat.screaming.eat";
+    assert!(has(&used.heard, eat), "{used:?}");
+    farm.instance.shutdown().await;
 }
 
 #[tokio::test]

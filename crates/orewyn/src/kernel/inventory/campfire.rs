@@ -1,6 +1,7 @@
 //! Campfires: food goes on by hand and cooks while the fire is lit, and drops when it is done,
 //! as vanilla's `CampfireBlockEntity` ticks it.
 
+use crate::kernel::item_flow::Cause;
 use crate::model::item::{ContainerData, CookingKind, CookingSlot, ItemStack};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
@@ -121,7 +122,7 @@ impl State {
             let done = self.cook(&mut data, self.is_lit(world, pos));
             if !done.is_empty() {
                 for stack in done {
-                    self.drop_from_block(world, pos, stack);
+                    self.making(Cause::Smelted, |st| st.drop_from_block(world, pos, stack));
                 }
                 self.show_block_entity(world, pos);
                 self.wake_campfire(world, pos, data);

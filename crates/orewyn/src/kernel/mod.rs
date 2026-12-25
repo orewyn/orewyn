@@ -50,6 +50,7 @@ mod hunger;
 mod instance_facts;
 mod inventory;
 mod item_events;
+mod item_flow;
 mod kept;
 mod lifecycle;
 mod lightning;

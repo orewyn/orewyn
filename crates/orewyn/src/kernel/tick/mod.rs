@@ -218,6 +218,7 @@ impl State {
         self.flush_blocks();
         self.tick_senses();
         self.track_entities();
+        self.count_item_flow();
         self.autosave_players();
         self.end_autosave(autosave);
         self.periodic_saves();

@@ -156,7 +156,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, cow, mooshroom, pig, sheep and wolf in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, sheep and wolf, and to each cod, salmon, tropical fish and pufferfish, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -173,7 +173,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ### Bees
 
-A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
+A bee flies ([ADR i1206](../adr/i1206-a-mob-s-flight-is-kept-beside-its-drive.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
 
 A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR i1236](../adr/i1236-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch.
 
@@ -182,6 +182,8 @@ Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee hol
 ### Hits
 
 The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. A mob has no fire and no status effects yet, so a burning arrow drops raw meat. An animal that is hurt flashes, is knocked back, leaves love and panics. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
+
+**Fish** have a mind of their own (`FishMind`, [ADR i1261](../adr/i1261-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up.
 
 The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
@@ -203,7 +205,11 @@ A sheep eats the short grass, short or tall dry grass or fern that it stands in 
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Goats
+
+One new goat in fifty screams and one in ten lacks a horn. A kid takes the voice of the parent that it takes after, or screams on its own one time in fifty, and has both horns. A screaming goat sounds different when milked or fed. A goat takes 10 points off the damage of a fall. `/summon` takes `{IsScreamingGoat:1b}` or `0b`. The kernel keeps all of this; the mind is that of any farm animal.
 
 ### Chickens
 
@@ -215,10 +221,11 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
+- A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
 - A wolf has no anger: it cannot be hurt and fights for nobody. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
-- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these five can be led. Spawn eggs and `/summon` give grown animals only.
+- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only those with a mind can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.
 - Minds are not saved, and the movement is in no replay.

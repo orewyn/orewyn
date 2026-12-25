@@ -14,6 +14,10 @@ use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// The walkers that swim, as `AbstractFish` of 26.4.1: they flop and suffocate out of
+/// water.
+const FISH: [&str; 4] = ["cod", "pufferfish", "salmon", "tropical_fish"];
+
 /// The body of a new mob at `position`, if `name`, without `minecraft:`, is a type that walks.
 #[must_use]
 pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
@@ -31,7 +35,9 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         step,
         jump,
     };
-    Some(Mover::at(build, position))
+    let mut body = Mover::at(build, position);
+    body.swims = FISH.contains(&name);
+    Some(body)
 }
 
 impl State {
