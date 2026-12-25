@@ -35,6 +35,7 @@ mod statistics;
 mod storage;
 mod structures;
 mod tag;
+mod template;
 mod upgrade;
 mod world;
 
@@ -56,5 +57,6 @@ pub use saved::{
 pub use sidecar::{ENTITIES_KEY, POI_KEY, add_entities};
 pub use storage::AnvilStorage;
 pub use structures::structures_opaque;
+pub use template::{read_structure, write_structure};
 pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};

@@ -115,12 +115,69 @@ pub enum TestAction {
 /// What the screen says of a test of a built-in function.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct TestDescription {
-    /// The function it runs.
-    pub function: String,
+    /// The function it runs; `None` for a block based test.
+    pub function: Option<String>,
     /// The structure it runs in.
     pub structure: String,
     /// The environment it runs in.
     pub environment: String,
+}
+
+/// One block of a test's structure.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StructureBlock {
+    /// Where it sits, from the structure's corner.
+    pub pos: [i32; 3],
+    /// The block's name.
+    pub name: String,
+    /// Its state properties.
+    pub properties: Vec<(String, String)>,
+    /// Its block entity, if it has one.
+    pub nbt: Option<Vec<u8>>,
+}
+
+/// A structure that a test runs in.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Structure {
+    /// Width, height and depth.
+    pub size: [i32; 3],
+    /// Its blocks; a position that is not here is air.
+    pub blocks: Vec<StructureBlock>,
+}
+
+/// The longest side of a structure, as vanilla's structure blocks have it.
+pub const MAX_STRUCTURE_SIDE: i32 = 48;
+
+/// A test instance: what `data/<namespace>/test_instance/<path>.json` says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TestDefinition {
+    /// Its ID.
+    pub id: String,
+    /// The function of a function test; `None` for a block based test.
+    pub function: Option<String>,
+    /// The environment it names.
+    pub environment: String,
+    /// The ID of its structure.
+    pub structure_id: String,
+    /// The structure, if it was found.
+    pub structure: Option<Structure>,
+    /// The ticks before the test starts.
+    pub setup_ticks: i32,
+    /// The ticks that it may take.
+    pub max_ticks: i32,
+    /// Whether a failure counts.
+    pub required: bool,
+    /// Whether the test sees the sky, without barriers around it.
+    pub sky_access: bool,
+}
+
+/// The test instances of the data packs, and where structures are saved.
+pub trait GameTests: Send + Sync {
+    /// The test instance `id`.
+    fn find(&self, id: &str) -> Option<TestDefinition>;
+
+    /// Saves the structure `id`. False where it cannot be saved.
+    fn save(&self, id: &str, structure: &Structure) -> bool;
 }
 
 /// Writes and reads the block entities of test blocks and test instance blocks.
@@ -130,6 +187,9 @@ pub trait TestFormat {
 
     /// The block entity of a test instance block.
     fn test_instance(&self, data: &TestInstance) -> Vec<u8>;
+
+    /// The message of the block entity `nbt` of a test block.
+    fn read_test_message(&self, nbt: &[u8]) -> String;
 
     /// The settings that the block entity `nbt` of a test instance block holds.
     fn read_test_instance(&self, nbt: &[u8]) -> TestInstance;

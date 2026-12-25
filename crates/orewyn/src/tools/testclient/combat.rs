@@ -74,6 +74,8 @@ pub enum Fought {
     Translated(String),
     /// Whether the client is to respawn without the death screen.
     ImmediateRespawn(bool),
+    /// Something exploded.
+    Exploded,
 }
 
 /// The entity event of the death animation, and the game event of `immediate_respawn`.
@@ -142,6 +144,7 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         Clientbound::GameEvent(e) if e.event == IMMEDIATE_RESPAWN => {
             Fought::ImmediateRespawn(e.param > 0.0)
         }
+        Clientbound::Explode(_) => Fought::Exploded,
         _ => return None,
     })
 }

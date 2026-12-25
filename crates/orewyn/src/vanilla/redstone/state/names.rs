@@ -48,6 +48,7 @@ pub(super) fn kind_of(name: &str) -> Kind {
         "air" | "cave_air" | "void_air" => Kind::Air,
         _ if n.ends_with("lightning_rod") => Kind::LightningRod,
         "lectern" => Kind::Lectern,
+        "test_block" => Kind::TestBlock,
         _ if n.ends_with("copper_bulb") => Kind::CopperBulb,
         _ if n.ends_with("_shelf") => Kind::Shelf,
         "rail" => Kind::Rail,
