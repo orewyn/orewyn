@@ -8,10 +8,14 @@ use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::breed::Breed;
+use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
+use super::ground;
 use super::leash;
+use super::look::{self, wrap};
 use super::panic::Panic;
-use super::{Animal, Body, Wanted, look, stroll::Stroll, tempt::Tempt};
+use super::sit::Sit;
+use super::{Animal, Body, Wanted, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
@@ -61,12 +65,14 @@ impl Mind {
     pub fn new(animal: Animal, seed: u64) -> Self {
         let mut goals: GoalSelector<Body, dyn Goal<Body> + Send> = GoalSelector::default();
         goals.add_boxed(1, Box::new(Panic::new(animal.panic)));
-        goals.add_boxed(2, Box::new(Breed::default()));
-        goals.add_boxed(3, Box::new(Tempt::new(animal.food, animal.tempt)));
-        goals.add_boxed(4, Box::new(FollowParent::new(animal.follow_parent)));
-        goals.add_boxed(5, Box::new(Stroll::new(animal.stroll)));
-        goals.add_boxed(6, Box::new(look::AtPlayer::default()));
-        goals.add_boxed(7, Box::new(look::Around::default()));
+        goals.add_boxed(2, Box::new(Sit));
+        goals.add_boxed(3, Box::new(Breed::default()));
+        goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
+        goals.add_boxed(5, Box::new(FollowOwner::default()));
+        goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        goals.add_boxed(7, Box::new(Stroll::new(animal.stroll)));
+        goals.add_boxed(8, Box::new(look::AtPlayer::default()));
+        goals.add_boxed(9, Box::new(look::Around::default()));
         Self {
             speed: animal.speed,
             goals,
@@ -83,6 +89,8 @@ impl Mind {
                 hurt: false,
                 peers: Vec::new(),
                 mate: None,
+                sitting: false,
+                owner: None,
             },
             path: None,
             head: None,
@@ -105,6 +113,7 @@ impl Mind {
         self.body.players.extend(seen.cloned());
         (self.body.baby, self.body.in_love) = (senses.baby, senses.in_love);
         self.body.hurt = senses.hurt;
+        (self.body.sitting, self.body.owner) = (senses.sitting, senses.owner);
         self.body.mate = None;
         self.body.peers.clear();
         if senses.baby || senses.in_love {
@@ -128,9 +137,10 @@ impl Mind {
         }
         let (targets, speed, follows) = match self.body.wanted.take() {
             None => return,
-            Some(Wanted::Stay) => return self.path = None,
+            // A jump is taken before this.
+            Some(Wanted::Stay | Wanted::Teleport(_)) => return self.path = None,
             Some(Wanted::Stroll(targets, speed)) => {
-                let stands = targets.into_iter().find_map(|t| standing(world, t));
+                let stands = targets.into_iter().find_map(|t| ground::standing(world, t));
                 (stands, speed, false)
             }
             Some(Wanted::Follow(feet, speed)) => {
@@ -156,6 +166,16 @@ impl Mind {
                 age: 0,
             })
         });
+    }
+
+    /// Where a goal asked to jump to, if there is a place to stand.
+    fn jump(&mut self, world: &dyn MobWorld) -> Option<[f64; 3]> {
+        let Some(Wanted::Teleport(places)) = &self.body.wanted else {
+            return None;
+        };
+        let to = ground::landing(world, places)?;
+        (self.body.wanted, self.path) = (None, None);
+        Some(to)
     }
 
     fn walk(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive)> {
@@ -191,23 +211,13 @@ impl Mind {
     }
 }
 
-/// An angle in degrees, from -180 to 180.
-fn wrap(degrees: f32) -> f32 {
-    (degrees + 180.0).rem_euclid(360.0) - 180.0
-}
-
-/// Where a mob stands at or above `at`: on a solid block, out of water.
-fn standing(world: &dyn MobWorld, [x, y, z]: [i32; 3]) -> Option<[i32; 3]> {
-    let y = (y..y + 8).find(|&y| !world.solid([x, y, z]))?;
-    (world.solid([x, y - 1, z]) && !world.water([x, y, z])).then_some([x, y, z])
-}
-
 impl MobMind for Mind {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
         self.choose(&senses);
         if let Some(holder) = senses.leash {
             self.body.wanted = Some(leash::wanted(senses.feet, holder));
         }
+        let teleport = self.jump(world);
         self.plan(&senses, world);
         let step = self.walk(&senses);
         let walks = step.is_some();
@@ -232,6 +242,7 @@ impl MobMind for Mind {
             head,
             drive,
             mate,
+            teleport,
         }
     }
 }
