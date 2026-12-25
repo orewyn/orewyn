@@ -12,7 +12,7 @@ use serde_json::Value;
 pub(crate) use lid::lid;
 
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::worldgen::features::{State, flag};
+use crate::vanilla::worldgen::features::{State, StateRegistry, flag};
 
 /// Vanilla picks a pitch of 0.9 to 1 for doors and chests.
 const WOBBLY: (f32, Vary) = (0.9, Vary::Up(0.1));
@@ -88,8 +88,13 @@ impl Sounds {
         })
     }
 
-    pub fn place(&self, state: State) -> Option<Sound> {
-        self.place.get(state as usize).copied().flatten()
+    pub fn place(&self, state: State, states: &StateRegistry) -> Option<Sound> {
+        let own = self.place.get(state as usize).copied().flatten()?;
+        // Only a bucket places powder snow, and vanilla's `SolidBucketItem` sounds as one.
+        if states.name(state) == "minecraft:powder_snow" {
+            return self.named("item.bucket.empty_powder_snow", 1.0, exactly(0.8));
+        }
+        Some(own)
     }
 
     /// The sound of an item that was used, such as flint and steel.

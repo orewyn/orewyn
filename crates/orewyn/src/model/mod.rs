@@ -137,8 +137,8 @@ pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_n
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
-    AttributeModifier, AttributeState, Effect, EffectCommand, EffectInstance, Effects, INFINITE,
-    Operation,
+    AttributeModifier, AttributeState, Effect, EffectChange, EffectCommand, EffectInstance,
+    Effects, INFINITE, Operation,
 };
 pub use tab::{TabEntry, TabListing};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
