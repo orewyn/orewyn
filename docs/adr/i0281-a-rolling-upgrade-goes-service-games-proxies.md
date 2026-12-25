@@ -13,5 +13,5 @@ A game instance [drains](i1220-a-stopping-instance-drains.md) when it stops and 
 
 ## Consequences
 
-- The gates on link versions are exercised by a whole cluster, not only by the handshake.
-- A release for another Minecraft version needs the whole cluster stopped.
+- The gate of the newest link version, the drain, is exercised by a whole cluster.
+- A release with another Minecraft protocol version needs the whole cluster stopped.

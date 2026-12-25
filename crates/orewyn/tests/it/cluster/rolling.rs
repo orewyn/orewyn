@@ -10,6 +10,7 @@
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use orewyn::config::{Cluster, Config};
 use orewyn::instance::{Instance, Proxy, Service, protocol};
@@ -126,7 +127,8 @@ impl Running {
     }
 
     /// Restarts the service instance while the players play on. What they get
-    /// while it is away is saved once it is back.
+    /// while it is away stays theirs: the drains that follow move it through
+    /// the service instance.
     async fn upgrade_service(&mut self, ann: &mut TestClient, had: &mut u32) {
         let mut up: Vec<_> = self
             .games
@@ -199,6 +201,12 @@ async fn both_carry(ann: &mut TestClient, had: u32) {
     }
 }
 
+/// Reads what `Bob` was sent, which answers the keep-alives: only `Ann` is
+/// read all the time, and a client that is silent for long is dropped.
+async fn listen(bob: &mut TestClient) {
+    bob.seen_for(Duration::from_millis(100)).await.unwrap();
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_rolling_upgrade_drops_no_player_and_loses_nothing() {
     let dir = tempfile::tempdir().unwrap();
@@ -212,15 +220,18 @@ async fn a_rolling_upgrade_drops_no_player_and_loses_nothing() {
 
     // From the release before to this one, and then a restart of this one.
     for _ in 0..2 {
+        listen(&mut bob).await;
         give(&mut ann, &mut had).await;
         cluster.upgrade_service(&mut ann, &mut had).await;
         both_carry(&mut ann, had).await;
         for n in 0..2 {
+            listen(&mut bob).await;
             give(&mut ann, &mut had).await;
             cluster.upgrade_game(n, &mut ann, &mut bob).await;
             both_carry(&mut ann, had).await;
         }
         for n in 0..2 {
+            listen(&mut bob).await;
             give(&mut ann, &mut had).await;
             let mut players = [("Ann", &mut ann, ann_on), ("Bob", &mut bob, bob_on)];
             cluster.upgrade_proxy(n, &mut players).await;

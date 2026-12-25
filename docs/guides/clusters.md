@@ -264,7 +264,7 @@ Players on an external instance that is lost are disconnected.
 
 ## Upgrade a cluster
 
-Upgrade one instance at a time and no player is disconnected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). Instances of the release before and of this one [link with each other](#the-link), so the cluster runs on while some are upgraded. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected.
+Upgrade one instance at a time and the players stay connected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because instances whose link versions are at most one apart link with each other. The link version goes up with each new kind of message, so two builds further apart refuse each other ([#1254](https://github.com/orewyn/orewyn/issues/1254)): stop the whole cluster for those. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
 
 1. **The service instance.** Stop it and start the new version. Players play on, and their saves wait at the game instances. Nobody can join or change instance until it is back. Wait until every game instance logs `service instance linked`.
 2. **The game instances**, one at a time, as in [Restart a game instance](#restart-a-game-instance).
@@ -272,7 +272,7 @@ Upgrade one instance at a time and no player is disconnected ([ADR i0281](../adr
 
 Keep to this order. Never restart a game instance while the service instance is down: its players cannot be moved, and what they did since the outage began stays in its outbox until it runs again.
 
-A release for another Minecraft version cannot be rolled out this way: a proxy takes no game instance of another protocol version. Stop the whole cluster and start it again.
+A release with another Minecraft protocol version cannot be rolled out this way: a proxy takes no game instance of another protocol version. Stop the whole cluster and start it again.
 
 ## Restart a game instance
 
