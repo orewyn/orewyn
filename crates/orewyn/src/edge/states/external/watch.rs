@@ -19,6 +19,9 @@ pub(super) struct Watch {
     /// The instance sent the client back to configuration, which the client
     /// has not acknowledged yet.
     leaving: bool,
+    /// The instance is between two bundle delimiters: the client holds the
+    /// packets back and takes no `start_configuration` of the proxy's.
+    bundling: bool,
 }
 
 /// What the client said that is for the proxy.
@@ -35,12 +38,21 @@ impl Watch {
         self.playing && !self.leaving
     }
 
+    /// Whether the proxy may move the client now.
+    pub(super) const fn movable(&self) -> bool {
+        self.in_play() && !self.bundling
+    }
+
     /// Reads a frame of the instance.
     pub(super) fn instance_sent(&mut self, frame: &[u8]) {
+        if !self.in_play() {
+            return;
+        }
         let mut body = frame;
-        if self.in_play() && read_varint(&mut body) == Ok(play::clientbound::StartConfiguration::ID)
-        {
-            self.leaving = true;
+        match read_varint(&mut body) {
+            Ok(play::clientbound::StartConfiguration::ID) => self.leaving = true,
+            Ok(play::clientbound::BundleDelimiter::ID) => self.bundling = !self.bundling,
+            _ => {}
         }
     }
 
@@ -126,6 +138,13 @@ mod tests {
         }
         let said = watch.client_sent(&command("instance lobby"), 2, &mut info);
         assert!(matches!(said, Some(Said::Instance(name)) if name == "lobby"));
+
+        // Inside a bundle the client takes no move.
+        let delimiter = frame(&play::clientbound::BundleDelimiter);
+        watch.instance_sent(&delimiter);
+        assert!(!watch.movable());
+        watch.instance_sent(&delimiter);
+        assert!(watch.movable());
 
         // The instance reconfigures the client: no move until it is back.
         watch.instance_sent(&frame(&play::clientbound::StartConfiguration));

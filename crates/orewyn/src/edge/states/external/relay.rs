@@ -119,7 +119,7 @@ async fn carry(
                 })
                 .await?;
             }
-            answer = switch::answer(&mut switching), if switching.is_some() && watch.in_play() => {
+            answer = switch::answer(&mut switching), if switching.is_some() && watch.movable() => {
                 switching = None;
                 match answer {
                     Ok(next) => return Ok(Some(next)),

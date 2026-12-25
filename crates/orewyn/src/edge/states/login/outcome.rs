@@ -60,6 +60,9 @@ pub(super) async fn carry(
     let player = Forwarded::new(connection.remote_ip, profile);
     let relayed = external::join(io, ctx, hello, &player, to).await?;
     let profile = player.profile;
+    let mut connection = connection;
+    // A game instance that the player moves to shows its plugins the skin.
+    connection.client.skin = super::signed_skin(&profile);
     Ok(Outcome::External(Box::new(Carried {
         relayed: Box::new(relayed),
         profile,
