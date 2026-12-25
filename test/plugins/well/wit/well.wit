@@ -1,0 +1,12 @@
+package test:well@1.0.0;
+
+/// orewyn:contract exclusive
+interface api {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Draws `litres` and returns what is left.
+  draw: func(litres: u32) -> result<u32, string>;
+
+  /// Takes a handle, so no cluster call reaches it.
+  greet: func(who: player-handle) -> result<string, string>;
+}

@@ -20,7 +20,11 @@ impl Route {
             "Gone" => Decisions::new().set_instance("gone"),
             "Locked" => Decisions::new().set_instance("online"),
             "Barred" => Decisions::new().cancel().set_reason("barred by the proxy"),
-            _ => Decisions::new(),
+            // `to_<name>` goes to the instance of that name.
+            name => match name.strip_prefix("to_") {
+                Some(instance) => Decisions::new().set_instance(instance),
+                None => Decisions::new(),
+            },
         }
     }
 }

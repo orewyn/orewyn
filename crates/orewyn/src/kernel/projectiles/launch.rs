@@ -186,7 +186,8 @@ impl State {
         let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let uuid = Uuid::from_u64_pair(hash, made);
+        let id = self.store.spawn();
+        let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
         let mut entity = Entity::new(world.clone(), uuid, entity_kind, start);
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
@@ -196,12 +197,12 @@ impl State {
             kind: launch.kind,
             flight,
             owner: Some(player),
+            thrower: self.uuid_of(player),
             left_owner: false,
             arrow: launch.arrow,
             rocket: launch.rocket,
             potion: launch.potion,
         }));
-        let id = self.store.spawn();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
 
@@ -209,6 +210,14 @@ impl State {
         let sound = (volume, pitch(&mut random));
         self.sound_near(&world, at, launch.kind.throw_sound(), category, sound);
         Some(id)
+    }
+}
+
+impl State {
+    /// The UUID of a player who is here.
+    pub(super) fn uuid_of(&self, player: EntityId) -> Option<Uuid> {
+        let found = self.players.iter().find(|&(_, &p)| p == player);
+        found.map(|(&uuid, _)| uuid)
     }
 }
 

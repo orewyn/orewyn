@@ -70,6 +70,12 @@ Version 0.1.0; implemented by the host.
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
+## `host:cluster/services`
+
+Version 0.1.0; implemented by the host.
+
+- `call(contract: String, function: String, args: Vec<u8>) -> u64`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.
@@ -531,16 +537,6 @@ Version 0.1.0; exclusive: one provider.
 - `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
 - `dimension-types(target: Handle) -> String`
-
-## `orewyn:world-storage/api`
-
-Version 0.2.0; exclusive: one provider.
-
-- `open(target: Handle, settings: String, read_only: bool) -> Vec<u8>`
-- `stored(target: Handle) -> Vec<u8>`
-- `load(target: Handle, positions: Vec<u8>) -> Vec<u8>`
-- `save(target: Handle, chunks: Vec<u8>) -> ()`
-- `close(target: Handle) -> ()`
 
 ## `orewyn:world-upgrade/api`
 

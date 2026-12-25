@@ -3,9 +3,11 @@
 use orewyn_shared::world::spawning::NewMob;
 
 use crate::kernel::combat::Difficulty;
+use crate::kernel::entities::Kept;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::item::ItemEntity;
 
 impl State {
     /// The mob of a spawn egg. One that the spawn cycle knows despawns like any other; the
@@ -18,6 +20,48 @@ impl State {
         yaw: f32,
     ) -> bool {
         self.egg_mob(world, kind, position, yaw).is_some()
+    }
+
+    /// The mob of a spawn egg that says more than its type.
+    pub(crate) fn spawn_from_item(
+        &mut self,
+        world: &str,
+        kind: &str,
+        position: [f64; 3],
+        yaw: f32,
+        data: Option<&ItemEntity>,
+    ) -> bool {
+        let Some(id) = self.egg_mob(world, kind, position, yaw) else {
+            return false;
+        };
+        if let Some(data) = data {
+            self.wear(id, kind, data.nbt.clone());
+            // A named mob never despawns.
+            if data.named
+                && let Some(entity) = self.entities.all.get_mut(&id)
+            {
+                entity.natural = None;
+            }
+        }
+        true
+    }
+
+    /// Gives a new mob the looks and name of `nbt`, entity NBT that is also kept for when it
+    /// is saved.
+    ///
+    /// `ponytail:` what the NBT says of anything else, such as `NoAI` or health, is kept and
+    /// not run. Upgrade path: with what the kernel runs of saved mobs.
+    pub(crate) fn wear(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
+        let format = self.player_settings.items.format.as_ref();
+        let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
+        let Some(entity) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        entity.describe(looks);
+        entity.kept = Some(Box::new(Kept {
+            nbt,
+            passengers: Vec::new(),
+        }));
     }
 
     pub(super) fn egg_mob(

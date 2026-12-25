@@ -4,7 +4,7 @@
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::Released;
 
-use super::{Kept, sizes::living_size};
+use super::sizes::living_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -139,13 +139,8 @@ impl State {
             }
             entity.life = life;
         }
-        if nbt.is_empty() {
-            return;
+        if !nbt.is_empty() {
+            self.wear(id, kind, nbt);
         }
-        entity.describe(format.appearance(kind, &nbt));
-        entity.kept = Some(Box::new(Kept {
-            nbt,
-            passengers: Vec::new(),
-        }));
     }
 }

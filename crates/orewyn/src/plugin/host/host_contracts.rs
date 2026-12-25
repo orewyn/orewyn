@@ -13,6 +13,10 @@ pub(crate) const STRUCTURES: &str = "host:structures/query";
 pub(crate) const IMAGES: &str = "host:images/render";
 pub(crate) const JOBS: &str = "host:jobs/run";
 
+/// The contract that the linker answers with the link to the service instance. Its
+/// permission is the manifest's `cluster-services`, not an entry of [`HOST_CONTRACTS`].
+pub(crate) const CLUSTER: &str = "host:cluster/services";
+
 /// The contract that the linker answers with the profile service.
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
 /// The contract that sends HTTP requests.

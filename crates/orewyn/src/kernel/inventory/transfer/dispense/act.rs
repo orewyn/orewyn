@@ -26,9 +26,7 @@ pub(super) fn act<S: Store>(
     let front = facing.from(pos);
     let done = match behaviour {
         b if b.shoots() => store.shoot(pos, facing, stack),
-        // ponytail: a stand or a mob gets no name or data from the item. Upgrade path: the
-        // item components of entities (issue 680).
-        Behaviour::ArmorStand => stand(store, pos, facing),
+        Behaviour::ArmorStand => stand(store, pos, facing, stack),
         Behaviour::SpawnEgg => spawn(store, pos, facing, stack),
         Behaviour::Tnt => store.prime(front),
         Behaviour::Equipment => store.equip(front, stack),
@@ -46,6 +44,12 @@ pub(super) fn act<S: Store>(
             fill(store, front, stack);
             return Some(held);
         }
+        // A full hive first, else a mob.
+        Behaviour::Shears => {
+            let hive = ask(store, pos, facing, stack);
+            return hive.or_else(|| store.shear(front).then_some(Held::Damage(1)));
+        }
+        Behaviour::Brush => return store.brush(front).then_some(Held::Damage(16)),
         _ => return ask(store, pos, facing, stack),
     };
     done.then_some(Held::UseOne)
@@ -102,7 +106,7 @@ const fn yaw(facing: Side) -> f32 {
     }
 }
 
-fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side) -> bool {
+fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
     let at = facing.from(pos);
     // By the dispenser: two may face one block in the same tick.
     let mut random = random(store, pos);
@@ -114,6 +118,11 @@ fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side) -> bool {
         nbt: Vec::new(),
         values: Vec::new(),
     };
+    let format = store.items().format.clone();
+    let said = stack.entity_data().zip(format);
+    let entity = said
+        .and_then(|(data, format)| format.stand_with(&entity, &data.nbt))
+        .unwrap_or(entity);
     let added = store.chunks().is_some_and(|c| c.add_placed(entity));
     if added {
         store.sound(floor(at), "entity.armor_stand.place", 0.75, 0.8);
@@ -127,13 +136,19 @@ fn spawn<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> 
     let Some(kind) = kind.and_then(|n| n.strip_suffix("_spawn_egg")) else {
         return false;
     };
+    let data = stack.entity_data();
+    // The data of an egg may name another type than the item does.
+    let kind = data
+        .as_ref()
+        .and_then(|d| d.kind.as_deref())
+        .unwrap_or(kind);
     let at = facing.from(pos);
     let mut feet = floor(at);
     if facing != Side::Up {
         feet[1] += ground(store, at);
     }
     let turn = (random(store, pos).next_u64() % 360) as u16;
-    store.spawn_mob(kind, feet, f32::from(turn))
+    store.spawn_mob(kind, feet, f32::from(turn), data.as_ref())
 }
 
 /// How far over the floor of the block at `at` a mob comes to stand, as vanilla moves it

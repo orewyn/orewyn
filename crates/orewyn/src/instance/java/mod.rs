@@ -9,6 +9,8 @@ mod greeting;
 mod query;
 mod settings;
 
+pub(crate) use forwarding::external;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 

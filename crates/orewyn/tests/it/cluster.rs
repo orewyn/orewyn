@@ -1,6 +1,7 @@
 //! Instances of one cluster working together.
 
 mod certs;
+mod contracts;
 mod crashes;
 mod external;
 mod identity;
@@ -14,7 +15,9 @@ mod play;
 mod player_list;
 mod players;
 mod plugins;
+mod progress;
 mod proxies;
 mod service;
 mod storage;
 mod switch;
+mod switch_external;

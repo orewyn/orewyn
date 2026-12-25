@@ -11,7 +11,7 @@ use crate::model::item::ItemTable;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::level::encode_gzip_nbt;
 use crate::storage::anvil::world::decode_gzip_nbt;
-use crate::wire::NbtCompound;
+use crate::wire::{Nbt, NbtCompound};
 
 fn name(uuid: Uuid) -> String {
     format!("the data of player {uuid}")
@@ -62,5 +62,58 @@ pub(crate) fn with_player_values(
 ) -> Result<Vec<u8>, AnvilError> {
     let mut merged = root(bytes, uuid)?;
     set_values(&mut merged, &mut values, Path::new(&name(uuid)))?;
+    pack(&merged, uuid)
+}
+
+/// What the player file of the cluster service holds besides vanilla's keys: the
+/// two files that a standalone instance keeps beside it
+/// ([ADR i1095](../../../../../../docs/adr/i1095-advancements-and-statistics-in-the-player-file.md)).
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum ProgressFile {
+    Statistics,
+    Advancements,
+}
+
+impl ProgressFile {
+    const fn key(self) -> &'static str {
+        match self {
+            Self::Statistics => "orewyn:statistics",
+            Self::Advancements => "orewyn:advancements",
+        }
+    }
+}
+
+/// The text of `file` in the player file `bytes`, if it holds one.
+pub(crate) fn progress_text(
+    bytes: &[u8],
+    uuid: Uuid,
+    file: ProgressFile,
+) -> Result<Option<String>, AnvilError> {
+    // Bytes, not an NBT string, which ends at 65535: an advancement file can be longer.
+    let Some(Nbt::ByteArray(text)) = root(bytes, uuid)?.get(file.key()).cloned() else {
+        return Ok(None);
+    };
+    let text = text.into_iter().map(i8::cast_unsigned).collect();
+    String::from_utf8(text)
+        .map(Some)
+        .map_err(|e| AnvilError::Nbt {
+            what: name(uuid),
+            reason: e.to_string(),
+        })
+}
+
+/// The player file `before`, or an empty one, with `text` as `file`.
+pub(crate) fn with_progress_text(
+    before: Option<&[u8]>,
+    uuid: Uuid,
+    file: ProgressFile,
+    text: &str,
+) -> Result<Vec<u8>, AnvilError> {
+    let mut merged = before
+        .map(|b| root(b, uuid))
+        .transpose()?
+        .unwrap_or_default();
+    let text = text.bytes().map(u8::cast_signed).collect();
+    merged.insert(file.key(), Nbt::ByteArray(text));
     pack(&merged, uuid)
 }

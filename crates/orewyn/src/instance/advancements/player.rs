@@ -168,10 +168,7 @@ impl PlayerAdvancements for Player {
             memory.insert(self.uuid, json());
             return Ok(());
         }
-        let folder = shared.folder.as_ref().filter(|_| !shared.read_only);
-        folder.map_or(Ok(()), |f| {
-            f.write_advancements(self.uuid, &json())
-                .map_err(|e| e.to_string())
-        })
+        let files = shared.files.as_ref();
+        files.map_or(Ok(()), |f| f.write(self.uuid, &json()))
     }
 }

@@ -4,6 +4,7 @@
 mod book;
 mod checks;
 mod facts;
+mod files;
 mod player;
 mod screen;
 #[cfg(test)]
@@ -18,19 +19,18 @@ use uuid::Uuid;
 use crate::config::Config;
 use crate::model::item::ItemData;
 use crate::model::{AdvancementBook, Advancements, PlayerAdvancements};
-use crate::storage::anvil::WorldFolder;
 use crate::vanilla::progress::Progress;
 use crate::vanilla::progress::catalogue::Source;
 use crate::version::VERSION_NAME;
+pub(in crate::instance) use files::AdvancementFiles;
 use player::Player;
 
 struct Shared {
     book: book::Book,
     items: Arc<ItemData>,
     biomes: BiomeRegistry,
-    /// The folder of the default world, if it keeps players.
-    folder: Option<WorldFolder>,
-    read_only: bool,
+    /// Where the files of the players are, if they are kept.
+    files: Option<Box<dyn AdvancementFiles>>,
     /// What a replay saves instead of writing it, so that a player who comes back has it.
     memory: Option<Mutex<BTreeMap<Uuid, String>>>,
 }
@@ -60,8 +60,8 @@ impl Advancements for Vanilla {
             let memory = m.lock().unwrap_or_else(PoisonError::into_inner);
             memory.get(&uuid).cloned()
         });
-        let folder = shared.folder.as_ref().filter(|_| kept.is_none());
-        let text = match folder.map(|f| f.read_advancements(uuid)) {
+        let files = shared.files.as_ref().filter(|_| kept.is_none());
+        let text = match files.map(|f| f.read(uuid)) {
             None => kept,
             Some(Ok(text)) => text,
             Some(Err(e)) => {
@@ -89,13 +89,22 @@ impl Advancements for Vanilla {
     }
 }
 
-/// The advancements of an instance; `None` when the data has none.
+/// The advancements of an instance; `None` when the data has none. A game instance
+/// of a cluster keeps them with the players it holds.
 pub(crate) fn of(
     config: &Config,
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
+    shared: Option<&crate::instance::cluster::PlayerHolds>,
 ) -> Option<Arc<dyn Advancements>> {
-    Some(Arc::new(load(config, items, biomes)?))
+    let files = match shared {
+        Some(holds) => {
+            let holds: Box<dyn AdvancementFiles> = Box::new(holds.clone());
+            Some(holds)
+        }
+        None => files::local(config),
+    };
+    Some(Arc::new(load(config, items, biomes, files)?))
 }
 
 /// The advancements of a replay: it reads the saved files and writes none.
@@ -104,13 +113,18 @@ pub(crate) fn replayed(
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
 ) -> Option<Arc<dyn Advancements>> {
-    let Vanilla(shared) = load(config, items, biomes)?;
+    let Vanilla(shared) = load(config, items, biomes, files::local(config))?;
     let mut shared = Arc::into_inner(shared)?;
     shared.memory = Some(Mutex::default());
     Some(Arc::new(Vanilla(Arc::new(shared))))
 }
 
-fn load(config: &Config, items: &Arc<ItemData>, biomes: BiomeRegistry) -> Option<Vanilla> {
+fn load(
+    config: &Config,
+    items: &Arc<ItemData>,
+    biomes: BiomeRegistry,
+    files: Option<Box<dyn AdvancementFiles>>,
+) -> Option<Vanilla> {
     let source = Source::load(&config.data_dir.join(VERSION_NAME));
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
         Ok(book) => book,
@@ -119,23 +133,11 @@ fn load(config: &Config, items: &Arc<ItemData>, biomes: BiomeRegistry) -> Option
             return None;
         }
     };
-    let world = config
-        .worlds
-        .worlds
-        .iter()
-        .find(|w| w.id == config.worlds.default)
-        .filter(|w| {
-            let storage = w.storage.as_deref();
-            storage
-                .and_then(crate::instance::first_party::folder_format)
-                .is_some()
-        });
     Some(Vanilla(Arc::new(Shared {
         book,
         items: Arc::clone(items),
         biomes,
-        folder: world.map(|w| WorldFolder::new(&w.path)),
-        read_only: world.is_some_and(|w| w.read_only),
+        files,
         memory: None,
     })))
 }

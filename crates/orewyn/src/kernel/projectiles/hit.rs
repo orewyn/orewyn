@@ -57,7 +57,8 @@ impl State {
             Thrown::Snowball => self.tracking.status(world.clone(), id, BURST),
             Thrown::Egg => {
                 self.tracking.status(world.clone(), id, BURST);
-                self.hatch(&world, at, &mut random);
+                let variant = self.chick_of(id);
+                self.hatch(&world, at, variant.as_deref(), &mut random);
             }
             Thrown::EnderPearl => self.pearl(&world, shot, before, &mut random),
             Thrown::SplashPotion | Thrown::LingeringPotion => {
@@ -74,15 +75,33 @@ impl State {
         self.remove_entity(id);
     }
 
+    /// The variant of the chicks of the egg `id`, as its item says; `None` for the usual.
+    fn chick_of(&self, id: EntityId) -> Option<Vec<u8>> {
+        let shown = &self.entities.all.get(&id)?.metadata;
+        shown.iter().find_map(|(_, value)| match value {
+            MetadataValue::Item(egg) => egg.chick_data(),
+            _ => None,
+        })
+    }
+
     /// One egg in eight hatches a chick, and one of those in 32 four of them.
-    fn hatch(&mut self, world: &str, at: [f64; 3], random: &mut TickRandom) {
+    fn hatch(
+        &mut self,
+        world: &str,
+        at: [f64; 3],
+        variant: Option<&[u8]>,
+        random: &mut TickRandom,
+    ) {
         if unit(random) >= 1.0 / 8.0 {
             return;
         }
         let chicks = if unit(random) < 1.0 / 32.0 { 4 } else { 1 };
         let baby = vec![(BABY, MetadataValue::Bool(true))];
         for _ in 0..chicks {
-            self.spawn_from_hit(world, "chicken", at, baby.clone(), random);
+            let chick = self.spawn_from_hit(world, "chicken", at, baby.clone(), random);
+            if let Some((id, variant)) = chick.zip(variant) {
+                self.wear(id, "chicken", variant.to_vec());
+            }
         }
     }
 
@@ -93,16 +112,15 @@ impl State {
         at: [f64; 3],
         metadata: Vec<(u8, MetadataValue)>,
         random: &mut TickRandom,
-    ) {
-        let Some(kind) = EntityKind::by_name(kind) else {
-            return;
-        };
+    ) -> Option<EntityId> {
+        let kind = EntityKind::by_name(kind)?;
         let uuid = Uuid::from_u64_pair(random.next_u64(), random.next_u64());
         let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
         entity.metadata = metadata;
         let id = self.store.spawn();
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
+        Some(id)
     }
 
     /// Takes the thrower to where the pearl was before the tick of its hit, and hurts them.

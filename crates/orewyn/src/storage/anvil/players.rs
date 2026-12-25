@@ -64,7 +64,10 @@ mod plugin_data;
 mod respawn;
 
 #[cfg(feature = "instance")]
-pub(crate) use bytes::{decode_player, encode_player, player_values, with_player_values};
+pub(crate) use bytes::{
+    ProgressFile, decode_player, encode_player, player_values, progress_text, with_player_values,
+    with_progress_text,
+};
 use inventory::{read_items, write_items};
 
 fn floats<const N: usize>(

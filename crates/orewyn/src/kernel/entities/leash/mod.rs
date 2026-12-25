@@ -97,6 +97,34 @@ impl State {
             .collect()
     }
 
+    /// Cuts the leash of `id` and those that it holds, as vanilla's shears do, with their
+    /// snip at `pos`. Returns whether there were any.
+    pub(crate) fn cut_leashes(&mut self, world: &str, pos: Pos, id: EntityId) -> bool {
+        let mut tied = self.led_by(id);
+        let leashed = self
+            .entities
+            .all
+            .get(&id)
+            .is_some_and(|e| e.leash.is_some());
+        tied.extend(leashed.then_some(id));
+        for &mob in &tied {
+            self.set_leash(mob, None);
+            self.drop_lead(mob);
+        }
+        if !tied.is_empty() {
+            let [x, y, z] = pos.map(f64::from);
+            let at = [x + 0.5, y + 0.5, z + 0.5];
+            // The holder's own category.
+            let category = if self.members.contains_key(&id) {
+                SoundCategory::Player
+            } else {
+                SoundCategory::Neutral
+            };
+            self.sound_near(world, at, "item.shears.snip", category, (1.0, 1.0));
+        }
+        !tied.is_empty()
+    }
+
     /// Drops a lead where the mob is.
     fn drop_lead(&mut self, mob: EntityId) {
         let Some(e) = self.entities.all.get(&mob) else {

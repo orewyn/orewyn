@@ -118,8 +118,10 @@ impl Instance {
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
         let notices = access.notices().clone();
         let management = listeners.serve_management(link.clone(), notices, front_instance);
+        let (calls, relay) = cluster::Calls::new(link.clone());
         let start = load::Start {
             config,
+            calls,
             natives,
             recording,
             providers,
@@ -158,7 +160,7 @@ impl Instance {
             query,
         } = front.open(config, parts, &shutdown, &tasks).await?;
         let outbox = service.outbox();
-        let (service, service_end) = service.start(players);
+        let (service, service_end) = service.start(players, relay);
         management.started();
         let admin = listeners.serve(console.clone(), management, host.stats(), query);
         Ok(Self {

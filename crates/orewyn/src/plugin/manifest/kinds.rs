@@ -3,7 +3,7 @@
 
 use serde::Deserialize;
 
-use super::Kind;
+use super::{Kind, Manifest};
 use crate::plugin::error::ManifestError;
 
 /// The contracts that the core defines and a foundation implements. Each is
@@ -11,7 +11,6 @@ use crate::plugin::error::ManifestError;
 /// this list and the marks agree.
 pub const ENGINE_CONTRACTS: &[&str] = &[
     "orewyn:world-gen/api",
-    "orewyn:world-storage/api",
     "orewyn:lighting/api",
     "orewyn:world-upgrade/api",
     "orewyn:service-storage/api",
@@ -98,4 +97,38 @@ impl PartialEq<Kind> for Kinds {
     fn eq(&self, other: &Kind) -> bool {
         self.0.as_slice() == [*other]
     }
+}
+
+/// A foundation provides an engine contract, and only a foundation does.
+pub(super) fn check(
+    m: &Manifest,
+    invalid: &dyn Fn(String) -> ManifestError,
+) -> Result<(), ManifestError> {
+    let engine: Vec<&str> = m
+        .provides
+        .keys()
+        .map(String::as_str)
+        .filter(|c| ENGINE_CONTRACTS.contains(c))
+        .collect();
+    if m.kind.is_foundation() && engine.is_empty() {
+        let listed: Vec<&str> = m.provides.keys().map(String::as_str).collect();
+        let not_engine = if listed.is_empty() {
+            String::new()
+        } else {
+            format!("; not among them: {}", listed.join(", "))
+        };
+        return Err(invalid(format!(
+            "the kind `foundation` needs an engine contract in [provides] ({}){not_engine}; \
+             a plugin that provides none is an `extension`",
+            ENGINE_CONTRACTS.join(", ")
+        )));
+    }
+    if !m.kind.is_foundation() && !engine.is_empty() {
+        return Err(invalid(format!(
+            "{} is an engine contract; a plugin that provides it needs the kind \
+             `foundation` (use `kind = [\"foundation\", \"extension\"]` to add game logic)",
+            engine.join(", ")
+        )));
+    }
+    Ok(())
 }

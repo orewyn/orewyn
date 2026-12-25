@@ -15,6 +15,7 @@ use crate::kernel::drops::Content;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
+use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack};
 
 /// Half the width of an item entity, which is also half its height.
@@ -70,8 +71,8 @@ impl Store for Running<'_> {
         self.state.dispense_shot(self.world, pos, facing, stack)
     }
 
-    fn spawn_mob(&mut self, kind: &str, at: [f64; 3], yaw: f32) -> bool {
-        self.state.spawn_from_egg(self.world, kind, at, yaw)
+    fn spawn_mob(&mut self, kind: &str, at: [f64; 3], yaw: f32, data: Option<&ItemEntity>) -> bool {
+        self.state.spawn_from_item(self.world, kind, at, yaw, data)
     }
 
     fn prime(&mut self, pos: Pos) -> bool {
@@ -80,6 +81,14 @@ impl Store for Running<'_> {
 
     fn build(&mut self, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
         self.state.dispense_head(self.world, pos, facing, stack)
+    }
+
+    fn shear(&mut self, pos: Pos) -> bool {
+        self.state.shear_mobs(self.world, pos)
+    }
+
+    fn brush(&mut self, pos: Pos) -> bool {
+        self.state.brush_mobs(self.world, pos)
     }
 
     fn occupied(&mut self, pos: Pos) -> bool {

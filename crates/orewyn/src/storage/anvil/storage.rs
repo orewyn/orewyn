@@ -1,12 +1,12 @@
 //! `vanilla:anvil`: the storage provider for the world storage contract.
 
+use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
-use orewyn_shared::world::codec::WorldMeta;
 use orewyn_shared::world::poi::Point;
-use orewyn_shared::world::provider::{OldChunk, WorldStorage};
+use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
 use crate::storage::anvil::container::RegionFormat;
@@ -76,6 +76,26 @@ impl AnvilStorage {
     }
 }
 
+impl OldChunks for AnvilStorage {
+    fn may_hold_old_chunks(&self, world: &str) -> bool {
+        self.world(world)
+            .is_ok_and(|open| !lock(&open).regions.is_empty())
+    }
+
+    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
+        let open = self.world(world)?;
+        let mut open = lock(&open);
+        open.old_chunk(self.upgrade.as_ref(), pos)
+            .map_err(|e| e.to_string())
+    }
+
+    fn keep_blending_heights(&self, world: &str, pos: ChunkPos, heights: &[f32]) {
+        if let Ok(open) = self.world(world) {
+            lock(&open).blending.keep_heights(pos, heights);
+        }
+    }
+}
+
 impl WorldStorage for AnvilStorage {
     fn open(
         &self,
@@ -109,18 +129,6 @@ impl WorldStorage for AnvilStorage {
     // ponytail: every world with stored chunks may hold old ones, since a chunk that vanilla
     // upgraded and saved looks current in all but its `blending_data`. Upgrade path: record
     // at the first open whether any stored chunk has it.
-    fn may_hold_old_chunks(&self, world: &str) -> bool {
-        self.world(world)
-            .is_ok_and(|open| !lock(&open).regions.is_empty())
-    }
-
-    fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
-        let open = self.world(world)?;
-        let mut open = lock(&open);
-        open.old_chunk(self.upgrade.as_ref(), pos)
-            .map_err(|e| e.to_string())
-    }
-
     fn chunks(&self, world: &str) -> Result<Vec<ChunkPos>, String> {
         let open = self.world(world)?;
         let mut open = lock(&open);
@@ -157,12 +165,6 @@ impl WorldStorage for AnvilStorage {
         let mut open = lock(&open);
         writable(open.lock.as_ref(), world)?;
         open.save(self.format, chunks)
-    }
-
-    fn keep_blending_heights(&self, world: &str, pos: ChunkPos, heights: &[f32]) {
-        if let Ok(open) = self.world(world) {
-            lock(&open).blending.keep_heights(pos, heights);
-        }
     }
 
     fn world_ready(

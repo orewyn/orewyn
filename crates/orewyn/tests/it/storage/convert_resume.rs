@@ -10,6 +10,7 @@
     reason = "a test file; the child prints how far it is"
 )]
 
+use orewyn::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -19,7 +20,6 @@ use std::time::Duration;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{AnvilStorage, Compression, RegionFormat, Regions, WorldFolder};
 use orewyn::storage::convert;
-use orewyn_shared::world::provider::WorldStorage;
 use orewyn_shared::world::{Chunk, DimensionType, Preset};
 
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};

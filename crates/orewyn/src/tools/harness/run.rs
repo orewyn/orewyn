@@ -9,6 +9,7 @@ use crate::kernel::replay::{MemorySink, RecordingRequest};
 
 use crate::tools::harness::client::{Seen2, Shared};
 use crate::tools::harness::config::{self, ScopeKind};
+use crate::tools::harness::data;
 use crate::tools::harness::join;
 use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
@@ -40,7 +41,15 @@ const HARD_DEADLINE: Duration = Duration::from_millis(250);
 ///
 /// What went wrong with the instance or a player, as text.
 pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
-    let text = config::text(plan, &staged.dir, &staged.ids, &staged.test_ids, scope);
+    let data = data::folder(std::env::var_os("OREWYN_DATA_DIR"))?;
+    let text = config::text(
+        plan,
+        &data,
+        &staged.dir,
+        &staged.ids,
+        &staged.test_ids,
+        scope,
+    );
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;

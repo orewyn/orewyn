@@ -37,6 +37,7 @@ mod client;
 mod clock;
 mod compare;
 mod config;
+mod data;
 mod describe;
 mod join;
 mod observe;

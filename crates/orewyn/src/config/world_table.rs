@@ -23,7 +23,7 @@ pub struct WorldTable {
     pub seed: String,
     /// The plugin that provides `orewyn:world-gen/api` for this world. Empty: a void world. The world that an instance gets when it configures none uses `vanilla:overworld`.
     pub generator: String,
-    /// The plugin that provides `orewyn:world-storage/api`. Empty: chunks stay in memory.
+    /// The built-in storage of the world. Empty: chunks stay in memory.
     pub storage: String,
     /// The plugin that provides `orewyn:lighting/api`. Empty: full sky light and no block light.
     pub lighting: String,
