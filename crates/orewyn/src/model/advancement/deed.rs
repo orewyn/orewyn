@@ -147,6 +147,8 @@ pub enum Deed {
     Crafted(String),
     /// The player unlocked the recipe.
     Unlocked(String),
+    /// A trade with a villager: what it gave.
+    Traded(DeedItem),
     /// The player lay down in a bed.
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.

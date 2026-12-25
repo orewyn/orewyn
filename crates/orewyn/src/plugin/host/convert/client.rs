@@ -3,12 +3,14 @@
 
 mod answers;
 mod command;
+mod health;
 mod screen;
 mod target;
 
 use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
+use health::connection;
 use screen::screen;
 use target::target_to_wit;
 
@@ -16,7 +18,6 @@ use super::events::handle_to_wit;
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
 };
-use crate::model::health::ConnectionHealth;
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -116,6 +117,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerButton { .. }
         | ClientAction::AnvilName(_)
         | ClientAction::SetBeacon { .. }
+        | ClientAction::SelectTrade(_)
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
@@ -132,25 +134,6 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ReleaseItem
         | ClientAction::Stab => pe::ClientAction::Pong(0),
     }
-}
-
-fn connection(c: &ConnectionHealth) -> pe::ClientAction {
-    pe::ClientAction::Connection(pe::ConnectionHealth {
-        moves: c.moves,
-        actions: c.actions,
-        screens: c.screens,
-        chat: c.chat,
-        replies: c.replies,
-        other: c.other,
-        bytes: c.bytes,
-        burst: c.burst,
-        stale_moves: c.stale_moves,
-        unasked_replies: c.unasked_replies,
-        invalid: c.invalid,
-        budget_used: c.budget_used,
-        round_trip_ms: c.round_trip_ms,
-        waiting_ms: c.waiting_ms,
-    })
 }
 
 fn use_on_block(on: &UseOnBlock) -> pe::ClientAction {

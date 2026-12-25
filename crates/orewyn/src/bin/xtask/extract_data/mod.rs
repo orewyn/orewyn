@@ -91,6 +91,10 @@ const PROGRESS_DATA: [&str; 1] = ["advancement"];
 /// tables, the predicates they name and the smelting recipes.
 const LOOT_DATA: [&str; 3] = ["loot_table", "predicate", "recipe"];
 
+/// What villagers offer, relative to `data/minecraft`. Their tags belong to a registry that
+/// is not synchronized, so they are named too.
+const TRADE_DATA: [&str; 3] = ["trade_set", "villager_trade", "tags/villager_trade"];
+
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
 fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
@@ -137,6 +141,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
         .into_iter()
         .chain(LOOT_DATA)
         .chain(PROGRESS_DATA)
+        .chain(TRADE_DATA)
     {
         if data.join(path).exists() {
             copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;

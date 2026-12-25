@@ -164,7 +164,10 @@ impl State {
                 Some(menu.id.clone()),
             ),
             (Some(open), _) => {
-                let (name, title) = layout::menu(open);
+                let (name, mut title) = layout::menu(open);
+                if let Kind::Merchant(villager) = open.kind {
+                    title = self.merchant_title(villager).unwrap_or(title);
+                }
                 (Some(Cow::Borrowed(name)), title, None)
             }
             (None, _) => (None, Text::default(), None),

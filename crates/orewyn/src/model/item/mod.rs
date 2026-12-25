@@ -29,6 +29,7 @@ mod recipe;
 mod spawner;
 mod station;
 mod tool;
+mod trade;
 mod window;
 
 pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
@@ -52,8 +53,10 @@ pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shape
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use tool::{Tool, ToolRule};
+pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
 pub use window::{
-    ClickMode, CrafterScreen, EnchantingScreen, SlotClick, Stonecutter, Timers, Window,
+    ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, SlotClick, Stonecutter, Timers,
+    Window,
 };
 
 /// The slots of a campfire.
@@ -214,6 +217,8 @@ pub struct ItemData {
     /// What the pick key gives for a block, by block name. A block that is not here gives
     /// nothing.
     pub picks: BTreeMap<String, Pick>,
+    /// What villagers offer.
+    pub trades: TradeBook,
 }
 
 /// What the pick key gives for one block: vanilla's `getCloneItemStack`.

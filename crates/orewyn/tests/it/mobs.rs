@@ -6,6 +6,7 @@
 
 mod fly;
 mod gear;
+mod trading;
 mod zombies;
 
 use std::collections::BTreeSet;
