@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The test plugins were in `test/plugins/`, under a top-level `plugins/` folder that held nothing else once the example plugins ([ADR 0525](0525-no-example-plugins.md)) and the anti-cheat ([ADR 0640](0640-the-anti-cheat-moves-to-assay.md)) had left. The owner asked for test crates to move into `test/`.
+The test plugins were in `test/plugins/`, under a top-level `plugins/` folder that held nothing else once the example plugins ([ADR 0525](0525-no-example-plugins.md)) and the last installable plugin had left. The owner asked for test crates to move into `test/`.
 
 ## Decision
 

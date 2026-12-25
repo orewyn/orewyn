@@ -15,6 +15,7 @@ use super::metrics::{self, Metric};
 pub struct Instruments(Option<Arc<Set>>);
 
 struct Set {
+    meter: Meter,
     db: Histogram<f64>,
     http_client: Histogram<f64>,
     http_server: Histogram<f64>,
@@ -69,12 +70,19 @@ impl Instruments {
     #[must_use]
     pub fn new(meter: &Meter) -> Self {
         Self(Some(Arc::new(Set {
+            meter: meter.clone(),
             db: histogram(meter, metrics::DB_DURATION),
             http_client: histogram(meter, metrics::HTTP_CLIENT_DURATION),
             http_server: histogram(meter, metrics::HTTP_SERVER_DURATION),
             login: histogram(meter, metrics::LOGIN_DURATION),
             tick: histogram(meter, metrics::TICK_DURATION),
         })))
+    }
+
+    /// The meter of the instance, unless metrics are off.
+    #[must_use]
+    pub fn meter(&self) -> Option<&Meter> {
+        self.0.as_ref().map(|set| &set.meter)
     }
 
     /// A tick that is over.

@@ -19,6 +19,19 @@ cargo xtask extract-data          # add --java <path> if `java` is older than 25
 ./target/release/orewyn
 ```
 
+## Build time
+
+Almost all of orewyn is one crate, so the build is mostly that crate and the link of the binary. On a 4-core cloud machine (Xeon 2.1 GHz), with the crates downloaded:
+
+| Build | Time |
+|---|---|
+| `cargo build --release` from clean | about 8 minutes |
+| `cargo build --release` after a change in the `orewyn` crate | about 3.5 minutes |
+| `cargo build` from clean | about 4 minutes |
+| `cargo build` after a change in the `orewyn` crate | about 35 seconds |
+
+The release profile compiles in 16 codegen units and keeps an incremental cache in `target/release/incremental` (a few GB; `cargo clean` removes it) ([ADR i1503](../adr/i1503-release-builds-are-parallel-and-incremental.md)). To see where a build spends its time, add `--timings`.
+
 The first start writes `orewyn.toml` with every key at its default and a comment on each ([reference](../reference/config.md)). Run it from the repository root, or set `data-dir` to the `data/vanilla` folder.
 
 Add `localhost:25565`, or the machine's address, in the client's multiplayer screen. Stop with Ctrl+C: the world saves, and connected players see "Server closed".
@@ -48,7 +61,7 @@ to give that memory back: about half the resident size, for about a tenth more C
 
 ## Plugins
 
-A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md), or add the [anti-cheat](https://github.com/orewyn/assay). See the [plugin guide](plugins.md).
+A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Make one with [`cargo orewyn new`](sdk/getting-started.md). See the [plugin guide](plugins.md).
 
 ## What works
 

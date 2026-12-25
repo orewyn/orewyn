@@ -9,7 +9,7 @@ orewyn describes what it does with logs, metrics and traces in the [OpenTelemetr
 | OpenTelemetry metrics, Prometheus and OTLP | in force |
 | Traces, and logs over OTLP | in force |
 | Trace context over the link | [#1461](https://github.com/orewyn/orewyn/issues/1461) |
-| Metrics and spans of plugins | [#1462](https://github.com/orewyn/orewyn/issues/1462) |
+| Logger, meter and tracer of plugins | in force ([ADR i1462](../adr/i1462-plugins-record-telemetry-through-the-host.md)) |
 
 ## Which signal
 
@@ -130,7 +130,15 @@ A new name under one of these needs only its registry entry. A new namespace is 
 - **Work that a tick runs on its own account**, such as a command or a save, is a root span and not a child of the tick: ticks are exported only when they are slow.
 - **A tick is exported only when it was slow**, so a span inside it must end before it. What outlives a tick is a root span.
 - **Across threads and instances** the context is handed over explicitly. A span is never held over an `.await` with `enter`; use `Instrument`.
-- **Spans never cross into plugin code.** The call of a plugin has a span on the host's side.
+- **The host measures plugins.** The call of a plugin has a span on the host's side, and the spans that the plugin starts lie in it and end with it.
+
+## Plugins
+
+A plugin records through `host:telemetry` ([SDK guide](../guides/sdk/telemetry.md)). Its names are not in our registry, so the host holds the rules that `cargo xtask check` holds for us:
+
+- Names are in the namespace of the plugin, `acme.arena.` for `acme:arena`. Only a name of the attribute registry is used as it is, with its type, and on a metric only one with few values.
+- The number of metrics, sets of attributes and open spans is limited. More sets of attributes go into one series with `otel.metric.overflow`.
+- A plugin never learns whether telemetry is on or what was left out: a replay would differ. The log says it once.
 
 ## Privacy and safety
 

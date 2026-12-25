@@ -12,6 +12,8 @@ use tracing_subscriber::fmt::time::{FormatTime as _, SystemTime};
 use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields};
 use tracing_subscriber::registry::LookupSpan;
 
+use crate::plugin::logs::OwnAttributes;
+
 const RESET: &str = "\u{1b}[0m";
 const DIM: &str = "\u{1b}[2m";
 const BOLD: &str = "\u{1b}[1m";
@@ -152,9 +154,9 @@ struct Fields {
 }
 
 impl Fields {
-    fn attribute(&mut self, field: &Field, text: &str) {
+    fn attribute(&mut self, name: &str, text: &str) {
         self.attributes.push(' ');
-        key(&mut self.attributes, field.name(), self.ansi);
+        key(&mut self.attributes, name, self.ansi);
         value(&mut self.attributes, text);
     }
 }
@@ -164,7 +166,17 @@ impl Visit for Fields {
         if field.name() == "message" {
             text.clone_into(&mut self.message);
         } else {
-            self.attribute(field, text);
+            self.attribute(field.name(), text);
+        }
+    }
+
+    fn record_error(&mut self, field: &Field, error: &(dyn std::error::Error + 'static)) {
+        if let Some(own) = error.downcast_ref::<OwnAttributes>() {
+            for (name, value) in &own.0 {
+                self.attribute(name, &value.to_string());
+            }
+        } else {
+            self.record_debug(field, &format_args!("{error}"));
         }
     }
 

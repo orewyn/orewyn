@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The anti-cheat sends alerts to staff, so a plugin must ask who is an operator ([milestone 0.0.12](../milestones/0.0.12.md)). Commands and `op` come in 0.2.4. Vanilla keeps operators in `ops.json`.
+A plugin sends alerts to staff, so a plugin must ask who is an operator ([milestone 0.0.12](../milestones/0.0.12.md)). Commands and `op` come in 0.2.4. Vanilla keeps operators in `ops.json`.
 
 ## Decision
 

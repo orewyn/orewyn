@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[ADR 0198](0198-collision-shapes-and-vanilla-physics.md) left `vanilla:physics` with collision and step-up. [Milestone 0.2.0](../milestones/0.2.0.md) asks for fluids, climbing, the blocks that change movement, elytra and creative flight. Vanilla's client computes these; its server only checks distance and collision. A check can bound them, as the anti-cheat does ([ADR 0460](https://github.com/orewyn/assay/blob/main/docs/adr/0460-predictive-movement-checks.md)), or compute them.
+[ADR 0198](0198-collision-shapes-and-vanilla-physics.md) left `vanilla:physics` with collision and step-up. [Milestone 0.2.0](../milestones/0.2.0.md) asks for fluids, climbing, the blocks that change movement, elytra and creative flight. Vanilla's client computes these; its server only checks distance and collision. A check can bound them or compute them.
 
 ## Decision
 
@@ -18,5 +18,5 @@ Status: accepted
 - Items, mobs and knocked players can move with the game's rules without a second implementation.
 - The client class for the own player is not in the server jar, so `MovementOracle` and `Physics::tick` hold its key handling and creative flight by hand. A session with a real client is what checks them.
 - Not modelled: status effects (added by [ADR i0199](i0199-status-effects-are-synced-by-difference.md)), attributes of items (depth strider, soul speed), boats and other entities, and the blocks in the middle of a move of more than a block a tick.
-- The anti-cheat keeps its own bounds. It could use the tick where its bounds are loose.
+- A plugin that checks moves may keep its own bounds, and can use the tick where they are loose.
 - Who checks out an older `data/vanilla` has to run `cargo xtask extract-data` again: the collision report gained `factors`.
