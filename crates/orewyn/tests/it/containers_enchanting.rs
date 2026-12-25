@@ -22,7 +22,7 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 const TABLE: [i32; 3] = [2, 63, 0];
 
 /// Sets the level and the enchantment seed in the one saved player of `save`.
-fn set_experience(save: &Path, level: i32, seed: i32) {
+pub(crate) fn set_experience(save: &Path, level: i32, seed: i32) {
     let mut files = std::fs::read_dir(save.join("players/data")).unwrap();
     let path = files.next().unwrap().unwrap().path();
     let mut root = read_gzip_nbt(&path).unwrap();

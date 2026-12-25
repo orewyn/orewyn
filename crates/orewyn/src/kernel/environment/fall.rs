@@ -8,22 +8,22 @@ use crate::model::{Effect, GameMode};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::surroundings::floor;
+use super::surroundings::{Cells, floor};
 
 /// Below the feet, where vanilla looks for the block that is landed on.
 const ON: f64 = 0.2;
 
 /// How a landing counts a fall.
 #[derive(Clone, Copy)]
-struct Landing {
+pub(crate) struct Landing {
     /// The part of the fall that counts.
-    shorter: f64,
+    pub(crate) shorter: f64,
     /// Blocks on top of the fall.
-    extra: f64,
+    pub(crate) extra: f64,
     /// The part of the damage that is taken.
-    softer: f32,
+    pub(crate) softer: f32,
     /// The damage type.
-    kind: &'static str,
+    pub(crate) kind: &'static str,
 }
 
 const PLAIN: Landing = Landing {
@@ -41,6 +41,56 @@ const STALAGMITE: Landing = Landing {
     ..PLAIN
 };
 
+impl Cells<'_> {
+    /// The name of the block at a point, without `minecraft:`.
+    fn block_at(&self, at: [f64; 3]) -> Option<&str> {
+        let (_, name) = self.name(at.map(floor))?;
+        Some(name.trim_start_matches("minecraft:"))
+    }
+
+    /// Ladders, vines and cobwebs: a fall starts again below them.
+    pub(crate) fn holds_a_fall(&self, to: [f64; 3]) -> bool {
+        self.block_at(to).is_some_and(|name| {
+            name.contains("vine")
+                || matches!(
+                    name,
+                    "ladder" | "scaffolding" | "cobweb" | "sweet_berry_bush"
+                )
+        })
+    }
+
+    /// What the block that is landed on does to the fall.
+    pub(crate) fn landing(&self, [x, y, z]: [f64; 3]) -> Landing {
+        let below = [x, y - ON, z];
+        if self.stalagmite(below) {
+            return STALAGMITE;
+        }
+        match self.block_at(below) {
+            Some("hay_block" | "honey_block") => Landing {
+                softer: 0.2,
+                ..PLAIN
+            },
+            Some("slime_block") => Landing {
+                softer: 0.0,
+                ..PLAIN
+            },
+            Some(bed) if bed.ends_with("_bed") => Landing {
+                shorter: 0.5,
+                ..PLAIN
+            },
+            _ => PLAIN,
+        }
+    }
+
+    /// Whether the block at a point is a tip that points up, of any speleothem.
+    fn stalagmite(&self, at: [f64; 3]) -> bool {
+        self.chunks.state(at.map(floor)).is_some_and(|state| {
+            self.property(state, "vertical_direction") == Some("up")
+                && self.property(state, "thickness") == Some("tip")
+        })
+    }
+}
+
 impl State {
     /// Follows one move of a player, and hurts it when it lands after a long fall.
     pub(crate) fn fell(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3], ground: bool) {
@@ -51,7 +101,8 @@ impl State {
         let floats = living.has(Effect::SlowFalling) || living.has(Effect::Levitation);
         let drop = from[1] - to[1];
         let slid = !ground && drop > 0.0 && self.slid_down(player, to);
-        let held = slid || floats || soft || self.may_fly(player) || self.holds_a_fall(player, to);
+        let caught = self.cells_of(player).is_some_and(|c| c.holds_a_fall(to));
+        let held = slid || floats || soft || self.may_fly(player) || caught;
         let tick = self.tick;
         let exposure = self.exposure(player);
         // After its grace time a burst ends where a fall does.
@@ -87,7 +138,7 @@ impl State {
             fallen = fallen.min((burst.from[1] - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
-        let landing = self.landing(player, to);
+        let landing = self.cells_of(player).map_or(PLAIN, |c| c.landing(to));
         let counted = if fallen > 0.0 {
             fallen * landing.shorter + landing.extra
         } else {
@@ -107,60 +158,6 @@ impl State {
     fn may_fly(&self, player: EntityId) -> bool {
         let row = self.worlds.client_of(player);
         row.is_some_and(|row| row.abilities.may_fly)
-    }
-
-    /// The name of the block at a point, without `minecraft:`.
-    fn block_at(&self, player: EntityId, at: [f64; 3]) -> Option<&str> {
-        let cells = self.cells_of(player)?;
-        let pos = at.map(floor);
-        let state = cells.chunks.state(pos)?;
-        let name = cells.registry.block_name(state)?;
-        Some(name.trim_start_matches("minecraft:"))
-    }
-
-    /// Ladders, vines and cobwebs: a fall starts again below them.
-    fn holds_a_fall(&self, player: EntityId, to: [f64; 3]) -> bool {
-        self.block_at(player, to).is_some_and(|name| {
-            name.contains("vine")
-                || matches!(
-                    name,
-                    "ladder" | "scaffolding" | "cobweb" | "sweet_berry_bush"
-                )
-        })
-    }
-
-    /// What the block that is landed on does to the fall.
-    fn landing(&self, player: EntityId, [x, y, z]: [f64; 3]) -> Landing {
-        let below = [x, y - ON, z];
-        if self.stalagmite(player, below) {
-            return STALAGMITE;
-        }
-        match self.block_at(player, below) {
-            Some("hay_block" | "honey_block") => Landing {
-                softer: 0.2,
-                ..PLAIN
-            },
-            Some("slime_block") => Landing {
-                softer: 0.0,
-                ..PLAIN
-            },
-            Some(bed) if bed.ends_with("_bed") => Landing {
-                shorter: 0.5,
-                ..PLAIN
-            },
-            _ => PLAIN,
-        }
-    }
-
-    /// Whether the block at a point is a tip that points up, of any speleothem.
-    fn stalagmite(&self, player: EntityId, at: [f64; 3]) -> bool {
-        let Some(cells) = self.cells_of(player) else {
-            return false;
-        };
-        cells.chunks.state(at.map(floor)).is_some_and(|state| {
-            cells.property(state, "vertical_direction") == Some("up")
-                && cells.property(state, "thickness") == Some("tip")
-        })
     }
 
     /// The blocks that landed with a weight in this tick hurt the players under them.

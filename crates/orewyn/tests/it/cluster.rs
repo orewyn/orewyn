@@ -1,7 +1,9 @@
 //! Instances of one cluster working together.
 
+mod balancer;
 mod certs;
 mod chat;
+mod configs;
 mod contracts;
 mod crashes;
 mod drain;
@@ -21,6 +23,7 @@ mod plugins;
 mod progress;
 mod proxies;
 mod proxy_stop;
+mod rolling;
 mod service;
 mod storage;
 mod switch;

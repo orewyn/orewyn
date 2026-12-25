@@ -5,6 +5,7 @@ mod anger;
 mod breed;
 mod follow_owner;
 mod follow_parent;
+mod graze;
 mod ground;
 mod head;
 mod hover;
@@ -22,7 +23,7 @@ mod way;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::{MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{Graze, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -51,6 +52,8 @@ pub struct Animal {
     pub feeds: &'static [&'static str],
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// Whether it eats grass.
+    pub grazes: bool,
     /// Whether a grown one lays an egg from time to time.
     pub lays: bool,
 }
@@ -113,6 +116,10 @@ struct Body {
     target: Option<[f64; 3]>,
     /// It runs after its target and bites what it reaches.
     attacking: bool,
+    /// There is grass to eat where it stands.
+    grazeable: bool,
+    /// The step of eating that it takes in this tick.
+    graze: Option<Graze>,
 }
 
 impl Body {

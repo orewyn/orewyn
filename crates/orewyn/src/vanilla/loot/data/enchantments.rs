@@ -25,6 +25,7 @@ impl Cost {
 pub(crate) struct Enchantment {
     pub(crate) weight: i32,
     pub(crate) max_level: i32,
+    pub(crate) anvil_cost: i32,
     min_cost: Cost,
     max_cost: Cost,
     // ponytail: sorted keys of item names. Upgrade path: numeric item IDs and bit
@@ -129,6 +130,7 @@ fn parse(file: &Value, tags: &Tags, at: &str) -> Result<Enchantment, LootError> 
     Ok(Enchantment {
         weight: number(get("weight")?)?,
         max_level: number(get("max_level")?)?,
+        anvil_cost: number(get("anvil_cost")?)?,
         min_cost: cost("min_cost")?,
         max_cost: cost("max_cost")?,
         supported: items(get("supported_items")?)?,

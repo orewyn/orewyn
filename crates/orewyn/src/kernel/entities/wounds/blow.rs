@@ -2,12 +2,11 @@
 //! panic, as `LivingEntity.hurtServer` of 26.4.1. The stages of a hit are those of players
 //! ([`crate::kernel::combat`]).
 //!
-//! `ponytail:` the surroundings do not hurt, no plugin hears of the damage, and no kill is
-//! counted. Upgrade path: the damage event for every living entity, then the surroundings and
-//! the statistics (#931).
+//! `ponytail:` no plugin hears of the damage, and no kill is counted. Upgrade path: the
+//! damage event for every living entity, then the statistics (#931).
 
 use super::{CREDIT, PANIC, Wounds};
-use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, Living, Stance, Traits};
+use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::melee::{Blow, Struck, velocity_of};
@@ -25,7 +24,7 @@ pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
 /// A mob that can be hit.
 pub(crate) struct Target {
     pub(crate) world: String,
-    living: Living,
+    pub(super) living: Living,
     pub(crate) position: [f64; 3],
     on_ground: bool,
 }
@@ -110,6 +109,7 @@ impl State {
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();
+        let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
         let fights_back = self.fights_back(blow.target);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
@@ -120,13 +120,14 @@ impl State {
             invulnerable: mob.living.invulnerable_ticks,
             last_hurt: mob.living.last_hurt,
             // A mob that fights back does not run from its attacker.
-            panic: if blow.attacker.is_some() && fights_back {
-                0
-            } else {
+            panic: if panics && !(blow.attacker.is_some() && fights_back) {
                 PANIC
+            } else {
+                e.wounds.panic
             },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             dead: dies.then_some(0),
+            exposure: e.wounds.exposure,
         };
         e.life.love = 0;
         if let Some(velocity) = velocity {

@@ -5,10 +5,12 @@ use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::ticks::TickRandom;
 
 mod blow;
+mod exposure;
 mod loot;
 
 pub(crate) use blow::mob_size;
 
+use crate::kernel::combat::Exposure;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Deed;
@@ -37,6 +39,8 @@ pub(crate) struct Wounds {
     credit: u8,
     /// The ticks since it died.
     dead: Option<u8>,
+    /// Its fire, air, cold and fall.
+    pub exposure: Exposure,
 }
 
 impl Wounds {
