@@ -156,7 +156,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, cow, mooshroom, pig, sheep and wolf in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`) gives a mind to each bee, chicken, cow, goat, mooshroom, pig, sheep and wolf in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -201,7 +201,11 @@ A sheep eats the short grass, short or tall dry grass or fern that it stands in 
 
 ### Breeding and growth
 
-A player feeds an animal by using it: wheat for cows, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+A player feeds an animal by using it: wheat for cows, goats, mooshrooms and sheep; a carrot, potato or beetroot for pigs; seeds for chickens. A grown animal falls in love for 30 seconds and shows hearts. A baby takes a tenth off the time that it has left to grow. When two have a baby, both rest for 5 minutes, an experience orb of 1 to 7 appears if the game rule `mob_drops` is on, and the player who fed them gets the statistic `animals_bred` and the `bred_animals` advancement trigger. A baby grows up after 20 minutes. What an animal eats is the mob's; its age and love are `orewyn_shared::world::mobs::Life`, which the kernel keeps with the entity.
+
+### Goats
+
+One new goat in fifty screams and one in ten lacks a horn. A kid takes the voice of the parent that it takes after, or screams on its own one time in fifty, and has both horns. A screaming goat sounds different when milked or fed. A goat takes 10 points off the damage of a fall. `/summon` takes `{IsScreamingGoat:1b}` or `0b`. The kernel keeps all of this; the mind is that of any farm animal.
 
 ### Chickens
 
@@ -213,10 +217,11 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - The wait for an egg is not saved, so it starts anew after a restart, and there are no chicken jockeys.
+- A goat does not ram, so it drops no horn, and does not make long jumps. It runs the goals of the table and not the brain of `GoatAi`. A goat born or summoned here saves its voice and horns for orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
 - A wolf has no anger: it cannot be hurt and fights for nobody. It does not breed, beg, heal by meat or take a dyed collar, and it looks at players from 6 blocks and not 8. It jumps to its owner also onto leaves.
 - A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
-- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these five can be led. Spawn eggs and `/summon` give grown animals only.
+- A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only those with a mind can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
 - Line of sight, sneaking and invisibility do not change what a mob notices.
 - Minds are not saved, and the movement is in no replay.
