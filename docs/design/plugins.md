@@ -117,7 +117,7 @@ network          = false
 cluster-services = ["player-data"]
 ```
 
-- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service.
+- roles: game, proxy, or both. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster comes with the cluster service. Planned: the role `service`, for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
 - A plugin repository and signing come after v1.
 
@@ -170,8 +170,9 @@ interface api {
 ```
 
 - Each function returns a result. If the provider fails, the caller gets an error. The instance continues.
-- Arguments use typed handles, not raw IDs. The host checks that each handle is valid.
+- At instance scope, arguments use typed handles, not raw IDs. The host checks that each handle is valid.
 - Instance-scope calls are synchronous. Cluster-scope calls resolve at the next tick by default. A call marked immediate does not wait for the tick: on one instance, it runs when the callee copy is free; across instances, it is sent at once and its result returns as an event. Replay records the results of immediate calls, because their timing is not deterministic.
+- Planned: the provider of a cluster-scope contract runs once for the cluster, on the service instance. Its arguments are plain values, not handles, and a call without a link fails ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - A plugin handles one call at a time. A call cannot enter a plugin that is in a call. Use events for callbacks.
 - A plugin can call only the contracts in its manifest.
 
