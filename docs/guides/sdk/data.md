@@ -275,7 +275,7 @@ const LINE: &str = "Coins: {test:economy/balance|0} Rank: {test:missing/rank|non
 let line = ctx.fill_placeholders(player, LINE);
 ```
 
-`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage.
+`ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [Satchel](https://github.com/orewyn/satchel/blob/main/docs/guides/satchel.md#values-of-other-plugins): the value cannot add a tag.
 
 ## Serve HTTP
 
@@ -477,7 +477,9 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 # let _ = claim;
 ```
 
-Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md) for what is not kept yet.
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
+
+Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md).
 
 ## Entities of a plugin
 

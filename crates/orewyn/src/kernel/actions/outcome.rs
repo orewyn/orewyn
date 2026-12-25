@@ -6,12 +6,20 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, ClientEvent};
 use crate::kernel::tick::State;
 
+use super::Queued;
+
 impl State {
     /// The events of the watched actions, in the order the clients did them.
     pub(crate) fn action_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.actions.pending)
             .into_iter()
-            .filter_map(|(entity, seq, action)| {
+            .filter_map(|queued| {
+                let Queued {
+                    player: entity,
+                    seq,
+                    arrival,
+                    action,
+                } = queued;
                 Some(New {
                     event: action.event()?.to_owned(),
                     world: self.members.get(&entity).cloned().unwrap_or_default(),
@@ -19,6 +27,7 @@ impl State {
                     body: Body::Client(ClientEvent {
                         player: self.handles.ensure(entity),
                         seq,
+                        arrival,
                         command: match &action {
                             ClientAction::Command(line) => self.command_call(entity, line),
                             ClientAction::SignCommand(c) => {
@@ -44,6 +53,13 @@ impl State {
     /// Applies an action whose event nobody cancelled. A move behind a
     /// cancelled one is refused: the client did it from the refused position.
     pub(crate) fn apply_action(&mut self, e: &ClientEvent) -> Result<(), String> {
+        self.actions.arrival = e.arrival;
+        let applied = self.apply_decided(e);
+        self.actions.arrival = None;
+        applied
+    }
+
+    fn apply_decided(&mut self, e: &ClientEvent) -> Result<(), String> {
         if let ClientAction::Command(line) = &e.action {
             return match self.handles.resolve(e.player) {
                 Some(player) => self.run_command(Some(player), line),

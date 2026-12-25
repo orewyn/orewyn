@@ -4,6 +4,7 @@ use super::behaviour::Animal;
 
 pub(super) const SHEEP: Animal = Animal {
     health: Some(8.0),
+    flight: None,
     panic: 1.25,
     speed: 0.23,
     stroll: 1.0,
@@ -12,4 +13,6 @@ pub(super) const SHEEP: Animal = Animal {
     follow_parent: 1.1,
     feeds: &["minecraft:wheat"],
     food: &["minecraft:wheat"],
+    grazes: true,
+    lays: false,
 };

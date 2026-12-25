@@ -1,5 +1,5 @@
 //! Hits on farm animals: a client hurts a cow, which runs, kills it for what it drops, and
-//! finds its health again after a restart.
+//! finds its health again after a restart. A bee can be killed too.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -128,5 +128,56 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
     let mut seen = hit(&instance, &mut ann, cow).await;
     seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_dead_chicken_drops_what_it_has() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann iron_sword");
+    instance.command("summon chicken 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
+    let chicken = spawned(&seen, "chicken")[0];
+    ann.others_for(BETWEEN_SWINGS).await.unwrap();
+
+    // It has 4 health, so one swing of the sword kills it.
+    ann.attack(chicken).await.unwrap();
+    let seen = next(&mut ann, |s| {
+        s.iter()
+            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&chicken)))
+    })
+    .await;
+    assert!(seen.contains(&Other::Signalled(chicken, 3)), "{seen:#?}");
+    assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_bee_dies_of_two_swings_of_a_sword() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann iron_sword");
+    instance.command("summon bee 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
+    let bee = spawned(&seen, "bee")[0];
+
+    // A bee has 10 health and the sword takes 6. It flies about, so she goes after it.
+    let mut seen = Vec::new();
+    for _ in 0..2 {
+        seen.extend(ann.others_for(BETWEEN_SWINGS).await.unwrap());
+        instance.command("tp Ann @e[type=bee,limit=1]");
+        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        ann.attack(bee).await.unwrap();
+        seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(bee))).await);
+    }
+    seen.extend(
+        next(&mut ann, |s| {
+            s.iter()
+                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&bee)))
+        })
+        .await,
+    );
+    assert!(seen.contains(&Other::Signalled(bee, 3)), "{seen:#?}");
     instance.shutdown().await;
 }

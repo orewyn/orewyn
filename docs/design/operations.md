@@ -7,7 +7,9 @@
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
 | Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash or hang | The link ends, at once or after 30 seconds of silence | Players on that instance | The proxy moves players to another instance, in the order of `cluster.fallback`, on the same connection ([ADR i0279](../adr/i0279-players-of-a-lost-instance-move.md)). |
+| Game instance stops cleanly | It says so on the link | Players on that instance | The proxy moves them first, in the same order, and sends it no new players; then the instance stops ([ADR i1220](../adr/i1220-a-stopping-instance-drains.md)). |
 | Proxy crash | Lost connections | Clients on that proxy | Clients reconnect to another proxy. Run 2 or more proxies behind a load balancer. The newest login of a player wins across them ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). |
+| Proxy stop | The process is told to stop | Clients on that proxy | With `cluster.transfer-to`, the proxy sends the players in play to another proxy ([ADR i1227](../adr/i1227-a-stopping-proxy-transfers-its-players.md)). Without it they are disconnected. |
 | Cluster service outage | Call errors | Cluster-scope calls | Calls return errors. The game continues. Writes go to an outbox and retry. |
 
 - The host saves the worlds, with the entities, components and plugin data in them, at one tick boundary. A save is complete or it is not used. The memory of plugins and their timers are not saved, so a restart loses them, and a backup does not hold them ([ADR i1165](../adr/i1165-backups-hold-only-what-a-restart-keeps.md)).
@@ -46,7 +48,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.
-- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. This permits rolling upgrades.
+- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. This permits rolling upgrades, in the [order of the cluster guide](../guides/clusters.md#upgrade-a-cluster) ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)).
 - Component schemas have versions and migrations. A reload migrates the rows of a component on a copy of its column with the new plugin's `orewyn:lifecycle/migrate` and swaps the result in with the new code, or rolls back ([ADR 0081](../adr/0081-migrations-on-column-copies.md), [ADR 0083](../adr/0083-rollback-and-the-reload-budget.md)).
 - The plugin compilation cache (`plugins.cache-dir`) holds native code. Only the instance user may write to it ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.

@@ -27,6 +27,7 @@ mod change;
 mod chat;
 mod client;
 mod command;
+mod connection;
 mod containers;
 pub(crate) mod convert;
 mod custom;
@@ -81,6 +82,7 @@ pub use containers::{
 };
 pub use convert::{RawReaction, Reaction};
 mod effect;
+pub use connection::PlayerConnection;
 pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};

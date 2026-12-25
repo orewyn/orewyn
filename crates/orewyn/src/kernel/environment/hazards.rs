@@ -9,7 +9,7 @@ use crate::kernel::combat::{Enchant, Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::surroundings::{DEFLATE, WIDTH, cells, floor};
+use super::surroundings::{DEFLATE, WIDTH, cells};
 
 /// The least sideways move in a berry bush that scratches.
 const STIRS: f64 = 0.003;
@@ -58,10 +58,9 @@ impl State {
         let body = self.bodies.get(&player);
         let steps = body.is_some_and(|b| b.on_ground && !b.stance.sneaking);
         at.magma = steps
-            && self.cells_of(player).is_some_and(|c| {
-                let below = c.name([p.x, p.y - 0.2, p.z].map(floor));
-                below.is_some_and(|(_, name)| name == "minecraft:magma_block")
-            });
+            && self
+                .cells_of(player)
+                .is_some_and(|c| c.magma_under([p.x, p.y, p.z]));
         if !at.magma && at.campfire.is_none() {
             return;
         }

@@ -38,11 +38,11 @@ Operators, bans and the whitelist are vanilla's four JSON files ([commands](comm
 
 The server list names up to 12 of the players online. A player who turned off "Allow Server Listings" shows as `Anonymous Player`. `hide-online-players = true` names nobody and keeps the count, and `enable-status = false` leaves pings unanswered.
 
-`player-idle-timeout` kicks a player after that many minutes without an action; `0`, the default, never does. Moving, chat, commands and using items, blocks, entities or menus are actions. Turning the head is not.
+`player-idle-timeout` kicks a player after that many minutes without an action; `0`, the default, never does. Moving, chat, commands and using items, blocks, entities or menus are actions. Turning the head is not. The command [`setidletimeout`](commands.md#built-in-commands) changes it until the instance stops.
 
 ## Game mode, spawn and flight
 
-`gamemode` (default `survival`) is the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. A player who comes back keeps the mode it left with, unless `force-gamemode = true` gives the mode at every join. An instance that used worlds without `game-mode` as spectator worlds sets `gamemode = "spectator"`.
+`gamemode` (default `survival`) is the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. A player who comes back keeps the mode it left with, unless `force-gamemode = true` gives the mode at every join. The command [`defaultgamemode`](commands.md#built-in-commands) changes `gamemode` until the instance stops. An instance that used worlds without `game-mode` as spectator worlds sets `gamemode = "spectator"`.
 
 `spawn-protection` (default 16) keeps everyone but operators from breaking, placing and using blocks within that many blocks of the spawn point of an overworld. As vanilla, it does nothing while the operator list is empty.
 

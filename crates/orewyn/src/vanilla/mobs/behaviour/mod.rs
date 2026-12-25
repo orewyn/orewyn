@@ -4,7 +4,11 @@
 mod breed;
 mod follow_owner;
 mod follow_parent;
+mod graze;
 mod ground;
+mod head;
+mod hover;
+mod lay;
 mod leash;
 mod look;
 mod mind;
@@ -14,10 +18,11 @@ mod stroll;
 mod tempt;
 #[cfg(test)]
 mod tests;
+mod way;
 
 pub use mind::Mind;
 
-use orewyn_shared::world::mobs::{MobPeer, MobPlayer};
+use orewyn_shared::world::mobs::{Graze, MobPeer, MobPlayer};
 use orewyn_shared::world::ticks::TickRandom;
 
 /// What differs between the animals.
@@ -25,6 +30,9 @@ use orewyn_shared::world::ticks::TickRandom;
 pub struct Animal {
     /// The `max_health` attribute; `None` for one that cannot be hurt.
     pub health: Option<f32>,
+    /// The `flying_speed` attribute of a mob that flies. Such a mob hovers about, and
+    /// has no goals of panic, strolling or looking, as `Bee` has none.
+    pub flight: Option<f32>,
     /// The speed modifier of running away when hurt.
     pub panic: f32,
     /// The `movement_speed` attribute.
@@ -41,6 +49,10 @@ pub struct Animal {
     pub feeds: &'static [&'static str],
     /// The item that tames it.
     pub tamed_by: Option<&'static str>,
+    /// Whether it eats grass.
+    pub grazes: bool,
+    /// Whether a grown one lays an egg from time to time.
+    pub lays: bool,
 }
 
 /// Where a goal wants the mob to walk.
@@ -48,6 +60,9 @@ pub struct Animal {
 enum Wanted {
     /// The first of these blocks that it can stand on, near its own.
     Stroll(Vec<[i32; 3]>, f32),
+    /// Somewhere in the air above the ground under the first of these blocks that has
+    /// ground under it, else the first that is air; with how far above the ground.
+    Hover(Vec<([i32; 3], i32)>),
     /// The feet of someone.
     Follow([f64; 3], f32),
     /// Nowhere: stop.
@@ -85,6 +100,10 @@ struct Body {
     sitting: bool,
     /// The feet of its owner, when it can follow them.
     owner: Option<[f64; 3]>,
+    /// There is grass to eat where it stands.
+    grazeable: bool,
+    /// The step of eating that it takes in this tick.
+    graze: Option<Graze>,
 }
 
 impl Body {

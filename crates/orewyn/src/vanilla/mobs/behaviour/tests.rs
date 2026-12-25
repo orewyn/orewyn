@@ -5,9 +5,12 @@ use orewyn_shared::world::paths::{FoundPath, PathQuery};
 
 use super::{Animal, Mind};
 
+mod eggs;
 mod family;
+mod graze;
 
 const ANIMAL: Animal = Animal {
+    flight: None,
     health: Some(10.0),
     panic: 2.0,
     speed: 0.25,
@@ -16,13 +19,16 @@ const ANIMAL: Animal = Animal {
     food: &["minecraft:wheat"],
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
+    lays: false,
     tamed_by: None,
+    grazes: false,
 };
 
 /// A floor at y = 62, under water where `flooded`.
 #[derive(Default)]
 struct Floor {
     flooded: bool,
+    grassy: bool,
     asked: Vec<[i32; 3]>,
 }
 
@@ -45,6 +51,10 @@ impl MobWorld for Floor {
 
     fn water(&self, [_, y, _]: [i32; 3]) -> bool {
         self.flooded && y == 63
+    }
+
+    fn grazeable(&self, _: [i32; 3]) -> bool {
+        self.grassy
     }
 }
 

@@ -57,6 +57,12 @@ impl EdgeEvents {
         drain(&self.actions, usize::MAX)
     }
 
+    /// The connection figures of every player who sent something since the last call.
+    #[must_use]
+    pub fn take_health(&self) -> Vec<Acted> {
+        self.meters.take()
+    }
+
     /// Up to `max` status events queued since the last call, in order.
     #[must_use]
     pub fn drain_status(&self, max: usize) -> Vec<StatusEvent> {
@@ -108,8 +114,8 @@ pub enum EdgeEvent {
         /// standard input, which reads the log.
         answer: Option<oneshot::Sender<String>>,
     },
-    /// A chat line that another game instance of the cluster showed.
-    ClusterChat(crate::model::Text),
+    /// What another game instance or the service instance sent.
+    Said(crate::model::ClusterSaid),
     /// A call of a management client.
     Manage {
         /// What it asks.

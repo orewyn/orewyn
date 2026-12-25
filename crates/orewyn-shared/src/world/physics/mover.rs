@@ -139,6 +139,8 @@ pub struct Mover {
     pub keys: Keys,
     /// What steers it when it is no player.
     pub drive: Option<Drive>,
+    /// For a mob that flies, its vertical input (`yya`): no gravity pulls it.
+    pub flight: Option<f32>,
     /// The ticks until it may jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -181,6 +183,7 @@ impl Mover {
             pose: Pose::Standing,
             keys: Keys::default(),
             drive: None,
+            flight: None,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

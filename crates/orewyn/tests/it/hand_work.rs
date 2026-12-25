@@ -122,7 +122,7 @@ async fn a_bowl_takes_stew_from_a_mooshroom_but_not_from_a_cow() {
 
 #[tokio::test]
 async fn a_bucket_unties_a_led_cow_before_it_milks_it() {
-    let mut farm = Box::pin(led("cow", "bucket")).await;
+    let mut farm = led("cow", "bucket").await;
     let used = farm.click().await;
     assert!(untied(&used.got), "{used:?}");
     assert!(
@@ -140,7 +140,7 @@ async fn a_bucket_unties_a_led_cow_before_it_milks_it() {
 
 #[tokio::test]
 async fn shears_cut_the_leash_of_a_sheep_before_they_shear_it() {
-    let mut farm = Box::pin(led("sheep", "shears")).await;
+    let mut farm = led("sheep", "shears").await;
     let used = farm.click().await;
     assert!(untied(&used.got), "{used:?}");
     assert!(

@@ -93,5 +93,6 @@ pub(super) fn recipes(
             .with_context(|| id.clone())?;
     }
     built.recipes.format = Some(Arc::clone(format));
+    super::stations::load(version, items, tags, &mut built.recipes)?;
     Ok(built.finish())
 }

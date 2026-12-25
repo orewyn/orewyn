@@ -5,9 +5,11 @@
 //! an entry in `wit/orewyn/player/events.toml`, a case of the WIT variant and
 //! an SDK type. The queue, the raising and the ordering are shared.
 
+mod acted;
 mod asks;
 mod events;
 
+pub use acted::Acted;
 pub use asks::{CommandSuggest, CustomClick, SignCommand};
 
 use serde::{Deserialize, Serialize};
@@ -117,6 +119,8 @@ pub enum ClientAction {
         /// Which button.
         button: i32,
     },
+    /// The text of the name field of an anvil block. Not an event.
+    AnvilName(String),
     /// The powers chosen on a beacon's screen. Not an event.
     SetBeacon {
         /// The first power.
@@ -212,29 +216,12 @@ pub enum ClientAction {
     /// The client confirmed its `n`th teleport that the kernel ordered.
     /// Not an event: the kernel uses it to take moves again after a setback.
     Confirmed(u32),
-}
-
-/// An action of one player.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct Acted {
-    /// Who.
-    pub uuid: Uuid,
-    /// What.
-    pub action: ClientAction,
+    /// `orewyn:player/connection`: what the connection did since the last tick. The kernel
+    /// takes it from the edge's counts, once a tick.
+    Connection(crate::model::health::ConnectionHealth),
 }
 
 // NaN and infinity never get in (see `new`), so equality is total.
 impl Eq for UseOnBlock {}
 impl Eq for UseItem {}
 impl Eq for ClientAction {}
-impl Eq for Acted {}
-
-impl Acted {
-    /// An action, or `None` when a value is not finite: such a position has
-    /// no section.
-    #[must_use]
-    pub fn new(uuid: Uuid, action: ClientAction) -> Option<Self> {
-        action.is_finite().then_some(Self { uuid, action })
-    }
-}

@@ -271,7 +271,34 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 # let _ = check;
 ```
 
+`ctx.tick()` tells events of different ticks apart. Inside a tick, `ctx.arrival()` tells when the client's message reached the instance, counted from when the tick before took the client messages, so two clicks of one tick are as far apart as their two values. Client events, those with a `seq`, have it; other events, such as `break-block`, `drop-item` or a sneak, give `None`. A replay gives the recorded value ([ADR i1196](../../adr/i1196-client-events-carry-their-arrival.md)). Values of 50 ms or more mean that the tick ran long.
+
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+
+### Connection health
+
+`PlayerConnection` (`orewyn:player/connection`) says what a player's connection did, at most once a tick. There is nothing to decide: react to it, with `react = true` under `[plugin.events."orewyn:player/connection"]`.
+
+```rust
+#[orewyn::react("orewyn:player/connection")]
+fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
+    let c = &r.event;
+    if c.stale_moves + c.unasked_replies + c.invalid > 0 || c.budget_used > 50 {
+        // Look closer at c.player.
+    }
+}
+```
+
+| Figure | Meaning |
+|---|---|
+| `moves`, `actions`, `screens`, `chat`, `replies`, `other` | Packets by kind: position and look; swing, attack, use, dig and input; inventory, containers, menus and dialogs; chat and commands; answers to the instance; the rest |
+| `bytes` | Their size after decompression |
+| `burst` | The most that arrived together |
+| `stale_moves`, `unasked_replies`, `invalid` | Packets that were dropped: a move from before the client took its new position, a keep-alive answer that nothing asked for, a value that is not finite |
+| `budget_used` | The used share of the packet budget, 0 to 100; over the budget the client is disconnected |
+| `round_trip_ms`, `waiting_ms` | The last answered keep-alive, and how long the open one has waited |
+
+The counts are of the ticks since the last event of that player. A tick in which the client sent nothing raises none.
 
 ### What blocks do by themselves
 

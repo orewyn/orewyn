@@ -5,7 +5,9 @@
 //! `ponytail:` they are what a mob of 26.4.1 does without the goals that need anger.
 //! Upgrade path: issue 212.
 
+mod bee;
 pub mod behaviour;
+mod chicken;
 mod cow;
 mod mooshroom;
 mod pig;
@@ -17,7 +19,9 @@ use orewyn_shared::world::mobs::{MobMind, NativeMobs};
 use behaviour::{Animal, Mind};
 
 /// Every mob that acts: its type name and what it is.
-const MOBS: [(&str, Animal); 5] = [
+const MOBS: [(&str, Animal); 7] = [
+    ("bee", bee::BEE),
+    ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
     ("mooshroom", mooshroom::MOOSHROOM),
     ("pig", pig::PIG),

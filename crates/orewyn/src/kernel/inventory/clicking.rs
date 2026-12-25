@@ -5,13 +5,12 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::WORN;
 use super::allowed::{Allowed, Ask};
-use super::click::{Board, Drag, Grid, Make, Slot};
+use super::click::{Anvil, Board, Drag, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::Deed;
 
 impl State {
     /// Carries out a click of a client, then shows the true contents.
@@ -59,6 +58,7 @@ impl State {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)
         };
         let unlocked = self.unlocked_only(player);
+        let anvil = self.anvil_forge(player, open.as_ref());
         let inventory = self.inventory(player);
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
@@ -68,6 +68,7 @@ impl State {
             hotbar: layout.hotbar,
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
+            anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             targets: &targets,
             creative,
             recipes: &data.recipes,
@@ -98,8 +99,22 @@ impl State {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }
+        self.commit_click(player, open.as_ref(), &layout, &before, board);
+        self.menu_clicked(player, click);
+    }
+
+    /// What a click that counts gives the player and costs it.
+    fn commit_click(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+        layout: &Layout,
+        before: &[Slot],
+        board: Board<'_>,
+    ) {
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
-        self.crafted_flow(player, board.taken.as_ref(), layout.grid.as_ref(), &before);
+        self.crafted_flow(player, board.taken.as_ref(), layout.grid.as_ref(), before);
+        let paid = board.anvil.as_ref().and_then(Anvil::payment);
         let Board {
             slots,
             cursor,
@@ -109,16 +124,9 @@ impl State {
             ..
         } = board;
         self.inventory(player).cursor = cursor;
-        self.award_taken(player, taken.as_ref(), layout.grid.as_ref(), &before);
-        self.apply_slots(
-            player,
-            open.as_ref(),
-            &layout,
-            &before,
-            &slots,
-            (spill, thrown),
-        );
-        self.menu_clicked(player, click);
+        self.took(player, open, taken.as_ref(), layout, before);
+        self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
+        self.anvil_used(player, open, paid);
     }
 
     /// Whether a click on the own window takes off armour with the curse of binding.
@@ -127,35 +135,6 @@ impl State {
         slots.skip(WORN.start).take(WORN.len()).any(|(was, is)| {
             was.stack != is.stack && was.stack.as_ref().is_some_and(|s| self.binds(s))
         })
-    }
-
-    /// Tells of the recipe of what a click took from a crafting grid or a smithing table.
-    fn award_taken(
-        &mut self,
-        player: EntityId,
-        taken: Option<&ItemStack>,
-        grid: Option<&Grid>,
-        before: &[Slot],
-    ) {
-        let (Some(made), Some(grid)) = (taken, grid) else {
-            return;
-        };
-        let inputs = before.iter().skip(grid.first).take(grid.make.inputs());
-        match grid.make {
-            Make::Craft(_) => {
-                let items: Vec<i32> = inputs
-                    .filter_map(|s| Some(s.stack.as_ref()?.kind.id))
-                    .collect();
-                self.award_crafted(player, made.kind.id, &items);
-            }
-            Make::Smith => {
-                let stacks: Vec<_> = inputs.map(|s| s.stack.as_ref()).collect();
-                if let Some(recipe) = self.inventories.data.recipes.smithed_by(&stacks) {
-                    self.deed(player, || Deed::Crafted(recipe.to_string()));
-                }
-            }
-            _ => {}
-        }
     }
 
     /// Writes back the slots that differ, gives back what has no slot and what is thrown,

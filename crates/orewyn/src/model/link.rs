@@ -8,11 +8,14 @@ mod cookies;
 mod events;
 mod listing;
 mod login;
+mod meter;
 
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
+pub use meter::Meter;
+use meter::Meters;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tokio::sync::{Notify, mpsc};
 use uuid::Uuid;
@@ -38,6 +41,7 @@ pub struct EdgeLink {
     actions: SyncSender<Acted>,
     status_wait: Duration,
     said: cookies::Said,
+    meters: Meters,
     pub(crate) bell: Bell,
 }
 
@@ -49,6 +53,7 @@ pub struct EdgeEvents {
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
     said: cookies::Said,
+    meters: Meters,
     bell: Bell,
 }
 
@@ -69,6 +74,7 @@ pub fn edge_channel(
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
     let said = cookies::Said::default();
     let bell = Bell::default();
+    let meters = Meters::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -77,6 +83,7 @@ pub fn edge_channel(
             actions: actions_tx,
             status_wait,
             said: said.clone(),
+            meters: meters.clone(),
             bell: Arc::clone(&bell),
         },
         EdgeEvents {
@@ -85,6 +92,7 @@ pub fn edge_channel(
             login: login_rx,
             actions: actions_rx,
             said,
+            meters,
             bell,
         },
     )
@@ -121,12 +129,25 @@ impl EdgeLink {
     }
 
     /// Tells the kernel what a player's client did, in packet order. The edge
-    /// never blocks: a full queue drops the action.
-    pub fn acted(&self, acted: Acted) {
+    /// never blocks: a full queue drops the action. An action without an arrival
+    /// time arrived now.
+    pub fn acted(&self, mut acted: Acted) {
+        acted.received.get_or_insert_with(Instant::now);
+        self.queue_action(acted);
+    }
+
+    /// Queues an action as it is: a replayed one keeps its recorded arrival.
+    pub(super) fn queue_action(&self, acted: Acted) {
         if let Err(TrySendError::Full(_)) = self.actions.try_send(acted) {
             tracing::warn!("the client action queue is full; an action was dropped");
         }
         self.bell.notify_one();
+    }
+
+    /// The counts of a player who entered play.
+    #[must_use]
+    pub fn meter(&self, uuid: Uuid) -> Meter {
+        self.meters.open(uuid)
     }
 
     /// Tells the kernel that a player's client changed.

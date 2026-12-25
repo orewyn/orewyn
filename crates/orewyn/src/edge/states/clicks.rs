@@ -12,8 +12,10 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::control::Control;
 use crate::edge::states::inbound::acted;
+use crate::edge::states::menu::anvil_name;
 
-/// A text typed in an anvil menu goes to the plugins, and the contents go again.
+/// A text typed in an anvil menu goes to the plugins, and the contents go again. Without a
+/// menu it is the name field of an anvil block, which the kernel owns.
 pub(crate) async fn typed(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
@@ -21,6 +23,12 @@ pub(crate) async fn typed(
     control: &mut Control,
     packet: &RenameItem,
 ) -> Result<(), EdgeError> {
+    if !control.menu.is_open() {
+        if let Some(name) = anvil_name(&packet.name) {
+            acted(ctx, profile, ClientAction::AnvilName(name));
+        }
+        return Ok(());
+    }
     let lower = &control.screens.lower;
     let typed = control.menu.typed(io, &ctx.components, &packet.name, lower);
     if let Some(text) = typed.await? {

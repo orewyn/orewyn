@@ -4,6 +4,7 @@ use super::behaviour::Animal;
 
 pub(super) const PIG: Animal = Animal {
     health: Some(10.0),
+    flight: None,
     panic: 1.25,
     speed: 0.25,
     stroll: 1.0,
@@ -17,4 +18,6 @@ pub(super) const PIG: Animal = Animal {
         "minecraft:beetroot",
         "minecraft:carrot_on_a_stick",
     ],
+    grazes: false,
+    lays: false,
 };

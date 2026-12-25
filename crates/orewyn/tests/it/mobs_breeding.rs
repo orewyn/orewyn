@@ -1,4 +1,4 @@
-//! Breeding the vanilla animals: a client feeds two cows and sees their calf.
+//! Breeding the vanilla animals: a client feeds two of a kind and sees their baby.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -47,15 +47,24 @@ fn is_baby(seen: &[Other], of: i32) -> bool {
 
 #[tokio::test]
 async fn two_cows_that_are_fed_have_a_calf() {
+    have_a_baby("cow", "wheat").await;
+}
+
+#[tokio::test]
+async fn two_bees_that_are_fed_have_a_baby() {
+    have_a_baby("bee", "poppy").await;
+}
+
+async fn have_a_baby(animal: &str, food: &str) {
     let config = world("survival", 0.5, None)
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann wheat 8");
-    instance.command("summon cow 2.5 63 1.5");
-    instance.command("summon cow 2.5 63 -0.5");
+    instance.command(&format!("give Ann {food} 8"));
+    instance.command(&format!("summon {animal} 2.5 63 1.5"));
+    instance.command(&format!("summon {animal} 2.5 63 -0.5"));
     let (cow, orb) = (
-        registry_id("entity_type", "cow"),
+        registry_id("entity_type", animal),
         registry_id("entity_type", "experience_orb"),
     );
     let mut seen = Vec::new();
@@ -84,5 +93,29 @@ async fn two_cows_that_are_fed_have_a_calf() {
         .unwrap();
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
     assert_eq!(hearts(&seen, parents[0]), 2);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn two_chickens_that_are_fed_have_a_chick() {
+    let config = world("survival", 0.5, None)
+        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("give Ann wheat_seeds 8");
+    instance.command("summon chicken 2.5 63 1.5");
+    instance.command("summon chicken 2.5 63 -0.5");
+    let chicken = registry_id("entity_type", "chicken");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| spawned(s, chicken).len() == 2).await;
+
+    for parent in spawned(&seen, chicken) {
+        ann.use_entity(parent, InteractionHand::MainHand)
+            .await
+            .unwrap();
+    }
+    until(&mut ann, &mut seen, |s| spawned(s, chicken).len() == 3).await;
+    let chick = spawned(&seen, chicken)[2];
+    until(&mut ann, &mut seen, |s| is_baby(s, chick)).await;
     instance.shutdown().await;
 }

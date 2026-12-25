@@ -18,8 +18,8 @@ impl Board<'_> {
 
     /// The drop key over a slot: one item, or the stack with the control key.
     ///
-    /// `ponytail:` not over an output, where vanilla crafts and throws. Upgrade path: with the
-    /// stations that issue 249 adds.
+    /// `ponytail:` not over an output, where vanilla crafts and throws. Upgrade path: one click
+    /// that raises both the craft and the drop event.
     pub(super) fn throw(&mut self, at: usize, button: i8) {
         let count = if button == 0 { 1 } else { u8::MAX };
         let empty_hand = self.cursor.is_none();
@@ -117,6 +117,7 @@ impl Board<'_> {
         let rule = self.slots.get(at).map(|s| s.rule);
         if rule == Some(Rule::Result) {
             if held.is_none()
+                && self.may_take()
                 && let Some(made) = there.and_then(|s| self.hand_out(s))
             {
                 self.consume();

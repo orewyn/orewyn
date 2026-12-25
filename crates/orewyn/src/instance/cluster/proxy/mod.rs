@@ -20,10 +20,10 @@ use tokio_util::task::TaskTracker;
 
 use self::front::Front;
 use super::protocol::Voucher;
-use super::{dial, identity};
+use super::{dial, identity, version_of};
 use crate::config::{Cluster, Config};
 use crate::model::{EdgeLink, edge_channel};
-use crate::net::link::{Identity, InstanceName, Role};
+use crate::net::link::{Identity, InstanceName, Role, Version};
 use crate::plugin::host::{Host, LoadReport};
 
 /// The first and the longest wait before a game instance is dialled again.
@@ -69,11 +69,13 @@ impl Proxy {
             external,
             secret_file,
             fallback,
+            transfer_to,
         } = &config.cluster
         else {
             anyhow::bail!("`mode` is not \"proxy\"");
         };
         let identity = identity(member, Role::Proxy)?;
+        let version = version_of(member);
         let games = games
             .iter()
             .map(|(name, address)| {
@@ -92,6 +94,7 @@ impl Proxy {
         let front = Arc::new(Front::prepare(config)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
+        front.successor(transfer_to.as_ref());
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);
@@ -110,7 +113,7 @@ impl Proxy {
                     address,
                     front,
                 };
-                stop.run_until_cancelled(keep(identity, game, set, channels))
+                stop.run_until_cancelled(keep((identity, version), game, set, channels))
                     .await;
             });
         }
@@ -138,7 +141,8 @@ impl Proxy {
         self.addr
     }
 
-    /// The names of the game instances that are linked now, and every change.
+    /// The names of the game instances that are linked and can take players
+    /// now, and every change.
     #[must_use]
     pub fn linked(&self) -> watch::Receiver<BTreeSet<String>> {
         self.linked.clone()
@@ -153,7 +157,8 @@ impl Proxy {
         channels.get(name).cloned()
     }
 
-    /// Ends every player's connection and then every link.
+    /// Ends every player's connection and then every link. With
+    /// `cluster.transfer-to`, the players in play are sent there first.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
         self.front.players.cancel();
@@ -181,7 +186,7 @@ struct Game {
 
 /// Keeps one game instance linked, for as long as the proxy runs.
 async fn keep(
-    identity: Identity,
+    (identity, version): (Identity, Version),
     game: Game,
     linked: watch::Sender<BTreeSet<String>>,
     channels: Channels,
@@ -194,7 +199,7 @@ async fn keep(
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
     while !linked.is_closed() {
-        match dial(&identity, &name, Role::Game, &address).await {
+        match dial(&identity, &name, Role::Game, &address, version).await {
             Ok(link) => {
                 wait = RETRY.0;
                 tracing::info!(game = %name, "game instance linked");
@@ -207,11 +212,8 @@ async fn keep(
                         None => channels.remove(name.as_str()),
                     };
                 };
-                let players = front.game(name.as_str(), edge.clone());
+                let players = front.game(name.as_str(), edge.clone(), linked.clone());
                 set(Some(edge));
-                linked.send_modify(|linked| {
-                    linked.insert(name.to_string());
-                });
                 let voucher = Voucher::new(identity.signer().clone(), name.clone());
                 // The block owns the edge, which leaves with the link.
                 let ended = async move {

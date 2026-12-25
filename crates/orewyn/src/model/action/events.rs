@@ -9,6 +9,7 @@ impl ClientAction {
         match self {
             Self::Move(_) => Some("orewyn:player/move"),
             Self::Pong(_) => Some("orewyn:player/pong"),
+            Self::Connection(_) => Some("orewyn:player/connection"),
             Self::Swing => Some("orewyn:player/swing"),
             Self::SwapHands => Some("orewyn:player/swap-hands"),
             Self::Attack { .. } => Some("orewyn:player/attack"),
@@ -40,6 +41,7 @@ impl ClientAction {
             | Self::CreativeSlot { .. }
             | Self::ContainerClosed(_)
             | Self::ContainerButton { .. }
+            | Self::AnvilName(_)
             | Self::SetBeacon { .. }
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
