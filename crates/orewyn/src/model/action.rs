@@ -5,7 +5,10 @@
 //! an entry in `wit/orewyn/player/events.toml`, a case of the WIT variant and
 //! an SDK type. The queue, the raising and the ordering are shared.
 
+mod asks;
 mod events;
+
+pub use asks::{CommandSuggest, CustomClick, SignCommand};
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -31,21 +34,6 @@ pub struct CreativeItem {
     pub damage: u32,
     /// The other components that the edge understands, as a network NBT compound.
     pub components: Vec<u8>,
-}
-
-/// An argument of a plugin's command that a player is typing.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CommandSuggest {
-    /// What the answer names.
-    pub ticket: u32,
-    /// The line up to the cursor, without its `/`.
-    pub line: String,
-    /// The declaration of the command.
-    pub pattern: String,
-    /// The name of the argument.
-    pub argument: String,
-    /// What is typed of it.
-    pub typed: String,
 }
 
 /// Something a client did.
@@ -205,6 +193,11 @@ pub enum ClientAction {
     Chat(String),
     /// `orewyn:player/command`: a command line, without its `/`.
     Command(String),
+    /// `orewyn:player/command`: a plugin's command that a click on a sign runs. The
+    /// kernel raises it, not the client.
+    SignCommand(SignCommand),
+    /// `orewyn:player/custom-click`: a `custom` click event of a sign, a dialog or a text.
+    CustomClick(CustomClick),
     /// A spectator clicked an entity, to view through it. Not an event.
     Spectate(Uuid),
     /// A spectator picked an entity in the spectator menu, to go there. Not an event.

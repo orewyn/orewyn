@@ -864,12 +864,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
-name = "font8x8"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "875488b8711a968268c7cf5d139578713097ca4635a76044e8fe8eedf831d07e"
-
-[[package]]
 name = "form_urlencoded"
 version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1751,7 +1745,6 @@ dependencies = [
  "rustls",
  "rustls-webpki",
  "rustyline",
- "satchel",
  "semver",
  "serde",
  "serde_json",
@@ -1794,7 +1787,6 @@ dependencies = [
  "orewyn",
  "orewyn-macros",
  "orewyn-shared",
- "satchel",
  "wit-bindgen",
 ]
 
@@ -1804,6 +1796,7 @@ version = "0.0.1"
 dependencies = [
  "dlmalloc",
  "libm",
+ "miniz_oxide 0.9.1",
  "serde",
  "serde_json",
  "thiserror",
@@ -2347,16 +2340,6 @@ name = "ryu"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
-
-[[package]]
-name = "satchel"
-version = "0.0.1"
-source = "git+https://github.com/orewyn/satchel?rev=9afd0f35bdbbca782ff3e79c4cc80576637b894756215cbf183390edc375dc3d#9afd0f35bdbbca782ff3e79c4cc80576637b894756215cbf183390edc375dc3d"
-dependencies = [
- "font8x8",
- "libm",
- "miniz_oxide 0.9.1",
-]
 
 [[package]]
 name = "schannel"

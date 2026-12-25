@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
-use crate::model::EdgeLink;
+use crate::model::{EdgeLink, ListedPlayer};
 use crate::net::auth::session::ProfileProperty;
 
 pub(super) struct Front {
@@ -32,6 +32,8 @@ impl Front {
     }
 
     pub(super) fn plugins(&self, _: EdgeLink) {}
+
+    pub(super) fn external(&self, _: std::collections::BTreeMap<String, String>) {}
 
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         anyhow::bail!("no Java protocol in this build")
@@ -56,4 +58,8 @@ impl GameEdge {
     pub(super) fn introduce(&self, _: PlayerCard) {}
 
     pub(super) fn forget(&self, _: Uuid, _: u64) {}
+
+    pub(super) fn list(&self, _: ListedPlayer) {}
+
+    pub(super) fn unlist(&self, _: Uuid) {}
 }

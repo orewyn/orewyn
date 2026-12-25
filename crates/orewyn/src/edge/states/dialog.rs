@@ -9,7 +9,7 @@ use crate::model::{
 };
 use crate::protocol::generated::play::clientbound::{ClearDialog, ShowDialog};
 use crate::protocol::generated::play::serverbound::CustomClickAction;
-use crate::protocol::{IdOr, Nbt, NbtCompound, marker};
+use crate::protocol::{IdOr, Nbt, NbtCompound, decode_exact, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -58,6 +58,17 @@ impl DialogView {
                 self.shown = None;
                 io.send(&ShowDialog {
                     dialog: IdOr::Id(id),
+                })
+                .await
+            }
+            PlayerCommand::ShowInlineDialog(bytes) => {
+                self.shown = None;
+                // The kernel encoded it, so it reads back.
+                let Ok(nbt) = decode_exact::<Nbt>(&bytes) else {
+                    return Ok(());
+                };
+                io.send(&ShowDialog {
+                    dialog: IdOr::Inline(nbt),
                 })
                 .await
             }

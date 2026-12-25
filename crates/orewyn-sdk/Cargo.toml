@@ -32,7 +32,6 @@ test = ["dep:instance"]
 [dependencies]
 instance = { package = "orewyn", path = "../orewyn", default-features = false, features = ["harness"], optional = true }
 orewyn-macros = { path = "../orewyn-macros" }
-satchel = { workspace = true }
 # The chunk model and the generated bindings; no I/O, no reader of the block report.
 orewyn-shared = { path = "../orewyn-shared", default-features = false, features = ["runtime"] }
 # The generated bindings of a plugin with its own WIT use it.

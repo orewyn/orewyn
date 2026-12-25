@@ -42,6 +42,9 @@ const RELINK: Duration = Duration::from_secs(25);
 /// The changed keys that a link can fall behind by before it starts again.
 const CHANGES: usize = 1024;
 
+/// The players wanted elsewhere that a link can fall behind by. One that is
+/// left out is asked for again with the next claim.
+const WANTED: usize = 256;
 /// The chat lines that a link can fall behind by before it misses some.
 const CHAT: usize = 256;
 
@@ -92,6 +95,7 @@ impl Service {
             started: Instant::now(),
             lost: Arc::default(),
             changed: broadcast::channel(CHANGES).0,
+            wanted: broadcast::channel(WANTED).0,
             chat: broadcast::channel(CHAT).0,
         };
         tasks.spawn(accept(listener, held, shutdown.clone(), tasks.clone()));
@@ -145,6 +149,8 @@ struct Held {
     lost: Arc<Mutex<BTreeMap<String, Instant>>>,
     /// The shared keys that were written, for every link.
     changed: broadcast::Sender<String>,
+    /// The holder and key of each claim of a joining player that is held.
+    wanted: broadcast::Sender<(String, String)>,
     /// The chat lines, each with the game instance that sent it, for every
     /// link.
     chat: broadcast::Sender<(String, Text)>,

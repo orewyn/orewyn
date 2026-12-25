@@ -6,6 +6,7 @@
 mod console;
 mod cookies;
 mod events;
+mod listing;
 mod login;
 
 pub use events::{LoginEvent, StatusEvent};
@@ -119,7 +120,7 @@ pub struct EdgeLink {
     pub(crate) login: SyncSender<LoginEvent>,
     actions: SyncSender<Acted>,
     status_wait: Duration,
-    cookies: cookies::Wanted,
+    said: cookies::Said,
     pub(crate) bell: Bell,
 }
 
@@ -130,7 +131,7 @@ pub struct EdgeEvents {
     status: Receiver<StatusEvent>,
     login: Receiver<LoginEvent>,
     actions: Receiver<Acted>,
-    cookies: cookies::Wanted,
+    said: cookies::Said,
     bell: Bell,
 }
 
@@ -149,7 +150,7 @@ pub fn edge_channel(
     let (login_tx, login_rx) = sync_channel(status_capacity);
     let (actions_tx, actions_rx) =
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
-    let cookies = cookies::Wanted::default();
+    let said = cookies::Said::default();
     let bell = Bell::default();
     (
         EdgeLink {
@@ -158,7 +159,7 @@ pub fn edge_channel(
             login: login_tx,
             actions: actions_tx,
             status_wait,
-            cookies: Arc::clone(&cookies),
+            said: said.clone(),
             bell: Arc::clone(&bell),
         },
         EdgeEvents {
@@ -166,7 +167,7 @@ pub fn edge_channel(
             status: status_rx,
             login: login_rx,
             actions: actions_rx,
-            cookies,
+            said,
             bell,
         },
     )

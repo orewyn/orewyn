@@ -1,6 +1,6 @@
 # Agent instructions for orewyn
 
-orewyn is a modular Minecraft server platform in Rust. The name is written "orewyn", in lower case everywhere, also at the start of a sentence ([coding standards](docs/design/coding-standards.md#the-name)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". Milestone 0.0.1 is in [docs/milestones/0.0.1.md](docs/milestones/0.0.1.md). This file is the single source of agent rules; other files link here.
+orewyn is a modular Minecraft server platform in Rust. The name is written "orewyn", in lower case everywhere, also at the start of a sentence ([coding standards](docs/design/coding-standards.md#the-name)). orewyn never depends on Satchel ([boundary](https://github.com/orewyn/satchel/blob/main/docs/design/boundary.md)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". Milestone 0.0.1 is in [docs/milestones/0.0.1.md](docs/milestones/0.0.1.md). This file is the single source of agent rules; other files link here.
 
 ## Start of each session
 
@@ -32,7 +32,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR i0205](docs/adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md)) |
 | `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
-| [`satchel`](https://github.com/orewyn/satchel) | Pure plugin helpers (preview), re-exported as `orewyn::satchel`: shapes, particle patterns, text to blocks, cooldowns |
 | `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios, scope comparison |
 | `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
@@ -51,7 +50,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Task | Command |
 |---|---|
-| Set up Cargo, once for each checkout | `sh tools/sha256-cargo.sh` ([ADR 0605](docs/adr/0605-satchel-in-its-own-repository.md)) |
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
 | Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR i0479](docs/adr/i0479-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |

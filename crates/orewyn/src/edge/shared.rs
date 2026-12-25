@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicI32, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
 use crate::edge::context::EdgeContext;
+use crate::edge::directory::Directory;
 use crate::edge::sessions::Sessions;
 use crate::edge::throttle::LoginThrottle;
 use crate::model::EdgeLink;
@@ -25,8 +26,12 @@ pub(crate) struct Shared {
     next_entity_id: AtomicI32,
     /// The edge of each linked game instance, by its name.
     games: Mutex<BTreeMap<String, Arc<EdgeContext>>>,
+    /// On a proxy, who is listed on which game instance.
+    pub(crate) directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
+    /// On a proxy, its external instances: name to `host:port`.
+    external: OnceLock<BTreeMap<String, String>>,
 }
 
 impl Shared {
@@ -37,7 +42,9 @@ impl Shared {
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),
+            directory: Directory::default(),
             proxy: OnceLock::new(),
+            external: OnceLock::new(),
         }
     }
 
@@ -50,6 +57,16 @@ impl Shared {
 
     pub(crate) fn proxy(&self) -> Option<&EdgeLink> {
         self.proxy.get()
+    }
+
+    /// Sets the external instances of a proxy, once, before the first connection.
+    pub(crate) fn set_external(&self, external: BTreeMap<String, String>) {
+        let _ = self.external.set(external);
+    }
+
+    /// The `host:port` of the external instance `name`.
+    pub(crate) fn external(&self, name: &str) -> Option<&str> {
+        Some(self.external.get()?.get(name)?.as_str())
     }
 
     fn games(&self) -> MutexGuard<'_, BTreeMap<String, Arc<EdgeContext>>> {

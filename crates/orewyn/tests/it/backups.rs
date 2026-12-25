@@ -18,6 +18,7 @@ use common::logs;
 use common::plugins;
 use common::templates::expect;
 use common::worlds::{join, message, seen};
+use orewyn::tools::testclient::Seen;
 
 /// The flat test world in `dir`, backed up beside it.
 fn config(dir: &Path, rest: &str) -> String {
@@ -76,6 +77,31 @@ async fn a_restored_backup_holds_the_blocks_of_its_time() {
     let instance = start(&text, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_restored_backup_puts_a_player_where_it_was_at_the_backup() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = config(dir.path(), "");
+    let instance = start(&text, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(3.5, 63.0, 0.5).await.unwrap();
+    seen(&mut ann, 300).await;
+    answers(&instance, "backup", "Made the backup ").await;
+    ann.move_to(6.5, 63.0, 0.5).await.unwrap();
+    seen(&mut ann, 300).await;
+    instance.shutdown().await;
+
+    restore_only(dir.path(), &text);
+    assert!(!dir.path().join("world/orewyn-snapshot").exists());
+
+    let instance = start(&text, "stone").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let got = seen(&mut ann, 500).await;
+    let back =
+        |s: &Seen| matches!(s, Seen::Teleport { position, .. } if *position == (3.5, 63.0, 0.5));
+    assert!(got.iter().any(back), "{got:?}");
     instance.shutdown().await;
 }
 

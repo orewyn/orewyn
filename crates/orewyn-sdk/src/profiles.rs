@@ -22,7 +22,7 @@ use alloc::string::String;
 use orewyn_shared::world::profiles::{Answer, decode};
 
 use crate::error::Error;
-use crate::satchel::npc::Skin;
+use crate::npcs::Skin;
 
 /// The name of the sender of an answer among the bus messages.
 pub(crate) const SENDER: &str = "host:profiles";
@@ -38,7 +38,7 @@ pub struct Profile {
     pub id: String,
     /// The name as the profile writes it.
     pub name: String,
-    /// The signed skin, ready for [`satchel::npc::Npc`](crate::satchel::npc::Npc); `None`
+    /// The signed skin, ready for [`Npc`](crate::npcs::Npc); `None`
     /// for a player without one.
     pub skin: Option<Skin>,
 }

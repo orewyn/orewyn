@@ -21,7 +21,14 @@ pub(in crate::instance::cluster) enum ToService {
         value: Vec<u8>,
     },
     /// A claim of a key, as [`super::ServiceStorage::claim`] takes it.
-    Claim { id: u64, key: String },
+    Claim {
+        id: u64,
+        key: String,
+        /// A player waits to join with it, so whoever holds it is to give it
+        /// up.
+        #[serde(default)]
+        join: bool,
+    },
     /// A request for every shared entry, and for each one that is written from
     /// then on.
     SendShared,
@@ -41,6 +48,8 @@ pub(in crate::instance::cluster) enum FromService {
     Shared { key: String, value: Vec<u8> },
     /// Every entry that the service has has been sent, after [`ToService::SendShared`].
     AllShared,
+    /// A player waits to join elsewhere with a key that this instance holds.
+    Wanted { key: String },
     /// A chat line that another game instance showed.
     Chat { line: Text },
 }

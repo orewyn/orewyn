@@ -2,11 +2,12 @@
 //! given to the kernel.
 
 use tokio::sync::mpsc;
+use tokio_util::sync::CancellationToken;
 
 use super::super::PlayerHolds;
-use super::super::protocol::{ToProxy, command_messages};
+use super::super::protocol::ToProxy;
 use super::owners::Owners;
-use super::send::send;
+use super::send::{duplicate_login, kick, send};
 use crate::model::{ConnectionInfo, EdgeLink, PlayerCommand, PlayerProfile, Text};
 use crate::net::link::LinkSender;
 
@@ -18,6 +19,8 @@ pub(super) struct Entry {
     /// The stay, which joins only while it speaks for the player.
     pub(super) owners: Owners,
     pub(super) owner: u64,
+    /// Cancelled when a newer login ends the stay.
+    pub(super) replaced: CancellationToken,
 }
 
 /// The place of an accepted login, given back if the player never joins.
@@ -42,8 +45,10 @@ impl Entry {
     ) -> Option<mpsc::Receiver<PlayerCommand>> {
         let uuid = self.profile.uuid;
         let mut place = Place(Some((&self.edge, uuid)));
-        let why = match players.admit(uuid).await {
-            Ok(admission) => {
+        // A newer login also ends the wait for the player's data.
+        let why = match self.replaced.run_until_cancelled(players.admit(uuid)).await {
+            None => Some(duplicate_login()),
+            Some(Ok(admission)) => {
                 let joined = self.owners.while_owner(uuid, self.owner, || {
                     admission.joined();
                     self.edge
@@ -54,16 +59,12 @@ impl Entry {
                     return joined;
                 }
                 // A later stay of the player took over.
-                None
+                self.replaced.is_cancelled().then(duplicate_login)
             }
-            Err(why) => Some(why),
+            Some(Err(why)) => Some(Text::plain(why)),
         };
         if let Some(why) = why {
-            let kick = PlayerCommand::Kick(Text::plain(why));
-            for message in command_messages(session, kick) {
-                // A link that is gone ends the stay by itself.
-                let _ = send(sender, &message).await;
-            }
+            kick(sender, session, why).await;
         }
         let _ = send(sender, &ToProxy::Closed { session }).await;
         None

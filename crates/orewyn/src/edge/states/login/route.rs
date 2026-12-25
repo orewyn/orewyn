@@ -9,19 +9,27 @@ use super::slot::LoginSlot;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::external::External;
 use crate::model::{LoginDecision, LoginRequest, Text};
 use crate::protocol::marker;
 
-/// The game instance of a new player.
+/// Where a new player goes.
+pub(super) enum To {
+    /// A game instance, by its edge.
+    Game(Arc<EdgeContext>),
+    /// An external instance.
+    External(External),
+}
+
+/// The instance of a new player.
 pub(super) struct Routed {
-    /// Its edge.
-    pub(super) ctx: Arc<EdgeContext>,
+    pub(super) to: To,
     /// The player's place on the proxy, until the connection ends. A
     /// standalone instance has none: its only kernel is the one of `ctx`.
     pub(super) place: Option<LoginSlot>,
 }
 
-/// Raises the login on the kernel of a proxy and picks the game instance. An
+/// Raises the login on the kernel of a proxy and picks the instance. An
 /// instance with no proxy kernel keeps `ctx`.
 pub(super) async fn pick(
     io: &mut Io<marker::Login>,
@@ -30,7 +38,7 @@ pub(super) async fn pick(
 ) -> Result<Routed, EdgeError> {
     let Some(proxy) = ctx.shared.proxy() else {
         return Ok(Routed {
-            ctx: Arc::clone(ctx),
+            to: To::Game(Arc::clone(ctx)),
             place: None,
         });
     };
@@ -42,19 +50,23 @@ pub(super) async fn pick(
     }
     // Dropped on a refusal below, which gives the place back.
     let place = Some(LoginSlot::new(proxy, request.profile.uuid));
-    let ctx = match decision {
+    let to = match decision {
         LoginDecision::Route(to) => {
-            let Some(game) = ctx.shared.game(&to) else {
+            let external = ctx.shared.external(&to).map(str::to_owned);
+            if let Some(game) = ctx.shared.game(&to) {
+                To::Game(game)
+            } else if let Some(address) = external {
+                To::External(External { name: to, address })
+            } else {
                 tracing::warn!(
                     %name,
-                    "a plugin sent the player to `{to}`, which is not a linked game instance"
+                    "a plugin sent the player to `{to}`, which is neither a linked game instance nor an external one"
                 );
                 let why = Text::plain(format!("There is no instance named {to} to join."));
                 return Err(super::refused(io, name, &why).await);
-            };
-            game
+            }
         }
-        _ => Arc::clone(ctx),
+        _ => To::Game(Arc::clone(ctx)),
     };
-    Ok(Routed { ctx, place })
+    Ok(Routed { to, place })
 }

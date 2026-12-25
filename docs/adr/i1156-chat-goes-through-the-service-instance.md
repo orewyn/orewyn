@@ -9,7 +9,7 @@ Chat has to reach the whole cluster ([milestone 0.6.2](../milestones/0.6.2.md)).
 ## Decision
 
 - The game instances that share a service instance share their chat. It needs no plugin and no config.
-- The line that the instance shows, after its chat plugins ran, goes over the service link. The service instance sends it to every other linked game instance, which shows it to all its players. The link protocol is version 11.
+- The line that the instance shows, after its chat plugins ran, goes over the service link. The service instance sends it to every other linked game instance, which shows it to all its players. The link protocol is version 13.
 - A line whose recipients a plugin decided stays on its instance. The plugin chose among the players that its instance has, so a team chat, a muted player or a local chat stays as the plugin means it.
 - Plugin clicks are taken out of a line that is sent, as their numbers mean nothing to the plugins of another instance. Other clicks and hovers stay.
 - A received line raises no chat event.

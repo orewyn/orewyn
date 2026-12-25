@@ -73,7 +73,7 @@ mod calls {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
-    use crate::satchel::fx::Frame;
+    use crate::particles::Frame;
     use crate::text::Text;
     use crate::world::host::display::write;
 
@@ -200,7 +200,7 @@ mod calls {
             Ok(write::particle(player.to_wit(), particle, &at, count)?)
         }
 
-        /// Shows a [`Frame`](crate::satchel::fx::Frame) of particles to this
+        /// Shows a [`Frame`] of particles to this
         /// player: colours, options and velocities, in as few calls as fit.
         ///
         /// # Errors

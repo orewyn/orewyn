@@ -48,6 +48,7 @@ impl<'a> Peers<'a> {
             FromService::Shared { key, value } => self.lists.entry(key, value),
             FromService::AllShared => self.lists.all_sent(),
             FromService::Chat { line } => self.chat.kernel.cluster_chat(line),
+            FromService::Wanted { key } => self.lists.wanted(&key),
             FromService::Written { .. } | FromService::Claimed { .. } => {}
         }
     }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use tokio::sync::mpsc;
 
-use super::Outbox;
+use super::{Outbox, PlayerHolds};
 use crate::model::access::{Access, SharedEntry};
 
 /// The epoch of every write of an entry: none has a holder, the last write counts.
@@ -26,18 +26,30 @@ pub(super) async fn write(outbox: &Outbox, entries: Vec<SharedEntry>) {
     }
 }
 
-/// Takes what the service instance sends over one link.
+/// Takes what the service instance sends over one link of its own accord.
 pub(super) struct Incoming<'a> {
     access: &'a Arc<Access>,
+    /// The players held here, if the instance takes any.
+    players: Option<&'a PlayerHolds>,
     /// What the service instance had when the link began, until it has sent
     /// all of it: applied in one change.
     first: Option<Vec<SharedEntry>>,
 }
 
 impl<'a> Incoming<'a> {
-    pub(super) const fn new(access: &'a Arc<Access>) -> Self {
+    pub(super) const fn new(access: &'a Arc<Access>, players: Option<&'a PlayerHolds>) -> Self {
         let first = Some(Vec::new());
-        Self { access, first }
+        Self {
+            access,
+            players,
+            first,
+        }
+    }
+
+    pub(super) fn wanted(&self, key: &str) {
+        if let Some(players) = self.players {
+            players.wanted(key);
+        }
     }
 
     pub(super) fn entry(&mut self, key: String, value: Vec<u8>) {

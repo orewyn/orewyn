@@ -23,8 +23,8 @@ const SERVICE: &str = "service";
 
 /// The paths of the saved worlds of the config and of the folder of the saved worlds of
 /// plugins. Worlds that share a save, or whose save is inside another's, are copied once.
-// ponytail: only the built-in storages, whose `path` is a file or folder. Upgrade path: a
-// backup call in the storage contract (#286).
+// ponytail: only the built-in storages, whose `path` is a file or folder; a world can name no
+// other yet. Upgrade path: decide it with the change that binds storage plugins (ADR i1165).
 fn sources(config: &Config) -> Vec<BackupSource> {
     let mut paths: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     let mut add = |path: &str, what: &str| {
@@ -153,9 +153,12 @@ impl BackupStore for Store {
     }
 
     fn start(self: Arc<Self>) -> Result<Box<dyn Copying>, String> {
+        let sources = self.all();
+        // Here, on the tick thread, where nothing writes.
+        backup::pin(&sources).map_err(|e| e.to_string())?;
         let copy = std::thread::Builder::new()
             .name("backup".to_owned())
-            .spawn(move || create(&self.config.backup, &self.all()))
+            .spawn(move || create(&self.config.backup, &sources))
             .map_err(|e| e.to_string())?;
         Ok(Box::new(Thread(copy)))
     }

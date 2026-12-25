@@ -3,10 +3,6 @@ xtask = "run --quiet --package orewyn --no-default-features --features xtask --b
 
 # The compile-fail tests of orewyn-sdk have no orewyn.toml of their own: the
 # macros fall back to this file when the crate has none.
-# orewyn/satchel is private: fetch it with the git program, which has your credentials.
-[net]
-git-fetch-with-cli = true
-
 [env]
 OREWYN_MANIFEST = { value = "crates/orewyn-sdk/tests/ui/orewyn.toml", relative = true }
 

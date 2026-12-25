@@ -95,7 +95,8 @@ impl ServiceLink {
         };
         if let Some(target) = self.0 {
             let stop = end.stop.clone();
-            end.tasks.spawn(keep(target, kernel, up, stop));
+            end.tasks
+                .spawn(keep(target, end.players.clone(), kernel, up, stop));
         }
         (linked, end)
     }
@@ -121,7 +122,13 @@ impl ServiceEnd {
 }
 
 /// Runs until its task is cancelled.
-async fn keep(target: Target, kernel: EdgeLink, up: watch::Sender<bool>, stop: CancellationToken) {
+async fn keep(
+    target: Target,
+    players: Option<PlayerHolds>,
+    kernel: EdgeLink,
+    up: watch::Sender<bool>,
+    stop: CancellationToken,
+) {
     let Target {
         identity,
         name,
@@ -131,9 +138,11 @@ async fn keep(target: Target, kernel: EdgeLink, up: watch::Sender<bool>, stop: C
         mut changes,
         chat,
     } = target;
-    let chat = Chat::new(chat.1, kernel);
+    let mut chat = Chat::new(chat.1, kernel);
     let running = async {
-        let links = links(identity, name, address, &outbox, (access, chat), up);
+        let takes = (&access, players.as_ref());
+        let chat = &mut chat;
+        let links = links(identity, name, address, &outbox, takes, chat, up);
         tokio::join!(links, shared_lists::forward(&outbox, &mut changes));
     };
     stop.run_until_cancelled(running).await;
@@ -149,7 +158,8 @@ async fn links(
     name: InstanceName,
     address: String,
     outbox: &Outbox,
-    (access, mut chat): (Arc<Access>, Chat),
+    (access, players): (&Arc<Access>, Option<&PlayerHolds>),
+    chat: &mut Chat,
     up: watch::Sender<bool>,
 ) {
     let _sending = outbox.sending();
@@ -163,7 +173,7 @@ async fn links(
                 outbox.set_linked(link.version() >= CLAIMS);
                 up.send_replace(true);
                 let mut progressed = false;
-                let peers = Peers::new(Incoming::new(&access), &mut chat);
+                let peers = Peers::new(Incoming::new(access, players), chat);
                 let ended = serve(link, outbox, &mut progressed, peers).await;
                 outbox.set_linked(false);
                 up.send_replace(false);
