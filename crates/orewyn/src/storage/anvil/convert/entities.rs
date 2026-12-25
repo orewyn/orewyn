@@ -9,7 +9,7 @@ use super::bad;
 use crate::storage::anvil::ENTITIES_KEY;
 use crate::storage::anvil::error::AnvilError;
 
-pub(super) mod compound;
+pub(in crate::storage::anvil) mod compound;
 mod shot;
 mod state;
 mod tame;

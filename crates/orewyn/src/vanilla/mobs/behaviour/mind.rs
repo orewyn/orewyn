@@ -11,14 +11,16 @@ use super::follow_owner::FollowOwner;
 use super::follow_parent::FollowParent;
 use super::graze::Graze;
 use super::head::Head;
+use super::home::Home;
 use super::hover::Hover;
 use super::lay::Lay;
 use super::leash;
 use super::look;
 use super::panic::Panic;
+use super::pollinate::Pollinate;
 use super::sit::Sit;
 use super::way::Path;
-use super::{Animal, Body, stroll::Stroll, tempt::Tempt};
+use super::{Animal, Body, HiveLife, stroll::Stroll, tempt::Tempt};
 
 /// How far any goal sees players and peers.
 const SEEN: f64 = 16.0;
@@ -55,6 +57,10 @@ impl Mind {
         goals.add_boxed(3, Box::new(Breed::default()));
         goals.add_boxed(4, Box::new(Tempt::new(animal.food, animal.tempt)));
         goals.add_boxed(6, Box::new(FollowParent::new(animal.follow_parent)));
+        if animal.hive {
+            goals.add_boxed(5, Box::new(Pollinate::default()));
+            goals.add_boxed(5, Box::new(Home));
+        }
         if animal.flight.is_some() {
             goals.add_boxed(8, Box::new(Hover));
         } else {
@@ -90,6 +96,7 @@ impl Mind {
                 mate: None,
                 sitting: false,
                 owner: None,
+                hive: HiveLife::default(),
                 grazeable: false,
                 graze: None,
             },
@@ -124,11 +131,30 @@ impl Mind {
             let others = senses.peers.iter().filter(|p| p.id != senses.id);
             self.body.peers.extend(others.filter(|p| near(p.feet)));
         }
+        self.remember(senses);
         self.age = self.age.saturating_add(1);
         if is_full_tick(self.age, self.spread) {
             self.goals.tick(&mut self.body);
         } else {
             self.goals.tick_running(&mut self.body, false);
+        }
+    }
+
+    /// Takes in what a mob that lives in a hive senses.
+    fn remember(&mut self, senses: &MobSenses<'_>) {
+        let Some(forage) = senses.forage else {
+            return;
+        };
+        let hive = &mut self.body.hive;
+        (hive.nectar, hive.homeward) = (forage.nectar, forage.homeward);
+        hive.without_nectar = if forage.nectar {
+            0
+        } else {
+            hive.without_nectar.saturating_add(1)
+        };
+        (hive.enter, hive.gathered) = (None, false);
+        if let Some(found) = forage.found {
+            (hive.flower, hive.home) = (found.flower, found.hive);
         }
     }
 }
@@ -168,6 +194,8 @@ impl MobMind for Mind {
             mate,
             lays,
             teleport,
+            enter: self.body.hive.enter.take(),
+            gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
         }
     }

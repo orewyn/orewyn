@@ -19,4 +19,5 @@ pub(super) const GOAT: Animal = Animal {
     food: &["minecraft:wheat"],
     grazes: false,
     lays: false,
+    hive: false,
 };
