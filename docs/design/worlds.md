@@ -117,7 +117,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 
 ## Signs
 
-`kernel::blocks::sign` does what vanilla's `SignBlock` and `SignBlockEntity` do. The kernel reads and changes the block entity through `SignFormat`, so it reads no NBT. It opens the editor after the blocks of the tick are sent, keeps one open editor for each player, and takes a `sign_update` only for the sign that this player's editor is on, while the player is near it ([ADR i1092](../adr/i1092-the-kernel-grants-the-sign-editor.md)).
+`kernel::blocks::sign` does what vanilla's `SignBlock` and `SignBlockEntity` do. The kernel reads and changes the block entity through `SignFormat`, so it reads no NBT. It opens the editor after the blocks of the tick are sent, keeps one open editor for each player, and takes a `sign_update` only for the sign that this player's editor is on, while the player is near it ([ADR i1092](../adr/i1092-the-kernel-grants-the-sign-editor.md)). A click first runs the face's `run_command` click events, only if the block entity has `allow_op_features`, with a command source that is silent, of level 2 and at the middle of the sign. Only built-in commands run ([ADR i1111](../adr/i1111-signs-run-only-built-in-commands.md)).
 
 ## Beacons and conduits
 
