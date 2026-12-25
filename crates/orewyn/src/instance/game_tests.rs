@@ -11,8 +11,11 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::config::Config;
+mod environment;
+
 use crate::model::{GameTests, Structure, TestDefinition};
 use crate::storage::anvil::{read_structure, write_structure};
+use environment::MAX_NESTING;
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
@@ -57,8 +60,10 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
         // An environment may be written out in place; vanilla names it then by its type.
         environment: json["environment"]
             .as_str()
+            .or_else(|| json["environment"]["type"].as_str())
             .unwrap_or("minecraft:default")
             .to_owned(),
+        conditions: Vec::new(),
         structure_id: json["structure"].as_str()?.to_owned(),
         structure: None,
         setup_ticks: ticks("setup_ticks").unwrap_or(0).max(0),
@@ -113,11 +118,16 @@ impl GameTests for Folder {
         let path = self.packs().iter().rev().find_map(|data| {
             file(data, id, "test_instance", "json").filter(|path| path.is_file())
         })?;
-        let json = serde_json::from_str(&text(&path)?).ok();
-        let Some(mut test) = json.and_then(|json| definition(id, &json)) else {
+        let json: Value = serde_json::from_str(&text(&path)?).unwrap_or_default();
+        let Some(mut test) = definition(id, &json) else {
             tracing::warn!("test instance `{id}` is not understood: {}", path.display());
             return None;
         };
+        let Some(conditions) = self.conditions(&json["environment"], MAX_NESTING) else {
+            tracing::warn!("test instance `{id}`: its environment is not understood");
+            return None;
+        };
+        test.conditions = conditions;
         test.structure = self.structure(&test.structure_id);
         Some(test)
     }

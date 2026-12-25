@@ -11,9 +11,14 @@ use crate::model::{TestDefinition, TestInstance, TestProgress};
 impl State {
     /// Stops the tests of every world, as vanilla clears its ticker.
     pub(crate) fn stop_tests(&mut self) {
-        self.chunks
-            .values_mut()
-            .for_each(|c| c.live.test_run = None);
+        let runs: Vec<(String, TestRun)> = self
+            .chunks
+            .iter_mut()
+            .filter_map(|(world, c)| Some((world.clone(), c.live.test_run.take()?)))
+            .collect();
+        for (world, run) in runs {
+            self.restore_environment(&world, run.restore);
+        }
     }
 
     /// Places the structure of `test` anew at the block at `pos`, not running.
@@ -50,6 +55,7 @@ impl State {
             return;
         };
         self.stop_tests();
+        let restore = self.apply_environment(world, &test.conditions);
         self.place_test(world, pos, structure);
         if !test.sky_access {
             self.encase_test(world, pos, structure.size);
@@ -65,17 +71,21 @@ impl State {
                 at: pos,
                 tick: -test.setup_ticks.saturating_add(1),
                 test: Arc::new(test),
+                restore,
             });
         }
     }
 
     /// Stops the test of the world, or only the one of the block at `of`.
     pub(super) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
-        if let Some(chunks) = self.chunks.get_mut(world) {
+        let run = self.chunks.get_mut(world).and_then(|chunks| {
             chunks
                 .live
                 .test_run
-                .take_if(|run| of.is_none_or(|at| run.at == at));
+                .take_if(|run| of.is_none_or(|at| run.at == at))
+        });
+        if let Some(run) = run {
+            self.restore_environment(world, run.restore);
         }
     }
 }
