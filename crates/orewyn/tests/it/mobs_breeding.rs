@@ -1,4 +1,4 @@
-//! Breeding the vanilla animals: a client feeds two cows and sees their calf.
+//! Breeding the vanilla animals: a client feeds two of a kind and sees their baby.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -47,15 +47,24 @@ fn is_baby(seen: &[Other], of: i32) -> bool {
 
 #[tokio::test]
 async fn two_cows_that_are_fed_have_a_calf() {
+    have_a_baby("cow", "wheat").await;
+}
+
+#[tokio::test]
+async fn two_bees_that_are_fed_have_a_baby() {
+    have_a_baby("bee", "poppy").await;
+}
+
+async fn have_a_baby(animal: &str, food: &str) {
     let config = world("survival", 0.5, None)
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann wheat 8");
-    instance.command("summon cow 2.5 63 1.5");
-    instance.command("summon cow 2.5 63 -0.5");
+    instance.command(&format!("give Ann {food} 8"));
+    instance.command(&format!("summon {animal} 2.5 63 1.5"));
+    instance.command(&format!("summon {animal} 2.5 63 -0.5"));
     let (cow, orb) = (
-        registry_id("entity_type", "cow"),
+        registry_id("entity_type", animal),
         registry_id("entity_type", "experience_orb"),
     );
     let mut seen = Vec::new();
