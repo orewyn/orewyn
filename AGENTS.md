@@ -67,6 +67,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
+| Fetch the Slime tool | `cargo xtask slime-tool` (needs Java 25+ and network; the Slime tests against the tool, and the full check, need it) |
 | Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/redstone/cases` or `tests/blocks/cases`) |
 | Record vanilla lightning cases | `cargo xtask lightning-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/lightning/cases`) |
 | Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn/tests/edge/components/cases.txt`) |

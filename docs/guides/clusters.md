@@ -262,6 +262,18 @@ A **holding world** is an ordinary game instance that does nothing else: a small
 
 Players on an external instance that is lost are disconnected.
 
+## Upgrade a cluster
+
+Upgrade one instance at a time and the players stay connected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because instances whose link versions are at most one apart link with each other. The link version goes up with each new kind of message, so two builds further apart refuse each other until [#1386](https://github.com/orewyn/orewyn/issues/1386) is built ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)): stop the whole cluster for those. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
+
+1. **The service instance.** Stop it and start the new version. Players play on, and their saves wait at the game instances. Nobody can join or change instance until it is back. Wait until every game instance logs `service instance linked`.
+2. **The game instances**, one at a time, as in [Restart a game instance](#restart-a-game-instance).
+3. **The proxies**, one at a time, as in [When a proxy stops](#when-a-proxy-stops).
+
+Keep to this order. Never restart a game instance while the service instance is down: its players cannot be moved, and what they did since the outage began stays in its outbox until it runs again.
+
+A release with another Minecraft protocol version cannot be rolled out this way: a proxy takes no game instance of another protocol version. Stop the whole cluster and start it again.
+
 ## Restart a game instance
 
 Stop a game instance as usual, with `stop` or `SIGTERM`. It first asks its proxies to move its players, so a rolling upgrade drops nobody:

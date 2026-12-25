@@ -48,7 +48,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 ## Versioning
 
 - Contracts use semantic versions. The host links a plugin only to a compatible contract version.
-- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. This permits rolling upgrades.
+- The internal protocol has a version handshake. Instances support the current version and the previous version, and a link uses the lower one. They will support every version back to the last release ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md), not built yet: [#1386](https://github.com/orewyn/orewyn/issues/1386)). This permits rolling upgrades, in the [order of the cluster guide](../guides/clusters.md#upgrade-a-cluster) ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)).
 - Component schemas have versions and migrations. A reload migrates the rows of a component on a copy of its column with the new plugin's `orewyn:lifecycle/migrate` and swaps the result in with the new code, or rolls back ([ADR 0081](../adr/0081-migrations-on-column-copies.md), [ADR 0083](../adr/0083-rollback-and-the-reload-budget.md)).
 - The plugin compilation cache (`plugins.cache-dir`) holds native code. Only the instance user may write to it ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - The host owns all handles, so a reload keeps them valid. A handle to a removed entity returns an error.

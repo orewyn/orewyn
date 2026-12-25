@@ -44,6 +44,7 @@ mod flight;
 mod folders;
 pub mod grid;
 mod handles;
+mod hives;
 mod http;
 mod hunger;
 mod instance_facts;

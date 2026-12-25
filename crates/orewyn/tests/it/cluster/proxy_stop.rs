@@ -47,7 +47,7 @@ async fn two_proxies(
 }
 
 /// Where the client is sent.
-async fn sent_to(client: &mut TestClient) -> SocketAddr {
+pub(super) async fn sent_to(client: &mut TestClient) -> SocketAddr {
     let started = Instant::now();
     loop {
         assert!(started.elapsed() < WAIT, "the client is not sent on");
@@ -59,7 +59,7 @@ async fn sent_to(client: &mut TestClient) -> SocketAddr {
 }
 
 /// Logs `name` in at `address` as a client that was transferred there.
-async fn arrive(address: SocketAddr, name: &str) -> TestClient {
+pub(super) async fn arrive(address: SocketAddr, name: &str) -> TestClient {
     let mut client = TestClient::connect(address).await.unwrap();
     client.handshake(Intent::Transfer).await.unwrap();
     let outcome = client.login_after_handshake(name, |_, _| {}).await;
