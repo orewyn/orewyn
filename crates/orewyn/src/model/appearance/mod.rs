@@ -9,6 +9,7 @@ mod tests;
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::Tag;
 
 use super::{Metadata, MetadataValue, VariantRegistry};
@@ -40,6 +41,10 @@ pub trait AppearanceFormat {
     /// The synchronised data that shows what the network NBT `nbt` of an entity of the
     /// type `kind`, without `minecraft:`, says about its looks and name.
     fn appearance(&self, kind: &str, nbt: &[u8]) -> Vec<Metadata>;
+
+    /// The new armour stand `stand` with what `data`, entity NBT from an item, says of it.
+    /// `None` if the two make no stand.
+    fn stand_with(&self, stand: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced>;
 }
 
 /// The name that the number `n` stands for in a key of a kind.

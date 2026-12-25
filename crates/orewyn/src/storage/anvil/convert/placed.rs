@@ -78,6 +78,21 @@ pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     Some(entity.encode())
 }
 
+/// The stand `placed`, which the running world made, with the keys of `data` on it. Where
+/// and which it is stays.
+pub(in crate::storage::anvil) fn stand_with(
+    placed: &SavedPlaced,
+    data: &NbtCompound,
+) -> Option<SavedPlaced> {
+    let mut entity = compound(placed, "a stand").ok()?;
+    for (key, value) in data.iter() {
+        if !matches!(key, "id" | "UUID" | "Pos" | "Rotation") {
+            entity.insert(key.to_owned(), value.clone());
+        }
+    }
+    one(&entity)
+}
+
 fn uuid_ints(uuid: [u8; 16]) -> [i32; 4] {
     let mut out = [0; 4];
     for (out, part) in out.iter_mut().zip(uuid.as_chunks::<4>().0) {

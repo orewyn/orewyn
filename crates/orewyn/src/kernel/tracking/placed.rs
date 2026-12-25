@@ -26,6 +26,8 @@ const DIRECTION: u8 = 8;
 const FRAME_ITEM: u8 = 9;
 const FRAME_TURN: u8 = 10;
 const VARIANT: u8 = 9;
+const CUSTOM_NAME: u8 = 2;
+const NAME_VISIBLE: u8 = 3;
 
 const fn kind(body: &PlacedBody) -> &'static str {
     match body {
@@ -121,7 +123,11 @@ impl State {
 
     fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
         match &placed.body {
-            PlacedBody::Stand(stand) => stand_data(stand),
+            PlacedBody::Stand(stand) => {
+                let mut data = stand_data(stand);
+                data.extend(self.stand_name(&placed.nbt));
+                data
+            }
             PlacedBody::Frame(frame) => self.frame_data(frame),
             PlacedBody::Painting {
                 facing, variant, ..
@@ -130,6 +136,17 @@ impl State {
                 (VARIANT, MetadataValue::Painting(variant.as_str().into())),
             ],
         }
+    }
+
+    /// The custom name in the entity NBT of a stand, and whether it always shows.
+    fn stand_name(&self, nbt: &[u8]) -> Vec<Metadata> {
+        let format = self.player_settings.items.format.as_ref();
+        let format = format.filter(|_| !nbt.is_empty());
+        let mut named = format
+            .map(|f| f.appearance("armor_stand", nbt))
+            .unwrap_or_default();
+        named.retain(|(index, _)| matches!(*index, CUSTOM_NAME | NAME_VISIBLE));
+        named
     }
 
     fn frame_data(&self, frame: &Frame) -> Vec<Metadata> {
