@@ -8,21 +8,20 @@
 //! plugin manifest, registered with [`protect`].
 
 use std::io::Write;
-use std::net::Ipv4Addr;
 use std::sync::{Mutex, PoisonError};
 
 mod addresses;
 mod cluster;
 mod config;
 mod folder;
+mod recorded;
 
 use crate::config::Config;
 use crate::instance::logging::logfmt;
-use crate::kernel::replay::TickRecord;
-use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
-use addresses::{anonymise_bans, scrub, v4, v6};
+use addresses::{scrub, v4, v6};
 pub use config::config;
 pub(crate) use folder::protect_settings;
+pub use recorded::replay;
 use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.
@@ -91,6 +90,16 @@ pub fn text(input: &str) -> String {
     scrub(&out, |c| c.is_ascii_hexdigit() || c == ':' || c == '.', v6)
 }
 
+/// What may leave the instance of `input`: [`text`], or only without the
+/// secrets when player addresses are shown (`log.player-addresses`).
+pub(crate) fn line(input: &str, addresses: bool) -> String {
+    if addresses {
+        secrets(input)
+    } else {
+        text(input)
+    }
+}
+
 /// `input` without protected secrets.
 fn secrets(input: &str) -> String {
     let mut out = input.to_owned();
@@ -101,68 +110,6 @@ fn secrets(input: &str) -> String {
         }
     }
     out
-}
-
-/// Hides what a recorded tick holds about players' addresses and secrets. The
-/// digest stays, so a replay differs only where a plugin used an address.
-pub fn replay(tick: &mut TickRecord) {
-    for input in &mut tick.inputs {
-        let connection = match input {
-            Input::Joined { connection, .. } => connection,
-            Input::Login(request) => &mut request.connection,
-            Input::Status(request) => &mut request.connection,
-            // Lines that people typed, such as `ban-ip`.
-            Input::Console(line) | Input::Rcon(line) => {
-                *line = text(line);
-                continue;
-            }
-            Input::Said(said) => {
-                cluster::redact(said);
-                continue;
-            }
-            Input::Acted(acted) => {
-                if let ClientAction::Chat(line)
-                | ClientAction::Command(line)
-                | ClientAction::Suggest { line, .. } = &mut acted.action
-                {
-                    *line = text(line);
-                }
-                continue;
-            }
-            // Bans of the management protocol name addresses.
-            Input::Management(ManagementCall::IpBans(call)) => {
-                anonymise_bans(call);
-                continue;
-            }
-            Input::Folder(change) => {
-                folder::hide(change);
-                continue;
-            }
-            // Proxies name the client in headers.
-            Input::Http(request) => {
-                for (_, value) in &mut request.headers {
-                    *value = text(value);
-                }
-                continue;
-            }
-            _ => continue,
-        };
-        anonymise(connection);
-    }
-    for reload in &mut tick.reload {
-        if let Some(c) = &mut reload.config {
-            *c = config(c);
-        }
-    }
-    for line in tick.outputs.iter_mut().flatten() {
-        *line = text(line);
-    }
-}
-
-fn anonymise(connection: &mut ConnectionInfo) {
-    connection.remote_ip = Ipv4Addr::UNSPECIFIED.into();
-    // Proxies that forward addresses put them in the host name.
-    connection.host = text(&connection.host);
 }
 
 /// A log output that passes everything through [`text`], or, when player
@@ -198,11 +145,7 @@ impl<W: Write> Write for RedactedWriter<W> {
     /// split over two calls.
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         let line = String::from_utf8_lossy(buf);
-        let clean = if self.addresses {
-            secrets(&line)
-        } else {
-            text(&line)
-        };
+        let clean = self::line(&line, self.addresses);
         self.to.write_all(clean.as_bytes())?;
         Ok(buf.len())
     }
@@ -214,6 +157,7 @@ impl<W: Write> Write for RedactedWriter<W> {
 
 #[cfg(test)]
 mod tests {
+    use super::addresses::anonymise_bans;
     use super::*;
     use crate::model::ListCall;
 

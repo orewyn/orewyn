@@ -6,10 +6,13 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context as _, Result};
-use orewyn::telemetry::attributes;
+use orewyn::telemetry::{attributes, spans};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
 use crate::workspace::Member;
+
+/// Fields that `tracing-opentelemetry` reads and does not export.
+const READ_BY_THE_SDK: [&str; 3] = ["otel.kind", "otel.name", "otel.status_code"];
 
 /// The macros of `tracing` that take fields.
 const MACROS: [&str; 11] = [
@@ -51,8 +54,8 @@ fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
             let names = unknown(&source).with_context(|| format!("reading {file}"))?;
             problems.extend(names.into_iter().map(|name| {
                 format!(
-                    "{file}: the log or span field `{name}` is not in the registry \
-                     (crates/orewyn/src/telemetry/attributes.rs)"
+                    "{file}: the span, or the field of a log line or span, `{name}` is not in the \
+                     registry (crates/orewyn/src/telemetry)"
                 )
             }));
         }
@@ -60,14 +63,17 @@ fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-/// The fields of the `tracing` macros in `source` that the registry lacks.
+/// The spans of `source`, and the fields of its `tracing` macros, that the registry lacks.
 fn unknown(source: &str) -> Result<Vec<String>> {
     let tokens: TokenStream = source
         .parse()
         .map_err(|e| anyhow::anyhow!("not Rust: {e}"))?;
     let mut names = Vec::new();
     walk(tokens, &mut names);
-    names.retain(|name| attributes::find(name).is_none());
+    names.retain(|name| match name.strip_prefix('"') {
+        Some(span) => spans::find(span.trim_end_matches('"')).is_none(),
+        None => attributes::find(name).is_none() && !READ_BY_THE_SDK.contains(&name.as_str()),
+    });
     Ok(names)
 }
 
@@ -112,6 +118,10 @@ fn fields(tokens: TokenStream, span: bool, names: &mut Vec<String>) {
 
 fn field(part: &[TokenTree]) -> Option<String> {
     let mut name = String::new();
+    // The name of a span, which keeps its quotes.
+    if let [TokenTree::Literal(span)] = part {
+        return Some(span.to_string());
+    }
     for token in part {
         match token {
             TokenTree::Punct(p) if name.is_empty() && matches!(p.as_char(), '%' | '?') => {}
@@ -134,7 +144,7 @@ mod tests {
         let source = r#"
             fn f() {
                 tracing::warn!(target: "t", %world, user.id = %id, player = 1, "a, b = {c}", c = 2);
-                let s = tracing::info_span!(parent: None, "orewyn.x", plugin);
+                let s = tracing::info_span!(parent: None, "minecraft.x", otel.kind = "client", plugin);
                 match x { Err(e) => error!(exception.message = %e.to_string(), "no") }
                 tracing::debug!(target: "t", { user.name, region = 1 }, "yes");
                 tracing::info!("only {a}", a = 1);
@@ -142,7 +152,7 @@ mod tests {
         "#;
         assert_eq!(
             unknown(source).unwrap(),
-            ["world", "player", "plugin", "region"]
+            ["world", "player", "\"minecraft.x\"", "plugin", "region"]
         );
     }
 }

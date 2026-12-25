@@ -1,17 +1,19 @@
 # Telemetry
 
-How to get logs and metrics out of orewyn, and what to watch. orewyn uses the [OpenTelemetry](https://opentelemetry.io/) model and names, so any tool that reads Prometheus or OTLP works.
+How to get logs, metrics and traces out of orewyn, and what to watch. orewyn uses the [OpenTelemetry](https://opentelemetry.io/) model and names, so any tool that reads Prometheus or OTLP works.
 
 | Signal | By default | Where it can go |
 |---|---|---|
-| Logs | On, as coloured [logfmt](operations.md#logs) | Standard output, a file |
+| Logs | On, as coloured [logfmt](operations.md#logs) | Standard output, a file, a collector over OTLP |
 | Metrics | Off | A Prometheus endpoint, a collector over OTLP (HTTP or gRPC), or both |
+| Traces | Off | A collector over OTLP (HTTP or gRPC) |
 
 orewyn sends nothing anywhere until you say where. What the names mean is in the reference: [metrics](../reference/metrics.md) and [attributes](../reference/telemetry.md). How telemetry is designed, and how to add some, is in the [telemetry design](../design/telemetry.md).
 
 ## Which one to look at
 
 - **Metrics tell that something is wrong.** Build dashboards and alerts on them.
+- **Traces tell where the time went** in one login, one save or one slow tick.
 - **Logs tell why.** Search them for the time and the instance that the metric showed: `level=error` is something for you to act on, `level=warn` is something that went on, but not as asked.
 
 ## Metrics
@@ -59,7 +61,9 @@ exporters:
   debug: { verbosity: detailed }
 service:
   pipelines:
+    logs: { receivers: [otlp], exporters: [debug] }
     metrics: { receivers: [otlp], exporters: [debug] }
+    traces: { receivers: [otlp], exporters: [debug] }
 ```
 
 Use `https://` for a collector on another machine: `http://` is not encrypted. A collector that is away costs only its data; a push that fails is a line in the log, and a stop waits for the last push at most five seconds.
@@ -72,7 +76,7 @@ These environment variables of OpenTelemetry work too:
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector, when `otlp.endpoint` is empty |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` | Who the telemetry is from, such as `deployment.environment.name=production` |
 
-They turn nothing on by themselves: `otlp.metrics` does.
+They turn nothing on by themselves: the keys `otlp.logs`, `otlp.metrics` and `otlp.traces` do.
 
 ### Which instance
 
@@ -116,3 +120,44 @@ A client that hangs up during the login counts as a login with `error_type="clos
 | `orewyn_allocated_bytes_total` | `minecraft_server_allocation_size_bytes_total` |
 
 Packets and bytes are now counted in every build.
+
+## Traces
+
+```toml
+[otlp]
+traces = true
+endpoint = "http://collector.example:4318"
+# traces-sample-ratio = 1.0
+# slow-tick-ms = 50
+```
+
+To try it on your own machine, run [Jaeger](https://www.jaegertracing.io/), which takes OTLP itself, and open `http://localhost:16686`:
+
+```sh
+docker run --rm -p 16686:16686 -p 4317:4317 -p 4318:4318 cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+```
+
+There is a trace for each of these ([all spans](../reference/telemetry.md#spans)):
+
+| Trace | Look here when |
+|---|---|
+| `player.login` | Logins are slow or fail. The request to the session service is a span in it |
+| `minecraft.tick` | The game stutters. The parts of the tick and each plugin call are spans in it |
+| `minecraft.command.execute` | A command takes long |
+| `minecraft.save`, `minecraft.backup` | The disk is slow |
+| `plugin.reload`, `minecraft.server.start` with `plugin.load` | A reload or a start is slow |
+| `db.client.request`, `http.server.request` | A plugin waits for its database, or answers slowly over HTTP |
+
+**Ticks are traced only when they are slow**: when one takes `otlp.slow-tick-ms` or more, 50 by default. On a busy instance that never keeps up this is 20 traces a second: raise the limit. Everything else is traced in the share `otlp.traces-sample-ratio`; `0.1` is one in ten.
+
+From a metric to its trace: take the time at which the p99 of the tick went up, and search for `minecraft.tick` with a duration above 50 ms around it. From a trace to the log: a line that belongs to a trace has its `trace_id` and `span_id` after `msg`, so `grep trace_id=<id>` finds them.
+
+The HTTP listener of the plugins goes on with the trace of a caller that sends a [`traceparent`](https://www.w3.org/TR/trace-context/) header.
+
+## Logs over OTLP
+
+`otlp.logs = true` pushes each line of the log as a log record, with the same names and levels as the console, numbers as numbers, and the trace that it belongs to. The console and the files go on. If something on the machine already reads the files or the output, such as Promtail or Vector, use that instead: it also gets the lines of a crash.
+
+## Privacy
+
+Names and UUIDs of players are on logs and traces, never on metrics. Secrets are removed from all of them, and player addresses unless `log.player-addresses` is on. The first word of a command is on its span, the rest is not.

@@ -156,6 +156,11 @@ impl State {
 
     /// Runs a line that was sent. If it waits for a name, all of it runs again later.
     fn run_from(&mut self, source: &Source, line: &str) -> Result<(), String> {
+        let name = line.trim_start_matches('/').split(' ').next();
+        let name = name.unwrap_or_default();
+        let _run =
+            tracing::info_span!(parent: None, "minecraft.command.execute", minecraft.command.name = name)
+                .entered();
         let ran = self.run_part(source, line);
         self.wait_for_name(source, line);
         ran

@@ -15,6 +15,9 @@ use crate::plugin::host::db::migrate::migrate;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::url::Kind;
 use crate::telemetry::Instruments;
+use crate::telemetry::spans;
+use tracing::Instrument as _;
+use tracing::field::Empty;
 
 /// What bounds the database use of an instance.
 #[derive(Debug, Clone, Copy)]
@@ -172,14 +175,29 @@ impl Database {
             Request::Migrate(_) => ("migrate", self.limits.timeout * 10),
         };
         let started = clock::now();
-        let answer = tokio::time::timeout(time, self.run(plugin, ns, request)).await;
+        let system = self.kind.system();
+        let span = tracing::info_span!(
+            parent: None,
+            "db.client.request",
+            otel.name = operation,
+            otel.kind = "client",
+            db.system.name = system,
+            db.operation.name = operation,
+            plugin.id = plugin,
+            error.type = Empty,
+            otel.status_code = Empty,
+        );
+        let answer = tokio::time::timeout(time, self.run(plugin, ns, request))
+            .instrument(span.clone())
+            .await;
         let error = match &answer {
             Ok(Ok(_)) => None,
             Ok(Err(e)) => Some(e.class()),
             Err(_) => Some("timeout"),
         };
         self.instruments
-            .db(started.elapsed(), self.kind.system(), operation, error);
+            .db(started.elapsed(), system, operation, error);
+        spans::failed(&span, error);
         answer
             .map_err(|_| format!("the database did not answer in {time:?}"))?
             .map_err(|e| e.to_string())
