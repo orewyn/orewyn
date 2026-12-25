@@ -61,7 +61,7 @@ pub(crate) async fn cluster_with(
         let config = Config::from_toml(&format!(
             "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n[cluster]\nname = \"{name}\"\n\
              certificates = '{certificates}'\nlisten = \"127.0.0.1:0\"\n[worlds]\nview-distance = 2\n\
-             [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n"
+             [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n"
         ))
         .unwrap();
         let providers = WorldProviders::default().generator("test:flat", common::flat::flat());

@@ -84,6 +84,13 @@ pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings 
             })
             .collect(),
         view_distance: config.worlds.view_distance,
+        pinned_spawns: config
+            .worlds
+            .worlds
+            .iter()
+            .filter(|w| w.spawn_set)
+            .map(|w| w.id.clone())
+            .collect(),
         ..crate::kernel::PlayerSettings::default()
     }
 }

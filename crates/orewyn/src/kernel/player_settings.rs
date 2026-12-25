@@ -18,6 +18,8 @@ pub struct PlayerSettings {
     pub difficulties: BTreeMap<String, Difficulty>,
     /// The hardcore worlds.
     pub hardcore: BTreeSet<String>,
+    /// The worlds whose config names the spawn point: players appear on it, with no spread.
+    pub pinned_spawns: BTreeSet<String>,
     /// How many chunks away a player sees other players.
     pub view_distance: u32,
     /// The physics of each world that checks moves.
@@ -44,6 +46,7 @@ impl Default for PlayerSettings {
             game_modes: BTreeMap::new(),
             difficulties: BTreeMap::new(),
             hardcore: BTreeSet::new(),
+            pinned_spawns: BTreeSet::new(),
             view_distance: 10,
             physics: BTreeMap::new(),
             store: None,

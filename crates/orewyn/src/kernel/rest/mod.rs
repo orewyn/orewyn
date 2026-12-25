@@ -31,6 +31,8 @@ pub(crate) struct Rest {
     told: BTreeMap<String, Sleepers>,
     /// Dead players whose respawn waits for a chunk, and the tick to stop waiting.
     waiting: BTreeMap<EntityId, u64>,
+    /// The players that are being placed around the world spawn.
+    pub(crate) spread: crate::kernel::spread::Spread,
     /// The tick of the next phantom spawn of each world.
     phantoms: BTreeMap<String, u64>,
     /// What waits for the plugins.

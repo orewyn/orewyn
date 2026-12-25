@@ -173,6 +173,7 @@ mod shutdown;
 mod signal_blocks;
 mod sounds;
 mod sounds_items;
+mod spawn_spread;
 mod spawning;
 mod spawning_structures;
 mod spectator;

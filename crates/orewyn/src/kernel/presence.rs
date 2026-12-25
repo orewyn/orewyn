@@ -183,6 +183,9 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        if saved.is_none() {
+            self.spread_joined(entity);
+        }
         // A proxy's login packet has the distance that its game instance started with.
         if self.play.distance_changed {
             let distance = self.cfg.simulation_distance;
