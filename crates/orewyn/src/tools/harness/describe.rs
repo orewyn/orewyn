@@ -166,6 +166,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::LowDiskSpace => ("low-disk-space", String::new()),
         Seen::SignEditor(pos, front) => ("sign-editor", format!("{pos:?} front={front}")),
         Seen::ActionBar(t) => ("action-bar", t),
+        Seen::TitlesCleared(reset) => ("titles-cleared", format!("reset={reset}")),
         Seen::BossBar {
             name,
             progress,
