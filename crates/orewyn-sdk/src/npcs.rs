@@ -13,7 +13,23 @@
 //! ```
 
 mod acts;
+mod form;
+mod pose;
 pub use acts::{NpcAnimation, NpcSlot};
+pub use form::NpcForm;
+pub use pose::NpcPose;
+
+#[cfg(orewyn_worlds)]
+impl NpcForm {
+    /// The bytes that `host:npcs/write.look` takes.
+    fn to_bytes(&self) -> Result<alloc::vec::Vec<u8>, crate::error::Error> {
+        let mut values = self.values.clone();
+        if let Some(data) = &self.display {
+            values.extend(data.compound()?);
+        }
+        Ok(orewyn_shared::world::tag::binary::write(&values))
+    }
+}
 
 #[cfg(orewyn_worlds)]
 mod calls {
@@ -21,6 +37,7 @@ mod calls {
 
     use satchel::npc::Npc;
 
+    use super::NpcForm;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
@@ -69,6 +86,38 @@ mod calls {
                 &skin,
                 npc.skin_parts,
             )?)
+        }
+
+        /// Makes the NPC with this number another kind of entity, or changes how it
+        /// looks. It replaces the look of an earlier call, is kept when the NPC is
+        /// spawned again, and does nothing when there is no such NPC. An NPC that
+        /// is no player ignores the skin and shows its name as a custom name.
+        ///
+        /// ```
+        /// use orewyn::npcs::NpcForm;
+        /// use orewyn::satchel::geom::Vec3;
+        /// use orewyn::satchel::npc::Npc;
+        /// use orewyn::prelude::*;
+        ///
+        /// fn shopkeeper(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+        ///     ctx.spawn_npc(world, 1, &Npc::new("Shop", Vec3::new(0.5, 64.0, 0.5)))?;
+        ///     ctx.npc_look(world, 1, &NpcForm::new("villager").profession("farmer"))
+        /// }
+        /// # let _ = shopkeeper;
+        /// ```
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, the kind is unknown or it does not have one of
+        /// the values.
+        pub fn npc_look(
+            &mut self,
+            world: WorldHandle,
+            number: u32,
+            form: &NpcForm,
+        ) -> Result<(), Error> {
+            let data = form.to_bytes()?;
+            Ok(write::look(world.to_wit(), number, &form.kind, &data)?)
         }
 
         /// Removes the NPC with this number from a world. Does nothing when there is none.

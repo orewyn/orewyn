@@ -1,6 +1,7 @@
 package host:npcs@0.1.0;
 
-/// Spawns player NPCs: player entities that no client controls. Needs the
+/// Spawns NPCs: entities that no client controls and that do nothing by
+/// themselves. An NPC is a player unless `look` makes it another kind. Needs the
 /// permission `host:npcs/write`. Each call applies after the plugin calls of
 /// this tick, in the order asked. An NPC is named by the plugin, the world
 /// and a number; it stays until it is removed, its world unloads or its
@@ -25,6 +26,14 @@ interface write {
   /// wears these and nothing else. Does nothing when there is no such NPC, as
   /// for the other changes below. They stay when the NPC is spawned again.
   equip: func(target: world-handle, npc: u32, items: list<u8>) -> result<_, string>;
+
+  /// Makes the NPC another kind of entity, or changes how it looks. `kind` is
+  /// a vanilla entity type, such as `cow` (`minecraft:` may come first), or
+  /// `player`. `data` is a binary NBT compound of the look: the keys of the
+  /// SDK's `NpcForm`. It replaces the look of an earlier call, is kept when the
+  /// NPC is spawned again, and spawns the NPC again for those who see it. Fails
+  /// when the kind does not have one of the values.
+  look: func(target: world-handle, npc: u32, kind: string, data: list<u8>) -> result<_, string>;
 
   /// Shows or hides the name above its head, which spawns the NPC again for
   /// those who see it, as `viewer-skin` does. A client hides names by name, so

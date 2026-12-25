@@ -36,7 +36,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - `host:inventory/read` and `host:inventory/write` read and change what players carry and what containers hold, and `host:menus@0.2.0` shows any item component ([ADR i0440](../adr/i0440-plugins-change-inventories.md)).
 - `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR i0194](../adr/i0194-plugin-entities.md)).
 - `host:entities/write.describe` sets the entity data of display and interaction entities as named values that the host checks against the type ([ADR i0189](../adr/i0189-display-entity-data.md)).
-- `host:npcs/write` spawns player NPCs: player entities that no client controls ([ADR 0485](../adr/0485-player-npcs.md)).
+- `host:npcs/write` spawns NPCs: entities that no client controls, players ([ADR 0485](../adr/0485-player-npcs.md)) or any other kind ([ADR i0543](../adr/i0543-npcs-of-any-entity-kind.md)).
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
 - 0.2.1 adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - 0.2.1 adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).

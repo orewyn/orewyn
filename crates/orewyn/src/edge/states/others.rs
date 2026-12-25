@@ -167,10 +167,9 @@ impl Others {
                 member.entity_id
             }
             EntityLook::Npc(look, stance) => {
-                self.list_npc(io, ctx, spawn.uuid, &look, viewer).await?;
+                values = look.metadata(stance.sneaking);
                 let id = added.id;
-                add_player(io, ctx, added, look.skin_parts, stance.metadata()).await?;
-                values = stance.metadata();
+                self.add_npc(io, ctx, added, &look, &values, viewer).await?;
                 id
             }
             EntityLook::Object {
