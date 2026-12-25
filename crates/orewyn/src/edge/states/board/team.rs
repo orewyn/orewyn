@@ -92,8 +92,8 @@ impl Board {
             Some(old) => {
                 let left: Vec<_> = old
                     .iter()
-                    // An outlined name is in the team of its outline, not in this one.
-                    .filter(|m| !members.contains(m) && !self.glows.contains_key(*m))
+                    // An outlined or hidden name is in a team of its own, not in this one.
+                    .filter(|m| !members.contains(m) && !self.owns(m))
                     .cloned()
                     .collect();
                 let joined: Vec<_> = members

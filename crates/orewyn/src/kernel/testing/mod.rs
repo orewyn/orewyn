@@ -15,9 +15,11 @@ use crate::model::{
 };
 
 mod buttons;
+mod find;
 mod place;
 mod run;
 mod save;
+mod start;
 
 pub(crate) use run::TestRun;
 
@@ -106,7 +108,7 @@ impl State {
         (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
     }
 
-    fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
+    pub(crate) fn test_format(&self, world: &str) -> Option<std::sync::Arc<dyn ContainerFormat>> {
         self.chunks.get(world)?.live.items.as_ref()?.format.clone()
     }
 
@@ -129,7 +131,7 @@ impl State {
     }
 
     /// The test instance named `test`.
-    fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
+    pub(crate) fn test_definition(&self, test: Option<&str>) -> Option<TestDefinition> {
         let id = test?;
         if id == ALWAYS_PASS {
             return Some(always_pass());

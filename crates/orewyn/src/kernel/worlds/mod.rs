@@ -231,7 +231,7 @@ mod structures;
 pub use clients::{ClientOp, ClientRow, Shared, SoundSource};
 pub use collide::BoxMove;
 pub use jobs::Job;
-pub use npcs::NpcKey;
+pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
 pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;

@@ -1,7 +1,6 @@
 //! What the trackers are given this tick: the entities and watchers of each world.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 use crate::model::GameMode;
 use uuid::Uuid;
@@ -141,28 +140,6 @@ impl State {
             i.flags = flags(p.body.on_ground);
             scene.add(i, Source::Player(p.uuid, p.body.stance));
         }
-    }
-
-    /// Only worlds with a player have anyone to show their NPCs to.
-    fn add_npcs(&mut self, players: &[Player], scenes: &mut BTreeMap<String, Scene>) {
-        let worlds: BTreeSet<&str> = players.iter().map(|p| p.world.as_str()).collect();
-        let mut kept = BTreeMap::new();
-        for world in worlds {
-            let scene = scenes.entry(world.to_owned()).or_default();
-            for (uuid, npc) in self.npcs.of(world) {
-                let old = self.tracking.npcs.get(uuid);
-                let id = match old.filter(|(_, look)| *look == npc.look) {
-                    Some(&(id, _)) => id,
-                    None => self.store.reserve(),
-                };
-                kept.insert(*uuid, (id, Arc::clone(&npc.look)));
-                let [yaw, pitch] = npc.rotation;
-                let mut i = turned(input(id, "player", npc.position), yaw, pitch);
-                i.flags = Flags::ON_GROUND;
-                scene.add(i, Source::Npc(*uuid, npc.clone()));
-            }
-        }
-        self.tracking.npcs = kept;
     }
 
     fn add_others(&mut self, scenes: &mut BTreeMap<String, Scene>) {
