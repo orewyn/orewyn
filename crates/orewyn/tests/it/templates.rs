@@ -14,7 +14,7 @@ use common::templates::{ANVIL, Format, POLAR, SLIME, expect, make_template, othe
 use common::worlds::join;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
-use satchel::schematic::Schematic;
+use orewyn_shared::schematic::Schematic;
 
 /// Every file of a stored world: the file itself, or the files of its folder.
 fn files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {

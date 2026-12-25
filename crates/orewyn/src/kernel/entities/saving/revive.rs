@@ -11,7 +11,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{Metadata, MetadataValue};
+use crate::model::{Metadata, MetadataValue, is_display_or_interaction};
 
 impl State {
     /// Adds a stored entity and its riders to a world. `at` is the chunk that stored it;
@@ -32,7 +32,10 @@ impl State {
             [x, y, z].iter().all(|v| v.is_finite()) && at.is_none_or(|p| chunk_of(x, z) == p);
         let kind = EntityKind::by_name(&saved.kind).filter(|_| here);
         // One that another program wrote is run when the kernel knows how.
-        let known = saved.state.is_some() || saved.loose.is_some() || is_mob(&saved.kind);
+        let known = saved.state.is_some()
+            || saved.loose.is_some()
+            || is_mob(&saved.kind)
+            || is_display_or_interaction(&saved.kind);
         let Some(kind) = kind.filter(|_| known) else {
             return Err(Some(Box::new(saved)));
         };
@@ -93,16 +96,31 @@ impl State {
     }
 
     /// Adds what the stored NBT says about its looks to what it shows, for one that
-    /// another program wrote. What the running world saved itself stays.
+    /// another program wrote. What the running world saved itself stays, but for a display
+    /// that no plugin owns: its NBT names blocks, which an update numbers anew.
     fn show_stored(&self, entity: &mut Entity, saved: &SavedEntity) {
-        let items = self.worlds.item_data().ok();
-        let Some(format) = items.and_then(|i| i.format.clone()) else {
+        let Ok(items) = self.worlds.item_data() else {
+            return;
+        };
+        let Some(format) = items.format.clone() else {
             return;
         };
         if saved.nbt.is_empty() {
             return;
         }
-        for (index, value) in format.appearance(&saved.kind, &saved.nbt) {
+        let blocks = self.worlds.block_registry();
+        let display = format.display(&items.table, blocks.as_deref(), &saved.kind, &saved.nbt);
+        let looks = format.appearance(&saved.kind, &saved.nbt);
+        for (index, value) in looks {
+            if !entity.metadata.iter().any(|(i, _)| *i == index) {
+                entity.metadata.push((index, value));
+            }
+        }
+        let owned = saved.state.as_ref().is_some_and(|s| s.owner.is_some());
+        for (index, value) in display {
+            if !owned {
+                entity.metadata.retain(|(i, _)| *i != index);
+            }
             if !entity.metadata.iter().any(|(i, _)| *i == index) {
                 entity.metadata.push((index, value));
             }
@@ -205,6 +223,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.grown_to(saved.life);
     }
     entity.life = saved.life;
+    entity.wounds.health = saved.health.filter(|h| *h > 0.0);
     // A mob that another program wrote despawns as vanilla's would, unless it is persistent.
     entity.natural = match &saved.state {
         Some(state) => state.natural.map(|n| Natural {

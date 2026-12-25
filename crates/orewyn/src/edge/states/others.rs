@@ -4,8 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, Tracked};
-use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
+use crate::model::{EntityLook, EntitySpawn, EntityUpdate, GameMode, TabListing, Tracked};
+use crate::protocol::generated::play::clientbound::RemoveEntities;
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
 
@@ -32,6 +32,8 @@ pub(crate) struct Viewer<'a> {
 #[derive(Debug, Default)]
 pub(crate) struct Others {
     listed: BTreeSet<Uuid>,
+    /// Those of `listed` that are on other game instances of the proxy, as the client has them.
+    elsewhere: BTreeMap<Uuid, TabListing>,
     /// The entities that the client shows: by kernel ID, its own ID and UUID.
     pub(super) shown: BTreeMap<u64, (i32, Uuid)>,
     /// The entities that mine, by kernel ID: the client's ID, to end their cracks with.
@@ -74,13 +76,7 @@ impl Others {
         for change in changes {
             match change {
                 Tracked::List(entry) => self.list(io, ctx, *entry).await?,
-                Tracked::Unlist(uuid) => {
-                    if self.listed.remove(&uuid) {
-                        let profile_ids = PrefixedVec::new(vec![uuid])
-                            .map_err(|_| EdgeError::Setup("tab list removal".into()))?;
-                        io.send(&PlayerInfoRemove { profile_ids }).await?;
-                    }
-                }
+                Tracked::Unlist(uuid) => self.unlist(io, ctx, uuid).await?,
                 Tracked::Spawn(spawn) => self.spawn(io, ctx, *spawn, &mut viewer).await?,
                 Tracked::Update(update) => self.update(io, ctx, &update).await?,
                 Tracked::Waypoint(change) => waypoint::send(io, *change).await?,

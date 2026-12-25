@@ -6,7 +6,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 use uuid::Uuid;
 
-use super::{Hold, PlayerHolds, key, lock};
+use super::{Hold, PlayerHolds, key, lock, player};
 use crate::instance::cluster::Claim;
 
 /// How long a join waits for the instance that holds the player: longer than
@@ -104,7 +104,7 @@ impl PlayerHolds {
         let deadline = Instant::now() + WAIT;
         let mut wait = RETRY.0;
         loop {
-            match self.0.outbox.claim(&key(uuid)).await {
+            match self.0.outbox.claim_to_join(&key(uuid)).await {
                 Ok(Claim::Taken { epoch, value }) => return self.keep(uuid, epoch, value),
                 Ok(Claim::Held { by }) if Instant::now() >= deadline => {
                     tracing::warn!(%uuid, holder = %by, "a player is held and cannot join");
@@ -146,8 +146,7 @@ impl PlayerHolds {
             Err(e) => return tracing::error!("cannot read the held players: {e:#}"),
         };
         for key in noted {
-            let uuid = key.strip_prefix("player/").and_then(|u| u.parse().ok());
-            if let Some(uuid) = uuid {
+            if let Some(uuid) = player(&key) {
                 let holds = self.clone();
                 tokio::spawn(async move { holds.recover(uuid).await });
             }

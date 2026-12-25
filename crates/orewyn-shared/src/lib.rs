@@ -9,4 +9,6 @@ extern crate alloc;
 pub mod ai;
 #[allow(unsafe_code, reason = "generated bindings and the guest allocator")]
 pub mod guest;
+pub mod schematic;
+pub mod structure_file;
 pub mod world;

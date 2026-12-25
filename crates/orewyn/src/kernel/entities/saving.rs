@@ -3,8 +3,9 @@
 //! A chunk holds its entities only as they were loaded or as they are about to be saved: the
 //! kernel writes them into it just before a save, and removes them when it has left memory.
 //!
-//! `ponytail:` an entity in a chunk that is not loaded is not saved: one that was spawned,
-//! moved or teleported there is gone after a restart. Upgrade path: load the chunk.
+//! An entity in a chunk that is not loaded stays in the store, and its chunk loads for it
+//! ([ADR i1125](../../../../../docs/adr/i1125-entities-load-the-chunk-they-are-in.md)).
+//!
 //! `ponytail:` what flies (arrows, tridents, thrown items, fishing bobbers) and lightning are
 //! not saved.
 //! Upgrade path: the fields of `AbstractArrow` and its kin.
@@ -16,7 +17,7 @@ mod revive;
 
 use orewyn_shared::world::{ChunkPos, SavedEntity};
 
-use crate::kernel::chunks::chunk_of;
+use crate::kernel::chunks::{WorldChunks, chunk_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -70,6 +71,34 @@ impl State {
                 chunks.stow_entities(pos, live);
             }
         }
+    }
+
+    /// Loads the chunks that are not loaded and hold entities, in the ticks that look for them.
+    pub(crate) fn hold_stray_entities(&mut self, world: &str) {
+        if !self
+            .chunks
+            .get(world)
+            .is_some_and(WorldChunks::looks_for_strays)
+        {
+            return;
+        }
+        let by_chunk = self.entities_by_chunk(world);
+        if let Some(chunks) = self.chunks.get_mut(world) {
+            chunks.hold_strays(by_chunk.into_keys());
+        }
+    }
+
+    /// [`Self::stow_entities`] for a save that a later tick cannot complete: the chunks of
+    /// the entities load first.
+    pub(crate) fn settle_entities(&mut self, world: &str) {
+        let by_chunk = self.entities_by_chunk(world);
+        if let Some(chunks) = self.chunks.get_mut(world) {
+            chunks.load_strays(&self.pool, by_chunk.into_keys());
+        }
+        // A chunk that was generated for them is saved before the next tick, which would
+        // have brought its animals.
+        self.populate_new_chunks();
+        self.stow_entities(world);
     }
 
     /// Removes the entities of the chunks that left memory, which storage has now.

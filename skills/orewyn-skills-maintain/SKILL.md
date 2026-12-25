@@ -29,7 +29,6 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | scopes, hooks, the message bus | `orewyn-scopes`, `orewyn-reload` |
 | the harness (`orewyn::test`) | `orewyn-testing` |
 | `cargo orewyn` commands, templates | `orewyn-plugin-start` |
-| the kit (orewyn/satchel, `orewyn::satchel`) | `orewyn-satchel` |
 | the chunk model for plugins (`orewyn::chunks`), `orewyn:world-gen/api`, `test:flat`, `test:islands` | `orewyn-generator` |
 
 ## What the check does

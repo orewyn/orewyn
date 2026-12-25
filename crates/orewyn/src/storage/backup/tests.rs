@@ -122,3 +122,28 @@ fn a_restored_database_does_not_get_the_log_of_the_one_it_replaces() {
     kept.push("-wal");
     assert_eq!(std::fs::read_to_string(kept).unwrap(), "log");
 }
+
+#[test]
+fn a_pinned_backup_holds_the_files_of_the_moment_it_was_pinned() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = dir.path().join("world");
+    let backups = dir.path().join("backups");
+    let player = world.join("players/data/ann.dat");
+    put(player.clone(), "empty pockets");
+    put(world.join("region/r.0.0.mca"), "a full chest");
+
+    let sources = [source(dir.path())];
+    pin(&sources).unwrap();
+    // While the copy runs, players still leave: their files are replaced.
+    crate::storage::file::write_atomic(&player, b"the items of the chest").unwrap();
+    crate::storage::file::write_atomic(&world.join("players/data/bob.dat"), b"new").unwrap();
+    let name = make(&backups, &sources).unwrap();
+
+    let copy = backups.join(name).join("0");
+    let read = |p: PathBuf| std::fs::read_to_string(p).unwrap();
+    assert_eq!(read(copy.join("players/data/ann.dat")), "empty pockets");
+    assert_eq!(read(copy.join("region/r.0.0.mca")), "a full chest");
+    assert!(!copy.join("players/data/bob.dat").exists());
+    assert!(!copy.join("orewyn-snapshot").exists());
+    assert!(!world.join("orewyn-snapshot").exists());
+}

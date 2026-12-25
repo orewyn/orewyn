@@ -4,6 +4,8 @@ Preview: this API changes before 0.7.3.
 
 The host reloads a plugin when its package changes, between two ticks. A plugin that keeps state in its own memory loses it unless it saves it first. A trap restores the same way: the host restarts the plugin and calls `restore` with what the last good `save` returned.
 
+A restart of the instance loses this state, and a [backup](../worlds.md#back-up-and-restore) does not hold it. Keep what must last in [stored data](data.md) or in the [database](../database.md).
+
 ## Save and restore
 
 The hooks exist only in the `scoped-plugin` world, so set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml`, also for a plugin that only runs at instance scope. A hook method in another world does not compile. A plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`.

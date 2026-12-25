@@ -73,8 +73,54 @@ fn free(base: &Path, name: &str) -> (String, PathBuf) {
     }
 }
 
+/// Keeps every file of the sources that is not chunk storage as it is now, for the next
+/// [`create`]: the other files are replaced by a rename and never written in place, so a hard
+/// link holds their content. Call it where nothing writes, and keep chunk files unwritten
+/// until [`create`] is done.
+///
+/// # Errors
+///
+/// A folder cannot be read or written; nothing stays pinned.
+// ponytail: one link for each file while the tick stands, so it grows with the players ever
+// seen. Upgrade path: keep the old file when a writer first replaces it during the copy.
+pub fn pin(sources: &[BackupSource]) -> io::Result<()> {
+    let pinned = sources.iter().filter(|s| !s.database && s.path.is_dir());
+    let done = pinned.into_iter().try_for_each(|source| {
+        // The `path` may be a link to another disk.
+        let from = source.path.canonicalize()?;
+        let into = from.join(copy::PINNED);
+        // A crash may have left one behind.
+        if into.exists() {
+            std::fs::remove_dir_all(&into)?;
+        }
+        copy::each(&from, &into, &|from, to| {
+            if copy::holds_chunks(from) {
+                return Ok(());
+            }
+            // Not every file system has hard links.
+            std::fs::hard_link(from, to).or_else(|_| std::fs::copy(from, to).map(drop))
+        })
+    });
+    if done.is_err() {
+        unpin(sources);
+    }
+    done
+}
+
+fn unpin(sources: &[BackupSource]) {
+    for source in sources.iter().filter(|s| !s.database) {
+        let pinned = source.path.join(copy::PINNED);
+        if pinned.exists()
+            && let Err(e) = std::fs::remove_dir_all(&pinned)
+        {
+            tracing::warn!("{} was not removed: {e}", pinned.display());
+        }
+    }
+}
+
 /// Copies every source into a new backup of `folder` and returns its name, a database with
-/// `snapshot`. A source that is not there yet is left out.
+/// `snapshot`. A source that is not there yet is left out. Where [`pin`] ran, only chunk files
+/// are read from the source itself, and what was pinned is removed afterwards.
 ///
 /// # Errors
 ///
@@ -84,6 +130,12 @@ pub fn create(
     sources: &[BackupSource],
     snapshot: Snapshot<'_>,
 ) -> io::Result<String> {
+    let made = make(folder, sources, snapshot);
+    unpin(sources);
+    made
+}
+
+fn make(folder: &Path, sources: &[BackupSource], snapshot: Snapshot<'_>) -> io::Result<String> {
     std::fs::create_dir_all(folder)?;
     let (name, done) = free(folder, &stamp(OffsetDateTime::now_utc()));
     let partial = folder.join(format!("{name}{PARTIAL}"));
@@ -105,6 +157,15 @@ fn write(into: &Path, sources: &[BackupSource], snapshot: Snapshot<'_>) -> io::R
         let from = source.path.canonicalize()?;
         if source.database {
             snapshot(&from, &into.join(&name))?;
+        } else if from.join(copy::PINNED).is_dir() {
+            let to = into.join(&name);
+            copy::each(&from, &to, &|from, to| {
+                if copy::holds_chunks(from) {
+                    std::fs::copy(from, to)?;
+                }
+                Ok(())
+            })?;
+            copy::tree(&from.join(copy::PINNED), &to)?;
         } else {
             copy::tree(&from, &into.join(&name))?;
         }

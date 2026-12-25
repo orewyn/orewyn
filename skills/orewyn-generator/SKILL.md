@@ -48,7 +48,7 @@ impl Flat {
 
 ## A map baked into the plugin
 
-For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Describe the map as an `orewyn::satchel::blueprint::Blueprint` and hand the four functions to `orewyn::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). A block name has either no properties or all of them.
+For a map that the plugin ships, such as a minigame arena, do not write `generate` by hand. Hand the four functions to `orewyn::baked` (`statuses`, `generate`, `DIMENSION_TYPES`, `spawn`). `generate(&chunk, status, paint)` calls `paint(&mut chunk, state)`, which sets blocks and heightmaps and gets a block state ID with `state("minecraft:stone")`. A block name has either no properties or all of them.
 
 ## Does not cover
 

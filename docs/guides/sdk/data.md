@@ -240,8 +240,6 @@ fn planned(ctx: &mut Ctx, done: &Done) {
 ```rust
 use orewyn::prelude::*;
 use orewyn::profiles::Profiled;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 fn ask(ctx: &mut Ctx) -> Result<(), Error> {
     ctx.look_up_profile("Notch")?;
@@ -293,7 +291,7 @@ With the permission `host:http/send`, `ctx.send_http(&Outgoing::post(url, "appli
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).
 
-`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [satchel](satchel.md#placing-shapes-block-text-and-schematics).
+`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [large builds](#large-builds-and-structure-files).
 
 ```rust
 use orewyn::blocks::Fetched;
@@ -312,6 +310,45 @@ fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Er
     Ok(())
 }
 ```
+
+## Large builds and structure files
+
+`ctx.set_blocks` takes at most 32768 blocks in a tick. For more, these calls write over as many ticks as it takes, 16384 blocks in each (permission `host:blocks/write`):
+
+- `ctx.fill(world, &positions, state, updates)` sets one state at a list of `BlockPos`.
+- `ctx.place(world, &structure, at)` places a vanilla structure file (`.nbt`, as a structure block saves it), read with `orewyn::structure_file::Structure::read`, its lowest corner at `at`. It places the block entities too, such as a filled chest, and needs `host:blocks/read`. A position that the file leaves out (a `structure_void`) keeps its block. It does not turn or mirror the structure, spawn its entities or upgrade data of an older version.
+- `ctx.build(world, blocks, block_entities, updates)` takes any list; `ctx.building()` says how much still waits.
+
+Builds queue behind each other and a reload forgets them.
+
+```rust
+use orewyn::prelude::*;
+
+fn floor(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let glass = ctx.block_state("minecraft:glass")?;
+    let at: Vec<BlockPos> = (0..40_000)
+        .map(|i| BlockPos::new(i % 200, 80, i / 200))
+        .collect();
+    ctx.fill(world, &at, glass, false)
+}
+# let _ = floor;
+```
+
+A plugin has no files, so a structure comes with the package:
+
+```rust
+use orewyn::prelude::*;
+use orewyn::structure_file::Structure;
+
+/// `file` is what `include_bytes!` gives for a structure file of the plugin.
+fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
+    let house = Structure::read(file).map_err(|e| Error::new(e.to_string()))?;
+    ctx.place(world, &house, [0, 64, 0])
+}
+# let _ = house;
+```
+
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files; [Satchel](https://github.com/orewyn/satchel) places them.
 
 ## Causing what vanilla causes
 
@@ -461,9 +498,55 @@ A value that the type does not have is an error. A text has at most 512 styled r
 An entity goes when you remove it, when its world unloads and when the plugin is disabled. A hot reload keeps it. It is saved with its chunk, with its type, place, what `describe_entity` set and its components, and is there again after the chunk loads or the instance restarts, with the same number. A plugin has at most 1024.
 
 - While its chunk is not loaded, `entity` reads nothing and calls on its number fail. A spawn with that number succeeds and then replaces the stored one, so spawn at the start only what `entity` does not find, and where a player keeps the chunk loaded.
-- An entity that is spawned or teleported into a chunk that is not loaded is not saved.
+- An entity that is spawned or teleported into a chunk that is not loaded makes that chunk load, or generate, so that the entity is saved with it.
 - If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
 - `entity-spawned` and `entity-removed` are raised when it loads and unloads.
+
+## Player NPCs
+
+`orewyn::npcs::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.
+
+```rust
+use orewyn::prelude::*;
+
+/// A guide who faces west.
+fn guide(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let guide = Npc::new("Guide", Vec3::new(2.5, 64.0, 0.5)).facing(90.0, 0.0);
+    ctx.spawn_npc(world, 1, &guide)
+}
+# let _ = guide;
+```
+
+- Without a skin the client shows one of its default skins. `Npc::skin(value, signature)` takes the signed `textures` property of a Mojang profile (`https://sessionserver.mojang.com/session/minecraft/profile/<id>?unsigned=false`); a client shows no skin without the signature. Get them from a [profile lookup](#look-up-profiles), or put both strings in the plugin or in its settings.
+- A player sees the NPCs of its world within the view distance. They are not in the tab list.
+- `ctx.remove_npc(world, number)` takes one away. They also go when the world unloads or the plugin is disabled.
+- A hit or a use of an NPC is the event [`orewyn:player/attack` or `interact-entity`](events.md#fights), with an `Entity` target that has your plugin ID and the NPC's number.
+
+The NPC can also be dressed and animated. All of this needs `host:npcs/write`, does nothing for a number with no NPC, and the settings stay when you spawn the number again.
+
+```rust
+use orewyn::prelude::*;
+
+/// A guard: armed, with no name tag, in the skin of whoever looks, waving at one player.
+fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), Error> {
+    let worn = [
+        (NpcSlot::MainHand, Item::new("iron_sword")),
+        (NpcSlot::Head, Item::new("iron_helmet")),
+    ];
+    ctx.equip_npc(world, 1, &worn)?;
+    ctx.show_npc_name(world, 1, false)?;
+    ctx.npc_viewer_skin(world, 1, true)?;
+    ctx.animate_npc(world, 1, NpcAnimation::Swing)?;
+    ctx.turn_npc(world, 1, viewer, (90.0, 0.0))
+}
+# let _ = guard;
+```
+
+- `equip_npc` gives all that the NPC holds and wears; an empty list takes everything off.
+- `animate_npc` plays `Swing`, `SwingOffHand` or `Hurt` for those who see the NPC.
+- `turn_npc` turns it for one viewer only, until the NPC moves or the viewer gets it again. The viewer must already see it.
+- `show_npc_name(.., false)` hides the tag. A client hides tags by name, so a player or another NPC with the same name loses its tag too.
+- `npc_viewer_skin` shows each viewer the NPC in the viewer's own skin. In offline mode a player has no signed skin and sees the NPC's own.
 
 ## NPCs of other kinds
 
@@ -472,8 +555,6 @@ An NPC is a player until `ctx.npc_look` makes it another kind of entity (permiss
 ```rust
 use orewyn::npcs::{NpcForm, NpcPose};
 use orewyn::prelude::*;
-use orewyn::satchel::geom::Vec3;
-use orewyn::satchel::npc::Npc;
 
 /// A farmer at the shop, and a big sleeping cat.
 fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -581,3 +662,57 @@ fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Res
 - A ray passes a chunk that is not loaded, and fetched chunks too. Entities and players are where the last tick left them, so one that this call spawns is not there yet.
 - A call takes at most 4096 rays, which cross at most 65536 blocks together. Trace all rays of a tick in one call.
 - Plants that vanilla draws off centre (flowers, grasses, bamboo) are hit in the middle of their block. A block ray needs `physics` in the world. In a harness test, `Scenario::physics()` gives the worlds `vanilla:physics`.
+
+## Particles
+
+`ctx.particle(player, name, at, spread, count)` shows a particle that takes no options. For colours, options, velocities and many particles in one call, put them in an `orewyn::particles::Frame` and show it with `ctx.show` (permission `host:display/write`, [ADR 0480](../../adr/0480-particle-batches.md)).
+
+```rust
+use orewyn::particles::{Frame, Particle};
+use orewyn::prelude::*;
+use orewyn::text::Rgb;
+
+fn spark(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let mut frame = Frame::new();
+    let dust = Particle::dust(Rgb(0x33, 0xcc, 0xff), 1.0);
+    frame.push(&dust, Vec3::new(0.5, 65.0, 0.5), Vec3::default());
+    ctx.show(player, &frame)
+}
+# let _ = spark;
+```
+
+A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` counts the rest.
+
+## Formatted text
+
+`orewyn::text` builds the SDK's `Text`. Colours are the sixteen names or hex (`#ff8800`). The status ping's MOTD, `ctx.tell_styled`, `ctx.title`, `ctx.action_bar`, `ctx.boss_bar` and `ctx.sidebar` take a `Text`. [Satchel](https://github.com/orewyn/satchel) reads it from tags and `&` codes.
+
+## Clicks, hovers, translations and fonts
+
+A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does. The texts of events carry the parts too, such as the MOTD, a chat format and the reason of a refused login, and a reaction reads them ([ADR i0965](../../adr/i0965-parts-in-event-texts.md)).
+
+```rust
+use orewyn::text::{Rgb, Text};
+
+let line = Text::plain("[Home]")
+    .run_command("/home")
+    .hover(Text::plain("Go home"))
+    .then(Text::plain(" [Site]").open_url("https://example.org"))
+    .then(Text::plain(" [Prize]").hover_item("diamond", 3))
+    .then(Text::translate("death.attack.lava", [Text::plain("Ann")]))
+    .then(Text::keybind("key.jump"))
+    .then(Text::plain("small").font("uniform").shadow(Rgb(0, 0, 0), 128));
+assert_eq!(line.0.len(), 6);
+```
+
+| Method | What the client does |
+|---|---|
+| `run_command`, `suggest_command` | A click sends the command, after asking when it needs an operator level, or puts it into the chat field |
+| `on_click` | A click tells your plugin, without a command ([events](events.md#clicks-in-messages)) |
+| `open_url`, `copy_to_clipboard` | A click asks to open an `http` or `https` address, or copies |
+| `hover`, `hover_item` | The mouse shows a text, or an item's tooltip |
+| `Text::translate`, `Text::keybind` | The words are a translation key with arguments, or the player's key for a binding |
+| `insertion` | A shift-click puts the words into the chat field |
+| `font`, `shadow` | The font, and the colour of the shadow |
+
+Messages, the action bar, titles, boss bars, the scoreboard, the tab list, menu and dialog texts and item names carry these parts. The host refuses a part that the client cannot read, such as another kind of address or an item that does not exist. The texts of `orewyn:status`, which events use for the MOTD, chat formats and kick messages, carry colours and styles only. Item names and lore are not checked by the host, as for other item components.

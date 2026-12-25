@@ -72,10 +72,28 @@ pub enum SignEdit {
 /// What a click on one face of a sign runs.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SignClicks {
-    /// The `command` of each line's `run_command` click event, top first.
-    pub commands: Vec<String>,
-    /// The sign's `allow_op_features`: without it the commands do not run.
+    /// The click events of the lines, top first.
+    pub clicks: Vec<SignClick>,
+    /// The sign's `allow_op_features`: without it nothing happens.
     pub allowed: bool,
+}
+
+/// One click event of a line that a sign acts on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SignClick {
+    /// `run_command`: the command line.
+    Command(String),
+    /// `show_dialog` with the ID of a registry dialog.
+    Dialog(String),
+    /// `show_dialog` with a dialog written in the sign, as encoded NBT.
+    InlineDialog(Vec<u8>),
+    /// `custom`: an ID of a data pack or plugin, and its payload as SNBT.
+    Custom {
+        /// The `namespace:path`.
+        id: String,
+        /// What it carries.
+        payload: Option<String>,
+    },
 }
 
 /// Reads and changes the NBT of a sign's block entity.

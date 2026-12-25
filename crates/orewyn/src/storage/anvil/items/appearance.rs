@@ -12,7 +12,8 @@ use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
 use crate::model::{AppearanceFormat, Metadata, MetadataValue};
 use crate::wire::{Nbt, NbtCompound};
 
-mod name;
+mod interactive;
+pub(super) mod name;
 
 impl AppearanceFormat for VanillaContainers {
     fn appearance(&self, kind: &str, nbt: &[u8]) -> Vec<Metadata> {
