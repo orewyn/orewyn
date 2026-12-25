@@ -4,7 +4,7 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::step::Blocks;
-use super::{Hit, Shot, Struck};
+use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::melee::Projectile;
 use crate::kernel::minecart::Harm;
 use crate::kernel::store::EntityId;
@@ -42,9 +42,9 @@ fn normal(
 }
 
 impl State {
-    /// Ends a charge that left the world, as vanilla does: it bursts far above the world,
-    /// and is gone where no chunk is loaded. Returns whether it did.
-    pub(super) fn wind_charge_lost(&mut self, id: EntityId, world: &str, shot: &Shot) -> bool {
+    /// Ends a charge or a fireball that left the world, as vanilla does: it is gone far above
+    /// the world, where a charge bursts, and where no chunk is loaded. Returns whether it did.
+    pub(super) fn left_world(&mut self, id: EntityId, world: &str, shot: &Shot) -> bool {
         let Some(chunks) = self.chunks.get(world) else {
             return false;
         };
@@ -56,7 +56,7 @@ impl State {
             return false;
         }
         self.remove_entity(id);
-        if high {
+        if high && shot.kind == Thrown::WindCharge {
             self.wind_burst(world, at, RADIUS, PUSH, shot.owner);
         }
         true

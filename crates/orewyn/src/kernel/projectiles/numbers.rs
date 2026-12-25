@@ -8,6 +8,8 @@ pub(super) struct Numbers {
     /// The width and height.
     pub(super) size: f64,
     pub(super) gravity: f64,
+    /// What a fireball speeds up by each tick, the way it flies.
+    pub(super) thrust: f64,
     /// Drag in water; a float in vanilla, as the drag in air is.
     pub(super) water: f32,
     /// Drag in air.
@@ -33,6 +35,7 @@ pub(super) enum Motion {
 const THROWN: Numbers = Numbers {
     size: 0.25,
     gravity: 0.03,
+    thrust: 0.0,
     water: 0.8,
     air: AIR,
     sunk: 0.0,
@@ -42,6 +45,7 @@ const THROWN: Numbers = Numbers {
 const ARROW: Numbers = Numbers {
     size: 0.5,
     gravity: 0.05,
+    thrust: 0.0,
     water: 0.6,
     air: AIR,
     sunk: 0.0,
@@ -71,6 +75,14 @@ const WIND: Numbers = Numbers {
     water: 1.0,
     air: 1.0,
     sunk: 0.15,
+    ..THROWN
+};
+/// A small fireball speeds up as it goes, until the drag takes as much as it gains.
+const FIREBALL: Numbers = Numbers {
+    size: 0.3125,
+    gravity: 0.0,
+    thrust: 0.1,
+    air: 0.95,
     ..THROWN
 };
 pub(super) const AIR: f32 = 0.99;
@@ -109,6 +121,12 @@ impl Flight {
     #[must_use]
     pub const fn wind(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, WIND)
+    }
+
+    /// A small fireball that was just shot.
+    #[must_use]
+    pub const fn fireball(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, FIREBALL)
     }
 
     /// A firework rocket that was just lit; `angled` for one out of a crossbow.
