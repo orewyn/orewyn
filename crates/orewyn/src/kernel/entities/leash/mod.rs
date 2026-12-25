@@ -1,0 +1,162 @@
+//! Leashes, as `Leashable` of 26.4.1: a mob follows whoever holds it, a knot on a fence holds
+//! it in place, and one pulled too far breaks ([ADR i0625](../../../../../../docs/adr/i0625-leash-knots-come-with-leashing.md)).
+//!
+//! `ponytail:` a taut leash pulls straight towards its holder, where vanilla's springs also
+//! turn the mob; boats and other entities of 26.4.1 that hang on four leashes are not built.
+//! Upgrade path: the springs of `Leashable.computeElasticInteraction`.
+
+mod tick;
+mod use_leash;
+
+use orewyn_shared::world::behaviour::Pos;
+
+use super::sizes::living_size;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
+use crate::model::{NamedSound, SoundCategory};
+
+const LEAD: &str = "minecraft:lead";
+/// A leash longer than this breaks.
+const SNAP: f64 = 12.0;
+/// A leash longer than this, less the widths of both ends, pulls.
+const ELASTIC: f64 = 6.0;
+/// The box of a knot, which sits this high in its fence block.
+const KNOT_WIDTH: f64 = 0.375;
+const KNOT_HEIGHT: f64 = 0.5;
+const KNOT_LIFT: f64 = 0.375;
+/// The box of a player, standing.
+const PLAYER_WIDTH: f64 = 0.6;
+const PLAYER_HEIGHT: f64 = 1.8;
+
+/// Where the holder of a leash is.
+#[derive(Debug, Clone, Copy)]
+struct End {
+    feet: [f64; 3],
+    width: f64,
+    height: f64,
+}
+
+impl State {
+    /// The feet of the holder, if it can still hold a leash in `world`.
+    pub(crate) fn holder_feet(&self, holder: EntityId, world: &str) -> Option<[f64; 3]> {
+        self.holder(holder, world).map(|end| end.feet)
+    }
+
+    fn holder(&self, holder: EntityId, world: &str) -> Option<End> {
+        if self.entities.knots.contains(&holder) {
+            let knot = self.entities.all.get(&holder)?;
+            return (knot.world == world).then_some(End {
+                feet: knot.position,
+                width: KNOT_WIDTH,
+                height: KNOT_HEIGHT,
+            });
+        }
+        let here = self.members.get(&holder).is_some_and(|w| w == world);
+        if !here || self.deaths.is_dead(holder) {
+            return None;
+        }
+        let at = self.parts.positions.get(&holder)?;
+        Some(End {
+            feet: [at.x, at.y, at.z],
+            width: PLAYER_WIDTH,
+            height: PLAYER_HEIGHT,
+        })
+    }
+
+    /// The distance between the middles of the boxes of a mob and a holder.
+    fn leash_length(&self, mob: EntityId, holder: EntityId) -> Option<f64> {
+        let mob = self.entities.all.get(&mob)?;
+        let end = self.holder(holder, &mob.world)?;
+        let height = mob.living.as_ref().map_or(0.0, |m| m.build.heights[0]);
+        let mut from = mob.position;
+        let mut to = end.feet;
+        from[1] += f64::from(height) / 2.0;
+        to[1] += end.height / 2.0;
+        Some(
+            (0..3)
+                .map(|i| (to[i] - from[i]).powi(2))
+                .sum::<f64>()
+                .sqrt(),
+        )
+    }
+
+    /// Ties the mob to a holder, or lets it go.
+    fn set_leash(&mut self, mob: EntityId, holder: Option<EntityId>) {
+        if let Some(e) = self.entities.all.get_mut(&mob) {
+            e.leash = holder;
+            self.entities.leashes_changed.insert(mob);
+        }
+    }
+
+    /// The mobs on the leash of `holder`.
+    fn led_by(&self, holder: EntityId) -> Vec<EntityId> {
+        let mobs = self.entities.all.iter();
+        mobs.filter(|(_, e)| e.leash == Some(holder))
+            .map(|(&id, _)| id)
+            .collect()
+    }
+
+    /// Drops a lead where the mob is.
+    fn drop_lead(&mut self, mob: EntityId) {
+        let Some(e) = self.entities.all.get(&mob) else {
+            return;
+        };
+        let (world, at) = (e.world.clone(), crate::kernel::drops::block_of(e.position));
+        let kind = self.inventories.data.table.get(LEAD);
+        if let Some(stack) = kind.and_then(|k| ItemStack::new(k, 1)) {
+            self.drop_from_block(&world, at, stack);
+        }
+    }
+
+    /// The sound `item.lead.<what>` at `at`.
+    fn lead_sound(&mut self, world: &str, at: [f64; 3], what: &str) {
+        let sound = NamedSound {
+            name: format!("minecraft:item.lead.{what}"),
+            category: SoundCategory::Neutral,
+            volume: 1.0,
+            pitch: 1.0,
+            seed: self.tick.cast_signed(),
+        };
+        self.play_named(world, at, &sound);
+    }
+
+    /// The knot on the fence block at `pos`.
+    fn knot_at(&self, world: &str, pos: Pos) -> Option<EntityId> {
+        let knots = self.entities.knots.iter();
+        knots.copied().find(|id| {
+            let knot = self.entities.all.get(id);
+            knot.is_some_and(|k| {
+                k.world == world && crate::kernel::drops::block_of(k.position) == pos
+            })
+        })
+    }
+
+    /// Whether the block is a fence, which holds a knot.
+    fn is_fence(&self, world: &str, pos: Pos) -> bool {
+        let chunks = self.chunks.get(world);
+        let name = chunks.and_then(|c| c.block_name_at(pos));
+        let fences = self.commands.block_tags.get("minecraft:fences");
+        name.zip(fences).is_some_and(|(name, f)| f.contains(name))
+    }
+
+    /// Whether the block of a knot is loaded and is no fence any more.
+    fn fence_gone(&self, world: &str, pos: Pos) -> bool {
+        let chunks = self.chunks.get(world);
+        let loaded = chunks.is_some_and(|c| c.block_name_at(pos).is_some());
+        loaded && !self.is_fence(world, pos)
+    }
+
+    /// Whether a mob of `kind` can be led: one of the vanilla mobs that act.
+    fn leashable(&self, mob: EntityId) -> Option<(f64, f64)> {
+        let e = self.entities.all.get(&mob)?;
+        if e.owner.is_some() || e.steered {
+            return None;
+        }
+        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let kind = e.kind.info()?.name;
+        let (width, height, _) = living_size(kind).filter(|_| mobs.leashes(kind))?;
+        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
+        Some((f64::from(width) * scale, f64::from(height) * scale))
+    }
+}

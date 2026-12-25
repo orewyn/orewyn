@@ -138,6 +138,15 @@ pub enum EquipmentSlot {
 /// What a slot holds now.
 pub type Equipped = (EquipmentSlot, Option<ItemStack>);
 
+/// Who holds a leash.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum LeashHolder {
+    /// A player, by UUID.
+    Player(Uuid),
+    /// A knot on a fence.
+    Knot(u64),
+}
+
 /// One change of what a client knows. The tab list names players by UUID; entities are named
 /// by their stable kernel ID, which the edge maps to the client's.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -166,6 +175,13 @@ pub enum Tracked {
         vehicle: u64,
         /// Its riders, in seat order; empty when the last one left.
         riders: Vec<u64>,
+    },
+    /// Who holds the leash of an entity in view. It follows the spawns of the same tick.
+    Leash {
+        /// The entity on the leash.
+        id: u64,
+        /// Who holds it; `None` takes the leash off.
+        holder: Option<LeashHolder>,
     },
     /// The instance corrects what this client's own player does.
     Stance {

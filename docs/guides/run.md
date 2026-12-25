@@ -102,7 +102,7 @@ Operators use [`/spectate`](commands.md#built-in-commands) to do this for any sp
 
 ## What does not work
 
-- Mobs spawn and despawn as in vanilla, and `/summon` adds one. In a world with `physics`, cows, mooshrooms, pigs and sheep walk about, look around and at players, follow a player who holds their food, and breed when fed, with babies that grow up; `"vanilla:mobs" = false` or one mob's ID in `[plugins]` turns that off ([AI](../design/ai.md#vanilla-mobs)). Other vanilla mobs do not act, no mob attacks or trades, and players cannot hurt them, as mobs have no health yet. A [plugin can make its own mobs](sdk/mobs.md).
+- Mobs spawn and despawn as in vanilla, and `/summon` adds one. In a world with `physics`, cows, mooshrooms, pigs and sheep walk about, look around and at players, follow a player who holds their food, and breed when fed, with babies that grow up, and a lead leads them or ties them to a fence; `"vanilla:mobs" = false` or one mob's ID in `[plugins]` turns that off ([AI](../design/ai.md#vanilla-mobs)). Other vanilla mobs do not act, no mob attacks or trades, and players cannot hurt them, as mobs have no health yet. A [plugin can make its own mobs](sdk/mobs.md).
 - Boats cannot be placed, and players cannot ride a mount, a minecart or a boat ([#635](https://github.com/orewyn/orewyn/issues/635), [#215](https://github.com/orewyn/orewyn/issues/215)).
 - Players cannot write on signs or in books ([#259](https://github.com/orewyn/orewyn/issues/259)).
 - The anvil, grindstone and loom open no screen ([#249](https://github.com/orewyn/orewyn/issues/249)).

@@ -57,6 +57,7 @@ fn alone() -> MobSenses<'static> {
         baby: false,
         in_love: false,
         peers: &[],
+        leash: None,
     }
 }
 
@@ -157,5 +158,27 @@ fn a_walking_mob_keeps_its_way_while_it_looks_behind() {
             let off = (action.yaw - way + 540.0).rem_euclid(360.0) - 180.0;
             assert!(off.abs() < 0.1, "{off}");
         }
+    }
+}
+
+#[test]
+fn a_leashed_mob_walks_after_its_holder_and_stays_when_near() {
+    for (x, walks) in [(8.5, true), (1.5, false)] {
+        let mut floor = Floor::default();
+        let mut mind = Mind::new(ANIMAL, 7);
+        for _ in 0..400 {
+            let senses = MobSenses {
+                leash: Some([x, 63.0, 0.5]),
+                ..alone()
+            };
+            mind.tick(senses, &mut floor);
+        }
+        // It strolls nowhere else.
+        assert!(
+            floor.asked.iter().all(|&at| at == [8, 63, 0]),
+            "{:?}",
+            floor.asked
+        );
+        assert_eq!(!floor.asked.is_empty(), walks);
     }
 }

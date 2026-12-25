@@ -49,7 +49,9 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) {
-        if !self.feed(player, EntityId(target), hand, queued) {
+        if !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.feed(player, EntityId(target), hand, queued)
+        {
             self.use_cart(player, target, hand, queued);
         }
     }

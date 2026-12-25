@@ -79,7 +79,9 @@ impl State {
             for entry in report.entries() {
                 self.tell(&scene, report, entry, out, &mut reseat);
             }
+            let appeared = super::leashes::appeared(report);
             self.seat(&scene, tracker, &changed, &reseat, out);
+            self.tell_leashes(&scene, tracker, &appeared, out);
             self.tracking.bodies.tell(&scene, tracker, out);
             self.tell_npcs(&world, tracker, out);
             if scene.entities.is_empty() {
@@ -88,6 +90,7 @@ impl State {
         }
         self.npcs_told();
         self.tracking.trackers = trackers;
+        self.entities.leashes_changed.clear();
         for e in self.entities.all.values_mut() {
             e.changed.clear();
         }

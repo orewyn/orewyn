@@ -162,7 +162,7 @@ pub use testing::{
 pub use text::{
     Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
 };
-pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
+pub use tracking::{EffectLook, EquipmentSlot, Equipped, LeashHolder, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
     DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,

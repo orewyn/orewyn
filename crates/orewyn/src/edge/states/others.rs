@@ -87,6 +87,7 @@ impl Others {
                 Tracked::Passengers { vehicle, riders } => {
                     self.seat(io, vehicle, &riders).await?;
                 }
+                Tracked::Leash { id, holder } => self.leash(io, ctx, id, holder).await?,
                 Tracked::Stance { uuid, stance } => {
                     // The client's own player is never among the shown ones.
                     if let Some(member) = ctx.roster.get(uuid) {
