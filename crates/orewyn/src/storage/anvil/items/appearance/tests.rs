@@ -1,5 +1,5 @@
 use super::VanillaContainers;
-use crate::model::{AppearanceFormat as _, MetadataValue, Text, VariantRegistry};
+use crate::model::{AppearanceFormat as _, Bucketed, MetadataValue, Text, VariantRegistry};
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 fn shown(kind: &str, nbt: &NbtCompound) -> Vec<(u8, MetadataValue)> {
@@ -63,4 +63,23 @@ fn a_chest_is_shown_only_on_a_mob_that_can_carry_one() {
     let chested = NbtCompound::new().with("ChestedHorse", Nbt::Byte(1));
     assert_eq!(shown("donkey", &chested), [(19, MetadataValue::Bool(true))]);
     assert_eq!(shown("skeleton_horse", &chested), []);
+}
+
+#[test]
+fn a_bucket_gives_a_tadpole_and_an_axolotl_their_age_back() {
+    for (kind, age) in [("tadpole", 12_000), ("axolotl", 6_000)] {
+        let data = NbtCompound::new().with("Age", Nbt::Int(age));
+        let components =
+            NbtCompound::new().with("minecraft:bucket_entity_data", Nbt::Compound(data));
+        let bytes = encode_to_vec(&components);
+        let (nbt, read) = VanillaContainers.unbucketed(kind, &bytes);
+        assert_eq!(read, age);
+        let mob = Bucketed {
+            nbt: &nbt,
+            metadata: &[],
+            age: read,
+        };
+        let kept = VanillaContainers.bucketed(kind, &mob);
+        assert_eq!(kept, bytes, "{kind}");
+    }
 }

@@ -96,7 +96,10 @@ impl State {
         chunks
             .flat_map(|c| c.placed.clone().into_iter().flatten())
             .find(|p| p.uuid == uuid)
-            .map(|p| vanilla(kind(&p.body), p.position))
+            .map(|p| TargetEntity {
+                uuid: u128::from_be_bytes(p.uuid),
+                ..vanilla(kind(&p.body), p.position)
+            })
     }
 
     /// The UUID and look of a placed entity, for its spawn.

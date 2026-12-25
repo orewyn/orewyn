@@ -14,6 +14,7 @@ impl State {
     /// Publishes what plugins read of entities in the next tick.
     pub(crate) fn publish_reads(&mut self) {
         self.publish_entities();
+        self.publish_named_entities();
         self.publish_targets();
     }
 

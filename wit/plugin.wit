@@ -66,6 +66,9 @@ interface types {
     kind: string,
     plugin: string,
     number: u32,
+    /// The high and low half of its UUID.
+    uuid-high: u64,
+    uuid-low: u64,
     x: f64,
     y: f64,
     z: f64,

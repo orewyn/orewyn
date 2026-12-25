@@ -1,6 +1,6 @@
 # i0274. A service instance keeps the cluster's shared data
 
-Status: accepted. "No plugin" is superseded by [ADR i1075](i1075-cluster-providers-run-on-the-service-instance.md): a service instance will run the providers of cluster-scope contracts.
+Status: accepted. "No plugin" is superseded by [ADR i1075](i1075-cluster-providers-run-on-the-service-instance.md): a service instance will run the providers of cluster-scope contracts. The storage as an engine contract is superseded by [ADR i1175](i1175-only-generation-is-a-plugin-engine-contract.md): it stays a native trait.
 
 ## Context
 

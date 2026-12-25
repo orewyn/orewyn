@@ -11,6 +11,8 @@ pub struct TargetEntity {
     pub plugin: String,
     /// That plugin's number for it, or 0.
     pub number: u32,
+    /// Its UUID; 0 for a minecart.
+    pub uuid: u128,
     /// Where it is.
     pub position: [f64; 3],
 }

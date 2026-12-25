@@ -67,6 +67,7 @@ impl Proxy {
             member,
             games,
             external,
+            secret_file,
         } = &config.cluster
         else {
             anyhow::bail!("`mode` is not \"proxy\"");
@@ -88,7 +89,7 @@ impl Proxy {
             );
         }
         let front = Arc::new(Front::prepare(config)?);
-        front.external(external.clone());
+        front.external(external, secret_file)?;
         let (host, plugins) =
             crate::instance::running::off_the_runtime(|| super::plugins::start(config))?;
         front.plugins(plugins);

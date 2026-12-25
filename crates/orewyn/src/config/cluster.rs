@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
 use crate::config::file::ConfigFile;
+use crate::config::forwarding::ForwardingMode;
 use crate::config::plugins::bad;
 use crate::config::settings::ConfigError;
 
@@ -67,6 +68,9 @@ impl Default for ClusterFile {
 pub struct ExternalFile {
     /// Its `host:port`.
     pub address: String,
+    /// Whether the proxy forwards who a player is to it.
+    #[serde(default)]
+    pub forwarding: ForwardingMode,
 }
 
 /// Who this instance is in its cluster.
@@ -89,8 +93,11 @@ pub enum Cluster {
         member: Member,
         /// Name to `host:port`, at least one.
         games: BTreeMap<String, String>,
-        /// External instances: name to `host:port`.
-        external: BTreeMap<String, String>,
+        /// External instances, by name.
+        external: BTreeMap<String, ExternalFile>,
+        /// The file with the secret for those that take forwarding, read when
+        /// the environment has none.
+        secret_file: PathBuf,
     },
     /// Accepts links from proxies.
     Game {
@@ -161,7 +168,7 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
         InstanceMode::Standalone => Cluster::Standalone,
         InstanceMode::Proxy => {
             refuse_admin()?;
-            proxy(table, member()?)?
+            proxy(table, member()?, &f.forwarding.secret_file)?
         }
         InstanceMode::Game => {
             refuse(f.query.enabled, "query.enabled")?;
@@ -188,21 +195,22 @@ pub(crate) fn settings(f: &ConfigFile) -> Result<Cluster, ConfigError> {
     })
 }
 
-fn proxy(table: &ClusterFile, member: Member) -> Result<Cluster, ConfigError> {
+fn proxy(table: &ClusterFile, member: Member, secret_file: &str) -> Result<Cluster, ConfigError> {
     if table.games.is_empty() {
         return Err(bad("cluster.games", "a proxy needs a game instance"));
     }
     if table.external.keys().any(|n| table.games.contains_key(n)) {
         return Err(bad("cluster.external", "a name is in `cluster.games` too"));
     }
+    let forwards = |e: &ExternalFile| e.forwarding == ForwardingMode::Velocity;
+    if secret_file.is_empty() && table.external.values().any(forwards) {
+        return Err(bad("forwarding.secret-file", "must name a file"));
+    }
     Ok(Cluster::Proxy {
         member,
         games: table.games.clone(),
-        external: table
-            .external
-            .iter()
-            .map(|(name, e)| (name.clone(), e.address.clone()))
-            .collect(),
+        external: table.external.clone(),
+        secret_file: PathBuf::from(secret_file),
     })
 }
 
@@ -226,7 +234,7 @@ pub(crate) const KEYS: &[Key] = &[
     },
     Key {
         name: "cluster.external",
-        doc: "The external instances of a proxy, Paper or vanilla servers, each as a table `[cluster.external.<name>]` with `address = \"host:port\"`. A proxy plugin sends a player to one by its name. A name must not be in `cluster.games` too. The instance must run with `online-mode=false` and must be reachable by the proxy only.",
+        doc: "The external instances of a proxy, Paper or vanilla servers, each as a table `[cluster.external.<name>]` with `address = \"host:port\"` and `forwarding`. `forwarding = \"velocity\"` sends the instance the player's address, UUID, name and skin with Velocity's modern forwarding, signed with the secret of `forwarding.secret-file` or `OREWYN_FORWARDING_SECRET`, and refuses a player whom the instance does not ask it for. `\"none\"`, the default, sends nothing: use it for vanilla. A proxy plugin sends a player to one by its name. A name must not be in `cluster.games` too. The instance must run with `online-mode=false` and must be reachable by the proxy only.",
     },
     Key {
         name: "cluster.service",
