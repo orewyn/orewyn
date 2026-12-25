@@ -8,6 +8,7 @@ mod players;
 pub mod protocol;
 mod proxy;
 mod service;
+mod shared_lists;
 
 use anyhow::{Context as _, bail};
 

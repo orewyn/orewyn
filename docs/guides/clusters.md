@@ -56,7 +56,7 @@ The names must be the names in the certificates, and the role of each certificat
 
 ## The service instance
 
-A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it; chat and bans come later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
+A service instance keeps the data that the cluster shares. It keeps the [players](#players-across-instances) of the game instances that name it and shares their [operators and bans](#operators-and-bans); chat comes later. It runs no world or plugin, needs no vanilla data, and accepts links from game instances on `cluster.listen`.
 
 ```toml
 mode = "service"
@@ -100,11 +100,17 @@ The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. 
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
-What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Nothing in orewyn writes to the service yet; a program that embeds the instance does with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
 
 A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
+
+## Operators and bans
+
+`op`, `deop`, `ban`, `ban-ip`, `pardon` and `pardon-ip` on a game instance with `[cluster.service]` hold on every such instance, also when a management client makes the change. A player who is banned is disconnected wherever they are. While the service is down, a change holds where it was made and reaches the others when it is back; of two changes to one entry, the one that reaches the service last wins ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)).
+
+Each instance keeps its own `ops.json`, `banned-players.json` and `banned-ips.json`, which it rewrites as changes arrive. When an instance links, entries that the service does not know are shared, such as the files of a server that joins the cluster. Entries that the service knows win over the files, so change them with commands, not by editing a file of a stopped instance. The whitelist is not shared, and a proxy has lists of its own.
 
 ## What players see
 
@@ -114,7 +120,7 @@ A new player goes to the first linked game instance of `cluster.games` by name, 
 |---|---|
 | `bind`, `port`, `online-mode`, `forwarding`, `motd`, `favicon`, `join`, `compression`, the connection and packet limits, the player count that the server list shows, `enable-status`, `hide-online-players`, `player-idle-timeout` | Worlds, spawn points, view and simulation distance, plugins, game rules, the player limit that a login is checked against, `enforce-whitelist`, `op-permission-level` |
 
-The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
+The proxy needs the vanilla data in `data-dir`, of the same release as the game instance. Both check their own `banned-players.json`, `banned-ips.json` and whitelist, so `ban` and `whitelist` on the game instance hold; the game instances [share their bans](#operators-and-bans), a proxy does not take part. `ops.json` of the game instance decides what commands a player may run. Players of two proxies on one game instance see each other in the world and in the tab list. The server list of a proxy names and counts its own players only.
 
 ## Plugins
 

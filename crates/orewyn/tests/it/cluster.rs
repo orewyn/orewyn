@@ -3,6 +3,7 @@
 mod certs;
 mod crashes;
 mod identity;
+mod lists;
 mod messages;
 mod modes;
 mod outbox;

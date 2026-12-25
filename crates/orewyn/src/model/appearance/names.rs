@@ -1,30 +1,7 @@
 //! The names that the values of a look take, in the order of vanilla's numbers.
 
-use crate::model::Pose;
-
-pub(super) const POSES: &[(&str, Pose)] = &[
-    ("standing", Pose::Standing),
-    ("fall_flying", Pose::FallFlying),
-    ("sleeping", Pose::Sleeping),
-    ("swimming", Pose::Swimming),
-    ("spin_attack", Pose::SpinAttack),
-    ("crouching", Pose::Crouching),
-    ("long_jumping", Pose::LongJumping),
-    ("dying", Pose::Dying),
-    ("croaking", Pose::Croaking),
-    ("using_tongue", Pose::UsingTongue),
-    ("sitting", Pose::Sitting),
-    ("roaring", Pose::Roaring),
-    ("sniffing", Pose::Sniffing),
-    ("emerging", Pose::Emerging),
-    ("digging", Pose::Digging),
-    ("sliding", Pose::Sliding),
-    ("shooting", Pose::Shooting),
-    ("inhaling", Pose::Inhaling),
-];
-
 /// The dye colours in the order of their numbers.
-pub(super) const DYES: &[&str] = &[
+pub(crate) const DYES: &[&str] = &[
     "white",
     "orange",
     "magenta",
@@ -43,7 +20,7 @@ pub(super) const DYES: &[&str] = &[
     "black",
 ];
 
-pub(super) const CATS: &[&str] = &[
+pub(crate) const CATS: &[&str] = &[
     "all_black",
     "black",
     "british_shorthair",
@@ -56,18 +33,18 @@ pub(super) const CATS: &[&str] = &[
     "tabby",
     "white",
 ];
-pub(super) const WOLVES: &[&str] = &[
+pub(crate) const WOLVES: &[&str] = &[
     "ashen", "black", "chestnut", "pale", "rusty", "snowy", "spotted", "striped", "woods",
 ];
-pub(super) const CLIMATES: &[&str] = &["cold", "temperate", "warm"];
-pub(super) const NAUTILUSES: &[&str] = &["temperate", "warm"];
+pub(crate) const CLIMATES: &[&str] = &["cold", "temperate", "warm"];
+pub(crate) const NAUTILUSES: &[&str] = &["temperate", "warm"];
 
 /// The villager types in registry order.
-pub(super) const VILLAGER_TYPES: &[&str] = &[
+pub(crate) const VILLAGER_TYPES: &[&str] = &[
     "desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga",
 ];
 /// The villager professions in registry order.
-pub(super) const PROFESSIONS: &[&str] = &[
+pub(crate) const PROFESSIONS: &[&str] = &[
     "none",
     "armorer",
     "butcher",
@@ -85,7 +62,7 @@ pub(super) const PROFESSIONS: &[&str] = &[
     "weaponsmith",
 ];
 
-pub(super) const RABBITS: &[(&str, i32)] = &[
+pub(crate) const RABBITS: &[(&str, i32)] = &[
     ("brown", 0),
     ("white", 1),
     ("black", 2),
@@ -96,7 +73,7 @@ pub(super) const RABBITS: &[(&str, i32)] = &[
 ];
 
 /// The kinds that grow up, whose flag of a baby is at index 16.
-pub(super) const AGEABLE: &[&str] = &[
+pub(crate) const AGEABLE: &[&str] = &[
     "armadillo",
     "axolotl",
     "bee",

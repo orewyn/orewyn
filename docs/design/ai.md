@@ -183,7 +183,7 @@ Not as in vanilla:
 
 - No recording of vanilla is compared with these goals yet; their numbers are those of the 26.4.1 classes.
 - No panic, which needs health; sheep do not eat grass.
-- A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes.
+- A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player holds is not saved, so it is gone after a crash; a tie to a fence is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal, and of the vanilla mobs only these four can be led. Spawn eggs and `/summon` give grown animals only.
 - A stroll takes the first block that will do, not the one that the mob likes best.
