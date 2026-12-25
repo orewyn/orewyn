@@ -3,14 +3,32 @@
 use std::io;
 use std::path::Path;
 
-/// Copies `from` to `to`, which does not exist yet. A file that goes while the copy runs, such
-/// as the temporary file of an atomic write, is left out, and so is the session lock of a
-/// world. A link inside a world is not followed: the copy fails, because a backup without
-/// what it points at would look whole.
+/// The folder inside a source that holds its pinned files.
+pub(super) const PINNED: &str = "orewyn-snapshot";
+
+/// Whether `file` is chunk storage. It is written in place, and not while a backup copies.
+pub(super) fn holds_chunks(file: &Path) -> bool {
+    let kind = file.extension().and_then(|e| e.to_str());
+    kind.is_some_and(|e| ["mca", "mcc", "linear", "slime", "polar"].contains(&e))
+}
+
+/// Copies `from` to `to`, which may not exist yet, without what is pinned in it.
 pub(super) fn tree(from: &Path, to: &Path) -> io::Result<()> {
+    each(from, to, &|from, to| std::fs::copy(from, to).map(drop))
+}
+
+/// Makes the folders of `from` in `to` and calls `file` for each of its files. A file that goes
+/// while this runs, such as the temporary file of an atomic write, is left out, and so is the
+/// session lock of a world. A link inside a world is not followed: the copy fails, because a
+/// backup without what it points at would look whole.
+pub(super) fn each(
+    from: &Path,
+    to: &Path,
+    file: &dyn Fn(&Path, &Path) -> io::Result<()>,
+) -> io::Result<()> {
     let kind = std::fs::symlink_metadata(from)?.file_type();
     if kind.is_file() {
-        return std::fs::copy(from, to).map(drop);
+        return file(from, to);
     }
     if !kind.is_dir() {
         return Err(io::Error::other(format!(
@@ -21,10 +39,10 @@ pub(super) fn tree(from: &Path, to: &Path) -> io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)? {
         let name = entry?.file_name();
-        if name == "session.lock" {
+        if name == "session.lock" || name == PINNED {
             continue;
         }
-        match tree(&from.join(&name), &to.join(&name)) {
+        match each(&from.join(&name), &to.join(&name), file) {
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             done => done?,
         }
