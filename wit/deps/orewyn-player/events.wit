@@ -647,6 +647,23 @@ interface events {
     block: block-position,
   }
 
+  /// A player with no health left, about to die: the body of `orewyn:player/death`.
+  record death-request {
+    player: player-handle,
+    /// The player who dealt the last blow, if one did.
+    killer: option<player-handle>,
+    /// The damage type, such as `minecraft:fall`.
+    kind: string,
+  }
+
+  /// A dead player that asked to come back: the body of `orewyn:player/respawn`. The
+  /// event's world is the one that the player died in.
+  record respawn-request {
+    player: player-handle,
+    /// The ID of the world that the player comes back in unless a plugin sets another.
+    to: string,
+  }
+
   /// A player about to be hurt: the body of `orewyn:player/damage`. The amounts are in
   /// thousandths.
   record damage-request {
