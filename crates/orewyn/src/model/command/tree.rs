@@ -29,6 +29,9 @@ pub struct Node {
     pub children: Vec<Node>,
     /// Where the line goes on from here, instead of children.
     pub redirect: Option<Redirect>,
+    /// Whether a sender of level 0 may not use it, so that a client asks
+    /// before a click runs a command through it.
+    pub restricted: bool,
 }
 
 /// A node of the tree whose children follow another node.
@@ -47,6 +50,7 @@ impl Node {
             executable: false,
             children: Vec::new(),
             redirect: None,
+            restricted: false,
         }
     }
 
@@ -97,6 +101,19 @@ pub fn tree(specs: &[CommandSpec]) -> Vec<Node> {
     out
 }
 
+/// Flags the nodes of `nodes` that a sender of level 0 may not use: `open` is
+/// the tree of that sender. A node that it only passes through, but that ends a
+/// command for others, is flagged too, and with it what follows: the client has
+/// one flag for a node, and it must ask for the command that needs the level
+/// ([ADR i0979](../../../../../docs/adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)).
+pub fn restrict(nodes: &mut [Node], open: &[Node]) {
+    for node in nodes {
+        let free = open.iter().find(|o| o.kind == node.kind);
+        node.restricted = free.is_none_or(|o| node.executable && !o.executable);
+        restrict(&mut node.children, free.map_or(&[], |o| &o.children));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,5 +137,31 @@ mod tests {
         let roots = tree(&specs());
         assert_eq!(roots.len(), 2);
         assert_eq!(roots.first().map(|r| r.children.len()), Some(2));
+    }
+
+    fn spec(syntaxes: &[&str]) -> Vec<CommandSpec> {
+        let mut out = specs();
+        for s in &mut out {
+            s.syntaxes = syntaxes
+                .iter()
+                .filter_map(|x| parse_syntax(x).ok())
+                .collect();
+        }
+        out
+    }
+
+    #[test]
+    fn what_level_0_may_not_use_is_restricted() {
+        let mut all = tree(&spec(&["", "join <team:word>", "kick <who:player>"]));
+        restrict(&mut all, &tree(&spec(&["join <team:word>"])));
+        // `/arena` alone needs a level here, so the node that runs it does.
+        for root in &all {
+            assert!(root.restricted);
+            let words: Vec<bool> = root.children.iter().map(|c| c.restricted).collect();
+            assert_eq!(words, [false, true]);
+        }
+        let mut same = tree(&spec(&["join <team:word>"]));
+        restrict(&mut same, &tree(&spec(&["join <team:word>"])));
+        assert!(same.iter().all(|r| !r.restricted));
     }
 }

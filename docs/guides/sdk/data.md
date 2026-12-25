@@ -54,6 +54,34 @@ With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` cr
 
 All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
 
+## Settings
+
+With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
+
+With `host:settings/write`, `ctx.add_setting(file, key, value, comment)` adds a key that the admin's file lacks. The value is TOML text. It returns `false` when the key is set. The key is there from the next tick, when `settings_changed` runs.
+
+A change on disk runs `#[orewyn::settings_changed]`, and every read then gives the new values.
+
+```rust
+use orewyn::prelude::*;
+use orewyn::settings::SettingsChanged;
+
+fn start(ctx: &mut Ctx) -> Result<(), Error> {
+    ctx.add_setting("config.toml", "arena.size", "8", "Players in an arena.")?;
+    Ok(())
+}
+
+fn changed(ctx: &mut Ctx, changed: &SettingsChanged) {
+    if let Ok(tree) = ctx.config_tree("config.toml") {
+        let size = tree.get("arena.size").and_then(|n| n.as_integer());
+        let _ = (size, &changed.files);
+    }
+}
+# let _ = (start, changed);
+```
+
+A package imports what all its plugins use, so each plugin of a package asks for the permissions of the others.
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.

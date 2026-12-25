@@ -11,3 +11,23 @@ world = false
 # give what the function name stands for.
 [event."orewyn:advancement/reward"]
 world = true
+
+# A player completed an advancement. A cancel stops its chat message; the rewards are given
+# all the same.
+[event."orewyn:advancement/done"]
+world = true
+
+[event."orewyn:advancement/done".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A plugin revoked an advancement, or a criterion of it. No field: handlers react to it.
+[event."orewyn:advancement/revoke"]
+world = true
+
+# A statistic changed. Distances and counters of time change all the time and raise nothing.
+# No field: handlers react to it.
+[event."orewyn:statistic/change"]
+world = true

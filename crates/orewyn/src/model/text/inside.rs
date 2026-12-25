@@ -18,6 +18,7 @@ impl Text {
                 Some(Click::Run(v) | Click::Suggest(v) | Click::Url(v) | Click::Copy(v)) => {
                     count(v)
                 }
+                Some(Click::Plugin(click)) => count(&click.data),
                 None => 0,
             };
             if let Some(Hover::Text(shown)) = &extra.hover {

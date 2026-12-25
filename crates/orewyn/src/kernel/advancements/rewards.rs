@@ -16,14 +16,12 @@ const REWARD: &str = "orewyn:advancement/reward";
 
 impl State {
     /// Gives what a completed advancement rewards, in vanilla's order, and tells of it.
-    pub(super) fn pay(&mut self, player: EntityId, earned: Earned) {
+    pub(crate) fn pay(&mut self, player: EntityId, earned: Earned) {
         if earned.experience > 0 {
             self.inventory(player).experience.give(earned.experience);
             self.send_experience(player);
         }
-        if let Some(announcement) = earned.announcement {
-            self.announce(player, &announcement);
-        }
+        self.tell_completed(player, earned.id, earned.announcement);
         if !earned.loot.is_empty() {
             self.reward_loot(player, &earned.loot);
         }
@@ -91,7 +89,7 @@ impl State {
         events
     }
 
-    fn announce(&mut self, player: EntityId, made: &Announcement) {
+    pub(crate) fn announce(&mut self, player: EntityId, made: &Announcement) {
         let loaded = self.loaded(player);
         if !loaded
             .0
