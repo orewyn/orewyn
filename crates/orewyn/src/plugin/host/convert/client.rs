@@ -228,6 +228,7 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
     pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
+        arrival: c.arrival,
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref(), None),
             ClientAction::SignCommand(s) => command(&s.line, c.command.as_ref(), Some(s.sign)),

@@ -205,20 +205,26 @@ impl State {
             actions
         });
         for (id, action) in actions.unwrap_or_default() {
-            let Some(e) = self.entities.all.get_mut(&id) else {
-                continue;
-            };
-            if let Some(to) = action.teleport {
-                (e.position, e.velocity) = (to, [0.0; 3]);
-            }
-            e.rotation = [action.yaw, action.head[1]];
-            e.head = Some(action.head[0]);
-            if let Some(body) = &mut e.living {
-                body.drive = Some(action.drive);
-            }
-            if let Some(mate) = action.mate {
-                self.breed(id, mate);
-            }
+            self.act(id, action);
+        }
+    }
+
+    /// Moves and turns a mob as its mind chose.
+    fn act(&mut self, id: EntityId, action: MobAction) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        if let Some(to) = action.teleport {
+            (e.position, e.velocity) = (to, [0.0; 3]);
+        }
+        e.rotation = [action.yaw, action.head[1]];
+        e.head = Some(action.head[0]);
+        if let Some(body) = &mut e.living {
+            body.drive = Some(action.drive);
+            body.flight = action.flight;
+        }
+        if let Some(mate) = action.mate {
+            self.breed(id, mate);
         }
     }
 }

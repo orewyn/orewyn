@@ -35,6 +35,8 @@ pub(crate) struct Shared {
     external: OnceLock<BTreeMap<String, Target>>,
     /// On a proxy, where a player of a lost game instance goes, in order.
     fallback: OnceLock<Vec<String>>,
+    /// On a proxy, the host and port that its players are sent to when it stops.
+    successor: OnceLock<(String, u16)>,
 }
 
 impl Shared {
@@ -49,6 +51,7 @@ impl Shared {
             proxy: OnceLock::new(),
             external: OnceLock::new(),
             fallback: OnceLock::new(),
+            successor: OnceLock::new(),
         }
     }
 
@@ -76,6 +79,16 @@ impl Shared {
     /// Sets `cluster.fallback` of a proxy, once, before the first connection.
     pub(crate) fn set_fallback(&self, order: Vec<String>) {
         let _ = self.fallback.set(order);
+    }
+
+    /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
+    pub(crate) fn set_successor(&self, address: (String, u16)) {
+        let _ = self.successor.set(address);
+    }
+
+    /// Where the players go when the proxy stops, if it says so.
+    pub(crate) fn successor(&self) -> Option<&(String, u16)> {
+        self.successor.get()
     }
 
     /// The instances for a player of a lost game instance, in the order to try

@@ -19,7 +19,7 @@ impl Board<'_> {
     /// The drop key over a slot: one item, or the stack with the control key.
     ///
     /// `ponytail:` not over an output, where vanilla crafts and throws. Upgrade path: with the
-    /// stations that issue 249 adds.
+    /// anvil (issue 1222).
     pub(super) fn throw(&mut self, at: usize, button: i8) {
         let count = if button == 0 { 1 } else { u8::MAX };
         let empty_hand = self.cursor.is_none();

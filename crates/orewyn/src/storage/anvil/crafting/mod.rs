@@ -10,11 +10,15 @@ use crate::model::item::{Ingredient, ItemKind, ItemStack, Made, SpecialRecipe};
 mod colour;
 mod copies;
 mod firework;
+mod grind;
+mod loom;
 mod smithing;
 mod stack;
 #[cfg(test)]
 mod tests;
 
+pub use grind::Grind;
+pub use loom::Loom;
 pub use smithing::{Transform, Trim};
 pub(in crate::storage::anvil) use stack::{components, number, with};
 

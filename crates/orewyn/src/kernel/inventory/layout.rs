@@ -44,7 +44,7 @@ pub(crate) struct Open {
     pub cart: Option<u64>,
     /// A plugin opened it, so no block stands behind it.
     pub free: bool,
-    /// The recipe that the player chose on a stonecutter.
+    /// The recipe that the player chose on a stonecutter, or the pattern on a loom.
     pub choice: Option<u16>,
 }
 
@@ -105,6 +105,17 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             (SlotRef::Table(2), Rule::Only(&CHART_EXTRAS)),
             (SlotRef::Table(0), Rule::Result),
         ],
+        Kind::Grindstone => vec![
+            (SlotRef::Table(1), Rule::Grindable),
+            (SlotRef::Table(2), Rule::Grindable),
+            (SlotRef::Table(0), Rule::Result),
+        ],
+        Kind::Loom => vec![
+            (SlotRef::Table(1), Rule::Loom(0)),
+            (SlotRef::Table(2), Rule::Loom(1)),
+            (SlotRef::Table(3), Rule::Loom(2)),
+            (SlotRef::Table(0), Rule::Result),
+        ],
         Kind::Enchanting => vec![
             (SlotRef::Table(ITEM), Rule::Single),
             (SlotRef::Table(LAPIS), Rule::Only(&["lapis_lazuli"])),
@@ -162,6 +173,8 @@ fn grid(open: &Open) -> Option<Grid> {
         Kind::Stonecutter => (1, 0, Make::Cut(open.choice)),
         Kind::Cartography => (2, 0, Make::Chart),
         Kind::Smithing => (3, 0, Make::Smith),
+        Kind::Grindstone => (2, 0, Make::Grind),
+        Kind::Loom => (3, 0, Make::Weave(open.choice)),
         _ => return None,
     };
     Some(Grid {

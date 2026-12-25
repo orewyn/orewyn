@@ -33,6 +33,8 @@ impl State {
         if figures.is_empty() || !self.watched("orewyn:player/connection") {
             return;
         }
+        // Figures are no packet, so they arrived at no moment.
+        self.actions.arrival = None;
         for (player, health) in figures {
             self.queue_watched(player, ClientAction::Connection(health), last);
         }

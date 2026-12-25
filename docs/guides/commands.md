@@ -19,7 +19,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `help [command]` | 0 | Lists what you may run |
 | `list` | 0 | Lists the players online |
 | `me <action>` | 0 | Says what you do |
-| `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message |
+| `msg <players> <message>` (`tell`, `w`) | 0 | Sends a private message, also [across a cluster](clusters.md#private-messages) |
 | `say <message>` | 2 | Says something to everyone |
 | `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |

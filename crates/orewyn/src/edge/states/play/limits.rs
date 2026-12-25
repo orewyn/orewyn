@@ -8,7 +8,8 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::idle::Idle;
-use crate::model::Meter;
+use crate::edge::states::travel;
+use crate::model::{Meter, Travel};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::{Disconnect, KeepAlive};
 use crate::protocol::{TextComponent, marker};
@@ -84,5 +85,21 @@ pub(super) async fn disconnect(io: &mut Io<marker::Play>, key: &str) {
     if let Ok(reason) = reason {
         let _ = io.send(&Disconnect { reason }).await;
     }
+    io.shutdown().await;
+}
+
+/// Ends the connection of a player of an instance that stops: with a transfer
+/// to the proxy that takes over, if there is one, and else with the reason.
+pub(super) async fn part(io: &mut Io<marker::Play>, successor: Option<&(String, u16)>) {
+    let Some((host, port)) = successor else {
+        disconnect(io, "multiplayer.disconnect.server_shutdown").await;
+        return;
+    };
+    let travel = Travel::Transfer {
+        host: host.clone(),
+        port: *port,
+    };
+    // A client that is gone already takes neither.
+    let _ = travel::send(io, travel).await;
     io.shutdown().await;
 }

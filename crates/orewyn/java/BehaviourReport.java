@@ -122,6 +122,7 @@ public final class BehaviourReport {
             .append(named("block.tripwire.detach", SoundEvents.TRIPWIRE_DETACH))
             .append(named("block.tripwire.click_on", SoundEvents.TRIPWIRE_CLICK_ON))
             .append(named("block.tripwire.click_off", SoundEvents.TRIPWIRE_CLICK_OFF))
+            .append(named("ui.loom.take_result", SoundEvents.UI_LOOM_TAKE_RESULT))
             .append(named("item.dye.use", SoundEvents.DYE_USE))
             .append(named("item.glow_ink_sac.use", SoundEvents.GLOW_INK_SAC_USE))
             .append(named("item.ink_sac.use", SoundEvents.INK_SAC_USE))

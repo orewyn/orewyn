@@ -70,6 +70,13 @@ impl Front {
         self.shared.set_fallback(order.to_vec());
     }
 
+    /// Sets where the players go when this proxy stops.
+    pub(super) fn successor(&self, address: Option<&(String, u16)>) {
+        if let Some(address) = address {
+            self.shared.set_successor(address.clone());
+        }
+    }
+
     /// Sends each login to the kernel of the proxy's own plugins first.
     pub(super) fn plugins(&self, link: EdgeLink) {
         self.shared.set_proxy(link);

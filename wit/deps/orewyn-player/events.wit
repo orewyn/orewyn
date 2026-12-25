@@ -774,6 +774,11 @@ interface events {
     /// Orders the actions of clients across event types: the events of one
     /// type come in a batch of their own.
     seq: u64,
+    /// When the client's message behind the event reached the instance, in
+    /// microseconds after the tick before took the client messages. Two events of
+    /// one tick differ by their real distance. At least 50000 only when that tick
+    /// ran long. None when no client message raised it.
+    arrival: option<u32>,
     action: client-action,
   }
 }
