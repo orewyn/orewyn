@@ -6,11 +6,12 @@ use crate::tools::testclient::packs::PackShown;
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Seen {
-    /// `start_configuration`: the client forgot its world. Follow it with
-    /// [`crate::tools::testclient::TestClient::reconfigure`].
+    /// `start_configuration`: follow it with [`crate::tools::testclient::TestClient::reconfigure`].
     Reconfigure,
     /// The sign editor opened: the sign, and whether on its front.
     SignEditor([i32; 3], bool),
+    /// A written book opened: its pages, as markup.
+    WrittenBook(Vec<String>),
     /// A world change: `respawn`, the spawn position, and level chunks load start.
     Respawn {
         /// The dimension name.
@@ -184,8 +185,7 @@ pub enum Seen {
     BlockAck(i32),
     /// The client views through the entity with this ID; its own ID gives its view back.
     Camera(i32),
-    /// A game event of the weather: rain ends (2) or starts (1), or the level of the
-    /// rain (7) or of the thunder (8).
+    /// A weather game event: rain starts (1) or ends (2), or its (7) or thunder's (8) level.
     Weather(u8, f32),
     /// The game mode changed to this vanilla ID (0 survival to 3 spectator).
     GameMode(u8),

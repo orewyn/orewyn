@@ -23,6 +23,8 @@ type Layers = Vec<(String, Fake)>;
 #[derive(Debug, Default)]
 pub(crate) struct Fakes {
     players: BTreeMap<EntityId, BTreeMap<Pos, Layers>>,
+    /// The sign editors that plugins have open.
+    pub(crate) editors: BTreeMap<EntityId, crate::kernel::virtual_screens::Editor>,
     /// The positions that a client is still to be told of.
     untold: BTreeMap<EntityId, BTreeSet<Pos>>,
 }
@@ -38,7 +40,7 @@ fn take(all: &mut BTreeMap<Pos, Layers>, pos: Pos, plugin: &str) -> bool {
 }
 
 impl Fakes {
-    fn apply(&mut self, viewer: EntityId, plugin: &str, change: FakeChange) {
+    pub(crate) fn apply(&mut self, viewer: EntityId, plugin: &str, change: FakeChange) {
         let all = self.players.entry(viewer).or_default();
         let touched = match change {
             FakeChange::Set(blocks) => {
@@ -94,6 +96,7 @@ impl Fakes {
     pub(crate) fn forget(&mut self, viewer: EntityId) {
         self.players.remove(&viewer);
         self.untold.remove(&viewer);
+        self.editors.remove(&viewer);
     }
 }
 

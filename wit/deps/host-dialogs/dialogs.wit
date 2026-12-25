@@ -1,7 +1,7 @@
 package host:dialogs@0.2.0;
 
 /// Shows a player a dialog: one of vanilla's dialog screens, with a title, a
-/// body, inputs and buttons. A click on a button that answers raises
+/// body, inputs and buttons, and also a written book or a sign editor. A click on a button that answers raises
 /// `orewyn:player/dialog-answer` with the value of each input. Needs the permission `host:dialogs/write`. Each
 /// call applies after the plugin calls of this tick, in the order asked.
 ///
@@ -57,4 +57,18 @@ interface write {
 
   /// Closes the dialog with this number, if the player has it open.
   close: func(player: player-handle, dialog: u32) -> result<_, string>;
+
+  /// Opens a written book with these pages, which the player does not get. The
+  /// pages are a count (one byte, 1 to 100) and then each page: four bytes of
+  /// length, little-endian, and that many bytes of a text in the wire form of
+  /// `host:display`; 256 KiB at most. A plugin click on a page raises
+  /// `orewyn:player/message-click`.
+  open-book: func(player: player-handle, pages: list<u8>) -> result<_, string>;
+
+  /// Opens a sign editor with these four lines, with no sign in the world: the
+  /// client shows one just below the player, until the player closes the editor,
+  /// which raises `orewyn:player/sign-answer`. Each plugin numbers its own
+  /// editors; a player has one at a time: the last call wins. `lines` is four
+  /// blocks, as above, each of at most 384 bytes of UTF-8.
+  open-sign-editor: func(player: player-handle, editor: u32, lines: list<u8>) -> result<_, string>;
 }

@@ -1,6 +1,8 @@
 //! Dialogs: vanilla's screens with text, items, inputs and buttons
 //! (`host:dialogs/write`). A click on a button that answers raises
 //! `orewyn:player/dialog-answer`. Each call applies after this tick's calls.
+//! The same calls open a written book and a sign editor with nothing in the world:
+//! `ctx.open_book` and `ctx.open_sign_editor`.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -31,6 +33,8 @@ mod button;
 #[cfg(orewyn_worlds)]
 mod calls;
 mod input;
+#[cfg(orewyn_worlds)]
+mod screens;
 
 pub use button::DialogButton;
 pub use input::DialogInput;

@@ -110,6 +110,8 @@ Version 0.2.0; implemented by the host.
 
 - `show(player: Handle, dialog: u32, definition: Vec<u8>) -> ()`
 - `close(player: Handle, dialog: u32) -> ()`
+- `open-book(player: Handle, pages: Vec<u8>) -> ()`
+- `open-sign-editor(player: Handle, editor: u32, lines: Vec<u8>) -> ()`
 
 ## `host:display/write`
 

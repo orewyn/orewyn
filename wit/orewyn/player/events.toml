@@ -152,6 +152,9 @@ world = true
 [event."orewyn:player/dialog-answer"]
 world = true
 
+[event."orewyn:player/sign-answer"]
+world = true
+
 [event."orewyn:player/message-click"]
 world = true
 

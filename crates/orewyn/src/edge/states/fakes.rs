@@ -94,7 +94,7 @@ impl Fakes {
     }
 
     /// Whether the client shows something else at this position.
-    fn hides(&self, pos: Pos) -> bool {
+    pub(crate) fn hides(&self, pos: Pos) -> bool {
         self.chunks
             .get(&chunk_of(pos))
             .is_some_and(|c| c.contains_key(&pos))
