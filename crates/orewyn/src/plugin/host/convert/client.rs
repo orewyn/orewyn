@@ -91,14 +91,8 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::DialogAnswer(a) => pe::ClientAction::DialogAnswer(dialog_answer(a)),
         ClientAction::MessageClick(c) => message_click(c),
         ClientAction::ResourcePack(a) => super::pack::resource_pack(a),
-        ClientAction::ContainerClick(c) => pe::ClientAction::ContainerClick(pe::ContainerClick {
-            window: c.window,
-            block: c.block.map(block),
-            slot: c.slot,
-            button: c.button,
-            mode: click_mode(c.mode),
-        }),
-        ClientAction::ContainerOpen(_)
+        ClientAction::ContainerClick(_)
+        | ClientAction::ContainerOpen(_)
         | ClientAction::PlaceRecipe(_)
         | ClientAction::ContainerCraft(_)
         | ClientAction::ContainerDrag(_)
@@ -121,6 +115,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
+        | ClientAction::SignText(_)
         | ClientAction::Jigsaw(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
