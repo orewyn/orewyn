@@ -10,6 +10,7 @@ use crate::model::{
     BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
     WaypointIcon,
 };
+use crate::storage::file::{MAX_DAT, read_within};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
@@ -195,7 +196,7 @@ impl WorldFolder {
     /// The file exists but cannot be read.
     pub fn read_player_bytes(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, AnvilError> {
         let path = self.player_dat(uuid);
-        match std::fs::read(&path) {
+        match read_within(&path, MAX_DAT) {
             Ok(bytes) => Ok(Some(bytes)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(AnvilError::io(&path, e)),

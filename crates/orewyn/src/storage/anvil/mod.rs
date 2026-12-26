@@ -70,3 +70,5 @@ pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
 #[cfg(test)]
 mod link_tests;
+#[cfg(test)]
+mod size_tests;

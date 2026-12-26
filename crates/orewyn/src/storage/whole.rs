@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
 
-use crate::storage::file::write_atomic;
+use crate::storage::file::{MAX_WORLD, check_size, read_within, write_atomic};
 
 /// The content of one world file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -110,7 +110,7 @@ impl<F: WorldFile> WholeWorld<F> {
             return Err("the world has no `path` setting".into());
         }
         let path = PathBuf::from(settings);
-        let image = match std::fs::read(&path) {
+        let image = match read_within(&path, MAX_WORLD) {
             Ok(bytes) => self
                 .format
                 .decode(&bytes, dimension)
@@ -134,7 +134,10 @@ impl<F: WorldFile> WholeWorld<F> {
 
     fn write(&self, open: &Open) -> Result<(), String> {
         let bytes = self.format.encode(&open.image, &open.dimension)?;
-        write_atomic(&open.path, &bytes).map_err(|e| format!("{}: {e}", open.path.display()))
+        // A file over the limit could not be opened again: keep the old one.
+        check_size(bytes.len() as u64, MAX_WORLD)
+            .and_then(|()| write_atomic(&open.path, &bytes))
+            .map_err(|e| format!("{}: {e}", open.path.display()))
     }
 }
 
@@ -229,3 +232,6 @@ impl<F: WorldFile> WorldStorage for WholeWorld<F> {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests;
