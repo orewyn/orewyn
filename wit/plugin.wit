@@ -295,6 +295,9 @@ interface types {
   record requirements {
     reads: list<string>,
     contracts: list<string>,
+    /// Whether the plugin has a tick system. Such a plugin is called every
+    /// tick, with or without queries.
+    ticks: bool,
   }
 }
 

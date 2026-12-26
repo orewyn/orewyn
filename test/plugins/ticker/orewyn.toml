@@ -1,0 +1,11 @@
+# A tick system without a query: the tick system alone makes the host call the plugin
+# every tick.
+[[plugin]]
+id = "test:ticker"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:world/player-entered"]

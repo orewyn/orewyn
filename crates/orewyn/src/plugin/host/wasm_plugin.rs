@@ -1,6 +1,7 @@
 //! The kernel's view of a WebAssembly plugin: a cell, called for each tick,
 //! hook and reload.
 
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use crate::kernel::TrapSignal;
@@ -25,6 +26,12 @@ impl PluginInstance for WasmPlugin {
             Ok(mut c) => c.tick(input),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
+    }
+
+    fn ticks(&self) -> bool {
+        self.cell
+            .lock()
+            .is_ok_and(|c| c.shared.ticks.load(Ordering::Relaxed))
     }
 
     fn claimed(&mut self) -> Option<&mut dyn crate::kernel::ClaimedBlocks> {

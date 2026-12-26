@@ -88,7 +88,7 @@ fn run(name: &str) {
 
 `ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers.
 
-A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, and no query is needed, unlike `#[orewyn::tick]`. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
+A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, unlike one with a `#[orewyn::tick]` system, which is called every tick. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
 
 ## Views
 

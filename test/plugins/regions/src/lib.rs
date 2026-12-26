@@ -32,6 +32,7 @@ impl Guest for Work {
         Ok(Requirements {
             reads: vec!["host:player/profile".to_string()],
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

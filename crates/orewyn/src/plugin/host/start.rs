@@ -104,6 +104,7 @@ pub(crate) fn code(
         clock: env.engine.clock(),
         cache: Arc::new(SharedCache::new(env.limits.shared_cache_mib)),
         state_max: env.state_max,
+        ticks: Default::default(),
     }))
 }
 

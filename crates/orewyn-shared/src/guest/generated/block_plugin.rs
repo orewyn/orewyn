@@ -27670,12 +27670,16 @@ pub mod orewyn {
             pub struct Requirements {
                 pub reads: _rt::Vec<_rt::String>,
                 pub contracts: _rt::Vec<_rt::String>,
+                /// Whether the plugin has a tick system. Such a plugin is called every
+                /// tick, with or without queries.
+                pub ticks: bool,
             }
             impl ::core::fmt::Debug for Requirements {
                 fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.debug_struct("Requirements")
                         .field("reads", &self.reads)
                         .field("contracts", &self.contracts)
+                        .field("ticks", &self.ticks)
                         .finish()
                 }
             }
@@ -29225,7 +29229,7 @@ pub mod exports {
                         match result1 {
                             Ok(e) => {
                                 *ptr2.add(0).cast::<u8>() = (0i32) as u8;
-                                let super::super::super::super::orewyn::plugin::types::Requirements{ reads:reads3, contracts:contracts3, } = e;
+                                let super::super::super::super::orewyn::plugin::types::Requirements{ reads:reads3, contracts:contracts3, ticks:ticks3, } = e;
                                 let vec5 = reads3;
                                 let len5 = vec5.len();
                                 let layout5 = _rt::alloc::Layout::from_size_align(
@@ -29288,6 +29292,12 @@ pub mod exports {
                                 *ptr2
                                     .add(3 * ::core::mem::size_of::<*const u8>())
                                     .cast::<*mut u8>() = result7;
+                                *ptr2
+                                    .add(5 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<u8>() = (match ticks3 {
+                                    true => 1,
+                                    false => 0,
+                                }) as u8;
                             }
                             Err(e) => {
                                 *ptr2.add(0).cast::<u8>() = (1i32) as u8;
@@ -46615,8 +46625,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 26877] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf9\xd0\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 26884] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x80\xd1\x01\x01A\x02\
 \x01A\xa7\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -47202,33 +47212,33 @@ verdict\x03\0\x8a\x01\x01p\xcd\0\x01p\xfa\0\x01p\x80\x01\x01k\x82\x01\x01p\xdd\0
 \x05apply\x8f\x01\x06events\x90\x01\x08messages\x91\x01\x04\0\x0atick-input\x03\0\
 \x92\x01\x01p\xcf\0\x01p\xd5\0\x01p\x88\x01\x01k\x8b\x01\x01r\x04\x06writes\x94\x01\
 \x08commands\x95\x01\x07decided\x96\x01\x07verdict\x97\x01\x04\0\x0btick-output\x03\
-\0\x98\x01\x01r\x02\x05reads\xe7\0\x09contracts\xe7\0\x04\0\x0crequirements\x03\0\
-\x9a\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05`\x01B\x13\x02\x03\x02\x01\x03\x04\
-\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01\
-pw\x01j\0\x01s\x01@\x03\x06target\x03\x04seedw\x05ticks\x04\0\x05\x04\0\x0crando\
-m-ticks\x01\x06\x01@\x03\x06target\x03\x04seedw\x06starts\x04\0\x05\x04\0\x0fsch\
-eduled-ticks\x01\x07\x04\0\x11neighbour-changes\x01\x07\x04\0\x06shapes\x01\x07\x04\
-\0\x08placings\x01\x07\x04\0\x09removings\x01\x07\x04\0\x0cblock-events\x01\x07\x04\
-\0\x0fentity-contacts\x01\x07\x01j\x01\x7f\x01s\x01@\x06\x06target\x03\x04seedw\x02\
-atw\x06player\x01\x04face}\x04items\0\x08\x04\0\x09use-block\x01\x09\x04\0\x1cor\
-ewyn:block/behaviour@0.1.0\x05a\x01B\x18\x02\x03\x02\x01\x03\x04\0\x0dplayer-han\
-dle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01r\x03\x07\
-becomes\x04\x04time{\x0aexperiencev\x04\0\x07smelted\x03\0\x05\x01r\x02\x07bottl\
-es\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\x04\x05needsy\x06levelsy\x05lapis\
-}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01k\x06\x01j\x01\x0b\x01s\x01@\x04\x06\
-target\x03\x04seedw\x02atw\x05input\x04\0\x0c\x04\0\x05smelt\x01\x0d\x01k\x08\x01\
-j\x01\x0e\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\x07bottl\
-es\x04\0\x0f\x04\0\x04brew\x01\x10\x01k\x0a\x01p\x11\x01j\x01\x12\x01s\x01@\x06\x06\
-target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x13\x04\0\x06\
-offers\x01\x14\x04\0\x1aorewyn:block/station@0.1.0\x05b\x02\x03\0<\x0crequiremen\
-ts\x02\x03\0<\x0atick-input\x02\x03\0<\x0btick-output\x01B\x0f\x02\x03\x02\x01c\x04\
-\0\x0crequirements\x03\0\0\x02\x03\x02\x01d\x04\0\x0atick-input\x03\0\x02\x02\x03\
-\x02\x01e\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\
-\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\
-\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/e\
-ntry@0.4.0\x05f\x04\0\x20orewyn:plugin/block-plugin@0.4.0\x04\0\x0b\x12\x01\0\x0c\
-block-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x07\
-0.264.0\x10wit-bindgen-rust\x060.64.1";
+\0\x98\x01\x01r\x03\x05reads\xe7\0\x09contracts\xe7\0\x05ticks\x7f\x04\0\x0crequ\
+irements\x03\0\x9a\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05`\x01B\x13\x02\x03\x02\
+\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handl\
+e\x03\0\x02\x01pw\x01j\0\x01s\x01@\x03\x06target\x03\x04seedw\x05ticks\x04\0\x05\
+\x04\0\x0crandom-ticks\x01\x06\x01@\x03\x06target\x03\x04seedw\x06starts\x04\0\x05\
+\x04\0\x0fscheduled-ticks\x01\x07\x04\0\x11neighbour-changes\x01\x07\x04\0\x06sh\
+apes\x01\x07\x04\0\x08placings\x01\x07\x04\0\x09removings\x01\x07\x04\0\x0cblock\
+-events\x01\x07\x04\0\x0fentity-contacts\x01\x07\x01j\x01\x7f\x01s\x01@\x06\x06t\
+arget\x03\x04seedw\x02atw\x06player\x01\x04face}\x04items\0\x08\x04\0\x09use-blo\
+ck\x01\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05a\x01B\x18\x02\x03\x02\x01\x03\
+\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\
+\x01p}\x01r\x03\x07becomes\x04\x04time{\x0aexperiencev\x04\0\x07smelted\x03\0\x05\
+\x01r\x02\x07bottles\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\x04\x05needsy\x06\
+levelsy\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01k\x06\x01j\x01\x0b\x01\
+s\x01@\x04\x06target\x03\x04seedw\x02atw\x05input\x04\0\x0c\x04\0\x05smelt\x01\x0d\
+\x01k\x08\x01j\x01\x0e\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\
+\x04\x07bottles\x04\0\x0f\x04\0\x04brew\x01\x10\x01k\x0a\x01p\x11\x01j\x01\x12\x01\
+s\x01@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchanting\
+y\0\x13\x04\0\x06offers\x01\x14\x04\0\x1aorewyn:block/station@0.1.0\x05b\x02\x03\
+\0<\x0crequirements\x02\x03\0<\x0atick-input\x02\x03\0<\x0btick-output\x01B\x0f\x02\
+\x03\x02\x01c\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01d\x04\0\x0atick-input\
+\x03\0\x02\x02\x03\x02\x01e\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01\
+@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\
+\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\
+\0\x19orewyn:plugin/entry@0.4.0\x05f\x04\0\x20orewyn:plugin/block-plugin@0.4.0\x04\
+\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\
+\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
             #[cfg(not(target_family = "wasm"))]
             const _: () = {
@@ -47257,8 +47267,8 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25997] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe9\xc9\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 26004] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf0\xc9\x01\x01A\x02\
 \x01A\x9e\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -47844,11 +47854,11 @@ verdict\x03\0\x8a\x01\x01p\xcd\0\x01p\xfa\0\x01p\x80\x01\x01k\x82\x01\x01p\xdd\0
 \x05apply\x8f\x01\x06events\x90\x01\x08messages\x91\x01\x04\0\x0atick-input\x03\0\
 \x92\x01\x01p\xcf\0\x01p\xd5\0\x01p\x88\x01\x01k\x8b\x01\x01r\x04\x06writes\x94\x01\
 \x08commands\x95\x01\x07decided\x96\x01\x07verdict\x97\x01\x04\0\x0btick-output\x03\
-\0\x98\x01\x01r\x02\x05reads\xe7\0\x09contracts\xe7\0\x04\0\x0crequirements\x03\0\
-\x9a\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05`\x04\0@orewyn:plugin/block-plugi\
-n-with-all-of-its-exports-removed@0.4.0\x04\0\x0b2\x01\0,block-plugin-with-all-o\
-f-its-exports-removed\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-com\
-ponent\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+\0\x98\x01\x01r\x03\x05reads\xe7\0\x09contracts\xe7\0\x05ticks\x7f\x04\0\x0crequ\
+irements\x03\0\x9a\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05`\x04\0@orewyn:plug\
+in/block-plugin-with-all-of-its-exports-removed@0.4.0\x04\0\x0b2\x01\0,block-plu\
+gin-with-all-of-its-exports-removed\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\
+\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
 #[cfg(not(target_family = "wasm"))]
 const _: () = {

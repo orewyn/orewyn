@@ -9,11 +9,3 @@ version = "0.1.0"
 
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]
-
-# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query. This one
-# reads nothing from it; the query is what makes the host call the system.
-[plugin.permissions]
-request = ["host:players/read"]
-
-[plugin.queries.players]
-read = ["host:player/profile"]
