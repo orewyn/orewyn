@@ -53,6 +53,8 @@ mod npc;
 pub mod particles;
 mod player_data;
 mod plugin_folder;
+pub(crate) mod window;
+
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
 pub(crate) use player_data::full_health;

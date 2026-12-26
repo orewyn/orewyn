@@ -133,7 +133,7 @@ async fn an_unwritable_cache_directory_warns_and_the_instance_starts() {
     assert!(motd_text(&instance).await.contains("from a plugin"));
     instance.shutdown().await;
     assert!(common::logs::has_line(&[
-        "cannot be written",
+        "cannot be used",
         "/dev/null/orewyn-cache"
     ]));
 }
