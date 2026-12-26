@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- `host:npcs/write.look` sets the kind of an NPC and its look, as one binary NBT compound. It is a change like `equip`, kept when the number is spawned again, so `spawn` and `satchel::npc::Npc` stay as they are.
+- `host:npcs/write.look` sets the kind of an NPC and its look, as one binary NBT compound. It is a change like `equip`, kept when the number is spawned again, so `spawn` and `cooper::npc::Npc` stay as they are.
 - Each call replaces the whole look. A new look is a new entity for those who see it.
 - The host checks every key against the kind and turns it into an index of vanilla's entity data. A value that the kind does not have is refused by name.
 - The NPC stays outside the entity store: it cannot walk, age, drop anything or take damage.

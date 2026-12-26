@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn
 
 Purpose: the orewyn binary. Loads the config, starts the listener, spawns one task per connection, and shuts down gracefully on SIGINT and SIGTERM.

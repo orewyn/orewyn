@@ -74,7 +74,7 @@ tasks:
                           drive the real Minecraft client on an instance and write a report with screenshots
                           (--java <path>, --out <dir>, --step <name>, --version <id>)
   screenshot --accept-eula [options]
-                          join a running offline instance as loft_camera and save a screenshot
+                          join a running offline instance as orewyn_camera and save a screenshot
                           (--address <host:port>, --out <png>, --follow, --distance <chunks>, --java, --version)
   compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/

@@ -1,5 +1,5 @@
-//! orewyn is standalone: it never depends on Satchel, the utility library on top
-//! of the SDK ([ADR i0552](../../../docs/adr/i0552-the-sdk-stands-without-satchel.md)),
+//! orewyn is standalone: it never depends on cooper, the utility library on top
+//! of the SDK ([ADR i0552](../../../docs/adr/i0552-the-sdk-stands-without-cooper.md)),
 //! and names no product built on it
 //! ([ADR i1524](../../../docs/adr/i1524-orewyn-is-standalone.md)).
 
@@ -15,7 +15,7 @@ const EXEMPT: &str = "crates/orewyn/src/bin/xtask/standards/independence.rs";
 /// The names, old and new, of the products built on orewyn that live elsewhere.
 const PRODUCTS: [&str; 2] = ["assay", "reeve"];
 
-/// Reports each manifest or lock file that names Satchel, each Rust file that uses it
+/// Reports each manifest or lock file that names cooper, each Rust file that uses it
 /// and each tracked file or path that names a product.
 pub(super) fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     let out = Command::new("git")
@@ -42,9 +42,7 @@ pub(super) fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
             ));
         }
         if let Some(number) = first_use(path, &text) {
-            problems.push(format!(
-                "{path}:{number}: orewyn must not depend on Satchel"
-            ));
+            problems.push(format!("{path}:{number}: orewyn must not depend on cooper"));
         }
     }
     Ok(())
@@ -56,17 +54,17 @@ fn names_product(line: &str) -> bool {
         .any(|word| PRODUCTS.iter().any(|p| word.eq_ignore_ascii_case(p)))
 }
 
-/// The first line of the file that depends on Satchel. A manifest or lock file may not name
+/// The first line of the file that depends on cooper. A manifest or lock file may not name
 /// it at all; Rust code may name it in text but not as a path.
 fn first_use(path: &str, text: &str) -> Option<usize> {
     let file = Path::new(path);
     let needle = if file.extension().is_some_and(|e| e == "rs") {
-        "satchel::"
+        "cooper::"
     } else if file
         .file_name()
         .is_some_and(|n| n == "Cargo.toml" || n == "Cargo.lock")
     {
-        "satchel"
+        "cooper"
     } else {
         return None;
     };
@@ -81,14 +79,14 @@ mod tests {
 
     #[test]
     fn a_dependency_is_found() {
-        let lock = "[[package]]\nname = \"satchel\"\n";
+        let lock = "[[package]]\nname = \"cooper\"\n";
         assert_eq!(first_use("test/plugins/Cargo.lock", lock), Some(2));
         assert_eq!(
-            first_use("a/Cargo.toml", "satchel = { git = \"x\" }"),
+            first_use("a/Cargo.toml", "cooper = { git = \"x\" }"),
             Some(1)
         );
         assert_eq!(
-            first_use("a.rs", "use orewyn::satchel::geom::Vec3;"),
+            first_use("a.rs", "use orewyn::cooper::geom::Vec3;"),
             Some(1)
         );
     }
@@ -96,7 +94,7 @@ mod tests {
     #[test]
     fn a_mention_in_rust_text_passes() {
         assert_eq!(
-            first_use("a.rs", "//! Satchel builds on this; see satchel#36."),
+            first_use("a.rs", "//! cooper builds on this; see cooper#36."),
             None
         );
     }

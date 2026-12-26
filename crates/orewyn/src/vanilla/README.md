@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::vanilla
 
 Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR 0218](../../docs/adr/0218-fewer-crates.md)):

@@ -11,7 +11,7 @@ A plugin that edits worlds, such as a map editor, must keep what it changed, rea
 - One contract, `host:storage/write`, with the permission `host:storage/write`: `save-world`, `set-stored-blocks`, `export-world` and `export-status`.
 - A world is written only if it has `storage` and is not `read-only`. Temporary worlds are never written.
 - `set-stored-blocks` loads the stored chunks and their neighbours, which light needs, into the world, writes as `host:blocks/write` does, and lets them unload, saved, after `worlds.unload-delay`. A plugin reaches at most 64 chunks in one tick.
-- An export reads the stored chunks with the loaded ones laid over them, and is written on a thread of its own with the server's storage providers, through the converter. `schem` is written by `orewyn-satchel`, from a box. Any world can be exported, read-only and temporary ones too.
+- An export reads the stored chunks with the loaded ones laid over them, and is written on a thread of its own with the server's storage providers, through the converter. `schem` is written by `orewyn-cooper`, from a box. Any world can be exported, read-only and temporary ones too.
 - The path follows the rule of [ADR 0225](0225-saving-a-copy-as-a-template.md): relative, no `..`, and nothing there yet.
 - A plugin polls `export-status`. A plugin runs one export at a time.
 

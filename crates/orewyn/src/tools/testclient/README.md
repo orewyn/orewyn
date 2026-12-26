@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::tools::testclient
 
 Purpose: a Java Edition client on the generated codecs, in the client direction. Integration tests use it, and the 0.0.5 benchmark tool builds on it.

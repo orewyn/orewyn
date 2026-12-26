@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::plugin::host
 
 Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin copy with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces soft and hard deadlines with epochs, and replaces a copy after a trap. It also starts native foundations next to WebAssembly plugins, then starts the kernel.
