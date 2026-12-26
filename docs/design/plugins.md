@@ -228,7 +228,7 @@ Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR-0061](../
 4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
 
-The watcher builds no new set until the kernel answers the last one, so each set is compared against the plugins that run ([ADR-0634](../adr/ADR-0634-the-watcher-waits-for-the-kernel-s-answer.md)).
+The watcher builds no new set until the kernel answers the last one, so each set is compared against the plugins that run ([ADR-0635](../adr/ADR-0635-the-watcher-waits-for-the-kernel-s-answer.md)).
 
 - A plugin that exports the state hooks keeps its memory state: `save` returns it as one list of bytes, and `restore` gets the same bytes and the version that saved them ([ADR-0574](../adr/ADR-0574-the-state-of-a-plugin-is-one-piece.md)). One that does not starts again with empty memory, and the log says so.
 - Every `save-interval-ticks` ticks the kernel saves each copy that has a save hook. A copy that traps restarts from its last save instead of empty ([ADR-0062](../adr/ADR-0062-periodic-saves-for-trap-recovery.md)).
