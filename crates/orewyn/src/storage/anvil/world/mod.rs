@@ -6,6 +6,7 @@
 
 mod regions;
 
+use crate::storage::file::{MAX_DAT, read_within};
 use std::path::{Path, PathBuf};
 
 use crate::wire::NbtCompound;
@@ -132,7 +133,7 @@ impl WorldFolder {
 ///
 /// Fails if the file is missing, not gzip, or malformed NBT.
 pub fn read_gzip_nbt(path: &Path) -> Result<NbtCompound, AnvilError> {
-    let bytes = std::fs::read(path).map_err(|e| AnvilError::io(path, e))?;
+    let bytes = read_within(path, MAX_DAT).map_err(|e| AnvilError::io(path, e))?;
     decode_gzip_nbt(&bytes, path)
 }
 
