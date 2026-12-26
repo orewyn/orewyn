@@ -65,6 +65,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `world:fluid-flood` | water sources | source | [4, 8, 16, 32, 64] |
 | `world:furnaces` | burning furnaces | furnace | [16, 64, 256, 1024] |
 | `world:join-burst` | players | player | [1, 2, 4, 8, 16, 32, 64] |
+| `world:pen-herd` | cows of a mob provider in a pen | cow | [50, 200, 800] |
 | `world:pen-plugin` | plugin cows in a pen | cow | [50, 200, 800] |
 | `world:pen` | cows in a pen | cow | [50, 200, 800] |
 | `world:player-walk` | players who walk on the ground | player | [1, 8, 64, 256, 512] |

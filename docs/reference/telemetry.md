@@ -77,6 +77,7 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.config.key` | string | A key of a config file. |
 | `minecraft.config.version` | int | The schema version of a config file. |
 | `minecraft.entity.component` | string | A component of the entity store. |
+| `minecraft.entity.id` | int | An entity of this instance. |
 | `minecraft.entity.type` | string | An entity type, such as `minecraft:zombie`. |
 | `minecraft.function.id` | string | A function or a function tag of a data pack. |
 | `minecraft.item.component` | string | A component of an item. |

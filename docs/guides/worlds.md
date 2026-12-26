@@ -29,13 +29,14 @@ spawn = [0.5, 100.0, 0.5]
   | `biome` | The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. `orewyn:flat` takes its `layers`. |
   | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
+  | `mobs` | `vanilla:mobs`, or a plugin ID that provides `orewyn:mobs/api` ([guide](sdk/mob-providers.md)). Mobs move only in a world with `physics`. Empty: mobs stand still. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept on entry, and a new player gets the `gamemode` key. |
   | `path` | The settings that storage gets, for example the folder of an Anvil world. |
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
-- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
+- A world with a `generator`, `storage`, `lighting`, `physics` or `mobs` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
 - The core generates no vanilla terrain: that is the plugin `fallow:world-gen` ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). A config that names `vanilla:overworld`, `vanilla:nether` or `vanilla:end` stops the start.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks) and `unload-delay` (600 ticks). Chunks are generated and lit on threads beside the ticks, `generation-threads` in the `[tick]` table (as many as the cores): set fewer when the instance shares the machine or its container has a CPU quota. The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
@@ -58,6 +59,7 @@ storage   = "vanilla:anvil"
 path      = "worlds/world"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
 biome     = "minecraft:desert"      # default: minecraft:plains
 
 [worlds."orewyn:world".flat]
