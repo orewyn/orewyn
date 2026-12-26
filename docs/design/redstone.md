@@ -274,13 +274,12 @@ when a waterlogged block is pushed. A block never moves into a chunk that is not
 Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
 Not yet: other entities, the world border for entities, and breaking a moving block by hand.
 
-## Regions
+## Active sections
 
 A section that holds a loaded redstone block, and chains to a player's footprint through such
-sections, is active. So a loaded circuit is in one region, and two players that it joins are in
-that region too
+sections, is active. So a loaded circuit runs as a whole, also where no player is near
 ([ADR i0236](../adr/i0236-circuit-sections-are-active.md)). The kernel ticks the blocks of a
-world on one thread, so a circuit behaves the same with one region and with many.
+world on one thread, so a circuit behaves the same with any number of workers.
 
 ## Circuit cases
 
@@ -309,7 +308,6 @@ Not verified against vanilla:
 - Using a repeater, comparator, door, trapdoor or gate by hand, and toggling a dust dot.
 53 circuits and 2 arrow cases match the vanilla server on every tick
 - The neighbour update limit, which the test host implements and no case reaches.
-- Region borders inside a circuit: none can exist, see [Regions](#regions).
 
 Not built in the engine: sculk sensor output, which needs vibrations
 ([issue 601](https://github.com/orewyn/orewyn/issues/601)), and the sound of water that a

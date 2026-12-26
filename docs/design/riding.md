@@ -38,4 +38,4 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 
 - A boat takes no fall damage and breaks no lily pads.
 - Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
-- A plugin cannot list, change or keep values on a boat ([#1367](https://github.com/orewyn/orewyn/issues/1367)). A storage plugin and Polar worlds keep none.
+- A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.

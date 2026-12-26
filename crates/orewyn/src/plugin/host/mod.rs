@@ -35,6 +35,7 @@ mod host_blocks;
 mod host_causes;
 mod host_clients;
 mod host_cluster;
+mod host_commands;
 mod host_data;
 mod host_database;
 mod host_dialogs;

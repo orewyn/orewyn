@@ -1,6 +1,6 @@
 # 0078. State entries are routed by key when a scope changes
 
-Status: accepted
+Status: superseded by [i1585](i1585-the-state-of-a-plugin-is-one-piece.md)
 
 ## Context
 

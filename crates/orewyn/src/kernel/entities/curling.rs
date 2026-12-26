@@ -59,7 +59,7 @@ impl State {
         if step == Curl::Rolls {
             e.life.love = 0;
         }
-        let (world, at) = (e.world.clone(), e.position);
+        let (world, at) = (e.world().clone(), e.position);
         if step == Curl::Peeks {
             self.tracking.status(world.clone(), id, PEEK);
         }

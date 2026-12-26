@@ -17,7 +17,7 @@ pub struct CommandCall {
 #[derive(Debug, Clone, PartialEq)]
 pub struct CommandSource {
     /// The player who sent the line.
-    pub sender: Option<Handle>,
+    pub sender: Option<CommandEntity>,
     /// What `@s` means.
     pub executor: Option<CommandEntity>,
     /// The ID of the world.

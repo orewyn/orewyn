@@ -32,7 +32,7 @@ impl State {
 
     /// Loads a world.
     pub(crate) fn load_world(&mut self, info: &WorldInfo, persistent: bool) {
-        self.worlds.add_world(&info.id, info.spawn, persistent);
+        self.list_world(info, persistent);
         self.load_values(&info.id);
         self.store.touch_layout();
         tracing::info!(
@@ -49,6 +49,8 @@ impl State {
     pub(crate) fn share_settings(&self) {
         self.worlds
             .set_physics(self.player_settings.physics.clone());
+        self.worlds
+            .set_biome_names(std::sync::Arc::clone(&self.commands.biomes));
         self.share_item_data();
         self.worlds
             .set_player_store(self.player_settings.store.clone());
@@ -78,9 +80,9 @@ impl State {
             .get(&entity)
             .and_then(|w| self.worlds.row(w))
             .map_or((0.5, 64.0, 0.5), |r| r.spawn);
-        self.set_position(entity, crate::kernel::partition::Position::at(spawn));
+        self.set_position(entity, crate::kernel::region::Position::at(spawn));
         // The world may be another one, at the same coordinates.
-        self.parts.touch();
+        self.activity.touch();
     }
 
     /// Takes a leaving player out of its world.
@@ -97,7 +99,7 @@ impl State {
         self.worlds.forget(entity);
         self.portals.forget(entity);
         self.deaths.forget(entity);
-        self.parts.touch();
+        self.activity.touch();
     }
 
     /// Makes a player a member of a world.

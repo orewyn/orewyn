@@ -19,7 +19,7 @@ impl State {
     /// Breaks the bottle `id` at `hit`: a splash, and 3 to 11 points of experience that leave
     /// the face it hit, or go back the way it came from an entity.
     pub(super) fn break_bottle(&mut self, id: EntityId, shot: &Shot, hit: Hit) {
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         let velocity = shot.flight.velocity;

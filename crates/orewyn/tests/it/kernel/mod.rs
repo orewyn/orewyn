@@ -36,8 +36,6 @@ mod path_service;
 mod path_vanilla;
 mod path_walk;
 mod rays_vanilla;
-mod region_map;
-mod regions;
 mod replay;
 mod tracking;
 mod tracking_common;

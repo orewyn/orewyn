@@ -14,33 +14,6 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 
 use crate::kernel::slot::PluginSlot;
 
-/// The owner of a piece of plugin state: the instance, a world, or a section of a world.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub enum StateKey {
-    /// State of the whole instance.
-    Instance,
-    /// State of one world.
-    World(String),
-    /// State of one section (8 by 8 chunks) of a world.
-    Section {
-        /// The world.
-        world: String,
-        /// Section x.
-        x: i32,
-        /// Section z.
-        z: i32,
-    },
-}
-
-/// One entry that a plugin's save hook returned: its key and its own bytes.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StateEntry {
-    /// Who owns the state.
-    pub key: StateKey,
-    /// The plugin's serialisation. The host never reads it.
-    pub bytes: Vec<u8>,
-}
-
 /// The new code of a plugin, as the host made it. The kernel only passes it on.
 pub type Code = Arc<dyn Any + Send + Sync>;
 

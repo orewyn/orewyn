@@ -12,7 +12,7 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let (world, at) = (e.world.clone(), e.position);
+        let (world, at) = (e.world().clone(), e.position);
         if e.kind.info().is_some_and(|k| k.name == "armadillo") {
             return self.shed_scute(&world, at);
         }

@@ -1,4 +1,4 @@
-//! The entities by ID, and for each role that a step of the tick asks for, the IDs of those
+//! The entities of one world by ID ([`Tables`] holds one for each), and for each role that a step of the tick asks for, the IDs of those
 //! that have it ([ADR i1515](../../../../../docs/adr/i1515-entities-indexed-by-role.md)).
 //!
 //! An entity that is handed out to be changed is looked at again before the next answer, so no
@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet, btree_map};
 
 use orewyn_shared::world::mobs::Life;
 
-use super::Entity;
 use crate::kernel::store::EntityId;
 
 /// What a step of the tick asks entities for.
@@ -87,6 +86,8 @@ pub(crate) struct Table {
     dirty: Vec<EntityId>,
     /// All of them were handed out.
     all_dirty: bool,
+    /// Those that came, went or were handed out since [`Table::take_changed`].
+    changed: Vec<EntityId>,
 }
 
 #[expect(
@@ -96,11 +97,13 @@ pub(crate) struct Table {
 impl Table {
     pub(crate) fn insert(&mut self, id: EntityId, entity: Entity) {
         self.rows.insert(id, entity);
+        self.changed.push(id);
         self.reindex(id);
     }
 
     pub(crate) fn remove(&mut self, id: &EntityId) -> Option<Entity> {
         let gone = self.rows.remove(id);
+        self.changed.push(*id);
         self.reindex(*id);
         gone
     }
@@ -117,24 +120,12 @@ impl Table {
         Some(entity)
     }
 
-    pub(crate) fn contains_key(&self, id: &EntityId) -> bool {
-        self.rows.contains_key(id)
-    }
-
     pub(crate) fn iter(&self) -> btree_map::Iter<'_, EntityId, Entity> {
         self.rows.iter()
     }
 
-    pub(crate) fn values(&self) -> btree_map::Values<'_, EntityId, Entity> {
-        self.rows.values()
-    }
-
-    pub(crate) fn values_mut(&mut self) -> btree_map::ValuesMut<'_, EntityId, Entity> {
-        self.all_dirty = true;
-        self.rows.values_mut()
-    }
-
-    /// Every entity, to change what no [`Role`] reads, such as where it is.
+    /// Every entity, to change what no [`Role`] reads and no plugin, such as which values
+    /// tracking has sent. What is changed here is not published (module `reads`).
     pub(crate) fn iter_mut_in_place(&mut self) -> btree_map::IterMut<'_, EntityId, Entity> {
         self.rows.iter_mut()
     }
@@ -169,6 +160,13 @@ impl Table {
         ids
     }
 
+    /// Those that came, went or were handed out to be changed since the last call, in any
+    /// order and perhaps more than once. The tick publishes them (module `reads`).
+    pub(crate) fn take_changed(&mut self) -> Vec<EntityId> {
+        self.refresh();
+        std::mem::take(&mut self.changed)
+    }
+
     fn refresh(&mut self) {
         if std::mem::take(&mut self.all_dirty) {
             self.dirty.clear();
@@ -176,6 +174,7 @@ impl Table {
         }
         let mut dirty = std::mem::take(&mut self.dirty);
         while let Some(id) = dirty.pop() {
+            self.changed.push(id);
             self.reindex(id);
         }
         // The buffer is kept, so that a tick does not allocate it again.
@@ -221,6 +220,11 @@ impl<'a> IntoIterator for &'a mut Table {
         self.rows.iter_mut()
     }
 }
+
+mod entity;
+mod worlds;
+pub(crate) use entity::Entity;
+pub(crate) use worlds::Tables;
 
 #[cfg(test)]
 mod tests;

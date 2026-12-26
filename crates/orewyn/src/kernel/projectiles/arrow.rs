@@ -47,7 +47,7 @@ impl State {
 
     /// The arrow met a player or a mob.
     pub(super) fn arrow_hit(&mut self, id: EntityId, mut shot: Box<Shot>, target: EntityId) {
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         if shot.kind == Thrown::Trident {

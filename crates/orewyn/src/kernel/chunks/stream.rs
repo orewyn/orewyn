@@ -158,7 +158,7 @@ impl State {
             let Some(world) = self.members.get(&entity) else {
                 continue;
             };
-            let Some(pos) = self.parts.positions.get(&entity) else {
+            let Some(pos) = self.activity.positions.get(&entity) else {
                 continue;
             };
             let Some(chunks) = self.chunks.get(world) else {

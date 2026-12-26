@@ -28,7 +28,7 @@ impl State {
         let (Some(gear), Some(kind)) = (e.gear.clone(), e.kind.info()) else {
             return out;
         };
-        let world = e.world.clone();
+        let world = e.world().clone();
         let spawning = self
             .chunks
             .get(&world)

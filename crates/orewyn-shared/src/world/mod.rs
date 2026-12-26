@@ -80,7 +80,8 @@ pub use minecart::{CartKind, SavedCart};
 pub use owner::{MAX_BODY_HEALTH, MobBody, SavedOwner};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
 pub use placed::{
-    Frame, PlacedBody, SavedPlaced, Stand, hanging_middle, hanging_rotation, normal, widening,
+    Frame, PlacedBody, PlacedEntity, SavedPlaced, Stand, hanging_middle, hanging_rotation, normal,
+    widening,
 };
 pub use pos::{BlockPos, ChunkPos};
 pub use preset::Preset;

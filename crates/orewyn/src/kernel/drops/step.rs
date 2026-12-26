@@ -119,9 +119,9 @@ impl State {
         let [x, _, z] = block_of(e.position);
         let loaded = self
             .chunks
-            .get(&e.world)
+            .get(e.world())
             .is_none_or(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-        loaded && self.parts.in_footprint(&e.world, x, z)
+        loaded && self.activity.in_footprint(e.world(), x, z)
     }
 
     fn step_loose(&mut self, id: EntityId) {
@@ -132,7 +132,7 @@ impl State {
         loose.age += 1;
         loose.delay = loose.delay.saturating_sub(1);
         let (age, orb) = (loose.age, matches!(loose.content, Content::Orb(_)));
-        let chunks = self.chunks.get(&e.world);
+        let chunks = self.chunks.get(e.world());
         // A world with no blocks or no physics holds things where they are.
         let kept = chunks.is_none_or(|chunks| {
             let physics = chunks.providers.physics.as_ref().map(Arc::clone);
@@ -160,7 +160,7 @@ impl State {
             return;
         }
         let towards = self
-            .collectors(&e.world)
+            .collectors(e.world())
             .map(|(_, _, [x, y, z])| {
                 let d = [
                     x - e.position[0],

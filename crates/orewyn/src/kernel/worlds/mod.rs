@@ -25,6 +25,8 @@ pub struct WorldRow {
     pub copy: bool,
     /// Whether it is a saved world.
     pub saved: bool,
+    /// The seed of its providers, which seeds the loot rolls of plugins.
+    pub seed: i64,
 }
 
 #[derive(Debug, Default)]
@@ -97,6 +99,8 @@ pub struct Worlds {
     states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
+    /// The names of the biomes, by their IDs in the biome registry.
+    biomes: std::sync::OnceLock<std::sync::Arc<[String]>>,
     /// The physics of each world that has one.
     physics: RwLock<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
@@ -113,12 +117,14 @@ pub struct Worlds {
     senses: Mutex<sensors::SenseBooks>,
     /// What rays can hit.
     targets: rays::Targets,
+    /// The placed entities and carts that plugins read.
+    placed: placed::Placements,
     /// What plugins run later.
     timers: Mutex<timers::TimerBooks>,
     /// The chunks that plugins keep loaded.
     tickets: Mutex<chunk_tickets::TicketBooks>,
     /// What plugins read of their entities, published by the kernel.
-    entity_views: RwLock<BTreeMap<EntityKey, EntityView>>,
+    entity_views: RwLock<EntityViews>,
     /// What plugins read of entities that they name by UUID.
     named: plugin_data::NamedEntities,
     /// Where the values that plugins store on players are read from.
@@ -179,7 +185,8 @@ mod sensors;
 mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
-pub(crate) use rays::Target;
+pub(crate) use placed::Seen;
+pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
@@ -191,12 +198,14 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
+mod placed;
 mod placeholders;
 mod plugin_data;
 mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
+pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;

@@ -49,7 +49,7 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|&(&id, e)| e.world == world && blast.mob != Some(id))
+            .filter(|&(&id, e)| e.world() == world && blast.mob != Some(id))
             .filter_map(|(&id, e)| {
                 let (width, height) = mob_size(e)?;
                 let body = Aabb::of_entity(e.position, width, height);

@@ -19,7 +19,7 @@ impl State {
         for (pos, state) in states {
             chunks.state(*pos).ok_or("outside the loaded world")?;
             let full = chunks.traits(*state).is_some_and(|t| t.full_cube);
-            if full && self.parts.inside(&self.members, world, *pos) {
+            if full && self.activity.inside(&self.members, world, *pos) {
                 return Err("a player is in the way".to_owned());
             }
         }
@@ -54,7 +54,7 @@ impl State {
     }
 }
 
-impl crate::kernel::partition::Partitions {
+impl crate::kernel::region::Activity {
     /// Whether a player of the world stands in the block at `pos`.
     ///
     /// `ponytail:` the whole cube and a standing player. Upgrade path: the collision shapes of

@@ -73,7 +73,7 @@ impl State {
         width: f64,
         height: f64,
     ) -> bool {
-        let Some(at) = self.parts.positions.get(&player) else {
+        let Some(at) = self.activity.positions.get(&player) else {
             return false;
         };
         let body = Aabb::of_entity(position, width, height);
@@ -133,7 +133,7 @@ impl State {
             .get(slot)
             .and_then(Option::as_ref)
             .map(|s| s.kind.name.clone());
-        let Some(p) = self.parts.positions.get(&player).copied() else {
+        let Some(p) = self.activity.positions.get(&player).copied() else {
             return;
         };
         let Some(chunks) = self.chunks.get_mut(world) else {
@@ -182,7 +182,7 @@ impl State {
             .values()
             .filter_map(|&player| {
                 let world = self.members.get(&player)?;
-                let p = self.parts.positions.get(&player)?;
+                let p = self.activity.positions.get(&player)?;
                 let at = [p.x, p.y, p.z];
                 let body = Aabb::of_entity(at, 0.6, self.player_height(player));
                 (self.mode_of(player) != GameMode::Spectator).then(|| (world.clone(), at, body))

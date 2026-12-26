@@ -81,12 +81,12 @@ impl State {
             .players
             .values()
             .filter(|&&p| self.player_box(world, p).is_some())
-            .filter_map(|p| Some(self.parts.positions.get(p)?.block()));
+            .filter_map(|p| Some(self.activity.positions.get(p)?.block()));
         let mobs = self
             .entities
             .all
             .values()
-            .filter(|e| e.world == world)
+            .filter(|e| e.world() == world)
             .filter(|e| e.kind.info().is_some_and(|k| living_size(k.name).is_some()))
             .map(|e| e.position);
         players

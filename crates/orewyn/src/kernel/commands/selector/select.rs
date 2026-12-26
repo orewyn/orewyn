@@ -61,7 +61,7 @@ impl State {
         let mut players: Vec<EntityId> = self.players.values().copied().collect();
         players.sort_unstable();
         let players = players.into_iter().filter_map(|id| {
-            let p = self.parts.positions.get(&id)?;
+            let p = self.activity.positions.get(&id)?;
             Some(Seen {
                 id,
                 kind: player?,
@@ -75,10 +75,13 @@ impl State {
         let others = self.entities.all.iter().map(|(&id, e)| Seen {
             id,
             kind: e.kind,
-            world: e.world.clone(),
+            world: e.world().clone(),
             position: e.position,
             rotation: e.rotation,
         });
+        // Selectors keep the order of the IDs, over all worlds.
+        let mut others: Vec<Seen> = others.collect();
+        others.sort_unstable_by_key(|seen| seen.id);
         players.chain(others).collect()
     }
 

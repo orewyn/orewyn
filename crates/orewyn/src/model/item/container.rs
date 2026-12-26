@@ -72,12 +72,13 @@ pub trait ContainerFormat:
 
     /// An armour stand with `stack` in `slot` of its equipment, or with the slot emptied:
     /// the stack and, unless `nbt` is empty, the entity. `None` where the stand keeps the
-    /// slot shut.
+    /// slot shut to a hand and `by_hand` is set.
     fn dress_stand(
         &self,
         nbt: &[u8],
         slot: usize,
         stack: Option<&ItemStack>,
+        by_hand: bool,
     ) -> Option<(Vec<u8>, Vec<u8>)>;
 
     /// An item frame with `stack` in it, turned by `turn` eighths: the stack and, unless

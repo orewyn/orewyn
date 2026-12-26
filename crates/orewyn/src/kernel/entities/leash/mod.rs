@@ -50,7 +50,7 @@ impl State {
     fn holder(&self, holder: EntityId, world: &str) -> Option<End> {
         if self.entities.knots.contains(&holder) {
             let knot = self.entities.all.get(&holder)?;
-            return (knot.world == world).then_some(End {
+            return (knot.world() == world).then_some(End {
                 feet: knot.position,
                 width: KNOT_WIDTH,
                 height: KNOT_HEIGHT,
@@ -60,7 +60,7 @@ impl State {
         if !here || self.deaths.is_dead(holder) {
             return None;
         }
-        let at = self.parts.positions.get(&holder)?;
+        let at = self.activity.positions.get(&holder)?;
         Some(End {
             feet: [at.x, at.y, at.z],
             width: PLAYER_WIDTH,
@@ -164,7 +164,7 @@ impl State {
         knots.copied().find(|id| {
             let knot = self.entities.all.get(id);
             knot.is_some_and(|k| {
-                k.world == world && crate::kernel::drops::block_of(k.position) == pos
+                k.world() == world && crate::kernel::drops::block_of(k.position) == pos
             })
         })
     }
@@ -195,7 +195,7 @@ impl State {
         }
         let kind = e.kind.info()?.name;
         // A plugin's mob with a body is led whatever it looks like.
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref();
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let leashes = e.body.is_some() || mobs.is_some_and(|m| m.leashes(kind));
         let (width, height, _) = living_size(kind).filter(|_| leashes)?;
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };

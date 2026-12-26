@@ -40,7 +40,7 @@ impl State {
             let knot = e.kind.info().is_some_and(|k| k.name == "leash_knot");
             let size = e.kind.info().and_then(|k| living_size(k.name));
             let (width, height) = size.map_or(KNOT, |s| (f64::from(s.0), f64::from(s.1)));
-            if e.world != world || (size.is_none() && !knot) {
+            if e.world() != &world || (size.is_none() && !knot) {
                 return false;
             }
             (e.position, width, height)
@@ -57,7 +57,7 @@ impl State {
             (boat.position, boat::WIDTH, boat::HEIGHT)
         } else {
             let there = self.members.get(&target).is_some_and(|w| *w == world);
-            let Some(at) = self.parts.positions.get(&target).filter(|_| there) else {
+            let Some(at) = self.activity.positions.get(&target).filter(|_| there) else {
                 return false;
             };
             ([at.x, at.y, at.z], PLAYER.0, PLAYER.1)

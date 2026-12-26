@@ -1,0 +1,22 @@
+# A plugin that runs fishing by itself, with `vanilla:fishing` off (issue #1605).
+[[plugin]]
+id = "test:fishing"
+version = "0.5.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+    "host:players/message",
+    "host:players/state",
+    "host:players/change",
+    "host:inventory/read",
+    "host:worlds/read",
+    "host:display/write",
+    "host:loot/write",
+    "host:blocks/read",
+    "host:progress/read",
+]
+
+[plugin.events."orewyn:world/entity-spawned"]
+
+[plugin.events."orewyn:world/entity-removed"]

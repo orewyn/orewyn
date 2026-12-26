@@ -5,12 +5,16 @@
 use orewyn::mobs::{Drive, MobDrive};
 use orewyn::prelude::*;
 
+mod stand;
+
 /// Spawns zombies and reads them all; its manifest has the spawn rules of the tests.
 #[orewyn::plugin(id = "test:horde")]
 #[derive(Default)]
 pub struct Horde {
     /// Whether it runs its cows: only the benchmark asks.
     herding: bool,
+    /// The armour stands of the benchmark `load`: only it asks.
+    stand: stand::Stand,
 }
 
 #[orewyn::handlers(id = "test:horde")]
@@ -58,10 +62,17 @@ impl Horde {
         ctx.spawn_entity(world, number, "cow", at, [0.0, 0.0])
     }
 
+    /// Keeps `count` armour stands, `movers` of which move each tick, for the benchmark `load`.
+    #[orewyn::command("horde stand <world:word> <count:int(0..20000)> <movers:int(0..20000)>")]
+    fn stand(&mut self, _ctx: &mut Ctx, _cmd: &Command, world: &str, count: i64, movers: i64) {
+        self.stand.ask(world, count, movers);
+    }
+
     /// The work of a plugin that runs many mobs: one read and one drive a tick. Each cow
     /// walks one quarter of the time, towards its own side.
     #[orewyn::tick]
     fn herd(&mut self, ctx: &mut Ctx) {
+        self.stand.tick(ctx);
         if !self.herding {
             return;
         }

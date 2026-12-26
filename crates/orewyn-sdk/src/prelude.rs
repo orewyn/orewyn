@@ -53,7 +53,7 @@ pub use crate::events::{
     WorldEvent, WorldEventKind, WorldSetting,
 };
 pub use crate::handles::{PlayerHandle, WorldHandle};
-pub use crate::hooks::{StateEntry, StateHooks, StateKey};
+pub use crate::hooks::StateHooks;
 pub use crate::inventory::Container;
 pub use crate::items::{Item, slot};
 pub use crate::menus::{Menu, MenuItem, Screen, Station};
@@ -63,7 +63,7 @@ pub use crate::players::{RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
 pub use crate::progress::{Advancement, Frame, StatKind};
 pub use crate::random::Random;
-pub use crate::registry::{BlockProperties, ItemProperties};
+pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties};
 pub use crate::resource_packs::ResourcePack;
 pub use crate::saved_worlds::SavedWorldOptions;
 pub use crate::storage::ExportFormat;

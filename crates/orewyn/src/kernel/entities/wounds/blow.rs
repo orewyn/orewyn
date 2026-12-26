@@ -78,7 +78,7 @@ impl State {
         if !e.has_body() || e.wounds.is_dying() || waits {
             return None;
         }
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref();
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
         let max = match &e.body {
             Some(body) => body.health,
@@ -101,7 +101,7 @@ impl State {
         living.equipment = self.mob_protection(e);
         living.equipment.armor += monster.map_or(0.0, |m| m.armor);
         Some(Target {
-            world: e.world.clone(),
+            world: e.world().clone(),
             living,
             position: e.position,
             on_ground: e.on_ground,

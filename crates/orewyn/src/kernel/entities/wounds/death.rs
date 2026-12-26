@@ -47,7 +47,7 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return spoils;
         };
-        let (world, baby) = (e.world.clone(), e.life.is_baby());
+        let (world, baby) = (e.world().clone(), e.life.is_baby());
         let credited = e.wounds.credit > 0;
         if !self.rules_of(&world).bool(MOB_DROPS) {
             return spoils;
@@ -91,7 +91,7 @@ impl State {
                 ..Drive::default()
             });
         }
-        let (world, position) = (e.world.clone(), e.position);
+        let (world, position) = (e.world().clone(), e.position);
         let riders = e.riders.clone();
         let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
         self.tracking.status(world.clone(), id, DIES);
@@ -118,7 +118,7 @@ impl State {
             .into_iter()
             .filter_map(|(id, killer, kind)| {
                 let e = self.entities.all.get(&id)?;
-                let (world, entity) = (e.world.clone(), event_entity(e)?);
+                let (world, entity) = (e.world().clone(), event_entity(e)?);
                 let data = self.player_settings.combat.as_ref();
                 let kind = data.and_then(|d| d.damage_type(kind));
                 let kind = kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name));

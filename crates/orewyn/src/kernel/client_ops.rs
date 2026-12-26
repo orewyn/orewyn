@@ -25,7 +25,7 @@ impl State {
                 // The kernel's position is the target from this tick on.
                 let finite = position.iter().all(|v| v.is_finite())
                     && rotation.iter().all(|v| v.is_finite());
-                if let (Some(old), true) = (self.parts.positions.get(&entity).copied(), finite) {
+                if let (Some(old), true) = (self.activity.positions.get(&entity).copied(), finite) {
                     self.set_position(entity, old.moved(Some(position), Some(rotation)));
                 }
                 self.actions.teleported(entity);
@@ -54,6 +54,7 @@ impl State {
             } => return self.open_virtual_editor(entity, plugin, number, *lines),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Rest(change) => return self.change_rest(entity, change),
+            ClientOp::Bite(baited) => return self.bait_line(entity, baited.map(|b| *b)),
             ClientOp::Statistic {
                 kind,
                 key,

@@ -74,10 +74,10 @@ impl State {
         let at = crate::kernel::drops::block_of(e.position);
         Some(MobForage {
             nectar: e.has_nectar(),
-            homeward: self.stays_in_hive(&e.world),
+            homeward: self.stays_in_hive(e.world()),
             found: looks.then(|| MobSurroundings {
-                flower: self.nearest_flower(&e.world, at, flowers),
-                hive: self.nearest_hive(&e.world, at),
+                flower: self.nearest_flower(e.world(), at, flowers),
+                hive: self.nearest_hive(e.world(), at),
             }),
         })
     }

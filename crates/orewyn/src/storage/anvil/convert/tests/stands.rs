@@ -17,7 +17,7 @@ fn helmet() -> NbtCompound {
 
 #[test]
 fn a_stand_of_the_running_world_keeps_what_it_wears() {
-    let (worn, entity) = dress_stand(&[], HEAD, Some(&helmet())).unwrap();
+    let (worn, entity) = dress_stand(&[], HEAD, Some(&helmet()), true).unwrap();
     assert!(entity.is_empty());
     let mut stand = Stand::default();
     stand.equipment[HEAD] = worn.clone();
@@ -41,7 +41,7 @@ fn a_stand_of_the_running_world_keeps_what_it_wears() {
 fn a_loaded_stand_takes_an_item_into_its_compound_unless_the_slot_is_shut() {
     let mut entity = NbtCompound::new();
     entity.insert("CustomName", Nbt::String("Guard".to_owned()));
-    let (_, dressed) = dress_stand(&encode_to_vec(&entity), HEAD, Some(&helmet())).unwrap();
+    let (_, dressed) = dress_stand(&encode_to_vec(&entity), HEAD, Some(&helmet()), true).unwrap();
     let dressed = NbtCompound::decode_stored(&mut dressed.as_slice()).unwrap();
     assert_eq!(dressed.get("CustomName"), entity.get("CustomName"));
     let equipment = dressed.get("equipment").and_then(Nbt::as_compound).unwrap();
@@ -49,5 +49,5 @@ fn a_loaded_stand_takes_an_item_into_its_compound_unless_the_slot_is_shut() {
 
     // Vanilla's bit of the head is the fourth.
     entity.insert("DisabledSlots", Nbt::Int(1 << 4));
-    assert!(dress_stand(&encode_to_vec(&entity), HEAD, Some(&helmet())).is_none());
+    assert!(dress_stand(&encode_to_vec(&entity), HEAD, Some(&helmet()), true).is_none());
 }

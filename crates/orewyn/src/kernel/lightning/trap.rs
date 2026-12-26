@@ -75,7 +75,7 @@ impl State {
             if !self.simulates(entity) {
                 continue;
             }
-            let (world, at) = (entity.world.clone(), entity.position);
+            let (world, at) = (entity.world().clone(), entity.position);
             if self.player_within(&world, at) {
                 self.weather.lightning.traps.remove(&horse);
                 self.spring(&world, at, horse);
@@ -92,7 +92,7 @@ impl State {
     fn player_within(&self, world: &str, at: [f64; 3]) -> bool {
         self.players.values().any(|&p| {
             self.player_box(world, p).is_some()
-                && self.parts.positions.get(&p).is_some_and(|there| {
+                && self.activity.positions.get(&p).is_some_and(|there| {
                     let square: f64 = there
                         .block()
                         .iter()

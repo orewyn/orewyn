@@ -201,7 +201,7 @@ impl State {
         // Landing ends a glide.
         let landed = m.on_ground && body.stance.gliding;
         body.stance.gliding &= !m.on_ground;
-        if let Some(old) = self.parts.positions.get(&player).copied() {
+        if let Some(old) = self.activity.positions.get(&player).copied() {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
             // As vanilla tells a jump: it left the ground upwards.

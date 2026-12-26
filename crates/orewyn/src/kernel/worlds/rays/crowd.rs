@@ -1,14 +1,19 @@
 //! The boxes of one world that a ray can hit, and the first of them on a line.
 
+use std::cmp::Ordering;
+use std::sync::Arc;
+
+use imbl::OrdMap;
 use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::rays::{Entities, EntityHit, Ray, RayHit};
 
+use crate::kernel::store::EntityId;
 use crate::kernel::worlds::EntityKey;
 use crate::plugin::contracts::Handle;
 
 /// An entity or a player that a ray can hit.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Target {
     pub uuid: u128,
     pub kind: &'static str,
@@ -18,27 +23,76 @@ pub(crate) struct Target {
     pub body: Aabb,
 }
 
-/// The targets of one world, in the order of their west sides.
-#[derive(Debug, Default)]
-pub(super) struct Crowd {
-    targets: Vec<Target>,
-    widest: f64,
+/// A number of blocks along x, in the order of [`f64::total_cmp`].
+#[derive(Debug, Clone, Copy)]
+struct Along(f64);
+
+impl PartialEq for Along {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other) == Ordering::Equal
+    }
+}
+
+impl Eq for Along {}
+
+impl PartialOrd for Along {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Along {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.total_cmp(&other.0)
+    }
+}
+
+/// The targets of one world, in the order of their west sides, so that one that moves is
+/// put in its place without a sort of the others.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct Crowd {
+    targets: OrdMap<(Along, EntityId), Arc<Target>>,
+    /// How many targets have each width along x.
+    widths: OrdMap<Along, u32>,
+}
+
+fn width(target: &Target) -> Along {
+    Along(target.body.max[0] - target.body.min[0])
 }
 
 impl Crowd {
-    pub(super) fn new(mut targets: Vec<Target>) -> Self {
-        targets.sort_by(|a, b| a.body.min[0].total_cmp(&b.body.min[0]));
-        let widest = targets
-            .iter()
-            .map(|t| t.body.max[0] - t.body.min[0])
-            .fold(0.0, f64::max);
-        Self { targets, widest }
+    pub(crate) fn insert(&mut self, id: EntityId, target: Target) {
+        *self.widths.entry(width(&target)).or_default() += 1;
+        let at = (Along(target.body.min[0]), id);
+        self.targets.insert(at, Arc::new(target));
+    }
+
+    /// Takes away the target of `id` whose west side is at `west`.
+    pub(crate) fn remove(&mut self, id: EntityId, west: f64) {
+        let Some(gone) = self.targets.remove(&(Along(west), id)) else {
+            return;
+        };
+        let width = width(&gone);
+        if let Some(n) = self.widths.get_mut(&width) {
+            *n -= 1;
+            if *n == 0 {
+                self.widths.remove(&width);
+            }
+        }
+    }
+
+    pub(crate) fn get(&self, id: EntityId, west: f64) -> Option<&Target> {
+        self.targets.get(&(Along(west), id)).map(Arc::as_ref)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.targets.is_empty()
     }
 
     /// The first of `what` on the way of `ray`, with the share of the way that lies before it.
     ///
     /// `ponytail:` looks at every box between the ends of the ray along x. Upgrade path: the
-    /// spatial grids of the regions, once they hold sizes.
+    /// spatial grids of the worlds, once they hold sizes.
     pub(super) fn first(
         &self,
         ray: &Ray,
@@ -47,12 +101,14 @@ impl Crowd {
     ) -> Option<(f64, RayHit)> {
         let margin = f64::from(what.margin);
         let (west, east) = (ray.from[0].min(ray.to[0]), ray.from[0].max(ray.to[0]));
-        let from = self
-            .targets
-            .partition_point(|t| t.body.min[0] < west - margin - self.widest);
+        let widest = self.widths.get_max().map_or(0.0, |(w, _)| w.0.max(0.0));
+        let from = (Along(west - margin - widest), EntityId(0));
         let mut best: Option<(f64, Side, &Target)> = None;
-        let near = self.targets.get(from..).unwrap_or_default();
-        for target in near.iter().take_while(|t| t.body.min[0] <= east + margin) {
+        let near = self
+            .targets
+            .range(from..)
+            .map(|(_, target)| target.as_ref());
+        for target in near.take_while(|t| t.body.min[0] <= east + margin) {
             let body = target.body.shrunk(-margin);
             let limit = best.map_or(1.0, |(t, ..)| t);
             let hit = if holds(&body, ray.from) {
@@ -138,50 +194,4 @@ pub(super) fn share(ray: &Ray, point: [f64; 3]) -> f64 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn target(uuid: u128, x: f64) -> Target {
-        Target {
-            uuid,
-            kind: "zombie",
-            owner: None,
-            player: None,
-            body: Aabb::of_entity([x, 0.0, 0.0], 0.6, 2.0),
-        }
-    }
-
-    fn first(crowd: &Crowd, from: f64, to: f64, what: &Entities) -> Option<u128> {
-        let ray = Ray::new([from, 1.0, 0.0], [to, 1.0, 0.0]);
-        match crowd.first(&ray, what, ("", ""))? {
-            (_, RayHit::Entity(hit)) => Some(hit.uuid),
-            (_, RayHit::Block(_)) => None,
-        }
-    }
-
-    #[test]
-    fn the_nearest_box_on_the_way_is_hit_in_either_direction() {
-        let crowd = Crowd::new(vec![target(3, 30.0), target(1, 10.0), target(2, 20.0)]);
-        let all = Entities::default();
-        assert_eq!(first(&crowd, 0.0, 40.0, &all), Some(1));
-        assert_eq!(first(&crowd, 40.0, 0.0, &all), Some(3));
-        assert_eq!(first(&crowd, 0.0, 9.0, &all), None);
-        // Inside a box, that box is hit at once.
-        assert_eq!(first(&crowd, 20.0, 40.0, &all), Some(2));
-    }
-
-    #[test]
-    fn a_skipped_box_is_passed_and_a_margin_reaches_further() {
-        let crowd = Crowd::new(vec![target(1, 10.0), target(2, 20.0)]);
-        let skip = Entities {
-            skip: vec![1],
-            ..Entities::default()
-        };
-        assert_eq!(first(&crowd, 0.0, 40.0, &skip), Some(2));
-        let wide = Entities {
-            margin: 1.0,
-            ..Entities::default()
-        };
-        assert_eq!(first(&crowd, 0.0, 9.0, &wide), Some(1));
-    }
-}
+mod tests;
