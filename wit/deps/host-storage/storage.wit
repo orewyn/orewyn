@@ -18,8 +18,8 @@ interface write {
   /// most 64 chunks this way in one tick; the block limit is the one of `set`.
   set-stored-blocks: func(target: world-handle, blocks: list<u8>, updates: bool) -> result<_, string>;
 
-  /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder relative
-  /// to the instance, without `..`, that does not exist yet (an empty folder also counts).
+  /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder under
+  /// `exports/`, without `..`, that does not exist yet (an empty folder also counts).
   /// `codec` is `anvil` (a folder), `polar`, `slime` or `schem` (files). `region` is empty
   /// for the whole world, or two corners as six little-endian `s32` (both included): a
   /// schematic is exactly that box and needs it, the other formats take the chunks that it

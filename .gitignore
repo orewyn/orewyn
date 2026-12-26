@@ -17,6 +17,7 @@
 /crash-reports
 # What an instance that a test starts in its crate folder writes there.
 /crates/*/logs/
+/crates/*/exports/
 /crates/*/worlds/
 
 # Leftovers of a merge.

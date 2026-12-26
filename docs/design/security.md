@@ -38,7 +38,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
-- [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
 - [#1836](https://github.com/orewyn/orewyn/issues/1836): the link listener gives one address no share of its handshake places.
 - [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
 - [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
@@ -346,6 +345,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ### Files and paths
 
+- **test** (`crates/orewyn/tests/it/templates.rs`): a plugin writes an export or a saved template only to a new path under `exports/`, so it cannot put a file where the instance reads one ([ADR-0613](../adr/ADR-0613-plugins-write-files-only-under-exports.md)). **review**: a plugin package is read up to 256 MiB and a recording that `orewyn replay` reads up to 1 GiB.
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.

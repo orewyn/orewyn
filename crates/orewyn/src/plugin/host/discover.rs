@@ -6,6 +6,10 @@ use std::path::Path;
 use crate::plugin::{Manifest, manifests_from_wasm};
 
 use crate::plugin::host::error::BootError;
+use crate::storage::file::read_within;
+
+/// The most bytes of a package file: one with a baked world is large, but not this large.
+const MAX_PACKAGE: u64 = 256 << 20;
 
 /// A package file and the manifests in it.
 #[derive(Clone)]
@@ -47,7 +51,10 @@ pub fn discover(dir: &Path) -> Result<Vec<Package>, BootError> {
         let file = path
             .file_name()
             .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        let bytes = std::fs::read(&path).map_err(io)?;
+        let bytes = read_within(&path, MAX_PACKAGE).map_err(|e| BootError::Dir {
+            dir: path.display().to_string(),
+            reason: e.to_string(),
+        })?;
         let manifests = manifests_from_wasm(&bytes).map_err(|source| BootError::Manifest {
             file: file.clone(),
             source,
