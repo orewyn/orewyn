@@ -2,6 +2,8 @@
 
 Status: accepted
 
+The path rule is narrowed to `exports/` by [ADR i1835](i1835-plugins-write-files-only-under-exports.md).
+
 ## Context
 
 A plugin that edits worlds, such as a map editor, must keep what it changed, reach chunks that no player is near, and hand a world or a part of it to other tools. Plugins never open files themselves.

@@ -315,7 +315,7 @@ A copy starts at the end of the tick. Its changes live in memory and are gone wh
 - `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.place` write any number of blocks over several ticks, with block entities and structure files ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
-- `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
+- `ctx.save_template(world, "example:arena-2", "exports/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `exports/arena-2.polar`. The path is under `exports/` in the folder of the instance, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
 
 ## Saved worlds
 
@@ -354,7 +354,7 @@ ctx.export_world(lobby, ExportFormat::Schem, "exports/spawn.schem", Some(([0, 60
 ```
 
 - `save_world` and `set_stored_blocks` need a persistent world with `storage` that is not `read-only`. A block in a chunk that storage does not hold is left out. A plugin reaches at most 64 chunks with stored writes in one tick, within the 32768 blocks of `set_blocks`.
-- `export_world` writes any world, temporary and read-only ones too. The path is relative to the instance, has no `..`, and holds nothing yet.
+- `export_world` writes any world, temporary and read-only ones too. The path is under `exports/` in the folder of the instance, has no `..`, and holds nothing yet ([ADR i1835](../adr/i1835-plugins-write-files-only-under-exports.md)).
 
 | Format | Written as | Without a region |
 |---|---|---|

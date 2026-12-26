@@ -19891,8 +19891,8 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
-            /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder relative
-            /// to the instance, without `..`, that does not exist yet (an empty folder also counts).
+            /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder under
+            /// `exports/`, without `..`, that does not exist yet (an empty folder also counts).
             /// `codec` is `anvil` (a folder), `polar`, `slime` or `schem` (files). `region` is empty
             /// for the whole world, or two corners as six little-endian `s32` (both included): a
             /// schematic is exactly that box and needs it, the other formats take the chunks that it
@@ -20427,8 +20427,8 @@ pub mod host {
             use super::super::super::_rt;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
             #[allow(unused_unsafe, clippy::all)]
-            /// Writes the chunks of the copy, at the end of the tick, to `path`: relative
-            /// to the instance, without `..`, and new or an empty folder. The format is
+            /// Writes the chunks of the copy, at the end of the tick, to `path`: under
+            /// `exports/`, without `..`, and new or an empty folder. The format is
             /// that of the copy's template: a folder for Anvil, a file for Polar. After
             /// that `template-name` names a template until the instance stops.
             #[allow(async_fn_in_trait)]

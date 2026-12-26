@@ -98,7 +98,7 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("world");
     build_scene(&source).await;
-    let out = "target/test-schematic-entities";
+    let out = "exports/test-schematic-entities";
     let _ = std::fs::remove_dir_all(out);
     let bytes = export(&source, out).await;
     std::fs::remove_dir_all(out).unwrap();
@@ -165,7 +165,7 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("world");
     build_scene(&source).await;
-    let out = "target/test-schematic-undo";
+    let out = "exports/test-schematic-undo";
     let _ = std::fs::remove_dir_all(out);
     let bytes = export(&source, out).await;
     std::fs::remove_dir_all(out).unwrap();

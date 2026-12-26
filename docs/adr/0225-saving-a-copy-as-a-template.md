@@ -2,6 +2,8 @@
 
 Status: accepted. The format of the saved copy is decided by [0662](0662-templates-in-every-storage-format.md).
 
+The path rule is narrowed to `exports/` by [ADR i1835](i1835-plugins-write-files-only-under-exports.md).
+
 ## Context
 
 A map built or changed in a copy must be kept. The path comes from a plugin, so it must not reach other files.
