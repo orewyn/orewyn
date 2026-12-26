@@ -66,6 +66,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
 - **review**: operator rights follow the verified UUID, never the name.
+- **test** (`crates/orewyn/tests/it/forwarding.rs`): an instance does not start with a forwarding secret of fewer than 12 bytes, and a proxy that signs with one does not start either ([ADR i1182](../adr/i1182-a-forwarding-secret-has-at-least-12-bytes.md)).
 
 ### Plugins
 
@@ -361,7 +362,7 @@ Every planned prompt applies this file ([roadmap](roadmap.md#planned-prompts)). 
 | Chat and commands | Chat, commands, ban and whitelist files | Message and command length and rate limits; a command checks its level on the instance; list files are keyed by UUID; a name never becomes a path |
 | Entities and mobs, redstone, full survival | Entities, redstone, survival | Every per-tick cost that a player can cause (entities, updates, explosions, drops) has a cap that a growth curve covers |
 | Proxy | The internal link | mTLS with cluster certificates, a version handshake, frame limits and backpressure; identity tokens carry a nonce and a time and are refused when repeated or old; keys are files for the instance user |
-| External instances | Velocity forwarding | The secret comes from a file or the environment, has a minimum length, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
+| External instances | Velocity forwarding | The secret comes from a file or the environment, has at least 12 bytes, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
 | Operations | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; the management protocol is off by default, binds to loopback, uses TLS, needs a secret, checks the origin of a browser and limits message size, connections and queues; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
 | Security review | The review | The threat model above is checked against the code, the table of open defaults is emptied or justified, `cargo xtask fuzz` runs every target |
 | World formats | Polar, Slime, Linear | The same rules as Anvil: limits before allocation, a fuzz target for each reader |

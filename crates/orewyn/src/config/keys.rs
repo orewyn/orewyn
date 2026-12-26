@@ -53,7 +53,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "forwarding.secret-file",
-        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored. The environment variable `OREWYN_FORWARDING_SECRET` wins over the file. Used when `forwarding.mode` is `\"velocity\"`, and on a proxy when an instance of `cluster.external` takes forwarding.",
+        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored, and the secret needs at least 12 bytes. The environment variable `OREWYN_FORWARDING_SECRET` wins over the file. Used when `forwarding.mode` is `\"velocity\"`, and on a proxy when an instance of `cluster.external` takes forwarding.",
     },
     Key {
         name: "worlds.default",

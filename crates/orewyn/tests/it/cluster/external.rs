@@ -138,6 +138,9 @@ async fn a_player_of_a_proxy_plays_on_an_external_instance() {
     assert!(end.closed && end.reason.is_some(), "{end:?}");
 }
 
+/// The secret that the proxy of the forwarding test signs with.
+const SHARED: &str = "a shared secret";
+
 /// An external instance that accepts forwarding with `secret`, as Paper does.
 async fn accepting(dir: &std::path::Path, secret: &str) -> Instance {
     let file = dir.join(secret);
@@ -167,7 +170,7 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
     // The proxy closes connections until its game instance has said what it is.
     let started = Instant::now();
     loop {
-        let secret = ForwardingSecret::new("shared").unwrap();
+        let secret = ForwardingSecret::new(SHARED).unwrap();
         let player = player.clone();
         let mut client = TestClient::connect(front).await.unwrap();
         client.query_answer = Some(Box::new(move |_, data| {
@@ -185,8 +188,8 @@ async fn forwarded(front: SocketAddr, name: &str) -> (TestClient, LoginOutcome) 
 async fn an_external_instance_gets_who_the_player_is_from_the_proxy() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("external-forwarding");
-    let paper = accepting(dir.path(), "shared").await;
-    let other = accepting(dir.path(), "another").await;
+    let paper = accepting(dir.path(), SHARED).await;
+    let other = accepting(dir.path(), "another secret").await;
     let vanilla = external(&offline(&ops, "")).await;
     let velocity = |i: &Instance| at(i.local_addr()) + "forwarding = \"velocity\"\n";
     let externals = [
@@ -197,7 +200,7 @@ async fn an_external_instance_gets_who_the_player_is_from_the_proxy() {
     ];
     let extra = format!(
         "forwarding.mode = \"velocity\"\nforwarding.secret-file = {:?}\n",
-        dir.path().join("shared").display().to_string()
+        dir.path().join(SHARED).display().to_string()
     );
     let (_package, _games, proxy) = proxy(dir.path(), &ops, &externals, &extra).await;
     let front = proxy.local_addr();
