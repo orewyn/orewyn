@@ -37,7 +37,23 @@ pub(crate) struct TabList {
     overrides: Overrides,
 }
 
+/// What a client shows of a header and footer: nothing for none.
+fn shown(header: Option<Headers>) -> (Text, Text) {
+    header.unwrap_or_else(|| (Text::plain(""), Text::plain("")))
+}
+
 impl TabList {
+    /// The header and footer that a player was last told.
+    pub(crate) fn header_told(&self, player: EntityId) -> Option<(Text, Text)> {
+        let told = self.told.get(&player)?;
+        Some(shown(told.header.clone()))
+    }
+
+    /// Whether a player's edge was last told that it is unlisted.
+    pub(crate) fn vanished_told(&self, player: EntityId) -> Option<bool> {
+        self.told.get(&player).map(|told| told.vanished)
+    }
+
     /// Applies what a plugin asked.
     pub(crate) fn apply(&mut self, plugin: &str, change: TabChange) {
         self.overrides.apply(plugin, change);
@@ -161,8 +177,7 @@ impl State {
                 let header = header.or_else(|| tab.joined.get(&me.entity)).cloned();
                 if header != told.header {
                     told.header.clone_from(&header);
-                    let (header, footer) =
-                        header.unwrap_or_else(|| (Text::plain(""), Text::plain("")));
+                    let (header, footer) = shown(header);
                     commands.push((me.entity, PlayerCommand::TabList { header, footer }));
                 }
             }
