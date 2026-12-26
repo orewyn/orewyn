@@ -83,6 +83,7 @@ pub trait BlockInstance {
         at: crate::BlockPos,
         player: crate::handles::PlayerHandle,
         face: u8,
+        hand: crate::events::Hand,
         item: &str,
     ) -> bool;
     /// See [`Handlers::smelt`].
@@ -202,9 +203,10 @@ impl<P: Handlers> BlockInstance for P {
         at: crate::BlockPos,
         player: crate::handles::PlayerHandle,
         face: u8,
+        hand: crate::events::Hand,
         item: &str,
     ) -> bool {
-        Handlers::use_block(self, ctx, level, at, player, face, item)
+        Handlers::use_block(self, ctx, level, at, player, face, hand, item)
     }
     #[cfg(orewyn_blocks)]
     fn smelt(

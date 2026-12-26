@@ -41,6 +41,8 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         if let Some(advance) = ctx.advance_builds {
             advance(ctx);
         }
+    } else if m.sender == crate::blocks::POINTS {
+        inst.points_found(ctx, &crate::blocks::points(m.seq, &m.payload));
     } else if m.sender == crate::blocks::SENDER {
         inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
     }

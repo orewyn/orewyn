@@ -185,6 +185,7 @@ pub trait Handlers {
         _at: crate::BlockPos,
         _player: crate::handles::PlayerHandle,
         _face: u8,
+        _hand: crate::events::Hand,
         _item: &str,
     ) -> bool {
         false
@@ -242,6 +243,9 @@ pub trait Handlers {
 
     /// The chunks of [`crate::Ctx::fetch_chunks`] can be read, during this tick only.
     fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Fetched) {}
+
+    /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
+    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Points) {}
 
     /// Runs once for each tick that has no decide work: the place for systems
     /// that read queries and write columns. The host ticks a copy only if its

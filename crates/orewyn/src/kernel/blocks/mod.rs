@@ -40,7 +40,7 @@ mod meal;
 mod mine;
 pub mod neighbors;
 pub(crate) mod pistons;
-mod place;
+pub(crate) mod place;
 mod place_cart;
 mod protect;
 mod put;

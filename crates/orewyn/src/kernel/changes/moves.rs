@@ -27,6 +27,7 @@ impl State {
             }
             TeleportCause::Plugin if to.moves => {
                 self.move_to(player, &to.world, to.position, to.rotation);
+                self.portals.rest(player);
             }
             TeleportCause::SpectatorMenu => {
                 self.move_spectator(player, &to.world, to.position, to.rotation);

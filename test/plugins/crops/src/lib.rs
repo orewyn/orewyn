@@ -98,6 +98,7 @@ impl Crops {
         at: BlockPos,
         _player: PlayerHandle,
         face: u8,
+        _hand: Hand,
         item: &str,
     ) -> bool {
         let done = match item {

@@ -52,8 +52,8 @@ pub mod level;
 mod station;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
-pub use fetch::{BlockEntity, Fetched, Light};
-pub(crate) use fetch::{SENDER, reply};
+pub use fetch::{BlockEntity, Fetched, Light, Points};
+pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
 #[cfg(orewyn_blocks)]

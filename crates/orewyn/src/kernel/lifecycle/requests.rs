@@ -66,6 +66,7 @@ impl State {
                 }
                 Op::Wake { plugin } => self.wake(plugin),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
+                Op::FindPoints(search) => self.find_points(search),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));
