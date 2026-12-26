@@ -4,6 +4,7 @@ use crate::world::prelude::*;
 
 use crate::world::physics::Drive;
 
+mod contract;
 mod fuse;
 mod life;
 mod monster;
@@ -11,6 +12,7 @@ mod native;
 mod tame;
 mod wire;
 
+pub use contract::{MobAnswer, MobBatch, MobSense, MobType};
 pub use fuse::Fuse;
 pub use life::Life;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};

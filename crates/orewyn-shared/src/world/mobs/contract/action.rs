@@ -1,0 +1,165 @@
+//! What each mob of a batch does.
+
+use alloc::vec::Vec;
+
+use super::senses::{maybe, point, put_maybe, put_point};
+use crate::world::db::Wire;
+use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction};
+use crate::world::physics::Drive;
+
+/// What one mob of a batch does.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MobAnswer {
+    /// The number of the mob in the batch.
+    pub number: u64,
+    /// What it does.
+    pub action: MobAction,
+}
+
+const GRAZES: [Graze; 2] = [Graze::Starts, Graze::Bites];
+const CURLS: [Curl; 5] = [
+    Curl::Rolls,
+    Curl::Hides,
+    Curl::Peeks,
+    Curl::Unrolls,
+    Curl::Stands,
+];
+const FUSES: [Fuse; 3] = [Fuse::Swells, Fuse::Shrinks, Fuse::Explodes];
+
+/// Writes `value` as 0 for none, else its place in `all` counted from 1.
+fn put_one_of<T: PartialEq>(value: Option<T>, all: &[T], out: &mut Vec<u8>) {
+    let at = value
+        .and_then(|v| all.iter().position(|a| *a == v))
+        .map_or(0, |n| n + 1);
+    u8::try_from(at).unwrap_or(0).put(out);
+}
+
+fn one_of<T: Copy>(all: &[T], input: &mut &[u8]) -> Option<Option<T>> {
+    match usize::from(u8::take(input)?) {
+        0 => Some(None),
+        n => all.get(n - 1).copied().map(Some),
+    }
+}
+
+fn put_jet(jet: Option<Jet>, out: &mut Vec<u8>) {
+    match jet {
+        None => 0_u8.put(out),
+        Some(Jet::Starts) => 1_u8.put(out),
+        Some(Jet::Push(velocity)) => {
+            2_u8.put(out);
+            put_point(velocity, out);
+        }
+        Some(Jet::Glide) => 3_u8.put(out),
+    }
+}
+
+fn jet(input: &mut &[u8]) -> Option<Option<Jet>> {
+    Some(match u8::take(input)? {
+        0 => None,
+        1 => Some(Jet::Starts),
+        2 => Some(Jet::Push(point(input)?)),
+        3 => Some(Jet::Glide),
+        _ => return None,
+    })
+}
+
+fn put_drive(drive: &Drive, out: &mut Vec<u8>) {
+    for v in [drive.side, drive.ahead, drive.speed] {
+        v.put(out);
+    }
+    u8::from(drive.jump).put(out);
+    u8::from(drive.floats).put(out);
+    drive.flight.put(out);
+}
+
+fn drive(input: &mut &[u8]) -> Option<Drive> {
+    Some(Drive {
+        side: f32::take(input)?,
+        ahead: f32::take(input)?,
+        speed: f32::take(input)?,
+        jump: u8::take(input)? != 0,
+        floats: u8::take(input)? != 0,
+        flight: Wire::take(input)?,
+    })
+}
+
+impl Wire for MobAnswer {
+    fn put(&self, out: &mut Vec<u8>) {
+        let a = &self.action;
+        self.number.put(out);
+        a.yaw.put(out);
+        a.head.iter().for_each(|v| v.put(out));
+        put_drive(&a.drive, out);
+        u8::from(a.mate.is_some()).put(out);
+        if let Some(mate) = a.mate {
+            out.extend_from_slice(&mate.to_le_bytes());
+        }
+        u8::from(a.lays).put(out);
+        a.hop.put(out);
+        u8::from(a.teleport.is_some()).put(out);
+        if let Some(to) = a.teleport {
+            put_point(to, out);
+        }
+        u8::from(a.bites).put(out);
+        put_maybe(a.enter, out);
+        u8::from(a.gathered).put(out);
+        put_one_of(a.graze, &GRAZES, out);
+        u8::from(a.door.is_some()).put(out);
+        if let Some(door) = a.door {
+            put_point(door.at, out);
+            door.ticks.put(out);
+        }
+        put_jet(a.jet, out);
+        put_one_of(a.curl, &CURLS, out);
+        put_one_of(a.fuse, &FUSES, out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let number = u64::take(input)?;
+        let yaw = f32::take(input)?;
+        let head = [f32::take(input)?, f32::take(input)?];
+        let drive = drive(input)?;
+        let mate = match u8::take(input)? {
+            0 => None,
+            _ => Some(mate(input)?),
+        };
+        let lays = u8::take(input)? != 0;
+        let hop = Wire::take(input)?;
+        let teleport = maybe(input)?;
+        let bites = u8::take(input)? != 0;
+        let enter = maybe(input)?;
+        let gathered = u8::take(input)? != 0;
+        let graze = one_of(&GRAZES, input)?;
+        let door = match u8::take(input)? {
+            0 => None,
+            _ => Some(DoorStrike {
+                at: point(input)?,
+                ticks: u32::take(input)?,
+            }),
+        };
+        let action = MobAction {
+            yaw,
+            head,
+            drive,
+            mate,
+            lays,
+            hop,
+            teleport,
+            bites,
+            enter,
+            gathered,
+            graze,
+            door,
+            jet: jet(input)?,
+            curl: one_of(&CURLS, input)?,
+            fuse: one_of(&FUSES, input)?,
+        };
+        Some(Self { number, action })
+    }
+}
+
+fn mate(input: &mut &[u8]) -> Option<u128> {
+    let (head, rest) = input.split_at_checked(16)?;
+    *input = rest;
+    head.try_into().ok().map(u128::from_le_bytes)
+}
