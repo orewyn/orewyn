@@ -393,6 +393,7 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
 - `vitals(player: Handle) -> vitals-row`

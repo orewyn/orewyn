@@ -92,8 +92,9 @@ impl State {
                 plugin: key.plugin.clone(),
                 number: key.number,
                 components: self
-                    .store
-                    .rows_of(id)
+                    .staged
+                    .rows_of(&self.store, e.world(), id)
+                    .into_iter()
                     .map(|(name, row)| {
                         let version = self.component_version(name).unwrap_or_default();
                         (name.to_owned(), version, row.to_vec())

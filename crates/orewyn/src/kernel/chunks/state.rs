@@ -127,7 +127,8 @@ impl State {
             if !report.ready.is_empty() || !report.unloaded.is_empty() {
                 let ready = report.ready.iter().filter_map(|p| chunks.full(*p));
                 self.worlds.publish_chunks(id, ready, &report.unloaded);
-                world_events::chunks(&self.slots, &mut self.pending_events, id, &report);
+                let heard = |event: &str| self.routes.heard(&self.catalog, &self.slots, event);
+                world_events::chunks(heard, &mut self.pending_events, id, &report);
                 tracing::debug!(
                     minecraft.world.id = %id,
                     minecraft.world.chunk.ready = report.ready.len(),

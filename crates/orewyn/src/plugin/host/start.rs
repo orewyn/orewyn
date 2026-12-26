@@ -2,13 +2,13 @@
 
 use crate::plugin::host::shared_cache::SharedCache;
 use std::collections::BTreeSet;
-use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
 use crate::config::PluginLimits;
 use crate::kernel::{PluginSlot, Worlds};
 use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
+use crate::plugin::host::traps::Traps;
 use wasmtime::component::Component;
 
 use crate::plugin::host::cell::Cell;
@@ -152,7 +152,7 @@ pub(crate) fn wasm(
 ) -> Result<Wasm, String> {
     check_claims(env.engine, component, manifest)?;
     let shared = code(env, component, manifest)?;
-    let traps = Arc::new(AtomicU32::new(0));
+    let traps = Arc::new(Traps::default());
     let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps))?));
     let provider = Provider {
         cell: Arc::clone(&cell),

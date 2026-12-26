@@ -107,6 +107,12 @@ fn count(import: Import<'_, '_>, of: fn(u32) -> Vital) -> wasmtime::Result<()> {
 /// `host:players/state` and `change`.
 pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
+        "name" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| row.name.clone())
+                .map_err(failed)
+        }),
         "vitals" => import.answer(|call, (p,): (Id,)| {
             let (worlds, _) = call.by();
             worlds

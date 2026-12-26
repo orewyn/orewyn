@@ -2,10 +2,10 @@
 //! kernel (ticks) and callers of its contracts (provider calls) use.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
 
 use crate::kernel::{PluginFault, TickInput, TickOutput};
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::traps::Traps;
 
 use crate::plugin::host::backoff::Backoff;
 use crate::plugin::host::copy::{Copy, Shared};
@@ -16,7 +16,7 @@ pub struct Cell {
     pub(crate) shared: Arc<Shared>,
     pub(crate) copy: Option<Copy>,
     /// Outside the lock, so the kernel can read it while a provider call runs.
-    traps: Arc<AtomicU32>,
+    traps: Arc<Traps>,
     /// The last good save: the version that saved, and the state.
     pub(crate) saved: Option<(String, Vec<u8>)>,
     /// Spare copies for the calls that make chunks.
@@ -40,7 +40,7 @@ impl Cell {
     /// # Errors
     ///
     /// Why the plugin did not load.
-    pub fn new(shared: Arc<Shared>, traps: Arc<AtomicU32>) -> Result<Self, String> {
+    pub fn new(shared: Arc<Shared>, traps: Arc<Traps>) -> Result<Self, String> {
         let mut copy = Copy::new(&shared)?;
         let spares = Arc::new(Spares::new(Arc::clone(&traps)));
         spares.follow(&mut copy);
@@ -59,7 +59,7 @@ impl Cell {
     /// then restore the last good save
     /// ([ADR 0079](../../docs/adr/0079-periodic-saves-for-trap-recovery.md)).
     pub(crate) fn renew(&mut self, why: &str) {
-        self.traps.fetch_add(1, Ordering::Relaxed);
+        self.traps.add();
         tracing::warn!(
             plugin.id = %self.shared.manifest.id,
             exception.message = %why,
@@ -94,6 +94,10 @@ impl Cell {
     /// Whether a copy started late since the last call, after trying to start one.
     pub(crate) fn take_revived(&mut self) -> bool {
         self.live();
+        // A copy that is still down is asked again in the next tick.
+        if self.copy.is_none() {
+            self.traps.tell();
+        }
         std::mem::take(&mut self.revived)
     }
 
@@ -124,7 +128,7 @@ impl Cell {
                 Some(copy)
             }
             Err(e) => {
-                self.traps.fetch_add(1, Ordering::Relaxed);
+                self.traps.add();
                 tracing::warn!(
                     plugin.id = %id,
                     exception.message = %e,

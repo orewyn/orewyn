@@ -12,7 +12,7 @@ use crate::kernel::events::state::{Applying, Event, Raised, Resolved, Work};
 impl<D: Driver> Chain<'_, D> {
     pub(crate) fn run_group(
         &mut self,
-        def: &EventDef,
+        (number, def): (usize, &EventDef),
         events: Vec<Event<Raised>>,
         next: &mut Vec<Event<Raised>>,
     ) {
@@ -22,7 +22,7 @@ impl<D: Driver> Chain<'_, D> {
             super::Decide::default()
         } else {
             let cores: Vec<_> = deciding.iter().map(|e| &e.core).collect();
-            self.driver.decide(def, &cores)
+            self.driver.decide(number, def, &cores)
         };
         for f in &decide.faults {
             for field in &f.fields {
@@ -59,12 +59,12 @@ impl<D: Driver> Chain<'_, D> {
             };
             resolved.push(e.resolve(work, insp, tick));
         }
-        self.apply_group(def, resolved, next);
+        self.apply_group((number, def), resolved, next);
     }
 
     fn apply_group(
         &mut self,
-        def: &EventDef,
+        (number, def): (usize, &EventDef),
         resolved: Vec<Event<Resolved>>,
         next: &mut Vec<Event<Raised>>,
     ) {
@@ -93,7 +93,7 @@ impl<D: Driver> Chain<'_, D> {
             .iter()
             .map(|e| (&e.core, &e.work.resolution))
             .collect();
-        let raised = self.driver.react(def, &items);
+        let raised = self.driver.react(number, def, &items);
         for r in raised {
             if r.payload.len() > super::MAX_PAYLOAD {
                 tracing::warn!(

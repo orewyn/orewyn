@@ -24,6 +24,8 @@ pub use rest::RespawnPoint;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
+use alloc::string::String;
+
 use crate::handles::PlayerHandle;
 use crate::world::host::players::{change, state};
 
@@ -49,6 +51,16 @@ pub struct Vitals {
 }
 
 impl Ctx {
+    /// The name of a player who is online, such as of the target of a command. Needs
+    /// `host:players/state`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or the permission is missing.
+    pub fn player_name(&self, player: PlayerHandle) -> Result<String, Error> {
+        Ok(state::name(player.to_wit())?)
+    }
+
     /// A player's health, food and experience, as the last tick left them.
     ///
     /// # Errors

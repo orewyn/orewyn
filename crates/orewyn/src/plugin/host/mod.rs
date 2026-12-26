@@ -96,6 +96,7 @@ mod spares;
 mod start;
 mod station_call;
 mod telemetry;
+mod traps;
 mod typed;
 mod val;
 mod wasm_generator;

@@ -192,3 +192,24 @@ async fn a_plugin_command_waits_for_the_profile_of_a_player_who_was_never_here()
     );
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_command_names_the_players_that_it_takes() {
+    let lists = Lists::new("names");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    assert_eq!(
+        run(&mut ann, "greet Bob @a").await,
+        [message("greeted Bob of Ann, Bob")]
+    );
+    assert_eq!(
+        run(&mut bob, "greet Ann Bob").await,
+        [message("greeted Ann of Bob")]
+    );
+    instance.shutdown().await;
+}

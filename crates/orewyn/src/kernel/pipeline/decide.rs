@@ -25,7 +25,7 @@ pub(crate) fn item(c: &Core) -> Item {
 }
 
 impl State {
-    pub(crate) fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide {
+    pub(crate) fn decide(&mut self, number: usize, def: &EventDef, items: &[&Core]) -> Decide {
         let mut out = Decide {
             per_item: vec![Vec::new(); items.len()],
             faults: Vec::new(),
@@ -33,10 +33,10 @@ impl State {
         // What each calling slot gets: its batch, and what to do with its answer.
         let mut plans: BTreeMap<usize, Plan> = BTreeMap::new();
         let mut jobs = Vec::new();
-        for (i, slot) in self.slots.iter().enumerate() {
-            if !slot.on || !slot.decides(def) {
+        for &i in self.routes.decides(number) {
+            let Some(slot) = self.slots.get(i).filter(|s| s.on) else {
                 continue;
-            }
+            };
             let seen: Vec<usize> = items.iter().enumerate().map(|(k, _)| k).collect();
             if seen.is_empty() {
                 continue;
