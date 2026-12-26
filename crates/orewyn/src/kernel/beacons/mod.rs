@@ -105,7 +105,7 @@ impl State {
                 }
                 continue;
             }
-            if !self.parts.in_footprint(&world, x, z) {
+            if !self.activity.in_footprint(&world, x, z) {
                 continue;
             }
             let size = match source {
@@ -137,7 +137,7 @@ impl State {
                 {
                     return false;
                 }
-                self.parts.positions.get(p).is_some_and(|at| {
+                self.activity.positions.get(p).is_some_and(|at| {
                     let [x, y, z] = at.block();
                     let feet = [x - HALF, y, z - HALF];
                     let head = [x + HALF, y + HEIGHT, z + HALF];

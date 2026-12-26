@@ -1,6 +1,6 @@
 # 0072. Regions are partitions by membership, as worlds are
 
-Status: accepted
+Status: superseded by i1583
 
 ## Context
 

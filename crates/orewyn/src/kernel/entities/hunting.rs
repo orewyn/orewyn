@@ -56,7 +56,7 @@ impl State {
             .values()
             .filter(|&&p| self.members.get(&p) == Some(&world))
             .filter_map(|&p| {
-                let at = self.parts.positions.get(&p)?.block();
+                let at = self.activity.positions.get(&p)?.block();
                 let far: f64 = (0..3).map(|i| (at[i] - from[i]).powi(2)).sum();
                 (far <= range * range).then_some((far, p))
             })

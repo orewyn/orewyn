@@ -15,8 +15,8 @@ impl Counter {
 
     // This world exports no hooks: the host would never call it, and the count would be lost.
     #[orewyn::save]
-    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
-        Ok(vec![StateEntry::instance(self.pings.to_le_bytes().to_vec())])
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
+        Ok(self.pings.to_le_bytes().to_vec())
     }
 }
 

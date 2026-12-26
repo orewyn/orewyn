@@ -3,7 +3,7 @@
 use super::Shot;
 use super::rocket::ROCKET;
 use crate::kernel::combat::{cos, sin};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -30,7 +30,7 @@ impl State {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return false;
         };
         let uuid = self.players.iter().find(|(_, e)| **e == player);
@@ -60,7 +60,7 @@ impl State {
         }) else {
             return false;
         };
-        let Some(at) = self.parts.positions.get(&owner).copied() else {
+        let Some(at) = self.activity.positions.get(&owner).copied() else {
             return false;
         };
         let gliding = self.body(owner).stance.gliding;

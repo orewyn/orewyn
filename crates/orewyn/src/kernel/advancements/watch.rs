@@ -4,7 +4,7 @@
 use orewyn_shared::world::behaviour::BlockView as _;
 
 use super::item;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -85,7 +85,7 @@ impl State {
 
     /// The blocks at the feet and the head, told when they are new there.
     fn watch_blocks(&mut self, player: EntityId) {
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         #[allow(
@@ -111,7 +111,7 @@ impl State {
     }
 
     fn watch_dimension(&mut self, player: EntityId) {
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let Some(here) = self.whereabouts(player, at) else {

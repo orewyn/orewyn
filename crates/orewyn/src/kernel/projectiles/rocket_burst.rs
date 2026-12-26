@@ -5,7 +5,7 @@ use super::rocket::Rocket;
 use super::step::Blocks;
 use crate::kernel::combat::{Cause, Source};
 use crate::kernel::melee::Blow;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -34,7 +34,7 @@ impl State {
             if Some(player) == carried || !near.is_some_and(|b| b.intersects(&body)) {
                 continue;
             }
-            let Some(there) = self.parts.positions.get(&player).map(Position::block) else {
+            let Some(there) = self.activity.positions.get(&player).map(Position::block) else {
                 continue;
             };
             let squared: f64 = (0..3).map(|a| (there[a] - at[a]).powi(2)).sum();

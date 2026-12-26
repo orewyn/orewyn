@@ -150,7 +150,7 @@ impl State {
         self.leave(entity);
         self.clients.remove(&entity);
         self.handles.release(entity);
-        self.parts.forget(entity);
+        self.activity.forget(entity);
         self.actions.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);

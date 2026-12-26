@@ -2,7 +2,7 @@
 //! shows the spin and hurts whom the spinning player flies into.
 
 use crate::kernel::melee::Projectile;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -19,7 +19,7 @@ impl State {
             .insert(player, self.tick + SPIN_TICKS);
         self.body(player).stance.spinning = true;
         self.resend_stance(player);
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         if let Some(world) = self.members.get(&player).cloned() {
@@ -61,10 +61,10 @@ impl State {
     fn spun_into(&self, spinner: EntityId) -> Option<(EntityId, [f64; 3])> {
         let world = self.members.get(&spinner)?;
         let own = self.player_box(world, spinner)?;
-        let from = self.parts.positions.get(&spinner)?.block();
+        let from = self.activity.positions.get(&spinner)?.block();
         self.players.values().find_map(|&other| {
             let body = self.player_box(world, other).filter(|_| other != spinner)?;
-            let to = self.parts.positions.get(&other)?.block();
+            let to = self.activity.positions.get(&other)?.block();
             own.intersects(&body)
                 .then(|| (other, std::array::from_fn(|a| to[a] - from[a])))
         })

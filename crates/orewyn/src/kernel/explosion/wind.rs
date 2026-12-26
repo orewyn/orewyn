@@ -58,7 +58,7 @@ impl State {
                 if self.deaths.is_dead(player) || self.flies(player) {
                     return None;
                 }
-                let feet = self.parts.positions.get(&player)?.block();
+                let feet = self.activity.positions.get(&player)?.block();
                 let body = Aabb::of_entity(feet, PLAYER.0, PLAYER.1);
                 let hit = impact(blast, chunks, physics.as_ref(), feet, PLAYER.2, body)?;
                 Some((player, hit.push.map(|v| v * multiplier)))
@@ -66,7 +66,7 @@ impl State {
             .collect();
         for (player, push) in pushed {
             // A fall counts only below the burst that threw the player.
-            if let Some(at) = self.parts.positions.get(&player) {
+            if let Some(at) = self.activity.positions.get(&player) {
                 let (from, until) = (at.block(), self.tick + GRACE);
                 self.exposure(player).blown_from = Some(Burst { from, until, cause });
             }

@@ -2,6 +2,7 @@
 //! players and for standard input
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
+mod asked;
 mod backup;
 mod beside;
 mod block_arg;
@@ -59,6 +60,7 @@ mod worldborder;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::model::{ClientAction, SignCommand};
 
+pub(crate) use asked::{Asked, Runs};
 pub(crate) use beside::{Held, Reply};
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
