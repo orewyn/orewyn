@@ -31,7 +31,7 @@ impl State {
         before: [f64; 3],
         target: Option<EntityId>,
     ) {
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         let at = shot.flight.position;

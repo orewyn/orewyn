@@ -22,7 +22,7 @@ impl State {
         if let Some(e) = self.entities.all.get(&id) {
             let build = e.living.as_ref().map(|m| m.build);
             return Some(Tether {
-                world: e.world.as_str().into(),
+                world: e.world().as_str().into(),
                 position: e.position,
                 width: build.map_or(0.0, |b| f64::from(b.width)),
                 height: build.map_or(0.0, |b| f64::from(b.heights[0])),

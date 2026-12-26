@@ -149,7 +149,7 @@ impl State {
             .iter()
             .map(|&p| Aabb::of_entity(p, width, height))
             .collect();
-        for e in self.entities.all.values().filter(|e| e.world == world) {
+        for (_, e) in self.entities.all.of(world) {
             let size = e.natural.map(|n| (n.width, n.height)).or_else(|| {
                 e.living
                     .as_ref()

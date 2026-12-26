@@ -210,7 +210,7 @@ impl State {
             let Some(e) = self.entities.all.get(&bobber.entity) else {
                 continue;
             };
-            let (world, position, simulated) = (e.world.clone(), e.position, self.simulates(e));
+            let (world, position, simulated) = (e.world().clone(), e.position, self.simulates(e));
             let gone = !self.holds_line(player, &world, position)
                 || simulated && !self.step_bobber(player, &world, &mut bobber);
             if gone {

@@ -12,7 +12,7 @@ impl State {
     pub(super) fn show_line(&mut self, player: EntityId, bobber: Option<&Bobber>) {
         let line = bobber.and_then(|b| {
             let e = self.entities.all.get(&b.entity)?;
-            let chunks = self.chunks.get(&e.world)?;
+            let chunks = self.chunks.get(e.world())?;
             Some(FishingLine {
                 position: e.position,
                 velocity: e.velocity,

@@ -52,7 +52,7 @@ impl State {
         if !villager || e.wounds.is_dying() || self.mode_of(player) == GameMode::Spectator {
             return false;
         }
-        let (world, at, baby) = (e.world.clone(), e.position, e.life.is_baby());
+        let (world, at, baby) = (e.world().clone(), e.position, e.life.is_baby());
         if !self.merchant_in_reach(player, &world, target) || self.is_trading(player, target) {
             return false;
         }
@@ -108,7 +108,7 @@ impl State {
             .entities
             .all
             .get(&villager)
-            .map(|e| (e.world.clone(), e.position))
+            .map(|e| (e.world().clone(), e.position))
         else {
             return;
         };

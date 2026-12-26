@@ -47,7 +47,7 @@ impl State {
                 slot: u32::MAX,
                 generation: 0,
             },
-            world: e.world.clone(),
+            world: e.world().clone(),
             other: String::new(),
             entity: event_entity(e),
             chunk: None,

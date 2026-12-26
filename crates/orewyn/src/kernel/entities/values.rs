@@ -25,7 +25,7 @@ impl State {
             EntityTarget::Owned(key) => self.entities.owned.get(key).copied(),
             EntityTarget::Named(world, uuid) => {
                 let found = self.entities.find(*uuid);
-                let id = found.filter(|(_, e)| e.world == *world).map(|(id, _)| id);
+                let id = found.filter(|(_, e)| e.world() == world).map(|(id, _)| id);
                 if id.is_none() {
                     self.write_placed_data(world, *uuid, write);
                 }

@@ -75,7 +75,7 @@ impl State {
             if !self.simulates(entity) {
                 continue;
             }
-            let (world, at) = (entity.world.clone(), entity.position);
+            let (world, at) = (entity.world().clone(), entity.position);
             if self.player_within(&world, at) {
                 self.weather.lightning.traps.remove(&horse);
                 self.spring(&world, at, horse);

@@ -88,12 +88,11 @@ impl State {
         };
         let world = to.world.clone().unwrap_or(world);
         let look = to.look.unwrap_or(rotation);
-        // As in vanilla it gets off what it rides; riders follow only within a world.
         if self.entities.all.contains_key(&entity) {
-            self.entities.part(entity, &world);
+            self.entities.move_to(entity, &world);
         }
         if let Some(e) = self.entities.all.get_mut(&entity) {
-            (e.world, e.position, e.rotation) = (world, to.position, look);
+            (e.position, e.rotation) = (to.position, look);
             e.velocity = [0.0; 3];
         } else {
             let to = Teleport {

@@ -30,7 +30,7 @@ impl State {
             };
             let mobs = self
                 .chunks
-                .get(&e.world)
+                .get(e.world())
                 .and_then(|c| c.providers.mobs.as_ref());
             let swells = mobs
                 .zip(e.kind.info())
@@ -48,7 +48,7 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        let (world, center) = (e.world.clone(), e.position);
+        let (world, center) = (e.world().clone(), e.position);
         match fuse {
             Fuse::Swells => {
                 e.describe(vec![(SWELL_DIRECTION, MetadataValue::Int(1))]);

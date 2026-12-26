@@ -35,8 +35,8 @@ impl State {
                 && self.mode_of(*p) != GameMode::Spectator
                 && at.is_some_and(|at| hits(at, PLAYER))
         });
-        let mut mobs = self.entities.all.values().filter(|e| e.world == world);
-        let mob = mobs.any(|e| {
+        let mut mobs = self.entities.all.of(world);
+        let mob = mobs.any(|(_, e)| {
             let size = e.natural.map(|n| (n.width, n.height));
             size.is_some_and(|size| hits(e.position, size))
         });

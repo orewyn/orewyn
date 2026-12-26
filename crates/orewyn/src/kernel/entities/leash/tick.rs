@@ -20,7 +20,7 @@ impl State {
             .copied()
             .filter(|&knot| {
                 let at = self.entities.all.get(&knot);
-                at.is_none_or(|k| self.fence_gone(&k.world, block_of(k.position)))
+                at.is_none_or(|k| self.fence_gone(k.world(), block_of(k.position)))
             })
             .collect();
         for knot in loose {

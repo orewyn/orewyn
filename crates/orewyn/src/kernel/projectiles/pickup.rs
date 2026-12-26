@@ -60,7 +60,7 @@ impl State {
         let e = self.entities.all.get(&id).ok_or(gone)?;
         let shot = e.shot.as_ref().ok_or(gone)?;
         let arrow = shot.arrow.as_ref().ok_or(gone)?;
-        let world = e.world.clone();
+        let world = e.world().clone();
         let back = arrow.enchanted.returning;
         let waits = back || shot.flight.stuck && arrow.shakes == 0;
         if !waits || !self.may_take(&world, shot, player) {

@@ -49,9 +49,9 @@ impl State {
             }
             Some((p, self.player_box(world, p)?))
         });
-        let mobs = self.entities.all.iter().filter_map(|(&id, e)| {
+        let mobs = self.entities.all.of(world).filter_map(|(&id, e)| {
             let body = mob_box(e)?;
-            (e.world == world && !shot.has_passed(id)).then_some((id, body))
+            (!shot.has_passed(id)).then_some((id, body))
         });
         let carts = self
             .known_carts(world)

@@ -11,6 +11,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use crate::kernel::entities::Entity;
 use crate::plugin::PluginId;
 
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
@@ -127,7 +128,7 @@ impl View<'_> {
     fn sees(&self, entity: EntityId, select: &crate::plugin::WorldSelect) -> bool {
         let player = self.members.get(&entity);
         let other = self.entities.all.get(&entity);
-        player.or_else(|| other.map(|o| &o.world)).map_or_else(
+        player.or_else(|| other.map(Entity::world)).map_or_else(
             || matches!(select, crate::plugin::WorldSelect::All),
             |w| select.selects(w),
         )

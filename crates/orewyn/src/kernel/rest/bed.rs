@@ -175,10 +175,9 @@ impl State {
 
     fn monsters_near(&self, world: &str, bed: Pos) -> bool {
         let [x, y, z] = bed.map(f64::from);
-        self.entities.all.values().any(|e| {
+        self.entities.all.of(world).any(|(_, e)| {
             let [ex, ey, ez] = e.position;
-            e.world == world
-                && (ex - x - 0.5).abs() <= 8.0
+            (ex - x - 0.5).abs() <= 8.0
                 && (ey - y).abs() <= 5.0
                 && (ez - z - 0.5).abs() <= 8.0
                 && e.kind.info().is_some_and(|k| MONSTERS.contains(&k.name))

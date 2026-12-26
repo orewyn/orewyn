@@ -75,10 +75,13 @@ impl State {
         let others = self.entities.all.iter().map(|(&id, e)| Seen {
             id,
             kind: e.kind,
-            world: e.world.clone(),
+            world: e.world().clone(),
             position: e.position,
             rotation: e.rotation,
         });
+        // Selectors keep the order of the IDs, over all worlds.
+        let mut others: Vec<Seen> = others.collect();
+        others.sort_unstable_by_key(|seen| seen.id);
         players.chain(others).collect()
     }
 
