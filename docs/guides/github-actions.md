@@ -21,7 +21,7 @@ The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-th
 
 A new push to a pull request ends its older run, and so does its merge.
 
-Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) tells cargo which files differ from that commit, so only those are compiled again. They are slow when main has not finished a run with the same `Cargo.lock`, and after a change that everything depends on.
+Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow when main has not finished a run with the same `Cargo.lock`, and after a change that everything depends on.
 
 ## Before the repository is public
 

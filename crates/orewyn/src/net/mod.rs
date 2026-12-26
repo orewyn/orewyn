@@ -17,6 +17,7 @@ pub mod jsonrpc;
 #[cfg(feature = "instance")]
 pub mod link;
 mod listener;
+pub(crate) mod places;
 pub mod proxy_protocol;
 pub mod query;
 mod varint;

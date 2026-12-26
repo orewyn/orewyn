@@ -52,9 +52,10 @@ pub trait ServiceStorage: Send + Sync {
     fn keys<'a>(&'a self, prefix: &'a str) -> Answer<'a, Vec<String>>;
 
     /// Writes a value, which is not empty. It is on disk when the call
-    /// returns. A write with an older epoch than the stored one is refused:
-    /// the answer is `false` and nothing changes. A write of a number that the
-    /// writer has used changes nothing and answers as the first time did.
+    /// returns. A write must have the stored epoch of the key, which is 0
+    /// until a claim: with another one the answer is `false` and nothing
+    /// changes. A write of a number that the writer has used changes nothing
+    /// and answers as the first time did.
     ///
     /// An error means that nothing is known to be written: repeat the write.
     fn put<'a>(
@@ -67,7 +68,8 @@ pub trait ServiceStorage: Send + Sync {
 
     /// Makes `holder` the one holder of a key, with an epoch higher than any
     /// stored one. A key that another holder has is taken over only if `gone`
-    /// says so of that holder.
+    /// says so of that holder. A key of an access list, under `access/`, has no
+    /// holder: a claim of it fails.
     fn claim<'a>(
         &'a self,
         key: &'a str,
@@ -75,7 +77,7 @@ pub trait ServiceStorage: Send + Sync {
         gone: &'a (dyn Fn(&str) -> bool + Send + Sync),
     ) -> Answer<'a, Claim>;
 
-    /// Ends the hold on a key, after the last write of its holder. An older
+    /// Ends the hold on a key, after the last write of its holder. Another
     /// epoch than the stored one is refused, as for [`Self::put`], and a
     /// repeated release answers as the first time did.
     fn release<'a>(&'a self, write: WriteId<'a>, key: &'a str, epoch: u64) -> Answer<'a, bool>;

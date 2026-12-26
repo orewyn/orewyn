@@ -26,15 +26,26 @@ const fn nth(seq: u64) -> WriteId<'static> {
     }
 }
 
+/// The epoch of a new claim of `key` by one holder.
+async fn claimed(storage: &dyn ServiceStorage, key: &str) -> u64 {
+    let claim = storage.claim(key, "game-1", &|_| false).await.unwrap();
+    let Claim::Taken { epoch, .. } = claim else {
+        panic!("{claim:?}");
+    };
+    epoch
+}
+
 #[tokio::test]
 async fn an_older_epoch_changes_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("service.db");
     let storage = open(&path).await;
     assert_eq!(storage.get("a").await.unwrap(), None);
-    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
-    assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
-    assert!(storage.put(nth(3), "a", 3, b"").await.is_err());
+    let older = claimed(storage.as_ref(), "a").await;
+    let epoch = claimed(storage.as_ref(), "a").await;
+    assert!(storage.put(nth(1), "a", epoch, b"two").await.unwrap());
+    assert!(!storage.put(nth(2), "a", older, b"one").await.unwrap());
+    assert!(storage.put(nth(3), "a", epoch, b"").await.is_err());
     storage.close().await.unwrap();
     let storage = open(&path).await;
     assert_eq!(storage.get("a").await.unwrap().unwrap(), b"two");
@@ -45,14 +56,14 @@ async fn a_repeated_write_has_no_effect_and_the_same_answer() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("service.db");
     let storage = open(&path).await;
-    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
+    assert!(storage.put(nth(1), "a", 0, b"two").await.unwrap());
     assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
-    assert!(storage.put(nth(3), "a", 2, b"new").await.unwrap());
+    assert!(storage.put(nth(3), "a", 0, b"new").await.unwrap());
     storage.close().await.unwrap();
 
     // Also after a restart of the service.
     let storage = open(&path).await;
-    assert!(storage.put(nth(1), "a", 2, b"two").await.unwrap());
+    assert!(storage.put(nth(1), "a", 0, b"two").await.unwrap());
     assert!(!storage.put(nth(2), "a", 1, b"one").await.unwrap());
     assert_eq!(storage.get("a").await.unwrap().unwrap(), b"new");
     // Another outbox has numbers of its own.
@@ -61,7 +72,7 @@ async fn a_repeated_write_has_no_effect_and_the_same_answer() {
         seq: 1,
         oldest: 1,
     };
-    assert!(storage.put(other, "a", 2, b"other").await.unwrap());
+    assert!(storage.put(other, "a", 0, b"other").await.unwrap());
     assert_eq!(storage.get("a").await.unwrap().unwrap(), b"other");
 }
 
@@ -82,7 +93,7 @@ async fn writer() {
     let storage = open(Path::new(&path)).await;
     for round in 1..u64::MAX {
         let key = format!("player-{}", round % 4);
-        let written = storage.put(nth(round), &key, round, &value(round)).await;
+        let written = storage.put(nth(round), &key, 0, &value(round)).await;
         assert!(written.unwrap());
         println!("wrote {round}");
     }

@@ -37,7 +37,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::Guard;
-use crate::instance::places::{Place, Places};
+use crate::net::places::{Place, Places};
 pub(crate) use control::Control;
 use handshake::{Refusal, Rules};
 

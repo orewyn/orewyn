@@ -38,14 +38,11 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
-- [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
-- [#1836](https://github.com/orewyn/orewyn/issues/1836): the link listener gives one address no share of its handshake places.
-- [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
 - [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
 - [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
 - [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
 - [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
-- [#1818](https://github.com/orewyn/orewyn/issues/1818): a second plugin can define, and so take over, another plugin's event.
+- [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
 - [#1826](https://github.com/orewyn/orewyn/issues/1826): a parse error of the config quotes the line, secrets included.
 - [#1827](https://github.com/orewyn/orewyn/issues/1827): a small structure file can expand to about 2 GiB.
@@ -125,6 +122,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR-0560](../adr/ADR-0560-mob-bodies.md)).
 - **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - **test** (`plugin/commands.rs`): a plugin cannot set the level of another plugin's named permission. A start or a reload with a name in two manifests is refused, generated command names included ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)).
+- **test** (`plugin/graph.rs`): a plugin cannot take over the event of another plugin that is on. A start or a reload with an event that two plugins define is refused ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)).
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 - **test** (`plugin/logs/tests.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): the message of a log line of a plugin is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds.
 - **test** (`plugin/host/cache/tests.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): the plugin cache holds machine code that the instance runs. The directory is made for its owner alone, and one that its group or everyone can write to is not used (Unix; on Windows it has the rights of the directory above it).
@@ -173,10 +171,18 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
+- **test** (`crates/orewyn/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
 - **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
+- **test** (`edge/directory/tests.rs`): a proxy keeps at most 10,000 entries of one game instance for its player list. **review**: it drops the entries past that, and the size of one entry is bounded only by the frame limit.
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
+
+### The link between a game instance and the service instance
+
+The writes and claims of the shared storage ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)). A game instance can change any shared data through an honest claim and write. It cannot shut others out of a key:
+
+- **test** (`crates/orewyn/tests/it/cluster/fences.rs`): a write or release has the stored epoch of its key, which only a claim raises, and an entry of an access list cannot be claimed ([ADR-0616](../adr/ADR-0616-a-write-has-the-stored-epoch.md)).
 
 ### External instances
 
@@ -346,6 +352,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ### Files and paths
 
+- **test** (`crates/orewyn/tests/it/templates.rs`): a plugin writes an export or a saved template only to a new path under `exports/`, so it cannot put a file where the instance reads one ([ADR-0613](../adr/ADR-0613-plugins-write-files-only-under-exports.md)). **review**: a plugin package is read up to 256 MiB and a recording that `orewyn replay` reads up to 1 GiB.
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.
@@ -429,6 +436,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | Events across plugins ([#1818](https://github.com/orewyn/orewyn/issues/1818)) | An event in two manifests stops a start and a reload, so no plugin raises, applies or redefines the event of another that is on; one whose owner is off is open ([#1875](https://github.com/orewyn/orewyn/issues/1875)). Tested ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)). |
 | 2026-12-26 | Named permissions across plugins ([#1817](https://github.com/orewyn/orewyn/issues/1817)) | A name in two manifests stops a start and a reload, generated command names included, so no plugin lowers another's level; only the config changes it. Tested ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)). |
 | 2026-12-26 | The connection limits of the game port ([#1833](https://github.com/orewyn/orewyn/issues/1833)) | A connection over the total is closed at accept; one over its address's share waits in one of 16 places with the deadlines of any connection, so sockets and tasks have a bound and one address takes no place from others. No new parser, key, listener or log line; no panic on any value. |
 | 2026-12-26 | The review of [#292](https://github.com/orewyn/orewyn/issues/292) at ac55400: client bytes, the plugin sandbox and permissions, file readers, the other listeners and the cluster link, `cargo deny` | New: 2 high ([#1817](https://github.com/orewyn/orewyn/issues/1817), [#1818](https://github.com/orewyn/orewyn/issues/1818)) and 3 medium findings ([#1825](https://github.com/orewyn/orewyn/issues/1825), [#1826](https://github.com/orewyn/orewyn/issues/1826), [#1827](https://github.com/orewyn/orewyn/issues/1827)), and low ones ([#1828](https://github.com/orewyn/orewyn/issues/1828)). The check for [#290](https://github.com/orewyn/orewyn/issues/290) had raised the rest ([#1831](https://github.com/orewyn/orewyn/issues/1831), [#1832](https://github.com/orewyn/orewyn/issues/1832), [#1836](https://github.com/orewyn/orewyn/issues/1836)). Readers without a fuzz target are in [#1829](https://github.com/orewyn/orewyn/issues/1829). Verified by reading, not reproduced. All are [known gaps](#known-gaps) until fixed. |
