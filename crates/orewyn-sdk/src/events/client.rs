@@ -18,7 +18,7 @@ use super::interaction::{
 };
 use super::menu;
 use super::message_click;
-use super::player::{PlayerMove, PlayerPong};
+use super::player::PlayerPong;
 use super::resource_pack;
 use super::sign_answer::PlayerSignAnswer;
 use crate::cmd::{Arg, Entity, Profile};
@@ -50,14 +50,8 @@ fn command(
 pub(super) fn client(c: pe::ClientEvent) -> Raised {
     let player = PlayerHandle::from_wit(c.player);
     match c.action {
-        pe::ClientAction::Movement(m) => Raised::PlayerMove(PlayerMove {
-            player,
-            seq: c.seq,
-            position: m.position.map(|p| [p.x, p.y, p.z]),
-            rotation: m.rotation.map(|r| [r.yaw, r.pitch]),
-            on_ground: m.on_ground,
-            horizontal_collision: m.horizontal_collision,
-        }),
+        pe::ClientAction::Movement(m) => super::player::moved(player, c.seq, &m),
+        pe::ClientAction::VehicleMove(m) => super::ride::moved(player, c.seq, m),
         pe::ClientAction::Pong(id) => Raised::PlayerPong(PlayerPong {
             player,
             seq: c.seq,

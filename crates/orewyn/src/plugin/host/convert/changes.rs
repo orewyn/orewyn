@@ -23,6 +23,10 @@ pub(super) fn change_to_wit(call: &ChangeCall) -> wit::Body {
         Change::Glide(on) => pe::PlayerChange::Glide(*on),
         Change::Flight(on) => pe::PlayerChange::Flight(*on),
         Change::Jump => pe::PlayerChange::Jump,
+        Change::Mount(on) => pe::PlayerChange::Mount(super::ride::ride(on)),
+        Change::Dismount(from, why) => {
+            pe::PlayerChange::Dismount(super::ride::dismount(from, *why))
+        }
         Change::Settings => pe::PlayerChange::Settings,
         Change::Push { velocity, adds } => {
             let [x, y, z] = *velocity;

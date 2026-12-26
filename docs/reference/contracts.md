@@ -17,6 +17,7 @@ Version 0.2.0; implemented by the host.
 - `state-id(state: String) -> u32`
 - `state-name(state: u32) -> String`
 - `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `section(target: Handle, x: i32, y: i32, z: i32, known: u64) -> Vec<u8>`
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
@@ -67,6 +68,7 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 - `stance(player: Handle) -> String`
+- `riding(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 

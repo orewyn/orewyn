@@ -12,6 +12,7 @@ use super::collide::Published;
 use super::{Op, Sender, Worlds};
 
 mod causes;
+pub(super) mod sections;
 
 /// The most blocks that one plugin writes in one tick.
 const MAX_WRITE: usize = 32_768;
@@ -81,13 +82,20 @@ impl Worlds {
         let Ok(mut s) = self.chunks.write() else {
             return;
         };
+        let Ok(mut versions) = self.versions.write() else {
+            return;
+        };
         if !s.contains_key(world) {
             s.insert(world.to_owned(), BTreeMap::new());
         }
         if let Some(chunks) = s.get_mut(world) {
-            chunks.extend(ready.into_iter().map(|c| (c.pos, c)));
+            for c in ready {
+                versions.publish(world, chunks.get(&c.pos).map(Arc::as_ref), &c);
+                chunks.insert(c.pos, c);
+            }
             for pos in unloaded {
                 chunks.remove(pos);
+                versions.forget(world, *pos);
             }
         }
     }
