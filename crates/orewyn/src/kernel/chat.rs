@@ -2,6 +2,7 @@
 //! to its recipients ([ADR-0155](../../../docs/adr/ADR-0155-unsigned-chat.md)).
 
 use crate::model::{ClientAction, ClusterSaid, PlayerCommand, Span, Text};
+use crate::plugin::logs::{self, Quote};
 
 use crate::kernel::events::resolve::{Defaults, Resolution};
 use crate::kernel::events::wire::{ClientEvent, Datum};
@@ -83,7 +84,10 @@ impl State {
     /// Shows a line to the recipients. All chat goes through here, so that a
     /// cluster can carry it further.
     pub(crate) fn deliver_chat(&mut self, recipients: &[EntityId], line: &Text) {
-        tracing::info!(target: "orewyn::chat", "{}", line.to_plain());
+        // A plugin can write a chat line with `say`, or rewrite one in a decision.
+        if let Some(plain) = logs::quote(&self.asked.by, Quote::Report, line.to_plain()) {
+            tracing::info!(target: "orewyn::chat", "{plain}");
+        }
         for p in recipients {
             self.send_command(*p, PlayerCommand::Message(line.clone()));
         }

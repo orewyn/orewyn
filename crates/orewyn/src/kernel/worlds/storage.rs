@@ -1,5 +1,6 @@
 //! Requests to write worlds, from `host:storage/write`: save, write stored chunks and export.
 
+use crate::plugin::logs::{self, Quote};
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::plugin::contracts::Handle;
@@ -182,19 +183,28 @@ impl Worlds {
 
     /// Records how the export to `path` ended.
     pub(crate) fn finish_export(&self, path: &str, result: Result<(), String>) {
+        let Ok(mut storage) = self.storage.lock() else {
+            return;
+        };
+        let export = storage.exports.get_mut(path);
+        let plugin = export.as_ref().map_or("", |e| e.plugin.as_str());
         match &result {
-            Ok(()) => tracing::info!(file.path = path, "world exported"),
+            Ok(()) => {
+                if let Some(path) = logs::quote(plugin, Quote::Report, path) {
+                    tracing::info!(file.path = %path, "world exported");
+                }
+            }
             Err(why) => {
-                tracing::error!(
-                    file.path = path,
-                    exception.message = %why,
-                    "the world was not exported"
-                );
+                if logs::admits(plugin, Quote::Refusal) {
+                    tracing::error!(
+                        file.path = %logs::cut(path),
+                        exception.message = %logs::cut(why),
+                        "the world was not exported"
+                    );
+                }
             }
         }
-        if let Ok(mut s) = self.storage.lock()
-            && let Some(e) = s.exports.get_mut(path)
-        {
+        if let Some(e) = export {
             e.result = Some(result);
         }
     }

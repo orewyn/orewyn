@@ -1,5 +1,6 @@
 //! Deciding: read-only calls with the batch, one call for each subscribed copy.
 
+use crate::plugin::logs::{self, Quote};
 use std::collections::BTreeMap;
 
 use crate::plugin::{DecisionKind, EventDef, PluginId};
@@ -14,7 +15,6 @@ use crate::kernel::events::wire::{Batch, Item};
 use crate::kernel::plugin::{Command, PluginFault, TickOutput};
 use crate::kernel::tick::State;
 use crate::model::item::ItemData;
-use crate::plugin::logs;
 
 pub(crate) fn item(c: &Core) -> Item {
     Item {
@@ -120,6 +120,30 @@ struct Sink<'a> {
 }
 
 impl Sink<'_> {
+    /// Says how many writes and events of the call were left out.
+    fn tell_dropped(&self, dropped: usize) {
+        if dropped > 0 && logs::admits(self.plugin, Quote::Refusal) {
+            tracing::error!(
+                plugin.id = %self.plugin,
+                plugin.event.id = %self.def.id,
+                minecraft.operation.dropped = dropped,
+                "writes or events from a decide call were dropped: Decide is read-only"
+            );
+        }
+    }
+
+    /// Says why a decision was dropped.
+    fn tell_refused(&self, why: &dyn std::fmt::Display) {
+        if let Some(why) = logs::quote(self.plugin, Quote::Refusal, why) {
+            tracing::warn!(
+                plugin.id = %self.plugin,
+                plugin.event.id = %self.def.id,
+                exception.message = %why,
+                "a decision was dropped"
+            );
+        }
+    }
+
     fn take(&mut self, o: TickOutput, out: &mut Decide) {
         let (def, plugin) = (self.def, self.plugin);
         let mut dropped = o.writes.len();
@@ -129,24 +153,19 @@ impl Sink<'_> {
                 Command::Raise { .. } => dropped += 1,
             }
         }
-        if dropped > 0 {
-            tracing::error!(
-                plugin.id = %plugin,
-                plugin.event.id = %def.id,
-                minecraft.operation.dropped = dropped,
-                "writes or events from a decide call were dropped: Decide is read-only"
-            );
-        }
+        self.tell_dropped(dropped);
         let Some(batch) = o.decided.into_iter().find(|b| b.event == def.id) else {
             return;
         };
         if batch.items.len() != self.seen.len() {
-            tracing::warn!(
-                plugin.id = %plugin,
-                "returned {} decision lists for {} events; ignored",
-                batch.items.len(),
-                self.seen.len()
-            );
+            if logs::admits(plugin, Quote::Refusal) {
+                tracing::warn!(
+                    plugin.id = %plugin,
+                    "returned {} decision lists for {} events; ignored",
+                    batch.items.len(),
+                    self.seen.len()
+                );
+            }
             return;
         }
         for (k, list) in self.seen.iter().zip(batch.items) {
@@ -162,14 +181,7 @@ impl Sink<'_> {
                             });
                         }
                     }
-                    Err(why) => {
-                        tracing::warn!(
-                            plugin.id = %plugin,
-                            plugin.event.id = %def.id,
-                            exception.message = %why,
-                            "a decision was dropped"
-                        );
-                    }
+                    Err(why) => self.tell_refused(&why),
                 }
             }
         }

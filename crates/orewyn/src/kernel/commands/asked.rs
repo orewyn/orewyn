@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 
+use crate::plugin::logs::{self, Quote};
 use uuid::Uuid;
 
 use super::{Heard, Source};
@@ -73,6 +74,9 @@ pub(crate) struct Runs {
     /// plugin runs while [`MAX_RUNS`] of its answers wait.
     pub(super) waiting: BTreeMap<String, VecDeque<HostMessage>>,
     grants: Vec<Grant>,
+    /// The plugin whose op or command line runs now, empty for the instance. Log lines
+    /// that repeat its strings are cut and limited as its own.
+    pub(crate) by: String,
 }
 
 impl Runs {
@@ -178,15 +182,18 @@ impl State {
         let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);
         if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS || full {
             // Not answered, so that a plugin that asks again cannot go on for ever.
-            tracing::warn!(
-                plugin.id = %ask.plugin,
-                minecraft.command.line = %ask.line,
-                "commands that run commands passed their limit; a line was not run"
-            );
+            if let Some(line) = logs::quote(&ask.plugin, Quote::Refusal, &ask.line) {
+                tracing::warn!(
+                    plugin.id = %ask.plugin,
+                    minecraft.command.line = %line,
+                    "commands that run commands passed their limit; a line was not run"
+                );
+            }
             return;
         }
         self.asked.depth += 1;
         self.asked.count += 1;
+        let before = std::mem::replace(&mut self.asked.by, ask.plugin.clone());
         let by = self.asked_source(ask);
         if ask.resolve {
             let answer = self.resolve_words(&by, ask);
@@ -199,6 +206,7 @@ impl State {
                 self.answer_asked(ask, FROM, payload);
             }
         }
+        self.asked.by = before;
         self.asked.depth -= 1;
     }
 }

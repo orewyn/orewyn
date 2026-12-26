@@ -1,5 +1,6 @@
 //! The database as the host sees it: one queue for each plugin.
 
+use crate::plugin::logs::{self, Quote};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -154,11 +155,13 @@ impl Database {
                     None => db.answer(&plugin, &namespace, request).await,
                 };
                 if let Err(why) = &reply {
-                    tracing::warn!(
-                        plugin.id = %plugin,
-                        exception.message = %why,
-                        "database request failed"
-                    );
+                    if let Some(why) = logs::quote(&plugin, Quote::Fault, why) {
+                        tracing::warn!(
+                            plugin.id = %plugin,
+                            exception.message = %why,
+                            "database request failed"
+                        );
+                    }
                     if migration {
                         broken = Some(why.clone());
                     }

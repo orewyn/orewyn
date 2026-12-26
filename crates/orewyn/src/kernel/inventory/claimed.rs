@@ -1,6 +1,7 @@
 //! Station blocks that a plugin runs: what it answers, read into what the stations use
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
+use crate::plugin::logs::{self, Quote};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
@@ -73,21 +74,28 @@ fn packed<'a>(slots: impl IntoIterator<Item = (u8, &'a ItemStack)>) -> Vec<u8> {
 
 impl State {
     /// The stacks of an answer, by slot; none when the answer does not read.
-    fn read_answer(&self, bytes: &[u8]) -> Vec<(u8, ItemStack)> {
+    fn read_answer(&self, owner: u16, bytes: &[u8]) -> Vec<(u8, ItemStack)> {
         match read_items(&self.inventories.data, bytes, None) {
             Ok(stacks) => stacks
                 .into_iter()
                 .filter_map(|(slot, stack)| Some((slot, stack?)))
                 .collect(),
             Err(why) => {
-                tracing::warn!(exception.message = %why, "a station answer does not read");
+                let plugin = self.claims.id(owner);
+                let plugin = plugin.map_or_else(String::new, ToString::to_string);
+                if let Some(why) = logs::quote(plugin, Quote::Refusal, why) {
+                    tracing::warn!(exception.message = %why, "a station answer does not read");
+                }
                 Vec::new()
             }
         }
     }
 
-    fn read_one(&self, bytes: &[u8]) -> Option<ItemStack> {
-        self.read_answer(bytes).into_iter().next().map(|s| s.1)
+    fn read_one(&self, owner: u16, bytes: &[u8]) -> Option<ItemStack> {
+        self.read_answer(owner, bytes)
+            .into_iter()
+            .next()
+            .map(|s| s.1)
     }
 
     /// What the plugin `owner` says the furnace at `pos` makes of `input`; `None` when the
@@ -109,7 +117,7 @@ impl State {
         Ok(made.and_then(|made| {
             Some(Cooking {
                 recipe: recipe_of(made.experience),
-                result: self.read_one(&made.becomes)?,
+                result: self.read_one(owner, &made.becomes)?,
                 time: made.time.max(1),
             })
         }))
@@ -137,7 +145,7 @@ impl State {
             return Ok(None);
         };
         let mut made: [Option<ItemStack>; BOTTLES] = Default::default();
-        for (slot, stack) in self.read_answer(&brewed.bottles) {
+        for (slot, stack) in self.read_answer(owner, &brewed.bottles) {
             let slot = usize::from(slot);
             // Only a bottle that is there becomes something else.
             if slots.get(slot).is_some_and(Option::is_some)
@@ -169,12 +177,12 @@ impl State {
             return Default::default();
         };
         let mut offers = offers.into_iter();
-        std::array::from_fn(|_| self.button(&offers.next().flatten()?))
+        std::array::from_fn(|_| self.button(owner, &offers.next().flatten()?))
     }
 
-    fn button(&self, offer: &Offered) -> Option<Button> {
+    fn button(&self, owner: u16, offer: &Offered) -> Option<Button> {
         let needs = i32::try_from(offer.needs).ok().filter(|&n| n > 0)?;
-        let result = self.read_one(&offer.becomes)?;
+        let result = self.read_one(owner, &offer.becomes)?;
         Some(Button {
             needs,
             levels: offer.levels,
