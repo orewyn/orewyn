@@ -3,6 +3,7 @@ use std::sync::Arc;
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 
 use crate::kernel::handles::SharedHandles;
+use crate::kernel::store::EntityId;
 use crate::kernel::worlds::{Reading, WorldLimits, Worlds};
 
 const AT: ChunkPos = ChunkPos { x: 0, z: 0 };
@@ -46,6 +47,23 @@ fn nothing_is_published_when_nothing_changed() {
     worlds.publish_chunks("w", [chunk(2)], &[]);
     worlds.publish_view();
     assert_eq!(worlds.latest_view().view_number(), first.view_number() + 1);
+}
+
+#[test]
+fn a_step_that_changes_nothing_publishes_nothing() {
+    let worlds = worlds();
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.set_day_time("w", 5);
+    worlds.publish_view();
+    let first = worlds.latest_view();
+    // What the kernel does every tick, with nothing to do.
+    worlds.publish_chunks("w", [], &[]);
+    worlds.drop_fetched();
+    worlds.set_day_time("w", 5);
+    assert!(worlds.take_changed_values().is_empty());
+    worlds.publish_carried(std::iter::empty::<(EntityId, u8, std::iter::Empty<_>)>());
+    worlds.publish_view();
+    assert!(Arc::ptr_eq(&first, &worlds.latest_view()));
 }
 
 #[test]

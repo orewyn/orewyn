@@ -171,7 +171,7 @@ fn vanilla(dir: &Path) -> Config {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          pregenerate-file = {:?}\n[tick]\nrandom-tick-speed = 0\n[worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\nseed = \"1\"\ngenerator = \"vanilla:overworld\"\n\
+         [worlds.\"orewyn:world\"]\nseed = \"1\"\ngenerator = \"orewyn:flat\"\n\
          storage = \"vanilla:anvil\"\nlighting = \"vanilla:lighting\"\n\
          spawn = [0.5, 120.0, 0.5]\ngame-mode = \"spectator\"\npath = {:?}\n",
         dir.join("pregenerate.json").display(),

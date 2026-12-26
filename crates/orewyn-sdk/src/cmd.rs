@@ -41,6 +41,15 @@
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
+//! | `<x:block_pos>` | `[i32; 3]` | three whole numbers or `~` |
+//! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
+//! | `<x:rotation>`, `<x:angle>` | `[f32; 2]`, `f64` | yaw and pitch, or a yaw, `~` for the source's |
+//! | `<x:int_range>`, `<x:float_range>` | [`Range`] | `5`, `1..5`, `..5` or `3..` |
+//! | `<x:message>` (last) | `&str`, `String` | the rest of the line; selectors become names |
+//! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID; the client completes a registry |
+//! | `<x:string>`, `<x:uuid>`, `<x:swizzle>` | `&str`, `String` | a word or quoted text, a UUID, axes |
+//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it, checked but not parsed |
+//! | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str`, `String` | as vanilla writes them |
 //! | `[x:kind]` (last) | `Option` of the type above | nothing, or what the kind takes |
 //!
 //! To complete an argument with words that the plugin knows only when asked, such as the
@@ -56,7 +65,7 @@
 mod args;
 mod reply;
 
-pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, kind};
+pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};
 pub use reply::IntoReply;
 
 #[cfg(orewyn_worlds)]

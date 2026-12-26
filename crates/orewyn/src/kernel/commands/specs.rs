@@ -27,6 +27,28 @@ impl State {
         out
     }
 
+    /// Whether a plugin takes the name of a command.
+    fn takes_name(&self, name: &str) -> bool {
+        self.manifests().any(|m| m.commands.contains_key(name))
+    }
+
+    /// The other names of the built-in command that a plugin's `name` replaces, but those
+    /// that a plugin takes.
+    fn aliases_of(&self, name: &str) -> Vec<String> {
+        let replaced = builtin::ALL.iter().find(|b| b.name == name);
+        let aliases = replaced.map_or_else(Vec::new, |b| b.spec().aliases);
+        aliases
+            .into_iter()
+            .filter(|a| !self.takes_name(a))
+            .collect()
+    }
+
+    /// The built-in command of a name, unless a plugin takes its place.
+    pub(super) fn builtin(&self, name: &str) -> Option<&'static builtin::Builtin> {
+        let found = builtin::ALL.iter().find(|b| b.name == name);
+        found.filter(|_| !self.plugin_commands.iter().any(|c| c.name == name))
+    }
+
     /// The commands that plugins add: one spec for each syntax, with the
     /// level that its sender needs now.
     pub(super) fn plugin_specs(&self) -> Vec<CommandSpec> {
@@ -41,7 +63,7 @@ impl State {
                         .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
                     out.push(CommandSpec {
                         name: name.clone(),
-                        aliases: Vec::new(),
+                        aliases: self.aliases_of(name),
                         level: needed,
                         description: c.description.clone(),
                         syntaxes: vec![s.syntax.clone()],
@@ -58,7 +80,13 @@ impl State {
         let builtins = builtin::ALL
             .iter()
             .filter(|b| !self.commands.disabled.contains(b.name))
-            .map(builtin::Builtin::spec);
+            .filter(|b| !self.plugin_commands.iter().any(|c| c.name == b.name))
+            .map(|b| {
+                let mut spec = b.spec();
+                spec.aliases
+                    .retain(|a| !self.plugin_commands.iter().any(|c| c.name == *a));
+                spec
+            });
         let mut out: Vec<CommandSpec> = builtins
             .chain(self.plugin_commands.iter().cloned())
             .filter(|s| s.level <= level)

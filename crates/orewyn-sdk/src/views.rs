@@ -2,7 +2,10 @@
 //! decide). Needs the permission `host:views/read` and a world-aware plugin world.
 //!
 //! All reads of one handler come from one view: what it read first still holds, whatever the
-//! instance does meanwhile. [`Ctx::latest_view`](crate::Ctx) moves to the newest one, and
+//! instance does meanwhile. The settings files of the plugin, its database and the progress
+//! of players are not part of a view: they are read as they are now.
+//!
+//! [`Ctx::latest_view`](crate::Ctx) moves to the newest one, and
 //! `Ctx::keep_view` keeps one for the handlers that follow.
 //!
 //! A write does not show in the view that the handler reads. `Ctx::after_applied` (with the

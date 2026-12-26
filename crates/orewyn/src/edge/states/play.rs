@@ -1,6 +1,6 @@
 //! The play state: the world, keep-alives and what ends it.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand, Travel};
 
@@ -116,27 +116,35 @@ pub(crate) async fn run(
 }
 
 /// The timers of keep-alives and of chunks.
-fn timers(period: std::time::Duration) -> (tokio::time::Interval, tokio::time::Interval) {
+fn timers(period: Duration) -> (tokio::time::Interval, tokio::time::Interval) {
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
     // packets before it can send them, and answers a keep-alive on the spot: one sent at once
     // fails in its encoder and ends the connection (ADR 0286).
     let ticker = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
-    let mut chunk_tick = tokio::time::interval(std::time::Duration::from_millis(50));
+    let mut chunk_tick = tokio::time::interval(Duration::from_millis(50));
     // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
     chunk_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     (ticker, chunk_tick)
 }
 
+/// How long the join packet waits for the kernel. A client gives up on a silent connection
+/// after 30 seconds, and the kernel may take longer than that to take a player, such as
+/// while the lease of a killed instance runs out.
+const FIRST_COMMAND_WAIT: Duration = Duration::from_secs(5);
+
 /// Waits for the kernel's first command of a player, which says where it last died: the
-/// join packet says so too.
+/// join packet says so too. After [`FIRST_COMMAND_WAIT`] the client joins without it, and
+/// the command reaches it with the next respawn.
 async fn first_command(
     ctx: &EdgeContext,
     commands: &mut mpsc::Receiver<PlayerCommand>,
 ) -> Result<Option<BlockPlace>, EdgeError> {
-    match ctx.shutdown.run_until_cancelled(commands.recv()).await {
-        Some(Some(PlayerCommand::Combat(CombatCommand::LastDeath(at)))) => Ok(at),
+    let first = tokio::time::timeout(FIRST_COMMAND_WAIT, commands.recv());
+    match ctx.shutdown.run_until_cancelled(first).await {
+        Some(Err(_late)) => Ok(None),
+        Some(Ok(Some(PlayerCommand::Combat(CombatCommand::LastDeath(at))))) => Ok(at),
         None => Err(EdgeError::Shutdown),
-        _ => Err(EdgeError::Setup(
+        Some(Ok(_)) => Err(EdgeError::Setup(
             "the kernel did not take the player".into(),
         )),
     }

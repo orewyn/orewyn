@@ -85,6 +85,9 @@ impl Worlds {
             world,
             ready.iter().map(|c| c.pos).chain(unloaded.iter().copied()),
         );
+        if ready.is_empty() && unloaded.is_empty() {
+            return;
+        }
         let Ok(mut s) = self.chunks.write() else {
             return;
         };

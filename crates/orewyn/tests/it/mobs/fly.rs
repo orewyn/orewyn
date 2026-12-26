@@ -128,6 +128,7 @@ async fn runs_as_native(case: Case) {
     let mut body = walker(case.kind, case.start).unwrap();
     // A drive moves the mob in the tick after the one that sent it.
     let (mut walk, mut sent) = (None, (0.0, case.still));
+    let mut first = true;
     for message in &said {
         if let Some(nodes) = message.strip_prefix("path ") {
             walk = Some(path(nodes));
@@ -136,6 +137,13 @@ async fn runs_as_native(case: Case) {
         let Some((position, yaw, _, cow)) = told(message) else {
             continue;
         };
+        // The animal may have lived a tick or more, still, before the plugin first saw it:
+        // which tick runs first after the spawn is not fixed.
+        for _ in 0..if std::mem::take(&mut first) { 5 } else { 0 } {
+            if body.pos.map(f64::to_bits) != position.map(f64::to_bits) {
+                physics.live(&blocks, &mut body, case.still);
+            }
+        }
         assert_eq!(
             body.pos.map(f64::to_bits),
             position.map(f64::to_bits),

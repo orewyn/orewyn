@@ -181,7 +181,7 @@ mod op;
 mod paths;
 mod rays;
 mod sensors;
-mod table;
+pub(super) mod table;
 mod timers;
 mod view;
 pub use copies::{Catalog, check_template_path};

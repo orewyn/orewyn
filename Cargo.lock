@@ -1063,12 +1063,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fearless_simd"
-version = "1.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f01f72121f35ff82c86494a151be666e9f76c6614e4b30a98db901247630d908"
-
-[[package]]
 name = "fiat-crypto"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2193,7 +2187,6 @@ dependencies = [
  "bytes",
  "cfb8",
  "criterion",
- "fearless_simd",
  "flate2",
  "futures-util",
  "getrandom 0.4.4",

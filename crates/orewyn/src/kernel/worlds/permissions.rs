@@ -42,12 +42,10 @@ impl Worlds {
 
     /// Publishes the time of day of a world.
     pub(crate) fn set_day_time(&self, id: &str, day: u64) {
-        if let Ok(mut t) = self.day_times.write() {
-            if let Some(old) = t.get_mut(id) {
-                *old = day;
-            } else {
-                t.insert(id.to_owned(), day);
-            }
+        if let Ok(mut t) = self.day_times.write()
+            && t.get(id) != Some(&day)
+        {
+            t.insert(id.to_owned(), day);
         }
     }
 

@@ -87,6 +87,9 @@ fn command_value(value: &CommandValue) -> pe::CommandValue {
         CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
         CommandValue::Decimal(d) => pe::CommandValue::Decimal(*d),
         CommandValue::Duration(ticks) => pe::CommandValue::Duration(*ticks),
+        CommandValue::Rotation([yaw, pitch]) => pe::CommandValue::Rotation((*yaw, *pitch)),
+        CommandValue::Pair([x, z]) => pe::CommandValue::Pair((*x, *z)),
+        CommandValue::Range(min, max) => pe::CommandValue::Range((*min, *max)),
         CommandValue::Entities(all) => {
             pe::CommandValue::Entities(all.iter().map(command_entity).collect())
         }

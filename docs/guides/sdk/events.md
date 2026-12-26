@@ -94,7 +94,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 All reads of one handler come from one view of the instance: blocks, players, entities and world settings as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
-With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view.
+With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The settings files of the plugin, its database and the progress of players are not part of a view: they are read as they are now.
 
 ## Loot tables
 
@@ -845,7 +845,7 @@ The instance does the rest for each command:
 - checks what the player typed against the pattern, and says where it is wrong;
 - completes words, choices and player names in the client;
 - lists it in `/help` and in the client's command list, only for players who may run it;
-- stops the start if two plugins, or a built-in command, have the name.
+- stops the start if two plugins have the name, or if it is a command that operates the instance (`help`, `list`, `stop`, `op`, `deop`, `kick`, the bans and the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout`). Any other built-in name, such as `give` or `teleport`, is yours to take: your command replaces the built-in one, with its other names (`tp`), and a built-in command answers again when your plugin is off. A `execute <chain:text>` of your own shows the client the tree of vanilla's `execute`.
 
 **The pattern** is the name, then words and `<name:kind>` arguments. The doc comment's first line is the description. Methods with one name are one command with several forms; the most specific form wins, so `warp list` beats `warp <place:word>`.
 
@@ -864,6 +864,17 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:block_pos>` | `[i32; 3]` |
+| `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
+| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `[f32; 2]`, `f64` |
+| `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
+| `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
+| `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
+| `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
+| `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
+| `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+The registries of `resource` and `resource_or_tag` are `attribute`, `banner_pattern`, `block`, `damage_type`, `enchantment`, `entity_type`, `game_rule`, `item`, `mob_effect`, `particle_type`, `point_of_interest_type`, `potion`, `sound_event`, `worldgen/biome`, `worldgen/configured_feature` and `worldgen/structure`. The instance does not check that an entry is in the registry. Vanilla's other argument types are choices, such as `<mode:survival|creative|adventure|spectator>`, or words, such as a team or an objective of your own.
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
 

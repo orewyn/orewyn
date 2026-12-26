@@ -17,6 +17,7 @@ What plugins read sat in tables behind locks that the tick also takes. Plugins a
 
 ## Consequences
 
+- Entities are published at the end of a tick only, so a view published between ticks shows the blocks that changed and the entities of the last tick, and `after-applied` tells at the end of a tick.
 - A handler sees one state, whatever the instance does meanwhile. A write never shows in the call that made it, as before.
 - Handles are not part of a view: in a kept view, the handle of a player who left or of a world that unloaded no longer works.
 - A plugin's own settings files, its database and the progress of players are read as they are now, not from the view.

@@ -17,11 +17,6 @@ impl State {
             let moved = self.worlds.drop_heavy_views(self.cfg.view_memory);
             self.tell_views(moved);
         }
-        self.tell_applied();
-    }
-
-    /// Publishes what was just applied, and tells the plugins that wait for it.
-    pub(crate) fn tell_applied(&mut self) {
         let applied = self.worlds.publish_applied();
         self.tell_views(applied);
     }

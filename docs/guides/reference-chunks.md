@@ -48,7 +48,7 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 ## What the full check needs
 
-`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)). Record the small set of each, then the whole `structures` sets, because the small ones hold no village:
+`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)):
 
 ```
 cargo xtask reference-chunks --accept-eula --quick
@@ -79,66 +79,6 @@ cargo xtask reference-chunks --accept-eula --verify worlds/world --dimension end
 ```
 
 The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the region files of the dimension store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Its server has a port of its own (25599), so it can run next to a recording. Stop the orewyn instance first or the copy carries nothing of its `session.lock`.
-
-## The terrain parity check
-
-`cargo xtask parity` runs the terrain, features and light parity tests of `orewyn::storage` in a release build. The terrain test (`anvil_terrain_parity`) generates each target chunk of the recorded `terrain` sets with the generator of the dimension and compares every block state and biome with the recorded chunk. It skips the `order_dependent` chunks and counts them. A water or lava block that the generator left as air next to the same fluid is counted as fluid spread, not as a difference: vanilla ticks marked fluids when it promotes a chunk.
-
-| Option | Meaning |
-|---|---|
-| `--dimension overworld`, `nether` or `end` | One dimension (default: all) |
-| `--set terrain`, `features`, `light` or `structures` | One set (default: all but `structures`) |
-| `--full` | Every recorded chunk, not a sample of each seed |
-| `--quick` | The sample, and a missing recording is a failure (`OREWYN_PARITY_REQUIRE=1`) |
-
-## The structures parity check
-
-The common chunks of a seed hold almost no structure, so the overworld `structures` set also records 9 by 9 chunks around one village of each kind, a pillager outpost, an ancient city, trail ruins, trial chambers, strongholds and mineshafts, and an ocean monument, a cold and a warm ocean ruin, a shipwreck, a beached shipwreck, buried treasure, 5 by 5 chunks around a desert pyramid, a jungle temple, a swamp hut, an igloo and a ruined portal of each overworld kind, 15 by 15 chunks around one woodland mansion, and 5 by 5 chunks around one abandoned camp of each of its 18 kinds, and, on seed 424242424242, 5 by 5 chunks of a mangrove swamp (`crates/orewyn/src/bin/xtask/reference/landmarks.rs`). `cargo test -p orewyn --test it anvil_mangrove_parity --release` compares three whole chunks of that swamp, trees and all; with a recording from before the swamp was added it says so and passes, unless `OREWYN_PARITY_REQUIRE` is set. The Nether's set records 13 by 13 chunks around one fortress, bastion remnant, nether fossil and ruined portal. The End's set records one end city for each seed. `cargo test -p orewyn --test it anvil_structure_blocks_parity --release` compares every block, block entity and mineshaft chest minecart inside the pieces of villages, strongholds, mineshafts, pillager outposts, ancient cities, trail ruins, trial chambers, camps, woodland mansions, end cities, temples, swamp huts, igloos, ruined portals, those three and the ocean structures, decorated in vanilla's order, except what fluids and magma did after generation and two known one-block holes in an iceberg, and fails on a recording without one of them. Outside the boxes of a ruined portal it counts only netherrack, magma and jungle leaves. It also compares what the start chunks save.
-
-`cargo test -p orewyn --test it anvil_structure_parity --release -- --nocapture` computes the structure starts and references of the stored chunks around each target of the `structures` set and compares them with the chunks that vanilla wrote: the structure IDs, the piece boxes of jigsaw structures, strongholds, mineshafts, mansions, end cities and the ocean structures, and, for their starts, the NBT that orewyn would save, field by field (without `liquid_settings` and the decoration flags `hps`, `Chest` and `Mob`, and the heights that ocean ruins, shipwrecks and buried treasure find only when a chunk is decorated). It takes about 100 chunks of each seed, spread over the set; `OREWYN_PARITY_ALL=1` takes all. Without a recording the test says so and passes, except in the full `cargo xtask check`, and a recording without a structure fails it.
-
-`cargo test -p orewyn --test it anvil_structure_terrain_parity --release -- --nocapture` checks terrain adaptation: in the chunks of the `structures` set that hold blocks, it compares the blocks that the beardifier changes, outside the boxes of the pieces. Vanilla has run its feature step over them, so it leaves out the blocks that features write over stone, and a few others still differ: on seed 12345 (361 chunks) vanilla has orewyn's block in 421,261 of 444,646, and agrees on solid or not in 97.6%; the terrain without adaptation has the vanilla block in 74. It takes four chunks by default; `OREWYN_PARITY_ALL=1` takes all (8 minutes).
-
-## The features parity check
-
-`cargo test -p orewyn --test it anvil_features_parity --release -- --nocapture` (also part of `cargo xtask parity`) replays each recording of the `features` sets: it decorates chunks with `orewyn::vanilla::worldgen::features::FeatureWorld` in the order of `order.txt` and compares every block state id of a target chunk once nothing can write into it any more. No target is left out for its load order. The test has one function for each dimension (`OREWYN_PARITY_DIMENSION=nether` picks one) and one thread for each seed. Each target is promoted first, as the server does when a chunk becomes full. It counts apart what vanilla did after generation (fluid flowing into air, over the plants that it breaks or into blocks that hold it, bubble columns rising from magma and soul sand), as the terrain check does. It prints the first differing blocks of each chunk and a table of the most frequent pairs (what orewyn has against what vanilla has), which shows the feature type that is still wrong. Options, all environment variables:
-
-| Variable | Meaning |
-|---|---|
-| `OREWYN_PARITY_LIMIT=n` | Compare `n` targets of each seed (default 2), those far from spawn first because their replay is short |
-| `OREWYN_PARITY_ALL=1` | Compare all of them |
-| `OREWYN_PARITY_REQUIRE=1` | Fail when a recording is missing, with the command that records it |
-
-The test also replays the `features` set of each world preset, reading the preset from the recorded world, and checks the column of the world spawn. `anvil_structure_parity` compares the structure starts of the flat `structures` set.
-
-A single differing block fails the check ([ADR 0321](../adr/0321-features-parity-allows-no-difference.md)).
-
-For single feature types, compare in a synthetic world instead: `crates/orewyn/reference/vanilla/CarvedFeatureReference.java` runs the server's classes without any order.
-
-### Where the features stand
-
-With `OREWYN_PARITY_ALL=1` on the three recorded seeds (3,264 chunks of each dimension), one recording of 2026-12-23, the Nether matches vanilla in every block. In new recordings of the same day, the overworld of seeds 12345 and 424242424242 (2,176 chunks) does too. Traced chunks match the server block for block ([ADR 0320](../adr/0320-features-are-checked-against-a-trace-of-the-server.md)).
-
-Run `cargo xtask extract-data` again if your extract is older than 2026-12-23: its block flags mark no lava, and generation refuses them.
-
-The test `anvil_vanilla_reference` of `orewyn::storage` also reads the recorded chunks into the chunk model, writes them and reads them again. It takes 256 chunks of each recording, or all of them with `OREWYN_PARITY_ALL=1` and `--release`.
-
-## The block entity parity check
-
-`cargo test -p orewyn --test it anvil_block_entity_parity --release -- --nocapture` compares the block entities that decoration fills with those of the `features` set, field by field. It takes two chunks of each seed that hold one, or every one with `OREWYN_PARITY_ALL=1`, and skips the `order_dependent_blocks` chunks. A position whose block differs is counted and left to the features check. Without a recording the test says so and passes, except in the full `cargo xtask check`.
-
-## The light parity check
-
-The light that vanilla stores while it generates can be older than the blocks of its chunk: a feature of a later chunk places leaves next to a chunk that is already lit. So the light has a set of its own, `reference/<dimension>/light/<seed>/`, which the vanilla server makes from the `features` set ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)):
-
-```
-cargo xtask reference-chunks --accept-eula --set features --dimension nether
-cargo xtask reference-chunks --accept-eula --set light --dimension nether
-```
-
-A run without `--set` records the light set too. `--set light` removes the light from a copy of each recorded seed, loads it with the ticks frozen, and saves it again. It takes about a minute a seed.
-
-`cargo test -p orewyn --test it anvil_light_parity --release -- --nocapture` lights each target of the `light` set with `vanilla:lighting`, from the blocks of the chunk and its eight neighbours, and compares every sky and block light value with vanilla's. No chunk is skipped for the load order; a target whose neighbours are not all `full` is not compared. It takes 16 chunks of each seed; `OREWYN_PARITY_ALL=1` takes all.
 
 ## The client tests
 

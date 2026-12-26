@@ -14,7 +14,7 @@ fn scenario(command: &str) -> Scenario {
     Scenario::new()
         .plugin(package())
         .worlds(["lobby"])
-        .generated_world("lobby", "vanilla:overworld", 12_345)
+        .generated_world("lobby", "orewyn:flat", 12_345)
         .player("alice")
         .steps(30)
         .at(3, "alice", Action::Command(command.into()))

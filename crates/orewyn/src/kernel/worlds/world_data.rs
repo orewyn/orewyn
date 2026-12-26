@@ -72,9 +72,13 @@ impl Worlds {
 
     /// The worlds to save, which count as saved until they are marked again.
     pub(crate) fn take_changed_values(&self) -> BTreeSet<String> {
-        let book = self.values.write().ok();
-        book.map(|mut b| std::mem::take(&mut b.changed))
-            .unwrap_or_default()
+        let Ok(mut book) = self.values.write() else {
+            return BTreeSet::new();
+        };
+        if book.changed.is_empty() {
+            return BTreeSet::new();
+        }
+        std::mem::take(&mut book.changed)
     }
 
     /// Marks a world whose values were not written, so that it is tried again.

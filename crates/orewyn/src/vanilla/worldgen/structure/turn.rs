@@ -24,23 +24,6 @@ impl Rotation {
         Self::Counterclockwise90,
     ];
 
-    /// `getRotated`: this turn followed by `next`.
-    #[must_use]
-    pub fn then(self, next: Self) -> Self {
-        Self::ALL[(self as usize + next as usize) % 4]
-    }
-
-    /// The name that pieces save (`Rotation.LEGACY_CODEC`).
-    #[must_use]
-    pub fn saved_name(self) -> &'static str {
-        match self {
-            Self::None => "NONE",
-            Self::Clockwise90 => "CLOCKWISE_90",
-            Self::Clockwise180 => "CLOCKWISE_180",
-            Self::Counterclockwise90 => "COUNTERCLOCKWISE_90",
-        }
-    }
-
     /// The position turned about the origin (`StructureTemplate.transform`, no mirror).
     #[must_use]
     pub fn apply(self, [x, y, z]: Pos) -> Pos {
@@ -93,16 +76,6 @@ pub enum Mirror {
 }
 
 impl Mirror {
-    /// The name that pieces save (`Mirror.LEGACY_CODEC`).
-    #[must_use]
-    pub fn saved_name(self) -> &'static str {
-        match self {
-            Self::None => "NONE",
-            Self::LeftRight => "LEFT_RIGHT",
-            Self::FrontBack => "FRONT_BACK",
-        }
-    }
-
     /// The position flipped about the origin.
     #[must_use]
     pub fn apply(self, [x, y, z]: Pos) -> Pos {

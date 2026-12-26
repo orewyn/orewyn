@@ -12,8 +12,7 @@ pub const LIQUID: u64 = 1 << 3;
 pub const SOLID_RENDER: u64 = 1 << 6;
 /// `isCollisionShapeFullBlock`.
 pub const FULL_COLLISION: u64 = 1 << 7;
-/// The collision shape is empty.
-pub const NO_COLLISION: u64 = 1 << 8;
+
 /// The fluid state is a source.
 pub const FLUID_SOURCE: u64 = 1 << 9;
 /// The fluid state is not empty.

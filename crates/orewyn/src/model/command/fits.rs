@@ -31,6 +31,20 @@ fn selector(word: &str) -> bool {
     }
 }
 
+/// The bytes of the selector that starts `text`, if one does.
+#[must_use]
+pub fn selector_at(text: &str) -> Option<usize> {
+    let letter = text.strip_prefix('@')?.chars().next()?;
+    if !"pnraes".contains(letter) {
+        return None;
+    }
+    let tail = text.get(2..).unwrap_or_default();
+    if !tail.starts_with('[') {
+        return Some(2);
+    }
+    Some(2 + block_end(tail))
+}
+
 /// A coordinate of local space, `^` with an offset.
 fn local(word: &str) -> bool {
     word.strip_prefix('^')
@@ -57,15 +71,55 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
         | ArgKind::Poi
         | ArgKind::Item
         | ArgKind::World
-        | ArgKind::OfflinePlayer => true,
-        ArgKind::BlockPos => block_coordinate(word),
+        | ArgKind::OfflinePlayer
+        | ArgKind::Swizzle
+        | ArgKind::Id
+        | ArgKind::Resource(_)
+        | ArgKind::ResourceOrTag(_)
+        | ArgKind::Quoted
+        | ArgKind::Component
+        | ArgKind::NbtTag
+        | ArgKind::NbtPath
+        | ArgKind::ItemPredicate
+        | ArgKind::Slot
+        | ArgKind::Slots
+        | ArgKind::Particle
+        | ArgKind::Message => true,
+        ArgKind::IntRange => bounds_of::<i32>(word).is_some(),
+        ArgKind::FloatRange => bounds_of::<f64>(word).is_some(),
+        ArgKind::Uuid => uuid::Uuid::try_parse(word).is_ok(),
+        ArgKind::Nbt => word.starts_with('{'),
+        ArgKind::BlockPos | ArgKind::ColumnPos => block_coordinate(word),
         ArgKind::Int { min, max } => word.parse::<i32>().is_ok_and(|v| v >= *min && v <= *max),
         ArgKind::Bool => word == "true" || word == "false",
         ArgKind::Player | ArgKind::Players | ArgKind::Entity | ArgKind::Entities => selector(word),
-        ArgKind::Position | ArgKind::Rotation => coordinate(word),
+        ArgKind::Position | ArgKind::Rotation | ArgKind::Angle | ArgKind::Vec2 => coordinate(word),
         ArgKind::Choice(c) => c.iter().any(|c| c == word),
         ArgKind::Decimal { .. } | ArgKind::Duration => why(kind, word).is_none(),
     }
+}
+
+/// Whether `text` is one SNBT value.
+#[cfg(feature = "instance")]
+pub(crate) fn is_snbt(text: &str) -> bool {
+    // The reader takes a compound, so the value goes in as its only one.
+    let held = crate::wire::nbt::snbt::parse(&format!("{{v:{text}}}"));
+    held.is_ok_and(|c| c.iter().count() == 1)
+}
+
+/// The two ends of a range: `a`, `a..b`, `..b` or `a..`.
+pub(crate) fn bounds_of<T: std::str::FromStr + Copy + PartialOrd>(
+    word: &str,
+) -> Option<(Option<T>, Option<T>)> {
+    let (min, max) = word.split_once("..").unwrap_or((word, word));
+    let end = |t: &str| {
+        (!t.is_empty())
+            .then(|| t.parse().ok())
+            .map_or(Ok(None), |v| v.map(Some).ok_or(()))
+    };
+    let (min, max): (Option<T>, Option<T>) = (end(min).ok()?, end(max).ok()?);
+    let ordered = min.zip(max).is_none_or(|(a, b)| a <= b);
+    ((min.is_some() || max.is_some()) && ordered).then_some((min, max))
 }
 
 /// The ticks that a time means: a number with `d`, `s`, `t` or no unit, as in vanilla.
@@ -140,7 +194,7 @@ pub(super) fn block_end(rest: &str) -> usize {
         match c {
             '{' | '[' => depth += 1,
             '}' | ']' => depth = depth.saturating_sub(1),
-            '"' | '\'' if depth > 0 => quote = Some(c),
+            '"' | '\'' if depth > 0 || at == 0 => quote = Some(c),
             ' ' if depth == 0 => return at,
             _ => {}
         }
@@ -151,7 +205,15 @@ pub(super) fn block_end(rest: &str) -> usize {
 /// Whether an argument may hold spaces inside brackets and quotes.
 pub(super) fn spans(kind: &ArgKind, word: Option<&(usize, &str)>) -> bool {
     match kind {
-        ArgKind::Block | ArgKind::BlockPredicate => true,
+        ArgKind::Block
+        | ArgKind::BlockPredicate
+        | ArgKind::Quoted
+        | ArgKind::Component
+        | ArgKind::Nbt
+        | ArgKind::NbtTag
+        | ArgKind::NbtPath
+        | ArgKind::ItemPredicate
+        | ArgKind::Particle => true,
         ArgKind::Player | ArgKind::Players | ArgKind::Entity | ArgKind::Entities => {
             word.is_some_and(|(_, w)| w.starts_with('@'))
         }

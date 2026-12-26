@@ -1,6 +1,6 @@
 format = 1
 id = "world:survival"
-# Players 1000 blocks apart on `vanilla:overworld` in survival on hard, so that the size is the
+# Players 1000 blocks apart on `orewyn:flat` in survival on hard, so that the size is the
 # number of simulated areas, long enough that the spawn cycle has filled them. Resistance keeps
 # the players alive; y = 100 is above the ground of this seed, within reach of spawning.
 stressor = "players far apart"
@@ -22,7 +22,7 @@ extra = '''
 default = "orewyn:world"
 view-distance = 8
 [worlds."orewyn:world"]
-generator = "vanilla:overworld"
+generator = "orewyn:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
 game-mode = "survival"

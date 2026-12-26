@@ -12,19 +12,29 @@ pub(super) struct Argument {
 /// The marker for a kind of the command grammar.
 fn marker(kind: &str) -> Option<&'static str> {
     Some(match kind {
-        "word" | "text" | "item" | "block" | "world" => "Str",
+        "word" | "text" | "item" | "block" | "world" | "block_predicate" | "structure"
+        | "biome" | "poi" | "swizzle" | "id" | "uuid" | "string" | "component" | "nbt"
+        | "nbt_tag" | "nbt_path" | "item_predicate" | "slot" | "slots" | "particle" | "message" => {
+            "Str"
+        }
+        "block_pos" => "BlockPos",
+        "rotation" => "Rotation",
+        "vec2" => "Vec2",
+        "column_pos" => "Column",
+        "int_range" | "float_range" => "Range",
         "bool" => "Bool",
         "player" => "Player",
         "players" => "Players",
         "position" => "Position",
         "int" => "Int",
-        "decimal" => "Decimal",
+        "decimal" | "angle" => "Decimal",
         "duration" => "Duration",
         "entity" => "Entity",
         "entities" => "Entities",
         "offline_player" => "Profile",
         k if k.starts_with("int(") => "Int",
         k if k.starts_with("decimal(") => "Decimal",
+        k if k.starts_with("resource(") || k.starts_with("resource_or_tag(") => "Str",
         k if k.contains('|') => "Str",
         _ => return None,
     })

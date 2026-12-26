@@ -166,14 +166,6 @@ impl WorldgenData {
     }
 }
 
-impl WorldgenData {
-    /// The path of the `data/vanilla/<version>/reports/biome_parameters/<preset>.json` report
-    /// that sits beside the worldgen data.
-    pub(crate) fn biome_parameters(vanilla_dir: &Path, preset: &str) -> PathBuf {
-        vanilla_dir.join(format!("reports/biome_parameters/{preset}.json"))
-    }
-}
-
 /// The IDs of a holder set of the data: one ID, or a list of them.
 pub(crate) fn ids(value: &Value) -> Vec<String> {
     match value {

@@ -44,7 +44,8 @@ impl State {
         if self.blocks.waits_to_flush() {
             self.flush_blocks();
         }
-        self.tell_applied();
+        // Entities are published at the end of a tick, so who waits is told then.
+        self.worlds.publish_view();
     }
 
     /// The next point between two steps of the tick.

@@ -109,15 +109,7 @@ default = "linear"
 [scenario."world:explore"]
 default = "linear"
 
-# The same flight on `vanilla:overworld`. More than a few players ask for more than 4 cores make;
-# that holds back the chunks and not the ticks.
-[scenario."world:explore-vanilla"]
-default = "linear"
-
 [scenario."world:join-burst"]
-default = "linear"
-
-[scenario."world:explore-nether"]
 default = "linear"
 
 # A save writes each changed chunk once, so its cost follows the changed chunks.

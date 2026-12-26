@@ -8,24 +8,6 @@ use super::{ChunkData, Region};
 /// An entity that a structure placed.
 #[derive(Debug, Clone, PartialEq)]
 pub enum StructureEntity {
-    /// A chest minecart, with the loot table that fills it when it is first opened.
-    ChestCart {
-        /// The block of its rail.
-        at: [i32; 3],
-        /// The name of its loot table.
-        loot_table: &'static str,
-        /// The seed of its loot.
-        seed: i64,
-    },
-    /// An item frame with one item in it.
-    ItemFrame {
-        /// The block it occupies.
-        block: [i32; 3],
-        /// The side it faces, 0 (down) to 5 (east).
-        facing: u8,
-        /// The name of the item in it.
-        item: &'static str,
-    },
     /// An armour stand of a structure template.
     ArmorStand {
         /// The block it stands in.
@@ -63,31 +45,6 @@ impl StructureEntity {
         let block = self.block();
         let [x, y, z] = block.map(f64::from);
         let saved = match *self {
-            Self::ChestCart {
-                loot_table, seed, ..
-            } => data(
-                "minecraft:chest_minecart",
-                [x + 0.5, y + 0.5, z + 0.5],
-                [
-                    ("LootTable", Tag::String(loot_table.into())),
-                    ("LootTableSeed", Tag::Long(seed)),
-                ],
-            ),
-            Self::ItemFrame { facing, item, .. } => {
-                let stack = Compound::from([
-                    ("id".into(), Tag::String(item.into())),
-                    ("count".into(), Tag::Int(1)),
-                ]);
-                data(
-                    "minecraft:item_frame",
-                    [x + 0.5, y + 0.5, z + 0.5],
-                    [
-                        ("block_pos", Tag::IntArray(block.to_vec())),
-                        ("Facing", Tag::Byte(facing.cast_signed())),
-                        ("Item", Tag::Compound(stack)),
-                    ],
-                )
-            }
             Self::EndCrystal { yaw, .. } => data(
                 "minecraft:end_crystal",
                 [x + 0.5, y, z + 0.5],
@@ -104,9 +61,7 @@ impl StructureEntity {
     /// The block that it is in.
     const fn block(&self) -> [i32; 3] {
         match self {
-            Self::ChestCart { at, .. } => *at,
-            Self::ItemFrame { block, .. }
-            | Self::ArmorStand { block, .. }
+            Self::ArmorStand { block, .. }
             | Self::EndCrystal { block, .. }
             | Self::Mob { block, .. } => *block,
         }

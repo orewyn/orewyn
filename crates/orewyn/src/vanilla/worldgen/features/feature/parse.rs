@@ -74,7 +74,7 @@ impl Feature {
                     return Ok(Self::Nether(Box::new(nether)));
                 }
                 lib.note_unsupported(other);
-                Self::Unsupported(other.to_owned())
+                Self::Unsupported
             }
         })
     }
