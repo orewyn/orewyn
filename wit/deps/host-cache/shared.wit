@@ -1,0 +1,31 @@
+package host:cache@0.1.0;
+
+/// A cache that all copies of one plugin share: the copy that generates on one thread reads
+/// what the copy on another thread computed. Needs the permission `host:cache/use`. It works
+/// in every copy, in a generator copy and in a job.
+///
+/// The cache is bounded by `plugin-limits.shared-cache-mib` and a reload empties it, so a
+/// value can be missing at any time. Compute it again then: what a plugin does must never
+/// depend on whether the value was there.
+///
+/// A claim says "I am computing this". It holds until the value is put, and at the latest
+/// until the call that made it ends, however it ends.
+///
+/// orewyn:contract host
+interface shared {
+  /// The value of `key`, if the cache has it.
+  get: func(key: list<u8>) -> result<option<list<u8>>, string>;
+
+  /// Claims `key`. True: the caller has to compute the value. False: the value is there, or
+  /// another copy holds the claim.
+  claim: func(key: list<u8>) -> result<bool, string>;
+
+  /// Waits for the value of a key that another copy claimed. No value: nobody is computing
+  /// it, waiting could never end, or it took longer than this call can wait. Compute it
+  /// then.
+  wait: func(key: list<u8>) -> result<option<list<u8>>, string>;
+
+  /// Keeps `value` for `key` and ends the claim. A value larger than the whole cache is not
+  /// kept.
+  put: func(key: list<u8>, value: list<u8>) -> result<_, string>;
+}

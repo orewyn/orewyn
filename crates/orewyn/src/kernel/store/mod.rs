@@ -5,10 +5,12 @@
 //! order and never touches a hash map.
 
 mod array;
+mod staged;
 
 use std::collections::BTreeMap;
 
 pub use array::ComponentArray;
+pub(crate) use staged::Staged;
 
 /// A stable 64-bit entity ID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -109,6 +111,14 @@ impl Store {
         EntityId(self.next)
     }
 
+    /// Makes a reserved ID a live entity. Reserved IDs may enter out of order.
+    fn enter(&mut self, id: EntityId) {
+        if let Err(at) = self.live.binary_search(&id) {
+            self.live.insert(at, id);
+            self.layout = self.layout.wrapping_add(1);
+        }
+    }
+
     /// Removes an entity and all its components. Returns whether it existed.
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let Ok(at) = self.live.binary_search(&id) else {
@@ -132,9 +142,22 @@ impl Store {
         if self.live.binary_search(&id).is_err() {
             return Err(StoreError::NoEntity(id));
         }
+        self.check(component, row)?;
+        let Some(array) = self.arrays.get_mut(component) else {
+            return Ok(());
+        };
+        self.changed.push(id);
+        if array.set(id, row) {
+            self.layout = self.layout.wrapping_add(1);
+        }
+        Ok(())
+    }
+
+    /// Whether the component type exists and `row` has its size.
+    fn check(&self, component: &str, row: &[u8]) -> Result<(), StoreError> {
         let array = self
             .arrays
-            .get_mut(component)
+            .get(component)
             .ok_or_else(|| StoreError::UnknownComponent(component.to_owned()))?;
         if row.len() != array.size() {
             return Err(StoreError::WrongSize {
@@ -142,10 +165,6 @@ impl Store {
                 expected: array.size(),
                 got: row.len(),
             });
-        }
-        self.changed.push(id);
-        if array.set(id, row) {
-            self.layout = self.layout.wrapping_add(1);
         }
         Ok(())
     }

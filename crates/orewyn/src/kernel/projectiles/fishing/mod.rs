@@ -135,7 +135,7 @@ impl State {
         let mut entity = Entity::new(world.clone(), uuid, kind, position);
         entity.velocity = velocity;
         entity.rotation = super::step::facing(velocity);
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, &world);
         self.entities.add(id, entity);
         let on = self.enchantments_of(rod);
         let level = |kind| {

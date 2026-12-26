@@ -5,7 +5,7 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 
 [fingerprint]
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "4f5087dcade1197f"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "b9464aef0a2b738a"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "4f5526d5b06e4dd6"
 "crates/orewyn/src/bin/cargo-orewyn/data.rs" = "a9d8b69dfe13e610"
 "crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "3d0a49184f2c1e1b"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "d86af8b654a4b8d5"
@@ -17,9 +17,9 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 "crates/orewyn/src/bin/cargo-orewyn/skills/tests.rs" = "b04930f86a3523c0"
 "crates/orewyn/src/bin/cargo-orewyn/test.rs" = "eeeb519336f7dbea"
 "crates/orewyn/src/plugin/manifest.rs" = "2e754435be95de92"
-"docs/guides/sdk/concepts.md" = "88511667ce193487"
+"docs/guides/sdk/concepts.md" = "9d697778c7c1f728"
 "docs/guides/sdk/getting-started.md" = "8e1c9b243b50739e"
-"docs/guides/sdk/limits.md" = "862c1c5f3213c5d7"
+"docs/guides/sdk/limits.md" = "12870a8ccaceb184"
 "skills/orewyn-plugin-start/examples/online-motd/Cargo.toml" = "0b312ecb6e24334e"
 "skills/orewyn-plugin-start/examples/online-motd/clippy.toml" = "ed22a16db49a56e0"
 "skills/orewyn-plugin-start/examples/online-motd/orewyn.toml" = "67c6cbdabb66fb37"

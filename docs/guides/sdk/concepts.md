@@ -28,7 +28,7 @@ A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writ
 
 ## Errors
 
-Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's message text. A handler that returns `Err` or traps is counted against the plugin; a plugin that traps repeatedly is turned off ([plugins guide](../plugins.md)).
+Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's message text. A handler that returns `Err` or traps is counted against the plugin; a plugin that traps repeatedly is turned off, unless a world uses it ([plugins guide](../plugins.md#plugins-that-a-world-uses)).
 
 ## Preview status
 

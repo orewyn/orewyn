@@ -3,6 +3,7 @@
 
 mod build;
 mod checks;
+mod keep;
 mod kinds;
 mod live;
 mod schema;
@@ -44,7 +45,7 @@ pub(crate) fn apply_record(
     record: &crate::kernel::replay::ReloadRecord,
 ) -> Result<(), String> {
     let inputs = checks::inputs_from_record(live, ctx, record)?;
-    let candidate = checks::candidate(live, inputs)?;
+    let candidate = checks::candidate(ctx, live, inputs)?;
     let Some(built) = build::build(ctx, live, candidate)? else {
         return Ok(());
     };

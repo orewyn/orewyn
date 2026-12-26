@@ -1,4 +1,4 @@
-//! `test:flat`: a flat world generator as a WebAssembly foundation.
+//! `test:flat`: a flat world generator as a WebAssembly plugin.
 //!
 //! It is the smallest real implementation of `orewyn:world-gen/api`: one step that takes an empty
 //! chunk to `features`, filling it with bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in
@@ -13,6 +13,8 @@ extern crate alloc;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use orewyn::Error;
+use orewyn::cache;
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
 use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
@@ -56,6 +58,12 @@ impl Flat {
         let (bedrock, stone) = (state("minecraft:bedrock")?, state("minecraft:stone")?);
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
         let bottom = chunk.dimension.min_y;
+        // What the copies share: one of them makes it, and the others read it. The claim of
+        // `left` is never put, so it ends with the call.
+        let layers = cache::get_or_make(b"layers", || Ok::<_, Error>(alloc::vec![GROUND as u8]))
+            .map_err(|e| e.to_string())?;
+        cache::claim(b"left").map_err(|e| e.to_string())?;
+        let ground = i32::from(*layers.first().ok_or("no layers")?);
         // Sections of nothing but stone are filled at once. Setting their blocks one by one
         // costs a large part of the hard deadline, and a busy machine then traps the call.
         let strategy = chunk.formats.blocks;
@@ -63,7 +71,7 @@ impl Flat {
             section.blocks = PalettedContainer::filled(strategy, stone);
         }
         // The bottom section holds the bedrock, and the top one ends below its last layer.
-        let top = bottom + GROUND;
+        let top = bottom + ground;
         for y in (bottom..bottom + 16).chain(top - top.rem_euclid(16)..=top) {
             let block = if y == bottom { bedrock } else { stone };
             for z in 0..16 {

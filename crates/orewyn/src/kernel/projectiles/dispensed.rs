@@ -151,7 +151,7 @@ impl State {
         let velocity = way.map(|v| v * config.speed);
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
         let mut entity = Entity::new(world.to_owned(), uuid, entity_kind, start);
         entity.velocity = velocity;

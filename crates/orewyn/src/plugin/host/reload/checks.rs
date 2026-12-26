@@ -104,13 +104,14 @@ pub(crate) fn inputs_from_record(
 }
 
 /// Checks everything that a reload set would change.
-pub(crate) fn candidate(live: &Live, inputs: Inputs) -> Result<Candidate, String> {
+pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Candidate, String> {
     let Inputs {
-        packages,
+        mut packages,
         settings,
         events,
         config_text,
     } = inputs;
+    super::keep::packages(ctx, live, &mut packages)?;
     let (mut manifests, _, _) = collect(&packages, Vec::new()).map_err(|e| e.to_string())?;
     manifests.extend(
         live.manifests
@@ -132,7 +133,7 @@ pub(crate) fn candidate(live: &Live, inputs: Inputs) -> Result<Candidate, String
     for id in gone_ids {
         off.insert(id, "turned off: its package was removed".to_owned());
     }
-    keep_natives(live, &settings, &mut off);
+    super::keep::running(ctx, live, &mut off);
     let (graph, report) = plan(&manifests, &off, &settings, &events).map_err(|e| e.to_string())?;
     for w in &report.warnings {
         tracing::warn!("{w}");
@@ -153,31 +154,6 @@ pub(crate) fn candidate(live: &Live, inputs: Inputs) -> Result<Candidate, String
         manifests,
         graph,
     })
-}
-
-/// A native plugin keeps the state it started in: a change to its
-/// toggle applies at the next start.
-fn keep_natives(live: &Live, settings: &PluginSettings, off: &mut BTreeMap<PluginId, String>) {
-    for id in &live.natives {
-        let was_on = live.graph.enabled.contains(id);
-        let off_now = off.contains_key(id);
-        if was_on != off_now {
-            continue;
-        }
-        tracing::warn!(
-            plugin.id = %id,
-            "the config changes the native plugin {id}; a native plugin changes only with a restart, so this applies at the next start"
-        );
-        if was_on {
-            off.remove(id);
-        } else {
-            off.insert(
-                id.clone(),
-                "turned off at the start; a change applies at the next start".to_owned(),
-            );
-        }
-    }
-    let _ = settings;
 }
 
 /// A plugin that runs must not lose an approval, and a plugin that the set

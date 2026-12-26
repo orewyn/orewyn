@@ -1,0 +1,7 @@
+# A generator that traps: on every tenth chunk step of a copy, and each time for the chunk 3 3.
+[[plugin]]
+id = "test:faulty"
+version = "0.1.0"
+
+[plugin.provides]
+"orewyn:world-gen/api" = "0.2"

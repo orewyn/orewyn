@@ -73,6 +73,7 @@ impl State {
             match change {
                 Change::Replace { manifest, .. } => {
                     self.diagnostics.trap_totals.remove(&manifest.id);
+                    self.diagnostics.recent_traps.remove(&manifest.id);
                 }
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
@@ -106,6 +107,7 @@ impl State {
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
+        self.diagnostics.recent_traps.remove(id);
         tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 

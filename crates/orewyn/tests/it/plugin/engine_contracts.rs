@@ -27,13 +27,15 @@ fn a_manifest_with_the_removed_key_kind_loads_and_is_marked() {
 }
 
 #[test]
-fn a_plugin_provides_engine_contracts_beside_events_and_its_own_contracts() {
+fn one_plugin_provides_contracts_hears_an_event_and_claims_a_block() {
     let m = parse(
         "[provides]\n\"test:engine-motion/api\" = \"1.0\"\n\"test:engine-collision/api\" = \"1.0\"\n\
-         \"acme:physics/api\" = \"0.1\"\n[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n",
+         \"acme:physics/api\" = \"0.1\"\n[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\"]\n[blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n",
     );
     assert_eq!(m.provides.len(), 3);
     assert_eq!(m.events.len(), 1);
+    assert_eq!(m.blocks.len(), 1);
 }
 
 #[test]

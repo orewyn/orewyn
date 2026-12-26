@@ -19,6 +19,9 @@ interface state {
     forced: bool,
   }
 
+  /// The player's name, as the player joined with it.
+  name: func(player: player-handle) -> result<string, string>;
+
   /// The player's respawn point; `none` for the spawn point of the world.
   respawn-point: func(player: player-handle) -> result<option<respawn-point-row>, string>;
 

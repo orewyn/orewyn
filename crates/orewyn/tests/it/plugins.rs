@@ -12,6 +12,7 @@ mod conflicts;
 mod connection;
 mod console_commands;
 mod contracts;
+mod critical;
 mod data;
 mod database;
 mod dialogs;

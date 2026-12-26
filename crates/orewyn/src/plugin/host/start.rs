@@ -1,5 +1,6 @@
 //! Starts one WebAssembly plugin: its one copy, and its contracts.
 
+use crate::plugin::host::shared_cache::SharedCache;
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
@@ -101,6 +102,7 @@ pub(crate) fn code(
         limits: limits_of(env, manifest),
         telemetry: Arc::clone(&env.services.telemetry),
         clock: env.engine.clock(),
+        cache: Arc::new(SharedCache::new(env.limits.shared_cache_mib)),
         state_max: env.state_max,
     }))
 }

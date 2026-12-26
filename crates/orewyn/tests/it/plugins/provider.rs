@@ -1,5 +1,4 @@
-//! A plugin that provides contracts, hears events and claims a block, and the rules for
-//! native plugins.
+//! A plugin that provides contracts and hears events, and the rules for native plugins.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -101,15 +100,9 @@ async fn a_hard_dependent_is_disabled_with_the_plugin() {
 }
 
 #[tokio::test]
-async fn one_plugin_provides_hears_and_claims_and_a_kind_key_only_warns() {
+async fn one_plugin_provides_and_hears_and_a_kind_key_only_warns() {
     logs::capture();
-    let dir = dir(|m| {
-        let claim = "[permissions]\nrequest = [\"host:blocks/behaviour\"]\n\
-                     [blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n\
-                     [provides]";
-        m.replace("id = \"acme:ff\"", "id = \"acme:ff\"\nkind = \"extension\"")
-            .replacen("[provides]", claim, 1)
-    });
+    let dir = dir(|m| m.replace("id = \"acme:ff\"", "id = \"acme:ff\"\nkind = \"extension\""));
     let instance = plugins::start(&dir, "").await;
     let _player = join(&instance).await;
     wait_for(&instance, "speed 4, boosted 7, stand yes").await;

@@ -189,6 +189,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         bands: parts.events_settings.bands.clone(),
         max_child_depth: parts.events_settings.max_child_depth,
         store: Store::new(),
+        staged: crate::kernel::store::Staged::default(),
         handles: parts.handles,
         events: parts.events,
         slots: parts.slots,

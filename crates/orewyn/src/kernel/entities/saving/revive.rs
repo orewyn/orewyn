@@ -68,7 +68,7 @@ impl State {
                 return Err(None);
             }
         }
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         let mut entity = Entity::new(
             world.to_owned(),
             self.free_uuid(saved.uuid, id),
@@ -91,7 +91,7 @@ impl State {
         }
         let owner = saved.state.iter().flat_map(|s| &s.owner);
         for (name, _, row) in owner.flat_map(|o| &o.components) {
-            if let Err(e) = self.store.set(id, name, row) {
+            if let Err(e) = self.staged.set(&mut self.store, world, (id, name), row) {
                 tracing::warn!(
                     minecraft.entity.component = name,
                     exception.message = %e,

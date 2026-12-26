@@ -121,6 +121,8 @@ pub(crate) fn prepare(
         &registry,
     );
     let report = crate::plugin::host::collect::report_of(&graph, &loaded);
+    let generators = pipeline.generators.iter().map(|g| g.plugin());
+    crate::plugin::host::required::check(&manifests, generators, &graph, &loaded.failed)?;
     let (graph_copy, providers) = (graph.clone(), loaded.providers);
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {

@@ -8,6 +8,7 @@
 #![deny(clippy::indexing_slicing)]
 
 mod allow;
+mod backoff;
 mod bindings;
 mod boot;
 mod cache;
@@ -31,6 +32,7 @@ pub(crate) mod folders;
 mod host_advancements;
 mod host_api;
 mod host_blocks;
+mod host_cache;
 mod host_causes;
 mod host_clients;
 mod host_cluster;
@@ -85,9 +87,11 @@ mod prepare;
 mod provider;
 mod reload;
 mod render;
+mod required;
 mod services;
 mod setup;
 mod shared;
+mod shared_cache;
 mod spares;
 mod start;
 mod station_call;

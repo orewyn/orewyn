@@ -39,6 +39,8 @@ use crate::kernel::worlds::Worlds;
 /// Everything the tick loop owns.
 pub(crate) struct State {
     pub store: Store,
+    /// What the steps of the simulation do to the store, until each step ends.
+    pub staged: crate::kernel::store::Staged,
     pub handles: SharedHandles,
     pub events: EdgeEvents,
     pub slots: Vec<PluginSlot>,

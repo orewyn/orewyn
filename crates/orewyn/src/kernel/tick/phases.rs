@@ -36,6 +36,7 @@ impl State {
 
     /// Sets where a player is, in the kernel and in the component.
     pub(crate) fn set_position(&mut self, entity: EntityId, position: Position) {
+        let name = self.members.get(&entity).map_or("", String::as_str);
         let world = self.members.get(&entity).map_or(
             Handle {
                 slot: u32::MAX,
@@ -43,7 +44,10 @@ impl State {
             },
             |w| self.handles.ensure_world(w),
         );
-        let _ = self.store.set(entity, POSITION, &position.row(world));
+        let row = position.row(world);
+        let _ = self
+            .staged
+            .set(&mut self.store, name, (entity, POSITION), &row);
         self.activity.place(entity, position);
     }
 

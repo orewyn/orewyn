@@ -27,6 +27,8 @@ Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the wor
 
 Every call has the deadline of a job (`plugin-limits.job-deadline-ms`, 10 seconds) and runs on a copy of the plugin that is there for it, so it does not see what an earlier call left in memory. A plugin with state hooks keeps one copy and has the hard deadline.
 
+A step that returns an error or traps is tried again with a new copy, at once, then after 1 second, doubling to 1 minute. A generator that a world uses is [never turned off](../plugins.md#plugins-that-a-world-uses), so write each step so that it gives the same chunk at every try.
+
 A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn_shared::world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A slow generator still makes few chunks, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `test/plugins/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore
@@ -37,6 +39,21 @@ impl Flat {
         Ok(StatusPlan::single(Status::Features).encode())
     }
 ```
+
+## Share values between the copies
+
+The instance runs `generate` on one copy of the plugin for each thread, and each copy has its own memory. What one copy keeps in a variable, the others compute again. Put what many chunks read, such as the terrain of the chunks around, in the shared cache (`orewyn::cache`, permission `host:cache/use`, [ADR i1712](../../adr/i1712-the-copies-of-a-plugin-share-a-cache.md)):
+
+```rust,ignore
+// test/plugins/flat/src/lib.rs
+        let layers = cache::get_or_make(b"layers", || Ok::<_, Error>(alloc::vec![GROUND as u8]))
+```
+
+`get_or_make` gives the cached value, waits for the copy that computes it now, or computes it and keeps it for the others. For finer control use `get`, `claim`, `wait` and `put`: after a `claim` that gives `false`, a copy can do other work before it waits.
+
+- Put into the key everything that the value depends on: the seed, the dimension and the position.
+- A value can be missing at any time. The cache holds at most `plugin-limits.shared-cache-mib`, and a reload empties it. The chunks must be the same without it.
+- A value is copied into and out of the copy, so keep it for work that costs far more than that.
 
 ## Block states and heightmaps
 
@@ -121,5 +138,5 @@ The four functions of the contract hand on to the helper: `orewyn::baked::status
 
 ## What to know
 
-- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native plugin. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker ([share values between them](#share-values-between-the-copies)), but it is still slower than native code: a heavy generator belongs in a native plugin. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.

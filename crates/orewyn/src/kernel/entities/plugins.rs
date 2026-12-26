@@ -66,7 +66,7 @@ impl State {
             self.worlds.forget_entities(|k| *k == key);
             return;
         };
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, &key.world);
         let mut entity = Entity::new(key.world.clone(), uuid_of(&key, id), kind, position);
         entity.rotation = rotation;
         entity.owner = Some(key.clone());
