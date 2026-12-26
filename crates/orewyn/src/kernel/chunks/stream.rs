@@ -10,6 +10,7 @@ use orewyn_shared::world::ChunkPos;
 
 use super::state::{Reports, chunk_of};
 use super::world::{Report, WorldChunks};
+use crate::kernel::due::Held;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -135,21 +136,7 @@ impl State {
         for stream in self.streams.values_mut() {
             stream.center = None;
         }
-        self.play.view_due = self.clients.keys().copied().collect();
-    }
-
-    /// Queues the view distance if it is due, and keeps it due if it does not fit.
-    /// Whether the client has it, so that chunks of its view may follow.
-    fn tell_view_distance(&mut self, entity: EntityId) -> bool {
-        if !self.play.view_due.contains(&entity) {
-            return true;
-        }
-        let view = self.player_settings.view_distance;
-        let told = self.push(entity, PlayerCommand::ViewDistance(view));
-        if told {
-            self.play.view_due.remove(&entity);
-        }
-        told
+        self.owe_all(Held::ViewDistance);
     }
 
     /// Sends every chunk of a world again to the clients that have it.
@@ -196,11 +183,8 @@ impl State {
     pub(crate) fn stream_chunks(&mut self, changed: &Reports) {
         self.tell_fakes();
         self.streams.retain(|e, _| self.clients.contains_key(e));
-        self.play.view_due.retain(|e| self.clients.contains_key(e));
         // Also for the players of a world without chunks.
-        for entity in self.play.view_due.clone() {
-            self.tell_view_distance(entity);
-        }
+        self.tell_due();
         if self.chunks.is_empty() {
             return;
         }
@@ -230,10 +214,10 @@ impl State {
             let batch: Vec<_> = fresh.iter().filter_map(|p| chunks.full(*p)).collect();
             // A player who joined as the distance changed was told the old one.
             if changed_since_load && entered {
-                self.play.view_due.insert(entity);
-                self.tell_view_distance(entity);
+                self.owe(entity, Held::ViewDistance);
+                self.tell_held(entity, Held::ViewDistance);
             }
-            if !self.play.view_due.contains(&entity)
+            if !self.owes(entity, Held::ViewDistance)
                 && self.tell_view(entity)
                 && (batch.is_empty() || self.push(entity, PlayerCommand::Chunks(batch)))
                 && let Some(stream) = self.streams.get_mut(&entity)
