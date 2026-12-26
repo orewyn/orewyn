@@ -12,11 +12,11 @@ interface write {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// Spawns the NPC with this number in a world, or changes it. `name` is
-  /// the name above its head, 1 to 16 characters. `pose` is `x y z yaw pitch`,
-  /// then `sneaking` when it sneaks. `skin` is the `textures` property of a game
+  /// the name above its head, 1 to 16 characters. It stands at `x`, `y`, `z`
+  /// and looks to `yaw` and `pitch`. `skin` is the `textures` property of a game
   /// profile as its value, a space and its signature; empty gives a default
   /// skin. `skin-parts` holds the bits of the visible skin layers.
-  spawn: func(target: world-handle, npc: u32, name: string, pose: string, skin: string, skin-parts: u8) -> result<_, string>;
+  spawn: func(target: world-handle, npc: u32, name: string, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, sneaking: bool, skin: string, skin-parts: u8) -> result<_, string>;
 
   /// Removes the NPC with this number. Does nothing when there is none.
   remove: func(target: world-handle, npc: u32) -> result<_, string>;
@@ -47,9 +47,9 @@ interface write {
   /// Plays `swing`, `swing-off-hand` or `hurt` for those who see the NPC.
   animate: func(target: world-handle, npc: u32, animation: string) -> result<_, string>;
 
-  /// Turns the NPC to `yaw pitch` for one viewer who sees it. It looks so to
+  /// Turns the NPC to `yaw` and `pitch` for one viewer who sees it. It looks so to
   /// the viewer until it moves, or until the viewer gets it again.
-  turn: func(target: world-handle, npc: u32, viewer: player-handle, angles: string) -> result<_, string>;
+  turn: func(target: world-handle, npc: u32, viewer: player-handle, yaw: f32, pitch: f32) -> result<_, string>;
 
   /// Hides the NPC with this number in a world from one viewer. It lasts, also
   /// across reconnects of the viewer and for a new NPC with the number, until

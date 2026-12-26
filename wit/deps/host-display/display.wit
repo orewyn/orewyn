@@ -110,19 +110,19 @@ interface write {
   /// Shows this player the world's own weather again.
   reset-player-weather: func(player: player-handle) -> result<_, string>;
 
-  /// Shows this player another world border. `square` is `x z size`: the centre
-  /// and the width in blocks. The screen edge turns red within `warning` blocks of
+  /// Shows this player another world border, with the centre `x`, `z` and the
+  /// width `size` in blocks. The screen edge turns red within `warning` blocks of
   /// it. The server holds nobody to it; the client itself does not walk through it.
-  player-border: func(player: player-handle, square: string, warning: u32) -> result<_, string>;
+  player-border: func(player: player-handle, x: f64, z: f64, size: f64, warning: u32) -> result<_, string>;
 
   /// Shows this player the world's own border again.
   reset-player-border: func(player: player-handle) -> result<_, string>;
 
   /// Shows particles to this player. `particle` is a vanilla particle that
   /// takes no options, such as `flame` or `heart` (`minecraft:` may come
-  /// first). `at` is `x y z dx dy dz`: the centre, and the spread on each
-  /// axis in blocks. `count` is at most 1000.
-  particle: func(player: player-handle, particle: string, at: string, count: u32) -> result<_, string>;
+  /// first). `x`, `y`, `z` are the centre, and `dx`, `dy`, `dz` the spread on
+  /// each axis in blocks. `count` is at most 1000.
+  particle: func(player: player-handle, particle: string, x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, count: u32) -> result<_, string>;
 
   /// Shows many particles with options to this player in one call: at most
   /// 2048, of at most 64 kinds. `batch` is, little-endian: the origin
@@ -140,12 +140,12 @@ interface write {
   /// Plays a sound to this player from a place. `sound` is `namespace:path`, of
   /// vanilla (`minecraft:` may be left out) or of a resource pack, at most 256
   /// bytes. `category` is `master`, `music`, `record`, `weather`, `block`,
-  /// `hostile`, `neutral`, `player`, `ambient`, `voice` or `ui`. `at` is
-  /// `x y z`. `volume` and `pitch` are in thousandths: volume at most
+  /// `hostile`, `neutral`, `player`, `ambient`, `voice` or `ui`. `x`, `y`, `z` are the
+  /// place. `volume` and `pitch` are in thousandths: volume at most
   /// 1000000 (above 1000 the sound also carries farther), pitch at most 2000.
   /// `seed` picks among the variants of the sound. A plugin plays or stops at
   /// most 32 sounds a tick for one player.
-  sound: func(player: player-handle, sound: string, category: string, at: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
+  sound: func(player: player-handle, sound: string, category: string, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
 
   /// The same from a player, whom the sound follows.
   player-sound: func(player: player-handle, source: player-handle, sound: string, category: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;

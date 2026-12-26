@@ -140,10 +140,12 @@ fn lost_work(log: &str) -> Option<String> {
                 .to_owned(),
         );
     }
-    log.contains("the copy did not start").then(|| {
-        "a copy of a plugin did not start, so the run measured less work than the scenario"
-            .to_owned()
-    })
+    (log.contains("the copy did not start") || log.contains("the plugin did not start")).then(
+        || {
+            "a plugin or a copy of one did not start, so the run measured less work than the scenario"
+                .to_owned()
+        },
+    )
 }
 
 /// Puts the pieces of a run together.

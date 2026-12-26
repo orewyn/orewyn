@@ -18,8 +18,8 @@ interface read {
   /// `persistent`, `temporary` or `saved`.
   kind: func(target: world-handle) -> result<string, string>;
 
-  /// The spawn point as `x y z`.
-  spawn: func(target: world-handle) -> result<string, string>;
+  /// The spawn point: `x`, `y` and `z`.
+  spawn: func(target: world-handle) -> result<tuple<f64, f64, f64>, string>;
 
   /// The time of day of a world in ticks, counted over all days; 0 is
   /// sunrise and one day is 24000.
@@ -34,9 +34,22 @@ interface read {
   /// The value of a game rule, such as `advance_time`: `true`, `false` or a number.
   rule: func(target: world-handle, name: string) -> result<string, string>;
 
-  /// The world border as `center-x center-z size target-size ticks-left damage-per-block
-  /// safe-zone warning-blocks warning-ticks`.
-  border: func(target: world-handle) -> result<string, string>;
+  /// The world border. It changes its width from `size` to `target-size` over
+  /// `ticks-left` ticks.
+  record border-row {
+    center-x: f64,
+    center-z: f64,
+    size: f64,
+    target-size: f64,
+    ticks-left: s64,
+    damage-per-block: f64,
+    safe-zone: f64,
+    warning-blocks: s32,
+    warning-ticks: s32,
+  }
+
+  /// The world border.
+  border: func(target: world-handle) -> result<border-row, string>;
 
   /// The players in a world.
   player-count: func(target: world-handle) -> result<u32, string>;
@@ -52,12 +65,12 @@ interface manage {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// Creates a temporary world. It starts at the next tick. Every empty string
-  /// means none. `spawn` is `x y z`; empty takes the spawn point of the
+  /// means none. Without `spawn` (`x`, `y`, `z`) it takes the spawn point of the
   /// template, else of the default world. `template` is a template ID: the world
   /// is a copy of it. `generator` is a plugin ID that makes the chunks outside
   /// the template; with neither, the world is void. `seed` is read as the config
   /// seed is; empty takes the template's seed.
-  create: func(world-name: string, spawn: string, template: string, generator: string, seed: string) -> result<world-handle, string>;
+  create: func(world-name: string, spawn: option<tuple<f64, f64, f64>>, template: string, generator: string, seed: string) -> result<world-handle, string>;
 
   /// Drops the changes of a copy of a template, at the end of the tick. Raises
   /// `orewyn:world/reset`.
@@ -83,25 +96,25 @@ interface manage {
   /// Sets a game rule to `true`, `false` or a number.
   set-rule: func(target: world-handle, name: string, value: string) -> result<_, string>;
 
-  /// Moves the centre of the world border to `x z`.
-  set-border-center: func(target: world-handle, center: string) -> result<_, string>;
+  /// Moves the centre of the world border to `x` and `z`.
+  set-border-center: func(target: world-handle, x: f64, z: f64) -> result<_, string>;
 
   /// Changes the width of the world border, over `ticks` ticks; 0 is at once.
-  set-border-size: func(target: world-handle, size: string, ticks: u64) -> result<_, string>;
+  set-border-size: func(target: world-handle, size: f64, ticks: u64) -> result<_, string>;
 
   /// The damage for each block and second past the safe zone, the width of that zone, and
-  /// when a player is warned, in blocks and in ticks. `harm` is `damage-per-block safe-zone`.
-  set-border-harm: func(target: world-handle, harm: string, warning-blocks: u32, warning-ticks: u32) -> result<_, string>;
+  /// when a player is warned, in blocks and in ticks.
+  set-border-harm: func(target: world-handle, damage-per-block: f64, safe-zone: f64, warning-blocks: u32, warning-ticks: u32) -> result<_, string>;
 
-  /// Moves the spawn point to `x y z`.
-  set-spawn: func(target: world-handle, position: string) -> result<_, string>;
+  /// Moves the spawn point to `x`, `y` and `z`.
+  set-spawn: func(target: world-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Moves a player to a world. The client shows it after this tick.
   move-player: func(player: player-handle, target: world-handle) -> result<_, string>;
 
-  /// Moves a player to a position `x y z` of a world, which may be the one the
+  /// Moves a player to the position `x`, `y`, `z` of a world, which may be the one the
   /// player is in. The player keeps looking the same way.
-  move-player-to: func(player: player-handle, target: world-handle, position: string) -> result<_, string>;
+  move-player-to: func(player: player-handle, target: world-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Keeps a chunk, by its chunk coordinates, loaded and ticking with no
   /// player near it, from the end of the tick. The ticket belongs to the

@@ -305,7 +305,7 @@ A rabbit moves by hops, as vanilla's move and jump controls do: after each it st
 
 A grown chicken lays an egg after 6,000 to 12,000 ticks and starts to wait anew: what `minecraft:gameplay/chicken_lay` gives for its variant, a white egg, a brown one of the warm kind or a blue one of the cold kind, with the sound of laying. It lays nothing while the game rule `mob_drops` is off. The mind counts the wait and says when (`MobAction::lays`); the kernel drops the egg. A falling chicken keeps 0.6 of its speed of falling in each tick.
 
-The paths of one world's mobs visit at most 5,000 nodes in a tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
+The mobs of all worlds choose at once on the workers, from the worlds as they stand, and then act world by world in the order of their IDs ([ADR i1516](../adr/i1516-mobs-compute-on-the-workers.md)). Each mob gets paths until it has visited 5,000 nodes in the tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
 
 Not as in vanilla:
 

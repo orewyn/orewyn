@@ -1,6 +1,7 @@
 //! The providers of the world generator, storage and lighting that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
+mod kept;
 mod pick;
 mod set;
 
@@ -141,7 +142,6 @@ fn one_world(
 ) -> anyhow::Result<(ChunkWorld, Spawn)> {
     let config = sh.config;
     let mut providers = Providers {
-        generator: w.generator.as_deref().map(|id| generator(p, wasm, id)),
         storage: w
             .storage
             .as_deref()
@@ -176,9 +176,10 @@ fn one_world(
         None => Ok(crate::model::world_storage::WorldMeta::default()),
     }
     .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
+    let w = &*kept::as_stored(config, w, &providers, &meta, p)?;
+    providers.generator = w.generator.as_deref().map(|id| generator(p, wasm, id));
     let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());
     let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed));
-    let mut spawn: Spawn = None;
     let ctx = WorldCtx {
         world: w.id.clone(),
         seed,
@@ -196,7 +197,7 @@ fn one_world(
                 .map_err(|e| anyhow::anyhow!(e))?,
         }
     }
-    let mut found_spawn = None;
+    let (mut found_spawn, mut spawn) = (None, None);
     if !w.spawn_set {
         found_spawn = meta
             .spawn

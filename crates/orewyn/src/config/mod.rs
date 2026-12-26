@@ -77,5 +77,7 @@ pub use service::{ServiceFile, ServiceSettings};
 pub use settings::{Compression, Config, ConfigError, Mode};
 pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
 pub use upgrade::CONFIG_VERSION;
-pub use world_table::{DIMENSION_TYPES, FALLBACK_SPAWN, OVERWORLD, WorldDef, WorldTable};
+pub use world_table::{
+    DIMENSION_TYPES, FALLBACK_SPAWN, FLAT_GENERATOR, OVERWORLD, WorldDef, WorldTable,
+};
 pub use worlds::{FALLBACK_WORLD, WorldSettings, WorldsFile, valid_world_id};

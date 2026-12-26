@@ -87,6 +87,7 @@ mod eyeblossoms;
 mod falling;
 mod fire;
 mod fishing;
+mod flat_world;
 mod fluids;
 mod forceload;
 mod forwarding;

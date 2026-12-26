@@ -1,8 +1,5 @@
 //! Mobs with a body that the core runs.
 
-use alloc::format;
-
-use super::calls::pose;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -45,8 +42,20 @@ impl Ctx {
         health: f32,
         loot: Option<&str>,
     ) -> Result<(), Error> {
-        let body = loot.map_or_else(|| format!("{health}"), |l| format!("{health} {l}"));
-        let at = pose(position, rotation);
-        Ok(write::spawn_mob(world.to_wit(), number, kind, &at, &body)?)
+        let [x, y, z] = position;
+        let [yaw, pitch] = rotation;
+        let loot = loot.unwrap_or_default();
+        Ok(write::spawn_mob(
+            world.to_wit(),
+            number,
+            kind,
+            x,
+            y,
+            z,
+            yaw,
+            pitch,
+            health,
+            loot,
+        )?)
     }
 }

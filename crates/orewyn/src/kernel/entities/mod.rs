@@ -72,6 +72,7 @@ pub(crate) use zombies::Doors;
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
+use crate::kernel::tick::pool::Pace;
 use crate::kernel::worlds::EntityKey;
 
 /// One entity.
@@ -192,6 +193,13 @@ impl Entity {
     }
 }
 
+/// The [`Pace`] of each step of the mobs that runs on the workers.
+#[derive(Debug, Default)]
+pub(crate) struct Paces {
+    pub living: Pace,
+    pub minds: Pace,
+}
+
 /// Every such entity, and what changed about the rides.
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
@@ -203,6 +211,8 @@ pub(crate) struct Entities {
     by_uuid: BTreeMap<Uuid, EntityId>,
     /// Those that plugins spawned, by their names for them.
     pub owned: BTreeMap<EntityKey, EntityId>,
+    /// What one mob of each step on the workers cost so far.
+    pub paces: Paces,
     /// Whether plugins read any of them now.
     pub published: bool,
     /// The vehicles whose riders changed since the last tracking.

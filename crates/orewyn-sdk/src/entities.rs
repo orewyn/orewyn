@@ -25,14 +25,14 @@ mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
 #[cfg(orewyn_worlds)]
+mod many;
+#[cfg(orewyn_worlds)]
 mod mob;
 #[cfg(orewyn_worlds)]
 mod transform;
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::borrow::ToOwned;
-    use alloc::format;
     use alloc::string::String;
     use alloc::vec::Vec;
 
@@ -50,26 +50,6 @@ mod calls {
         pub position: [f64; 3],
         /// `[yaw, pitch]`.
         pub rotation: [f32; 2],
-    }
-
-    pub(super) fn pose([x, y, z]: [f64; 3], [yaw, pitch]: [f32; 2]) -> String {
-        format!("{x} {y} {z} {yaw} {pitch}")
-    }
-
-    fn parse(text: &str) -> Option<EntityState> {
-        let mut words = text.split(' ');
-        let kind = words.next()?.to_owned();
-        let position = [
-            words.next()?.parse().ok()?,
-            words.next()?.parse().ok()?,
-            words.next()?.parse().ok()?,
-        ];
-        let rotation = [words.next()?.parse().ok()?, words.next()?.parse().ok()?];
-        Some(EntityState {
-            kind,
-            position,
-            rotation,
-        })
     }
 
     impl Ctx {
@@ -99,8 +79,18 @@ mod calls {
             position: [f64; 3],
             rotation: [f32; 2],
         ) -> Result<(), Error> {
-            let at = pose(position, rotation);
-            Ok(write::spawn(world.to_wit(), number, kind, &at)?)
+            let [x, y, z] = position;
+            let [yaw, pitch] = rotation;
+            Ok(write::spawn(
+                world.to_wit(),
+                number,
+                kind,
+                x,
+                y,
+                z,
+                yaw,
+                pitch,
+            )?)
         }
 
         /// Puts an entity of this plugin at a position and rotation.
@@ -115,8 +105,17 @@ mod calls {
             position: [f64; 3],
             rotation: [f32; 2],
         ) -> Result<(), Error> {
-            let at = pose(position, rotation);
-            Ok(write::teleport(world.to_wit(), number, &at)?)
+            let [x, y, z] = position;
+            let [yaw, pitch] = rotation;
+            Ok(write::teleport(
+                world.to_wit(),
+                number,
+                x,
+                y,
+                z,
+                yaw,
+                pitch,
+            )?)
         }
 
         /// Removes an entity of this plugin. Does nothing when there is none.
@@ -190,7 +189,12 @@ mod calls {
             world: WorldHandle,
             number: u32,
         ) -> Result<Option<EntityState>, Error> {
-            Ok(parse(&read::entity(world.to_wit(), number)?))
+            let row = read::entity(world.to_wit(), number)?;
+            Ok(row.map(|e| EntityState {
+                kind: e.kind,
+                position: [e.x, e.y, e.z],
+                rotation: [e.yaw, e.pitch],
+            }))
         }
 
         /// Sets a component that this plugin's manifest defines on one of its

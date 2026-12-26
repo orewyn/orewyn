@@ -84,40 +84,5 @@ pub struct BorderHarm {
     pub warning_ticks: u32,
 }
 
-impl WorldBorder {
-    #[cfg(any(orewyn_worlds, test))]
-    fn parse(text: &str) -> Option<Self> {
-        let mut words = text.split_ascii_whitespace();
-        let mut next = || words.next();
-        Some(Self {
-            center: [next()?.parse().ok()?, next()?.parse().ok()?],
-            size: next()?.parse().ok()?,
-            target_size: next()?.parse().ok()?,
-            ticks_left: next()?.parse().ok()?,
-            harm: BorderHarm {
-                damage_per_block: next()?.parse().ok()?,
-                safe_zone: next()?.parse().ok()?,
-                warning_blocks: next()?.parse().ok()?,
-                warning_ticks: next()?.parse().ok()?,
-            },
-        })
-    }
-}
-
 #[cfg(orewyn_worlds)]
 mod calls;
-
-#[cfg(test)]
-mod tests {
-    use super::WorldBorder;
-
-    #[test]
-    fn a_border_reads_every_number_and_needs_all_of_them() {
-        let border = WorldBorder::parse("0.5 -0.5 10 4 60 0.2 5 5 300");
-        assert_eq!(
-            border.map(|b| (b.ticks_left, b.harm.warning_ticks)),
-            Some((60, 300))
-        );
-        assert_eq!(WorldBorder::parse("0.5 -0.5 10"), None);
-    }
-}

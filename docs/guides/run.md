@@ -1,6 +1,6 @@
 # Run orewyn
 
-This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a vanilla overworld with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, and only a few animals act yet.
+This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a flat world, or a vanilla overworld, with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, and only a few animals act yet.
 
 ## What you need
 
@@ -47,11 +47,11 @@ The [configure guide](configure.md) covers the rest.
 | `port`, `bind` | `25565`, `0.0.0.0` | |
 | `worlds.view-distance` | `10` | Lower it on a small machine: new terrain loads faster. |
 
-The default world is a vanilla overworld in `worlds/world`, with a random seed that the world keeps. To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy ([worlds](worlds.md)). orewyn writes to the folder that it opens.
+The default world is flat, in `worlds/world` ([the flat world](worlds.md#the-flat-world)). For a vanilla overworld with a random seed that the world keeps, write `generator = "vanilla:overworld"` in a [world table](worlds.md). To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy. orewyn writes to the folder that it opens.
 
 ## Memory
 
-An instance with the default world uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
+An instance with one vanilla overworld uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
 
 ```sh
 MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/orewyn

@@ -1,0 +1,42 @@
+//! What one player sees or hears at a place.
+
+use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::model::PlayerCommand;
+use crate::plugin::contracts::ContractError;
+
+use super::{Call, Id, Import, handle};
+use crate::plugin::host::host_api::failed;
+use crate::plugin::host::host_display::{environment, particles, sound};
+
+fn show(call: &Call<'_>, player: Id, command: PlayerCommand) -> Result<(), ContractError> {
+    let (worlds, by): (&Worlds, Sender<'_>) = call.at([player])?;
+    worlds
+        .client_op(&by, handle(player), ClientOp::Show(command))
+        .map_err(failed)
+}
+
+pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    type Particle = (Id, String, f64, f64, f64, f64, f64, f64, u32);
+    type Sound = (Id, String, String, f64, f64, f64, u32, u32, i64);
+    Some(match import.function {
+        "particle" => import.answer(|call, (p, name, x, y, z, dx, dy, dz, count): Particle| {
+            let command = particles::particle(&name, [x, y, z], [dx, dy, dz], count)?;
+            show(call, p, command)
+        }),
+        "sound" => import.answer(
+            |call, (p, name, category, x, y, z, volume, pitch, seed): Sound| {
+                let (worlds, by) = call.at([p])?;
+                let at = sound::place([x, y, z])?;
+                let named = sound::named(&name, &category, volume, pitch, seed)?;
+                worlds.play_sound(&by, handle(p), at, named).map_err(failed)
+            },
+        ),
+        "player-border" => {
+            import.answer(|call, (p, x, z, size, warning): (Id, f64, f64, f64, u32)| {
+                let change = environment::border(x, z, size, warning)?;
+                show(call, p, PlayerCommand::Environment(change))
+            })
+        }
+        _ => return None,
+    })
+}

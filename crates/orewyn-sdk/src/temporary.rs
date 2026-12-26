@@ -47,6 +47,7 @@ mod calls {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
+    use crate::position::spawn_of;
     use crate::world::host::templates::write as templates;
     use crate::world::host::worlds::manage;
 
@@ -79,7 +80,7 @@ mod calls {
             let or_empty = |v: &Option<alloc::string::String>| v.clone().unwrap_or_default();
             Ok(WorldHandle::from_wit(manage::create(
                 name,
-                &options.spawn,
+                spawn_of(&options.spawn)?,
                 &or_empty(&options.template),
                 &or_empty(&options.generator),
                 &or_empty(&options.seed),
