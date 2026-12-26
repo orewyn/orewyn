@@ -133,6 +133,7 @@ impl State {
             commands: _,
             addresses: _,
             plugin_commands: _,
+            spec_tables: _,
             consoles: _,
             asked: _,
             lookups: _,

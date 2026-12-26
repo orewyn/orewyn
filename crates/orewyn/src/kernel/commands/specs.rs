@@ -1,11 +1,26 @@
 //! The commands that a sender may run: the built-in ones and those of plugins.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
 
 use super::{CONSOLE_LEVEL, builtin};
 use crate::kernel::tick::State;
 use crate::model::command::CommandSpec;
 use crate::plugin::Manifest;
+
+/// The command table of each level, built when first asked for. Building it parses
+/// every syntax, and a client asks for it with every packet that completes a line.
+#[derive(Debug, Default)]
+pub(crate) struct SpecTables([OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1]);
+
+impl SpecTables {
+    /// The table of a level; a level over the console's is the console's.
+    fn get(&self, level: u8, build: impl FnOnce(u8) -> Vec<CommandSpec>) -> Arc<[CommandSpec]> {
+        let level = level.min(CONSOLE_LEVEL);
+        let table = &self.0[usize::from(level)];
+        Arc::clone(table.get_or_init(|| build(level).into()))
+    }
+}
 
 impl State {
     pub(super) fn manifests(&self) -> impl Iterator<Item = &Manifest> {
@@ -76,7 +91,11 @@ impl State {
 
     /// The commands that a sender of a level may run, by name, each with the
     /// syntaxes that the level allows.
-    pub(crate) fn specs(&self, level: u8) -> Vec<CommandSpec> {
+    pub(crate) fn specs(&self, level: u8) -> Arc<[CommandSpec]> {
+        self.spec_tables.get(level, |level| self.build_specs(level))
+    }
+
+    fn build_specs(&self, level: u8) -> Vec<CommandSpec> {
         let builtins = builtin::ALL
             .iter()
             .filter(|b| !self.commands.disabled.contains(b.name))
@@ -101,5 +120,23 @@ impl State {
             same
         });
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_of_a_level_is_built_once() {
+        let tables = SpecTables::default();
+        let mut built = Vec::new();
+        for level in [0, 0, 2, 0, 2, CONSOLE_LEVEL, u8::MAX] {
+            tables.get(level, |level| {
+                built.push(level);
+                Vec::new()
+            });
+        }
+        assert_eq!(built, [0, 2, CONSOLE_LEVEL]);
     }
 }
