@@ -91,7 +91,10 @@ async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
     let worlds = world("creative", 0.5, storage)
         .replace("view-distance = 2", "view-distance = 4")
         .replace("63.0", "-63.0")
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace(
+            "generator",
+            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+        );
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{worlds}"
     );

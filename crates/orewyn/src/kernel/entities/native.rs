@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::mobs::{MobAction, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobBatch, MobWorld, NativeMobs};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 use orewyn_shared::world::physics::Physics;
 
@@ -27,6 +27,7 @@ use crate::kernel::tick::State;
 mod act;
 mod around;
 mod fuse;
+mod remote;
 mod threats;
 
 /// The metadata index of a creeper that was lit.
@@ -82,6 +83,8 @@ struct Herd {
     ids: Vec<EntityId>,
     around: Around,
     physics: Option<Arc<dyn Physics>>,
+    /// The minds, when a plugin has them.
+    mobs: Option<Arc<dyn NativeMobs>>,
 }
 
 impl State {
@@ -89,7 +92,7 @@ impl State {
     /// workers, from the worlds as they stand. Then each does what it chose, world by world
     /// in the order of their IDs.
     pub(crate) fn tick_native_mobs(&mut self) {
-        let herds: Vec<Herd> = self
+        let (remote, herds): (Vec<Herd>, Vec<Herd>) = self
             .minded()
             .into_iter()
             .map(|(world, ids)| Herd {
@@ -98,11 +101,17 @@ impl State {
                     .chunks
                     .get(&world)
                     .and_then(|c| c.providers.physics.clone()),
+                mobs: self
+                    .chunks
+                    .get(&world)
+                    .and_then(|c| c.providers.mobs.clone()),
                 world,
                 ids,
             })
-            .collect();
-        for (id, action) in self.think(&herds) {
+            .partition(|h| h.mobs.as_ref().is_some_and(|m| m.remote().is_some()));
+        let mut chosen = self.think(&herds);
+        chosen.extend(self.think_remote(&remote));
+        for (id, action) in chosen {
             self.act(id, action);
         }
     }
@@ -130,12 +139,14 @@ impl State {
             let Some(mobs) = providers.and_then(|p| p.mobs.as_ref()) else {
                 continue;
             };
-            if let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
+            if mobs.remote().is_none()
+                && let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
                 && let Some(mind) = mobs.mind(kind, seed)
             {
                 new.insert(mind);
             }
-            if minds.contains_key(&id) {
+            // A plugin's minds are its own; the host knows which types they are for.
+            if minds.contains_key(&id) || (mobs.remote().is_some() && mobs.runs(kind)) {
                 herds.entry(world.to_owned()).or_default().push(id);
             }
         }
@@ -148,6 +159,8 @@ impl State {
             .flat_map(|(n, herd)| herd.ids.iter().map(move |&id| (id, n)))
             .collect();
         herd_of.sort_unstable();
+        // The vanilla minds sense what a plugin's mobs sense: the batch of `orewyn:mobs/api`.
+        let batches: Vec<MobBatch> = herds.iter().map(|h| self.batch_of(h)).collect();
         let Ok(minds) = self.entities.minds.get_mut() else {
             return Vec::new();
         };
@@ -159,7 +172,7 @@ impl State {
             })
             .collect();
         thinking.sort_by_key(|&(herd, id, _)| (herd, id));
-        let (entities, chunks) = (&self.entities.all, &self.chunks);
+        let chunks = &self.chunks;
         let tags = &self.commands.block_tags;
         let (pool, pace) = (&self.pool, &mut self.entities.paces.minds);
         let worlds: Vec<(&str, Option<&dyn Physics>)> = herds
@@ -169,7 +182,9 @@ impl State {
         let chosen = self.worlds.with_path_worlds(&worlds, |grounds| {
             pool.map_paced(pace, &mut thinking, |(n, id, mind)| {
                 let (herd, blocks) = (herds.get(*n)?, *grounds.get(*n)?);
-                let senses = herd.around.senses(*id, entities.get(id)?)?;
+                let batch = batches.get(*n)?;
+                let at = batch.mobs.binary_search_by_key(&id.0, |m| m.number).ok()?;
+                let senses = batch.senses(batch.mobs.get(at)?);
                 let world = chunks.get(&herd.world);
                 let grazeable =
                     |block| world.is_some_and(|c| grazing::food(c, tags, block).is_some());

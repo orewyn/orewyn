@@ -43,7 +43,7 @@ impl State {
         ids.iter()
             .filter_map(|&id| {
                 let kind = self.entities.all.get(&id)?.kind.info()?.name;
-                Some((id, self.forage_of(id, mobs.forages(kind)?)?))
+                Some((id, self.forage_of(id, &mobs.forages(kind)?)?))
             })
             .collect()
     }
@@ -68,7 +68,7 @@ impl State {
     }
 
     /// What the mob `id` senses, if it forages from `flowers`.
-    fn forage_of(&self, id: EntityId, flowers: &[&str]) -> Option<MobForage> {
+    fn forage_of(&self, id: EntityId, flowers: &[String]) -> Option<MobForage> {
         let e = self.entities.all.get(&id)?;
         let looks = (self.tick + e.uuid.as_u64_pair().1 % LOOK).is_multiple_of(LOOK);
         let at = crate::kernel::drops::block_of(e.position);
@@ -82,7 +82,7 @@ impl State {
         })
     }
 
-    fn nearest_flower(&self, world: &str, at: Pos, flowers: &[&str]) -> Option<Pos> {
+    fn nearest_flower(&self, world: &str, at: Pos, flowers: &[String]) -> Option<Pos> {
         let chunks = self.chunks.get(world)?;
         let registry = chunks.registry()?;
         let side = -FLOWERS..=FLOWERS;
@@ -99,7 +99,7 @@ impl State {
                 && chunks
                     .state(pos)
                     .and_then(|s| registry.block_name(s))
-                    .is_some_and(|name| flowers.contains(&name));
+                    .is_some_and(|name| flowers.iter().any(|f| f == name));
             if flower {
                 found = Some((far, pos));
             }

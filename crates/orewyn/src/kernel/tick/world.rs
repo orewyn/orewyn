@@ -43,6 +43,8 @@ impl State {
         if paused {
             self.skip_block_ticks();
         } else {
+            #[cfg(debug_assertions)]
+            self.round_trip_players();
             self.simulate();
         }
         autosave

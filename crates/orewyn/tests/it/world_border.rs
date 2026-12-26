@@ -129,7 +129,7 @@ async fn the_border_is_told_stops_players_and_is_saved() {
 #[tokio::test]
 async fn a_world_that_checks_moves_keeps_the_border_too() {
     let extra = format!(
-        "{}physics = \"vanilla:physics\"\n",
+        "{}physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
         world("survival", 0.5, None)
     );
     let instance = start(&extra, "stone").await;

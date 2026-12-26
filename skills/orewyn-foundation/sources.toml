@@ -4,8 +4,8 @@
 sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/foundation/**", "crates/orewyn/src/plugin/manifest/kinds.rs", "skills/orewyn-foundation/examples/**"]
 
 [fingerprint]
-"crates/orewyn/src/plugin/manifest/kinds.rs" = "1dfb0a8c476df1c9"
-"docs/design/plugins.md" = "b6251dc41f078607"
+"crates/orewyn/src/plugin/manifest/kinds.rs" = "6a3d5ea831a05e75"
+"docs/design/plugins.md" = "9f2dfc693c4651ac"
 "docs/guides/sdk/contracts.md" = "3ce21a71cd1e241f"
 "skills/orewyn-foundation/examples/physics/Cargo.toml" = "14c71562fdcae62a"
 "skills/orewyn-foundation/examples/physics/README.md" = "130386b262647dd0"

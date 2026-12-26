@@ -9,6 +9,7 @@ mod book;
 mod experience;
 mod raise;
 mod sign;
+mod split;
 mod step;
 
 pub(crate) use step::STEP;
@@ -19,6 +20,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::events::wire::PlayerAct;
 use crate::kernel::inventory::Open;
+use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
 
@@ -64,7 +66,7 @@ pub(crate) struct Acts {
     /// Held back and not yet raised, by ticket.
     new: Vec<u64>,
     held: BTreeMap<u64, Waiting>,
-    next: u64,
+    next: Numbers,
     /// The plates and wires that players are on, while a plugin watches steps.
     standing: BTreeMap<(EntityId, Pos), Standing>,
     /// Those of them that the last look found.
@@ -73,14 +75,14 @@ pub(crate) struct Acts {
 
 impl Acts {
     pub(crate) fn hold(&mut self, player: EntityId, act: PlayerAct, intent: Intent) {
-        self.next += 1;
-        self.new.push(self.next);
+        let ticket = self.next.take();
+        self.new.push(ticket);
         let waiting = Waiting {
             player,
             act,
             intent,
         };
-        self.held.insert(self.next, waiting);
+        self.held.insert(ticket, waiting);
     }
 
     /// Whether an act of this kind waits for the player, so that it is not asked twice.

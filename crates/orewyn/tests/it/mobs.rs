@@ -94,7 +94,7 @@ async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_mobs");
     let world = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
-        generator = \"test:arena\"\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
+        generator = \"test:arena\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\nspawn = [0.5, 63.0, 0.5]\n";
     let lava = registry().state_id("minecraft:lava", &[]).unwrap();
     let arena = Arc::new(Arena {
         flat: flat(),

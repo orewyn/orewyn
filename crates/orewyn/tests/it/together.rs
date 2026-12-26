@@ -22,7 +22,8 @@ fn said(got: &[Seen], word: &str) -> bool {
 
 #[tokio::test]
 async fn a_creative_player_breaks_a_block_while_another_watches_and_gets_chat() {
-    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\n";
+    let config =
+        world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;

@@ -95,7 +95,7 @@ async fn a_brush_takes_a_scute_off_an_armadillo_and_wears_out_after_four() {
 #[tokio::test]
 async fn shears_cut_the_leashes_of_a_knot_on_a_fence() {
     // Only mobs that act can be led, which needs physics.
-    let physics = "physics = \"vanilla:physics\"\ngenerator";
+    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
     let config = world("survival", 0.5, None).replace("generator", physics);
     let mut farm = farm("sheep", "shears", &config).await;
     farm.instance.command("give Ann lead 1");

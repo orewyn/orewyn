@@ -165,8 +165,10 @@ async fn a_conduit_gives_conduit_power_to_a_player_in_rain() {
 
 #[tokio::test]
 async fn monsters_spawn_by_day_in_a_thunderstorm() {
-    let config = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let config = world("creative", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     instance.command("gamerule advance_time false");
     instance.command("time set noon");

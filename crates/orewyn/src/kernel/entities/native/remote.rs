@@ -1,0 +1,44 @@
+//! The mobs whose minds are a plugin's: each world's mobs choose in one call, with what each
+//! senses.
+
+use std::collections::BTreeSet;
+
+use orewyn_shared::world::mobs::{MobAction, MobBatch};
+
+use super::Herd;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+impl State {
+    /// What each mob of the herds chooses, asked world by world, in the order of the herds
+    /// and then of the IDs.
+    ///
+    /// `ponytail:` the tick waits for the call. Upgrade path: the inbox of the plugin
+    /// ([#1595](https://github.com/orewyn/orewyn/issues/1595)).
+    pub(super) fn think_remote(&self, herds: &[Herd]) -> Vec<(EntityId, MobAction)> {
+        let mut chosen = Vec::new();
+        for herd in herds {
+            let Some(mobs) = herd.mobs.as_deref().and_then(|m| m.remote()) else {
+                continue;
+            };
+            let batch = self.batch_of(herd);
+            let asked: BTreeSet<u64> = batch.mobs.iter().map(|m| m.number).collect();
+            let mut answers = mobs.think(&herd.world, &batch);
+            // Only mobs that were asked, each once, in the order of their IDs.
+            answers.retain(|a| asked.contains(&a.number));
+            answers.sort_by_key(|a| a.number);
+            answers.dedup_by_key(|a| a.number);
+            chosen.extend(answers.iter().map(|a| (EntityId(a.number), a.action)));
+        }
+        chosen
+    }
+
+    /// The mobs of a herd and what they sense, in the order of their IDs.
+    pub(super) fn batch_of(&self, herd: &Herd) -> MobBatch {
+        let mut batch = herd.around.shared();
+        batch.mobs = (herd.ids.iter())
+            .filter_map(|&id| herd.around.sense(id, self.entities.all.get(&id)?))
+            .collect();
+        batch
+    }
+}

@@ -26,6 +26,7 @@ pub(super) fn apply(draft: &mut Draft, server: &Path) {
         ("storage", "vanilla:anvil"),
         ("lighting", "vanilla:lighting"),
         ("physics", "vanilla:physics"),
+        ("mobs", "vanilla:mobs"),
         ("path", path.as_str()),
     ] {
         shared.insert(key.to_owned(), value.into());

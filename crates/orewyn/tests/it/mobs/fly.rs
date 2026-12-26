@@ -85,8 +85,10 @@ struct Case {
 
 async fn runs_as_native(case: Case) {
     let dir = plugins::package_of("orewyn_test_flyer");
-    let extra = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let extra = world("creative", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let config = plugins::config(&dir, &extra);
     let providers = common::building::providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)

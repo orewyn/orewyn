@@ -28,48 +28,56 @@ spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w1"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w2"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w3"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w4"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w5"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w6"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 [worlds."bench:w7"]
 spawn = [16.5, 63.0, 16.5]
 generator = "test:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 '''
 

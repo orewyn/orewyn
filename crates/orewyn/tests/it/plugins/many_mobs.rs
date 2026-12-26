@@ -21,7 +21,10 @@ use common::plugins;
 async fn start(providers: WorldProviders, extra: &str) -> (Instance, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_horde");
     let world = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+        .replace(
+            "generator",
+            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+        )
         // Mobs appear more than 24 blocks away, so the client looks farther.
         .replace("view-distance = 2", "view-distance = 5");
     let config = plugins::config(&dir, &format!("{world}\n{extra}"));
