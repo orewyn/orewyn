@@ -29,14 +29,14 @@ pub(super) fn handle_to_wit(h: Handle) -> PlayerHandle {
     }
 }
 
-fn datum_to_wit(d: &Datum) -> wit::Value {
+fn datum_to_wit(d: Datum) -> wit::Value {
     match d {
-        Datum::Text(t) => wit::Value::Text(text_to_wit(t)),
-        Datum::Str(s) => wit::Value::Str(s.clone()),
-        Datum::Int(i) => wit::Value::Int(*i),
-        Datum::Bytes(b) => wit::Value::Bytes(b.clone()),
-        Datum::Entry(e) => wit::Value::Entry(sample_to_wit(e)),
-        Datum::Player(h) => wit::Value::Player(handle_to_wit(*h)),
+        Datum::Text(t) => wit::Value::Text(text_to_wit(&t)),
+        Datum::Str(s) => wit::Value::Str(s),
+        Datum::Int(i) => wit::Value::Int(i),
+        Datum::Bytes(b) => wit::Value::Bytes(b),
+        Datum::Entry(e) => wit::Value::Entry(sample_to_wit(&e)),
+        Datum::Player(h) => wit::Value::Player(handle_to_wit(h)),
         Datum::Flag => wit::Value::Flag,
     }
 }
@@ -59,91 +59,88 @@ fn datum_from_wit(v: wit::Value) -> Result<Datum, String> {
     })
 }
 
-fn body_to_wit(b: &Body) -> wit::Body {
+fn body_to_wit(b: Body) -> wit::Body {
     match b {
-        Body::Ping(r) => wit::Body::Ping(request_to_wit(r)),
+        Body::Ping(r) => wit::Body::Ping(request_to_wit(&r)),
         Body::Login(l) => wit::Body::Login(pe::LoginRequest {
             uuid: l.profile.uuid.to_string(),
-            name: l.profile.name.clone(),
+            name: l.profile.name,
             client_protocol: l.connection.protocol,
-            host: l.connection.host.clone(),
+            host: l.connection.host,
             port: l.connection.port,
             remote_ip: l.connection.remote_ip.to_string(),
             online: l.online,
             max: l.max,
             cookies: l
                 .cookies
-                .iter()
-                .map(|(key, data)| pe::LoginCookie {
-                    key: key.clone(),
-                    data: data.clone(),
-                })
+                .into_iter()
+                .map(|(key, data)| pe::LoginCookie { key, data })
                 .collect(),
         }),
         Body::Join(j) => wit::Body::Join(pe::JoinRequest {
             player: handle_to_wit(j.player),
             uuid: j.profile.uuid.to_string(),
-            name: j.profile.name.clone(),
+            name: j.profile.name,
         }),
-        Body::Client(c) => wit::Body::Client(client_to_wit(c)),
-        Body::Console(c) => wit::Body::Console(console_to_wit(c)),
-        Body::Block(b) => wit::Body::Block(block_to_wit(b)),
-        Body::Portal(p) => wit::Body::Portal(portal_to_wit(p)),
-        Body::Lightning(c) => wit::Body::Lightning(lightning_to_wit(c)),
-        Body::Rest(call) => rest_to_wit(call),
-        Body::Life(call) => life_to_wit(call),
-        Body::Change(call) => change_to_wit(call),
-        Body::Item(call) => item_to_wit(call),
-        Body::Build(call) => build_to_wit(call),
-        Body::Damage(d) => wit::Body::Damage(damage_to_wit(d)),
-        Body::Effect(call) => effect_to_wit(call),
-        Body::Custom(p) => wit::Body::Custom(p.clone()),
+        Body::Client(c) => wit::Body::Client(client_to_wit(&c)),
+        Body::Console(c) => wit::Body::Console(console_to_wit(&c)),
+        Body::Block(b) => wit::Body::Block(block_to_wit(&b)),
+        Body::Portal(p) => wit::Body::Portal(portal_to_wit(&p)),
+        Body::Lightning(c) => wit::Body::Lightning(lightning_to_wit(&c)),
+        Body::Rest(call) => rest_to_wit(&call),
+        Body::Life(call) => life_to_wit(&call),
+        Body::Change(call) => change_to_wit(&call),
+        Body::Item(call) => item_to_wit(&call),
+        Body::Build(call) => build_to_wit(&call),
+        Body::Damage(d) => wit::Body::Damage(damage_to_wit(&d)),
+        Body::Effect(call) => effect_to_wit(&call),
+        Body::Custom(p) => wit::Body::Custom(p),
         // A world event reaches plugins as a `world-event`, not as a body.
         Body::World(_) => wit::Body::Custom(Vec::new()),
     }
 }
 
-pub(super) fn batch_to_wit(b: &Batch) -> wit::Batch {
+pub(super) fn batch_to_wit(b: Batch) -> wit::Batch {
     wit::Batch {
-        event: b.event.clone(),
+        event: b.event,
         items: b
             .items
-            .iter()
+            .into_iter()
             .map(|i| wit::EventItem {
                 id: i.id,
-                world_name: i.world.clone(),
-                body: body_to_wit(&i.body),
+                world_name: i.world,
+                body: body_to_wit(i.body),
             })
             .collect(),
     }
 }
 
-fn fields_to_wit(f: &[FieldResult]) -> Vec<wit::FieldResult> {
-    f.iter()
+fn fields_to_wit(f: Vec<FieldResult>) -> Vec<wit::FieldResult> {
+    f.into_iter()
         .map(|f| wit::FieldResult {
-            field: f.field.clone(),
-            values: f.values.iter().map(datum_to_wit).collect(),
+            field: f.field,
+            values: f.values.into_iter().map(datum_to_wit).collect(),
         })
         .collect()
 }
 
-pub(super) fn reaction_to_wit(r: &Reaction) -> wit::Reaction {
+pub(super) fn reaction_to_wit(r: Reaction) -> wit::Reaction {
     wit::Reaction {
-        event: r.event.clone(),
+        event: r.event,
         id: r.id,
-        world_name: r.world.clone(),
-        body: body_to_wit(&r.body),
-        fields: fields_to_wit(&r.fields),
+        world_name: r.world,
+        body: body_to_wit(r.body),
+        fields: fields_to_wit(r.fields),
     }
 }
 
-pub(super) fn apply_to_wit(a: &ApplyRequest) -> wit::ApplyRequest {
+pub(super) fn apply_to_wit(a: ApplyRequest) -> wit::ApplyRequest {
     wit::ApplyRequest {
-        event: a.event.clone(),
+        event: a.event,
         id: a.id,
-        world_name: a.world.clone(),
-        payload: a.payload.clone(),
-        fields: fields_to_wit(&a.fields),
+        world_name: a.world,
+        payload: a.payload,
+        fields: fields_to_wit(a.fields),
     }
 }
 

@@ -28,7 +28,7 @@ struct Copy {
 }
 
 impl PluginInstance for Copy {
-    fn tick(&mut self, _: &TickInput) -> Result<TickOutput, PluginFault> {
+    fn tick(&mut self, _: TickInput) -> Result<TickOutput, PluginFault> {
         Ok(TickOutput::default())
     }
 

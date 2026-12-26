@@ -150,7 +150,7 @@ impl Cell {
         }
     }
 
-    pub(crate) fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+    pub(crate) fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         let Some(copy) = self.copy.as_mut() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
