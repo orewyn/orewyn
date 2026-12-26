@@ -35,7 +35,9 @@ impl State {
                 }
                 (chunks.kept.unsaved, chunks.kept.fresh) = (false, false);
             }
-            chunks.expire_tickets();
+            if !self.ticking.stands() {
+                chunks.expire_tickets();
+            }
             save |= std::mem::take(&mut chunks.kept.fresh);
             if std::mem::take(&mut chunks.kept.moved) {
                 let (mut block, mut random) = (BTreeSet::new(), BTreeSet::new());

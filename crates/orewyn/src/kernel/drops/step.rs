@@ -99,23 +99,32 @@ impl State {
     /// players pick them up.
     pub(crate) fn tick_drops(&mut self) {
         let mut active = self.entities.all.with(Role::Loose);
+        // In a frozen game nothing moves or ages, but players still pick up.
+        let stands = self.ticking.stands();
         active.retain(|id| {
             let e = self.entities.all.get(id);
-            e.is_some_and(|e| self.simulates(e))
+            e.is_some_and(|e| self.keeps_active(e))
         });
         if active.is_empty() {
             return;
         }
-        for &id in &active {
-            self.draw_orb(id);
-            self.step_loose(id);
+        if !stands {
+            for &id in &active {
+                self.draw_orb(id);
+                self.step_loose(id);
+            }
+            self.merge_drops(&active);
         }
-        self.merge_drops(&active);
         self.pick_up(&active);
     }
 
-    /// Whether a player keeps the place of the entity active.
+    /// Whether the entity moves and acts in this tick.
     pub(crate) fn simulates(&self, e: &Entity) -> bool {
+        !self.ticking.stands() && self.keeps_active(e)
+    }
+
+    /// Whether a player keeps the place of the entity active.
+    fn keeps_active(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
         let loaded = self
             .chunks

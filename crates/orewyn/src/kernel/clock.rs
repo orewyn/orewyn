@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::PlayerCommand;
-use crate::model::time::WorldTime;
+use crate::model::time::{TimeShown, WorldTime};
 use crate::plugin::Part;
 use orewyn_shared::world::DimensionType;
 use orewyn_shared::world::behaviour::BlockView as _;
@@ -44,11 +44,12 @@ impl State {
     /// Advances every clock once and tells the players who need it.
     pub(crate) fn tick_clocks(&mut self) {
         let mut ticked = BTreeSet::new();
+        let moves = !self.ticking.stands();
         for world in self.worlds.list() {
             let id = self.clock_id(&world);
             let advance = self.day_advances(&world);
             let time = self.time_of(&world);
-            if ticked.insert(id) {
+            if ticked.insert(id) && moves {
                 if advance {
                     time.tick();
                 } else {
@@ -71,11 +72,11 @@ impl State {
         for (player, world) in due {
             let advance = self.day_advances(&world);
             let time = *self.time_of(&world);
-            let command = PlayerCommand::Time {
+            let command = PlayerCommand::Time(TimeShown::World {
                 game: time.game,
                 day: time.day,
                 rate: if advance { time.shown_rate() } else { 0.0 },
-            };
+            });
             self.send_unrecorded(player, command);
             self.clocks.shown.insert(player, world);
         }

@@ -36,14 +36,13 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
 }
 
 fn ticks(state: &mut State, stop: &AtomicBool) {
-    let interval = state.cfg.tick;
-    let mut next = clock::now() + interval;
+    let mut next = clock::now() + state.tick_interval();
     state.events.wake_this_thread();
     while !stop.load(Ordering::Relaxed) {
         state.stats.liveness.beat();
         if state.held() {
             std::thread::sleep(Duration::from_millis(1));
-            next = clock::now() + interval;
+            next = clock::now() + state.tick_interval();
             continue;
         }
         let started = clock::now();
@@ -51,10 +50,14 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         let took = started.elapsed();
         state.stats.add_busy(took);
         state.tick_times.add(took);
-        if took > interval {
+        // What the tick set the rate to counts for the wait after it.
+        let interval = state.tick_interval();
+        // A rate over the normal one is a wish: only 50 milliseconds are a limit.
+        let limit = interval.max(state.cfg.tick);
+        if took > limit {
             tracing::warn!(
                 minecraft.operation.duration = took.as_secs_f64(),
-                minecraft.operation.limit = interval.as_secs_f64(),
+                minecraft.operation.limit = limit.as_secs_f64(),
                 "a tick took longer than its interval"
             );
         }
