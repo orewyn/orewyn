@@ -152,6 +152,15 @@ pub enum ClientAction {
     },
     /// A button of a structure block's screen. Not an event.
     SetStructureBlock(Box<crate::model::StructureSubmit>),
+    /// A player saved or signed a book. Not an event: the kernel raises `edit-book`.
+    EditBook {
+        /// The hotbar slot, 0 to 8, or 40 for the off hand.
+        slot: i32,
+        /// The text of each page.
+        pages: Vec<String>,
+        /// Set when the book is signed.
+        title: Option<String>,
+    },
     /// What the sign editor sends. Not an event.
     SignText(Box<crate::model::SignSubmit>),
     /// What a jigsaw block's screen sends. Not an event.

@@ -19,7 +19,9 @@ impl Known {
     pub fn read(root: &Path) -> Self {
         let read = |p: &str| fs::read_to_string(root.join(p)).unwrap_or_default();
         let handlers = read("crates/orewyn-macros/src/handlers.rs");
-        let mut attributes: BTreeSet<String> = ["on", "react", "on_world"].map(String::from).into();
+        let mut attributes: BTreeSet<String> = ["on", "react", "on_world", "interact"]
+            .map(String::from)
+            .into();
         let plain = handlers.split("PLAIN").nth(1).unwrap_or_default();
         let plain = plain.split("];").next().unwrap_or_default();
         attributes.extend(quoted(plain));

@@ -1,13 +1,15 @@
 //! The events at the plugin boundary, in neutral types; the host maps them to `orewyn:plugin`.
 
 mod block_change;
+mod decision;
 
 pub use block_change::BlockChange;
+pub use decision::{Datum, Decision, Modifier, Op, Step};
 
-use crate::model::{ClientAction, ConnectionInfo, PlayerProfile, SampleEntry, StatusRequest, Text};
-use crate::plugin::DecisionKind;
+use crate::model::{ClientAction, ConnectionInfo, PlayerProfile, StatusRequest};
 use crate::plugin::contracts::Handle;
 
+pub use super::act_call::{ActCall, ClickFacts, ExperienceCause, PlayerAct};
 pub use super::apply_call::{ApplyRequest, Verdict};
 pub(crate) use super::build_call::drop_element;
 pub use super::build_call::{BuildAct, BuildCall};
@@ -23,96 +25,6 @@ pub use super::lightning_call::{LightningCall, LightningCause};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};
 pub use super::target_call::{HitTarget, TargetEntity};
-
-/// The value of a field.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Datum {
-    /// Styled text.
-    Text(Text),
-    /// A string.
-    Str(String),
-    /// An integer.
-    Int(i64),
-    /// Bytes.
-    Bytes(Vec<u8>),
-    /// A server list sample line.
-    Entry(SampleEntry),
-    /// A player. The host checks it again when it applies a decision.
-    Player(Handle),
-    /// A yes with no value.
-    Flag,
-}
-
-/// One step of a text pipeline.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Step {
-    /// Text before the input.
-    Prefix(Text),
-    /// Text after the input.
-    Suffix(Text),
-    /// Colours every span of the input.
-    Color(String),
-    /// Throws the input away.
-    Replace(Text),
-}
-
-/// A change of a number.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Modifier {
-    /// Add.
-    Plus(f64),
-    /// Multiply.
-    Times(f64),
-    /// Limit to a range.
-    Clamp(f64, f64),
-}
-
-/// A decision with its payload.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Op {
-    /// Removes the Cancels of lower bands.
-    Allow,
-    /// Stops the event.
-    Cancel,
-    /// The final value.
-    Override(Datum),
-    /// The base value.
-    Set(Datum),
-    /// A change of a number.
-    Modify(Modifier),
-    /// An element for a collection.
-    Add(Datum),
-    /// Takes an element out of a collection.
-    Remove(Datum),
-    /// A step of a pipeline.
-    Transform(Step),
-}
-
-impl Op {
-    /// The kind that a manifest declares for this decision.
-    #[must_use]
-    pub const fn kind(&self) -> DecisionKind {
-        match self {
-            Self::Allow => DecisionKind::Allow,
-            Self::Cancel => DecisionKind::Cancel,
-            Self::Override(_) => DecisionKind::Override,
-            Self::Set(_) => DecisionKind::Set,
-            Self::Modify(_) => DecisionKind::Modify,
-            Self::Add(_) => DecisionKind::Add,
-            Self::Remove(_) => DecisionKind::Remove,
-            Self::Transform(_) => DecisionKind::Transform,
-        }
-    }
-}
-
-/// A decision for one field.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Decision {
-    /// The field.
-    pub field: String,
-    /// What the plugin decided.
-    pub op: Op,
-}
 
 /// What a login event carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,6 +65,8 @@ pub struct ClientEvent {
     pub command: Option<CommandCall>,
     /// For `orewyn:player/attack` and `interact-entity`: what is hit or used.
     pub target: Option<HitTarget>,
+    /// For `swing`, `dig`, `use-on-block` and `use-item`: what was clicked.
+    pub click: Option<ClickFacts>,
 }
 
 /// What an event is about.
@@ -182,6 +96,8 @@ pub enum Body {
     Item(ItemCall),
     /// A player about to break or place a block.
     Build(BuildCall),
+    /// What a player is about to do that waits for plugins.
+    Act(ActCall),
     /// A player about to be hurt.
     Damage(DamageCall),
     /// A mob with no health.

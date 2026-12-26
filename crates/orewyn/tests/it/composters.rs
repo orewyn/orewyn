@@ -114,6 +114,8 @@ async fn a_hungry_player_eats_a_cake_and_takes_the_candle_off_a_candle_cake() {
     ann.wait(500).await;
     click(&mut ann, AT).await;
     assert_eq!(block(&ann, AT), state_of("cake[bites=1]"));
+    // The candle drops out of the cake to any side: stand over it.
+    instance.command("tp Ann 1.5 63.5 0.5");
     ann.until(|ann| carries(ann, "candle") == 1).await;
     instance.shutdown().await;
 }

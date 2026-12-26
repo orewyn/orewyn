@@ -3,6 +3,10 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::act::{
+    PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock,
+    PlayerTakeLecternBook,
+};
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -64,6 +68,18 @@ pub enum Raised {
     PlayerConnection(PlayerConnection),
     /// `orewyn:player/exertion`.
     PlayerExertion(PlayerExertion),
+    /// `orewyn:player/step-on-block`.
+    PlayerStepOnBlock(PlayerStepOnBlock),
+    /// `orewyn:player/edit-sign`.
+    PlayerEditSign(PlayerEditSign),
+    /// `orewyn:player/edit-book`.
+    PlayerEditBook(PlayerEditBook),
+    /// `orewyn:player/take-lectern-book`.
+    PlayerTakeLecternBook(PlayerTakeLecternBook),
+    /// `orewyn:player/enchant-item`.
+    PlayerEnchantItem(PlayerEnchantItem),
+    /// `orewyn:player/experience`.
+    PlayerExperience(PlayerExperience),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

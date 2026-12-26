@@ -34,7 +34,7 @@ impl State {
         })
     }
 
-    fn sign_state(&self, world: &str, pos: Pos) -> SignState {
+    pub(crate) fn sign_state(&self, world: &str, pos: Pos) -> SignState {
         let format = self.container_format(world);
         let chunks = self.chunks.get(world);
         let nbt = chunks.and_then(|c| c.block_entity(pos)).unwrap_or_default();
@@ -42,7 +42,7 @@ impl State {
     }
 
     /// Changes the sign's block entity and shows it. Returns whether anything changed.
-    fn edit_sign(&mut self, world: &str, pos: Pos, edit: &SignEdit) -> bool {
+    pub(crate) fn edit_sign(&mut self, world: &str, pos: Pos, edit: &SignEdit) -> bool {
         let Some((format, entity)) = self.container_format(world).zip(self.sign_at(world, pos))
         else {
             return false;
@@ -228,6 +228,9 @@ impl State {
             return;
         };
         if self.sign_state(&world, pos).waxed || self.may_change_all(player, [pos]).is_err() {
+            return;
+        }
+        if self.ask_sign(player, sent) {
             return;
         }
         let edit = SignEdit::Lines {

@@ -11,8 +11,12 @@ use crate::model::statistics::StatType;
 
 use super::container::Kind;
 use super::layout::Open;
+use crate::kernel::acts::Intent;
+use crate::kernel::events::wire::{ExperienceCause, PlayerAct};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+const ENCHANT: &str = "orewyn:player/enchant-item";
 
 /// The table slot of the item to enchant. Slot 0 holds what a station makes.
 pub(super) const ITEM: usize = 1;
@@ -111,10 +115,10 @@ impl State {
         };
         let free = self.game_mode(player) == GameMode::Creative;
         let seed = self.enchantment_seed(player);
+        let level = self.spendable_levels(player);
         let inventory = self.inventory(player);
         let item = inventory.table[ITEM].clone();
         let lapis = inventory.table[LAPIS].as_ref().map_or(0, |s| s.count);
-        let level = inventory.experience.level;
         let offer = self.offers(open, item.as_ref(), seed).get(button).copied();
         let (Some(item), Some(offer)) = (item, offer) else {
             return;
@@ -123,11 +127,56 @@ impl State {
             return;
         };
         let needed = u32::try_from(offer.cost).unwrap_or(u32::MAX);
-        if !free && (lapis < price || level < needed.max(u32::from(price))) {
+        let cost = u32::from(price);
+        if !free && (lapis < price || level < needed.max(cost)) {
             return;
         }
+        if !self.watched(ENCHANT) {
+            let _ = self.enchant_now(player, open, &item, button, cost);
+        } else if !self.acts.waits(player, ENCHANT) {
+            let act = PlayerAct::Enchant {
+                block: open.used,
+                item: item.kind.name.clone(),
+                button: price - 1,
+                level: needed,
+                cost,
+            };
+            let intent = Intent::Enchant {
+                open: open.clone(),
+                item,
+            };
+            self.acts.hold(player, act, intent);
+        }
+    }
+
+    /// Enchants the item of the table, which must be `expected` still, for `cost` levels.
+    pub(crate) fn enchant_now(
+        &mut self,
+        player: EntityId,
+        open: &Open,
+        expected: &ItemStack,
+        button: usize,
+        cost: u32,
+    ) -> Result<(), &'static str> {
+        if !self.has_open(player, open) {
+            return Err("the table is closed");
+        }
+        let free = self.game_mode(player) == GameMode::Creative;
+        let seed = self.enchantment_seed(player);
+        let level = self.spendable_levels(player);
+        let inventory = self.inventory(player);
+        let item = inventory.table[ITEM].clone();
+        let lapis = inventory.table[LAPIS].as_ref().map_or(0, |s| s.count);
+        let offer = self.offers(open, item.as_ref(), seed).get(button).copied();
+        let item = item.filter(|i| i == expected).ok_or("the item is gone")?;
+        let offer = offer.ok_or("there is no such offer")?;
+        let price = u8::try_from(button + 1).map_err(|_| "there is no such offer")?;
+        let needed = u32::try_from(offer.cost).unwrap_or(u32::MAX);
+        if offer.cost <= 0 || !free && (lapis < price || level < needed.max(cost)) {
+            return Err("the player cannot pay for it");
+        }
         let Some(done) = self.enchanted_stack(open, &item, seed, button, offer.cost) else {
-            return;
+            return Err("nothing to enchant it with");
         };
         let enchanted = crate::model::DeedItem {
             name: done.kind.name.clone(),
@@ -142,16 +191,20 @@ impl State {
                 inventory.table[LAPIS] = None;
             }
         }
-        inventory.experience.pay_levels(u32::from(price));
         inventory.experience.enchantment_seed = next;
-        let experience = inventory.experience;
-        self.send_command(player, crate::model::PlayerCommand::Experience(experience));
+        if free {
+            self.send_experience(player);
+        } else {
+            let paid = -i64::from(cost);
+            self.change_experience(player, paid, true, ExperienceCause::Enchanting);
+        }
         self.count(player, StatType::Custom, "minecraft:enchant_item", 1);
         self.deed(player, || crate::model::Deed::Enchanted {
             item: enchanted,
             levels: price,
         });
         self.show_window(player);
+        Ok(())
     }
 
     /// `item` with what the button puts on it; a book becomes an enchanted book.

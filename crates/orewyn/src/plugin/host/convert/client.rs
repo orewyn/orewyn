@@ -126,6 +126,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
         | ClientAction::SignText(_)
+        | ClientAction::EditBook { .. }
         | ClientAction::Jigsaw(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
@@ -228,6 +229,12 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
         arrival: c.arrival,
+        click: c.click.as_ref().map(|f| pe::ClickFacts {
+            item: f.item.clone(),
+            block: f.block.clone(),
+            point: f.point.map(|[x, y, z]| pe::Position { x, y, z }),
+            after_click: f.after_click,
+        }),
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref(), None),
             ClientAction::SignCommand(s) => command(&s.line, c.command.as_ref(), Some(s.sign)),

@@ -38,6 +38,26 @@ impl Experience {
         }
     }
 
+    /// Loses points, as vanilla's `giveExperiencePoints` with a negative number.
+    pub fn take(&mut self, points: u32) {
+        #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
+        let needed = |level| points_for_next_level(level) as f32;
+        #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
+        let lost = points as f32;
+        self.progress -= lost / needed(self.level);
+        self.total = self.total.saturating_sub(points);
+        // Bounded: each step takes a level or ends at level 0.
+        while self.progress < 0.0 {
+            let short = self.progress * needed(self.level);
+            if self.level == 0 {
+                self.progress = 0.0;
+                break;
+            }
+            self.level -= 1;
+            self.progress = 1.0 + short / needed(self.level);
+        }
+    }
+
     /// Collects points.
     pub fn give(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]

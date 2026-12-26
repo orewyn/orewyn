@@ -6,20 +6,16 @@ use core::time::Duration;
 use super::Raised;
 use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
+use super::click;
 use super::command::{CommandCall, PlayerCommand, PlayerCommandSuggest};
-use super::containers::{
-    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-};
 use super::custom_click;
 use super::dialog::{DialogValue, PlayerDialogAnswer};
-use super::interaction::{
-    PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
-    PlayerUseOnBlock,
-};
+use super::interaction::{PlayerHeldSlot, PlayerPayload};
 use super::menu;
 use super::message_click;
 use super::player::PlayerPong;
 use super::resource_pack;
+use super::screen;
 use super::sign_answer::PlayerSignAnswer;
 use crate::cmd::{Arg, Entity, Profile};
 use crate::handles::PlayerHandle;
@@ -58,34 +54,15 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
             id,
         }),
         pe::ClientAction::Connection(c2) => super::connection::raised(player, c.seq, &c2),
-        pe::ClientAction::Swing => Raised::PlayerSwing(PlayerSwing { player, seq: c.seq }),
+        a @ (pe::ClientAction::Swing
+        | pe::ClientAction::Dig(_)
+        | pe::ClientAction::UseOnBlock(_)
+        | pe::ClientAction::UseItem(_)) => click::raised(player, c.seq, &a, c.click),
         pe::ClientAction::SwapHands => {
             Raised::PlayerSwapHands(PlayerSwapHands { player, seq: c.seq })
         }
         pe::ClientAction::Attack(target) => super::hit::attack(player, c.seq, target),
         pe::ClientAction::InteractEntity(used) => super::hit::interact(player, c.seq, used),
-        pe::ClientAction::Dig(d) => Raised::PlayerDig(PlayerDig {
-            player,
-            seq: c.seq,
-            stage: d.stage,
-            block: [d.block.x, d.block.y, d.block.z],
-            face: d.face,
-        }),
-        pe::ClientAction::UseOnBlock(u) => Raised::PlayerUseOnBlock(PlayerUseOnBlock {
-            player,
-            seq: c.seq,
-            hand: u.hand,
-            block: [u.block.x, u.block.y, u.block.z],
-            face: u.face,
-            cursor: [u.cursor.x, u.cursor.y, u.cursor.z],
-            inside: u.inside,
-        }),
-        pe::ClientAction::UseItem(u) => Raised::PlayerUseItem(PlayerUseItem {
-            player,
-            seq: c.seq,
-            hand: u.hand,
-            rotation: [u.rotation.yaw, u.rotation.pitch],
-        }),
         pe::ClientAction::HeldSlot(slot) => Raised::PlayerHeldSlot(PlayerHeldSlot {
             player,
             seq: c.seq,
@@ -101,7 +78,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::ContainerOpen(_)
         | pe::ClientAction::ContainerCraft(_)
         | pe::ClientAction::ContainerDrag(_)
-        | pe::ClientAction::ContainerClose(_)) => screen(player, c.seq, a),
+        | pe::ClientAction::ContainerClose(_)) => screen::raised(player, c.seq, a),
         a @ (pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)
         | pe::ClientAction::MenuText(_)) => menu::raised(player, c.seq, a),
@@ -160,50 +137,6 @@ fn dialog_value(v: pe::DialogValue) -> DialogValue {
         pe::DialogValue::Text(t) => DialogValue::Text(t),
         pe::DialogValue::Flag(b) => DialogValue::Flag(b),
         pe::DialogValue::Number(n) => DialogValue::Number(n),
-    }
-}
-
-/// A click on, or the end of, an inventory screen.
-fn screen(player: PlayerHandle, seq: u64, action: pe::ClientAction) -> Raised {
-    match action {
-        pe::ClientAction::ContainerClick(k) => Raised::PlayerContainerClick(PlayerContainerClick {
-            player,
-            seq,
-            window: k.window,
-            block: k.block.map(|b| [b.x, b.y, b.z]),
-            slot: k.slot,
-            button: k.button,
-            mode: k.mode,
-        }),
-        pe::ClientAction::ContainerOpen(b) => Raised::PlayerContainerOpen(PlayerContainerOpen {
-            player,
-            seq,
-            block: [b.x, b.y, b.z],
-        }),
-        pe::ClientAction::ContainerCraft(c) => Raised::PlayerContainerCraft(PlayerContainerCraft {
-            player,
-            seq,
-            window: c.window,
-            block: c.block.map(|b| [b.x, b.y, b.z]),
-            item: c.item,
-            count: c.count,
-            all: c.all,
-        }),
-        pe::ClientAction::ContainerDrag(d) => Raised::PlayerContainerDrag(PlayerContainerDrag {
-            player,
-            seq,
-            window: d.window,
-            block: d.block.map(|b| [b.x, b.y, b.z]),
-            slots: d.slots,
-        }),
-        pe::ClientAction::ContainerClose(c) => Raised::PlayerContainerClose(PlayerContainerClose {
-            player,
-            seq,
-            window: c.window,
-            block: [c.block.x, c.block.y, c.block.z],
-        }),
-        // The caller passes only the screen's actions above.
-        _ => Raised::PlayerSwing(PlayerSwing { player, seq }),
     }
 }
 

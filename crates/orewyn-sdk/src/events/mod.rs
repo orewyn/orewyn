@@ -20,11 +20,14 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod act;
+mod act_wit;
 mod advancement;
 mod block;
 mod build;
 mod change;
 mod chat;
+mod click;
 mod client;
 mod command;
 mod connection;
@@ -37,6 +40,7 @@ mod decisions;
 mod dialog;
 mod flow;
 mod hit;
+mod interact;
 mod interaction;
 mod item;
 mod life;
@@ -54,6 +58,7 @@ mod recipe;
 mod resource_pack;
 mod rest;
 mod ride;
+mod screen;
 mod sign_answer;
 mod status;
 mod use_item;
@@ -65,6 +70,11 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
+pub use act::{
+    ACT_FIELDS, BOOK_FIELDS, ENCHANT_FIELDS, EXPERIENCE_FIELDS, ExperienceCause, PlayerEditBook,
+    PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock, PlayerTakeLecternBook,
+    SIGN_FIELDS,
+};
 pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -95,6 +105,7 @@ pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use exertion::PlayerExertion;
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
+pub use interact::{InteractAction, PlayerInteract};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,
