@@ -8,6 +8,7 @@ use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{ConnectOptions as _, Connection as _};
 
 use super::url::Kind;
+use crate::storage::file::private_options;
 
 /// The file of a `sqlite:` URL; `None` for another database and for one in memory.
 #[must_use]
@@ -26,6 +27,8 @@ pub fn sqlite_file(url: &str) -> Option<PathBuf> {
 ///
 /// The database cannot be read, or the file cannot be written.
 pub fn sqlite_snapshot(from: &Path, to: &Path) -> io::Result<()> {
+    // `VACUUM INTO` fills an empty file and keeps its mode.
+    private_options().create_new(true).open(to)?;
     let to = to
         .to_str()
         .ok_or_else(|| io::Error::other(format!("{} is not UTF-8", to.display())))?;

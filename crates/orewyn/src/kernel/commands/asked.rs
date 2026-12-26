@@ -2,6 +2,8 @@
 //! `execute` runs one, and its result goes back to who asked
 //! ([ADR-0567](../../../../docs/adr/ADR-0567-a-plugin-runs-a-command.md)).
 
+use std::collections::{BTreeMap, VecDeque};
+
 use uuid::Uuid;
 
 use super::{Heard, Source};
@@ -65,6 +67,11 @@ pub(crate) struct Runs {
     depth: u32,
     tick: u64,
     count: u32,
+    /// The answers that each plugin got in this tick.
+    pub(super) answered: BTreeMap<String, u32>,
+    /// The answers of each plugin over that, in the order of their lines. No line of a
+    /// plugin runs while [`MAX_RUNS`] of its answers wait.
+    pub(super) waiting: BTreeMap<String, VecDeque<HostMessage>>,
     grants: Vec<Grant>,
 }
 
@@ -162,33 +169,14 @@ impl State {
         result
     }
 
-    /// Gives the plugin the answer of a line or of words.
-    fn answer_asked(&mut self, ask: &Asked, from: &str, payload: Vec<u8>) {
-        let found = self
-            .slots
-            .iter()
-            .position(|s| s.on && s.id().as_str() == ask.plugin);
-        let Some(slot) = found else {
-            return;
-        };
-        let message = HostMessage {
-            from: from.to_owned(),
-            seq: u64::from(ask.tag),
-            payload,
-        };
-        if let Ok(out) = self.call_with(slot, |input| input.messages = vec![message]) {
-            let raised = self.accept(slot, out);
-            self.defer_raised(raised);
-        }
-        self.apply_ops();
-    }
-
     /// Runs one line that a plugin asked for, within the bounds.
     pub(crate) fn run_asked(&mut self, ask: &Asked) {
         if self.asked.tick != self.tick {
             (self.asked.tick, self.asked.count) = (self.tick, 0);
         }
-        if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS {
+        let waiting = self.asked.waiting.get(&ask.plugin);
+        let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);
+        if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS || full {
             // Not answered, so that a plugin that asks again cannot go on for ever.
             tracing::warn!(
                 plugin.id = %ask.plugin,

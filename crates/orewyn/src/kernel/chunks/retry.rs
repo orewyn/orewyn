@@ -2,6 +2,7 @@
 //! time, up to 1 minute, for as long as something wants the chunk
 //! ([ADR-0592](../../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
+use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
 
 use super::world::WorldChunks;
@@ -35,15 +36,25 @@ impl WorldChunks {
         e.failures = e.failures.saturating_add(1);
         e.retry_at = tick.saturating_add(wait(e.failures));
         let failures = e.failures;
+        if failures >= REPORT_AT {
+            self.stuck.insert(pos);
+        }
+        // The error of a generator plugin has the limits of its other errors.
+        let plugin = self.generator_plugin();
+        let why = if plugin.is_empty() {
+            Some(why.to_owned())
+        } else {
+            logs::quote(plugin, Quote::Fault, why)
+        };
+        let Some(why) = why else {
+            return;
+        };
         tracing::warn!(
             minecraft.world.id = %self.ctx.world,
             minecraft.world.chunk.position = ?pos,
             exception.message = %why,
             "a chunk step failed; it is tried again"
         );
-        if failures >= REPORT_AT {
-            self.stuck.insert(pos);
-        }
         if failures == REPORT_AT {
             tracing::error!(
                 target: "orewyn::alert",

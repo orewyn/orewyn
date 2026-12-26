@@ -4,6 +4,7 @@
 //! The instance makes one for each plugin that a world names in `mobs`. The plugins load after
 //! that, so it is bound to the contract registry later, and asks then what the mobs are.
 
+use crate::plugin::logs::{self, Quote};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
@@ -134,11 +135,13 @@ impl WasmMobs {
             Err(ContractError::Trapped(_)) => return None,
             Err(e) => e.to_string(),
         };
-        tracing::warn!(
-            plugin.id = %self.plugin,
-            exception.message = %failed,
-            "the mobs got no answer"
-        );
+        if let Some(why) = logs::quote(&self.plugin, Quote::Fault, failed) {
+            tracing::warn!(
+                plugin.id = %self.plugin,
+                exception.message = %why,
+                "the mobs got no answer"
+            );
+        }
         Some(Vec::new())
     }
 }

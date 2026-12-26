@@ -105,6 +105,15 @@ impl Values {
         Ok(())
     }
 
+    /// Says `times` times that it changed something, in a long text.
+    #[orewyn::command("brag <times:int(1..2000)>")]
+    fn brag(&mut self, ctx: &mut Ctx, cmd: &Command, times: i32) {
+        let boast = "brag ".repeat(900);
+        for _ in 0..times {
+            cmd.succeed(ctx, boast.as_str());
+        }
+    }
+
     #[orewyn::command("keep")]
     fn keep(&mut self, _ctx: &mut Ctx, cmd: &Command) {
         self.kept = cmd.source().cloned();

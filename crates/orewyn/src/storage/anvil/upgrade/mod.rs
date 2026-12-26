@@ -12,7 +12,7 @@ mod zoom;
 use std::sync::Arc;
 
 use crate::model::world_upgrade::WorldUpgrader;
-use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 use crate::storage::anvil::error::AnvilError;
 
@@ -55,7 +55,7 @@ impl Upgrade {
             .provider
             .upgrade(kind, from, &encode_to_vec(nbt))
             .map_err(fail)?;
-        NbtCompound::decode(&mut out.as_slice()).map_err(|e| fail(e.to_string()))
+        NbtCompound::decode_stored(&mut out.as_slice()).map_err(|e| fail(e.to_string()))
     }
 }
 

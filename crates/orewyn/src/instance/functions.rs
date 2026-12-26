@@ -65,6 +65,10 @@ fn add(into: &mut Functions, pack: &Pack, left: &mut u64) {
     files.retain(|f| named(f).is_some());
     files.sort();
     pack.read_each(&files, MAX_FILE.min(*left), |file, found| {
+        // A file that fails to read may have been inflated up to its limit, so it counts.
+        if found.is_err() {
+            *left = left.saturating_sub(MAX_FILE.min(*left));
+        }
         let read = found.map_err(|e| e.to_string()).and_then(|bytes| {
             *left = left.saturating_sub(u64::try_from(bytes.len()).unwrap_or(u64::MAX));
             let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
@@ -101,4 +105,26 @@ pub(crate) fn of(config: &Config, parts: Parts) -> Functions {
         .filter(|_| parts.on(Part::Commands))
         .map(|world| read(&PathBuf::from(&world.path)))
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+    use super::*;
+
+    /// A file over the limit is inflated that far, so it counts against the total
+    /// (CWE-409).
+    #[test]
+    fn files_over_the_limit_use_up_the_total() {
+        let world = tempfile::tempdir().unwrap();
+        let folder = world.path().join("datapacks/p/data/t/function");
+        std::fs::create_dir_all(&folder).unwrap();
+        let long = vec![b'#'; usize::try_from(MAX_FILE).unwrap() + 1];
+        for i in 0..MAX_TOTAL / MAX_FILE {
+            std::fs::write(folder.join(format!("a{i}.mcfunction")), &long).unwrap();
+        }
+        std::fs::write(folder.join("z.mcfunction"), "say z").unwrap();
+        assert!(read(world.path()).functions.is_empty());
+    }
 }

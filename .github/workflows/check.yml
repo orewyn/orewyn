@@ -122,10 +122,9 @@ jobs:
         id: built
         with:
           key: lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          # Main starts afresh with new dependencies, so that old ones do not pile up.
           restore-keys: |
             lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            ${{ github.event_name == 'pull_request' && 'lint-' || '' }}
+            lint-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       # Advisories are not checked here: a new one would fail a change that has
@@ -211,10 +210,9 @@ jobs:
         id: built
         with:
           key: tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          # Main starts afresh with new dependencies, so that old ones do not pile up.
           restore-keys: |
             tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            ${{ github.event_name == 'pull_request' && 'tests-' || '' }}
+            tests-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       - uses: actions/cache/restore@v6.1.0
@@ -228,7 +226,7 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           cargo xtask plugins
-          cargo nextest run --no-run --all-features -p orewyn
+          cargo nextest run --no-run --workspace --all-features
       - name: Keep the build for the pull requests
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0

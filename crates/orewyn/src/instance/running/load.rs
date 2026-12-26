@@ -1,6 +1,7 @@
 //! Reading the data of the instance and starting the kernel with its plugins.
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
+use crate::plugin::logs;
 use std::sync::Arc;
 
 use tokio::runtime::{Handle, RuntimeFlavor};
@@ -134,6 +135,6 @@ pub(super) fn load(
 /// Says why each plugin that is off is off.
 pub(crate) fn log_disabled(host: &Host) {
     for (plugin, why) in &host.report().disabled {
-        tracing::info!(plugin.id = %plugin, exception.message = %why, "plugin is off");
+        tracing::info!(plugin.id = %plugin, exception.message = %logs::cut(why), "plugin is off");
     }
 }

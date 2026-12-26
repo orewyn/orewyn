@@ -3,8 +3,9 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::cargo_orewyn::{deny_warnings, nested, target_dir};
 
@@ -17,25 +18,38 @@ const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/landmarks", "orewyn-test-landmarks"),
 ];
 
-/// Builds each test fixture and writes its package to `out`. Each has a target folder of
-/// its own: the bindings are an input of the SDK, so in a shared one cargo would compile
-/// the SDK again for each fixture on every run.
+/// Builds the test fixtures side by side and writes their packages to `out`. Each has a
+/// target folder of its own: the bindings are an input of the SDK, so in a shared one cargo
+/// would compile the SDK again for each fixture on every run.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     crate::cargo_orewyn::build(root)?;
-    for (dir, name) in FIXTURES {
-        eprintln!("plugin: {name}");
-        let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
-        let target = target_dir(root).join("with-wit").join(name);
-        let status = deny_warnings(nested(root, &mut command))
-            .env("CARGO_TARGET_DIR", &target)
-            .current_dir(root.join(dir))
-            .args(["orewyn", "build", "--release"])
-            .status()
-            .context("running cargo orewyn")?;
-        ensure!(status.success(), "cargo orewyn build failed for {name}");
-        let from = target.join("orewyn").join(format!("{name}.wasm"));
-        std::fs::copy(&from, out.join(format!("{}.wasm", name.replace('-', "_"))))
-            .with_context(|| format!("copying {}", from.display()))?;
-    }
+    thread::scope(|scope| {
+        let mut builds = Vec::new();
+        for (dir, name) in FIXTURES {
+            builds.push(scope.spawn(move || fixture(root, out, dir, name)));
+        }
+        for build in builds {
+            build
+                .join()
+                .map_err(|_| anyhow!("the build of a fixture panicked"))??;
+        }
+        Ok(())
+    })
+}
+
+fn fixture(root: &Path, out: &Path, dir: &str, name: &str) -> Result<()> {
+    eprintln!("plugin: {name}");
+    let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
+    let target = target_dir(root).join("with-wit").join(name);
+    let status = deny_warnings(nested(root, &mut command))
+        .env("CARGO_TARGET_DIR", &target)
+        .current_dir(root.join(dir))
+        .args(["orewyn", "build", "--release"])
+        .status()
+        .context("running cargo orewyn")?;
+    ensure!(status.success(), "cargo orewyn build failed for {name}");
+    let from = target.join("orewyn").join(format!("{name}.wasm"));
+    std::fs::copy(&from, out.join(format!("{}.wasm", name.replace('-', "_"))))
+        .with_context(|| format!("copying {}", from.display()))?;
     Ok(())
 }

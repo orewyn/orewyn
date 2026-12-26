@@ -1,5 +1,6 @@
 //! Starts the plugins that the graph lets run.
 
+use crate::plugin::logs;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -101,7 +102,7 @@ pub fn load(
             Err(reason) => {
                 tracing::error!(
                     plugin.id = %id,
-                    exception.message = %reason,
+                    exception.message = %logs::cut(&reason),
                     "the plugin did not start"
                 );
                 failed.push((id.clone(), reason));

@@ -125,17 +125,36 @@ pub fn write_opaque(opaque: &[u8], out: &mut NbtCompound, what: &str) -> Result<
     let mut input = opaque;
     let rest = NbtCompound::decode_stored(&mut input)
         .map_err(|e| bad(what, format!("the opaque part: {e}")))?;
-    for (k, v) in rest.iter() {
-        out.insert(k, v.clone());
-    }
+    out.extend(rest.into_entries());
     Ok(())
 }
 
 /// The entries of `c` whose name `keep` accepts.
 fn filtered(c: &NbtCompound, keep: impl Fn(&str) -> bool) -> NbtCompound {
     let mut out = NbtCompound::new();
-    for (k, v) in c.iter().filter(|(k, _)| keep(k)) {
-        out.insert(k, v.clone());
-    }
+    let kept = c.iter().filter(|(k, _)| keep(k));
+    out.extend(kept.map(|(k, v)| (k.to_owned(), v.clone())));
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    /// As many names as a region file holds: a search along the entries for each takes
+    /// minutes (#1828).
+    #[test]
+    fn a_compound_of_many_keys_is_read_and_written_at_once() {
+        let mut chunk = NbtCompound::new();
+        chunk.extend((0..300_000).map(|i| (format!("mod:{i}"), Nbt::Int(i))));
+        let started = Instant::now();
+        let opaque = read_opaque(&chunk, None);
+        let mut out = NbtCompound::new().with("mod:7", Nbt::Int(-1));
+        write_opaque(&opaque, &mut out, "a chunk").unwrap();
+        assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
+        assert_eq!(out.iter().count(), 300_000);
+        assert_eq!(out.get("mod:7"), Some(&Nbt::Int(7)));
+    }
 }
