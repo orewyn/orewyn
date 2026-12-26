@@ -79,7 +79,7 @@ pub enum GraphError {
         second: PluginId,
     },
     /// Two plugins define the same event.
-    #[error("{first} and {second} both define the event {event}; disable one of them")]
+    #[error("{first} and {second} both define the event {event}; remove one of them")]
     EventConflict {
         /// The event.
         event: String,

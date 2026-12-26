@@ -31,7 +31,7 @@ mod section;
 mod toggles;
 
 pub use band::Band;
-pub use conflicts::{block_conflicts, field_conflicts};
+pub use conflicts::{block_conflicts, event_conflicts, field_conflicts};
 pub use crate_manifest::documents_from_orewyn_toml;
 pub use critical::critical;
 pub use error::{GraphError, ManifestError};
