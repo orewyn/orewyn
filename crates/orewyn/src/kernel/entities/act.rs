@@ -1,5 +1,5 @@
 //! What `host:entities/any` does to a player or an entity, whoever spawned it
-//! ([ADR-0614](../../../../../docs/adr/ADR-0614-plugins-act-on-any-entity.md)).
+//! ([ADR-0639](../../../../../docs/adr/ADR-0639-plugins-act-on-any-entity.md)).
 
 use uuid::Uuid;
 

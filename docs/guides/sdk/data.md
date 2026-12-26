@@ -592,6 +592,33 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
 
+## Any entity
+
+A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
+    for target in targets {
+        ctx.push_any(&target.uuid, [0.0, 1.0, 0.0])?;
+    }
+    Ok(())
+}
+```
+
+| Method | What it does |
+|---|---|
+| `teleport_any`, `turn_any` | Moves it to a world, place and rotation, or turns it where it is. |
+| `remove_any`, `kill_any` | Takes it away without drops (a player stays), or kills a player or mob by `generic_kill`, which drops its loot. `kill_any` removes anything else. |
+| `damage_any`, `push_any` | Hurts a player or mob as any hurt, or gives it a velocity. |
+| `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
+| `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
+| `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
+
+Each applies at the end of the tick and does nothing when no entity has the UUID. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0639](../../adr/ADR-0639-plugins-act-on-any-entity.md)).
+
 ## Player NPCs
 
 `orewyn::npcs::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.

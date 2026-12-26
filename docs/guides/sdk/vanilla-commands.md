@@ -13,25 +13,25 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Answer and result | the return value, `cmd.reply`, `cmd.set_result`; `cmd.succeed` for a command that changed something, which the operators and the log hear | |
 | Running another command | `cmd.run`, `ctx.run_command`, `#[orewyn::command_ran]` | Levels 3 and 4 only for a sender who has them and typed the command, in the same tick |
 | Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>`; its name with `ctx.player_name` | Everyone, with no argument: `ctx.online_players` |
-| Targets that are other entities | only the plugin's own (`ctx.teleport_entity`, `ctx.remove_entity`) | [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| Targets that are other entities | the `uuid` of each, with the `*_any` methods ([any entity](data.md#any-entity)); permission `host:entities/any` | |
 
 ## Command by command
 
 | Command | Call | Missing |
 |---|---|---|
 | `advancement` | `ctx.grant_advancement`, `revoke_advancement`, `grant_criterion`, `revoke_criterion` | `everything`, `from`, `until`, `through`: [#1747](https://github.com/orewyn/orewyn/issues/1747) |
-| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute` | Modifiers: [#1732](https://github.com/orewyn/orewyn/issues/1732); other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`; other entities `set_attribute_any` | Modifiers: [#1732](https://github.com/orewyn/orewyn/issues/1732); reading an attribute of another entity: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks` | Biomes: [#1744](https://github.com/orewyn/orewyn/issues/1744) |
-| `damage` | `ctx.damage_player` | Cause and attacker: [#1731](https://github.com/orewyn/orewyn/issues/1731); other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `damage` | `ctx.damage_player`; other entities `damage_any` | Cause and attacker: [#1731](https://github.com/orewyn/orewyn/issues/1731) |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities | Entities, players, storage: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | It lasts until the instance stops, as with the built-in command. |
 | `dialog` | `ctx.show_dialog`, `close_dialog` for dialogs that the plugin builds | Dialogs of data packs: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty` | |
-| `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
-| `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
+| `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `experience`, `xp` | `ctx.vitals`, `give_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
@@ -41,8 +41,8 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
-| `item` | `ctx.set_slot`, `set_container`, `container` | Item modifiers: [#1730](https://github.com/orewyn/orewyn/issues/1730); other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
-| `kill` | `ctx.damage_player` with `generic_kill` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `item` | `ctx.set_slot`, `set_container`, `container`; other entities `equip_any` | Item modifiers: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
+| `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.locate_structure` | Biomes and points of interest: [#1742](https://github.com/orewyn/orewyn/issues/1742) |
 | `loot` | `ctx.roll_loot`, `give_items`, `set_slot` | Context and drops: [#1746](https://github.com/orewyn/orewyn/issues/1746) |
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
@@ -52,17 +52,17 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
 | `ride` | none | [#1735](https://github.com/orewyn/orewyn/issues/1735) |
-| `rotate` | `ctx.teleport` for players | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | only what one player sees (`ctx.sidebar`, `below_name`, `list_scores`) | [#1724](https://github.com/orewyn/orewyn/issues/1724) |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
 | `spectate` | none | [#1734](https://github.com/orewyn/orewyn/issues/1734) |
-| `spreadplayers` | `ctx.height`, `teleport` | Teams and other entities: [#1725](https://github.com/orewyn/orewyn/issues/1725), [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `spreadplayers` | `ctx.height`, `teleport`, `teleport_any` | Teams: [#1725](https://github.com/orewyn/orewyn/issues/1725) |
 | `summon` | `ctx.strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | [#1726](https://github.com/orewyn/orewyn/issues/1726) |
 | `tag` | none | [#1723](https://github.com/orewyn/orewyn/issues/1723) |
 | `team`, `teammsg` | only what one player sees (`ctx.team`) | [#1725](https://github.com/orewyn/orewyn/issues/1725) |
-| `teleport`, `tp` | `ctx.teleport`, `move_player_to` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
+| `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
 | `tick` | `ctx.tick_rate` reads the rate | [#1739](https://github.com/orewyn/orewyn/issues/1739) |
