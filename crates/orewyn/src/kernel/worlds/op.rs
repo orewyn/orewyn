@@ -1,7 +1,7 @@
 //! The changes that plugins ask for.
 
-use crate::model::Text;
 use crate::model::item::{InventoryOp, SlotWrite};
+use crate::model::{GameMode, Text};
 
 use super::ClientOp;
 use crate::kernel::{chunks::CopyRequest, store::EntityId};
@@ -10,7 +10,6 @@ mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};
 pub use fetch::Fetch;
-
 /// A change that a plugin asked for. The kernel applies them after the
 /// plugin calls of a tick, in the order asked.
 #[derive(Debug)]
@@ -69,6 +68,8 @@ pub enum Op {
         /// The setting.
         setting: super::Setting,
     },
+    /// The game mode of new players, from `host:worlds/manage`.
+    DefaultGameMode(GameMode),
     /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
     /// whether the neighbours react.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
@@ -87,8 +88,7 @@ pub enum Op {
         /// How many they are with their riders.
         count: usize,
     },
-    /// Entities to remove, from `host:entities/write.remove-restored`: the world and the
-    /// mark that they carry.
+    /// Entities to remove, from `host:entities/write.remove-restored`: the world and the mark.
     RemoveRestored(String, String),
     /// A change of what a player carries, from `host:inventory/write`.
     Inventory {
@@ -106,7 +106,7 @@ pub enum Op {
         /// The slots to set; `None` empties every slot.
         slots: Option<Vec<SlotWrite>>,
     },
-    /// A copy to wake in the next tick: plugin ID, its world and region key.
+    /// A copy to wake in the next tick.
     Wake {
         /// The plugin of the copy.
         plugin: String,

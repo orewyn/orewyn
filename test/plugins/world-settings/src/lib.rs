@@ -54,6 +54,7 @@ fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         border.harm.warning_ticks,
     );
     ctx.tell(player, &text)?;
+    ctx.set_default_game_mode(GameMode::Creative)?;
     for refused in [
         ctx.set_game_rule(world, "advance_time", 3),
         ctx.set_border_size(world, 0.0, 0),

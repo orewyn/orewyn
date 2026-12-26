@@ -121,6 +121,19 @@ impl Worlds {
         self.push(by, Op::Setting { world, setting })
     }
 
+    /// Changes the game mode of new players, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The change cannot be queued.
+    pub(crate) fn set_default_game_mode(
+        &self,
+        by: &Sender<'_>,
+        mode: crate::model::GameMode,
+    ) -> Result<(), String> {
+        self.push(by, Op::DefaultGameMode(mode))
+    }
+
     /// Publishes the settings of a world.
     pub(crate) fn publish_state(&self, id: &str, state: &WorldState) {
         if let Ok(mut all) = self.states.write()
