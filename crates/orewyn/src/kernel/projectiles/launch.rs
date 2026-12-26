@@ -197,7 +197,7 @@ impl State {
         let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
 
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, &world);
         let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
         let mut entity = Entity::new(world.clone(), uuid, entity_kind, start);
         entity.velocity = velocity;

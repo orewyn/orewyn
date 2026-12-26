@@ -46,9 +46,10 @@ fn render(format: &Text, name: &str, message: &str) -> Text {
 impl State {
     /// The name of a player, empty for an entity that is no player.
     pub(crate) fn player_name(&self, player: EntityId) -> String {
+        let world = self.members.get(&player).map_or("", String::as_str);
         let name = self
-            .store
-            .get(player, PROFILE)
+            .staged
+            .get(&self.store, world, (player, PROFILE))
             .and_then(|row| row.get(16..))
             .unwrap_or_default();
         let end = name.iter().position(|b| *b == 0).unwrap_or(name.len());
