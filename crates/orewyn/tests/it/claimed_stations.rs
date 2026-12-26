@@ -161,3 +161,23 @@ async fn a_claimed_table_offers_and_takes_what_its_plugin_says() {
     assert_eq!(ann.screen().at(1), some("lapis_lazuli", 2));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_hopper_beside_a_claimed_stand_fills_the_fuel_slot() {
+    let dir = stations();
+    let save = tempfile::tempdir().unwrap();
+    let instance = start_in(&dir, &save.path().join("world")).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("setblock 2 63 0 brewing_stand");
+    instance.command(
+        "setblock 1 63 0 hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:blaze_powder\",\
+         count:1}]}",
+    );
+    ann.wait(1_000).await;
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on(BLOCK).await;
+    ann.wait(300).await;
+    assert_eq!(ann.screen().at(0), None);
+    assert_eq!(ann.screen().at(4), some("blaze_powder", 1));
+    instance.shutdown().await;
+}

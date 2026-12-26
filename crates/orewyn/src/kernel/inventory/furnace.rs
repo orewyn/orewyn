@@ -26,6 +26,8 @@ pub(crate) struct Active {
     used: BTreeMap<String, u32>,
     /// What a plugin answered for the input that it was asked about.
     asked: Option<(ItemStack, Option<Cooking>)>,
+    /// The tick at which a plugin whose call failed is asked again.
+    retry: u64,
 }
 
 impl Active {
@@ -106,12 +108,16 @@ impl State {
         let idle = times.lit == 0 && (slots[INPUT].is_none() || slots[FUEL].is_none());
         let key = (world.to_owned(), pos);
         let used = data.recipes_used.clone();
+        // The answer goes with the input, which `cooking` compares.
+        let old = self.inventories.furnaces.active.get(&key);
+        let asked = old.and_then(|f| f.asked.clone());
         let data = Active {
             kind,
             slots,
             times,
             used,
-            asked: None,
+            asked,
+            retry: 0,
         };
         self.write_container(world, pos, Kind::Furnace(kind), &data.data());
         if idle && times.cooked == 0 {
@@ -153,7 +159,8 @@ impl State {
                 self.smelted(&world, pos, &had, &furnace.slots);
             }
             let lit = furnace.times.lit > 0;
-            let done = !lit && furnace.times.cooked == 0;
+            let waits = furnace.retry > self.tick;
+            let done = !lit && furnace.times.cooked == 0 && !waits;
             let kind = Kind::Furnace(furnace.kind);
             if changed || done || burned != lit || self.tick.is_multiple_of(WRITE_EVERY) {
                 self.write_container(&world, pos, kind, &furnace.data());

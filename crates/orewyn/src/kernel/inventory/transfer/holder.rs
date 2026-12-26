@@ -139,7 +139,8 @@ impl Holder {
             Kind::Jukebox => stack.kind.song.is_some() && self.slots[slot].is_none(),
             Kind::Brewing if BOTTLES.contains(&slot) => {
                 let takes = || self.items.recipes.brewing.takes_input(stack.kind.id);
-                self.slots[slot].is_none() && (self.claimed || takes())
+                let any = self.claimed && stack.kind.brewing_uses == 0;
+                self.slots[slot].is_none() && (any || takes())
             }
             Kind::Brewing if slot == INGREDIENT => {
                 self.claimed || self.items.recipes.brewing.takes_reagent(stack.kind.id)

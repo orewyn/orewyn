@@ -3,6 +3,7 @@
 use crate::model::item::{Cooking, CookingKind, ItemStack};
 
 use super::{Active, FUEL, INPUT, OUTPUT};
+use crate::kernel::inventory::claimed::RETRY_TICKS;
 use crate::kernel::inventory::click::split;
 use crate::kernel::tick::State;
 use crate::plugin::BlockHook;
@@ -99,7 +100,17 @@ impl State {
             return recipes.cooking.get(&(furnace.kind, input.kind.id)).cloned();
         };
         if !furnace.asked.as_ref().is_some_and(|a| a.0.same_as(&input)) {
-            let answer = self.claimed_cooking(world, pos, owner, &input);
+            if furnace.retry > self.tick {
+                return None;
+            }
+            let Ok(answer) = self.claimed_cooking(world, pos, owner, &input) else {
+                furnace.retry = self.tick + RETRY_TICKS;
+                return None;
+            };
+            // Another input, also of the same kind, starts to cook from the beginning.
+            if furnace.asked.is_some() {
+                furnace.times.cooked = 0;
+            }
             if let Some(cooking) = &answer {
                 furnace.times.cook_total = cooking.time;
             }

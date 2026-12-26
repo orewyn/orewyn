@@ -11,7 +11,7 @@ The work of furnaces, brewing stands and enchanting tables leaves the core ([cor
 - A plugin claims a station with the hooks `smelt`, `brew` and `enchant`, with the rules of the other claims: one plugin for each pair, the permission `host:blocks/behaviour`, one instance.
 - The core keeps running the station. It asks the plugin only what the input becomes, in how many ticks, and what it costs (`orewyn:block/station`). It is a separate interface from `orewyn:block/behaviour`, so plugins that claim no station load unchanged.
 - A claimed block uses no vanilla recipe or offer, also with `vanilla:crafting` on. Fuel values stay items' own.
-- A furnace and a stand keep the answer until their items differ. A table asks each time, so a plugin must answer the same for the same item and seed.
+- A furnace and a stand keep the answer until their items differ; a failed call is made again after 100 ticks. A table asks each time, so a plugin must answer the same for the same item and seed.
 - A furnace names what it cooked `orewyn:experience/<thousandths>` in `RecipesUsed`, so the experience survives a restart and a change of plugin. Vanilla ignores the unknown recipe.
 - A claimed stand accepts any item as ingredient or bottle, since the core has no list of what the plugin takes.
 

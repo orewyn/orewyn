@@ -20,6 +20,12 @@ const BOTTLES: usize = 3;
 /// thousandths of a point. A furnace keeps the names of what it cooked until a player takes
 /// the output, also over a restart.
 const EXPERIENCE: &str = "orewyn:experience/";
+/// The call to the plugin failed, so there is no answer to keep.
+#[derive(Debug)]
+pub(super) struct Failed;
+
+/// Ticks before a plugin whose call failed is asked again.
+pub(super) const RETRY_TICKS: u64 = 100;
 /// The most experience for one item, in points.
 const MOST_EXPERIENCE: f32 = 1000.0;
 
@@ -84,47 +90,51 @@ impl State {
         self.read_answer(bytes).into_iter().next().map(|s| s.1)
     }
 
-    /// What the plugin `owner` says the furnace at `pos` makes of `input`.
+    /// What the plugin `owner` says the furnace at `pos` makes of `input`; `None` when the
+    /// call failed.
     pub(super) fn claimed_cooking(
         &mut self,
         world: &str,
         pos: Pos,
         owner: u16,
         input: &ItemStack,
-    ) -> Option<Cooking> {
-        let one = input.with_count(1)?;
+    ) -> Result<Option<Cooking>, Failed> {
+        let one = input.with_count(1).ok_or(Failed)?;
         let question = Question::Smelt {
             input: packed([(0, &one)]),
         };
-        let Some(Answer::Smelted(Some(made))) = self.ask_station(world, pos, owner, &question)
-        else {
-            return None;
+        let Some(Answer::Smelted(made)) = self.ask_station(world, pos, owner, &question) else {
+            return Err(Failed);
         };
-        Some(Cooking {
-            recipe: recipe_of(made.experience),
-            result: self.read_one(&made.becomes)?,
-            time: made.time.max(1),
-        })
+        Ok(made.and_then(|made| {
+            Some(Cooking {
+                recipe: recipe_of(made.experience),
+                result: self.read_one(&made.becomes)?,
+                time: made.time.max(1),
+            })
+        }))
     }
 
     /// What the plugin `owner` says the stand at `pos` makes of the bottles in `slots`, with
-    /// the ingredient last.
+    /// the ingredient last; `None` when the call failed.
     pub(super) fn claimed_brew(
         &mut self,
         world: &str,
         pos: Pos,
         owner: u16,
         slots: &[Option<ItemStack>; BOTTLES + 1],
-    ) -> Option<Brew> {
-        let ingredient = slots[BOTTLES].as_ref()?;
+    ) -> Result<Option<Brew>, Failed> {
+        let ingredient = slots[BOTTLES].as_ref().ok_or(Failed)?;
         let bottles = (0..).zip(&slots[..BOTTLES]);
         let question = Question::Brew {
             ingredient: packed([(0, ingredient)]),
             bottles: packed(bottles.filter_map(|(i, s)| Some((i, s.as_ref()?)))),
         };
-        let Some(Answer::Brewed(Some(brewed))) = self.ask_station(world, pos, owner, &question)
-        else {
-            return None;
+        let Some(Answer::Brewed(brewed)) = self.ask_station(world, pos, owner, &question) else {
+            return Err(Failed);
+        };
+        let Some(brewed) = brewed else {
+            return Ok(None);
         };
         let mut made: [Option<ItemStack>; BOTTLES] = Default::default();
         for (slot, stack) in self.read_answer(&brewed.bottles) {
@@ -136,7 +146,7 @@ impl State {
                 *to = stack.with_count(1);
             }
         }
-        Some((made, brewed.time.max(1)))
+        Ok(Some((made, brewed.time.max(1))))
     }
 
     /// The buttons that the plugin `owner` offers on the table that `open` shows.

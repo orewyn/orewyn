@@ -129,7 +129,8 @@ The `brew` handler has the arguments `ingredient: &Item` and `bottles: &[Option<
 
 A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
 
-- The plugin is asked about a furnace's input or a stand's ingredient and bottles when they change, and when a player or a plugin changes a slot. An answer of `None` holds until then, so do not wait for something in the world to change.
+- The plugin is asked about a furnace's input or a stand's ingredient and bottles when they differ from what it was asked about. A working station keeps the answer, so do not wait for something in the world to change. An idle one asks again when a slot changes. A call that fails is made again after 5 seconds.
+- Fuel of a stand never goes into a bottle slot from a hopper.
 - A furnace keeps the experience of what it cooked, up to 1000 points for each item, until a player takes the output, also over a restart.
 - A claimed stand takes any item into its ingredient and bottle slots, one into each bottle slot. A shift click puts an item that does not stack into a bottle slot first.
 - The enchanting table is asked again at each change of its screen and at the press. Give the same offers for the same item and seed, or the player pays for another offer than the one shown.
