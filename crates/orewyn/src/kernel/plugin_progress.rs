@@ -1,6 +1,6 @@
 //! Statistics and advancements as plugins see them: what they change, and the events that
 //! tell them of a change
-//! ([ADR i0535](../../../docs/adr/i0535-plugins-change-progress.md)).
+//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
 
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::wire::Body;

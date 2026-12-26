@@ -1,5 +1,5 @@
 //! `orewyn:player/drop-item`, `pickup-item`, `consume-item` and `damage-item`
-//! ([ADR i0514](../../../../docs/adr/i0514-item-events-hold-the-act-back.md)).
+//! ([ADR-0361](../../../../docs/adr/ADR-0361-item-events-hold-the-act-back.md)).
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};

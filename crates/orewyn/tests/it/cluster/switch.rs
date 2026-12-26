@@ -1,5 +1,5 @@
 //! A player of a proxy moves between game instances on one connection
-//! ([ADR i0268](../../../../docs/adr/i0268-switching-instances.md)).
+//! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

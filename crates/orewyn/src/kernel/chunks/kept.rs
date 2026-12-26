@@ -1,6 +1,6 @@
 //! The tickets of a world: chunks that `/forceload`, portals and thrown ender
 //! pearls keep loaded and ticking with
-//! no player near them ([ADR i0415](../../../../docs/adr/i0415-chunk-tickets.md)).
+//! no player near them ([ADR-0321](../../../../docs/adr/ADR-0321-chunk-tickets.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

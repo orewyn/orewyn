@@ -1,5 +1,5 @@
 //! The time of a world, as vanilla's clocks count it
-//! ([ADR 0590](../../../docs/adr/0590-world-time-in-vanillas-files.md)).
+//! ([ADR-0221](../../../docs/adr/ADR-0221-world-time-in-vanillas-files.md)).
 
 use std::fmt::Debug;
 use std::io;

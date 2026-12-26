@@ -1,5 +1,5 @@
 //! The host contract `host:resource-packs`
-//! ([ADR i0442](../../../docs/adr/i0442-plugin-resource-packs.md)).
+//! ([ADR-0341](../../../docs/adr/ADR-0341-plugin-resource-packs.md)).
 
 use crate::config::{check_pack_sha1, check_pack_url};
 use crate::kernel::{PackChange, Sender, Worlds};

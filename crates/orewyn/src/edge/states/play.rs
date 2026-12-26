@@ -119,7 +119,7 @@ pub(crate) async fn run(
 fn timers(period: Duration) -> (tokio::time::Interval, tokio::time::Interval) {
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
     // packets before it can send them, and answers a keep-alive on the spot: one sent at once
-    // fails in its encoder and ends the connection (ADR 0286).
+    // fails in its encoder and ends the connection (ADR-0192).
     let ticker = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
     let mut chunk_tick = tokio::time::interval(Duration::from_millis(50));
     // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.

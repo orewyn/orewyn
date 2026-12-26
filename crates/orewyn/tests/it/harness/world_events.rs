@@ -1,4 +1,4 @@
-//! World and chunk events and plugin chunk tickets (ADR i0521) through the harness.
+//! World and chunk events and plugin chunk tickets (ADR-0368) through the harness.
 
 use orewyn::tools::harness::prelude::*;
 

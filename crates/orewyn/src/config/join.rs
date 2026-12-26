@@ -1,6 +1,6 @@
 //! The `[join]` table: the server links of the pause menu and the code of
 //! conduct that a player accepts
-//! ([ADR i0432](../../docs/adr/i0432-server-links-and-code-of-conduct.md)).
+//! ([ADR-0335](../../docs/adr/ADR-0335-server-links-and-code-of-conduct.md)).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

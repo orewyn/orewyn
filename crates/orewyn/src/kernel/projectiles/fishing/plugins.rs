@@ -1,6 +1,6 @@
 //! What plugins decide about a line: `orewyn:player/fish`, and `orewyn:world/projectile-hit`
 //! for a bobber that hooks an entity
-//! ([ADR i1601](../../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! ([ADR-0581](../../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 use super::{Bobber, Phase};
 use crate::kernel::entity_acts::{Asking, Decided, FISH, Intent, PROJECTILE_HIT, totals};

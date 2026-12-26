@@ -1,5 +1,5 @@
 //! A spectator views through an entity, follows it, goes back with sneak, and goes to
-//! entities with the spectator menu and `/spectate` (ADR i0417).
+//! entities with the spectator menu and `/spectate` (ADR-0323).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

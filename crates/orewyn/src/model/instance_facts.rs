@@ -1,5 +1,5 @@
 //! What the kernel says about the running instance, for plugins to read
-//! ([ADR i0536](../../../../docs/adr/i0536-facts-about-the-running-instance.md)).
+//! ([ADR-0380](../../../../docs/adr/ADR-0380-facts-about-the-running-instance.md)).
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};

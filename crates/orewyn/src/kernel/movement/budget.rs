@@ -1,5 +1,5 @@
 //! The collision work that one player's move packets may cause in a tick
-//! ([ADR i1423](../../../../../docs/adr/i1423-a-budget-for-the-collision-work-of-moves.md)).
+//! ([ADR-0533](../../../../../docs/adr/ADR-0533-a-budget-for-the-collision-work-of-moves.md)).
 
 use orewyn_shared::world::physics::Aabb;
 

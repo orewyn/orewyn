@@ -11,7 +11,7 @@ use crate::vanilla::worldgen::data::{DataError, WorldgenData};
 
 /// The library of each data directory: the block states, the tags and the features read so
 /// far depend only on the files, so the worlds of every worker and seed share them
-/// ([ADR 0266](../../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+/// ([ADR-0186](../../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
 static LIBRARIES: crate::vanilla::worldgen::shared::Shared<PathBuf, Library> =
     crate::vanilla::worldgen::shared::Shared::new();
 

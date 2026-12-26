@@ -1,12 +1,12 @@
 //! Spare copies of a world generator, so that the threads that call it do not wait for each
-//! other ([ADR 0400](../../docs/adr/0400-a-generator-copy-for-each-worker.md)), and a tick that
+//! other ([ADR-0201](../../docs/adr/ADR-0201-a-generator-copy-for-each-worker.md)), and a tick that
 //! calls the plugin does not wait for a chunk
-//! ([ADR i1505](../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+//! ([ADR-0550](../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 //!
 //! Every function of `orewyn:world-gen/api` and `orewyn:world-gen/structures` is a pure
 //! function of its arguments, so which copy answers cannot change an answer. A spare answers
 //! every call of them, with the deadline of a job: a search or a spawn point can take seconds
-//! ([ADR i1614](../../docs/adr/i1614-plugin-generators-get-their-world-and-time.md)). There are never
+//! ([ADR-0584](../../docs/adr/ADR-0584-plugin-generators-get-their-world-and-time.md)). There are never
 //! more spares than calls that ran at the same time, which the counts of threads bound.
 //! A plugin with state hooks keeps its one copy: a spare would not have its state.
 //!

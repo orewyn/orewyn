@@ -1,6 +1,6 @@
 //! `cargo xtask client-check`: start an instance and the real Minecraft client on it, drive the
 //! client through what an instance does, and write a report with one screenshot and one result
-//! for each step (ADR 0600). Nothing it downloads is committed (ADR 0012).
+//! for each step (ADR-0223). Nothing it downloads is committed (ADR-0011).
 
 mod agent;
 mod driver;

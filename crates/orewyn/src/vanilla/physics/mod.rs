@@ -1,7 +1,7 @@
 //! `vanilla:physics`: the collision of a box with the blocks, and the
 //! movement of players and other living entities through them, as vanilla does them
-//! ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md),
-//! [ADR 0540](../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
+//! ([ADR-0149](../../../docs/adr/ADR-0149-collision-shapes-and-vanilla-physics.md),
+//! [ADR-0214](../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 
 mod block;
 mod collide;

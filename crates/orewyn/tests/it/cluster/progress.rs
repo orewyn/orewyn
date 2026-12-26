@@ -1,5 +1,5 @@
 //! A player's advancements and statistics follow them across game instances
-//! ([ADR i1095](../../../../docs/adr/i1095-advancements-and-statistics-in-the-player-file.md)).
+//! ([ADR-0459](../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

@@ -1,5 +1,5 @@
 //! The requests of `host:http/send`: where each plugin may send, and the client that
-//! sends ([ADR i0528](../../../../docs/adr/i0528-plugins-send-http-requests.md)). A
+//! sends ([ADR-0374](../../../../docs/adr/ADR-0374-plugins-send-http-requests.md)). A
 //! plugin never holds a socket.
 
 mod address;

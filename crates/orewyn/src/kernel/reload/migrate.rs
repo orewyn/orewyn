@@ -1,6 +1,6 @@
 //! Component migrations of a reload: the rows of a component whose version
 //! goes up are copied, migrated by the new code and kept for the swap
-//! ([ADR 0081](../../../../docs/adr/0081-migrations-on-column-copies.md)).
+//! ([ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
 use crate::plugin::Manifest;
 

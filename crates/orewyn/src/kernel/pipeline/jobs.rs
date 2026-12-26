@@ -1,6 +1,6 @@
 //! Running plugin calls: the lanes that keep contract calls deterministic,
 //! the pool that runs the lanes, and the order in which results come back
-//! ([ADR 0066](../../../../docs/adr/0066-the-pool-crate.md)).
+//! ([ADR-0057](../../../../docs/adr/ADR-0057-the-pool-crate.md)).
 //!
 //! A phase is a list of jobs, one for each plugin that has work. The jobs split into
 //! lanes, one for each group of plugins that can call each other. Jobs in one lane run

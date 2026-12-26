@@ -1,5 +1,5 @@
 //! Monster spawners, as vanilla's `BaseSpawner` ticks them
-//! ([ADR i1274](../../../../../docs/adr/i1274-spawners-count-down-in-the-live-state.md)).
+//! ([ADR-0505](../../../../../docs/adr/ADR-0505-spawners-count-down-in-the-live-state.md)).
 //!
 //! A world keeps the places of its spawners (`LiveState::spawners`), taken up when a block
 //! is set or a chunk is loaded, with the ticks that each has left. The block entity holds the

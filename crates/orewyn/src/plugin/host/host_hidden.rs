@@ -1,7 +1,7 @@
 //! The functions that hide, show and outline: of players in `host:display`, of NPCs in
 //! `host:npcs` and of entities in `host:entities`
-//! ([ADR i0516](../../../docs/adr/i0516-plugins-hide-entities-from-viewers.md),
-//! [ADR i0544](../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md)).
+//! ([ADR-0363](../../../docs/adr/ADR-0363-plugins-hide-entities-from-viewers.md),
+//! [ADR-0383](../../../docs/adr/ADR-0383-plugins-outline-entities-for-viewers.md)).
 
 use crate::kernel::{Hide, Look, Sender, Sight, Worlds};
 use crate::model::team_color_index;

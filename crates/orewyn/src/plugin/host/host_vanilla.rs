@@ -1,5 +1,5 @@
 //! The host contract `host:vanilla-data/files`: a plugin reads the extracted vanilla data
-//! ([ADR i1528](../../../docs/adr/i1528-plugins-read-the-vanilla-data.md)).
+//! ([ADR-0557](../../../docs/adr/ADR-0557-plugins-read-the-vanilla-data.md)).
 //!
 //! It needs no world, so a job has it too.
 
@@ -155,7 +155,7 @@ pub(crate) fn link(
 ) -> wasmtime::Result<()> {
     let (files, name) = (Arc::clone(files), function.to_owned());
     // Static types: as dynamic values each byte of a part is one `Val`, and a report of some
-    // MiB takes most of a second ([ADR i0337](../../../docs/adr/i0337-calls-have-static-types.md)).
+    // MiB takes most of a second ([ADR-0313](../../../docs/adr/ADR-0313-calls-have-static-types.md)).
     if function == "read" {
         return def.func_wrap(function, move |_, (path, offset): (String, u64)| {
             let answered = files.read(&path, offset);

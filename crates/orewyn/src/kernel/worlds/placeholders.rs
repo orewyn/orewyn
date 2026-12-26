@@ -1,5 +1,5 @@
 //! The placeholders that plugins set for players
-//! ([ADR i0534](../../../../../docs/adr/i0534-placeholders.md)).
+//! ([ADR-0378](../../../../../docs/adr/ADR-0378-placeholders.md)).
 
 use std::collections::BTreeMap;
 

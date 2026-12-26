@@ -1,10 +1,10 @@
 //! The minds of the vanilla mobs: each tick, what they choose becomes the drive that
 //! `vanilla:physics` moves them by, before [`super::living`] does
-//! ([ADR 0670](../../../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
+//! ([ADR-0240](../../../../../docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 //!
 //! The mobs of a world choose on the workers, all from the world as it stood; what they chose
 //! is applied in the order of their IDs
-//! ([ADR i1516](../../../../../docs/adr/i1516-mobs-compute-on-the-workers.md)).
+//! ([ADR-0552](../../../../../docs/adr/ADR-0552-mobs-compute-on-the-workers.md)).
 //!
 //! `ponytail:` the mind of a mob is kept in memory only.
 

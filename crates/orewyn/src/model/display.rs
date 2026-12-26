@@ -1,5 +1,5 @@
 //! What a stored display or interaction entity shows, and what a click leaves on an
-//! interaction ([ADR i1126](../../../../docs/adr/i1126-loaded-displays-are-shown.md)).
+//! interaction ([ADR-0466](../../../../docs/adr/ADR-0466-loaded-displays-are-shown.md)).
 
 use orewyn_shared::world::BlockRegistry;
 use uuid::Uuid;

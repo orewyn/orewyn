@@ -1,5 +1,5 @@
 //! `orewyn:player/break-block` and `place-block`
-//! ([ADR i0511](../../../../docs/adr/i0511-break-and-place-events-hold-the-act-back.md)).
+//! ([ADR-0358](../../../../docs/adr/ADR-0358-break-and-place-events-hold-the-act-back.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

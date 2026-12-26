@@ -1,5 +1,5 @@
 //! The random calls loot makes, and vanilla's named random sequences
-//! ([ADR 0172](../../../docs/adr/0172-loot-random-sources.md)).
+//! ([ADR-0125](../../../docs/adr/ADR-0125-loot-random-sources.md)).
 
 use std::collections::BTreeMap;
 

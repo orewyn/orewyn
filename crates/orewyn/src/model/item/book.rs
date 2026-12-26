@@ -1,5 +1,5 @@
 //! The recipe book: the recipes that it can show, and what one player's book holds
-//! ([ADR i0254](../../../../../docs/adr/i0254-the-recipe-book.md)).
+//! ([ADR-0287](../../../../../docs/adr/ADR-0287-the-recipe-book.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

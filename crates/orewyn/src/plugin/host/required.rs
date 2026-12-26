@@ -1,6 +1,6 @@
 //! The start stops when a plugin that a world of the config needs does not load: the instance
 //! does not run without it
-//! ([ADR i1702](../../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
+//! ([ADR-0592](../../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 use std::collections::BTreeSet;
 

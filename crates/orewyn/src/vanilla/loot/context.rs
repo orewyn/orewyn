@@ -1,5 +1,5 @@
 //! What a roll knows about its cause: vanilla's `LootParams`, as borrowed data
-//! ([ADR 0173](../../../docs/adr/0173-the-loot-context-is-plain-borrowed-data.md)).
+//! ([ADR-0126](../../../docs/adr/ADR-0126-the-loot-context-is-plain-borrowed-data.md)).
 
 use crate::vanilla::loot::item::{Components, ItemStack};
 

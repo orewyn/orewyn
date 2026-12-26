@@ -43,7 +43,7 @@ let late = ctx.tick_time().as_millis() > 40;
 
 ## Blocks, items and biomes
 
-With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
+With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
 
 | Call | Answer |
 |---|---|
@@ -53,14 +53,14 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
-| `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR i1694](../../adr/i1694-plugins-read-biomes-by-name.md)) |
+| `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR-0591](../../adr/ADR-0591-plugins-read-biomes-by-name.md)) |
 | `ctx.biome_climate(biome)` | `temperature` (before the height cools it), `frozen`, `precipitation`, `increased_fire_burnout` |
 
 All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
 
 ## Vanilla data
 
-With the permission `host:vanilla-data/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files that `cargo xtask extract-data` wrote for the instance: tags, noise settings, structure templates, loot tables and reports ([ADR i1528](../../adr/i1528-plugins-read-the-vanilla-data.md)). A path is relative to `data/vanilla/<version>`, with `/` between names.
+With the permission `host:vanilla-data/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files that `cargo xtask extract-data` wrote for the instance: tags, noise settings, structure templates, loot tables and reports ([ADR-0557](../../adr/ADR-0557-plugins-read-the-vanilla-data.md)). A path is relative to `data/vanilla/<version>`, with `/` between names.
 
 | Call | Answer |
 |---|---|
@@ -131,7 +131,7 @@ Reading a column is a slice over memory the host copied in: no per-row call. The
 
 ## Sense what is near
 
-`ctx.sense(world, &queries)` asks what many mobs see, as vanilla's sensors of living entities and players do (permission `host:sensors/read`). A query is `SenseQuery::new(id, number)` for an entity that the plugin spawned, with `follow_range` and `attack_target` to set. The answers arrive in the next tick at `#[orewyn::sensed]`, one for each query. `senses` is `None` when there is no such mob. Its `players` and `entities` are sorted from the nearest, and `visible` and `attackable` say what the mob sees and may attack; `nearest_attackable_player()` picks the usual target. Vanilla's sensors run every 20 ticks, so spread the mobs over ticks: a plugin asks about at most 4,096 a tick, and a call past that fails with an error that `orewyn::sensors::is_busy` knows ([ADR i0637](../../adr/i0637-sensors-answer-many-mobs-in-one-call.md)).
+`ctx.sense(world, &queries)` asks what many mobs see, as vanilla's sensors of living entities and players do (permission `host:sensors/read`). A query is `SenseQuery::new(id, number)` for an entity that the plugin spawned, with `follow_range` and `attack_target` to set. The answers arrive in the next tick at `#[orewyn::sensed]`, one for each query. `senses` is `None` when there is no such mob. Its `players` and `entities` are sorted from the nearest, and `visible` and `attackable` say what the mob sees and may attack; `nearest_attackable_player()` picks the usual target. Vanilla's sensors run every 20 ticks, so spread the mobs over ticks: a plugin asks about at most 4,096 a tick, and a call past that fails with an error that `orewyn::sensors::is_busy` knows ([ADR-0397](../../adr/ADR-0397-sensors-answer-many-mobs-in-one-call.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -145,7 +145,7 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Find paths
 
-`ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR i0204](../../adr/i0204-plugins-ask-for-paths.md)).
+`ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
 
 ```rust
 use orewyn::paths::{PathMode, PathQuery, Pathed};
@@ -169,7 +169,7 @@ fn found(ctx: &mut Ctx, reply: &Pathed) {
 
 ## Find structures
 
-`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
+`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR-0200](../../adr/ADR-0200-structure-searches-run-beside-the-tick.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -191,7 +191,7 @@ fn found(ctx: &mut Ctx, answer: &Located) {
 
 ## Render pictures
 
-`ctx.render_image(world, &view)` draws a PNG of a world (permission `host:images/render`). The picture is drawn beside the tick, so the call returns a ticket and the file arrives later at `#[orewyn::rendered]`. A view is a camera: `View::perspective(position, fov)` or `View::orthographic(position, height_in_blocks)`, then `looking(yaw, pitch)`, `size(width, height)` (at most 1024 a side), `distance(blocks)` (at most 256) and `cut_above(y)`, which draws nothing above `y` and so shows the inside of a building. A plugin has at most 2 renders open. The picture shows the loaded chunks only; the rest is sky. Each block is a cube of one colour: there are no textures, block shapes, light or entities ([ADR 0660](../../adr/0660-plugins-render-pictures-beside-the-tick.md)).
+`ctx.render_image(world, &view)` draws a PNG of a world (permission `host:images/render`). The picture is drawn beside the tick, so the call returns a ticket and the file arrives later at `#[orewyn::rendered]`. A view is a camera: `View::perspective(position, fov)` or `View::orthographic(position, height_in_blocks)`, then `looking(yaw, pitch)`, `size(width, height)` (at most 1024 a side), `distance(blocks)` (at most 256) and `cut_above(y)`, which draws nothing above `y` and so shows the inside of a building. A plugin has at most 2 renders open. The picture shows the loaded chunks only; the rest is sky. Each block is a cube of one colour: there are no textures, block shapes, light or entities ([ADR-0234](../../adr/ADR-0234-plugins-render-pictures-beside-the-tick.md)).
 
 ```rust
 use orewyn::images::{Rendered, View};
@@ -223,7 +223,7 @@ A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_
 
 The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
 
-A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR i0507](../../adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
 ```rust
 use orewyn::jobs::Done;
@@ -250,7 +250,7 @@ fn planned(ctx: &mut Ctx, done: &Done) {
 
 ## Look up profiles
 
-`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR i0529](../../adr/i0529-plugins-look-up-profiles.md)).
+`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -310,13 +310,13 @@ Read one block after another, as path finding, fluids and circuits do. The first
 
 `ctx.blocks(world, &positions)` reads a list of positions in one call. Use it when you know all the positions and they lie far apart.
 
-The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR i1590](../../adr/i1590-a-plugin-reads-a-section-in-one-call.md)).
+The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR-0575](../../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)).
 
 ## Read chunks that are not loaded
 
-`ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).
+`ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR-0231](../../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
 
-`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR 0560](../../adr/0560-large-builds-by-plugins.md)). For builds larger than a tick takes, see [large builds](#large-builds-and-structure-files).
+`ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR-0216](../../adr/ADR-0216-large-builds-by-plugins.md)). For builds larger than a tick takes, see [large builds](#large-builds-and-structure-files).
 
 ```rust
 use orewyn::blocks::Fetched;
@@ -373,9 +373,9 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR i0660](../../adr/i0660-schematics-hold-entities.md)).
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
 
-To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR i1389](../../adr/i1389-a-plugin-removes-what-it-restored-by-tag.md)).
+To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 
 ## Another NBT format
 
@@ -452,7 +452,7 @@ assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 
 `world_data`, `chunk_data` and `block_data` need `host:data/read`; the writes need `host:data/write` and apply at the end of the tick, those of a chunk or a block only to a loaded chunk. `set_*_data` keeps a value for your plugin alone to change, `share_*_data` lets others change it, `remove_*_data` removes it. A block loses its values when it becomes another block. Limits: 32 KiB for a world, a chunk, a block, a player or an entity, 1 MiB for a chunk with its blocks, and a value nests at most 64 deep.
 
-`ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR i0988](../../adr/i0988-data-that-a-world-stores.md)).
+`ctx.set_world_data(world, "acme:match/round", 3)` and `ctx.world_data(world)` keep what belongs to a whole world, such as the state of a match or an arena's settings. An Anvil world keeps them after a restart, unless it is `read-only`. Temporary worlds and worlds with another storage keep them until they unload or the instance stops, and a reset removes them ([ADR-0440](../../adr/ADR-0440-data-that-a-world-stores.md)).
 
 `player_data`, `set_player_data`, `share_player_data` and `remove_player_data` do the same for a player, named by UUID and online or not; they need no loaded chunk. The values are saved in the player data. A write is refused for a UUID that was never on the instance.
 
@@ -468,7 +468,7 @@ fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 # let _ = visit;
 ```
 
-`entity_data`, `set_entity_data`, `share_entity_data` and `remove_entity_data` do the same for an [entity of a plugin](#entities-of-a-plugin). A number names one of your own, and `(plugin ID, number)` one of another plugin, as entity events and hits give them. A value may be set in the call that spawns the entity; a read sees it from the next tick. The values are saved with the entity and go when it is removed ([ADR i1034](../../adr/i1034-data-that-plugins-store-on-entities.md)).
+`entity_data`, `set_entity_data`, `share_entity_data` and `remove_entity_data` do the same for an [entity of a plugin](#entities-of-a-plugin). A number names one of your own, and `(plugin ID, number)` one of another plugin, as entity events and hits give them. A value may be set in the call that spawns the entity; a read sees it from the next tick. The values are saved with the entity and go when it is removed ([ADR-0447](../../adr/ADR-0447-data-that-plugins-store-on-entities.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -486,7 +486,7 @@ fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 # let _ = pet;
 ```
 
-Any other entity but a player, such as a zombie of the spawn cycle, a dropped item or a placed armour stand, is named by `EntityName::Uuid`. The UUID is in `entity-spawned`, `entity-removed`, `attack` and `interact-entity`, and in what rays and sensors answer. An entity can be written in the handler of its `entity-spawned`. The values go with the entity: a mob that despawns or dies, an item that is picked up, a stand or frame that is broken. Dropped stacks with different values do not merge. NPCs, minecarts, boats, falling blocks and primed TNT hold none ([ADR i1140](../../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
+Any other entity but a player, such as a zombie of the spawn cycle, a dropped item or a placed armour stand, is named by `EntityName::Uuid`. The UUID is in `entity-spawned`, `entity-removed`, `attack` and `interact-entity`, and in what rays and sensors answer. An entity can be written in the handler of its `entity-spawned`. The values go with the entity: a mob that despawns or dies, an item that is picked up, a stand or frame that is broken. Dropped stacks with different values do not merge. NPCs, minecarts, boats, falling blocks and primed TNT hold none ([ADR-0471](../../adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 
 ```rust
 use orewyn::data::EntityName;
@@ -506,7 +506,7 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 
 Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
 
-Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR i0800](../../adr/i0800-data-that-plugins-store.md).
+Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR-0424](../../adr/ADR-0424-data-that-plugins-store.md).
 
 ## Entities of a plugin
 
@@ -640,7 +640,7 @@ fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), 
 
 ## NPCs of other kinds
 
-An NPC is a player until `ctx.npc_look` makes it another kind of entity (permission `host:npcs/write`). It still does nothing by itself: it does not walk, age, drop anything or take damage. The look is kept when the number is spawned again, and each call replaces the one before ([ADR i0543](../../adr/i0543-npcs-of-any-entity-kind.md)).
+An NPC is a player until `ctx.npc_look` makes it another kind of entity (permission `host:npcs/write`). It still does nothing by itself: it does not walk, age, drop anything or take damage. The look is kept when the number is spawned again, and each call replaces the one before ([ADR-0382](../../adr/ADR-0382-npcs-of-any-entity-kind.md)).
 
 ```rust
 use orewyn::npcs::{NpcForm, NpcPose};
@@ -724,7 +724,7 @@ The glowing effect, the stance and the team of the entity stay. The client takes
 
 ## Rays
 
-With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).
+With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR-0370](../../adr/ADR-0370-plugins-trace-rays-in-the-call.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -755,7 +755,7 @@ fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Res
 
 ## Particles
 
-`ctx.particle(player, name, at, spread, count)` shows a particle that takes no options. For colours, options, velocities and many particles in one call, put them in an `orewyn::particles::Frame` and show it with `ctx.show` (permission `host:display/write`, [ADR 0480](../../adr/0480-particle-batches.md)).
+`ctx.particle(player, name, at, spread, count)` shows a particle that takes no options. For colours, options, velocities and many particles in one call, put them in an `orewyn::particles::Frame` and show it with `ctx.show` (permission `host:display/write`, [ADR-0205](../../adr/ADR-0205-particle-batches.md)).
 
 ```rust
 use orewyn::particles::{Frame, Particle};
@@ -779,7 +779,7 @@ A frame holds at most 8192 dots and 64 different particles; `Frame::dropped` cou
 
 ## Clicks, hovers, translations and fonts
 
-A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR i0509](../../adr/i0509-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does. The texts of events carry the parts too, such as the MOTD, a chat format and the reason of a refused login, and a reaction reads them ([ADR i0965](../../adr/i0965-parts-in-event-texts.md)).
+A `Text` can also act on a click, show something on hover, be translated by the client, name a key binding, and set a font and a shadow colour ([ADR-0356](../../adr/ADR-0356-rich-text-parts.md)). Each call below sets its part on every span that has none yet, as `color` does. The texts of events carry the parts too, such as the MOTD, a chat format and the reason of a refused login, and a reaction reads them ([ADR-0438](../../adr/ADR-0438-parts-in-event-texts.md)).
 
 ```rust
 use orewyn::text::{Rgb, Text};

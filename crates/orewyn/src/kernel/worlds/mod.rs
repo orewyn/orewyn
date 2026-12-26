@@ -1,6 +1,6 @@
 //! What plugins can ask of worlds: the shared directory of worlds and
 //! players and the queue of changes that the kernel applies once a tick
-//! ([ADR 0034](../../../docs/adr/0034-worlds-as-store-partitions.md)).
+//! ([ADR-0031](../../../docs/adr/ADR-0031-worlds-as-store-partitions.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};

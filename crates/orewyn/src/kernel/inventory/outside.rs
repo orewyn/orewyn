@@ -1,5 +1,5 @@
 //! What plugins read and change of inventories and containers (`host:inventory`,
-//! [ADR i0440](../../../../../docs/adr/i0440-plugins-change-inventories.md)).
+//! [ADR-0339](../../../../../docs/adr/ADR-0339-plugins-change-inventories.md)).
 
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;

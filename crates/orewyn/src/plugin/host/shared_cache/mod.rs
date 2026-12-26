@@ -1,5 +1,5 @@
 //! The values that the copies of one plugin share
-//! ([ADR i1712](../../../../docs/adr/i1712-the-copies-of-a-plugin-share-a-cache.md)): at most
+//! ([ADR-0596](../../../../docs/adr/ADR-0596-the-copies-of-a-plugin-share-a-cache.md)): at most
 //! a number of bytes, the value used longest ago goes first, and claims so that two copies do
 //! not compute one value.
 

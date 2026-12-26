@@ -1,5 +1,5 @@
 //! `host:display`: a plugin gives one player their own time, weather and world
-//! border, and takes them back (ADR i0519).
+//! border, and takes them back (ADR-0366).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

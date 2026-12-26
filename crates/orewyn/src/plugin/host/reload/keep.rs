@@ -1,6 +1,6 @@
 //! What a reload leaves as it is: a critical plugin is never stopped while the instance runs,
 //! so a toggle or a removed package of one applies at the next start
-//! ([ADR i1702](../../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)). A new
+//! ([ADR-0592](../../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)). A new
 //! version of its code still reloads.
 
 use std::collections::{BTreeMap, BTreeSet};

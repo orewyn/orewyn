@@ -1,6 +1,6 @@
 //! The steps that run beside the ticks. A tick takes in what has finished and hands out what
 //! has become ready; it waits for neither
-//! ([ADR i1505](../../../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+//! ([ADR-0550](../../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};

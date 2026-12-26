@@ -12,7 +12,7 @@ Goal: a player in survival or creative walks, jumps, swims, climbs and flies on 
 
 Project context:
 
-- Players join as spectators ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). Positions are trusted ([ADR 0070](../adr/0070-positions-without-validation.md)).
+- Players join as spectators. Positions are trusted.
 - [player control](player-control.md) gave plugins setback, game mode and latency. [client events](client-events.md) gave them a cancellable movement event for each move packet, ping and pong, and incoming custom payloads. This milestone builds on these and adds the instance's own check.
 - The worlds milestones give worlds with blocks. The Java client simulates its own movement; vanilla checks it and corrects it.
 
@@ -44,9 +44,9 @@ Out of scope:
 
 - A minimum of player tracking (players see players) is built here, shaped so that the entities milestone grows it into entity tracking. Mark it `ponytail:`.
 - The movement event keeps its shape and is still raised for every move packet, so plugins also see the moves that validation refuses. Validation is the check of the Apply state ([events](../design/events.md)): a move that no plugin cancelled is checked against the live world.
-- A refused move and a cancelled move take one path: the setback of [ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md), to the last accepted position.
+- A refused move and a cancelled move take one path: the setback of [ADR-0089](../adr/ADR-0089-host-clients-and-the-setback-rule.md), to the last accepted position.
 - Movement runs in the region that owns the player. A move across a region border never loses or repeats an event.
-- Validation reads the blocks as they are when the move applies. A chunk that is not loaded stops nothing, and a move into it counts ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md); holding such moves set fast players back).
+- Validation reads the blocks as they are when the move applies. A chunk that is not loaded stops nothing, and a move into it counts ([ADR-0190](../adr/ADR-0190-moves-into-unloaded-chunks-count.md); holding such moves set fast players back).
 - Physics copies Java arithmetic ([data model](../design/data-model.md)); it is Tier 1.
 
 ## Shared and reused code
@@ -63,7 +63,7 @@ Builds for later:
 
 - `vanilla:physics` as its own crate that moves any box with given dimensions, not only a player: falling blocks (the fluids and portals milestone), items (the entities milestone), mobs (the mob AI milestone), minecarts (the pistons and minecarts milestone).
 - The collision shape table, also for support rules (the breaking and placing milestone), pathfinding (the mob AI milestone) and pistons (the pistons and minecarts milestone).
-- A movement trace format, one `cargo xtask` command that records traces from vanilla, and their replay in `orewyn-testclient`: the entities, passive mobs and pistons and minecarts milestones add traces. Recorded traces of orewyn's own test cases are committed as test data ([ADR 0133](../adr/0133-recorded-vanilla-results-as-test-data.md)).
+- A movement trace format, one `cargo xtask` command that records traces from vanilla, and their replay in `orewyn-testclient`: the entities, passive mobs and pistons and minecarts milestones add traces. Recorded traces of orewyn's own test cases are committed as test data ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).
 - A player data module in `orewyn-anvil` that keeps unknown keys: the inventories and combat milestones add fields, and the cluster services milestone moves the same data to the cluster service.
 
 ## Testing

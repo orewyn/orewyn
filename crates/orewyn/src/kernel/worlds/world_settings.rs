@@ -1,6 +1,6 @@
 //! The settings of worlds that plugins read and set: the time, weather, difficulty, game
 //! rules, border and spawn point
-//! ([ADR i0520](../../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
+//! ([ADR-0367](../../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
 use crate::model::Difficulty;
 use crate::model::time::WorldTime;

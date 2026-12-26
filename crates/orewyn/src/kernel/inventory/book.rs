@@ -1,5 +1,5 @@
 //! What a player's recipe book holds, and what the client is told of it
-//! ([ADR i0254](../../../../../docs/adr/i0254-the-recipe-book.md)).
+//! ([ADR-0287](../../../../../docs/adr/ADR-0287-the-recipe-book.md)).
 
 use std::sync::Arc;
 

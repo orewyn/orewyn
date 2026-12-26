@@ -1,5 +1,5 @@
 //! The functions and function tags of data packs, as they were read
-//! ([ADR i1361](../../../../../docs/adr/i1361-functions-run-from-a-stack.md)).
+//! ([ADR-0515](../../../../../docs/adr/ADR-0515-functions-run-from-a-stack.md)).
 
 mod parse;
 mod tags;

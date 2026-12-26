@@ -1,6 +1,6 @@
 //! What a client is told about others: the tab list, and the entities in view
-//! ([ADR 0200](../../docs/adr/0200-player-visibility-and-game-modes.md),
-//! [ADR 0665](../../docs/adr/0665-tracking-in-the-tick.md)).
+//! ([ADR-0151](../../docs/adr/ADR-0151-player-visibility-and-game-modes.md),
+//! [ADR-0239](../../docs/adr/ADR-0239-tracking-in-the-tick.md)).
 
 use std::sync::Arc;
 

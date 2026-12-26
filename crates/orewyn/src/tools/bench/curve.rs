@@ -1,5 +1,5 @@
 //! Growth curves: a least-squares fit of `log(cost) = a + b·log(size)`
-//! ([ADR 0056](../../../docs/adr/0056-curve-fitting-and-classes.md)).
+//! ([ADR-0049](../../../docs/adr/ADR-0049-curve-fitting-and-classes.md)).
 
 use std::fmt;
 
@@ -39,7 +39,7 @@ pub struct Classified {
 impl Classified {
     /// The class that the gate votes with: an exponent between two bands counts as the lower
     /// class, because short time windows are noisy and the exact counters catch real growth
-    /// ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
+    /// ([ADR-0051](../../../docs/adr/ADR-0051-the-bench-gate-in-the-commit-checks.md)).
     #[must_use]
     pub const fn lenient(self) -> Class {
         match (self.class, self.unclear) {

@@ -1,6 +1,6 @@
 //! The plugins of an instance with no worlds, a proxy or a service instance: a
 //! kernel with no chunks and no players in play
-//! ([ADR i0269](../../../../docs/adr/i0269-plugins-on-a-proxy.md)).
+//! ([ADR-0295](../../../../docs/adr/ADR-0295-plugins-on-a-proxy.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

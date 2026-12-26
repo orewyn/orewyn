@@ -37,7 +37,7 @@ impl State {
     /// The actions that the edge queued, each with its arrival: microseconds after the
     /// window of the tick opened, which is when the kernel stopped taking actions for the
     /// tick before. A replayed action has no receive time and keeps what was recorded
-    /// ([ADR i1196](../../../../docs/adr/i1196-client-events-carry-their-arrival.md)).
+    /// ([ADR-0486](../../../../docs/adr/ADR-0486-client-events-carry-their-arrival.md)).
     pub(super) fn arrivals(&mut self) -> Vec<Acted> {
         let since = self.actions.opens.take().unwrap_or_else(clock::now);
         self.actions.drained = Some(since);

@@ -1,6 +1,6 @@
 # Database
 
-Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR 0241](../adr/0241-the-database-is-a-host-service.md)).
+Plugins keep shared data in one database of the cluster: SQLite, MySQL or MariaDB, or PostgreSQL ([ADR-0171](../adr/ADR-0171-the-database-is-a-host-service.md)).
 
 ## State
 
@@ -11,9 +11,9 @@ A reply reaches the copy that asked as a message from `host:database`, in the in
 ## Requests
 
 - `?` marks a parameter. `{{name}}` is the plugin's table or index `name`. Both are left alone inside quotes and comments.
-- SQLite text that could reach another file is refused ([ADR i1413](../adr/i1413-plugin-sql-names-no-file.md)).
+- SQLite text that could reach another file is refused ([ADR-0524](../adr/ADR-0524-plugin-sql-names-no-file.md)).
 - A batch ends at its timeout, a migration at ten times that. On SQLite the host interrupts it, on PostgreSQL the server does (batches only).
-- On SQLite no text, bytes or stored row is over 4 MiB, read or written ([ADR i1414](../adr/i1414-sqlite-values-are-bounded-when-it-is-compiled.md)).
+- On SQLite no text, bytes or stored row is over 4 MiB, read or written ([ADR-0525](../adr/ADR-0525-sqlite-values-are-bounded-when-it-is-compiled.md)).
 - A batch is one transaction. `expect` on a statement rolls the batch back when another number of rows changes, so a transfer between two rows is safe across instances.
 - Values are null, bool, integer, real, text and bytes. Cast other column types in the query; MySQL returns `SUM` of integers as a decimal.
 
@@ -23,7 +23,7 @@ A prefix and a suffix name the tables in the shared schema. A schema of its own 
 
 ## Migrations
 
-See [ADR 0242](../adr/0242-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
+See [ADR-0172](../adr/ADR-0172-plugin-migrations.md). Give a database its own SQL where the common text does not work on it.
 
 ## Tests
 

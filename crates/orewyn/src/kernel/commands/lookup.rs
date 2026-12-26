@@ -1,7 +1,7 @@
 //! A command that names a player who is away, in online mode. It asks the
 //! directory, ends without a word, and runs again when the answer arrives as
 //! an input of a tick, so a replay needs no network
-//! ([ADR i0426](../../../../docs/adr/i0426-offline-players-by-name.md)).
+//! ([ADR-0329](../../../../docs/adr/ADR-0329-offline-players-by-name.md)).
 
 use crate::kernel::commands::Heard;
 use std::sync::mpsc::{Receiver, TryRecvError};

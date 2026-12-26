@@ -1,6 +1,6 @@
 //! `orewyn:player/effect-change`: a plugin that watches it hears and decides a change before
 //! it happens
-//! ([ADR i0961](../../../../../docs/adr/i0961-effect-changes-wait-for-plugins.md)). What no
+//! ([ADR-0437](../../../../../docs/adr/ADR-0437-effect-changes-wait-for-plugins.md)). What no
 //! plugin watches happens at once.
 
 use crate::model::{Effect, EffectChange, EffectInstance, INFINITE};

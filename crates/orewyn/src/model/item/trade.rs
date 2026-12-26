@@ -1,5 +1,5 @@
 //! The offers of villagers: vanilla's `MerchantOffer`, the trade sets of the data, and how a
-//! mob's NBT keeps them ([ADR i1283](../../../../../docs/adr/i1283-villager-offers-stay-in-the-entity-nbt.md)).
+//! mob's NBT keeps them ([ADR-0507](../../../../../docs/adr/ADR-0507-villager-offers-stay-in-the-entity-nbt.md)).
 
 use std::collections::BTreeMap;
 

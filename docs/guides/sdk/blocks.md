@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-A plugin can claim vanilla blocks and decide what they do. It claims pairs of a block and a hook, so that two plugins can hold different hooks of one block. The hooks are listed below ([ADR i1532](../../adr/i1532-plugins-give-blocks-their-behaviour.md)).
+A plugin can claim vanilla blocks and decide what they do. It claims pairs of a block and a hook, so that two plugins can hold different hooks of one block. The hooks are listed below ([ADR-0561](../../adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 ## Claim
 
@@ -79,7 +79,7 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR i1534](../../adr/i1534-plugins-run-station-blocks.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|

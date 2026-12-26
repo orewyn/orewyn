@@ -1,5 +1,5 @@
 //! Explosions: one service for everything that explodes, as vanilla's `ServerExplosion`
-//! ([ADR i0202](../../../docs/adr/i0202-explosions.md)). An explosion finds its blocks, then
+//! ([ADR-0271](../../../docs/adr/ADR-0271-explosions.md)). An explosion finds its blocks, then
 //! hurts and pushes what is near, then takes the blocks.
 
 mod blocks;

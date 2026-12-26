@@ -97,3 +97,23 @@ fn two_plugins_with_one_command_name_stop_the_load() {
     let err = field_conflicts(&[&first, &second]).unwrap_err();
     assert!(matches!(err, GraphError::CommandConflict { .. }), "{err}");
 }
+
+#[test]
+fn a_plugin_cannot_declare_the_permission_of_another() {
+    let bank = read(&line("vault", ",\"level\":3")).unwrap();
+    for taken in ["x:warp", "x:command.vault"] {
+        let mut other = bank.clone();
+        other.id = "x:zzz".parse().unwrap();
+        other.commands.clear();
+        other.named_permissions = [(taken.to_owned(), 0)].into();
+        for set in [[&bank, &other], [&other, &bank]] {
+            let err = field_conflicts(&set).unwrap_err().to_string();
+            assert_eq!(
+                err,
+                format!(
+                    "x:a and x:zzz both declare the permission `{taken}`; one plugin holds a name, so disable one of them"
+                )
+            );
+        }
+    }
+}

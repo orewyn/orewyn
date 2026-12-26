@@ -1,6 +1,6 @@
 # Telemetry
 
-orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes orewyn; the [telemetry guide](../guides/telemetry.md) is for whoever runs it. The reasons are in [ADR i1457](../adr/i1457-opentelemetry-for-logs-metrics-and-traces.md).
+orewyn describes what it does with logs, metrics and traces in the [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) model. This file says which one to use, what to name things, what they may cost, and which check holds each rule. It is for whoever changes orewyn; the [telemetry guide](../guides/telemetry.md) is for whoever runs it. The reasons are in [ADR-0541](../adr/ADR-0541-opentelemetry-for-logs-metrics-and-traces.md).
 
 | Part | State |
 |---|---|
@@ -8,8 +8,8 @@ orewyn describes what it does with logs, metrics and traces in the [OpenTelemetr
 | logfmt log, attribute registry and its check | in force |
 | OpenTelemetry metrics, Prometheus and OTLP | in force |
 | Traces, and logs over OTLP | in force |
-| Trace context over the link | in force ([ADR i1461](../adr/i1461-the-link-carries-the-trace-context.md)) |
-| Logger, meter and tracer of plugins | in force ([ADR i1462](../adr/i1462-plugins-record-telemetry-through-the-host.md)) |
+| Trace context over the link | in force ([ADR-0544](../adr/ADR-0544-the-link-carries-the-trace-context.md)) |
+| Logger, meter and tracer of plugins | in force ([ADR-0545](../adr/ADR-0545-plugins-record-telemetry-through-the-host.md)) |
 
 ## Which signal
 
@@ -95,7 +95,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 - **Outsiders cannot fill the log.** What anybody who reaches a port can cause at will is `debug`.
 - **An error is logged once**, by the code that handles it. Code that returns it does not log it.
 - **No loops.** A line for each block, entity, packet or tick is at most `trace`. Something that repeats is logged when it starts, or is a metric.
-- **No secrets and no addresses by hand.** The [redaction module](../adr/0251-one-redaction-module.md) cleans every output, but a secret that is never logged is safer. Player addresses go only into the address attributes above.
+- **No secrets and no addresses by hand.** The [redaction module](../adr/ADR-0178-one-redaction-module.md) cleans every output, but a secret that is never logged is safer. Player addresses go only into the address attributes above.
 - **The console and the file are logfmt**: `time`, `level`, `target` and `msg`, then `trace_id` and `span_id` when the line belongs to an exported trace ([the names OpenTelemetry sets for text logs](https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/)), then the attributes.
 
 ## Metrics

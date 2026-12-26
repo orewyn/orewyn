@@ -1,5 +1,5 @@
 //! The players of a game instance that is lost move to another one on the
-//! same connection ([ADR i0279](../../../../docs/adr/i0279-players-of-a-lost-instance-move.md)).
+//! same connection ([ADR-0301](../../../../docs/adr/ADR-0301-players-of-a-lost-instance-move.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

@@ -1,5 +1,5 @@
 //! Puts a mob of the cycle into its world, and into its plugin's care when a rule of one
-//! spawned it ([ADR i0728](../../../../../../docs/adr/i0728-plugin-mobs-join-the-spawn-cycle.md)).
+//! spawned it ([ADR-0418](../../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).
 
 use std::collections::BTreeMap;
 

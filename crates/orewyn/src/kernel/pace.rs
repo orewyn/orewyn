@@ -1,7 +1,7 @@
 //! What a test harness uses to line a run up with the ticks: a mark at the end of every tick, a
 //! hold between two ticks, frozen block ticks that run one at a time, and a tick that waits for a
 //! reload set
-//! ([ADR 0134](../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
+//! ([ADR-0105](../../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
 //! An instance that nobody asks does none of this.
 
 use std::sync::Mutex;

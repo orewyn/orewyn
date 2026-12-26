@@ -57,7 +57,7 @@ pub struct Instance {
 
 /// The channels between the edge and the kernel. The edge waits for one tick,
 /// the hard deadline and a little slack, then answers with its defaults
-/// ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+/// ([ADR-0027](../../docs/adr/ADR-0027-tick-loop-and-channels.md)).
 fn channel(config: &Config, metrics: &Metrics) -> (EdgeLink, EdgeEvents) {
     let wait = TICK + longest_call(config) + STATUS_SLACK;
     let (link, events) = crate::model::edge_channel(4096, 256, wait);

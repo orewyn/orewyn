@@ -1,6 +1,6 @@
 //! The gate: what fails `cargo xtask bench --gate`
-//! ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md),
-//! [ADR 0505](../../../docs/adr/0505-performance-does-not-block-merges.md)).
+//! ([ADR-0051](../../../docs/adr/ADR-0051-the-bench-gate-in-the-commit-checks.md),
+//! [ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 
 use std::collections::BTreeMap;
 use std::fmt;

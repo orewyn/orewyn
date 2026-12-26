@@ -1,10 +1,10 @@
 //! `cargo xtask behaviour-record`: run the circuit cases of `orewyn::vanilla::redstone` in the vanilla
-//! server and commit what each watched block shows on each tick (ADR 0133).
+//! server and commit what each watched block shows on each tick (ADR-0104).
 //! `cargo xtask path-record` asks vanilla's mobs for paths, `cargo xtask ai-record`
 //! plays goal and brain cases on vanilla's classes, and
 //! `cargo xtask movement-record` does the same for the movement cases of a folder
 //! that it is given, such as the `tests/movement` of a plugin's repository.
-//! `cargo xtask combat-record` records melee fights (ADR 0220),
+//! `cargo xtask combat-record` records melee fights (ADR-0166),
 //! `cargo xtask food-record` hunger, eating and healing,
 //! `cargo xtask anvil-record` what an anvil makes, and
 //! `cargo xtask projectile-record` the flights of projectiles, and
@@ -41,12 +41,12 @@ pub fn run(args: &[String]) -> Result<()> {
     )
 }
 
-/// Records falling blocks (ADR 0630).
+/// Records falling blocks (ADR-0229).
 pub fn falling(args: &[String]) -> Result<()> {
     record(args, "BehaviourOracle", &["crates/orewyn/tests/falling"])
 }
 
-/// Records what lightning does and where it lands (ADR i0878).
+/// Records what lightning does and where it lands (ADR-0427).
 pub fn lightning(args: &[String]) -> Result<()> {
     record(
         args,
@@ -55,7 +55,7 @@ pub fn lightning(args: &[String]) -> Result<()> {
     )
 }
 
-/// Records the flights of projectiles (ADR i0642).
+/// Records the flights of projectiles (ADR-0398).
 pub fn projectile(args: &[String]) -> Result<()> {
     record(
         args,
@@ -64,7 +64,7 @@ pub fn projectile(args: &[String]) -> Result<()> {
     )
 }
 
-/// Records the paths that vanilla's mobs find (ADR 0219).
+/// Records the paths that vanilla's mobs find (ADR-0165).
 pub fn path(args: &[String]) -> Result<()> {
     record(args, "PathOracle", &["crates/orewyn/tests/path"])
 }
@@ -90,12 +90,12 @@ pub fn rays(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Records what vanilla's goal selector and brain do (ADR i0205).
+/// Records what vanilla's goal selector and brain do (ADR-0273).
 pub fn ai(args: &[String]) -> Result<()> {
     record(args, "AiOracle", &["crates/orewyn-shared/tests/ai"])
 }
 
-/// Records melee fights of the combat rules (ADR 0220).
+/// Records melee fights of the combat rules (ADR-0166).
 pub fn combat(args: &[String]) -> Result<()> {
     record(
         args,
@@ -104,7 +104,7 @@ pub fn combat(args: &[String]) -> Result<()> {
     )
 }
 
-/// Records what an anvil makes of two inputs (ADR i1222).
+/// Records what an anvil makes of two inputs (ADR-0490).
 pub fn anvil(args: &[String]) -> Result<()> {
     record(args, "AnvilOracle", &["crates/orewyn/tests/vanilla/anvil"])
 }

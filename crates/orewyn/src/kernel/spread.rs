@@ -1,6 +1,6 @@
 //! Where the players without a point of their own appear around the world spawn: vanilla's
 //! `PlayerSpawnFinder`, by the game rule `respawn_radius`
-//! ([ADR i1043](../../../../docs/adr/i1043-a-configured-spawn-is-exact.md)).
+//! ([ADR-0450](../../../../docs/adr/ADR-0450-a-configured-spawn-is-exact.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};

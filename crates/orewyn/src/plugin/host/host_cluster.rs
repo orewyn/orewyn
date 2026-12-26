@@ -1,6 +1,6 @@
 //! The host contract `host:cluster/services`: hands a call to the link to the
 //! service instance
-//! ([ADR i1075](../../../../docs/adr/i1075-cluster-providers-run-on-the-service-instance.md)).
+//! ([ADR-0455](../../../../docs/adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
 
 use std::sync::Arc;
 

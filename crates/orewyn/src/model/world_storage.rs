@@ -1,5 +1,5 @@
 //! World storage: the trait between the kernel and the built-in storages
-//! ([ADR i1174](../../../../docs/adr/i1174-world-storage-lives-in-the-instance.md)).
+//! ([ADR-0478](../../../../docs/adr/ADR-0478-world-storage-lives-in-the-instance.md)).
 
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::Point;
@@ -18,7 +18,7 @@ pub struct WorldMeta {
 
 /// Keeps the chunks of worlds between runs: what `vanilla:anvil`, `linear:storage`,
 /// `slime:storage` and `polar:storage` are. It is internal to the instance and no contract
-/// ([ADR i1169](../../../../docs/adr/i1169-storage-is-not-a-plugin-contract.md)). The old
+/// ([ADR-0476](../../../../docs/adr/ADR-0476-storage-is-not-a-plugin-contract.md)). The old
 /// chunks that a generator blends with are its supertrait, [`OldChunks`].
 pub trait WorldStorage: OldChunks {
     /// Opens the world with the settings string of the config (`path`), for the dimension of

@@ -1,6 +1,6 @@
 //! Plugins load by their role: a proxy runs the plugins of the role `proxy`,
 //! which route and check each new player
-//! ([ADR i0269](../../../../docs/adr/i0269-plugins-on-a-proxy.md)).
+//! ([ADR-0295](../../../../docs/adr/ADR-0295-plugins-on-a-proxy.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

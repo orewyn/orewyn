@@ -1,5 +1,5 @@
 //! The screen of an anvil: its name field, what it costs and how the block wears out
-//! ([ADR i1222](../../../../../../docs/adr/i1222-the-anvil.md)).
+//! ([ADR-0490](../../../../../../docs/adr/ADR-0490-the-anvil.md)).
 
 pub(crate) mod rules;
 

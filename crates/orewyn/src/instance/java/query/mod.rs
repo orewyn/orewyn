@@ -1,5 +1,5 @@
 //! Answers the vanilla Query protocol over UDP
-//! ([ADR 0700](../../../../docs/adr/0700-the-query-listener.md)). The answers come from the
+//! ([ADR-0254](../../../../docs/adr/ADR-0254-the-query-listener.md)). The answers come from the
 //! edge, so a request costs no tick.
 
 mod limit;

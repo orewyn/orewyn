@@ -31,7 +31,7 @@ impl Eq for Acted {}
 impl Acted {
     /// An action, or `None` when a value is not finite (such a position has no
     /// section) or a position is outside the range of the world
-    /// ([ADR i1424](../../../../../docs/adr/i1424-refuse-a-position-outside-the-world.md)).
+    /// ([ADR-0534](../../../../../docs/adr/ADR-0534-refuse-a-position-outside-the-world.md)).
     #[must_use]
     pub fn new(uuid: Uuid, action: ClientAction) -> Option<Self> {
         action.is_valid().then_some(Self {

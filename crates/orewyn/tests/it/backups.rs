@@ -1,6 +1,6 @@
 //! Backups: a restored backup shows the blocks as they were when it was made, a schedule
-//! keeps only the newest ones ([ADR i1052]), and the saved worlds and the database of plugins
-//! are in it too ([ADR i1072]).
+//! keeps only the newest ones ([ADR-0452]), and the saved worlds and the database of plugins
+//! are in it too ([ADR-0454]).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

@@ -2,7 +2,7 @@
 
 This is the prompt for the player control milestone. It follows the roadmap entry "Player control for plugins". A scarecrow guards the field: it stands among the crops, watches and chases off what does not belong. A plugin that polices players needs these features, and the owner put them on the critical path on 2026-12-21.
 
-Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far: kick, setback teleport, game mode and abilities ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)); client information, latency and the flying flag ([ADR 0114](../adr/0114-client-information-and-latency.md)); plugin settings ([ADR 0116](../adr/0116-plugin-settings.md)). The tests run each function at instance, world and region scope. Open: settings that change on reload (a restart applies them).
+Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far: kick, setback teleport, game mode and abilities ([ADR-0089](../adr/ADR-0089-host-clients-and-the-setback-rule.md)); client information, latency and the flying flag ([ADR-0091](../adr/ADR-0091-client-information-and-latency.md)); plugin settings. The tests run each function at instance, world and region scope. Open: settings that change on reload (a restart applies them).
 
 ---
 
@@ -12,7 +12,7 @@ Goal: a plugin can act on a player's connection. It can kick a player with a rea
 
 Project context:
 
-- Players join as spectators in a void world ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)); the overworld milestone sends chunks and keeps them spectators. Movement is trusted ([ADR 0070](../adr/0070-positions-without-validation.md)) until the movement milestone.
+- Players join as spectators in a void world; the overworld milestone sends chunks and keeps them spectators. Movement is trusted until the movement milestone.
 - Plugins reach players through host contracts that the host answers itself (`host:players/message`, `host:worlds/manage`). A request is queued and applied after the plugin calls of a tick, in the order asked.
 - Track A of the overworld milestone works in `crates/orewyn/src/edge`, `crates/orewyn/src/tools/testclient` and `crates/orewyn-sdk`. Keep each push small and rebase before each push.
 

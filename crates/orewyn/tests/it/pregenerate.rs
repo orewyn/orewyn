@@ -1,5 +1,5 @@
 //! `pregenerate`: an area is generated with nobody there, the run goes on after a restart, and
-//! its chunks are the ones that a player would have made ([ADR i0431]).
+//! its chunks are the ones that a player would have made ([ADR-0334]).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

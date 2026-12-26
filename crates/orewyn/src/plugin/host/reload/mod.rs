@@ -1,5 +1,5 @@
 //! Hot reload on the host side: watching, checking and building reload sets
-//! off the tick thread ([ADR 0076](../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
+//! off the tick thread ([ADR-0061](../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
 mod build;
 mod checks;

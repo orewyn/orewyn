@@ -1,5 +1,5 @@
 //! Packet and byte counters
-//! ([ADR i1459](../../../docs/adr/i1459-metrics-are-opentelemetry-instruments.md)).
+//! ([ADR-0542](../../../docs/adr/ADR-0542-metrics-are-opentelemetry-instruments.md)).
 //!
 //! Each thread counts into its own atomics, which are registered once and
 //! summed by [`snapshot`], so that no hot path touches a shared counter.

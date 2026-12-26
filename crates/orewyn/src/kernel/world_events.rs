@@ -1,5 +1,5 @@
 //! The events of a world and its chunks: loaded, unloaded and generated
-//! ([ADR i0521](../../../../docs/adr/i0521-world-and-chunk-events.md)).
+//! ([ADR-0368](../../../../docs/adr/ADR-0368-world-and-chunk-events.md)).
 
 use orewyn_shared::world::ChunkPos;
 

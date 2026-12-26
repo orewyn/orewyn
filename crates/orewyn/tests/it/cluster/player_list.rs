@@ -1,5 +1,5 @@
 //! A proxy shows the players of all its game instances in one player list
-//! ([ADR i1135](../../../../docs/adr/i1135-one-player-list-for-a-proxy.md)).
+//! ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

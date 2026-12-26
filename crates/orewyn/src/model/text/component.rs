@@ -1,5 +1,5 @@
 //! A text component as vanilla's commands take it: a string, a list or a compound,
-//! read from its NBT ([ADR i1249](../../../../../docs/adr/i1249-message-and-sound-commands.md)).
+//! read from its NBT ([ADR-0496](../../../../../docs/adr/ADR-0496-message-and-sound-commands.md)).
 
 mod events;
 

@@ -1,8 +1,8 @@
 //! What the instance shows a player in configuration: the server links,
 //! the code of conduct
-//! ([ADR i0432](../../../docs/adr/i0432-server-links-and-code-of-conduct.md))
+//! ([ADR-0335](../../../docs/adr/ADR-0335-server-links-and-code-of-conduct.md))
 //! and the resource pack
-//! ([ADR i0289](../../../docs/adr/i0289-the-resource-pack-of-an-instance.md)).
+//! ([ADR-0305](../../../docs/adr/ADR-0305-the-resource-pack-of-an-instance.md)).
 
 use std::collections::BTreeMap;
 use std::time::Duration;

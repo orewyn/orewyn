@@ -1,9 +1,9 @@
 //! The entities of each world that are no player, falling block or NPC
-//! ([ADR 0665](../../../../docs/adr/0665-tracking-in-the-tick.md)). Each is a store entity; what
+//! ([ADR-0239](../../../../docs/adr/ADR-0239-tracking-in-the-tick.md)). Each is a store entity; what
 //! tracking reads of it is kept here.
 //!
 //! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
-//! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
+//! `vanilla:physics` ([ADR-0274](../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
 //!
 //! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 

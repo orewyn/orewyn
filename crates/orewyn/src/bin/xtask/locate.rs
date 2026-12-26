@@ -1,5 +1,5 @@
 //! `cargo xtask locate-record`: build the blocks of `crates/orewyn/tests/locate/cases.json` in the
-//! vanilla server, ask `locate poi` each query and commit vanilla's answers (ADR 0680).
+//! vanilla server, ask `locate poi` each query and commit vanilla's answers (ADR-0245).
 
 use std::time::Duration;
 

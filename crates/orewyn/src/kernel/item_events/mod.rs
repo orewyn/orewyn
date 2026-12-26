@@ -1,6 +1,6 @@
 //! What plugins decide about a player's items: `orewyn:player/drop-item`, `pickup-item`,
 //! `consume-item` and `damage-item`
-//! ([ADR i0514](../../../../../docs/adr/i0514-item-events-hold-the-act-back.md)). What no
+//! ([ADR-0361](../../../../../docs/adr/ADR-0361-item-events-hold-the-act-back.md)). What no
 //! plugin watches happens at once. What one watches changes nothing until the event is applied,
 //! so a cancel has nothing to undo but what the client did on its own.
 

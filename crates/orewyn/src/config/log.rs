@@ -1,5 +1,5 @@
 //! The `[log]` table: how much the instance logs and the files it keeps
-//! ([ADR i0428](../../docs/adr/i0428-log-files-that-rotate.md)).
+//! ([ADR-0331](../../docs/adr/ADR-0331-log-files-that-rotate.md)).
 
 use std::path::PathBuf;
 

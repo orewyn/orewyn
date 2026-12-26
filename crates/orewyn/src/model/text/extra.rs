@@ -18,7 +18,7 @@ pub enum Click {
 }
 
 /// A click that a plugin hears
-/// ([ADR i0510](../../../../../docs/adr/i0510-message-clicks.md)). Only the edge
+/// ([ADR-0357](../../../../../docs/adr/ADR-0357-message-clicks.md)). Only the edge
 /// sends it to the client, as a number that says nothing else.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PluginClick {

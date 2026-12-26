@@ -1,6 +1,6 @@
 //! Whether the kernel thread still ticks, for the watchdog that ends the
 //! process when it does not
-//! ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
+//! ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 

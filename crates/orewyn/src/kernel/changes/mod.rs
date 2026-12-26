@@ -1,5 +1,5 @@
 //! What plugins hear and decide of a player's changes: the toggles, jumps, settings, pushes,
-//! teleports and game modes ([ADR i0513](../../../../../docs/adr/i0513-player-change-events.md)). What no
+//! teleports and game modes ([ADR-0360](../../../../../docs/adr/ADR-0360-player-change-events.md)). What no
 //! plugin watches happens at once. What one watches and can refuse waits for the next tick, so a
 //! cancel has nothing to undo but what the client did on its own.
 

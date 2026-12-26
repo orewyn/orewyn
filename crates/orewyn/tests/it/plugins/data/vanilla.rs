@@ -1,5 +1,5 @@
 //! The vanilla server opens a world that holds values of plugins and keeps its own data, the
-//! values of items among it (ADR i0800). It runs when `OREWYN_VANILLA_JAVA` names a Java that
+//! values of items among it (ADR-0424). It runs when `OREWYN_VANILLA_JAVA` names a Java that
 //! runs the server, which accepts the Minecraft EULA for this throwaway run; it needs the
 //! server jar of `cargo xtask extract-data`.
 

@@ -146,7 +146,7 @@ fn link_worldless(
 
 /// The imports of a job: those that need no world, and a trap for everything else, so that a job
 /// sees no world and changes nothing
-/// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+/// ([ADR-0355](../../../docs/adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 ///
 /// # Errors
 ///

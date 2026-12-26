@@ -2,7 +2,7 @@
 
 This is the prompt for the villagers and raids milestone. It follows the roadmap entry "Villagers, trading, raids". A market garden grows things to sell.
 
-Status: planned on 2026-12-21. Step 1, the POI index, is built ([ADR i0228](../adr/i0228-one-index-of-points-of-interest.md)); trading with vanilla's offers is built ([#1283](https://github.com/orewyn/orewyn/issues/1283), [ADR i1283](../adr/i1283-villager-offers-stay-in-the-entity-nbt.md)); the rest is not started. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. Step 1, the POI index, is built ([ADR-0278](../adr/ADR-0278-one-index-of-points-of-interest.md)); trading with vanilla's offers is built ([#1283](https://github.com/orewyn/orewyn/issues/1283), [ADR-0507](../adr/ADR-0507-villager-offers-stay-in-the-entity-nbt.md)); the rest is not started. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -36,7 +36,7 @@ Out of scope:
 
 ## Design and rules
 
-- Each region owns the POI index of its sections, and a claim applies at once in that region, as in vanilla. A claim that waits for the next tick at a border would be Tier 2 ([parity](../design/parity.md)). Declare the POI search and raid radius and test them against the region merge buffer ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
+- Each region owns the POI index of its sections, and a claim applies at once in that region, as in vanilla. A claim that waits for the next tick at a border would be Tier 2 ([parity](../design/parity.md)). Declare the POI search and raid radius and test them against the region merge buffer.
 - Villager AI is the heaviest brain. Measure a village of 100 villagers early.
 
 ## Shared and reused code

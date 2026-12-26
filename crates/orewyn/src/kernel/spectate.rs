@@ -1,5 +1,5 @@
 //! A spectator that views through an entity: the camera, the follow and the ways out
-//! ([ADR i0417](../../../docs/adr/i0417-spectator-camera.md)).
+//! ([ADR-0323](../../../docs/adr/ADR-0323-spectator-camera.md)).
 
 use std::collections::BTreeMap;
 
