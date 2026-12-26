@@ -10,9 +10,12 @@ use std::path::Path;
 use std::process::Command;
 
 use orewyn::instance::Service;
+use orewyn::storage::backup;
 
+use crate::backups::{answers, folder, restore_only};
 use crate::cluster::service::{cluster, service_config, start_game};
-use crate::common::plugins::{config_text, stage};
+use crate::common::logs;
+use crate::common::plugins::{self, config_text, stage};
 
 const WARNING: &str = "a file that holds a secret is readable by other users";
 
@@ -159,4 +162,38 @@ fn a_start_warns_of_each_cluster_key_and_database_that_others_can_read() {
             }
         }
     }
+}
+
+/// A backup holds databases as files; a world is a folder.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_database_in_a_backup_and_a_restored_one_are_for_the_instance_user_only() {
+    let dir = tempfile::tempdir().unwrap();
+    logs::capture();
+    let plugin = plugins::package_of("orewyn_test_database");
+    let database = dir.path().join("plugins.db");
+    let text = format!(
+        "{}[database]\nurl = \"sqlite:{}\"\n",
+        folder(dir.path()),
+        database.display()
+    );
+    let instance = plugins::start(&plugin, &text).await;
+    answers(&instance, "backup", "Made the backup ").await;
+    instance.shutdown().await;
+
+    let backups = dir.path().join("backups");
+    let made = backups.join(&backup::list(&backups).unwrap()[0]);
+    let copies: Vec<_> = std::fs::read_dir(made)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.is_file() && path.extension().is_none())
+        .collect();
+    assert!(!copies.is_empty());
+    for copy in &copies {
+        assert_eq!(mode(copy), 0o600, "{}", copy.display());
+        // A backup that an earlier version left readable.
+        std::fs::set_permissions(copy, Permissions::from_mode(0o644)).unwrap();
+    }
+
+    restore_only(dir.path(), &text);
+    assert_eq!(mode(&database), 0o600);
 }

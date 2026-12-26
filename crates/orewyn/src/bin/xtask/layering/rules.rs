@@ -47,6 +47,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
             "plugin::host",
             "storage",
             "storage::anvil",
+            "storage::file",
             "storage::upgrade",
             "telemetry",
             "version",

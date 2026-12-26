@@ -14,6 +14,7 @@ use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use self::rows::{current, store, unhold};
 use super::storage::{Answer, Claim, ServiceStorage, WriteId};
 use crate::model::access::SHARED;
+use crate::storage::file::private_options;
 
 pub(super) struct Sqlite(SqlitePool);
 
@@ -50,13 +51,7 @@ pub(in crate::instance::cluster) async fn open_database(
 /// its WAL files the same mode. A file that exists is not opened: closing it
 /// would drop the locks of a connection that this process holds on it.
 fn create_private(path: &Path) -> std::io::Result<()> {
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    // ponytail: on Windows the file takes the folder's access list; set an
-    // owner-only list there when Windows clusters are supported.
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    match options.open(path) {
+    match private_options().create_new(true).open(path) {
         Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => Err(e),
         _ => Ok(()),
     }
