@@ -66,6 +66,7 @@ mod status;
 mod tab_list;
 mod travel;
 mod vanish;
+mod views;
 mod wasm_events;
 mod worlds;
 mod worlds_more;

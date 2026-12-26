@@ -67,6 +67,7 @@ mod host_storage;
 mod host_structures;
 mod host_telemetry;
 mod host_vanilla;
+mod host_views;
 mod host_world_read;
 mod host_world_settings;
 mod host_worlds;

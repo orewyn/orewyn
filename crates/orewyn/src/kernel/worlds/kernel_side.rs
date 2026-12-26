@@ -21,7 +21,7 @@ impl Worlds {
     /// The facts of blocks and items, when this instance has them.
     #[must_use]
     pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
-        self.facts.read().ok().and_then(|f| f.clone())
+        self.facts.read().ok().and_then(|f| (**f).clone())
     }
 
     /// The changes asked for since the last call.
@@ -36,6 +36,7 @@ impl Worlds {
         q.data = plugin_data::Waiting::default();
         q.op_seq.clear();
         q.saving.clear();
+        self.writes_taken();
         in_order(std::mem::take(&mut q.ops))
     }
 
@@ -44,6 +45,7 @@ impl Worlds {
         let Ok(mut q) = self.queue.lock() else {
             return Vec::new();
         };
+        self.writes_taken();
         in_order(std::mem::take(&mut q.ops))
     }
 
@@ -99,7 +101,7 @@ impl Worlds {
             s.remove(id)
         });
         if let Some(chunks) = gone {
-            self.paths_changed(id, chunks.into_keys());
+            self.paths_changed(id, chunks.keys().copied());
         }
     }
 

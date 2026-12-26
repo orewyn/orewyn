@@ -1,0 +1,24 @@
+package host:views@0.1.0;
+
+/// The view of the instance that a plugin reads. Needs the permission
+/// `host:views/read`. Every function may be called in decide.
+///
+/// The kernel publishes a view after each tick, after what it applies between
+/// ticks, and before it calls plugins. All reads of one call of a plugin come
+/// from one view, whose number goes up with each view.
+///
+/// orewyn:contract host
+interface read {
+  /// The number of the view that this call reads.
+  number: func() -> result<u64, string>;
+
+  /// Moves to the newest view, keeps none, and returns its number.
+  latest: func() -> result<u64, string>;
+
+  /// Keeps the view of this call for the calls that follow, until `latest` or
+  /// another `keep`, and returns its number. A view that alone holds more than
+  /// `plugin-limits.view-memory-mib` is taken away: the plugin reads the newest
+  /// view from then on and gets one message from `host:schedule/timers` whose
+  /// payload is `lost`, at most 256 bytes.
+  keep: func(lost: string) -> result<u64, string>;
+}

@@ -90,6 +90,12 @@ fn run(name: &str) {
 
 A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, and no query is needed, unlike `#[orewyn::tick]`. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
 
+## Views
+
+All reads of one handler come from one view of the instance: blocks, players, entities and world settings as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
+
+With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The settings files of the plugin, its database and the progress of players are not part of a view: they are read as they are now.
+
 ## Loot tables
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload.

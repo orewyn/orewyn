@@ -40,6 +40,7 @@ pub fn limits() -> PluginLimits {
         soft_deadline: Duration::from_millis(500),
         hard_deadline: Duration::from_secs(5),
         memory_mib: 256,
+        view_memory_mib: 64,
         traps_before_disable: 3,
         entities: 20_000,
         job_deadline: Duration::from_secs(10),

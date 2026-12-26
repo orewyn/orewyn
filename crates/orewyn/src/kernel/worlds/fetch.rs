@@ -65,7 +65,10 @@ impl Worlds {
 
     /// Forgets the fetched chunks: their tick is over.
     pub(crate) fn drop_fetched(&self) {
-        if let Ok(mut all) = self.fetched.write() {
+        // Only a change unshares the table: a view then stays the newest.
+        if let Ok(mut all) = self.fetched.write()
+            && !all.is_empty()
+        {
             all.clear();
         }
     }

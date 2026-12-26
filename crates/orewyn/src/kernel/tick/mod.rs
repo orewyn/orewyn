@@ -10,6 +10,7 @@ mod phases;
 pub mod pool;
 mod raise;
 mod stances;
+mod views;
 mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};
@@ -225,6 +226,7 @@ impl State {
         self.tick_backup();
         drop(save);
         self.close_tap();
+        self.publish_tick_view();
         self.mark_tick();
         self.publish_gauges();
     }

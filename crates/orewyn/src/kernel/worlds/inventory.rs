@@ -1,7 +1,6 @@
 //! Items as plugins read them and ask to change them (`host:inventory`): the item data, what
 //! each player carries as of the start of the tick, and the containers of the readable chunks.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::MenuId;
@@ -16,8 +15,8 @@ use crate::kernel::inventory::container::resolve;
 use crate::kernel::store::EntityId;
 
 /// What each player carries.
-pub(super) type Snapshot = BTreeMap<EntityId, Carried>;
-pub(super) type Menus = BTreeMap<EntityId, (MenuId, Vec<(u8, ItemStack)>)>;
+pub(super) type Snapshot = imbl::OrdMap<EntityId, Carried>;
+pub(super) type Menus = imbl::OrdMap<EntityId, (MenuId, Vec<(u8, ItemStack)>)>;
 
 /// The most changes of inventories and containers of one plugin that wait for a tick.
 const MAX_WAITING: usize = 4096;
@@ -60,7 +59,7 @@ impl Worlds {
     pub fn item_data(&self) -> Result<Arc<ItemData>, String> {
         self.items
             .read()
-            .map(|i| Arc::clone(&i))
+            .map(|i| Arc::clone(&**i))
             .map_err(|_| lock_err())
     }
 
@@ -110,7 +109,7 @@ impl Worlds {
     pub fn container(&self, world: Handle, pos: [i32; 3]) -> Result<(u8, SlotStacks), String> {
         let (id, _) = self.row_of(world).ok_or("not a live world handle")?;
         let none = || "no container is there, or its chunk is not loaded".to_owned();
-        let registry = self.registry.read().map_err(|_| lock_err())?.clone();
+        let registry = (**self.registry.read().map_err(|_| lock_err())?).clone();
         let registry = registry.ok_or("this instance has no block registry")?;
         let (kind, at) = resolve(&registry, |p| self.block_state(&id, p), pos).ok_or_else(none)?;
         let (_, size) = kind

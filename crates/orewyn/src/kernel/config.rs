@@ -25,6 +25,8 @@ pub struct KernelConfig {
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
     pub save_interval: u64,
+    /// The most bytes that the view which a plugin keeps may alone hold.
+    pub view_memory: usize,
     /// The parts of vanilla survival that are on.
     pub parts: Parts,
 }
@@ -41,6 +43,7 @@ impl Default for KernelConfig {
             generation_threads: 0,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
+            view_memory: 64 << 20,
             parts: Parts::default(),
         }
     }

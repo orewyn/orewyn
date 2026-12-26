@@ -8,19 +8,19 @@ use orewyn_shared::world::{Chunk, ChunkPos, ChunkSection};
 use super::super::Worlds;
 
 /// The version of each section of the chunks that plugins read.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Versions {
     /// The last version given out. One counter for all sections, so that the version of a
     /// chunk that is loaded again is higher than any that a plugin holds.
     last: u64,
-    worlds: BTreeMap<String, BTreeMap<ChunkPos, Vec<u64>>>,
+    worlds: BTreeMap<String, imbl::OrdMap<ChunkPos, Vec<u64>>>,
 }
 
 impl Versions {
     /// Gives a new version to each section whose blocks differ from the published ones.
     pub(super) fn publish(&mut self, world: &str, old: Option<&Chunk>, new: &Chunk) {
         if !self.worlds.contains_key(world) {
-            self.worlds.insert(world.to_owned(), BTreeMap::new());
+            self.worlds.insert(world.to_owned(), imbl::OrdMap::new());
         }
         let Some(chunks) = self.worlds.get_mut(world) else {
             return;

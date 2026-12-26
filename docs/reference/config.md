@@ -102,6 +102,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins."<id>"]` table. |
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
+| `plugin-limits.view-memory-mib` | `64` | Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096. |
 | `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000. |
 | `plugin-limits.traps-before-disable` | `3` | Traps before the host disables the plugin and the plugins that need it. |
 | `plugin-limits.entities` | `1024` | Most entities that one plugin has, over all worlds, the mobs of its spawn rules included: 1 to 1000000. A spawn over it is refused, and a spawn rule spawns no more. Raise it for a plugin that runs the mobs of a busy world, as each entity costs tick time and memory. |
