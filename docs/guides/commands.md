@@ -225,7 +225,7 @@ Not yet as in vanilla: one test runs at a time, `run` takes one test by its full
 
 ## What operators hear
 
-As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, chat commands and the commands of plugins are not told.
+As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, and chat commands are not told. A plugin's command is told when it says that it changed something ([`cmd.succeed`](sdk/events.md#commands)).
 
 The console's log gets the same line for a command of a player or of RCON, while the game rule `log_admin_commands` of the sender's world is on: `gamerule log_admin_commands false` stops it. A command typed at the console is not logged twice.
 

@@ -71,7 +71,10 @@ impl State {
                         self.send_command(entity, PlayerCommand::Message(text));
                     }
                 }
-                op @ (Op::ConsoleAnswer { .. } | Op::CommandResult(..) | Op::Suggest { .. }) => {
+                op @ (Op::ConsoleAnswer { .. }
+                | Op::CommandResult(..)
+                | Op::CommandSuccess(_)
+                | Op::Suggest { .. }) => {
                     self.answered(op);
                 }
                 Op::Client { entity, op } => self.client_asked(entity, op),

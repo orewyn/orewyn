@@ -4,8 +4,10 @@
 
 use crate::common;
 
+use common::clients::only;
 use common::lists::{Lists, offline, run};
 use common::logs;
+use common::plugins;
 use common::rcon::Rcon;
 use common::worlds::{join, message, seen};
 use orewyn::tools::testclient::auth::offline_uuid;
@@ -132,5 +134,56 @@ async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
     admin.run("time set day").await;
     assert!(!logs::has_line_since(from, &["[Ann:"]));
     assert!(!logs::has_line_since(from, &["[Rcon:"]));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_command_is_heard_as_a_built_in_one_is() {
+    logs::capture();
+    let lists = two_operators("feedback-plugin");
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, &format!("{}{rcon}", lists.toml())).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    heard(&mut ann).await;
+    heard(&mut bob).await;
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+
+    let answer = messages(run(&mut ann, "mark 3 70 3").await);
+    assert_eq!(answer, [message("Marked 3 70 3")]);
+    assert_eq!(
+        heard(&mut bob).await,
+        [message("[gray][Ann: Marked 3 70 3]")]
+    );
+    let line = ["orewyn::console", "[Ann: Marked 3 70 3]", "test:commands"];
+    assert!(logs::has_line(&line), "{:?}", logs::lines());
+    // Under `execute as`, the name is that of the executor and the sender hears the answer.
+    let answer = messages(run(&mut ann, "execute as Bob run mark 4 70 4").await);
+    assert_eq!(answer, [message("Marked 4 70 4")]);
+    assert_eq!(
+        heard(&mut bob).await,
+        [message("[gray][Bob: Marked 4 70 4]")]
+    );
+    assert_eq!(admin.run("mark 5 70 5").await, "Marked 5 70 5");
+    assert_eq!(
+        heard(&mut bob).await,
+        [message("[gray][Rcon: Marked 5 70 5]")]
+    );
+    heard(&mut ann).await;
+
+    run(&mut ann, "gamerule send_command_feedback false").await;
+    heard(&mut bob).await;
+    let from = logs::lines().len();
+    assert_eq!(messages(run(&mut ann, "mark 6 70 6").await), []);
+    assert_eq!(heard(&mut bob).await, []);
+    assert!(logs::has_line_since(from, &["[Ann: Marked 6 70 6]"]));
+    assert_eq!(admin.run("mark 7 70 7").await, "Marked 7 70 7");
+
+    run(&mut ann, "gamerule log_admin_commands false").await;
+    let from = logs::lines().len();
+    run(&mut ann, "mark 8 70 8").await;
+    assert!(!logs::has_line_since(from, &["[Ann:"]));
     instance.shutdown().await;
 }

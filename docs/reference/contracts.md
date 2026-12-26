@@ -132,6 +132,7 @@ Version 0.1.0; implemented by the host.
 - `message(player: Handle, text: Vec<u8>) -> ()`
 - `answer-console(console: u32, text: Vec<u8>) -> ()`
 - `command-result(console: u32, value: i32) -> ()`
+- `command-success(sender: String, executor: String, world: String, heard: u8, console: u32, text: Vec<u8>) -> ()`
 - `suggest(ticket: u32, words: String) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
