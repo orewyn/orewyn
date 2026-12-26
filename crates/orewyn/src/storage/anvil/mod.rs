@@ -22,6 +22,7 @@ mod food;
 mod items;
 mod level;
 mod linear;
+mod links;
 mod locator_icon;
 mod lock;
 mod lz4;
@@ -48,6 +49,8 @@ pub use error::AnvilError;
 pub use items::VanillaContainers;
 pub use level::LevelInfo;
 pub use linear::LinearRegion;
+#[cfg(feature = "instance")]
+pub(crate) use links::check as check_links;
 pub use lock::SessionLock;
 pub use players::PlayerData;
 #[cfg(feature = "instance")]

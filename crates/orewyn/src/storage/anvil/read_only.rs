@@ -15,13 +15,14 @@ pub(crate) fn open_session(
     folder: &WorldFolder,
     dimension: &str,
     read_only: bool,
+    allowed_links: &[PathBuf],
 ) -> Result<Option<Arc<SessionLock>>, AnvilError> {
     if read_only {
         check_exists(folder, dimension)?;
         return Ok(None);
     }
     std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-    shared_lock(locks, folder).map(Some)
+    shared_lock(locks, folder, allowed_links).map(Some)
 }
 
 /// Refuses a write to a world that holds no lock, which is one opened read-only.

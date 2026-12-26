@@ -1,6 +1,7 @@
 //! The `[worlds]` table: the persistent worlds of an instance.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
@@ -36,6 +37,9 @@ pub struct WorldsFile {
     /// Whether a full upgrade keeps the originals of the older files.
     #[serde(rename = "keep-upgrade-backup")]
     pub keep_upgrade_backup: bool,
+    /// Folders outside a world that a link inside it may lead into.
+    #[serde(rename = "allowed-links")]
+    pub allowed_links: Vec<String>,
     /// One table for each persistent world.
     #[serde(flatten)]
     pub entries: BTreeMap<String, WorldTable>,
@@ -52,6 +56,7 @@ impl Default for WorldsFile {
             save_interval: 6000,
             unload_delay: 600,
             keep_upgrade_backup: true,
+            allowed_links: Vec::new(),
             entries: BTreeMap::new(),
         }
     }
@@ -81,6 +86,8 @@ pub struct WorldSettings {
     pub unload_delay: u32,
     /// Whether a full upgrade keeps the originals.
     pub keep_upgrade_backup: bool,
+    /// Folders outside a world that a link inside it may lead into.
+    pub allowed_links: Vec<PathBuf>,
 }
 
 pub(crate) fn bad(reason: String) -> ConfigError {
@@ -111,7 +118,7 @@ fn one_world_per_dimension(worlds: &[WorldDef]) -> Result<(), ConfigError> {
     let mut access = BTreeMap::new();
     for w in worlds {
         let Some(storage) = &w.storage else { continue };
-        let path: std::path::PathBuf = std::path::Path::new(&w.path).components().collect();
+        let path: PathBuf = std::path::Path::new(&w.path).components().collect();
         let (first, read_only) = *access
             .entry((storage, path.clone()))
             .or_insert((&w.id, w.read_only));
@@ -231,5 +238,6 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         save_interval: f.save_interval,
         unload_delay: f.unload_delay,
         keep_upgrade_backup: f.keep_upgrade_backup,
+        allowed_links: f.allowed_links.into_iter().map(PathBuf::from).collect(),
     })
 }
