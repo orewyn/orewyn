@@ -31,6 +31,15 @@ interface write {
   /// call it is 1.
   command-result: func(console: u32, value: s32) -> result<_, string>;
 
+  /// Says that a command changed something, as vanilla's commands do: the sender gets
+  /// `text` unless `send_command_feedback` is off in `world`, the other operators get it
+  /// as a grey line, and the log gets it while `log_admin_commands` is on. `sender` is the
+  /// UUID of the player of the command and `executor` that of what `@s` means, each empty
+  /// for none; `world` is its ID; `heard` is 0 for everything, 1 for no failures and 2 for
+  /// nothing, which says nothing at all; `console` is the number that the command event
+  /// carries, or 0. The plain text is at most 32 KiB.
+  command-success: func(sender: string, executor: string, %world: string, heard: u8, console: u32, text: list<u8>) -> result<_, string>;
+
   /// Answers `orewyn:player/command-suggest`: `ticket` is the number that the event
   /// carries and `words` the completions, one a line. The player sees the first 100 that
   /// start with what is typed. An answer for another plugin's command, or a second one, is dropped.
