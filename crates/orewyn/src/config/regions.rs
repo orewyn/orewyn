@@ -70,6 +70,9 @@ pub struct RegionSettings {
     pub generation_threads: u32,
     /// See [`TickFile::random_tick_speed`].
     pub random_tick_speed: u32,
+    /// Hands every paced phase to the workers, however small. No config key sets it: a test
+    /// does, so that a few mobs prove that the workers change no result.
+    pub share_small_phases: bool,
 }
 
 impl Default for RegionSettings {
@@ -79,6 +82,7 @@ impl Default for RegionSettings {
             workers: 0,
             generation_threads: 0,
             random_tick_speed: 3,
+            share_small_phases: false,
         }
     }
 }
@@ -125,5 +129,6 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
         workers: t.workers,
         generation_threads: t.generation_threads,
         random_tick_speed: t.random_tick_speed,
+        share_small_phases: false,
     })
 }

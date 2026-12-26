@@ -27,6 +27,7 @@ pub(super) fn pool(
             crate::kernel::tick::pool::Pool::single()
         })
         .with_beside(config.generation_threads)
+        .sharing_small(config.share_small_phases)
 }
 
 /// The rank of each plugin, by its place in the list of the config.

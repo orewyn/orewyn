@@ -19,6 +19,7 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     let regions = crate::config::RegionSettings {
         workers: 0,
         generation_threads: 0,
+        share_small_phases: false,
         ..config.regions
     };
     // The deadlines are wall-clock time and the shared cache only saves work, so they decide no

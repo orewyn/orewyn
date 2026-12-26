@@ -59,6 +59,7 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - Maths functions come from libm, not from the platform library.
 - WebAssembly: relaxed SIMD is off. NaN canonicalisation is off, so the bits of a NaN are those of the processor and only they can differ between machines ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)).
 - Plugin messages and messages across regions apply in a fixed order.
+- The number of workers changes no result: a phase on the pool gives its results in the order of its units ([ADR-0617](../adr/ADR-0617-a-test-shares-small-phases-with-the-workers.md) says how a test checks it for mobs).
 
 Advancements and [statistics](progress.md#statistics) are player data outside the store: advancements in [`orewyn::vanilla::progress`](progress.md), statistics in `orewyn::model::statistics`.
 

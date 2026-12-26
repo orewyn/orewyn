@@ -5,6 +5,7 @@
 
 use crate::common;
 
+mod mobs_workers;
 mod world;
 
 use std::sync::Arc;

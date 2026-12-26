@@ -21,6 +21,8 @@ pub struct KernelConfig {
     pub workers: usize,
     /// Threads beside the ticks that generate and light chunks; 0 is as many as the workers.
     pub generation_threads: usize,
+    /// Hands every paced phase to the workers, however small; for tests.
+    pub share_small_phases: bool,
     /// Time for step 4 of a reload; `None` for no limit, as in a replay.
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
@@ -41,6 +43,7 @@ impl Default for KernelConfig {
             random_tick_speed: 3,
             workers: 1,
             generation_threads: 0,
+            share_small_phases: false,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
             view_memory: 64 << 20,

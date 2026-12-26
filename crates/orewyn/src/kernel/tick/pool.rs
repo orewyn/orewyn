@@ -8,16 +8,18 @@
 
 use std::io;
 use std::sync::OnceLock;
+use std::sync::atomic::AtomicU64;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use rayon::prelude::*;
 
+mod pace;
+
+pub use pace::Pace;
+
 use super::beside::Beside;
 use crate::kernel::replay::clock;
-
-/// Below this much work, waking the workers costs more than it saves.
-const WORTH_SHARING: Duration = Duration::from_micros(500);
 
 /// Starts a named thread. Every thread of the kernel and the host starts
 /// here, so clippy's `disallowed-methods` can reject `std::thread::spawn`
@@ -39,33 +41,14 @@ pub fn spawn_thread<T: Send + 'static>(
         .spawn(work)
 }
 
-/// What one unit of a repeated phase costs, from the phases before. It only
-/// picks the threads that do the work, never the result.
-#[derive(Debug, Default)]
-pub struct Pace {
-    unit: Duration,
-}
-
-impl Pace {
-    fn worth_sharing(&self, units: usize) -> bool {
-        let units = u32::try_from(units).unwrap_or(u32::MAX);
-        self.unit.saturating_mul(units) >= WORTH_SHARING
-    }
-
-    /// Takes a rise at once and a fall slowly, so one cheap phase does not
-    /// put the next expensive one on a single thread.
-    fn learn(&mut self, work: Duration, units: usize) {
-        let units = u32::try_from(units).unwrap_or(u32::MAX).max(1);
-        self.unit = (work / units).max(self.unit * 7 / 8);
-    }
-}
-
 /// The pool of a kernel: none for one worker.
 pub struct Pool {
     in_tick: Option<rayon::ThreadPool>,
     workers: usize,
     /// The threads beside the ticks: as many as the workers, or this many.
     beside_threads: Option<usize>,
+    /// Every paced phase goes to the workers ([`Pool::sharing_small`]).
+    share_small: bool,
     /// Those threads, from the first work for them on; `None` when they did not start.
     beside: OnceLock<Option<Beside>>,
 }
@@ -99,6 +82,7 @@ impl Pool {
             in_tick: Some(pool),
             workers,
             beside_threads: None,
+            share_small: false,
             beside: OnceLock::new(),
         })
     }
@@ -110,6 +94,7 @@ impl Pool {
             in_tick: None,
             workers: 1,
             beside_threads: None,
+            share_small: false,
             beside: OnceLock::new(),
         }
     }
@@ -118,6 +103,14 @@ impl Pool {
     #[must_use]
     pub fn with_beside(mut self, threads: usize) -> Self {
         self.beside_threads = (threads > 0).then_some(threads);
+        self
+    }
+
+    /// With `yes`, [`Pool::map_paced`] hands every phase to the workers, however small, and
+    /// pauses in each unit so that they finish out of order. For tests.
+    #[must_use]
+    pub const fn sharing_small(mut self, yes: bool) -> Self {
+        self.share_small = yes;
         self
     }
 
@@ -182,12 +175,16 @@ impl Pool {
         T: Send,
         R: Send,
     {
+        let shared = AtomicU64::new(0);
         let timed = |unit: &mut T| {
+            if self.share_small {
+                pace::stagger(&shared);
+            }
             let start = clock::now();
             let result = f(unit);
             (start.elapsed(), result)
         };
-        let done: Vec<(Duration, R)> = if pace.worth_sharing(units.len()) {
+        let done: Vec<(Duration, R)> = if self.share_small || pace.worth_sharing(units.len()) {
             self.map(units, timed)
         } else {
             units.iter_mut().map(timed).collect()
