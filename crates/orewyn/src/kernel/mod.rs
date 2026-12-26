@@ -35,6 +35,7 @@ mod crystal;
 mod death;
 mod difficulty;
 mod drops;
+mod due;
 mod effects;
 pub(crate) mod entities;
 mod entity_acts;

@@ -2,9 +2,10 @@
 
 use std::collections::BTreeSet;
 
-use crate::model::{Difficulty, ManagementReply, PlayerCommand, RuleState, Setting, SettingName};
+use crate::model::{Difficulty, ManagementReply, RuleState, Setting, SettingName};
 use orewyn_shared::world::game_rules::{GameRule, RuleKind};
 
+use crate::kernel::due::Held;
 use crate::kernel::tick::State;
 
 impl State {
@@ -89,10 +90,7 @@ impl State {
         self.cfg.simulation_distance = chunks;
         self.play.distance_changed = true;
         self.activity.set_simulation_distance(chunks);
-        let players: Vec<_> = self.clients.keys().copied().collect();
-        for player in players {
-            self.send_command(player, PlayerCommand::SimulationDistance(chunks));
-        }
+        self.owe_all(Held::SimulationDistance);
     }
 
     fn set_view_distance(&mut self, chunks: u32) {
