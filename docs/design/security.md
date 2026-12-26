@@ -1,27 +1,53 @@
 # Security standards
 
-orewyn is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes and the instance logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
+orewyn is secure by default: a fresh instance with the generated config is safe to put on the open internet, and every weaker setting is a choice that the admin makes. At start the instance logs a warning for `online-mode = false`, for RCON or management without encryption off loopback, and for player addresses in the logs. This file holds the threat model, the rules that follow from it, the check behind each rule, and what later milestones must keep. The decisions are in [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md). How to report a flaw is in [SECURITY.md](../../SECURITY.md).
 
 As in the [coding standards](coding-standards.md), each rule names its guardrail: **lint**, **check** (a step of `cargo xtask check`), **test**, or **review** when a person or an agent applies it by hand until a check exists. Prefer the type system, then a lint, then a check, then a test, and only then prose.
 
 ## Threat model
 
-| Who | What they control | What they must not reach |
-|---|---|---|
-| 2026-12-26 | The limits of a plugin copy ([#1415](https://github.com/orewyn/orewyn/issues/1415)) | The largest input of a call is now the copy's memory limit, at most 128 MiB, checked by Wasmtime before it reserves memory. One plugin no longer takes the pool places of another. No panic on any value: each limit traps the call or refuses the load. No config key; `memory-mib` keeps its default of 64. Nothing is logged but the trap. |
-| 2026-12-25 | The `set_jigsaw_block` and `jigsaw_generate` play packets, new packet handlers | Identifiers and texts are bounded by the generated codec; the kernel acts only for a creative player of operator level 2 or more on a jigsaw block; the pool is checked to be an ID that cannot leave its folder before a file is read; levels are clamped to 0 to 20 and pieces stay within 128 blocks, which bounds what one press copies and writes, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed pool is logged, with its ID. |
-| A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
-| A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
-| A plugin (WebAssembly) | Its own code and memory | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits |
-| A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder |
-| The session service and its network | Answers to the discovery, verify and profile requests | A login without a verified profile; memory without a bound; a downgrade from TLS |
-| A cluster peer (from the proxy milestone) | Bytes on the internal link | A link without the cluster's certificate; a replayed or old identity |
-| An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin |
-| A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick |
-| An admin interface user (from the operations milestone) | RCON, the management protocol, metrics, the console | Anything without the password or secret; anything from another machine by default |
-| The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum |
+Each row says what the model requires and what checks it. A check named `x.rs` without a folder is in `crates/orewyn/tests/it`. **review** means that no test covers it.
 
-Trusted: the admin, the config file, the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)).
+| Who | What they control | What they must not reach | Checked by |
+|---|---|---|---|
+| A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience | [Bytes from outside](#bytes-from-outside), [Resources](#resources-and-denial-of-service): `hostile.rs`, `proxy_protocol.rs`, fuzz targets |
+| A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give | `hostile.rs`, `chat.rs`, `movement_range.rs`, `movement_budget.rs` |
+| A plugin (WebAssembly) | Its own code and memory; the lines, SQL, requests and names it hands to host imports | Host memory, files, sockets, clocks, threads; a host import its manifest does not request and the admin did not approve; more time or memory than its limits | [Plugins](#plugins): `orewyn::plugin::host`, `host/database_files.rs`, `kernel/hostile.rs` |
+| A world or data file | Every byte of a region file, `level.dat`, a `.mcc` file, a schematic, a replay, a plugin package | A panic, memory without a bound, a path outside its folder | Fuzz targets, `storage/anvil/link_tests.rs`, `storage/whole/tests.rs` |
+| The session service and its network | Answers to the discovery, verify and profile requests | A login without a verified profile; memory without a bound; a downgrade from TLS | `net/auth_session.rs` |
+| Anyone who reaches `cluster.listen` | Bytes before and during TLS | A link without a certificate of the cluster | `cluster/certs.rs` |
+| A proxy (its key) | Who each player of its links is, and their client data and actions on each game instance that it dials | A token used twice, altered, expired or signed for another instance | `cluster/identity.rs`, `orewyn::net::link` |
+| A game instance (its key) | What the clients of its players get, moves of them to other instances, and, with a service instance, shared player data, lists, chat and cluster calls | Signing a player's identity; a call of a `host:` or `orewyn:` contract on another instance | `cluster/identity.rs`, `cluster/switch.rs`; calls: review |
+| A service instance (its key) | The shared player data, operators and bans of each game instance that names it | Anything on a game instance beyond what it serves | review |
+| An external server | What it sends its players; with forwarding, the shared secret | Other players' connections; the proxy's memory | [External instances](#external-instances): `cluster/external.rs`, `cluster/switch_external.rs` |
+| An HTTP client, when `http.enabled` | Any bytes on the HTTP listener; a web page that reaches localhost through the user's browser | Memory beyond the limits; a plugin that did not ask to serve; a socket in a plugin | `plugins/http.rs` |
+| A Query client, when `query.enabled` | Any UDP datagrams, with a forged source address | Memory that grows with them; a stat without a token sent to that address; the plugin list; a tick | `query.rs`, fuzz target `query_datagram` |
+| An RCON client, when `rcon.enabled` | Bytes before the password; after it, every command at level 4 | A command without the password; unlimited guesses | `rcon_places.rs`, `rcon_lockout.rs`; the constant-time compare: review |
+| A management client, when `management.enabled` | A WebSocket handshake and JSON-RPC; with the secret, the lists, operators, settings, rules, save and stop | Anything without the secret; a browser from an origin that is not allowed; a message over its limit | `management.rs`, `management_access.rs` |
+| A metrics reader, when `metrics.enabled` | HTTP requests, with no password | Anything but the metrics; a rebound web page on loopback | `metrics.rs` |
+| An operator, the console | Commands at their level; the console and standard input have level 4 | A command above their level | `commands.rs`, `admin_commands.rs`; the console is the instance's operating system user, who is trusted |
+| The database server and its network | Every answer to a plugin's statement | An answer beyond its budget in the host | [Plugins](#plugins): `host/database_limits.rs`; the server's own rights and TLS are the admin's |
+| A telemetry collector, when `otlp.*` | Its answers, and everything sent to it | A secret or a player address in a log or span; a stalled instance | `metrics/traces.rs`, `metrics/otlp.rs` |
+| A reader of a shared crash report | Nothing; reads the report and its replay | Secrets and player addresses | `crash.rs` |
+| The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum | [Dependencies](#dependencies): `cargo deny` |
+
+Trusted: the admin, the config file, the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)). A certificate of the cluster is trusted until it expires: there is no allow list and no revocation ([clusters](../guides/clusters.md)).
+
+### Known gaps
+
+The code does not meet the model in these places yet. The change that closes one removes its line.
+
+- [#1831](https://github.com/orewyn/orewyn/issues/1831): the memory that a logged-in client can cause has no bound.
+- [#1832](https://github.com/orewyn/orewyn/issues/1832): joins and leaves share a queue that one player can fill.
+- [#1833](https://github.com/orewyn/orewyn/issues/1833): the connection limits of the game port do not bound open sockets or count an IPv6 `/64` as one.
+- [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
+- [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
+- [#1836](https://github.com/orewyn/orewyn/issues/1836): the link listener gives one address no share of its handshake places.
+- [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
+- [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
+- [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
+- [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
+- [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
 
 ## Rules
 
@@ -30,10 +56,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **type, check**: a packet is decoded once into valid types by generated code; nobody writes a codec by hand ([ADR 0004](../adr/0004-schema-is-source-of-truth.md)). Every string, byte array and list type of the schema carries its limit (`string(N)`, `bytes(N)`, `rest(N)`, `array(T, N)`), so a field without a limit cannot be written.
 - **test**: a frame's length is a claim too. Before play, a frame may be as long as the longest packet of its state and no longer: 8 KiB in handshake, status and login, 64 KiB in configuration. A longer frame is refused by its length prefix.
 - **test**: a count that a peer sends is a claim. A decoder reserves room for at most 1,024 items before it has read them (`orewyn::wire::codec::reserve_for`) and grows the list as items arrive.
-- **lint** (`clippy::indexing_slicing`, `clippy::string_slice`, denied in `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`; `indexing_slicing` also in `orewyn::plugin::host`): code that reads outside bytes, or answers a plugin, cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
+- **lint** (`clippy::indexing_slicing`, denied in `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config` and `orewyn::plugin::host`; `clippy::string_slice` in `orewyn::edge`, `orewyn::net::auth` and `orewyn::config`, and not yet in the others, [#1819](https://github.com/orewyn/orewyn/issues/1819)): code that reads outside bytes, or answers a plugin, cannot panic on an index. A new crate that parses bytes from the network or a file denies both lints in its `lib.rs`.
 - **test**: a plugin chooses the signature of its imports, so a host function never indexes its result slice, and an import that does not return the one `result` of its contract is refused when the plugin loads.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
-- **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit. Some older readers have none yet ([#1819](https://github.com/orewyn/orewyn/issues/1819)).
 - **test** (`wire/nbt/read/tests.rs`, fuzz target `stored_nbt`, [ADR i1417](../adr/i1417-stored-nbt-has-a-memory-budget.md)): one NBT value from a file takes at most 100 MiB of decoded memory, counted as for the network, so a small world or data file cannot fill the memory. **test** (`storage/anvil/template.rs`): a structure file that decompresses to over 8 MiB is refused.
 - **test** (`storage/anvil/size_tests.rs`, `storage/whole/tests.rs`): a file of a world that is read whole is opened with a size limit and refused over it: 64 MiB for a gzip NBT file (`level.dat`, player data, `data/*.dat`, a structure), 16 MiB for a JSON file (advancements, statistics, the old clock file, a backup manifest) and 1 GiB for a Slime or Polar world, which is not written over that either ([ADR i1420](../adr/i1420-size-limits-for-whole-files.md)).
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
@@ -111,7 +137,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### RCON
 
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
-- **test** (`secure_defaults.rs`): off and on loopback by default. RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
+- **review**: off and on loopback by default ([#1821](https://github.com/orewyn/orewyn/issues/1821) pins it). **test** (`secure_defaults.rs`): RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
 - **test** (`orewyn::instance`, `guard`; `rcon_lockout.rs`): five wrong passwords refuse an address (an IPv6 `/64` counts as one) for five minutes. Loopback, which is one count, is never refused: further wrong passwords are answered after 1, 2, 4 and then 8 seconds, with their places held, and the right one is answered at once. A right password clears the count, and a full table forgets the address with the fewest failures first ([ADR i1429](../adr/i1429-loopback-is-never-locked-out.md)).
 
 ### The management protocol
@@ -122,7 +148,7 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR i0480](../adr/i0480-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
-- **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret. A start with `management.tls = false` on another address logs a warning that names both keys.
+- **test** (`secure_defaults.rs`, `management_access.rs`): off, on loopback, with TLS, and no start without a secret. A start with `management.tls = false` on another address logs a warning that names both keys.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 - **review** ([ADR i0405](../adr/i0405-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 
@@ -146,10 +172,10 @@ The messages of [ADR i0265](../adr/i0265-messages-on-the-link.md) and the signed
 
 The six questions for the connection of a proxy to a Paper or vanilla server ([ADR i0271](../adr/i0271-external-instances.md), forwarding in [ADR i0272](../adr/i0272-forwarding-to-external-instances.md)):
 
-1. **Untrusted input.** The instance's packets are decoded by the generated codecs during login, with the frame limit of configuration. Later the proxy carries frames without decoding them, with the frame and decompression limits of the protocol. The client's frames get the same limits and the packet budget.
+1. **Untrusted input.** The instance's packets are decoded by the generated codecs during login, with the frame limit of configuration. Later the proxy decodes only the few packets that it acts on and carries the other frames as they are, with the frame and decompression limits of the protocol. The client's frames get the same limits and the packet budget.
 2. **Limits.** The frames that arrived together are written before more are read, at most 64 KiB and one frame at a time, so a slow side slows the other down and small compressed frames cannot fill memory. The login has `handshake-timeout-ms`, and `pre-play-timeout-ms` covers it too. A write that takes too long ends the connection.
 3. **Identity.** The proxy has checked the player before it connects. The instance does not check them again: it runs with `online-mode=false`. With `forwarding = "none"` it trusts whoever reaches it; with `"velocity"` it trusts whoever knows the secret or can replay an answer read from the link. The guide says so and the proxy logs a warning at start.
-4. **Authority.** The instance can send a player anything, as a server they joined directly could. It is in the cluster because the admin named it. An instance with `forwarding = "velocity"` holds the secret, so a taken one can sign any player for another instance with the same secret that it reaches.
+4. **Authority.** The instance can send a player anything, as a server they joined directly could. It is in the cluster because the admin named it. It can also move its player to another instance with `Connect` on the BungeeCord channel, without an operator ([ADR i1192](../adr/i1192-moves-on-the-bungeecord-channel.md)). An instance with `forwarding = "velocity"` holds the secret, so a taken one can sign any player for another instance with the same secret that it reaches.
 5. **Failure.** A refusal, a dead address, an instance in online mode or one that should take forwarding and does not ask ends that login with a reason. Nothing else is affected.
 6. **Defaults.** No external instance is configured, and one that is takes no forwarding until `forwarding = "velocity"`: the proxy then signs nothing for it.
 
@@ -313,7 +339,7 @@ A test instance block reads the data packs of the default world and saves struct
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.
-- **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
+- **review**: a file that holds native code or secrets (the plugin cache, the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR i1428](../adr/i1428-owner-only-config-and-logs.md)): on Unix a generated or imported config file is created with mode 0600 and a log file with 0640. A start warns when other users can read a file that holds a secret: the config file with a password in it, the forwarding secret, `management.secret-file` and `management.tls-key`.
 - **test** (`crates/orewyn/tests/it/secret_files.rs`): on Unix a replay recording is a new file with mode 0600, since it holds player addresses and console, RCON and chat lines. An earlier recording at `replay.path` is removed first; a link or a special file there stops the start ([ADR i1421](../adr/i1421-owner-only-recordings.md)).
 - Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
@@ -328,7 +354,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ## Secure defaults
 
-`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`). A change needs an ADR and a change to that table.
+`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`); [#1821](https://github.com/orewyn/orewyn/issues/1821) adds the keys that it does not pin yet. A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
@@ -393,6 +419,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | The threat model against the code, with the cluster link and the admin interfaces ([#290](https://github.com/orewyn/orewyn/issues/290)) | Rows added for each kind of cluster peer and admin interface, the database server, the telemetry collector and crash reports. Claims about lints, defaults and tests corrected. The gaps found are under [known gaps](#known-gaps). |
 | 2026-12-26 | The reader of Linear region files ([#1418](https://github.com/orewyn/orewyn/issues/1418)) | A bucket is decompressed only to the size of its slots and anything after them is refused; the chunks of a region, bad buckets included, are at most 512 MiB; an open region unpacks a bucket once; a save over the limit fails. The fuzz target `linear_region` reaches the bucket reader. A region over 256 MiB closes when another is used and unpacks again what is then asked for. No config key; no peer or wait; nothing about a player is logged ([ADR i1418](../adr/i1418-bound-a-linear-region-as-a-whole.md)). |
 | 2026-12-26 | The engine contract `orewyn:mobs/api`, the host import `host:mobs/ground`, the world key `mobs` ([#1705](https://github.com/orewyn/orewyn/issues/1705)) | The import needs `host:mobs/ground` and a live world handle; a path query is checked as one of `host:paths`, and each call has the deadline of its plugin. The answers of `think` are read by a bounded reader that refuses bad bytes; only mobs that were asked take an answer. A drive is moved by physics as a vanilla one. A trapping mind costs a few calls and then a wait of up to a minute. The key is empty by default; nothing about a player is logged. |
 | 2026-12-26 | `sleep`, `wake`, `set-respawn-point`, `clear-respawn-point`, `bed` and `respawn-point` of `host:players`, `dimension` and `clock` of `host:worlds/read`; the config key `vanilla:sleep` ([#1661](https://github.com/orewyn/orewyn/issues/1661)) | They need `host:players/state`, `change` or `host:worlds/read`. The arguments are handles and numbers: a block outside 30,000,000 across and 4,096 up, and a yaw that is not finite, are refused; no memory is reserved by their size. Changes join the queue of the tick as every other change; the plugin pays for its own calls and nothing waits on a peer. No panic on any value. The switch is on by default, as before, and weakens no security. Respawn points are saved as before; nothing is logged. |
