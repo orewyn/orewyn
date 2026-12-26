@@ -2,30 +2,24 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
+
+use tempfile::TempDir;
 
 use crate::tools::harness::scenario::Plan;
 
-static NEXT: AtomicU32 = AtomicU32::new(0);
-
-/// A folder of packages that goes away with it.
+/// A folder of packages that goes away when this is dropped.
 pub struct Staged {
+    /// The private folder that holds `dir` and `save`. It goes away with this.
+    _root: TempDir,
     /// The folder that is `plugins.dir`.
     pub dir: PathBuf,
-    /// Where the default world is saved when the scenario keeps its players. It goes away
-    /// with `dir`, and is not in it: that is the plugin folder of the instance.
+    /// Where the default world is saved when the scenario keeps its players. It is
+    /// not in `dir`: that is the plugin folder of the instance.
     pub save: PathBuf,
     /// The ID of every plugin of every package.
     pub ids: Vec<String>,
     /// The package under test, and its copy in `dir`.
     pub under_test: Option<(PathBuf, PathBuf)>,
-}
-
-impl Drop for Staged {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.dir);
-        let _ = fs::remove_dir_all(&self.save);
-    }
 }
 
 /// The package that `cargo orewyn test` built: `OREWYN_PACKAGE`.
@@ -47,9 +41,9 @@ pub fn under_test() -> Result<PathBuf, String> {
 ///
 /// A package that cannot be read or has a bad manifest.
 pub fn stage(plan: &Plan) -> Result<Staged, String> {
-    let n = NEXT.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("orewyn-harness-{}-{n}", std::process::id()));
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let root = private_folder().map_err(|e| e.to_string())?;
+    let dir = root.path().join("plugins");
+    fs::create_dir(&dir).map_err(|e| e.to_string())?;
     let mut all = plan.packages.clone();
     let test_path = match (&plan.tested, plan.under_test) {
         (Some(p), _) => Some(p.clone()),
@@ -76,11 +70,22 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         fs::write(copy, bytes).map_err(|e| e.to_string())?;
     }
     Ok(Staged {
-        save: dir.with_extension("save"),
+        save: root.path().join("save"),
+        _root: root,
         dir,
         ids,
         under_test: staged_test,
     })
+}
+
+/// A new folder with a random name that only this user can open, so another
+/// user of the machine cannot put a package into it or swap one.
+fn private_folder() -> std::io::Result<TempDir> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("orewyn-harness-");
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+    builder.tempdir()
 }
 
 fn file_name(path: &Path) -> String {
@@ -122,5 +127,41 @@ mod tests {
         let staged = stage(&plan);
         fs::remove_file(&path).unwrap();
         assert_eq!(staged.unwrap().ids, ["test:twice"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_at_a_guessable_name_is_not_used() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let victim = tempfile::tempdir().unwrap();
+        let planted: Vec<PathBuf> = (0..8)
+            .map(|n| format!("orewyn-harness-{}-{n}", std::process::id()))
+            .map(|name| std::env::temp_dir().join(name))
+            .collect();
+        for link in &planted {
+            symlink(victim.path(), link).unwrap();
+        }
+        let mut plan = Plan::new("planted");
+        let wasm = crate::plugin::wasm_with_manifests(
+            b"\0asm\x01\0\0\0",
+            "id = \"test:planted\"\nversion = \"0.1.0\"\n",
+        );
+        let package = victim.path().join("planted.wasm");
+        fs::write(&package, wasm).unwrap();
+        plan.packages = vec![package];
+        let staged = stage(&plan);
+        for link in &planted {
+            fs::remove_file(link).unwrap();
+        }
+        let staged = staged.unwrap();
+        assert!(!planted.iter().any(|link| staged.dir.starts_with(link)));
+        assert_eq!(fs::read_dir(victim.path()).unwrap().count(), 1);
+        // The folder around it keeps other users out.
+        let root = staged.dir.parent().unwrap();
+        assert_eq!(
+            fs::metadata(root).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(staged.save.parent(), Some(root));
     }
 }

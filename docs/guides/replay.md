@@ -15,6 +15,8 @@ full-outputs = false
 
 or start the binary with `--record <file>`, which sets the path and turns recording on. `full-outputs = true` keeps what each tick answered as text, not only its digest, which makes a difference readable and the file larger. A writer thread drains a bounded buffer. If it cannot keep up, the recording ends with one log line; a tick never waits for it.
 
+A recording holds player addresses and console, RCON and chat lines, so on Unix only the user of the instance can read it (mode 0600). A start removes an earlier recording at `path` and creates a new one. If `path` is a link or not a regular file, the instance does not start. Copy a recording that you want to keep before the next start.
+
 ## Replay
 
 ```sh

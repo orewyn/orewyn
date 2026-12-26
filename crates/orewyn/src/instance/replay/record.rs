@@ -1,10 +1,10 @@
 //! What an instance writes into the header of a recording.
 
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::io::BufWriter;
 
 use crate::config::Config;
+use crate::instance::crash::private_file;
 use crate::kernel::replay::{Header, RecordingRequest};
 use crate::model::hash_bytes;
 use anyhow::Context as _;
@@ -78,7 +78,11 @@ pub fn request(config: &Config) -> anyhow::Result<Option<RecordingRequest>> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
-    let file = File::create(path).with_context(|| format!("creating {}", path.display()))?;
+    // An earlier recording is removed, not truncated, which would keep its mode.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.is_file()) {
+        std::fs::remove_file(path).with_context(|| format!("removing {}", path.display()))?;
+    }
+    let file = private_file(path).with_context(|| format!("creating {}", path.display()))?;
     tracing::info!(file.path = %path.display(), "recording ticks for a replay");
     Ok(Some(RecordingRequest {
         sink: Box::new(BufWriter::new(file)),

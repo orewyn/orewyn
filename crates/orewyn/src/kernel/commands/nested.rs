@@ -19,6 +19,12 @@ impl State {
             .position(|s| s.on && s.manifest.commands.contains_key(name))
     }
 
+    /// The ID of the plugin that runs the command `name`.
+    pub(super) fn command_plugin(&self, name: &str) -> Option<String> {
+        let slot = &self.slots[self.command_slot(name)?];
+        Some(slot.id().as_str().to_owned())
+    }
+
     /// Runs a plugin's command now and keeps its result for `return run`.
     ///
     /// # Errors
@@ -43,7 +49,9 @@ impl State {
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());
         };
-        let console = self.consoles.open(by.level, by.rcon);
+        let sender = by.player.and_then(|p| self.player_id(p));
+        let owner = (self.command_plugin(name), sender);
+        let console = self.consoles.open(by, owner);
         let reaction = Reaction {
             event: COMMAND.to_owned(),
             // No other event is its child.

@@ -8,8 +8,11 @@ interface run {
   /// anything else of the instance goes on. It runs as vanilla's `execute` runs one:
   /// `sender` is the UUID of the player who hears it and `executor` that of the entity or
   /// player that `@s` means, each empty for none; `world` is its ID; `place` is five
-  /// little-endian `f64`: x, y, z, yaw and pitch. `level` is the operator level, at most 2
-  /// unless `console` names a command that waits, whose level is then the most. `heard` is
+  /// little-endian `f64`: x, y, z, yaw and pitch. `level` is the operator level, at most 2,
+  /// except in two cases. `console` names a command of this plugin that waits, sent by
+  /// `sender` or by nobody as the line was: its level is then the most. Or `sender` is a
+  /// player of level 3 or 4 who typed a command of this plugin in this tick: their level is
+  /// then the most. `heard` is
   /// 0 for everything, 1 for no failures and 2 for nothing. A `tag` other than 0 asks for
   /// the answer: one message from `host:commands/run` with the tag, the result, whether it
   /// ran and `console`. A line is at most 32 KiB; a command that runs commands does so at
