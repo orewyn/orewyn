@@ -82,17 +82,9 @@ impl Selection {
         })
     }
 
-    /// The cargo package arguments, or `None` when no crate is selected.
-    pub(super) fn packages(&self) -> Option<Vec<&str>> {
-        arguments(self.crates.as_ref())
-    }
-}
-
-fn arguments(crates: Option<&BTreeSet<String>>) -> Option<Vec<&str>> {
-    match crates {
-        None => Some(vec!["--workspace"]),
-        Some(set) if set.is_empty() => None,
-        Some(set) => Some(set.iter().flat_map(|c| ["-p", c.as_str()]).collect()),
+    /// Whether a crate is selected.
+    pub(super) fn lints_anything(&self) -> bool {
+        self.crates.as_ref().is_none_or(|crates| !crates.is_empty())
     }
 }
 
