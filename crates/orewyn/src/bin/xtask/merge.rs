@@ -18,11 +18,20 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         .context("usage: cargo xtask merge <pull request number>")?
         .parse()
         .context("the pull request number is not a number")?;
-    adr::free_numbers(number)?;
+    let added = adr::added(number)?;
+    adr::free_numbers(&added, "main")?;
     build::xtask_still_builds(&workspace_root(), number)?;
+    // The build takes minutes, in which another merge can take the number.
+    adr::free_numbers(&added, "main")?;
     let path = format!("repos/{{owner}}/{{repo}}/pulls/{number}/merge");
-    gh(&["-X", "PUT", &path, "-f", "merge_method=squash"])?;
+    let squash = "merge_method=squash";
+    let merged = gh(&["-X", "PUT", &path, "-f", squash, "--jq", ".sha"])?;
     eprintln!("merged pull request {number}");
+    // Two merges can still pass at once. The later commit holds both records.
+    adr::free_numbers(&added, merged.trim()).context(
+        "the pull request is merged, but another merge took its ADR number at the same time: \
+         rename its record to a free number in a new pull request (docs/adr/README.md)",
+    )?;
     Ok(())
 }
 
