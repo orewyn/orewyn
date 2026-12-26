@@ -107,6 +107,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### RCON
 
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
+- **test** (`secure_defaults.rs`): off and on loopback by default. RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
 
 ### The management protocol
 
@@ -116,7 +117,7 @@ The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR i0480](../adr/i0480-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
-- **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret.
+- **test** (`secure_defaults.rs`): off, on loopback, with TLS, and no start without a secret. A start with `management.tls = false` on another address logs a warning that names both keys.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 - **review** ([ADR i0405](../adr/i0405-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 
