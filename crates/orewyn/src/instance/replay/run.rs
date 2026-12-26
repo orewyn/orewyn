@@ -202,8 +202,7 @@ fn start(
 ///
 /// # Errors
 ///
-/// A plugin that cannot start, or a config or plugin package that is not
-/// the recorded one.
+/// A plugin that cannot start, or a config or plugin package that is not the recorded one.
 pub fn run(
     config: &Config,
     file: &ReplayFile,
@@ -229,6 +228,7 @@ pub fn run(
             headless.reload(set).map_err(ReplayRunError::Reload)?;
         }
         let got = headless.stepper.step();
+        super::detached::read_commands(&mut kept);
         let replayed = got.as_ref().map_or(0, |g| g.digest);
         if replayed != record.digest {
             return Ok(Outcome {
