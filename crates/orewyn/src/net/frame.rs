@@ -144,3 +144,6 @@ fn decompress(frame: &[u8], threshold: usize) -> Result<Vec<u8>, NetError> {
     }
     zlib::decompress(body, data_len).map_err(NetError::BadCompression)
 }
+
+#[cfg(test)]
+mod tests;

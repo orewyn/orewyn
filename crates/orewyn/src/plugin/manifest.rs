@@ -193,6 +193,7 @@ impl Manifest {
             })
             .map(|r| r.map(|e| (e.id.clone(), e)))
             .collect::<Result<BTreeMap<_, _>, _>>()?;
+        check::visible_names(&id, &raw.permissions, &raw.named_permissions)?;
         commands::check_permissions(&id, &raw.named_permissions)?;
         let spawns = spawns::rules(&plugin, raw.spawns)?;
         Ok(Self {

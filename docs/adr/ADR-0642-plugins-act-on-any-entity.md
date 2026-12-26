@@ -1,4 +1,4 @@
-# ADR-0639. Plugins act on any entity
+# ADR-0642. Plugins act on any entity
 
 ## Context
 

@@ -146,6 +146,8 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
+      - run: .github/scripts/trim-built.sh
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       - name: Keep the build for the pull requests
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
@@ -227,6 +229,8 @@ jobs:
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
+      - run: .github/scripts/trim-built.sh
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       - name: Keep the build for the pull requests
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0

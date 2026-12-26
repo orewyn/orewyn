@@ -23,8 +23,6 @@ pub(super) const SHORN: (u8, i8) = (18, 0x10);
 pub(super) const PUMPKIN: (u8, i8) = (16, 0x10);
 /// The metadata index of a shorn bogged.
 pub(super) const BOGGED_SHORN: u8 = 16;
-/// The metadata indices of a custom name, of whether it shows, and of silence and gravity.
-const NAMES: std::ops::Range<u8> = 2..6;
 
 /// The byte of the synchronised data at `index`, else `unset`.
 pub(super) fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
@@ -168,18 +166,11 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let named: Vec<_> = e
-            .metadata
-            .iter()
-            .filter(|(i, _)| NAMES.contains(i))
-            .cloned()
-            .collect();
         let life = e.life;
         self.sound_near(world, at, "entity.mooshroom.shear", by, (1.0, 1.0));
         if let Some(cow) = self.turn_into(id, "cow")
             && let Some(cow) = self.entities.all.get_mut(&cow)
         {
-            cow.describe(named);
             cow.life = life;
         }
     }

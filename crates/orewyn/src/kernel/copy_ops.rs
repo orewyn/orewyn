@@ -1,6 +1,7 @@
 //! The kernel's side of temporary worlds: their chunks, resets and saves.
 
 use crate::model::WorldInfo;
+use crate::plugin::logs::{self, Quote};
 
 use crate::kernel::chunks::CopyRequest;
 use crate::kernel::tick::State;
@@ -33,11 +34,13 @@ impl State {
         let saved = self.worlds.row(id).is_some_and(|r| r.saved);
         // A saved world stays loaded until its changes are written.
         if saved && let Err(why) = self.flush_world(id) {
-            tracing::error!(
-                minecraft.world.id = id,
-                exception.message = %why,
-                "the world stays loaded"
-            );
+            if logs::admits(&self.asked.by, Quote::Refusal) {
+                tracing::error!(
+                    minecraft.world.id = %logs::cut(id),
+                    exception.message = %logs::cut(why),
+                    "the world stays loaded"
+                );
+            }
             return;
         }
         let default = self.worlds.default_world().to_owned();
@@ -58,7 +61,9 @@ impl State {
             self.close_saved(id);
         }
         self.store.touch_layout();
-        tracing::info!(minecraft.world.id = id, "world unloaded");
+        if let Some(id) = logs::quote(&self.asked.by, Quote::Report, id) {
+            tracing::info!(minecraft.world.id = %id, "world unloaded");
+        }
     }
 
     /// Drops the chunks of a world that unloaded.
@@ -106,20 +111,24 @@ impl State {
         match self.templates.save(&self.pool, chunks, spawn, id, path) {
             Ok(()) => {
                 self.worlds.set_catalog(self.templates.catalog());
-                tracing::info!(
-                    minecraft.world.id = world,
-                    minecraft.world.template.id = id,
-                    file.path = path,
-                    "template saved"
-                );
+                if logs::admits(&self.asked.by, Quote::Report) {
+                    tracing::info!(
+                        minecraft.world.id = %logs::cut(world),
+                        minecraft.world.template.id = %logs::cut(id),
+                        file.path = %logs::cut(path),
+                        "template saved"
+                    );
+                }
             }
             Err(why) => {
-                tracing::error!(
-                    minecraft.world.id = world,
-                    minecraft.world.template.id = id,
-                    exception.message = %why,
-                    "the template was not saved"
-                );
+                if logs::admits(&self.asked.by, Quote::Refusal) {
+                    tracing::error!(
+                        minecraft.world.id = %logs::cut(world),
+                        minecraft.world.template.id = %logs::cut(id),
+                        exception.message = %logs::cut(why),
+                        "the template was not saved"
+                    );
+                }
             }
         }
     }

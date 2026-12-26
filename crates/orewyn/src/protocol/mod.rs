@@ -5,7 +5,7 @@
 //! length against a limit before it allocates.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-#![deny(clippy::indexing_slicing)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 mod generic;
 mod packet;

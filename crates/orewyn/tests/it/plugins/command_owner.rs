@@ -46,3 +46,33 @@ async fn answers_over_the_share_of_a_tick_wait_for_the_next() {
     assert_eq!(admin.run("bursts").await, "100 answers in 2 ticks");
     instance.shutdown().await;
 }
+
+/// A plugin command that a line runs is a call with a deadline of its own, so a plugin's
+/// lines make 64 in a tick (CWE-400).
+#[tokio::test]
+async fn plugin_commands_over_the_share_of_a_tick_do_not_run() {
+    let packages = plugins::packages_of(&["orewyn_test_clients"]);
+    let instance = plugins::start(&only_in(packages, "test:commands"), RCON).await;
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+
+    admin.run("flurry 100").await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(admin.run("tallied").await, "64 tallied");
+
+    // The next tick has a share of its own.
+    admin.run("flurry 10").await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(admin.run("tallied").await, "74 tallied");
+
+    // Nor does one line that fans out, whose replies the instance applies between its calls.
+    for _ in 0..70 {
+        admin.run("summon armor_stand 0 64 0").await;
+    }
+    admin
+        .run("rerun execute as @e[type=armor_stand] run tally")
+        .await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(admin.run("tallied").await, "138 tallied");
+    instance.shutdown().await;
+}

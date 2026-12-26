@@ -617,7 +617,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
 
-Each applies at the end of the tick and does nothing when no entity has the UUID. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0639](../../adr/ADR-0639-plugins-act-on-any-entity.md)).
+Each applies at the end of the tick and does nothing when no entity has the UUID. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
 
 ## Player NPCs
 

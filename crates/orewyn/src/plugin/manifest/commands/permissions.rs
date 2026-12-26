@@ -58,7 +58,8 @@ pub(super) fn permission(
         }
         if !manifest.named_permissions.contains_key(name) {
             return Err(fail(format!(
-                "`{syntax}` needs `{name}`, which `named-permissions` does not list"
+                "`{syntax}` needs `{}`, which `named-permissions` does not list",
+                name.escape_default()
             )));
         }
         return Ok(Some(name.clone()));

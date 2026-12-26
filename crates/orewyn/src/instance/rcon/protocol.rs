@@ -17,7 +17,7 @@ const MAX_BODY: usize = 4096;
 /// The ID, the type and the two zero bytes.
 const OVERHEAD: usize = 10;
 
-pub(super) struct Packet {
+pub(in crate::instance) struct Packet {
     pub id: i32,
     pub kind: i32,
     pub body: Vec<u8>,
@@ -29,7 +29,7 @@ fn invalid(why: &str) -> io::Error {
 
 /// Reads one packet. A length outside the limits is an error before any
 /// memory is reserved for it.
-pub(super) async fn read(from: &mut (impl AsyncRead + Unpin)) -> io::Result<Packet> {
+pub(in crate::instance) async fn read(from: &mut (impl AsyncRead + Unpin)) -> io::Result<Packet> {
     let length = usize::try_from(from.read_i32_le().await?).map_err(|_| invalid("length"))?;
     if !(OVERHEAD..=MAX_BODY + OVERHEAD).contains(&length) {
         return Err(invalid("length"));

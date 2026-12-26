@@ -1,6 +1,7 @@
 //! Write columns: check them against the query, apply them once.
 
 use crate::plugin::PluginId;
+use crate::plugin::logs::{self, Quote};
 
 use crate::kernel::plugin::WriteColumn;
 use crate::kernel::query::QueryState;
@@ -51,11 +52,9 @@ pub(crate) fn check(
     let checked = writes.into_iter().filter_map(|w| {
         resolve(store, state, w)
             .map_err(|why| {
-                tracing::warn!(
-                    plugin.id = %plugin,
-                    exception.message = %why,
-                    "write refused"
-                );
+                if let Some(why) = logs::quote(plugin, Quote::Refusal, why) {
+                    tracing::warn!(plugin.id = %plugin, exception.message = %why, "write refused");
+                }
             })
             .ok()
     });

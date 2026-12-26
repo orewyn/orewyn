@@ -1,6 +1,7 @@
 //! The end of a `fetch`: the chunks reach the reads, and the answer reaches the copy.
 
 use crate::model::HostReply;
+use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
 
 use crate::kernel::tick::State;
@@ -29,12 +30,14 @@ impl State {
                 bytes
             }
             Err(why) => {
-                tracing::warn!(
-                    plugin.id = %fetch.plugin,
-                    minecraft.world.id = %fetch.world,
-                    exception.message = %why,
-                    "a fetch failed"
-                );
+                if logs::admits(&fetch.plugin, Quote::Refusal) {
+                    tracing::warn!(
+                        plugin.id = %fetch.plugin,
+                        minecraft.world.id = %logs::cut(&fetch.world),
+                        exception.message = %logs::cut(&why),
+                        "a fetch failed"
+                    );
+                }
                 [&[1], why.as_bytes()].concat()
             }
         };

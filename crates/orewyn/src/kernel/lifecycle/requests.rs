@@ -28,13 +28,16 @@ impl State {
         }
     }
 
-    fn apply_asked(&mut self, ops: Vec<Op>) {
+    fn apply_asked(&mut self, ops: Vec<(String, Op)>) {
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
         self.write_held();
         let mut players = BTreeMap::<_, Vec<_>>::new();
         let mut lines = Vec::new();
-        for op in ops {
+        // The plugin of a line that runs now, which these ops are part of.
+        let outer = std::mem::take(&mut self.asked.by);
+        for (by, op) in ops {
+            self.asked.by = by;
             match op {
                 Op::Create { id, spawn, from } => {
                     self.create_temporary(&WorldInfo { id, spawn }, &from);
@@ -88,6 +91,7 @@ impl State {
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
         }
+        self.asked.by = outer;
         self.write_player_data(players);
         // After the changes that the same calls asked for, in the order asked.
         for line in lines {

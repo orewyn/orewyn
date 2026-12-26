@@ -73,6 +73,24 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
     instance.shutdown().await;
 }
 
+/// A screen that stayed open through the switch to spectator takes no book (#1944).
+#[tokio::test]
+async fn a_spectator_takes_no_book_from_a_lectern() {
+    let (instance, mut ann) = setup(None).await;
+    instance.command(FILLED);
+    ann.wait(600).await;
+    ann.use_on(LECTERN).await;
+    ann.until(|ann| ann.open.is_some()).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+
+    press(&mut ann, TAKE).await;
+    ann.wait(500).await;
+    assert_eq!(books(&ann), 0);
+    assert!(shows(&ann, "lectern[has_book=true]"));
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_lectern_keeps_its_page_over_a_restart_and_drops_its_book_when_broken() {
     let folder = tempfile::tempdir().unwrap();

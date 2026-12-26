@@ -15,6 +15,8 @@ pub(crate) struct Commands {
     pub(crate) ran: Option<(u32, i32, bool)>,
     /// The tick of each answer since `burst`.
     answers: Vec<u64>,
+    /// The runs of `tally`.
+    tallies: u32,
 }
 
 #[orewyn::handlers(id = "test:commands")]
@@ -256,6 +258,23 @@ impl Commands {
         let mut ticks = self.answers.clone();
         ticks.dedup();
         format!("{count} answers in {} ticks", ticks.len())
+    }
+
+    /// Runs `lines` lines that each run a plugin command and want no answer.
+    #[orewyn::command("flurry <lines:int>")]
+    fn flurry(&mut self, ctx: &mut Ctx, cmd: &Command, lines: i32) -> Result<(), Error> {
+        (0..lines).try_for_each(|_| run_commands::unanswered(ctx, cmd, "tally"))
+    }
+
+    #[orewyn::command("tally")]
+    fn tally(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
+        self.tallies += 1;
+        "tallied one"
+    }
+
+    #[orewyn::command("tallied")]
+    fn tallied(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> String {
+        format!("{} tallied", self.tallies)
     }
 
     #[orewyn::command_ran]

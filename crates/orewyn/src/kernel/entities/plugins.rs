@@ -1,6 +1,7 @@
 //! The entities that plugins spawn, and the events of every entity
 //! ([ADR-0265](../../../../docs/adr/ADR-0265-plugin-entities.md)).
 
+use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::MobBody;
 use uuid::Uuid;
 
@@ -120,7 +121,9 @@ impl State {
                 }
             }
             EntityChange::Attach { component, data } => {
-                if let Err(e) = self.store.set(id, &component, &data) {
+                if let Err(e) = self.store.set(id, &component, &data)
+                    && let Some(e) = logs::quote(&key.plugin, Quote::Refusal, e)
+                {
                     tracing::warn!(
                         plugin.id = %key.plugin,
                         exception.message = %e,
