@@ -2,7 +2,7 @@
 //! goes up are copied, migrated by the new code and kept for the swap
 //! ([ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
-use crate::plugin::Manifest;
+use crate::plugin::{Manifest, visible};
 
 use super::Prepared;
 use super::apply::Clock;
@@ -37,20 +37,21 @@ impl State {
                 || (Vec::new(), 0, Vec::new()),
                 |a| (a.ids().to_vec(), a.ids().len(), a.data().to_vec()),
             );
-            let count = u32::try_from(rows).map_err(|_| format!("{name} has too many rows"))?;
+            let shown = visible(name);
+            let count = u32::try_from(rows).map_err(|_| format!("{shown} has too many rows"))?;
             let Some(slot) = self.slots.get_mut(at) else {
                 continue;
             };
             let out = clock
-                .step(format!("{}: migrate {name}", new.id), || {
+                .step(format!("{}: migrate {shown}", new.id), || {
                     slot.instance
                         .migrate(prepared, name, was.version, count, &data)
                 })
-                .map_err(|e| format!("the migration of {name} failed: {e}"))?;
+                .map_err(|e| format!("the migration of {shown} failed: {e}"))?;
             let size = def.size as usize;
             if out.len() != rows.saturating_mul(size) {
                 return Err(format!(
-                    "the migration of {name} returned {} bytes for {rows} rows of {size}",
+                    "the migration of {shown} returned {} bytes for {rows} rows of {size}",
                     out.len()
                 ));
             }

@@ -72,6 +72,7 @@ mod server_list;
 mod sounds;
 mod status;
 mod tab_list;
+mod ticks;
 mod travel;
 mod vanish;
 mod views;

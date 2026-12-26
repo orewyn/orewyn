@@ -259,6 +259,15 @@ Version 0.1.0; implemented by the host.
 
 - `render(target: Handle, view: Vec<u8>) -> u64`
 
+## `host:instance/manage`
+
+Version 0.1.0; implemented by the host.
+
+- `set-tick-rate(rate: f32) -> ()`
+- `set-frozen(frozen: bool) -> ()`
+- `step(ticks: u32) -> ()`
+- `sprint(ticks: u32) -> ()`
+
 ## `host:instance/read`
 
 Version 0.1.0; implemented by the host.
@@ -271,6 +280,7 @@ Version 0.1.0; implemented by the host.
 - `plugins() -> String`
 - `plugin-versions() -> String`
 - `instance-name() -> String`
+- `ticking() -> (f32, bool, u32, u32)`
 
 ## `host:inventory/read`
 

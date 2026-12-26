@@ -115,6 +115,7 @@ pub(crate) mod structure_blocks;
 mod targets;
 pub(crate) mod testing;
 mod tick;
+mod ticking;
 mod ticks;
 mod tracking;
 mod traps;
@@ -208,6 +209,7 @@ pub use step_times::StepTimes;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
+pub use ticking::{TickChange, TickSettings};
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
     ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange, NpcGesture,

@@ -10,6 +10,7 @@ use crate::plugin::band::Band;
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{EventDef, build_event, host_events};
 use crate::plugin::id::PluginId;
+use crate::toml_error::told_de;
 
 mod blocks;
 mod check;
@@ -143,7 +144,7 @@ impl Manifest {
     ///
     /// Fails with a reason that names the plugin where it can.
     pub fn parse(text: &str) -> Result<Self, ManifestError> {
-        let raw: Raw = toml::from_str(text).map_err(|e| ManifestError::Toml(e.to_string()))?;
+        let raw: Raw = toml::from_str(text).map_err(|e| ManifestError::Toml(told_de(&e, text)))?;
         let manifest = Self::from_raw(raw)?;
         check::run(&manifest)?;
         cookies::check(&manifest)?;

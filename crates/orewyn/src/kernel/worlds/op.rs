@@ -13,6 +13,8 @@ pub use fetch::{Fetch, FindPoints};
 /// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {
+    /// The tick rate, a freeze, a step or a sprint.
+    Ticks(crate::kernel::ticking::TickChange),
     /// The completions that a plugin has for an argument of its command.
     Suggest {
         /// The plugin that answers.
@@ -104,11 +106,8 @@ pub enum Op {
         /// The slots to set; `None` empties every slot.
         slots: Option<Vec<SlotWrite>>,
     },
-    /// A copy to wake in the next tick.
-    Wake {
-        /// The plugin of the copy.
-        plugin: String,
-    },
+    /// A copy to wake in the next tick: the plugin of the copy.
+    Wake(String),
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
     Fetch(Fetch),
     /// A search of points of interest, from `host:blocks/read.find-points`.

@@ -43,6 +43,19 @@ impl TestClient {
         self.sky
     }
 
+    /// The last `(tick rate, frozen)` that the instance sent; `None` while it
+    /// never said, which means 20 and not frozen.
+    #[must_use]
+    pub const fn ticking(&self) -> Option<(f32, bool)> {
+        self.ticking.0
+    }
+
+    /// The ticks of the last step that the instance told the client.
+    #[must_use]
+    pub const fn step(&self) -> Option<i32> {
+        self.ticking.1
+    }
+
     /// The world border that the instance last sent.
     #[must_use]
     pub const fn border(&self) -> Option<&InitializeBorder> {

@@ -36,4 +36,31 @@ interface read {
   /// The name of the instance, as `cluster.name` sets it; empty when the
   /// config sets none.
   instance-name: func() -> result<string, string>;
+
+  /// How the ticks of the instance are set: the ticks a second it aims for,
+  /// whether the game is frozen, and the ticks left of a step and of a sprint.
+  ticking: func() -> result<tuple<f32, bool, u32, u32>, string>;
+}
+
+/// The ticks of the instance, as `/tick` sets them. Needs the permission
+/// `host:instance/manage`. Each change applies at the end of the call's phase
+/// of the tick, and the game follows from the next tick. None of them is saved.
+///
+/// orewyn:contract host
+interface manage {
+  /// Sets the ticks a second, 1 to 10000. Over 20 is as far as the machine
+  /// keeps up.
+  set-tick-rate: func(rate: f32) -> result<_, string>;
+
+  /// Freezes or unfreezes the game: entities, blocks, time and weather stand
+  /// still, while players and plugins act. Ends a step and a sprint.
+  set-frozen: func(frozen: bool) -> result<_, string>;
+
+  /// Runs `ticks` ticks of a frozen game; 0 ends a step. Does nothing when the
+  /// game is not frozen.
+  step: func(ticks: u32) -> result<_, string>;
+
+  /// Runs `ticks` ticks as fast as the machine can, also of a frozen game; 0
+  /// ends a sprint.
+  sprint: func(ticks: u32) -> result<_, string>;
 }
