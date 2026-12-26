@@ -43,6 +43,7 @@ mod pregenerate;
 mod profiler;
 mod recipes;
 mod report;
+mod resolve;
 mod selector;
 mod sound;
 mod source;
