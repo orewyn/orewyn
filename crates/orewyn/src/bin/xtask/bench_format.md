@@ -8,6 +8,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 |---|---|
 | `id`, `stressor`, `unit` | The ID such as `core:connections`, what is stressed, what one unit is |
 | `seed` | Seed of every schedule |
+| `speedup` | Sizes are worker counts (0 is all cores) and the result is the speedup of each step of the tick, not growth curves (default false) |
 | `sizes`, `gate-sizes` | Sizes of a full run and of a gate run |
 | `units-per-size` | Units of the stressor for each size (default 1) |
 | `per-tick` | Size is a rate: counters are divided by the ticks of the run |

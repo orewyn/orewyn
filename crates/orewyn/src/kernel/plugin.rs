@@ -93,6 +93,41 @@ pub trait PluginInstance: Send {
     /// A trap or an error of the plugin. The kernel treats both as no decision.
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault>;
 
+    /// Gives the plugin what happened to its claimed blocks of one world, with the blocks in
+    /// `level`.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_hook(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::claims::Level>>,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        starts: &[u64],
+    ) -> Result<(), PluginFault> {
+        let _ = (level, hook, seed, starts);
+        Err(PluginFault::Failed("no behaviour".to_owned()))
+    }
+
+    /// A player right-clicks a claimed block; whether the plugin took the use.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_use(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::claims::Level>>,
+        seed: u64,
+        at: u64,
+        player: crate::plugin::contracts::Handle,
+        face: u8,
+        item: &str,
+    ) -> Result<bool, PluginFault> {
+        let _ = (level, seed, at, player, face, item);
+        Err(PluginFault::Failed("no behaviour".to_owned()))
+    }
+
     /// The traps since the last call to this method. After a trap the
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;

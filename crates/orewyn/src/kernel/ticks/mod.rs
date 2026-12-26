@@ -3,6 +3,7 @@
 
 mod queue;
 mod random;
+mod reach;
 mod run;
 mod world;
 

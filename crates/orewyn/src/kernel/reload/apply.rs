@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use crate::plugin::PluginId;
+use crate::plugin::{Manifest, PluginId};
 
 use super::swap::{Parked, Staged};
-use super::{Change, ReloadPlan, ReloadRequest};
+use super::{Change, Code, ReloadPlan, ReloadRequest};
 use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
 
@@ -116,41 +116,7 @@ impl State {
         for change in changes {
             match change {
                 Change::Replace { manifest, code } => {
-                    let Some(i) = self.slot_of(&manifest.id) else {
-                        continue;
-                    };
-                    let id = manifest.id.to_string();
-                    let from = self.version_of(i);
-                    let saved = clock.step(format!("{id}: save"), || {
-                        self.slots.get_mut(i).map(|s| s.instance.save_state())
-                    });
-                    let entries = match saved {
-                        Some(Ok(e)) => e,
-                        Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
-                        None => None,
-                    };
-                    clock.check()?;
-                    let made = clock.step(format!("{id}: restore"), || {
-                        self.slots
-                            .get_mut(i)
-                            .map(|s| s.instance.prepare(code, &from, entries.unwrap_or_default()))
-                    });
-                    match made {
-                        Some(Ok(mut prepared)) => {
-                            let (columns, dropped) = self
-                                .migrate_columns(i, manifest, &mut prepared, clock)
-                                .map_err(|e| format!("{id}: {e}"))?;
-                            staged.push(Staged {
-                                slot: i,
-                                prepared,
-                                columns,
-                                dropped,
-                            });
-                        }
-                        Some(Err(e)) => return Err(format!("{id}: {e}")),
-                        None => {}
-                    }
-                    clock.check()?;
+                    self.stage_replace(manifest, code, staged, clock)?;
                 }
                 Change::Remove(id) => {
                     if let Some(i) = self.slot_of(id) {
@@ -176,6 +142,52 @@ impl State {
                 Change::Add(_) => {}
             }
         }
+        Ok(())
+    }
+
+    /// Saves the old instance of a replaced plugin and restores its state into the new one.
+    fn stage_replace(
+        &mut self,
+        manifest: &Manifest,
+        code: &Code,
+        staged: &mut Vec<Staged>,
+        clock: &mut Clock,
+    ) -> Result<(), String> {
+        let Some(i) = self.slot_of(&manifest.id) else {
+            return Ok(());
+        };
+        let id = manifest.id.to_string();
+        let from = self.version_of(i);
+        let saved = clock.step(format!("{id}: save"), || {
+            self.slots.get_mut(i).map(|s| s.instance.save_state())
+        });
+        let entries = match saved {
+            Some(Ok(e)) => e,
+            Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
+            None => None,
+        };
+        clock.check()?;
+        let made = clock.step(format!("{id}: restore"), || {
+            self.slots
+                .get_mut(i)
+                .map(|s| s.instance.prepare(code, &from, entries.unwrap_or_default()))
+        });
+        match made {
+            Some(Ok(mut prepared)) => {
+                let (columns, dropped) = self
+                    .migrate_columns(i, manifest, &mut prepared, clock)
+                    .map_err(|e| format!("{id}: {e}"))?;
+                staged.push(Staged {
+                    slot: i,
+                    prepared,
+                    columns,
+                    dropped,
+                });
+            }
+            Some(Err(e)) => return Err(format!("{id}: {e}")),
+            None => {}
+        }
+        clock.check()?;
         Ok(())
     }
 

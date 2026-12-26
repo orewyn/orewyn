@@ -5,14 +5,22 @@
 //! Every reader checks its lengths: any input gives a value or an error, never a panic.
 
 mod chunk;
+mod context;
 mod light;
 mod lists;
 mod reader;
+mod search;
 mod ticks;
 
 pub use chunk::{decode_chunk, encode_chunk};
+pub use context::{
+    decode_area, decode_chunks, decode_world, encode_area, encode_chunks, encode_world,
+};
 pub use light::{decode_light, encode_light};
 pub use lists::{Neighbour, decode_neighbours, decode_spawn, encode_neighbours, encode_spawn};
+pub use search::{
+    decode_built, decode_found, decode_old_chunk, encode_built, encode_found, encode_old_chunk,
+};
 
 /// The version byte that starts a chunk in contract bytes.
 pub const CHUNK_FORMAT: u8 = 2;

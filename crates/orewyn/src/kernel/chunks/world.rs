@@ -68,6 +68,8 @@ pub struct WorldChunks {
     /// The structures that the spawn cycle has read.
     pub(super) structures: super::structures::Structures,
     pub(crate) tick: u64,
+    /// While a plugin sets a block, each change: where and what.
+    pub(crate) journal: Option<Vec<(Pos, u32)>>,
     /// Blocks whose change of this tick may have changed light.
     pub(super) light_changes: Vec<Pos>,
     /// Chunks that wait to be lit as a whole.
@@ -144,6 +146,7 @@ impl WorldChunks {
             settled: BTreeSet::new(),
             structures: super::structures::Structures::default(),
             tick: 0,
+            journal: None,
             light_changes: Vec::new(),
             relight: BTreeSet::new(),
             template: None,

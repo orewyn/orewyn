@@ -73,6 +73,8 @@ fn signature<V: Visit>(function: &ComponentFunc, visit: V) -> Option<V::Out> {
         (Id, Byte, Bytes),
         (Id, Bytes, Flag),
         (Id, Int, Int, Int),
+        // host:blocks/read.section
+        (Id, Int, Int, Int, Ulong),
         // host:telemetry/write
         (Byte, Str, Bytes),
         (Str, Bytes),

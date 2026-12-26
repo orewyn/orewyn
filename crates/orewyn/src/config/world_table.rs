@@ -21,7 +21,7 @@ pub struct WorldTable {
     pub dimension: String,
     /// The seed: an integer, or text that is hashed as vanilla does. Empty: random, kept by storage.
     pub seed: String,
-    /// The plugin that provides `orewyn:world-gen/api` for this world. Empty: a void world. The world that an instance gets when it configures none uses `vanilla:overworld`.
+    /// The plugin that provides `orewyn:world-gen/api` for this world. Empty: a void world. `orewyn:flat` is the flat world of the core.
     pub generator: String,
     /// The built-in storage of the world. Empty: chunks stay in memory.
     pub storage: String,
@@ -40,11 +40,11 @@ pub struct WorldTable {
     pub hardcore: bool,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
-    /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
+    /// The vanilla world preset of an overworld, which its generator must have: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
     pub preset: String,
-    /// The biome of the `flat` and `single_biome_surface` presets. Empty: `minecraft:plains`.
+    /// The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Empty: `minecraft:plains`.
     pub biome: String,
-    /// The settings of the `flat` preset.
+    /// The settings of the `flat` preset; `orewyn:flat` takes only its `layers`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub flat: Option<FlatTable>,
     /// The stored world is read and never written; changes are lost when the instance stops.
@@ -55,6 +55,9 @@ pub struct WorldTable {
     /// The End that the portals of an overworld lead to. Empty: the End with the same `storage` and `path`.
     pub end: String,
 }
+
+/// The core's own world generator, of the world of an instance that configures none.
+pub const FLAT_GENERATOR: &str = "orewyn:flat";
 
 /// The default dimension type.
 pub const OVERWORLD: &str = "minecraft:overworld";
@@ -99,13 +102,11 @@ impl Default for WorldTable {
 }
 
 impl WorldTable {
-    /// The world of an instance that configures none: the vanilla overworld, saved as Anvil
-    /// under `worlds/world`, with vanilla light ([ADR 0125](../../../docs/adr/0125-the-vanilla-overworld-provider.md)).
-    /// A world that the config writes keeps its keys as written, so an empty table is a void world.
+    /// The world of a config with none: the flat world of the core, in `worlds/world`.
     #[must_use]
-    pub fn vanilla() -> Self {
+    pub fn fallback() -> Self {
         Self {
-            generator: "vanilla:overworld".to_owned(),
+            generator: FLAT_GENERATOR.to_owned(),
             storage: "vanilla:anvil".to_owned(),
             lighting: "vanilla:lighting".to_owned(),
             physics: "vanilla:physics".to_owned(),
@@ -218,11 +219,11 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));
     }
-    let preset = preset::parse(&t.preset, &t.biome, t.flat.as_ref())
+    let preset = preset::of_world(&t.generator, &t.preset, &t.biome, t.flat.as_ref())
         .map_err(|e| bad(format!("`{id}`: {e}")))?;
-    if preset != Preset::Normal && t.generator != "vanilla:overworld" {
+    if preset != Preset::Normal && t.generator.is_empty() {
         return Err(bad(format!(
-            "`{id}` has a `preset`, which needs `generator = \"vanilla:overworld\"`"
+            "`{id}` has a `preset`, which needs a `generator` that has it"
         )));
     }
     let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));

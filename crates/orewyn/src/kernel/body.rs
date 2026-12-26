@@ -4,6 +4,7 @@
 
 use crate::model::{BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
 
+use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -30,8 +31,8 @@ impl State {
                 }
             }
             BodyChange::Experience(points) => {
-                self.inventory(player).experience.give(points);
-                self.show_experience(player);
+                let cause = ExperienceCause::Plugin;
+                self.change_experience(player, points.into(), false, cause);
             }
             BodyChange::AddEffect(effect) => {
                 self.give_effect_to(player, effect);

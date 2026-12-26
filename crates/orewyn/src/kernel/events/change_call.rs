@@ -1,6 +1,6 @@
 //! What the events of a player's changes carry.
 
-use crate::model::{Abilities, GameMode};
+use crate::model::{Abilities, DismountReason, GameMode, Ride};
 use crate::plugin::contracts::Handle;
 
 /// Who asks for a teleport.
@@ -56,6 +56,10 @@ pub enum Change {
     Flight(bool),
     /// Left the ground upwards.
     Jump,
+    /// Got on a vehicle.
+    Mount(Ride),
+    /// Got off one.
+    Dismount(Ride, DismountReason),
     /// The client sent its settings again.
     Settings,
     /// Is pushed: the server gave the player's own client a velocity.
@@ -92,6 +96,8 @@ impl Change {
             Self::Glide(_) => "orewyn:player/toggle-glide",
             Self::Flight(_) => "orewyn:player/toggle-flight",
             Self::Jump => "orewyn:player/jump",
+            Self::Mount(_) => "orewyn:player/mount",
+            Self::Dismount(..) => "orewyn:player/dismount",
             Self::Settings => "orewyn:player/settings",
             Self::Push { .. } => "orewyn:player/push",
             Self::Teleport(_) => "orewyn:player/teleport",
@@ -107,6 +113,8 @@ impl Change {
                 | Self::Sprint(_)
                 | Self::Glide(false)
                 | Self::Jump
+                | Self::Mount(_)
+                | Self::Dismount(..)
                 | Self::Settings
                 | Self::Push { .. }
         )

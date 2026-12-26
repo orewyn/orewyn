@@ -14,6 +14,21 @@ impl State {
     pub(crate) fn apply_requests(&mut self) {
         let ops = self.worlds.take();
         self.worlds.drop_fetched();
+        self.apply_asked(ops);
+    }
+
+    /// Applies what plugins have asked for so far, in the middle of a tick.
+    /// The limits of the tick stay until [`Self::apply_requests`].
+    pub(crate) fn apply_ops(&mut self) {
+        // What a plugin that is turned off has asked for goes first.
+        self.settle_traps();
+        let ops = self.worlds.take_ops();
+        if !ops.is_empty() {
+            self.apply_asked(ops);
+        }
+    }
+
+    fn apply_asked(&mut self, ops: Vec<Op>) {
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
         self.write_held();

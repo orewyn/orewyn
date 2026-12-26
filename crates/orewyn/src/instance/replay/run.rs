@@ -150,6 +150,7 @@ fn start(
             services: crate::plugin::host::HostServices::unanswered(config),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
+                replaying: true,
                 clocks: std::collections::BTreeMap::new(),
                 // ponytail: a replay starts from the default rules, borders and weather.
                 // Upgrade path: record them for each world in the header of the replay.

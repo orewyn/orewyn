@@ -21,6 +21,15 @@ mod provide;
 pub(crate) use provide::Provider;
 use provide::provide_all;
 
+fn has_behaviour(engine: &HostEngine, component: &Component) -> bool {
+    use crate::plugin::host::claim_call::{BEHAVIOUR, BEHAVIOUR_VERSION};
+    let name = format!("{BEHAVIOUR}@{BEHAVIOUR_VERSION}");
+    component
+        .component_type()
+        .exports(engine.engine())
+        .any(|(export, _)| export == name)
+}
+
 /// A started WebAssembly plugin and the handle to register its contracts.
 pub(crate) struct Wasm {
     pub(crate) slot: PluginSlot,
@@ -115,6 +124,11 @@ pub(crate) fn wasm(
     manifest: &Manifest,
     select: Option<&WorldSelect>,
 ) -> Result<Wasm, String> {
+    if !manifest.blocks.is_empty() && !has_behaviour(env.engine, component) {
+        return Err(
+            "it claims blocks (`[blocks]`) but exports no orewyn:block/behaviour".to_owned(),
+        );
+    }
     let shared = code(env, component, manifest)?;
     let select = select.cloned().unwrap_or(WorldSelect::All);
     let traps = Arc::new(AtomicU32::new(0));

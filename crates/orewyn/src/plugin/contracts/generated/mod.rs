@@ -29,6 +29,7 @@ pub mod host_log_log;
 pub mod host_loot_tables;
 pub mod host_menus_write;
 pub mod host_npcs_write;
+pub mod host_old_chunks_read;
 pub mod host_paths_query;
 pub mod host_placeholders_read;
 pub mod host_placeholders_write;
@@ -56,6 +57,7 @@ pub mod host_vanilla_data_files;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod orewyn_world_gen_api;
+pub mod orewyn_world_gen_structures;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
@@ -87,6 +89,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_loot_tables::INFO,
     host_menus_write::INFO,
     host_npcs_write::INFO,
+    host_old_chunks_read::INFO,
     host_paths_query::INFO,
     host_placeholders_read::INFO,
     host_placeholders_write::INFO,
@@ -114,6 +117,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     orewyn_world_gen_api::INFO,
+    orewyn_world_gen_structures::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
@@ -157,6 +161,7 @@ pub fn provide_dynamic(
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
+        "host:old-chunks/read" => host_old_chunks_read::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
         "host:placeholders/read" => host_placeholders_read::provide_dynamic(reg, plugin, provider),
         "host:placeholders/write" => {
@@ -194,6 +199,9 @@ pub fn provide_dynamic(
         "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
         "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
+        "orewyn:world-gen/structures" => {
+            orewyn_world_gen_structures::provide_dynamic(reg, plugin, provider)
+        }
         "test:engine-collision/api" => {
             test_engine_collision_api::provide_dynamic(reg, plugin, provider)
         }

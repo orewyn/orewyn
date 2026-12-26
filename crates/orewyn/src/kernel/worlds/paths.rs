@@ -167,18 +167,36 @@ impl Worlds {
         physics: Option<&dyn Physics>,
         search: impl FnOnce(&dyn PathWorld) -> T,
     ) -> Option<T> {
+        let found = self.with_path_worlds(&[(world, physics)], |worlds| {
+            worlds.first().map(|&w| search(w))
+        });
+        found.flatten()
+    }
+
+    /// As [`Worlds::with_path_world`] over several worlds at once, in the order given. The
+    /// chunks are locked once, so that the worlds are searched side by side.
+    pub(crate) fn with_path_worlds<T>(
+        &self,
+        worlds: &[(&str, Option<&dyn Physics>)],
+        search: impl FnOnce(&[&dyn PathWorld]) -> T,
+    ) -> Option<T> {
         let states = self.paths.lock().ok()?.states.clone()?;
         let chunks = self.chunks.read().ok()?;
-        let height = chunks
-            .get(world)
-            .and_then(|w| w.values().next())
-            .map_or(Dimension::OVERWORLD, |c| c.dimension);
-        Some(search(&Ground {
-            chunks: &chunks,
-            world,
-            states: &states,
-            physics,
-            height,
-        }))
+        let grounds: Vec<Ground<'_>> = worlds
+            .iter()
+            .map(|&(world, physics)| Ground {
+                chunks: &chunks,
+                world,
+                states: &states,
+                physics,
+                height: chunks
+                    .get(world)
+                    .and_then(|w| w.values().next())
+                    .map_or(Dimension::OVERWORLD, |c| c.dimension),
+            })
+            .collect();
+        let grounds: Vec<&dyn PathWorld> =
+            grounds.iter().map(|g| -> &dyn PathWorld { g }).collect();
+        Some(search(&grounds))
     }
 }

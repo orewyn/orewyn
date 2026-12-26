@@ -13,7 +13,9 @@ use crate::project::Crate;
 /// The platform world whose imports and exports the crate needs.
 pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
     let wants = |p: &str| manifests.iter().any(|m| m.permissions.request.contains(p));
-    if stateful {
+    if wants("host:blocks/behaviour") {
+        "block-plugin"
+    } else if stateful {
         "stateful-world-plugin"
     } else if [
         "host:worlds/read",
@@ -44,6 +46,7 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:progress/write",
         "host:registry/read",
         "host:vanilla-data/read",
+        "host:old-chunks/read",
         "host:templates/write",
         "host:saved-worlds/manage",
         "host:saved-worlds/delete",

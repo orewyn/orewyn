@@ -1,0 +1,117 @@
+[[plugin]]
+id = "test:acts-see"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:players/change"]
+
+[plugin.events."orewyn:player/chat"]
+react = true
+
+[plugin.events."orewyn:player/step-on-block"]
+react = true
+
+[plugin.events."orewyn:player/edit-sign"]
+react = true
+
+[plugin.events."orewyn:player/edit-book"]
+react = true
+
+[plugin.events."orewyn:player/take-lectern-book"]
+react = true
+
+[plugin.events."orewyn:player/enchant-item"]
+react = true
+
+[plugin.events."orewyn:player/experience"]
+react = true
+
+[plugin.events."orewyn:player/held-slot"]
+react = true
+
+[[plugin]]
+id = "test:acts-stop"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:players/change"]
+
+[plugin.events."orewyn:player/chat"]
+react = true
+
+[plugin.events."orewyn:player/step-on-block"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-sign"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-book"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/take-lectern-book"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/enchant-item"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/experience"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/held-slot"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/swing"]
+sets = ["cancel"]
+
+[[plugin]]
+id = "test:acts-change"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:players/change"]
+
+[plugin.events."orewyn:player/chat"]
+react = true
+
+[plugin.events."orewyn:player/edit-sign"]
+decide = { lines = ["set"] }
+
+[plugin.events."orewyn:player/edit-book"]
+decide = { pages = ["set"], title = ["set"] }
+
+[plugin.events."orewyn:player/experience"]
+decide = { amount = ["set"] }
+
+[[plugin]]
+id = "test:interact"
+version = "1.0.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:players/message", "host:players/read", "host:players/change"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[plugin.events."orewyn:player/swing"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/dig"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/use-on-block"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/use-item"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/step-on-block"]
+sets = ["cancel"]

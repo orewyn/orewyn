@@ -33,7 +33,7 @@ impl Worlds {
     #[must_use]
     pub fn world_of(&self, handle: Handle) -> Option<String> {
         let entity = self.handles.with_target(handle, |target| match target {
-            Target::World(w) => Err(w.to_string()),
+            Target::World(w) => Err(w.clone()),
             Target::Entity(e) => Ok(*e),
         })?;
         match entity {

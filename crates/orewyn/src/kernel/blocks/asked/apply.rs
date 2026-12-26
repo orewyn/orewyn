@@ -108,7 +108,7 @@ impl State {
                 let block = self.block_name_at(player, pos);
                 // The drops are those of the event's result, not of the loot table.
                 self.break_block(player, pos, false)?;
-                for stack in self.decided_drops(&loot, res) {
+                for stack in self.decided_drops(&loot, res, "drops") {
                     self.making(Cause::Mined, |st| st.drop_from_block(world, pos, stack));
                 }
                 if let Some(mined) = mined {
@@ -120,15 +120,20 @@ impl State {
         }
     }
 
-    /// The stacks of the `drops` field: an element that the loot gave keeps its stacks with
-    /// their components, one that a plugin added becomes plain stacks.
-    fn decided_drops(&self, loot: &[ItemStack], res: &Resolution) -> Vec<ItemStack> {
+    /// The stacks of the set field `field`, such as `drops`: an element that the loot gave
+    /// keeps its stacks with their components, one that a plugin added becomes plain stacks.
+    pub(crate) fn decided_drops(
+        &self,
+        loot: &[ItemStack],
+        res: &Resolution,
+        field: &str,
+    ) -> Vec<ItemStack> {
         // Without a decision the loot stands. A set that the decisions emptied has no
         // field, only its winners.
-        if !res.winners.contains_key("drops") {
+        if !res.winners.contains_key(field) {
             return loot.to_vec();
         }
-        let fields = res.fields.iter().filter(|f| f.field == "drops");
+        let fields = res.fields.iter().filter(|f| f.field == field);
         let elements = fields.flat_map(|f| &f.values).filter_map(|v| match v {
             Datum::Str(s) => Some(s),
             _ => None,
@@ -178,7 +183,7 @@ impl State {
 }
 
 /// The `experience` field: what the block gives, unless a plugin decided otherwise.
-fn decided_experience(gives: u32, res: &Resolution) -> u32 {
+pub(crate) fn decided_experience(gives: u32, res: &Resolution) -> u32 {
     if !res.winners.contains_key("experience") {
         return gives;
     }

@@ -46,10 +46,14 @@
 //! ```
 
 mod fetch;
+#[cfg(orewyn_blocks)]
+pub mod level;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
 pub use fetch::{BlockEntity, Fetched, Light};
 pub(crate) use fetch::{SENDER, reply};
+#[cfg(orewyn_blocks)]
+pub use level::Level;
 
 /// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.
 pub(crate) const WRITER: &str = "host:blocks/write";
@@ -118,3 +122,5 @@ mod causes;
 mod place;
 #[cfg(orewyn_worlds)]
 mod restore;
+#[cfg(orewyn_worlds)]
+pub(crate) mod sections;

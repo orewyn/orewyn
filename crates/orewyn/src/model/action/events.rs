@@ -8,6 +8,7 @@ impl ClientAction {
     pub const fn event(&self) -> Option<&'static str> {
         match self {
             Self::Move(_) => Some("orewyn:player/move"),
+            Self::VehicleMove(_) => Some("orewyn:player/vehicle-move"),
             Self::Pong(_) => Some("orewyn:player/pong"),
             Self::Connection(_) => Some("orewyn:player/connection"),
             Self::Swing => Some("orewyn:player/swing"),
@@ -49,6 +50,7 @@ impl ClientAction {
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)
             | Self::SignText(_)
+            | Self::EditBook { .. }
             | Self::Jigsaw(_)
             | Self::ContainerSlotState { .. }
             | Self::BookSettings { .. }
@@ -67,6 +69,11 @@ impl ClientAction {
             Self::Move(m) => {
                 m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
                     && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
+            }
+            Self::VehicleMove(m) => {
+                m.to.position.iter().all(|v| v.is_finite())
+                    && m.to.yaw.is_finite()
+                    && m.to.pitch.is_finite()
             }
             Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
             Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),

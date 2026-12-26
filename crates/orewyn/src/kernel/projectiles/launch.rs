@@ -1,12 +1,14 @@
 //! A throw: the item leaves the hand and an entity leaves the eyes, as vanilla's
 //! `Projectile.spawnProjectileFromRotation`.
 
+use crate::model::item::ItemStack;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::{Arrow, Shot, Thrown};
 use crate::kernel::combat::{cos, sin};
 use crate::kernel::entities::{Entity, SPAWNED};
+use crate::kernel::entity_acts::Intent;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -68,6 +70,16 @@ pub(super) struct Launch {
     pub sound: (f32, fn(&mut TickRandom) -> f32, SoundCategory),
 }
 
+/// What a thrown thing shows of the stack that it was. A wind charge shows its own look.
+fn shown_as(kind: Thrown, stack: &ItemStack) -> Vec<(u8, MetadataValue)> {
+    let mut shown = stack.clone();
+    shown.count = 1;
+    match kind {
+        Thrown::WindCharge => Vec::new(),
+        _ => vec![(ITEM, MetadataValue::Item(shown))],
+    }
+}
+
 impl State {
     /// Throws what the hand holds, if it is a thing to throw, or a bow or a trident to draw back. Returns
     /// whether it was.
@@ -118,18 +130,17 @@ impl State {
         let potion = matches!(kind, Thrown::SplashPotion | Thrown::LingeringPotion)
             .then(|| Box::new(self.potion_of(&stack)));
         let (speed, lift) = kind.thrown_at();
+        let intent = |held| Intent::Throw { held, look };
+        let leaves = (stack.kind.name.as_str(), kind.entity(), speed);
+        let Some(speed) = self.ask_shoot(player, (hand, hotbar), leaves, intent) else {
+            return true;
+        };
         let category = if kind == Thrown::SplashPotion {
             SoundCategory::Player
         } else {
             SoundCategory::Neutral
         };
-        let mut shown = stack.clone();
-        shown.count = 1;
-        // A wind charge shows its own look.
-        let metadata = match kind {
-            Thrown::WindCharge => Vec::new(),
-            _ => vec![(ITEM, MetadataValue::Item(shown))],
-        };
+        let metadata = shown_as(kind, &stack);
         let launch = Launch {
             kind,
             entity: kind.entity(),
@@ -202,6 +213,7 @@ impl State {
             arrow: launch.arrow,
             rocket: launch.rocket,
             potion: launch.potion,
+            wait: super::impact::Wait::default(),
         }));
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);

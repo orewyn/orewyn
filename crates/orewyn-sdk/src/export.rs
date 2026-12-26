@@ -2,6 +2,8 @@
 //! public because the plugin macros expand to them; plugin code does not
 //! call them.
 
+mod blocks;
+
 /// Writes the exports of the hooks that this world has: state save and restore for `stateful-world-plugin`, nothing for the other worlds.
 #[cfg(orewyn_stateful)]
 #[doc(hidden)]
@@ -87,6 +89,7 @@ macro_rules! export {
         }
 
         $crate::__export_hooks!(__OrewynExports);
+        $crate::__export_blocks!(__OrewynExports);
         $crate::world::export!(__OrewynExports with_types_in $crate::world);
     };
 }

@@ -17,6 +17,8 @@ fn main() {
     }
     let base = if custom {
         env::var("OREWYN_BASE_WORLD").unwrap_or_else(|_| "logging-extension".to_owned())
+    } else if on("BLOCK_PLUGIN") {
+        "block-plugin".to_owned()
     } else if on("STATEFUL_WORLD_PLUGIN") {
         "stateful-world-plugin".to_owned()
     } else if on("WORLD_PLUGIN") {
@@ -29,8 +31,14 @@ fn main() {
     if base != "extension" {
         println!("cargo:rustc-cfg=orewyn_log");
     }
-    if base == "world-plugin" || base == "stateful-world-plugin" {
+    if matches!(
+        base.as_str(),
+        "world-plugin" | "stateful-world-plugin" | "block-plugin"
+    ) {
         println!("cargo:rustc-cfg=orewyn_worlds");
+    }
+    if base == "block-plugin" {
+        println!("cargo:rustc-cfg=orewyn_blocks");
     }
     if base == "stateful-world-plugin" {
         println!("cargo:rustc-cfg=orewyn_stateful");

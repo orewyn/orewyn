@@ -11,7 +11,6 @@
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::ticks::TickRandom;
 
 use super::{Entity, living_size};
 use crate::kernel::store::EntityId;
@@ -19,20 +18,17 @@ use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, MetadataValue, SoundCategory};
 
-const SALT: u64 = 0x0073_6865_6172;
 /// The metadata index and bit of a shorn sheep; the low bits are its colour.
 pub(super) const SHORN: (u8, i8) = (18, 0x10);
 /// The metadata index and bit of a snow golem that wears its pumpkin, as it does at first.
-const PUMPKIN: (u8, i8) = (16, 0x10);
+pub(super) const PUMPKIN: (u8, i8) = (16, 0x10);
 /// The metadata index of a shorn bogged.
-const BOGGED_SHORN: u8 = 16;
+pub(super) const BOGGED_SHORN: u8 = 16;
 /// The metadata indices of a custom name, of whether it shows, and of silence and gravity.
 const NAMES: std::ops::Range<u8> = 2..6;
-/// The metadata index of the kind of a mooshroom.
-const MOOSHROOM_KIND: u8 = 18;
 
 /// The byte of the synchronised data at `index`, else `unset`.
-fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
+pub(super) fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
     let found = e.metadata.iter().find(|(i, _)| *i == index);
     match found {
         Some((_, MetadataValue::Byte(bits))) => *bits,
@@ -107,75 +103,65 @@ impl State {
     /// Takes from the mob what shears take, with its sound in the category of what holds
     /// them. Returns whether the mob was ready for them.
     pub(super) fn shear(&mut self, world: &str, id: EntityId, by: SoundCategory) -> bool {
-        let Some(e) = self.entities.all.get(&id) else {
+        let Some(drops) = self.shear_yield(id) else {
             return false;
         };
-        let (Some(kind), at) = (e.kind.info().map(|k| k.name), e.position) else {
-            return false;
-        };
-        let baby = e.life.is_baby();
-        let height = living_size(kind).map_or(0.0, |s| f64::from(s.1));
-        let eyes = living_size(kind).map_or(0.0, |s| f64::from(s.2));
-        let mut random = TickRandom::new(&[SALT, self.tick, id.0]);
-        match kind {
-            "sheep" => {
-                let wool = byte(e, SHORN.0, 0);
-                if baby || wool & SHORN.1 != 0 {
-                    return false;
-                }
-                self.sound_near(world, at, "entity.sheep.shear", by, (1.0, 1.0));
-                let colour = usize::from(wool.cast_unsigned() & 0x0f);
-                let dye = crate::model::appearance::DYES.get(colour);
-                for _ in 0..=random.next_below(3) {
-                    if let Some(dye) = dye {
-                        self.drop_off(world, at, 1.0, &format!("minecraft:{dye}_wool"));
-                    }
-                }
-                self.redress(id, SHORN.0, MetadataValue::Byte(wool | SHORN.1));
-            }
-            "snow_golem" => {
-                let worn = byte(e, PUMPKIN.0, PUMPKIN.1);
-                if worn & PUMPKIN.1 == 0 {
-                    return false;
-                }
-                self.sound_near(world, at, "entity.snow_golem.shear", by, (1.0, 1.0));
-                self.redress(id, PUMPKIN.0, MetadataValue::Byte(worn & !PUMPKIN.1));
-                self.drop_off(world, at, eyes, "minecraft:carved_pumpkin");
-            }
-            "bogged" => {
-                if e.metadata
-                    .contains(&(BOGGED_SHORN, MetadataValue::Bool(true)))
-                {
-                    return false;
-                }
-                self.sound_near(world, at, "entity.bogged.shear", by, (1.0, 1.0));
-                for _ in 0..2 {
-                    let brown = random.next_below(2) == 0;
-                    self.drop_off(world, at, height, mushroom(brown));
-                }
-                self.redress(id, BOGGED_SHORN, MetadataValue::Bool(true));
-            }
-            "mooshroom" if !baby => self.shear_mooshroom(world, id, at, height, by),
-            _ => return false,
-        }
+        self.shear_with(world, id, by, drops);
         true
     }
 
-    /// The mooshroom turns into a cow, which keeps its name, and leaves five mushrooms.
-    fn shear_mooshroom(
+    /// Shears the mob, which is ready for it, and drops `drops` where it is.
+    pub(super) fn shear_with(
         &mut self,
         world: &str,
         id: EntityId,
-        at: [f64; 3],
-        height: f64,
         by: SoundCategory,
+        drops: Vec<ItemStack>,
     ) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let brown = e
-            .metadata
-            .contains(&(MOOSHROOM_KIND, MetadataValue::Int(1)));
+        let (Some(kind), at) = (e.kind.info().map(|k| k.name), e.position) else {
+            return;
+        };
+        let height = living_size(kind).map_or(0.0, |s| f64::from(s.1));
+        let eyes = living_size(kind).map_or(0.0, |s| f64::from(s.2));
+        let wool = byte(e, SHORN.0, 0);
+        let up = match kind {
+            "sheep" => {
+                self.sound_near(world, at, "entity.sheep.shear", by, (1.0, 1.0));
+                self.redress(id, SHORN.0, MetadataValue::Byte(wool | SHORN.1));
+                1.0
+            }
+            "snow_golem" => {
+                let worn = byte(e, PUMPKIN.0, PUMPKIN.1);
+                self.sound_near(world, at, "entity.snow_golem.shear", by, (1.0, 1.0));
+                self.redress(id, PUMPKIN.0, MetadataValue::Byte(worn & !PUMPKIN.1));
+                eyes
+            }
+            "bogged" => {
+                self.sound_near(world, at, "entity.bogged.shear", by, (1.0, 1.0));
+                self.redress(id, BOGGED_SHORN, MetadataValue::Bool(true));
+                height
+            }
+            _ => {
+                self.shear_mooshroom(world, id, at, by);
+                height
+            }
+        };
+        let [x, y, z] = at;
+        for stack in drops {
+            self.making(Cause::Loot, |st| {
+                st.drop_from_entity(world, [x, y + up, z], stack);
+            });
+        }
+    }
+
+    /// The mooshroom turns into a cow, which keeps its name, and leaves five mushrooms.
+    fn shear_mooshroom(&mut self, world: &str, id: EntityId, at: [f64; 3], by: SoundCategory) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
         let named: Vec<_> = e
             .metadata
             .iter()
@@ -189,9 +175,6 @@ impl State {
         {
             cow.describe(named);
             cow.life = life;
-        }
-        for _ in 0..5 {
-            self.drop_off(world, at, height, mushroom(brown));
         }
     }
 
@@ -233,13 +216,5 @@ impl State {
                 st.drop_from_entity(world, [x, y + up, z], stack);
             });
         }
-    }
-}
-
-const fn mushroom(brown: bool) -> &'static str {
-    if brown {
-        "minecraft:brown_mushroom"
-    } else {
-        "minecraft:red_mushroom"
     }
 }

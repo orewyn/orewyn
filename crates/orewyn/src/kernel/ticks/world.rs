@@ -14,9 +14,11 @@ pub(crate) struct WorldTicks {
     /// Ticks of fluids, which run after those of blocks.
     pub(super) fluids: TickQueue,
     /// By state ID, whether random ticks reach it; empty when they reach no state.
-    pub(super) randomly: Vec<bool>,
+    pub(crate) randomly: Vec<bool>,
     /// Ticks in which blocks did not tick, which their clock does not count.
     skipped: i64,
+    /// The states whose random ticks a plugin holds, and what was picked of them.
+    pub(crate) claimed: crate::kernel::claims::Claimed,
 }
 
 impl WorldTicks {

@@ -4,7 +4,7 @@ use super::Instance;
 use crate::ctx::Ctx;
 use crate::world::orewyn::plugin::types as t;
 
-// complexity: 25, from before the limit (#1446)
+// complexity: 24, from before the limit (#1446)
 pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     if m.sender == crate::db::SENDER {
         inst.database(ctx, &crate::db::reply(m.seq, &m.payload));

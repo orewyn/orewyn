@@ -34,6 +34,7 @@ fn nether_chunk_cost() {
     let generator = VanillaGenerator::for_stem(stem, vanilla::dir(), blocks, biomes);
     let world = WorldCtx {
         structures: false,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
         world: "orewyn:world_nether".to_owned(),
         seed: 1,

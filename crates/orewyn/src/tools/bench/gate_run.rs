@@ -106,7 +106,8 @@ pub async fn run_full(
 ) -> Result<(Option<Baseline>, Vec<Analysis>), BenchError> {
     let (mut full, mut gate): (UnitCosts, UnitCosts) = (BTreeMap::new(), BTreeMap::new());
     let mut analyses = Vec::new();
-    for (id, scenario) in &lib.scenarios {
+    // A speedup scenario has no unit costs to keep: `run` prints it.
+    for (id, scenario) in lib.scenarios.iter().filter(|(_, s)| !s.speedup) {
         let runs = measure(runner, lib, scenario).await?;
         let a = analyse(scenario, &runs);
         report::write_json(&lib.root, &a, &runs)?;

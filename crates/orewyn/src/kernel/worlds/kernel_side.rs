@@ -4,6 +4,12 @@ use super::plugin_data;
 use super::{Op, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
+/// By sender, then in the order that sender asked, whatever thread ran first.
+fn in_order(mut ops: Vec<((String, u64), Op)>) -> Vec<Op> {
+    ops.sort_by(|a, b| a.0.cmp(&b.0));
+    ops.into_iter().map(|(_, op)| op).collect()
+}
+
 impl Worlds {
     /// Gives the facts of blocks and items that `host:registry` answers with.
     pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
@@ -30,10 +36,15 @@ impl Worlds {
         q.data = plugin_data::Waiting::default();
         q.op_seq.clear();
         q.saving.clear();
-        // By sender, then in the order that sender asked, whatever thread ran first.
-        let mut ops = std::mem::take(&mut q.ops);
-        ops.sort_by(|a, b| a.0.cmp(&b.0));
-        ops.into_iter().map(|(_, op)| op).collect()
+        in_order(std::mem::take(&mut q.ops))
+    }
+
+    /// The changes asked for so far, without ending the tick of the askers.
+    pub(crate) fn take_ops(&self) -> Vec<Op> {
+        let Ok(mut q) = self.queue.lock() else {
+            return Vec::new();
+        };
+        in_order(std::mem::take(&mut q.ops))
     }
 
     /// Where the players of a world appear.
@@ -71,7 +82,12 @@ impl Worlds {
 
     /// Forgets the chunks of a world that unloads or resets.
     pub(crate) fn drop_chunks(&self, id: &str) {
-        let gone = self.chunks.write().ok().and_then(|mut s| s.remove(id));
+        let gone = self.chunks.write().ok().and_then(|mut s| {
+            if let Ok(mut versions) = self.versions.write() {
+                versions.forget_world(id);
+            }
+            s.remove(id)
+        });
         if let Some(chunks) = gone {
             self.paths_changed(id, chunks.into_keys());
         }

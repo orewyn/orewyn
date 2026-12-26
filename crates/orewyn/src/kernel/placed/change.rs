@@ -1,0 +1,105 @@
+//! One change of a stand or of what hangs, which plugins may refuse:
+//! `orewyn:player/edit-stand` and `break-hanging`
+//! ([ADR i1601](../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+
+use orewyn_shared::world::{PlacedBody, SavedPlaced};
+
+use crate::kernel::entity_acts::{Asking, Held, Intent};
+use crate::kernel::events::wire::{
+    BREAK_HANGING, EDIT_STAND, EntityAct, StandAction, TargetEntity,
+};
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
+
+/// What happens to a placed entity. A stand's slot is one of [`Stand::equipment`].
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Change {
+    Fill,
+    Turn,
+    Empty,
+    Dress(usize),
+    Undress(usize),
+    Break,
+}
+
+/// One change that a player makes.
+#[derive(Debug, Clone)]
+pub(crate) struct PlacedChange {
+    pub uuid: [u8; 16],
+    pub change: Change,
+    /// The hand that makes it.
+    pub held: Held,
+}
+
+impl State {
+    /// Makes a change of a stand or of what hangs, or holds it back for the plugins.
+    pub(crate) fn change_placed(&mut self, player: EntityId, world: &str, change: &PlacedChange) {
+        let event = match change.change {
+            Change::Break => BREAK_HANGING,
+            _ => EDIT_STAND,
+        };
+        let held = change.clone();
+        if self
+            .ask_plugins(event, |st| st.asking_placed(player, world, held))
+            .is_some()
+            && self.apply_placed(player, change).is_err()
+        {
+            self.show_window(player);
+        }
+    }
+
+    fn asking_placed(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        change: PlacedChange,
+    ) -> Option<Asking> {
+        let placed = self.placed_by_uuid(world, change.uuid)?;
+        let target = self.placed_number(world, change.uuid)?;
+        let target = self.placed_target(world, target)?;
+        let act = self.act_on(player, &placed, &change, target)?;
+        Some(Asking {
+            player: Some(player),
+            world: world.to_owned(),
+            act,
+            intent: Intent::Placed(change),
+            loot: Vec::new(),
+        })
+    }
+
+    fn act_on(
+        &mut self,
+        player: EntityId,
+        placed: &SavedPlaced,
+        change: &PlacedChange,
+        target: TargetEntity,
+    ) -> Option<EntityAct> {
+        let named = |nbt: &[u8]| self.read_item(nbt).map(|s| s.kind.name.clone());
+        let held = &change.held.item;
+        let (action, item) = match (change.change, &placed.body) {
+            (Change::Break, _) => {
+                let player = self.handles.ensure(player);
+                return Some(EntityAct::BreakHanging { player, target });
+            }
+            (Change::Fill | Change::Dress(_), _) => (StandAction::Put, held.clone()),
+            (Change::Turn, PlacedBody::Frame(f)) => (StandAction::Turn, named(&f.item)?),
+            (Change::Empty, PlacedBody::Frame(f)) => (StandAction::Take, named(&f.item)?),
+            (Change::Undress(at), PlacedBody::Stand(s)) => {
+                (StandAction::Take, named(s.equipment.get(at)?)?)
+            }
+            _ => return None,
+        };
+        Some(EntityAct::EditStand {
+            player: self.handles.ensure(player),
+            target,
+            action,
+            item,
+        })
+    }
+
+    pub(super) fn read_item(&self, nbt: &[u8]) -> Option<ItemStack> {
+        let data = &self.inventories.data;
+        data.format.as_ref()?.read_stack(&data.table, nbt)
+    }
+}

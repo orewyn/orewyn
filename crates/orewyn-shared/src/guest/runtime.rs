@@ -51,17 +51,8 @@ pub unsafe extern "C" fn cabi_realloc(
 /// `a` and `b` must be valid for reads of `n` bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn memcmp(a: *const c_void, b: *const c_void, n: usize) -> c_int {
-    let (a, b) = (a.cast::<u8>(), b.cast::<u8>());
-    let mut i = 0;
-    while i < n {
-        // SAFETY: the caller guarantees both ranges hold `n` bytes.
-        let (x, y) = unsafe { (a.add(i).read(), b.add(i).read()) };
-        if x != y {
-            return i32::from(x) - i32::from(y);
-        }
-        i += 1;
-    }
-    0
+    // SAFETY: the caller guarantees both ranges hold `n` bytes.
+    unsafe { super::compare::bytes(a.cast(), b.cast(), n) }
 }
 
 /// The same as [`memcmp`], for compilers that ask for equality only.

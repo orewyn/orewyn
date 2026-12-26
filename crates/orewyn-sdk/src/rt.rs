@@ -9,11 +9,14 @@ use core::any::Any;
 use orewyn_shared::guest::state::Single;
 
 use crate::ctx::Ctx;
-use crate::events::convert::{decision_out, raised, raw_reaction, world_event};
+use crate::events::convert::{raised, raw_reaction, world_event};
+use crate::events::outward::decision_out;
 use crate::hooks::StateHooks;
 use crate::plugin::{Handlers, Plugin};
 use crate::world::orewyn::plugin::types as t;
 
+#[cfg(orewyn_blocks)]
+pub mod blocks;
 mod instance;
 mod job;
 mod messages;
@@ -63,6 +66,9 @@ pub(crate) static SLOT: Single<Slot> = Single::new();
 impl Slot {
     pub(crate) fn parts(&mut self) -> Result<(&mut dyn Instance, &mut Ctx), String> {
         let ctx = self.ctx.get_or_insert_with(Ctx::new);
+        // Every call of the plugin comes through here.
+        #[cfg(orewyn_worlds)]
+        ctx.sections.clear();
         let inst = self
             .instance
             .as_deref_mut()

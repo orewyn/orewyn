@@ -72,6 +72,10 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
 - The gate, `cargo xtask bench --gate`, is run by hand and holds no merge ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)). It checks the run against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
 
+## How long a change takes to show
+
+`orewyn-bench reaction <address>` joins two players to a running creative instance in offline mode (`spawn-protection = 0`), breaks blocks with one and times until the other sees them gone. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)).
+
 ## Measured unit costs (0.0.5)
 
 Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
@@ -341,7 +345,20 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 - The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins that do not listen have region copies. A tick with 1, 64 and 1,024 such copies took 35, 92 and 1,058 µs before and 30, 27 and 89 µs after (one run each).
 - Float maths in a plugin costs no check for NaN values any more ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
+- Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
+- The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
+### A plugin that follows blocks
+
+`cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR i1590](../adr/i1590-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:
+
+| Way | 4,096 reads | 1 read |
+|---|---|---|
+| `ctx.block` | 76 µs (66 to 113) | 5.5 µs (4.9 to 7.7) |
+| A host call for each block | 2,200 µs (1,871 to 3,246) | 0.5 µs (0.4 to 1.0) |
+
+The copy of the section is 19 to 33 times faster for reads that stay in one section, 29 times at the medians. A lone read costs about ten times what it did, as it copies 16 KiB: `ctx.blocks` is the call for positions that lie far apart. The load raised all times; the issue measured 0.4 ms for the old way on an idle machine.
 
 ### A walking player with vanilla physics (0.2.0)
 
@@ -382,6 +399,30 @@ CPU for each tick, whole instance:
 - A cow costs about 7 µs a tick.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The scenario stops at 4 players until that is fixed.
 - Vanilla is not measured under this load.
+
+### Speedup per core
+
+`core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([guide](../guides/benchmarks.md#speedup-per-core), [ADR i1599](../adr/i1599-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
+
+| Work | Target on 4 cores |
+|---|---|
+| Plugins | at least 3 times as fast as on 1 |
+| The simulation of several worlds | at least 2.5 times as fast as on 1 |
+
+Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients on the same machine, bench profile without the counting allocator, median of 3 runs, with the mobs on the workers ([ADR i1516](../adr/i1516-mobs-compute-on-the-workers.md)):
+
+| Step | ms a tick on 1 worker | Speedup on 2 | Speedup on 4 |
+|---|---|---|---|
+| whole tick | 12.38 | 1.05 | 1.14 |
+| `living` (mob physics) | 2.38 | 1.25 | 1.74 |
+| `native_mobs` (goals and paths) | 2.33 | 1.09 | 1.30 |
+| `systems` (plugin ticks) | 1.66 | 1.32 | 1.35 |
+| `blocks` | 1.35 | 0.98 | 0.96 |
+| `send` | 1.21 | 0.86 | 0.85 |
+| `environment` | 1.04 | 0.95 | 0.95 |
+| `find_touching` | 0.79 | 0.96 | 0.94 |
+
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
 
 ### Temporary worlds from templates (0.1.3)
 
@@ -484,6 +525,19 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk, and `bench/curves.toml` expects `linear` for every metric. The scenario has not been measured again.
+
+## Crops that a plugin grows
+
+[ADR i1532](../adr/i1532-plugins-give-blocks-their-behaviour.md) gives a claimed block's random ticks to its plugin in one call for each world and tick. Measured on 2026-12-26 on the real kernel with a release build (4 cores of a 2.3 GHz Xeon, without link-time optimisation), with 9,999 wheat on farmland in the simulation distance of one player, as the median time of the whole block step of the kernel (scheduled, random and weather ticks of all chunks), with the test plugin `test:crops` claiming the wheat and, for the native figures, claiming nothing.
+
+| `random_tick_speed` | Claimed ticks in a tick | Native block step | With the plugin | Of which the call | Blocks written, native and plugin |
+|---|---|---|---|---|---|
+| 3 (vanilla's) | 7 | 0.54 ms | 0.73 ms | 0.24 to 0.26 ms | 9 and 15 |
+| 100 | 244 | 5.9 ms | 8.0 ms | 3.0 ms | 237 and 398 |
+| 4096, first 7 ticks | about 9,900 | 165 ms | 234 ms | 87 ms | 7,600 and 12,100 |
+| 4096, all ripe | about 10,000 | 74 ms | 79 ms | 0.96 ms | 76 and 0 |
+
+The plugin of the test grows a crop on each pick, where vanilla grows it with a chance, so it writes more blocks than the native rule; most of the call is the blocks that it sets, which cost the kernel the same natively. A tick that only reads, as for ripe crops, costs about 0.1 µs for each pick. The claim holds every state of wheat, so ripe crops are still sent to the plugin, which the native rule does not tick.
 
 ## Against the vanilla server
 

@@ -120,6 +120,8 @@ pub enum FieldType {
     Player,
     /// A yes or no with no value: the field of a Veto.
     Flag,
+    /// A list of strings, decided as one value.
+    Strings,
 }
 
 /// One field of an event.

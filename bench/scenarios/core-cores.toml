@@ -1,0 +1,191 @@
+format = 1
+id = "core:cores"
+# One load on 1, 2, 4 and all cores (size is `tick.workers`, 0 is all): eight flat survival
+# worlds with two players and 100 cows each, and ten plugins of which two are heavy. The
+# result is the speedup of each step of the tick, not a growth curve.
+stressor = "workers"
+unit = "worker"
+seed = 1
+speedup = true
+sizes = [1, 2, 4, 0]
+gate-sizes = [1, 2]
+warmup-ticks = 1200
+ticks = 600
+repeats = 3
+gate-warmup-ticks = 600
+gate-ticks = 100
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[tick]
+workers = {size}
+[worlds]
+default = "bench:w0"
+view-distance = 4
+[worlds."bench:w0"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w1"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w2"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w3"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w4"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w5"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w6"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+[worlds."bench:w7"]
+spawn = [16.5, 63.0, 16.5]
+generator = "test:flat"
+lighting = "vanilla:lighting"
+physics = "vanilla:physics"
+game-mode = "survival"
+'''
+
+[[instance.plugins]]
+package = "orewyn-test-flat"
+id = "test:flat"
+
+# Sends the players to the eight worlds: the k-th to join goes to world k mod 8.
+[[instance.plugins]]
+package = "orewyn-test-worlds"
+id = "test:world-spread-8"
+manifest = '''
+[permissions]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message"]
+[events."orewyn:world/player-entered"]
+'''
+
+# Eight light plugins (20,000 to 27,000 steps of arithmetic a tick for every two players) and
+# two heavy ones (500,000 and 501,000).
+[[instance.plugins]]
+package = "orewyn-test-regions"
+id = "test:region-work-2{i}"
+copies = 8
+manifest = '''
+[permissions]
+request = ["host:log/write", "host:players/read", "host:players/message"]
+[queries.players]
+read = ["host:player/profile"]
+'''
+
+[[instance.plugins]]
+package = "orewyn-test-regions"
+id = "test:region-work-50{i}"
+copies = 2
+manifest = '''
+[permissions]
+request = ["host:log/write", "host:players/read", "host:players/message"]
+[queries.players]
+read = ["host:player/profile"]
+'''
+
+[[group]]
+count = 16
+arrive = { pattern = "ramp", over-ticks = 32 }
+behaviour = "idle"
+
+# Player i is in world i for i below 8, so each of them stands for its world.
+
+[[console]]
+at = 60
+run = "execute as b0p0c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p1c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p2c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p3c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p4c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p5c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p6c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 60
+run = "execute as b0p7c0 at @s run gamerule spawn_mobs false"
+
+[[console]]
+at = 80
+run = "execute as b0p0c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 82
+run = "execute as b0p1c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 84
+run = "execute as b0p2c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 86
+run = "execute as b0p3c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 88
+run = "execute as b0p4c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 90
+run = "execute as b0p5c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 92
+run = "execute as b0p6c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100
+
+[[console]]
+at = 94
+run = "execute as b0p7c0 at @s run summon minecraft:cow ~{col} ~ ~{row}"
+times = 100

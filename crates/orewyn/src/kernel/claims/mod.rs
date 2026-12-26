@@ -1,0 +1,11 @@
+//! The hooks of vanilla blocks that plugins claim
+//! ([ADR i1532](../../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)): which
+//! plugin holds each block state, and the calls that give it its ticks.
+
+mod actions;
+mod level;
+mod run;
+mod table;
+
+pub use level::Level;
+pub(crate) use table::{Claimed, Claims};

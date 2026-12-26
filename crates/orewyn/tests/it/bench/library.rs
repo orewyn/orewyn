@@ -41,8 +41,9 @@ fn every_scenario_has_expected_curves_and_a_schedule_at_every_size() {
     let lib = Library::load(&root()).unwrap();
     let curves = Curves::load(&root().join("bench/curves.toml")).unwrap();
     for (id, s) in &lib.scenarios {
+        // A speedup scenario compares worker counts; it has no growth curve.
         assert!(
-            curves.scenario.contains_key(id),
+            s.speedup || curves.scenario.contains_key(id),
             "{id} has no entry in bench/curves.toml"
         );
         for size in s.sizes.iter().chain(&s.gate_sizes).chain(&[0]) {

@@ -19,8 +19,10 @@ use crate::storage::anvil::{
     AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
     OVERWORLD_CLOCK,
 };
-use crate::vanilla::worldgen::features::Tags;
 use anyhow::Context as _;
+
+mod vanilla_data;
+use vanilla_data::{block_entities, tags};
 
 /// Reads the access lists of the config.
 ///
@@ -36,29 +38,6 @@ pub(crate) fn access(config: &Config) -> anyhow::Result<Access> {
     };
     Access::load(files, Arc::new(crate::instance::settings::live(config)))
         .context("reading the access lists")
-}
-
-/// The members of each tag of a registry, such as `block`; empty without the vanilla data.
-fn tags(config: &Config, registry: &str) -> BTreeMap<String, BTreeSet<String>> {
-    let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    Tags::load(&dir, registry)
-        .all()
-        .map(|(tag, members)| (format!("minecraft:{tag}"), members.clone()))
-        .collect()
-}
-
-/// The block entity type of each block that has one, empty without the vanilla data.
-fn block_entities(config: &Config) -> BTreeMap<String, String> {
-    let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    let report = std::fs::read_to_string(dir.join("reports/block_entities.json"));
-    let report = report
-        .ok()
-        .and_then(|text| serde_json::from_str::<BTreeMap<String, serde_json::Value>>(&text).ok());
-    let kind = |(block, entry): (String, serde_json::Value)| {
-        let id = entry.get("compound")?.get("id")?.get("string")?;
-        Some((block, id.as_str()?.to_owned()))
-    };
-    report.into_iter().flatten().filter_map(kind).collect()
 }
 
 /// The clock of each saved world: worlds of one save share the overworld's, and the End has
@@ -218,6 +197,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled.extend(crate::kernel::game_commands());
     }
     CommandEnv {
+        replaying: false,
         functions: Arc::new(crate::instance::functions::of(config, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),

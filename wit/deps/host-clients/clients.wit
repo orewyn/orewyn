@@ -32,6 +32,12 @@ interface read {
   /// crossbow or trident, or blocking with a shield.
   stance: func(player: player-handle) -> result<string, string>;
 
+  /// What the player sits on, as `key=value` lines: `kind` (the ID of the
+  /// vehicle's type, such as `minecraft:oak_boat`), `uuid`, `x`, `y`, `z` and
+  /// `steering` (`true` or `false`), as of the start of this tick. Empty for a
+  /// player on foot.
+  riding: func(player: player-handle) -> result<string, string>;
+
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
   /// an operator.
   operator-level: func(player: player-handle) -> result<u32, string>;

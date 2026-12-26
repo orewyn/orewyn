@@ -1,0 +1,122 @@
+//! The test plugin of claimed blocks: each random tick of wheat grows it by one stage, and the
+//! crop says how many calls and ticks it saw once it is ripe. The other hooks each put a block
+//! of their own above the block that they were called for.
+#![no_std]
+
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+/// The stages of wheat.
+const STAGES: u32 = 8;
+
+#[orewyn::plugin(id = "test:crops")]
+#[derive(Default)]
+struct Crops {
+    /// The state of wheat at stage 0, once asked for; the others follow it. The block states
+    /// are not there yet when the plugin starts.
+    seedling: Option<u32>,
+}
+
+/// Sets `block` above `at`.
+fn mark(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, block: &str) {
+    let above = BlockPos::new(at.x, at.y + 1, at.z);
+    let marked = ctx.block_state(block).and_then(|s| level.set(above, s));
+    if let Err(e) = marked {
+        ctx.warn(format!("could not mark with {block}: {e}"));
+    }
+}
+
+#[orewyn::handlers(id = "test:crops")]
+impl Crops {
+    #[orewyn::random_tick]
+    fn grow(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        if level.get(at) == ctx.block_state("minecraft:sponge").ok() {
+            if let Err(e) = level.schedule(at, 2, 0) {
+                ctx.warn(format!("could not schedule: {e}"));
+            }
+            return;
+        }
+        if self.seedling.is_none() {
+            self.seedling = ctx.block_state("minecraft:wheat[age=0]").ok().map(|s| s.0);
+        }
+        let (Some(BlockState(state)), Some(seedling)) = (level.get(at), self.seedling) else {
+            return;
+        };
+        let Some(age) = state.checked_sub(seedling).filter(|&a| a < STAGES - 1) else {
+            return;
+        };
+        if let Err(e) = level.set(at, BlockState(state + 1)) {
+            ctx.warn(format!("crops could not grow: {e}"));
+        } else if age + 2 == STAGES {
+            ctx.info("crops ripened a wheat");
+        }
+    }
+
+    #[orewyn::scheduled_tick]
+    fn due(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        mark(ctx, level, at, "minecraft:gold_block");
+    }
+
+    #[orewyn::neighbour_changed]
+    fn told(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        mark(ctx, level, at, "minecraft:iron_block");
+    }
+
+    #[orewyn::shape_changed]
+    fn shaped(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        mark(ctx, level, at, "minecraft:diamond_block");
+    }
+
+    #[orewyn::placed]
+    fn set_down(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _old: BlockState) {
+        mark(ctx, level, at, "minecraft:emerald_block");
+    }
+
+    #[orewyn::removed]
+    fn gone(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _old: BlockState) {
+        mark(ctx, level, at, "minecraft:lapis_block");
+    }
+
+    #[orewyn::entity_inside]
+    fn touched(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        mark(ctx, level, at, "minecraft:redstone_block");
+    }
+
+    #[orewyn::block_event]
+    fn happened(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        id: u8,
+        _param: u8,
+    ) {
+        if id == 1 {
+            mark(ctx, level, at, "minecraft:coal_block");
+        }
+    }
+
+    /// Honeycomb raises a block event, a stick breaks the block.
+    #[orewyn::use_block]
+    fn used(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        _player: PlayerHandle,
+        face: u8,
+        item: &str,
+    ) -> bool {
+        let done = match item {
+            "minecraft:honeycomb" => level
+                .effect(at, 3003, 0)
+                .and_then(|()| level.event(at, 1, face)),
+            "minecraft:stick" => level.destroy(at),
+            _ => return false,
+        };
+        if let Err(e) = done {
+            ctx.warn(format!("could not use: {e}"));
+        }
+        true
+    }
+}

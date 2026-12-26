@@ -136,6 +136,14 @@ Raised with a world: yes.
 | `drops` | string | set-ops | add, remove | open: the field keeps its default |
 | `experience` | int | value | override, set, modify | open: the field keeps its default |
 
+## `orewyn:player/break-hanging`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/chat`
 
 Raised with a world: yes.
@@ -265,7 +273,40 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/dismount`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/drop-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/edit-book`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `pages` | strings | value | override, set | open: the field keeps its default |
+| `title` | string | value | override, set | open: the field keeps its default |
+
+## `orewyn:player/edit-sign`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `lines` | strings | value | override, set | open: the field keeps its default |
+
+## `orewyn:player/edit-stand`
 
 Raised with a world: yes.
 
@@ -283,11 +324,39 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `duration` | int | value | override, set, modify | open: the field keeps its default |
 
+## `orewyn:player/enchant-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `cost` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/exertion`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
+
+## `orewyn:player/experience`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `amount` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/fish`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `catch` | string | set-ops | add, remove | open: the field keeps its default |
+| `experience` | int | value | override, set, modify | open: the field keeps its default |
 
 ## `orewyn:player/game-mode`
 
@@ -301,7 +370,9 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/ignite`
 
@@ -333,6 +404,14 @@ Raised with a world: yes.
 Raised with a world: yes.
 
 No field: handlers react to it.
+
+## `orewyn:player/leash-entity`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/login`
 
@@ -368,6 +447,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/mount`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/move`
 
 Raised with a world: yes.
@@ -391,6 +476,14 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/place-block`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/place-hanging`
 
 Raised with a world: yes.
 
@@ -448,6 +541,24 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/shear-entity`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `drops` | string | set-ops | add, remove | open: the field keeps its default |
+
+## `orewyn:player/shoot`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `speed` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/sign-answer`
 
 Raised with a world: yes.
@@ -455,6 +566,14 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `orewyn:player/sleep`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/step-on-block`
 
 Raised with a world: yes.
 
@@ -474,7 +593,17 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/take-lectern-book`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/teleport`
 
@@ -512,6 +641,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/unleash-entity`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/use-bucket`
 
 Raised with a world: yes.
@@ -529,6 +666,14 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/use-on-block`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/vehicle-move`
 
 Raised with a world: yes.
 
@@ -588,6 +733,31 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/entity-damage`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `absorption` | int | value | override, set, modify | open: the field keeps its default |
+| `armor` | int | value | override, set, modify | open: the field keeps its default |
+| `armor-effectiveness` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `damage` | int | value | override, set, modify | open: the field keeps its default |
+| `protection` | int | value | override, set, modify | open: the field keeps its default |
+| `resistance` | int | value | override, set, modify | open: the field keeps its default |
+| `toughness` | int | value | override, set, modify | open: the field keeps its default |
+
+## `orewyn:world/entity-death`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `drops` | string | set-ops | add, remove | open: the field keeps its default |
+| `experience` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:world/entity-removed`
 
 Raised with a world: yes.
@@ -631,6 +801,14 @@ No field: handlers react to it.
 Raised with a world: yes.
 
 No field: handlers react to it.
+
+## `orewyn:world/projectile-hit`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:world/reset`
 

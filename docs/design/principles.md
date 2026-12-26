@@ -17,6 +17,10 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 - **Fail fast**: stop at the first bad input with a clear reason.
 - **Least privilege**: private by default, the smallest public API.
 
+## All cores
+
+Work that grows with players, mobs, worlds or plugins runs on all cores. A step of the tick that cannot has a note at its code that says why. `core:cores` measures how far each step is ([guide](../guides/benchmarks.md#speedup-per-core)).
+
 ## Standalone
 
 orewyn is complete on its own; plugins and the SDK are additions to it ([ADR i1524](../adr/i1524-orewyn-is-standalone.md)).

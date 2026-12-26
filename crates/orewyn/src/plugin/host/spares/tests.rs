@@ -6,7 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use crate::kernel::{SharedHandles, WorldLimits, Worlds};
 use crate::plugin::contracts::{DynContract, Registry, Value};
-use orewyn_shared::world::codec::{encode_chunk, encode_neighbours};
+use orewyn_shared::world::codec::{encode_chunk, encode_neighbours, encode_world};
+use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
 use wasmtime::component::Component;
 
@@ -71,6 +72,16 @@ fn flat() -> (Arc<WasmProvider>, Value) {
     (Arc::new(provider), Value::Handle(world))
 }
 
+fn about() -> Value {
+    Value::Bytes(encode_world(&WorldCtx {
+        world: "orewyn:world".to_owned(),
+        seed: 7,
+        structures: true,
+        dimension: "minecraft:overworld".to_owned(),
+        preset: orewyn_shared::world::Preset::Normal,
+    }))
+}
+
 fn generate_args(world: &Value) -> Vec<Value> {
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 15 },
@@ -85,7 +96,7 @@ fn generate_args(world: &Value) -> Vec<Value> {
     );
     vec![
         world.clone(),
-        Value::S64(7),
+        about(),
         Value::Bytes(encode_chunk(&chunk)),
         Value::U8(orewyn_shared::world::Status::Features as u8),
         Value::Bytes(encode_neighbours(&[])),
@@ -93,7 +104,7 @@ fn generate_args(world: &Value) -> Vec<Value> {
 }
 
 #[test]
-fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
+fn spares_answer_a_generator_and_leave_the_own_copy_to_the_ticks() {
     let (provider, world) = flat();
     // As a tick that is calling the plugin does.
     let held = provider.cell.lock().expect("the cell");
@@ -103,12 +114,9 @@ fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
     let again = provider.call("generate", generate_args(&world));
     assert_eq!(again.as_ref(), Ok(&made));
     assert_eq!(provider.spares.idle(), 1, "the spare is used again");
-    // Only `generate` is pure: every other call waits for the plugin's own copy.
-    let other = provider.call("statuses", vec![world.clone()]);
-    assert!(
-        matches!(other, Err(crate::plugin::contracts::ContractError::Busy(_))),
-        "{other:?}"
-    );
+    // Every call of a generator is pure, so a spare answers it too.
+    let other = provider.call("statuses", vec![world.clone(), about()]);
+    assert!(other.is_ok(), "{other:?}");
     provider.spares.close();
     let closed = provider.call("generate", generate_args(&world));
     assert!(closed.is_err(), "no spare after the plugin is off");
@@ -116,4 +124,16 @@ fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
     let own = provider.call("generate", generate_args(&world));
     assert_eq!(own.as_ref(), Ok(&made), "the own copy makes the same bytes");
     assert_eq!(provider.spares.idle(), 0);
+}
+
+#[test]
+fn a_thread_gets_the_spare_that_it_used_last() {
+    let other = std::thread::spawn(|| std::thread::current().id())
+        .join()
+        .unwrap();
+    let own = std::thread::current().id();
+    let mut idle = vec![(own, 'a'), (other, 'b')];
+    assert_eq!(super::take(&mut idle, own), Some('a'));
+    assert_eq!(super::take(&mut idle, own), Some('b'));
+    assert_eq!(super::take(&mut idle, own), None);
 }

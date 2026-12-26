@@ -77,14 +77,7 @@ impl State {
                 loot.extend(self.block_loot(&world, at, was, Some(player), None));
             }
         }
-        let mut drops: Vec<(String, u32)> = Vec::new();
-        for stack in &loot {
-            let count = u32::from(stack.count);
-            match drops.iter_mut().find(|(item, _)| *item == stack.kind.name) {
-                Some((_, total)) => *total += count,
-                None => drops.push((stack.kind.name.clone(), count)),
-            }
-        }
+        let drops = crate::kernel::entity_acts::totals(&loot);
         let gives = mined.filter(|m| m.harvests);
         let gives = gives.and_then(|_| self.experience_at(player, pos));
         let experience = gives.map_or(0, |(_, points)| points);

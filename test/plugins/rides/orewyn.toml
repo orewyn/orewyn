@@ -1,0 +1,20 @@
+[[plugin]]
+id = "test:rides"
+version = "0.0.2"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:clients/read", "host:players/message"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[plugin.events."orewyn:player/mount"]
+react = true
+
+[plugin.events."orewyn:player/dismount"]
+react = true
+
+[plugin.events."orewyn:player/vehicle-move"]
+sets = ["cancel"]
+react = true

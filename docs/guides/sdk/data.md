@@ -300,6 +300,16 @@ You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is
 
 With the permission `host:http/send`, `ctx.send_http(&Outgoing::post(url, "application/json", body))` sends a request (`Outgoing::get`, `.header(name, value)`) and returns a `Ticket`. The answer arrives in a later tick at `#[orewyn::http_reply]` as `&orewyn::http::Reply`: `ticket`, and `result` with the server's `Response` or why there is none, such as a host that the config does not list. The admin lists the hosts ([guide](../plugins.md#send-http)). At most 8 requests are open, and a decide handler cannot send.
 
+## Read blocks
+
+With the permission `host:blocks/read`, `ctx.block(world, [x, y, z])` gives the block state at a position, or `None` if its chunk is not loaded. It may run in decide.
+
+Read one block after another, as path finding, fluids and circuits do. The first read in a section of 16 by 16 by 16 blocks copies the whole section, and the next reads there cost no host call. The SDK keeps the last 8 sections until the call of the plugin ends. A block that the plugin sets in this call is not seen yet, as with every read: it changes at the end of the tick.
+
+`ctx.blocks(world, &positions)` reads a list of positions in one call. Use it when you know all the positions and they lie far apart.
+
+The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR i1590](../../adr/i1590-a-plugin-reads-a-section-in-one-call.md)).
+
 ## Read chunks that are not loaded
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR 0641](../../adr/0641-plugins-fetch-unloaded-chunks.md)).

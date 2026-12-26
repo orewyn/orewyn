@@ -1,0 +1,34 @@
+package orewyn:block@0.1.0;
+
+/// The behaviour of the blocks that a plugin claims in `[plugin.blocks]`
+/// ([ADR i1532](../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). A plugin
+/// runs once for the instance and gets one call for each world.
+///
+/// orewyn:contract hook
+interface behaviour {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// The random ticks of one world in this tick that picked a claimed block, as packed
+  /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
+  /// since it was picked: read it before acting. `seed` is for random draws, and differs for
+  /// each world and tick.
+  random-ticks: func(target: world-handle, seed: u64, ticks: list<u64>) -> result<_, string>;
+
+  /// The other hooks take the same arguments. Each list holds the starts of one world in the
+  /// order they happened: one word, the packed position, for `scheduled-ticks`,
+  /// `neighbour-changes`, `shapes` and `entity-contacts`; two words for the others, the
+  /// position and then the state before (`placings`, `removings`) or the ID of the block
+  /// event with its parameter shifted up by eight (`block-events`).
+  scheduled-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  neighbour-changes: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  shapes: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  placings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  removings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  block-events: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+
+  /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
+  /// `face` (down, up, north, south, west, east). True if the plugin took the use; else it
+  /// goes on as for any block.
+  use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, item: string) -> result<bool, string>;
+}

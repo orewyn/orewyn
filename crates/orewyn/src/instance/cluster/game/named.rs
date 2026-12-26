@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use tokio::sync::mpsc;
+use tracing::Instrument as _;
 use uuid::Uuid;
 
 use super::super::protocol::{PlayerCard, PlayerIdentity, ToProxy};
@@ -97,8 +98,11 @@ impl Players {
                     owner,
                     replaced: replaced.clone(),
                 };
+                // The span of the join ends when the player is in: it does
+                // not last as long as the connection.
+                let span = tracing::Span::current();
                 self.commands.spawn(async move {
-                    match entry.enter(&holds, session, &sender).await {
+                    match entry.enter(&holds, session, &sender).instrument(span).await {
                         Some(commands) => {
                             send_commands(session, commands, sender, others, replaced).await
                         }
@@ -174,7 +178,8 @@ impl Players {
         };
         let edge = self.edge.clone();
         let accepted = Arc::clone(&self.accepted);
-        self.request(async move {
+        let span = tracing::Span::current();
+        let answer = async move {
             let uuid = request.profile.uuid;
             // Only a proxy's own plugins pick an instance, and a proxy of the previous
             // release cannot read the answer that names one.
@@ -186,7 +191,8 @@ impl Players {
                 lock(&accepted).entry(uuid).or_default().push(identity);
             }
             ToProxy::Login { id, uuid, decision }
-        });
+        };
+        self.request(answer.instrument(span));
     }
 }
 

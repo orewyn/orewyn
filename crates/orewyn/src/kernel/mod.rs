@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+mod acts;
 mod advancements;
 mod after_moves;
 mod backup;
@@ -20,6 +21,7 @@ mod border;
 pub(crate) mod changes;
 mod chat;
 mod chunks;
+mod claims;
 mod client_ops;
 mod clock;
 mod cluster;
@@ -34,6 +36,7 @@ mod difficulty;
 mod drops;
 mod effects;
 pub(crate) mod entities;
+mod entity_acts;
 pub mod entity_tracking;
 mod environment;
 mod event_settings;
@@ -71,6 +74,7 @@ pub mod path;
 mod paths;
 mod pause;
 mod pipeline;
+mod placed;
 mod places;
 mod player_settings;
 mod plugin;
@@ -101,6 +105,7 @@ mod spectate;
 mod spread;
 mod statistics;
 mod stats;
+mod step_times;
 mod store;
 pub(crate) mod structure_blocks;
 mod targets;
@@ -172,6 +177,7 @@ pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
+pub use claims::Level;
 pub use commands::CommandEnv;
 pub(crate) use commands::game_commands;
 pub use config::KernelConfig;
@@ -191,6 +197,7 @@ pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime};
+pub use step_times::StepTimes;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};

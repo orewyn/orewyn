@@ -58,6 +58,12 @@ pub const TICK: Span = span(
 /// Every span, by name.
 pub const ALL: &[Span] = &[
     span(
+        "cluster.claim",
+        Kind::Server,
+        "player.join",
+        "A claim of a key on the service instance, such as that of a player who joins.",
+    ),
+    span(
         "db.client.request",
         Kind::Client,
         "",
@@ -143,10 +149,22 @@ pub const ALL: &[Span] = &[
         "The worlds: chunks, blocks, entities and weather.",
     ),
     span(
+        "player.join",
+        Kind::Server,
+        "player.login",
+        "The join of a player of a proxy on a game instance, up to where the kernel has them: with a service instance, the wait for their data.",
+    ),
+    span(
         "player.login",
         Kind::Server,
         "",
         "A login, from the handshake to the proof of who the player is.",
+    ),
+    span(
+        "player.login.decide",
+        Kind::Server,
+        "player.login",
+        "The answer of a game instance to a login of a proxy, which its plugins decide.",
     ),
     span(
         "plugin.call",

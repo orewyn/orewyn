@@ -3,7 +3,8 @@
 
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Modifier, Rule, decide_fn};
+use super::EntityDamage;
+use super::decisions::{Cancellable, FieldDef, Hit, Kind, Modifier, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -94,7 +95,7 @@ fn scaled(modifier: Modifier) -> Modifier {
 
 macro_rules! stage {
     ($field:literal, $set:ident, $over:ident, $modify:ident) => {
-        impl Decisions<PlayerDamage> {
+        impl<E: Hit> Decisions<E> {
             decide_fn!(
                 /// Sets this input of the stages.
                 $set, DAMAGE_FIELDS, $field, value Set(f32) => milli);
@@ -139,16 +140,22 @@ stage!(
     modify_absorption
 );
 
-impl Decisions<PlayerDamage> {
+impl Hit for PlayerDamage {}
+impl Hit for EntityDamage {}
+
+impl<E: Hit> Decisions<E> {
     decide_fn!(
         /// Sets the resistance level.
         set_resistance, DAMAGE_FIELDS, "resistance", value Set(u32) => |v| Value::Int(i64::from(v)));
 }
 
-/// The typed event of a hit that is about to land.
+/// A thousandth as a number.
+#[expect(clippy::cast_precision_loss, reason = "bounded game numbers")]
+pub(super) fn real(v: i64) -> f32 {
+    v as f32 / 1000.0
+}
+
 pub(super) fn damage(d: pe::DamageRequest) -> Raised {
-    #[expect(clippy::cast_precision_loss, reason = "bounded game numbers")]
-    let real = |v: i64| v as f32 / 1000.0;
     Raised::PlayerDamage(PlayerDamage {
         player: PlayerHandle::from_wit(d.player),
         attacker: d.attacker.map(PlayerHandle::from_wit),

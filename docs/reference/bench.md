@@ -10,6 +10,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 |---|---|
 | `id`, `stressor`, `unit` | The ID such as `core:connections`, what is stressed, what one unit is |
 | `seed` | Seed of every schedule |
+| `speedup` | Sizes are worker counts (0 is all cores) and the result is the speedup of each step of the tick, not growth curves (default false) |
 | `sizes`, `gate-sizes` | Sizes of a full run and of a gate run |
 | `units-per-size` | Units of the stressor for each size (default 1) |
 | `per-tick` | Size is a rate: counters are divided by the ticks of the run |
@@ -38,10 +39,10 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 
 | ID | Stressor | One unit is | Sizes |
 |---|---|---|---|
-| `core:bus-messages` | bus messages | entering player (7 messages) | [8, 16, 32, 64, 128, 256] |
 | `core:chat-fanout` | players who receive every chat line | player | [1, 8, 64, 256, 512] |
 | `core:connections` | players | player | [16, 32, 64, 128, 256, 512, 1024] |
 | `core:contract-calls` | contract calls | call | [8, 16, 32, 64, 128, 256] |
+| `core:cores` | workers | worker | [1, 2, 4, 0] |
 | `core:decisions` | decisions on one field | decision | [1, 2, 4, 8, 16, 32, 64] |
 | `core:events-inspector` | events times handlers, inspector on | status event | [8, 16, 32, 64, 128, 256] |
 | `core:events` | events times handlers | status event | [8, 16, 32, 64, 128, 256] |
@@ -52,16 +53,9 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:login-events` | login checks | login | [2, 4, 8, 16, 32] |
 | `core:plugin-calls` | plugins | plugin | [1, 2, 4, 8, 16, 32, 64] |
 | `core:query-rows` | rows in a query | row | [16, 32, 64, 128, 256, 512, 1024] |
-| `core:region-calls` | queued calls from region copies | region | [1, 2, 4, 8, 16, 32] |
 | `core:region-map-clustered` | players in the region map, clustered | player | [16, 32, 64, 128, 256, 512] |
 | `core:region-map-spread` | players in the region map, spread | player | [16, 32, 64, 128, 256, 512] |
 | `core:region-merge-split` | players whose regions keep merging and splitting | player | [16, 32, 64, 128, 256] |
-| `core:region-overhead-instance` | players in one region, plugin at instance scope | player | [8, 16, 32, 64, 128] |
-| `core:region-overhead-region` | players in one region, plugin at region scope | player | [8, 16, 32, 64, 128] |
-| `core:regions-w1` | regions ticked on 1 workers | region | [1, 2, 4, 8, 16, 32] |
-| `core:regions-w2` | regions ticked on 2 workers | region | [1, 2, 4, 8, 16, 32] |
-| `core:regions-w4` | regions ticked on 4 workers | region | [1, 2, 4, 8, 16, 32] |
-| `core:regions-w8` | regions ticked on 8 workers | region | [1, 2, 4, 8, 16, 32] |
 | `core:status` | status requests | status ping | [8, 16, 32, 64, 128, 256, 512] |
 | `core:walkers` | players who walk | player | [50, 100, 200, 400] |
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |

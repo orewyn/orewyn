@@ -149,6 +149,8 @@ fn start(st: &mut State, world_set: &WorldSet) {
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     let (catalog, components) = declared::declared(&mut parts);
     let mut st = State {
+        acts: crate::kernel::acts::Acts::default(),
+        entity_acts: crate::kernel::entity_acts::EntityActs::default(),
         inspector: inspector(&parts, stats),
         pool: declared::pool(&parts.config),
         facts: parts.facts,
@@ -189,6 +191,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         handles: parts.handles,
         events: parts.events,
         slots: parts.slots,
+        claims: crate::kernel::claims::Claims::default(),
         graph: parts.graph,
         registry: parts.registry,
         players: BTreeMap::new(),
@@ -206,6 +209,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         plugin_commands: Vec::new(),
         consoles: crate::kernel::commands::Consoles::default(),
         locating: None,
+        placements: crate::kernel::commands::Placements::default(),
+        held: None,
         lookups: crate::kernel::commands::Lookups::default(),
         functions: crate::kernel::commands::function::FunctionState::default(),
         clocks: crate::kernel::clock::Clocks::default(),
@@ -223,6 +228,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         cfg: parts.config,
         stats: Arc::clone(stats),
         tap: parts.recording.map(tap),
+        intake: crate::kernel::tick::intake::Intake::default(),
     };
     start(&mut st, &parts.world_set);
     st

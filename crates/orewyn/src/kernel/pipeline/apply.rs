@@ -41,9 +41,12 @@ impl State {
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Life(call) => self.apply_life(call, res),
             Body::Damage(call) => self.apply_damage(call, res),
+            Body::MobDeath(call) => self.apply_mob_death(call, res),
             Body::Effect(call) => self.apply_effect_change(&core.world, call, res),
+            Body::Act(call) => self.apply_act(&core.world, call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
             Body::Build(call) => self.apply_build(&core.world, call, res),
+            Body::EntityAct(call) => self.apply_entity_act(&core.world, call, res),
             Body::Custom(payload) if def.id == DONE => self.apply_completed(payload),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_) | Body::Join(_) | Body::World(_) | Body::Console(_) => {

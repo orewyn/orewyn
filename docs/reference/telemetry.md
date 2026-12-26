@@ -10,6 +10,7 @@ Traces are off by default ([guide](../guides/telemetry.md#traces)). A span witho
 
 | Name | Kind | Parent | What it covers |
 |---|---|---|---|
+| `cluster.claim` | server | `player.join` | A claim of a key on the service instance, such as that of a player who joins. |
 | `db.client.request` | client |  | A request of a plugin to its database, with the wait for a connection. Its name at the collector is the operation, `batch` or `migrate`. |
 | `http.client.request` | client | `player.login` | A request to the Minecraft session service. Its name at the collector is the method. |
 | `http.server.request` | server |  | A request to the HTTP listener of the plugins, in the trace of the caller if it sent a `traceparent`. Its name at the collector is the method. |
@@ -25,7 +26,9 @@ Traces are off by default ([guide](../guides/telemetry.md#traces)). A span witho
 | `minecraft.tick.send` | internal | `minecraft.tick` | The requests of the plugins, and what the clients are told. |
 | `minecraft.tick.systems` | internal | `minecraft.tick` | The systems of the plugins. |
 | `minecraft.tick.worlds` | internal | `minecraft.tick` | The worlds: chunks, blocks, entities and weather. |
+| `player.join` | server | `player.login` | The join of a player of a proxy on a game instance, up to where the kernel has them: with a service instance, the wait for their data. |
 | `player.login` | server |  | A login, from the handshake to the proof of who the player is. |
+| `player.login.decide` | server | `player.login` | The answer of a game instance to a login of a proxy, which its plugins decide. |
 | `plugin.call` | internal | `minecraft.tick` | One tick call of one copy of a plugin. |
 | `plugin.load` | internal | `minecraft.server.start` | The start of one plugin. |
 | `plugin.operation` | internal | `plugin.call` | An operation of a plugin's own, by `orewyn::telemetry`. Its name at the collector is the plugin's namespace and the name that the plugin gave it, such as `acme.arena.round.start`. In a job it is the root of a trace. |

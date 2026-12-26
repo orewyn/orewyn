@@ -53,6 +53,7 @@ impl Copy {
                 overrun: false,
                 deciding: false,
                 spans: OpenSpans::default(),
+                level: None,
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),

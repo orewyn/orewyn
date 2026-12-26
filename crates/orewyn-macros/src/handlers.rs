@@ -14,7 +14,16 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 18] = [
+const PLAIN: [&str; 27] = [
+    "random_tick",
+    "scheduled_tick",
+    "neighbour_changed",
+    "shape_changed",
+    "entity_inside",
+    "placed",
+    "removed",
+    "block_event",
+    "use_block",
     "tick",
     "timer",
     "database",
@@ -33,6 +42,19 @@ const PLAIN: [&str; 18] = [
     "start",
     "save",
     "restore",
+];
+
+/// The plain methods that are hooks of the `block-plugin` world.
+const BLOCKS: [&str; 9] = [
+    "random_tick",
+    "scheduled_tick",
+    "neighbour_changed",
+    "shape_changed",
+    "entity_inside",
+    "placed",
+    "removed",
+    "block_event",
+    "use_block",
 ];
 
 /// The plain methods that are hooks of the `stateful-world-plugin` world.
@@ -83,8 +105,13 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         .iter()
         .any(|m| matches!(m.role, Role::Plain(n) if HOOKS.contains(&n)))
         .then(|| quote!(::orewyn::__require_hooks!();));
+    let needs_blocks = marked
+        .iter()
+        .any(|m| matches!(m.role, Role::Plain(n) if BLOCKS.contains(&n)))
+        .then(|| quote!(::orewyn::__require_blocks!();));
     Ok(quote! {
         #errors
+        #needs_blocks
         #needs_hooks
         #needs_commands
         #(#lines)*

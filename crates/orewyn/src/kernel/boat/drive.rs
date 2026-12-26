@@ -8,7 +8,7 @@ use super::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::chunk_at;
-use crate::model::{PlayerCommand, Steering};
+use crate::model::{PlayerCommand, Steering, VehicleMove};
 
 /// The square of the distance from the tick's start that a boat may be moved to.
 const TOO_FAST: f64 = 100.0;
@@ -67,6 +67,42 @@ impl State {
         chunks.touch(from);
         chunks.touch(chunk_at(to.position));
         chunks.boats.put(number, boat);
+    }
+
+    /// Whether a move of a vehicle counts, with the vehicle added to it: its sender steers,
+    /// and after a cancel its client is back where the instance has the vehicle.
+    pub(crate) fn driven(&mut self, player: EntityId, sent: &mut VehicleMove) -> bool {
+        let Some(ride) = self.ride_of(player).filter(|r| r.steering) else {
+            return false;
+        };
+        sent.ride = ride;
+        match self.actions.ride_held.get(&player) {
+            Some(&back) if squared(sent.to.position, back) > WRONG => false,
+            _ => {
+                self.actions.ride_held.remove(&player);
+                true
+            }
+        }
+    }
+
+    /// Puts the client of a driver back where the instance has its vehicle, and holds its
+    /// moves until it is there.
+    pub(crate) fn put_vehicle_back(&mut self, player: EntityId) {
+        let Some((world, number)) = self.steered(player) else {
+            return;
+        };
+        let chunks = self.chunks.get_mut(&world);
+        let Some(boat) = chunks.and_then(|c| c.boats.get_mut(number)) else {
+            return;
+        };
+        let back = Steering {
+            position: boat.position,
+            yaw: boat.yaw,
+            pitch: boat.pitch,
+            on_ground: boat.on_ground,
+        };
+        self.actions.ride_held.insert(player, back.position);
+        self.send_command(player, PlayerCommand::MoveVehicle(back));
     }
 
     /// The paddles that the client of the rider who steers moves.

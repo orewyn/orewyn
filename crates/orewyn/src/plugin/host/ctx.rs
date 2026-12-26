@@ -85,4 +85,6 @@ pub struct Ctx {
     pub deciding: bool,
     /// The spans that this call has open.
     pub spans: crate::plugin::host::telemetry::OpenSpans,
+    /// The blocks of the world that a claim call is for, only while it runs.
+    pub level: Option<Box<crate::kernel::Level>>,
 }

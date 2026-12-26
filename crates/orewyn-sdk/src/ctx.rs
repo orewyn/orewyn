@@ -63,6 +63,9 @@ pub struct Ctx {
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
     pub(crate) arrival: Option<core::time::Duration>,
+    /// The sections that [`Ctx::block`] copied in this call.
+    #[cfg(orewyn_worlds)]
+    pub(crate) sections: crate::blocks::sections::Sections,
     /// The large builds that still have blocks to write, oldest first.
     #[cfg(orewyn_worlds)]
     pub(crate) builds: alloc::collections::VecDeque<crate::blocks::build::Job>,
@@ -83,6 +86,8 @@ impl Ctx {
             event_id: 0,
             event_world: String::new(),
             arrival: None,
+            #[cfg(orewyn_worlds)]
+            sections: crate::blocks::sections::Sections::new(),
             #[cfg(orewyn_worlds)]
             builds: alloc::collections::VecDeque::new(),
             #[cfg(orewyn_worlds)]

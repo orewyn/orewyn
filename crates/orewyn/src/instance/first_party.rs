@@ -4,7 +4,8 @@ use crate::model::world_storage::WorldStorage;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::config::Config;
+use crate::config::{Config, FLAT_GENERATOR};
+use crate::flat::FlatGenerator;
 use crate::plugin::{Part, PluginId, Toggles};
 use crate::storage::anvil::RegionFormat;
 use crate::vanilla::worldgen::provider::VanillaGenerator;
@@ -61,7 +62,7 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// The vanilla generators that worlds name in `generator`.
+/// The flat generator of the core, and the vanilla generators that worlds name in `generator`.
 fn worldgen(
     p: &mut WorldProviders,
     config: &Config,
@@ -69,14 +70,21 @@ fn worldgen(
     biomes: &BiomeRegistry,
 ) -> anyhow::Result<()> {
     let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
+    p.generators
+        .entry(FLAT_GENERATOR.to_owned())
+        .or_insert_with(|| Arc::new(FlatGenerator::new(Arc::clone(blocks), biomes.clone())));
     for stem in Stem::ALL {
-        let Some(world) = config
+        let named = config
             .worlds
             .worlds
             .iter()
-            .find(|w| w.generator.as_deref() == Some(stem.id))
-        else {
-            continue;
+            .find(|w| w.generator.as_deref() == Some(stem.id));
+        // The fallback world may hold a vanilla overworld already.
+        let kept = config.worlds.fallback && stem.id == Stem::OVERWORLD.id;
+        let world = match named {
+            Some(world) => world,
+            None if kept && enabled(&toggles, stem.id)? => &config.worlds.worlds[0],
+            None => continue,
         };
         if p.generators.contains_key(stem.id) {
             continue;
@@ -88,16 +96,12 @@ fn worldgen(
             stem.id
         );
         let dir = config.data_dir.join(crate::version::VERSION_NAME);
-        p.generators.insert(
-            stem.id.to_owned(),
-            Arc::new(
-                VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
-                    .saving_structures(crate::storage::anvil::structures_opaque)
-                    .saving_block_entities(crate::storage::anvil::block_entity_nbt)
-                    .placing_entities(crate::storage::anvil::placed_entity)
-                    .placing_mobs(crate::storage::anvil::saved_mob),
-            ),
-        );
+        let made = VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
+            .saving_structures(crate::storage::anvil::structures_opaque)
+            .saving_block_entities(crate::storage::anvil::block_entity_nbt)
+            .placing_entities(crate::storage::anvil::placed_entity)
+            .placing_mobs(crate::storage::anvil::saved_mob);
+        p.generators.insert(stem.id.to_owned(), Arc::new(made));
     }
     Ok(())
 }

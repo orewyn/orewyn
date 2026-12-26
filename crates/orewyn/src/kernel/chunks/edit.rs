@@ -175,6 +175,9 @@ impl WorldChunks {
         let entry = self.entries.get_mut(&cp)?;
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
+        if let Some(journal) = &mut self.journal {
+            journal.push(([x, y, z], state));
+        }
         let at = BlockPos { x, y, z };
         let names = (registry.block_name(old), registry.block_name(state));
         if !same_block && !keeps_block_entity(names) {

@@ -6,6 +6,7 @@ use crate::model::statistics::StatType;
 
 use super::{Collected, Content};
 use crate::kernel::entities::Entity;
+use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::item_events::PICKUP;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -83,8 +84,8 @@ impl State {
                             .orb_after
                             .insert(player, self.tick + ORB_PAUSE);
                         let left = self.mend(player, *value);
-                        self.inventory(player).experience.give(left);
-                        self.send_experience(player);
+                        let cause = ExperienceCause::Orb;
+                        self.change_experience(player, left.into(), false, cause);
                         (1, true)
                     }
                 };

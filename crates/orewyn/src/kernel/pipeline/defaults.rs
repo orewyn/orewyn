@@ -5,7 +5,9 @@ use crate::model::{EffectChange, Text};
 use crate::kernel::effects::field_duration;
 use crate::kernel::events::resolve::Defaults;
 use crate::kernel::events::state::Core;
-use crate::kernel::events::wire::{Body, BuildAct, BuildCall, Datum, LifeCall, drop_element};
+use crate::kernel::events::wire::{
+    ActCall, Body, BuildAct, BuildCall, Datum, LifeCall, PlayerAct, drop_element,
+};
 use crate::kernel::tick::State;
 
 /// The defaults of an event: the edge's server list entry for a ping, an
@@ -38,6 +40,7 @@ fn of(core: &Core) -> Defaults {
             d.one.insert("to".to_owned(), Datum::Str(p.to.clone()));
         }
         Body::Life(call) => of_life(call, &mut d),
+        Body::Act(ActCall { act, .. }) => of_act(act, &mut d),
         Body::Damage(c) => {
             for (field, value) in [
                 ("damage", c.damage),
@@ -56,17 +59,8 @@ fn of(core: &Core) -> Defaults {
                 drops, experience, ..
             },
             ..
-        }) => {
-            d.many.insert(
-                "drops".to_owned(),
-                drops
-                    .iter()
-                    .map(|(item, count)| Datum::Str(drop_element(item, *count)))
-                    .collect(),
-            );
-            let points = Datum::Int(i64::from(*experience));
-            d.one.insert("experience".to_owned(), points);
-        }
+        }) => of_drops(drops, *experience, &mut d),
+        Body::MobDeath(c) => of_drops(&c.drops, c.experience, &mut d),
         Body::Effect(c) => {
             let effect = match &c.change {
                 EffectChange::Give(new) => Some(new),
@@ -87,6 +81,35 @@ fn of(core: &Core) -> Defaults {
         _ => {}
     }
     d
+}
+
+/// What a broken block or a dead mob leaves.
+fn of_drops(drops: &[(String, u32)], experience: u32, d: &mut Defaults) {
+    let elements = drops
+        .iter()
+        .map(|(item, count)| Datum::Str(drop_element(item, *count)));
+    d.many.insert("drops".to_owned(), elements.collect());
+    let points = Datum::Int(i64::from(experience));
+    d.one.insert("experience".to_owned(), points);
+}
+
+/// What the client sent or vanilla would do.
+fn of_act(act: &PlayerAct, d: &mut Defaults) {
+    let mut one = |field: &str, value| {
+        d.one.insert(field.to_owned(), value);
+    };
+    match act {
+        PlayerAct::EditSign { lines, .. } => one("lines", Datum::Strings(lines.clone())),
+        PlayerAct::EditBook { pages, title, .. } => {
+            one("pages", Datum::Strings(pages.clone()));
+            if let Some(title) = title {
+                one("title", Datum::Str(title.clone()));
+            }
+        }
+        PlayerAct::Enchant { cost, .. } => one("cost", Datum::Int(i64::from(*cost))),
+        PlayerAct::Experience { amount, .. } => one("amount", Datum::Int(*amount)),
+        PlayerAct::StepOn { .. } | PlayerAct::TakeLecternBook { .. } => {}
+    }
 }
 
 /// The game rule at a death, the expected world at a respawn.

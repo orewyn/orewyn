@@ -2,7 +2,9 @@
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
 mod beside;
+mod events;
 mod gauges;
+pub(crate) mod intake;
 mod names;
 mod phases;
 pub mod pool;
@@ -23,12 +25,11 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::kernel::config::KernelConfig;
-use crate::kernel::events::chain::{Chain, New};
+use crate::kernel::events::chain::New;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin};
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::pipeline::Kernel;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
@@ -41,6 +42,8 @@ pub(crate) struct State {
     pub handles: SharedHandles,
     pub events: EdgeEvents,
     pub slots: Vec<PluginSlot>,
+    /// The blocks that plugins claim.
+    pub claims: crate::kernel::claims::Claims,
     pub graph: Resolved,
     pub registry: Arc<Registry>,
     pub players: BTreeMap<Uuid, EntityId>,
@@ -97,8 +100,10 @@ pub(crate) struct State {
     pub fakes: crate::kernel::fakes::Fakes,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::kernel::actions::Actions,
+    pub(crate) acts: crate::kernel::acts::Acts,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::kernel::blocks::Blocks,
+    pub entity_acts: crate::kernel::entity_acts::EntityActs,
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
@@ -144,6 +149,10 @@ pub(crate) struct State {
     pub functions: crate::kernel::commands::function::FunctionState,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
+    /// The structures that are placed beside the ticks.
+    pub(crate) placements: crate::kernel::commands::Placements,
+    /// What the command line that runs now started and answers later.
+    pub(crate) held: Option<crate::kernel::commands::Held>,
     /// The day cycle of each world.
     pub clocks: crate::kernel::clock::Clocks,
     /// The game rules of each world.
@@ -158,6 +167,8 @@ pub(crate) struct State {
     pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::kernel::replay::Tap>,
+    /// What is taken in between ticks and between steps.
+    pub intake: intake::Intake,
 }
 
 impl State {
@@ -173,55 +184,35 @@ impl State {
 
     pub(crate) fn run_tick(&mut self) {
         let _tick = tracing::info_span!(parent: None, "minecraft.tick", minecraft.tick.number = self.tick + 1).entered();
+        self.intake.point = 0;
         self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
         self.apply_added_keys();
-        tracing::info_span!("minecraft.tick.prepare").in_scope(|| self.prepare());
-        let events = tracing::info_span!("minecraft.tick.events").entered();
-        let first = self.raise_all();
-        let insp = Arc::clone(&self.inspector);
-        let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
-        let left = {
-            let catalog = Arc::clone(&self.catalog);
-            let mut driver = Kernel { st: self, catalog };
-            let mut chain = Chain {
-                driver: &mut driver,
-                insp: &insp,
-                next_id: &mut next_id,
-                tick,
-                max_depth,
-            };
-            chain.run(first)
-        };
-        self.next_event = next_id;
-        self.deferred = left
-            .into_iter()
-            .map(|e| {
-                let core = e.into_core();
-                New {
-                    event: core.event,
-                    world: core.world,
-                    body: core.body,
-                    reply: None,
-                }
-            })
-            .collect();
-        drop(events);
+        tracing::info_span!("minecraft.tick.prepare")
+            .in_scope(|| self.timed("prepare", Self::prepare));
+        tracing::info_span!("minecraft.tick.events").in_scope(|| self.run_events());
+        self.apply_ops();
         let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
-        tracing::info_span!("minecraft.tick.systems").in_scope(|| self.run_systems());
+        tracing::info_span!("minecraft.tick.systems")
+            .in_scope(|| self.step("systems", Self::run_systems));
+        self.next_point();
         let send = tracing::info_span!("minecraft.tick.send").entered();
+        let send_began = crate::kernel::replay::clock::now();
         self.settle_traps();
         self.apply_requests();
         self.let_go();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
+        // What entities and systems did to claimed blocks, still in this tick.
+        self.run_claimed();
         self.publish_reads();
         self.flush_blocks();
         self.tick_senses();
         self.track_entities();
         self.count_item_flow();
+        self.stats.steps.add("send", send_began.elapsed());
         drop(send);
         let save = tracing::info_span!("minecraft.tick.save").entered();
         self.autosave_players();

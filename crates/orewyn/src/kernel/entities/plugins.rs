@@ -35,15 +35,13 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let Some(kind) = e.kind.info() else { return };
+        if e.kind.info().is_none() {
+            return;
+        }
         if event == SPAWNED && self.worlds.wants_named_entities() {
             let name = (e.world.clone(), e.uuid);
             self.worlds.publish_named_entity(name, e.values.clone());
         }
-        let (plugin, number) = e
-            .owner
-            .as_ref()
-            .map_or_else(Default::default, |k| (k.plugin.clone(), k.number));
         self.pending_events.push(WorldEvent {
             event,
             // No player: a handle that is never live.
@@ -53,13 +51,7 @@ impl State {
             },
             world: e.world.clone(),
             other: String::new(),
-            entity: Some(EventEntity {
-                kind: kind.name.to_owned(),
-                plugin,
-                number,
-                uuid: e.uuid.as_u128(),
-                position: e.position,
-            }),
+            entity: event_entity(e),
             chunk: None,
         });
     }
@@ -182,4 +174,17 @@ impl State {
         self.entities.published = !views.is_empty();
         self.worlds.publish_entities(views);
     }
+}
+
+/// How events name an entity; none for one whose type is not known.
+pub(crate) fn event_entity(e: &Entity) -> Option<EventEntity> {
+    let owner = e.owner.as_ref();
+    let (plugin, number) = owner.map_or_else(Default::default, |k| (k.plugin.clone(), k.number));
+    Some(EventEntity {
+        kind: e.kind.info()?.name.to_owned(),
+        plugin,
+        number,
+        uuid: e.uuid.as_u128(),
+        position: e.position,
+    })
 }

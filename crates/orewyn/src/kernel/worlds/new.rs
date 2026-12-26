@@ -12,6 +12,7 @@ impl Worlds {
     #[must_use]
     pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
         Self {
+            old_chunks: super::old_chunks::Storages::default(),
             handles,
             default,
             limits,
@@ -19,6 +20,7 @@ impl Worlds {
             queue: Mutex::default(),
             folders: settings::Folders::default(),
             chunks: RwLock::default(),
+            versions: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),

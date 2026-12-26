@@ -31,7 +31,7 @@ mod select;
 mod toggles;
 
 pub use band::Band;
-pub use conflicts::field_conflicts;
+pub use conflicts::{block_conflicts, field_conflicts};
 pub use crate_manifest::documents_from_orewyn_toml;
 pub use error::{GraphError, ManifestError};
 pub use events::{
@@ -42,9 +42,9 @@ pub use files::{FILE_PATH_RULE, valid_file_path};
 pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{
-    CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest, ENGINE_CONTRACTS,
-    EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
-    Role, is_identifier, parse_version_loose,
+    BlockHook, CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest,
+    ENGINE_CONTRACTS, EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
+    Permissions, Query, Role, is_identifier, parse_version_loose,
 };
 pub use parts::{Part, Parts};
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};

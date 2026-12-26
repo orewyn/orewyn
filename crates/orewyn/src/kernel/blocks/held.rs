@@ -2,6 +2,7 @@
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::chunks::Write;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::ClientAction;
 
@@ -14,6 +15,33 @@ pub(crate) const fn uses_item(action: &ClientAction) -> bool {
 }
 
 impl State {
+    /// Remembers the selected slot when a use-on-block action was queued.
+    pub(crate) fn queued_hand(&mut self, player: EntityId, seq: u64, action: &ClientAction) {
+        // A slot that waits for plugins is the one that is selected when the action applies.
+        if self.actions.slot_waits(player) {
+            return;
+        }
+        if uses_item(action)
+            || matches!(
+                action,
+                ClientAction::SwapHands | ClientAction::UseEntity { .. }
+            )
+        {
+            let selected = self.inventory(player).selected;
+            self.blocks.held.insert(seq, selected);
+        }
+    }
+
+    /// The slot that [`Self::queued_hand`] noted for the action `seq`.
+    pub(crate) fn peek_queued_slot(&self, seq: u64) -> Option<u8> {
+        self.blocks.held.get(&seq).copied()
+    }
+
+    /// The hotbar slot that was selected when the queued action `seq` was done.
+    pub(crate) fn take_queued_slot(&mut self, seq: u64) -> Option<u8> {
+        self.blocks.held.remove(&seq)
+    }
+
     /// Applies the writes whose chunks the generator finished since they were asked for.
     pub(crate) fn write_held(&mut self) {
         let due: Vec<(String, Vec<Write>)> = self

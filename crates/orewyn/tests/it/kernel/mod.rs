@@ -21,6 +21,7 @@ mod event_cost;
 mod fixtures;
 mod grid;
 mod hostile;
+mod intake;
 mod login;
 mod machine;
 mod merge;

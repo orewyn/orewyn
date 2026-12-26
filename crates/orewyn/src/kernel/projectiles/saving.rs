@@ -145,6 +145,7 @@ impl State {
             arrow,
             rocket: None,
             potion,
+            wait: super::impact::Wait::default(),
         };
         let told = if saved.state.is_some() {
             Vec::new()

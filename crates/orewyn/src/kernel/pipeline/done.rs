@@ -96,14 +96,23 @@ impl State {
                 Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.drop_damage(call);
                 }
+                Body::MobDeath(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_mob_death(call);
+                }
                 Body::Life(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_life(call);
+                }
+                Body::Act(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_act(call);
                 }
                 Body::Item(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_item(call);
                 }
                 Body::Build(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_build(call);
+                }
+                Body::EntityAct(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_entity_act(call);
                 }
                 Body::Client(e) if core.refused.is_none() => {
                     self.finish_chat(e, &work.resolution);

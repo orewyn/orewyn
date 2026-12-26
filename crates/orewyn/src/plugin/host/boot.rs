@@ -48,12 +48,13 @@ fn connected(
 ) -> Result<(KernelParts, Prepared), BootError> {
     let (mut parts, prepared) =
         prepare(settings, limits, world_set, natives, events, tick, pipeline)?;
-    crate::plugin::host::wasm_generator::bind_all(
+    let spawns = crate::plugin::host::wasm_generator::bind_all(
         &pipeline.generators,
         &prepared.registry,
         &parts.handles,
     )?;
     parts.chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
+    crate::plugin::host::wasm_generator::prepare_worlds(&mut parts, &spawns)?;
     parts.templates = std::mem::take(&mut pipeline.templates);
     crate::plugin::host::preload::load_mob_paths(
         parts.chunk_worlds.values(),
@@ -185,8 +186,9 @@ impl Host {
         self.kernel.entity(op);
     }
 
-    /// The worlds that the plugins see.
-    pub(crate) fn worlds(&self) -> Arc<crate::kernel::Worlds> {
+    /// The worlds that the plugins see, for the host and for benchmarks.
+    #[must_use]
+    pub fn worlds(&self) -> Arc<crate::kernel::Worlds> {
         Arc::clone(&self.kernel.worlds)
     }
 

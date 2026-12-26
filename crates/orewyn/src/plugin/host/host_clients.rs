@@ -35,6 +35,10 @@ pub(crate) fn call(
             return Ok(Value::S32(ms));
         }
         ("host:clients/read", "stance", []) => return Ok(Value::Str(row.stance.to_text())),
+        ("host:clients/read", "riding", []) => {
+            let ride = row.ride.as_ref().map(crate::model::Ride::to_text);
+            return Ok(Value::Str(ride.unwrap_or_default()));
+        }
         ("host:clients/read", "operator-level", []) => {
             return Ok(Value::U32(row.operator.into()));
         }

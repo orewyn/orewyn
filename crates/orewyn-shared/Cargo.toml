@@ -27,6 +27,7 @@ world-plugin = ["dep:wit-bindgen"]
 world-api-provider = ["dep:wit-bindgen"]
 world-api-caller = ["dep:wit-bindgen"]
 stateful-world-plugin = ["dep:wit-bindgen"]
+block-plugin = ["dep:wit-bindgen"]
 # The allocator, the panic handler and cabi_realloc that a no_std plugin needs.
 runtime = ["dep:dlmalloc"]
 

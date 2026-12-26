@@ -5,7 +5,7 @@
 
 # orewyn::config
 
-Purpose: parse the TOML config file into typed, validated settings, with vanilla-like defaults. A config with no world table gets the default world `orewyn:world`: `vanilla:overworld`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`; a world table that the config writes keeps the keys it writes, so an empty one is a void world.
+Purpose: parse the TOML config file into typed, validated settings, with vanilla-like defaults. A config with no world table gets the default world `orewyn:world`: `orewyn:flat`, `vanilla:anvil` at `worlds/world` and `vanilla:lighting`; a world table that the config writes keeps the keys it writes, so an empty one is a void world.
 
 Public API:
 

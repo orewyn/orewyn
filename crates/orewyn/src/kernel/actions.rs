@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{ClientAction, Movement};
+use crate::model::{Acted, ClientAction, Hand, Input, Movement};
 
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod clicks;
 mod figures;
 mod gate;
 mod outcome;
@@ -37,16 +38,25 @@ pub(crate) struct Actions {
     /// The arrival of the client action that is handled now; an event that it
     /// raises carries it.
     pub(crate) arrival: Option<u32>,
-    /// When the actions were last taken: arrivals count from here.
-    drained: Option<Instant>,
+    /// When the actions of the running tick began to count: arrivals count from here.
+    pub(crate) drained: Option<Instant>,
+    /// When the kernel stopped taking actions for the tick before the next one.
+    pub(crate) opens: Option<Instant>,
     /// Whether the connection figures were taken in the last tick.
     metering: bool,
     /// The sequence number of the last action.
     seq: u64,
     /// Teleports ordered for each player.
     ordered: BTreeMap<EntityId, u32>,
+    /// The held slot switches that wait for plugins.
+    slots: BTreeMap<EntityId, clicks::SlotWait>,
+    /// The last click of each hand on a block or an entity.
+    clicks: BTreeMap<(EntityId, Hand), clicks::Click>,
     /// Players whose moves do not count until the client confirms a teleport.
     pub(crate) held: BTreeMap<EntityId, u32>,
+    /// Drivers whose vehicle moves do not count until the client is at this place, where a
+    /// cancel put the vehicle back.
+    pub(crate) ride_held: BTreeMap<EntityId, [f64; 3]>,
 }
 
 impl Actions {
@@ -74,6 +84,7 @@ impl Actions {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ordered.remove(&player);
         self.held.remove(&player);
+        self.forget_clicks(player);
     }
 }
 
@@ -99,12 +110,21 @@ impl State {
     /// Takes the queued actions. Moves that nobody watches apply at once, the
     /// last position of a player in a tick wins, and what a packet leaves out
     /// stays. Watched actions raise events in this tick.
-    // complexity: 22, from before the limit (#1446)
     pub(crate) fn apply_actions(&mut self) {
+        let acts = self.arrivals();
+        for a in &acts {
+            self.note(|| Input::Acted(a.clone()));
+        }
+        self.apply_acts(acts);
+    }
+
+    /// The same for actions that are at hand.
+    // complexity: 22, from before the limit (#1446)
+    pub(crate) fn apply_acts(&mut self, acts: Vec<Acted>) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
         let mut figures = figures::Figures::new();
-        for mut a in self.arrivals() {
+        for mut a in acts {
             let Some(player) = self.players.get(&a.uuid).copied() else {
                 continue;
             };
@@ -122,6 +142,8 @@ impl State {
                 continue;
             }
             a.action = self.sign_answer(player, a.action);
+            let tick = self.tick;
+            self.actions.clicked(player, &a.action, tick);
             if self.gated(player, &a.action) {
                 continue;
             }
@@ -138,8 +160,7 @@ impl State {
                 continue;
             }
             let mut action = a.action;
-            self.locate_window(player, &mut action);
-            let Some(event) = action.event() else {
+            let (true, Some(event)) = (self.add_facts(player, &mut action), action.event()) else {
                 continue;
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
@@ -148,7 +169,7 @@ impl State {
                 ClientAction::Attack { target } => self.hit_target(player, target).is_some(),
                 _ => true,
             };
-            if seen && named {
+            if self.actions.queues(seen && named, player, &action, tick) {
                 self.queue_watched(player, action, &mut last);
             } else {
                 self.apply_unwatched(player, action, &mut last);
@@ -156,6 +177,15 @@ impl State {
         }
         self.queue_figures(figures, &mut last);
         self.all_taken(last);
+    }
+
+    /// Adds to an action what the kernel knows and plugins see. False ends the action.
+    fn add_facts(&mut self, player: EntityId, action: &mut ClientAction) -> bool {
+        self.locate_window(player, action);
+        match action {
+            ClientAction::VehicleMove(m) => self.driven(player, m),
+            _ => true,
+        }
     }
 
     fn is_flying(&self, player: EntityId) -> bool {

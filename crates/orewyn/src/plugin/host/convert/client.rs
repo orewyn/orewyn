@@ -4,20 +4,21 @@
 mod answers;
 mod command;
 mod health;
+mod hit;
 mod screen;
 mod target;
+
+pub(super) use target::{entity_to_wit, target_to_wit};
 
 use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click, sign_answer};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
+pub(super) use hit::{hit_to_wit, lightning_to_wit};
 use screen::screen;
-use target::target_to_wit;
 
 use super::events::handle_to_wit;
-use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
-};
+use crate::kernel::events::wire::{BlockChange, ClientEvent, PortalKind, PortalTravel};
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -68,6 +69,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             on_ground: m.on_ground,
             horizontal_collision: m.horizontal_collision,
         }),
+        ClientAction::VehicleMove(m) => super::ride::vehicle_move(m),
         ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
         ClientAction::Connection(health) => connection(health),
         ClientAction::Swing => pe::ClientAction::Swing,
@@ -123,6 +125,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)
         | ClientAction::SignText(_)
+        | ClientAction::EditBook { .. }
         | ClientAction::Jigsaw(_)
         | ClientAction::ContainerSlotState { .. }
         | ClientAction::BookSettings { .. }
@@ -181,38 +184,17 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
     }
 }
 
-pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
-    pe::LightningStrike {
-        position: block(call.position),
-        cause: match call.cause {
-            LightningCause::Weather => pe::LightningCause::Weather,
-            LightningCause::Channeling => pe::LightningCause::Channeling,
-            LightningCause::Command => pe::LightningCause::Command,
-            LightningCause::Trap => pe::LightningCause::Trap,
-        },
-    }
-}
-
-pub(super) fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
-    pe::DamageRequest {
-        player: handle_to_wit(call.player),
-        attacker: call.attacker.map(handle_to_wit),
-        kind: call.kind.clone(),
-        damage: call.damage,
-        armor: call.armor,
-        toughness: call.toughness,
-        armor_effectiveness: call.armor_effectiveness,
-        resistance: call.resistance,
-        protection: call.protection,
-        absorption: call.absorption,
-    }
-}
-
 pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
     pe::ClientEvent {
         player: handle_to_wit(c.player),
         seq: c.seq,
         arrival: c.arrival,
+        click: c.click.as_ref().map(|f| pe::ClickFacts {
+            item: f.item.clone(),
+            block: f.block.clone(),
+            point: f.point.map(|[x, y, z]| pe::Position { x, y, z }),
+            after_click: f.after_click,
+        }),
         action: match &c.action {
             ClientAction::Command(line) => command(line, c.command.as_ref(), None),
             ClientAction::SignCommand(s) => command(&s.line, c.command.as_ref(), Some(s.sign)),

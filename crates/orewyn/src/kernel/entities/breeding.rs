@@ -76,6 +76,7 @@ impl State {
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
             && !self.trade_with(player, EntityId(target), hand)
+            && !self.use_placed(player, EntityId(target), hand, queued)
             && !self.use_boat(player, target)
         {
             self.use_cart(player, target, hand, queued);

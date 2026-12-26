@@ -6,10 +6,11 @@ use anyhow::Context as _;
 use tokio::sync::broadcast::{self, error::RecvError};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 
+use super::claim::claim;
 use super::messages::{FromService, ToService};
 use super::peers::{Peers, To};
 use super::providers::Request;
-use super::{Claim, Held, ServiceStorage, WriteId};
+use super::{Held, ServiceStorage, WriteId};
 use crate::instance::cluster::protocol::{
     CALLS, CHATTING, CLAIMS, OPEN_CALLS, SHARING, TAKEOVER, WHISPERS, WRITES, decode, encode,
 };
@@ -100,15 +101,14 @@ async fn answer(
                 }
                 Queued::Answer(FromService::Written { seq, written })
             }
-            ToService::Claim { id, key, join } => {
+            ToService::Claim {
+                id,
+                key,
+                join,
+                trace,
+            } => {
                 anyhow::ensure!(version >= CLAIMS, "unknown message");
-                let gone = |holder: &str| held.gone(holder);
-                let claim = held.storage.claim(&key, game, &gone).await?;
-                if join && let Claim::Held { by } = &claim {
-                    // A holder that is not linked is taken over in time instead.
-                    let _ = held.wanted.send((by.clone(), key));
-                }
-                Queued::Answer(FromService::Claimed { id, claim })
+                Queued::Answer(claim(held, game, id, key, join, trace.as_deref()).await?)
             }
             ToService::SendShared => {
                 anyhow::ensure!(version >= SHARING, "unknown message");

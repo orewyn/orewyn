@@ -12,28 +12,29 @@ const SALT: u64 = 0x6765_6172;
 const LOOTING: f32 = 0.01;
 
 impl State {
-    /// Drops the gear of the mob that just died. `credited` says whether a player hurt it
+    /// The gear that the mob that just died drops, with its slot. `credited` says whether a player hurt it
     /// a moment ago, and `baby` that only monsters drop what they carry when they are.
-    pub(crate) fn drop_gear(
+    pub(crate) fn gear_drops(
         &mut self,
         id: EntityId,
         killer: Option<EntityId>,
         credited: bool,
         baby: bool,
-    ) {
+    ) -> Vec<(EquipmentSlot, ItemStack)> {
+        let mut out = Vec::new();
         let Some(e) = self.entities.all.get(&id) else {
-            return;
+            return out;
         };
         let (Some(gear), Some(kind)) = (e.gear.clone(), e.kind.info()) else {
-            return;
+            return out;
         };
-        let (world, position) = (e.world.clone(), e.position);
+        let world = e.world.clone();
         let spawning = self
             .chunks
             .get(&world)
             .and_then(|c| c.providers.spawning.as_ref());
         if baby && !spawning.is_some_and(|s| s.monster(kind.name)) {
-            return;
+            return out;
         }
         let looting = killer.map_or(0.0, |k| f32::from(self.looting_of(k)) * LOOTING);
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
@@ -56,9 +57,9 @@ impl State {
             if !whole {
                 wear_out(&mut stack, &mut random);
             }
-            self.drop_from_mob(&world, position, stack);
-            self.set_gear(id, slot, None);
+            out.push((slot, stack));
         }
+        out
     }
 
     /// The level of looting on what `player` holds.

@@ -11,8 +11,10 @@ impl State {
     pub(crate) fn item_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
         match action {
             ClientAction::HeldSlot(slot) => {
-                self.inventory(player).selected = (*slot).min(8);
-                // It raises an event too.
+                // A watched switch waits for its event, which it raises either way.
+                if !self.ask_slot(player) {
+                    self.inventory(player).selected = (*slot).min(8);
+                }
                 return false;
             }
             ClientAction::CreativeSlot { slot, item } => {
@@ -23,6 +25,9 @@ impl State {
                 self.container_button(player, *window, *button);
             }
             ClientAction::AnvilName(name) => self.name_anvil_item(player, name),
+            ClientAction::EditBook { slot, pages, title } => {
+                self.edit_book(player, *slot, pages, title.as_deref());
+            }
             ClientAction::SelectTrade(index) => self.select_trade(player, *index),
             ClientAction::SetBeacon { primary, secondary } => {
                 self.set_beacon(player, *primary, *secondary);

@@ -7,6 +7,7 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
+use super::impact::{Impacted, Met};
 use super::launch::unit;
 use super::{Hit, Shot, Thrown, step::Blocks};
 use crate::kernel::blocks::side;
@@ -130,6 +131,7 @@ impl State {
             arrow: None,
             rocket: Some(rocket),
             potion: None,
+            wait: super::impact::Wait::default(),
         }));
         let id = self.store.spawn();
         self.entities.add(id, entity);
@@ -171,17 +173,27 @@ impl State {
             };
             let hit = shot.flight.advance(&Blocks(chunks), &*physics, &boxes);
             shot.left_owner |= !self.near_owner(world, &shot);
-            match hit {
-                Some(Hit::Entity(index)) if targets.get(index).is_some() => {
-                    return self.burst_rocket(id, world, &shot, rocket);
-                }
+            let met = match hit {
+                Some(Hit::Entity(index)) => targets.get(index).copied().map(Met::Entity),
+                Some(Hit::Block(struck)) if rocket.stars > 0 => Some(Met::Block(struck)),
                 Some(Hit::Block(struck)) => {
                     self.hit_block(world, struck, &shot);
-                    if rocket.stars > 0 {
-                        return self.burst_rocket(id, world, &shot, rocket);
-                    }
+                    None
                 }
-                _ => {}
+                None => None,
+            };
+            if let Some(met) = met {
+                let impacted = Impacted::Shot {
+                    id,
+                    world: world.to_owned(),
+                    shot,
+                    met,
+                    before: [0.0; 3],
+                };
+                if let Some(impacted) = self.ask_impact(impacted) {
+                    self.do_impact(impacted);
+                }
+                return;
             }
         }
         rocket.life = rocket.life.saturating_add(1);

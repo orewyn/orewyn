@@ -14,3 +14,6 @@ sets = ["motd"]
 
 [plugin.events."orewyn:player/connection"]
 react = true
+
+[plugin.events."orewyn:player/exertion"]
+react = true

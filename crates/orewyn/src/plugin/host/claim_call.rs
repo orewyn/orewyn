@@ -1,0 +1,113 @@
+//! The call of `orewyn:block/behaviour`: the level of one world goes into the store of the
+//! copy and comes back after the call, whatever the call did.
+
+use wasmtime::component::{ComponentNamedList, Lift, Lower};
+
+use crate::kernel::{Level, PluginFault};
+
+use crate::plugin::BlockHook;
+use crate::plugin::contracts::{ContractError, Handle};
+use crate::plugin::host::cell::Cell;
+use crate::plugin::host::copy::Copy;
+use crate::plugin::host::deadline::arm;
+use crate::plugin::host::host_level::WitWorld;
+
+/// The interface that a plugin with claims exports.
+pub(crate) const BEHAVIOUR: &str = "orewyn:block/behaviour";
+
+/// Its version.
+pub(crate) const BEHAVIOUR_VERSION: &str = "0.1.0";
+
+type Batch<'a> = (WitWorld, u64, &'a [u64]);
+type Done = (Result<(), String>,);
+type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, &'a str);
+type Taken = (Result<bool, String>,);
+
+impl Copy {
+    /// Calls the function `name`; the level is in the store while the call runs.
+    fn with_level<P, R>(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        name: &str,
+        params: impl FnOnce(WitWorld) -> P,
+    ) -> Result<R, PluginFault>
+    where
+        P: ComponentNamedList + Lower,
+        R: ComponentNamedList + Lift + 'static,
+    {
+        let Some(world) = level.as_ref().map(|l| WitWorld::from(l.world())) else {
+            return Err(PluginFault::Failed("no world".to_owned()));
+        };
+        std::mem::swap(level, &mut self.store.data_mut().level);
+        let result = self.call_behaviour(name, params(world));
+        std::mem::swap(level, &mut self.store.data_mut().level);
+        result
+    }
+
+    fn call_behaviour<P, R>(&mut self, name: &str, params: P) -> Result<R, PluginFault>
+    where
+        P: ComponentNamedList + Lower,
+        R: ComponentNamedList + Lift + 'static,
+    {
+        let export = self
+            .export(BEHAVIOUR, BEHAVIOUR_VERSION, name)
+            .map_err(|e: ContractError| PluginFault::Failed(e.to_string()))?;
+        let typed = export
+            .func
+            .typed::<P, R>(&self.store)
+            .map_err(|e| PluginFault::Failed(format!("{e:#}")))?;
+        let _running = arm(&mut self.store, &self.shared);
+        typed
+            .call(&mut self.store, params)
+            .map_err(|e| PluginFault::Trap(format!("{e:#}")))
+    }
+}
+
+impl Cell {
+    fn claim_call<T>(
+        &mut self,
+        call: impl FnOnce(&mut Copy) -> Result<Result<T, String>, PluginFault>,
+    ) -> Result<T, PluginFault> {
+        let Some(copy) = self.copy.as_mut() else {
+            return Err(PluginFault::Trap("no live copy".to_owned()));
+        };
+        let result = call(copy).and_then(|r| r.map_err(PluginFault::Failed));
+        if let Err(PluginFault::Trap(why)) = &result {
+            let why = why.clone();
+            self.renew(&why);
+        }
+        result
+    }
+
+    /// Calls the function of a hook with its starts.
+    pub(crate) fn block_hook(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        hook: BlockHook,
+        seed: u64,
+        starts: &[u64],
+    ) -> Result<(), PluginFault> {
+        self.claim_call(|copy| {
+            let params = |world| -> Batch<'_> { (world, seed, starts) };
+            copy.with_level::<_, Done>(level, hook.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `use-block`; whether the plugin took the use.
+    pub(crate) fn block_use(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        seed: u64,
+        at: u64,
+        player: Handle,
+        face: u8,
+        item: &str,
+    ) -> Result<bool, PluginFault> {
+        self.claim_call(|copy| {
+            let params = |world| -> Use<'_> { (world, seed, at, player.into(), face, item) };
+            copy.with_level::<_, Taken>(level, BlockHook::Use.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+}

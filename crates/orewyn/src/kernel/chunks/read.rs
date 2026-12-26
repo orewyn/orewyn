@@ -14,8 +14,14 @@ impl WorldChunks {
     /// The chunk at `pos` if it is at `full`.
     #[must_use]
     pub fn full(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {
+        self.full_entry(pos).map(Arc::clone)
+    }
+
+    /// As [`WorldChunks::full`], for a read on the workers: a clone of the `Arc` for each
+    /// block read would make them all write the same reference count.
+    pub(crate) fn full_entry(&self, pos: ChunkPos) -> Option<&Arc<Chunk>> {
         let c = self.entries.get(&pos)?.chunk.as_ref()?;
-        (c.status == Status::Full).then(|| Arc::clone(c))
+        (c.status == Status::Full).then_some(c)
     }
 
     /// The chunk at `pos` at any status.

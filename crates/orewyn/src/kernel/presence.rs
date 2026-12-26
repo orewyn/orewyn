@@ -44,6 +44,7 @@ impl State {
             }
         });
         let said = self.run_console(line, rcon);
+        let answer = self.hold_for_later(answer);
         if let Some(answer) = self.hold_for_plugin(answer, &said) {
             self.answer_console(answer, said);
         }
@@ -70,6 +71,7 @@ impl State {
                 EdgeEvent::Console { line, answer } => self.console_event(&line, answer),
                 EdgeEvent::Said(said) => self.hear_cluster(said),
                 EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
+                EdgeEvent::Placed { ticket } => self.placing_step(ticket),
                 EdgeEvent::Manage { call, answer } => {
                     self.note(|| Input::Management(call.clone()));
                     // The client that asked may have gone.

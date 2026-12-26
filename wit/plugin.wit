@@ -3,8 +3,8 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.4.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, death-request, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request};
-  use host:types/handles@0.2.0.{player-handle};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
   /// another. When `unchanged` is true, `data` is empty and the plugin
@@ -89,6 +89,26 @@ interface types {
     chunk: option<chunk-info>,
   }
 
+  /// A mob about to be hurt: the body of `orewyn:world/entity-damage`.
+  record entity-damage-request {
+    entity: entity-info,
+    /// The amounts, as for a player. Its `player` handle is never live.
+    hit: damage-request,
+  }
+
+  /// A mob with no health left: the body of `orewyn:world/entity-death`.
+  record entity-death-request {
+    entity: entity-info,
+    /// The player who dealt the last blow, if one did.
+    killer: option<player-handle>,
+    /// The damage type, such as `minecraft:player_attack`.
+    kind: string,
+    /// What the mob drops, one entry for each kind of item.
+    drops: list<block-drop>,
+    /// The experience points that it leaves, which drop as orbs.
+    experience: u32,
+  }
+
   /// An answer or a notice of the host: a due timer, or the reply to a
   /// request that the plugin made.
   record message {
@@ -107,6 +127,8 @@ interface types {
     entry(sample-entry),
     player(player-handle),
     flag,
+    /// Lines of text, such as the pages of a book.
+    strings(list<string>),
   }
 
   record clamp-range {
@@ -164,6 +186,8 @@ interface types {
     death(death-request),
     respawn(respawn-request),
     damage(damage-request),
+    entity-damage(entity-damage-request),
+    entity-death(entity-death-request),
     effect-change(effect-request),
     drop-item(item-request),
     pickup-item(item-request),
@@ -175,6 +199,16 @@ interface types {
     change(change-request),
     use-bucket(use-request),
     ignite(use-request),
+    act(player-act),
+    leash-entity(leash-request),
+    unleash-entity(unleash-request),
+    shear-entity(shear-request),
+    fish(fish-request),
+    shoot(shoot-request),
+    projectile-hit(projectile-impact),
+    edit-stand(stand-edit),
+    break-hanging(hanging-break),
+    place-hanging(hanging-place),
     /// The payload of an event that a plugin defines.
     custom(list<u8>),
   }
@@ -330,6 +364,7 @@ world world-plugin {
   import host:progress/write@0.1.0;
   import host:registry/read@0.1.0;
   import host:vanilla-data/files@0.1.0;
+  import host:old-chunks/read@0.1.0;
   import host:templates/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;
@@ -379,4 +414,12 @@ world world-api-caller {
 world stateful-world-plugin {
   include world-plugin;
   export orewyn:lifecycle/state@0.1.0;
+}
+
+/// A plugin that claims vanilla blocks (`[plugin.blocks]`): it gets their ticks in one call for
+/// each world, and reads and writes the blocks by section.
+world block-plugin {
+  include world-plugin;
+  import host:blocks/level@0.2.0;
+  export orewyn:block/behaviour@0.1.0;
 }

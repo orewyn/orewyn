@@ -7,6 +7,7 @@
 use alloc::vec::Vec;
 use core::any::Any;
 
+use self::blocks::BlockInstance;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::events::convert::RawReaction;
@@ -14,8 +15,10 @@ use crate::events::{Decision, Raised, WorldEvent};
 use crate::hooks::{StateEntry, StateHooks};
 use crate::plugin::{Handlers, Plugin};
 
+mod blocks;
+
 /// Every plugin that has handlers and hooks is an instance. Not for plugin code.
-pub trait Instance: Any {
+pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::start`].
     fn start(&mut self, ctx: &mut Ctx) -> Result<(), Error>;
     /// See [`Handlers::decide`].

@@ -26,11 +26,13 @@ pub mod gate;
 pub mod gate_run;
 pub mod library;
 pub mod metric;
+pub mod reaction;
 pub mod report;
 pub mod rng;
 pub mod runner;
 pub mod scenario;
 pub mod schedule;
+pub mod speedup;
 pub mod suite;
 pub mod swarm;
 

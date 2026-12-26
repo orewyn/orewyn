@@ -26,6 +26,18 @@ interface read {
   /// The block states at positions.
   blocks: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
 
+  /// The block states of one section of 16 by 16 by 16 blocks. `x`, `y` and `z` are section
+  /// positions: block positions divided by 16, rounded down. `known` is the version of the copy
+  /// that the caller holds, or 0 for none.
+  ///
+  /// The answer is empty when the section is still at `known`. Otherwise it is the version as a
+  /// little-endian `u64`, then 4096 block state IDs as little-endian `u32`, at `y * 256 + z * 16
+  /// + x` of the position in the section. A section that cannot be read (its chunk is neither
+  /// loaded nor fetched, or it is outside the height of the world) is a version of 0 and no
+  /// states. The version of a loaded section goes up each time its blocks change, and also
+  /// when its chunk is loaded again. A fetched chunk has version 0 with states.
+  section: func(target: world-handle, x: s32, y: s32, z: s32, known: u64) -> result<list<u8>, string>;
+
   /// The biomes at positions.
   biomes: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
 

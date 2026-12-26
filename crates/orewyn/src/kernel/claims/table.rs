@@ -1,0 +1,187 @@
+//! Which block states of a world a plugin holds, by hook. The table is made again when the
+//! plugins that claim blocks change.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::packed;
+
+use crate::plugin::{BlockHook, PluginId};
+
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::slot::PluginSlot;
+
+/// The plugin that holds each hook of a state, as its number, or 0.
+type Owners = [u16; BlockHook::COUNT];
+
+/// A plugin that claims blocks, as the tables were made from it.
+#[derive(Debug)]
+struct Claimant {
+    id: PluginId,
+    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    select: crate::plugin::WorldSelect,
+}
+
+/// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
+/// instance.
+fn claims(slot: &PluginSlot) -> bool {
+    slot.on && !slot.manifest.blocks.is_empty()
+}
+
+impl Claimant {
+    fn new(slot: &PluginSlot) -> Self {
+        Self {
+            id: slot.manifest.id.clone(),
+            blocks: slot.manifest.blocks.clone(),
+            select: slot.select.clone(),
+        }
+    }
+
+    fn is(&self, slot: &PluginSlot) -> bool {
+        self.id == slot.manifest.id
+            && self.select == slot.select
+            && self.blocks == slot.manifest.blocks
+    }
+}
+
+/// The plugins that claim blocks, and what each has read of the worlds.
+#[derive(Default)]
+pub(crate) struct Claims {
+    claimants: Vec<Claimant>,
+    /// Rises when the claimants change, so that each world makes its table again.
+    stamp: u64,
+    pub(super) held: BTreeMap<(PluginId, String), super::level::Held>,
+}
+
+impl Claims {
+    /// Takes the claimants from the running plugins.
+    pub(crate) fn update(&mut self, slots: &[PluginSlot]) {
+        let now = || slots.iter().filter(|s| claims(s));
+        // Asked in every tick, so without a copy of anything while nothing changed.
+        let same = now().count() == self.claimants.len()
+            && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
+        if same {
+            return;
+        }
+        self.claimants = now().map(Claimant::new).collect();
+        self.stamp = self.stamp.wrapping_add(1);
+        let claims = &self.claimants;
+        self.held
+            .retain(|(id, _), _| claims.iter().any(|c| c.id == *id));
+    }
+
+    pub(super) fn id(&self, owner: u16) -> Option<&PluginId> {
+        let at = usize::from(owner).checked_sub(1)?;
+        self.claimants.get(at).map(|c| &c.id)
+    }
+
+    /// Makes the table of a world again, if the claimants changed since it was made.
+    pub(crate) fn apply(&self, world: &str, chunks: &mut WorldChunks) {
+        if chunks.ticks.claimed.stamp == self.stamp {
+            return;
+        }
+        let sees = |c: &&Claimant| c.select.selects(world);
+        let mine: Vec<(u16, &Claimant)> = (1..)
+            .zip(&self.claimants)
+            .filter(|(_, c)| sees(c))
+            .collect();
+        let owner = owners(chunks, &mine);
+        let native = &chunks.ticks.randomly;
+        let random = BlockHook::RandomTick as usize;
+        let claimed = |s: usize| owner.get(s).and_then(|o| o.get(random)) != Some(&0);
+        let active = (0..owner.len())
+            .map(|s| claimed(s) || native.get(s) == Some(&true))
+            .collect();
+        chunks.ticks.claimed = Claimed {
+            stamp: self.stamp,
+            owner,
+            active,
+            starts: Vec::new(),
+        };
+    }
+}
+
+/// By state ID, the plugins that hold its hooks; empty when no state is claimed.
+fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
+    let Some(registry) = chunks.registry() else {
+        return Vec::new();
+    };
+    for (_, c) in claimants {
+        for block in c.blocks.keys() {
+            if !registry.block_names().contains(block) {
+                tracing::warn!(plugin.id = %c.id, "the plugin claims `{block}`, which is no block");
+            }
+        }
+    }
+    let count = u32::try_from(registry.state_count()).unwrap_or(u32::MAX);
+    let all: Vec<Owners> = (0..count)
+        .map(|state| {
+            let mut owners = Owners::default();
+            let name = registry.block_name(state);
+            for (number, c) in claimants {
+                for &hook in name.and_then(|n| c.blocks.get(n)).into_iter().flatten() {
+                    if let Some(o) = owners.get_mut(hook as usize) {
+                        *o = *number;
+                    }
+                }
+            }
+            owners
+        })
+        .collect();
+    if all.iter().all(|o| *o == Owners::default()) {
+        return Vec::new();
+    }
+    all
+}
+
+/// One thing that happened to a claimed block and waits for its plugin.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Start {
+    pub(super) owner: u16,
+    pub(super) hook: BlockHook,
+    pub(super) at: u64,
+    /// The second word of the hooks that have one.
+    pub(super) data: Option<u64>,
+}
+
+/// The claims of one world.
+#[derive(Debug, Default)]
+pub(crate) struct Claimed {
+    stamp: u64,
+    /// By state ID, the plugins that hold its hooks; empty when no state is claimed.
+    owner: Vec<Owners>,
+    /// By state ID, whether random ticks reach it, natively or by a claim; empty when no
+    /// state is claimed.
+    pub(crate) active: Vec<bool>,
+    /// What waits for the plugins, in the order it happened.
+    pub(super) starts: Vec<Start>,
+}
+
+impl Claimed {
+    /// The number of the plugin that holds a hook of a state.
+    pub(crate) fn owner(&self, state: u32, hook: BlockHook) -> Option<u16> {
+        let owners = self.owner.get(state as usize)?;
+        owners.get(hook as usize).copied().filter(|&o| o != 0)
+    }
+
+    /// Notes that a hook of the block of `state` at `pos` is due, if a plugin claims it.
+    pub(crate) fn note(
+        &mut self,
+        state: u32,
+        hook: BlockHook,
+        pos: Pos,
+        data: Option<u64>,
+    ) -> bool {
+        let Some(owner) = self.owner(state, hook) else {
+            return false;
+        };
+        let at = packed::block(pos);
+        self.starts.push(Start {
+            owner,
+            hook,
+            at,
+            data,
+        });
+        true
+    }
+}

@@ -34,6 +34,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         });
     }
     cluster::services(m, &invalid)?;
+    super::blocks::check(m).map_err(&invalid)?;
     for contract in m.requires.keys() {
         if m.optional.contains_key(contract) {
             return Err(invalid(format!("{contract} is both required and optional")));
@@ -203,4 +204,17 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// Refuses the `[scaling]` table, which is gone.
+pub(super) fn no_scaling(scaling: Option<&toml::Value>, plugin: &str) -> Result<(), ManifestError> {
+    if scaling.is_none() {
+        return Ok(());
+    }
+    Err(ManifestError::Unsupported {
+        plugin: plugin.to_owned(),
+        reason:
+            "`[scaling] safe` is gone: the plugin now runs once, so delete the `[scaling]` table"
+                .to_owned(),
+    })
 }

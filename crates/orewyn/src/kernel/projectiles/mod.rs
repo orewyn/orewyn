@@ -26,6 +26,7 @@ mod fishing;
 mod flight;
 mod glider;
 mod hit;
+mod impact;
 mod launch;
 mod loyalty;
 mod numbers;
@@ -36,6 +37,7 @@ mod riptide;
 mod rocket;
 mod rocket_burst;
 mod saving;
+mod shoot;
 mod sound;
 mod step;
 mod strike;
@@ -47,7 +49,9 @@ mod trident;
 mod wind;
 
 pub(crate) use ammo::is_arrow;
+pub(crate) use bow::Draw;
 pub use flight::Flight;
+pub(crate) use impact::Impacted;
 pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
 pub(crate) use thrown::Thrown;
@@ -72,6 +76,8 @@ pub(crate) struct Shot {
     rocket: Option<rocket::Rocket>,
     /// What a thrown potion or a tipped arrow does, read off the item when it was thrown.
     potion: Option<Box<Potion>>,
+    /// What plugins have to do with its hit.
+    wait: impact::Wait,
 }
 
 /// What only arrows and tridents keep: what stays in a block and can be picked up.
@@ -123,7 +129,7 @@ pub(crate) struct Projectiles {
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.
-    draws: BTreeMap<EntityId, bow::Draw>,
+    draws: BTreeMap<EntityId, Draw>,
     /// The area effect clouds that lingering potions left.
     clouds: BTreeMap<EntityId, cloud::Cloud>,
     /// The players who spin with a Riptide trident, with the tick at which each stops.

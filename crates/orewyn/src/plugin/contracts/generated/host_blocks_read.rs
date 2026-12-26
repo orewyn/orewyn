@@ -26,6 +26,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "state-id",
         "state-name",
         "blocks",
+        "section",
         "biomes",
         "height",
         "collide",
@@ -55,6 +56,19 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn blocks(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError>;
+    /// `section`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn section(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        known: u64,
+    ) -> Result<Vec<u8>, ContractError>;
     /// `biomes`.
     ///
     /// # Errors
@@ -111,6 +125,19 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.blocks(target, positions)
+    }
+    fn section(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        known: u64,
+    ) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.section(target, x, y, z, known)
     }
     fn biomes(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         if !self.handles.is_valid(target) {
@@ -175,6 +202,16 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.blocks(target, positions).map(Value::from)
             }
+            "section" => {
+                let mut a = Args::new("section", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let known = a.u64()?;
+                a.done()?;
+                self.0.section(target, x, y, z, known).map(Value::from)
+            }
             "biomes" => {
                 let mut a = Args::new("biomes", args);
                 let target = a.handle()?;
@@ -238,6 +275,25 @@ impl BlocksRead for Proxy {
             self.0
                 .call("blocks", vec![Value::from(target), Value::from(positions)])?,
         )
+    }
+    fn section(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        known: u64,
+    ) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call(
+            "section",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+                Value::from(known),
+            ],
+        )?)
     }
     fn biomes(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         from_value(
