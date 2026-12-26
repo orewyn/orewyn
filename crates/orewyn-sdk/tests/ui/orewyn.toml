@@ -9,6 +9,8 @@ sets = ["motd"]
 
 [plugin.events."orewyn:world/entity-spawned"]
 
+[plugin.events."orewyn:world/player-entered"]
+
 [plugin.events."orewyn:world/chunk-generated"]
 
 [plugin.events."orewyn:player/connection"]
