@@ -7,7 +7,9 @@ use super::Raised;
 use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
 use super::click;
-use super::command::{CommandCall, PlayerCommand, PlayerCommandSuggest};
+use super::command::{
+    CommandCall, CommandHeard, CommandSource, PlayerCommand, PlayerCommandSuggest,
+};
 use super::custom_click;
 use super::dialog::{DialogValue, PlayerDialogAnswer};
 use super::interaction::{PlayerHeldSlot, PlayerPayload};
@@ -23,7 +25,10 @@ use crate::world::orewyn::player::events as pe;
 
 /// The typed event of a command of standard input or RCON.
 pub(super) fn console(c: pe::ConsoleCommand) -> Raised {
-    command(None, Some(c.console), 0, c.command)
+    let call = c.command.call.as_ref();
+    let sender = call.and_then(|call| call.source.sender);
+    let sender = sender.map(PlayerHandle::from_wit);
+    command(sender, Some(c.console), 0, c.command)
 }
 
 fn command(
@@ -170,7 +175,23 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         }),
         pe::CommandValue::Absent => Arg::Absent,
     };
+    let source = call.source;
+    let (x, y, z) = source.position;
+    let source = CommandSource {
+        sender: source.sender.map(PlayerHandle::from_wit),
+        executor: source.executor.map(entity),
+        world: source.world,
+        position: [x, y, z],
+        rotation: [source.rotation.0, source.rotation.1],
+        level: source.level,
+        heard: match source.heard {
+            pe::CommandHeard::All => CommandHeard::All,
+            pe::CommandHeard::NoFailures => CommandHeard::NoFailures,
+            pe::CommandHeard::Nothing => CommandHeard::Nothing,
+        },
+    };
     CommandCall {
+        source,
         pattern: call.pattern,
         args: call.args.into_iter().map(value).collect(),
     }

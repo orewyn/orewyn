@@ -24,6 +24,8 @@ struct Waiting {
     reply: Option<oneshot::Sender<String>>,
     /// Whether its event is over.
     done: bool,
+    /// What the plugin said its result is.
+    result: Option<i32>,
 }
 
 /// The plugin commands of the console and RCON that are under way.
@@ -39,7 +41,38 @@ pub(crate) struct Consoles {
     queued: bool,
 }
 
+impl Consoles {
+    /// Starts to collect what a plugin says to a command, and returns its number.
+    pub(super) fn open(&mut self, reply: Option<oneshot::Sender<String>>) -> u32 {
+        self.next = self.next.wrapping_add(1);
+        self.waiting.push(Waiting {
+            console: self.next,
+            said: String::new(),
+            reply,
+            done: false,
+            result: None,
+        });
+        self.next
+    }
+
+    /// Ends the command `console`: what its plugin said and the result it gave.
+    pub(super) fn close(&mut self, console: u32) -> (String, Option<i32>) {
+        let found = self.waiting.iter().position(|w| w.console == console);
+        let found = found.map(|at| self.waiting.remove(at));
+        found.map_or_else(Default::default, |w| (w.said, w.result))
+    }
+}
+
 impl State {
+    /// Keeps the result that a plugin gives a command.
+    pub(super) fn console_result(&mut self, console: u32, value: i32) {
+        for waiting in &mut self.consoles.waiting {
+            if waiting.console == console {
+                waiting.result = Some(value);
+            }
+        }
+    }
+
     /// Whether the declaration of a syntax says `needs_player`.
     pub(super) fn needs_player(&self, name: &str, syntax: &Syntax) -> bool {
         self.manifests()
@@ -88,24 +121,18 @@ impl State {
     ) -> Result<(), String> {
         let name = &spec.name;
         let syntax = spec.syntaxes.get(i.syntax);
-        if syntax.is_some_and(|s| self.needs_player(name, s)) {
+        let player = by.executor.is_some_and(|e| self.player_id(e).is_some());
+        if !player && syntax.is_some_and(|s| self.needs_player(name, s)) {
             return Err(format!("The command {name} needs a player"));
         }
         let call = self.call_of(by, spec, i)?;
-        self.consoles.next = self.consoles.next.wrapping_add(1);
-        let console = self.consoles.next;
+        let console = self.consoles.open(None);
         let command = ConsoleCommand {
             console,
             line: line.strip_prefix('/').unwrap_or(line).to_owned(),
             call,
         };
         self.consoles.raise.push((name.clone(), command));
-        self.consoles.waiting.push(Waiting {
-            console,
-            said: String::new(),
-            reply: None,
-            done: false,
-        });
         self.consoles.queued = true;
         Ok(())
     }
