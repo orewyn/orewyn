@@ -141,7 +141,7 @@ impl EdgeLink {
                 Fed::Nothing
             }
             Input::Client { uuid, change } => {
-                self.client(uuid, change);
+                self.queue_change(uuid, change);
                 Fed::Nothing
             }
             Input::Console(line) => {
