@@ -19,17 +19,15 @@ impl Counter {
 
     /// Called before a reload, and at intervals so that a trap can restore the last good state.
     #[orewyn::save]
-    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
-        Ok(vec![StateEntry::instance(self.pings.to_le_bytes().to_vec())])
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
+        Ok(self.pings.to_le_bytes().to_vec())
     }
 
     /// Called on the new copy with what `save` returned.
     #[orewyn::restore]
-    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, entries: Vec<StateEntry>) -> Result<(), Error> {
-        for entry in entries {
-            if let Ok(bytes) = <[u8; 4]>::try_from(entry.bytes.as_slice()) {
-                self.pings = u32::from_le_bytes(bytes);
-            }
+    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, state: Vec<u8>) -> Result<(), Error> {
+        if let Ok(bytes) = <[u8; 4]>::try_from(state.as_slice()) {
+            self.pings = u32::from_le_bytes(bytes);
         }
         Ok(())
     }

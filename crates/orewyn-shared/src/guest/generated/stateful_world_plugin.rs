@@ -24209,7 +24209,7 @@ pub mod exports {
     pub mod orewyn {
         pub mod lifecycle {
             /// Save and restore of a plugin's memory state, for hot reload and for the
-            /// restore after a trap ([ADR 0077](../../../docs/adr/0077-the-lifecycle-contract-and-state-entries.md)).
+            /// restore after a trap ([ADR i1585](../../../docs/adr/i1585-the-state-of-a-plugin-is-one-piece.md)).
             /// The bytes are the plugin's own serialisation; the host stores them and
             /// never reads them.
             ///
@@ -24222,55 +24222,6 @@ pub mod exports {
                     super::super::super::super::__link_custom_section_describing_imports;
 
                 use super::super::super::super::_rt;
-                /// A section: 8 by 8 chunks of a world.
-                #[derive(Clone)]
-                pub struct WorldSection {
-                    pub world: _rt::String,
-                    pub x: i32,
-                    pub z: i32,
-                }
-                impl ::core::fmt::Debug for WorldSection {
-                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                        f.debug_struct("WorldSection")
-                            .field("world", &self.world)
-                            .field("x", &self.x)
-                            .field("z", &self.z)
-                            .finish()
-                    }
-                }
-                /// Who owns an entry: the whole instance, one world, or one section of a world.
-                #[derive(Clone)]
-                pub enum ScopeKey {
-                    Instance,
-                    World(_rt::String),
-                    Section(WorldSection),
-                }
-                impl ::core::fmt::Debug for ScopeKey {
-                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                        match self {
-                            ScopeKey::Instance => f.debug_tuple("ScopeKey::Instance").finish(),
-                            ScopeKey::World(e) => {
-                                f.debug_tuple("ScopeKey::World").field(e).finish()
-                            }
-                            ScopeKey::Section(e) => {
-                                f.debug_tuple("ScopeKey::Section").field(e).finish()
-                            }
-                        }
-                    }
-                }
-                #[derive(Clone)]
-                pub struct Entry {
-                    pub key: ScopeKey,
-                    pub bytes: _rt::Vec<u8>,
-                }
-                impl ::core::fmt::Debug for Entry {
-                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                        f.debug_struct("Entry")
-                            .field("key", &self.key)
-                            .field("bytes", &self.bytes)
-                            .finish()
-                    }
-                }
                 #[doc(hidden)]
                 #[allow(non_snake_case, unused_unsafe)]
                 pub unsafe fn _export_save_cabi<T_: Guest>() -> *mut u8 {
@@ -24282,101 +24233,29 @@ pub mod exports {
                         match result0 {
                             Ok(e) => {
                                 *ptr1.add(0).cast::<u8>() = (0i32) as u8;
-                                let vec7 = e;
-                                let len7 = vec7.len();
-                                let layout7 = _rt::alloc::Layout::from_size_align(
-                                    vec7.len() * (8 + 5 * ::core::mem::size_of::<*const u8>()),
-                                    ::core::mem::size_of::<*const u8>(),
-                                )
-                                .unwrap();
-                                let (result7, _cleanup7) = wit_bindgen::rt::Cleanup::new(layout7);
-                                if let Some(cleanup) = _cleanup7 {
-                                    cleanup.forget();
-                                }
-                                for (i, e) in vec7.into_iter().enumerate() {
-                                    let base = result7
-                                        .add(i * (8 + 5 * ::core::mem::size_of::<*const u8>()));
-                                    {
-                                        let Entry {
-                                            key: key2,
-                                            bytes: bytes2,
-                                        } = e;
-                                        match key2 {
-                                            ScopeKey::Instance => {
-                                                *base.add(0).cast::<u8>() = (0i32) as u8;
-                                            }
-                                            ScopeKey::World(e) => {
-                                                *base.add(0).cast::<u8>() = (1i32) as u8;
-                                                let vec3 = (e.into_bytes()).into_boxed_slice();
-                                                let ptr3 = vec3.as_ptr().cast::<u8>();
-                                                let len3 = vec3.len();
-                                                ::core::mem::forget(vec3);
-                                                *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len3;
-                                                *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr3.cast_mut();
-                                            }
-                                            ScopeKey::Section(e) => {
-                                                *base.add(0).cast::<u8>() = (2i32) as u8;
-                                                let WorldSection {
-                                                    world: world4,
-                                                    x: x4,
-                                                    z: z4,
-                                                } = e;
-                                                let vec5 = (world4.into_bytes()).into_boxed_slice();
-                                                let ptr5 = vec5.as_ptr().cast::<u8>();
-                                                let len5 = vec5.len();
-                                                ::core::mem::forget(vec5);
-                                                *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len5;
-                                                *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr5.cast_mut();
-                                                *base
-                                                    .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<i32>() = _rt::as_i32(x4);
-                                                *base
-                                                    .add(
-                                                        4 + 3 * ::core::mem::size_of::<*const u8>(),
-                                                    )
-                                                    .cast::<i32>() = _rt::as_i32(z4);
-                                            }
-                                        }
-                                        let vec6 = <_ as Into<_rt::Vec<_>>>::into(bytes2)
-                                            .into_boxed_slice();
-                                        let ptr6 = vec6.as_ptr().cast::<u8>();
-                                        let len6 = vec6.len();
-                                        ::core::mem::forget(vec6);
-                                        *base
-                                            .add(8 + 4 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len6;
-                                        *base
-                                            .add(8 + 3 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = ptr6.cast_mut();
-                                    }
-                                }
+                                let vec2 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                let ptr2 = vec2.as_ptr().cast::<u8>();
+                                let len2 = vec2.len();
+                                ::core::mem::forget(vec2);
                                 *ptr1
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len7;
+                                    .cast::<usize>() = len2;
                                 *ptr1
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result7;
+                                    .cast::<*mut u8>() = ptr2.cast_mut();
                             }
                             Err(e) => {
                                 *ptr1.add(0).cast::<u8>() = (1i32) as u8;
-                                let vec8 = (e.into_bytes()).into_boxed_slice();
-                                let ptr8 = vec8.as_ptr().cast::<u8>();
-                                let len8 = vec8.len();
-                                ::core::mem::forget(vec8);
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
                                 *ptr1
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len8;
+                                    .cast::<usize>() = len3;
                                 *ptr1
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = ptr8.cast_mut();
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
                             }
                         };
                         ptr1
@@ -24395,59 +24274,18 @@ pub mod exports {
                                 let l2 = *arg0
                                     .add(2 * ::core::mem::size_of::<*const u8>())
                                     .cast::<usize>();
-                                let base11 = l1;
-                                let len11 = l2;
-                                for i in 0..len11 {
-                                    let base = base11
-                                        .add(i * (8 + 5 * ::core::mem::size_of::<*const u8>()));
-                                    {
-                                        let l3 = i32::from(*base.add(0).cast::<u8>());
-                                        match l3 {
-                                            0 => (),
-                                            1 => {
-                                                let l4 = *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>();
-                                                let l5 = *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>();
-                                                _rt::cabi_dealloc(l4, l5, 1);
-                                            }
-                                            _ => {
-                                                let l6 = *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>();
-                                                let l7 = *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>();
-                                                _rt::cabi_dealloc(l6, l7, 1);
-                                            }
-                                        }
-                                        let l8 = *base
-                                            .add(8 + 3 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>();
-                                        let l9 = *base
-                                            .add(8 + 4 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>();
-                                        let base10 = l8;
-                                        let len10 = l9;
-                                        _rt::cabi_dealloc(base10, len10 * 1, 1);
-                                    }
-                                }
-                                _rt::cabi_dealloc(
-                                    base11,
-                                    len11 * (8 + 5 * ::core::mem::size_of::<*const u8>()),
-                                    ::core::mem::size_of::<*const u8>(),
-                                );
+                                let base3 = l1;
+                                let len3 = l2;
+                                _rt::cabi_dealloc(base3, len3 * 1, 1);
                             }
                             _ => {
-                                let l12 = *arg0
+                                let l4 = *arg0
                                     .add(::core::mem::size_of::<*const u8>())
                                     .cast::<*mut u8>();
-                                let l13 = *arg0
+                                let l5 = *arg0
                                     .add(2 * ::core::mem::size_of::<*const u8>())
                                     .cast::<usize>();
-                                _rt::cabi_dealloc(l12, l13, 1);
+                                _rt::cabi_dealloc(l4, l5, 1);
                             }
                         }
                     }
@@ -24463,109 +24301,39 @@ pub mod exports {
                     unsafe {
                         #[cfg(target_family = "wasm")]
                         _rt::run_ctors_once();
-                        let result15 = {
+                        let result2 = {
                             let len0 = arg1;
                             let bytes0 = _rt::Vec::from_raw_parts(arg0.cast(), len0, len0);
-                            let base14 = arg2;
-                            let len14 = arg3;
-                            let mut result14 = _rt::Vec::with_capacity(len14);
-                            for i in 0..len14 {
-                                let base =
-                                    base14.add(i * (8 + 5 * ::core::mem::size_of::<*const u8>()));
-                                let e14 = {
-                                    let l1 = i32::from(*base.add(0).cast::<u8>());
-                                    let v10 = match l1 {
-                                        0 => ScopeKey::Instance,
-                                        1 => {
-                                            let e10 = {
-                                                let l2 = *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>();
-                                                let l3 = *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>();
-                                                let len4 = l3;
-                                                let bytes4 =
-                                                    _rt::Vec::from_raw_parts(l2.cast(), len4, len4);
-
-                                                _rt::string_lift(bytes4)
-                                            };
-                                            ScopeKey::World(e10)
-                                        }
-                                        n => {
-                                            debug_assert_eq!(n, 2, "invalid enum discriminant");
-                                            let e10 = {
-                                                let l5 = *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>();
-                                                let l6 = *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>();
-                                                let len7 = l6;
-                                                let bytes7 =
-                                                    _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
-                                                let l8 = *base
-                                                    .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<i32>();
-                                                let l9 = *base
-                                                    .add(
-                                                        4 + 3 * ::core::mem::size_of::<*const u8>(),
-                                                    )
-                                                    .cast::<i32>();
-
-                                                WorldSection {
-                                                    world: _rt::string_lift(bytes7),
-                                                    x: l8,
-                                                    z: l9,
-                                                }
-                                            };
-                                            ScopeKey::Section(e10)
-                                        }
-                                    };
-                                    let l11 = *base
-                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<*mut u8>();
-                                    let l12 = *base
-                                        .add(8 + 4 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<usize>();
-                                    let len13 = l12;
-
-                                    Entry {
-                                        key: v10,
-                                        bytes: <_ as From<_rt::Vec<_>>>::from(
-                                            _rt::Vec::from_raw_parts(l11.cast(), len13, len13),
-                                        ),
-                                    }
-                                };
-                                result14.push(e14);
-                            }
-                            _rt::cabi_dealloc(
-                                base14,
-                                len14 * (8 + 5 * ::core::mem::size_of::<*const u8>()),
-                                ::core::mem::size_of::<*const u8>(),
-                            );
-                            T_::restore(_rt::string_lift(bytes0), result14)
+                            let len1 = arg3;
+                            T_::restore(
+                                _rt::string_lift(bytes0),
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg2.cast(),
+                                    len1,
+                                    len1,
+                                )),
+                            )
                         };
-                        let ptr16 = (&raw mut _RET_AREA.0).cast::<u8>();
-                        match result15 {
+                        let ptr3 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result2 {
                             Ok(_) => {
-                                *ptr16.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr3.add(0).cast::<u8>() = (0i32) as u8;
                             }
                             Err(e) => {
-                                *ptr16.add(0).cast::<u8>() = (1i32) as u8;
-                                let vec17 = (e.into_bytes()).into_boxed_slice();
-                                let ptr17 = vec17.as_ptr().cast::<u8>();
-                                let len17 = vec17.len();
-                                ::core::mem::forget(vec17);
-                                *ptr16
+                                *ptr3.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec4 = (e.into_bytes()).into_boxed_slice();
+                                let ptr4 = vec4.as_ptr().cast::<u8>();
+                                let len4 = vec4.len();
+                                ::core::mem::forget(vec4);
+                                *ptr3
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len17;
-                                *ptr16
+                                    .cast::<usize>() = len4;
+                                *ptr3
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = ptr17.cast_mut();
+                                    .cast::<*mut u8>() = ptr4.cast_mut();
                             }
                         };
-                        ptr16
+                        ptr3
                     }
                 }
                 #[doc(hidden)]
@@ -24589,15 +24357,16 @@ pub mod exports {
                 }
                 pub trait Guest {
                     /// Called on the live copy, between two ticks, every `save-interval-ticks`
-                    /// ticks and before a reload.
+                    /// ticks and before a reload. An empty list means that there is no state.
                     #[allow(async_fn_in_trait)]
-                    fn save() -> ::core::result::Result<_rt::Vec<Entry>, _rt::String>;
-                    /// Called on the new copy after `start`. `from-version` is the version of
-                    /// the plugin that saved, so new code can read an old format.
+                    fn save() -> ::core::result::Result<_rt::Vec<u8>, _rt::String>;
+                    /// Called on the new copy after `start`, with what `save` returned, unless
+                    /// that is empty. `from-version` is the version of the plugin that saved, so
+                    /// new code can read an old format.
                     #[allow(async_fn_in_trait)]
                     fn restore(
                         from_version: _rt::String,
-                        entries: _rt::Vec<Entry>,
+                        state: _rt::Vec<u8>,
                     ) -> ::core::result::Result<(), _rt::String>;
                 }
                 #[doc(hidden)]
@@ -41908,7 +41677,6 @@ mod _rt {
     pub fn run_ctors_once() {
         wit_bindgen::rt::run_ctors_once();
     }
-    pub use alloc_crate::alloc;
     pub unsafe fn cabi_dealloc(ptr: *mut u8, size: usize, align: usize) {
         if size == 0 {
             return;
@@ -41918,6 +41686,7 @@ mod _rt {
             alloc::dealloc(ptr, layout);
         }
     }
+    pub use alloc_crate::alloc;
     extern crate alloc as alloc_crate;
 }
 
@@ -41950,8 +41719,8 @@ macro_rules! __export_stateful_world_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:stateful-world-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24217] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x8c\xbc\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24102] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x99\xbb\x01\x01A\x02\
 \x01A\x99\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -42487,20 +42256,17 @@ ssages\x91\x01\x04\0\x0atick-input\x03\0\x92\x01\x01p\xcf\0\x01p\xd5\0\x01p\x88\
 \x01k\x8b\x01\x01r\x04\x06writes\x94\x01\x08commands\x95\x01\x07decided\x96\x01\x07\
 verdict\x97\x01\x04\0\x0btick-output\x03\0\x98\x01\x01r\x02\x05reads\xe7\0\x09co\
 ntracts\xe7\0\x04\0\x0crequirements\x03\0\x9a\x01\x03\0\x19orewyn:plugin/types@0\
-.4.0\x05Z\x01B\x0e\x01r\x03\x05worlds\x01xz\x01zz\x04\0\x0dworld-section\x03\0\0\
-\x01q\x03\x08instance\0\0\x05world\x01s\0\x07section\x01\x01\0\x04\0\x09scope-ke\
-y\x03\0\x02\x01p}\x01r\x02\x03key\x03\x05bytes\x04\x04\0\x05entry\x03\0\x05\x01p\
-\x06\x01j\x01\x07\x01s\x01@\0\0\x08\x04\0\x04save\x01\x09\x01j\0\x01s\x01@\x02\x0c\
-from-versions\x07entries\x07\0\x0a\x04\0\x07restore\x01\x0b\x04\0\x1corewyn:life\
-cycle/state@0.1.0\x05[\x02\x03\06\x0crequirements\x02\x03\06\x0atick-input\x02\x03\
-\06\x0btick-output\x01B\x0f\x02\x03\x02\x01\\\x04\0\x0crequirements\x03\0\0\x02\x03\
-\x02\x01]\x04\0\x0atick-input\x03\0\x02\x02\x03\x02\x01^\x04\0\x0btick-output\x03\
-\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\
-\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\
-\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\x05_\x04\0)orewyn:plug\
-in/stateful-world-plugin@0.4.0\x04\0\x0b\x1b\x01\0\x15stateful-world-plugin\x03\0\
-\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bi\
-ndgen-rust\x060.64.1";
+.4.0\x05Z\x01B\x07\x01p}\x01j\x01\0\x01s\x01@\0\0\x01\x04\0\x04save\x01\x02\x01j\
+\0\x01s\x01@\x02\x0cfrom-versions\x05state\0\0\x03\x04\0\x07restore\x01\x04\x04\0\
+\x1corewyn:lifecycle/state@0.1.0\x05[\x02\x03\06\x0crequirements\x02\x03\06\x0at\
+ick-input\x02\x03\06\x0btick-output\x01B\x0f\x02\x03\x02\x01\\\x04\0\x0crequirem\
+ents\x03\0\0\x02\x03\x02\x01]\x04\0\x0atick-input\x03\0\x02\x02\x03\x02\x01^\x04\
+\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\x04\0\x04ini\
+t\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\x01s\x01@\
+\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\
+\x05_\x04\0)orewyn:plugin/stateful-world-plugin@0.4.0\x04\0\x0b\x1b\x01\0\x15sta\
+teful-world-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-compon\
+ent\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
             #[cfg(not(target_family = "wasm"))]
             const _: () = {

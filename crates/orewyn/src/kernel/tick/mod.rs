@@ -69,7 +69,7 @@ pub(crate) struct State {
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::kernel::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
-    pub parked: BTreeMap<PluginId, (String, Vec<crate::kernel::reload::StateEntry>)>,
+    pub parked: BTreeMap<PluginId, (String, Vec<u8>)>,
     pub pending_events: Vec<WorldEvent>,
     /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
