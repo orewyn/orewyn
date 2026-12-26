@@ -16,3 +16,5 @@ react = true
 
 [plugin.events."orewyn:player/exertion"]
 react = true
+
+[plugin.events."orewyn:world/player-entered"]
