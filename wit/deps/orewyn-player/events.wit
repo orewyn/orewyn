@@ -684,7 +684,8 @@ interface events {
     stale-moves: u32,
     /// Keep-alive answers that were dropped: nothing asked for them.
     unasked-replies: u32,
-    /// Packets that were dropped: a value is not a finite number.
+    /// Packets that were dropped: a value is not a finite number, or a position is
+    /// outside the range of the world.
     invalid: u32,
     /// The share of the packet budget that is used up, 0 to 100.
     budget-used: u32,

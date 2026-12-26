@@ -241,3 +241,10 @@ name = "nbt_file"
 path = "fuzz_targets/nbt_file.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "stored_nbt"
+path = "fuzz_targets/stored_nbt.rs"
+test = false
+doc = false
+bench = false

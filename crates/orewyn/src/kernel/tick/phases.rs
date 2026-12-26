@@ -79,18 +79,14 @@ impl State {
         }
     }
 
-    /// Events that a system call raised run in the next tick.
+    /// Events raised outside the chain run in the next tick.
     pub(crate) fn defer_raised(&mut self, raised: Vec<crate::kernel::events::chain::Raise>) {
-        for r in raised {
-            if self.catalog.definer(&r.event).is_some() {
-                self.deferred.push(New {
-                    event: r.event,
-                    world: String::new(),
-                    body: Body::Custom(r.payload),
-                    reply: None,
-                });
-            }
-        }
+        self.deferred.extend(raised.into_iter().map(|r| New {
+            event: r.event,
+            world: r.world,
+            body: Body::Custom(r.payload),
+            reply: None,
+        }));
     }
 
     /// Calls each plugin that has queries, a message or a due timer, once.

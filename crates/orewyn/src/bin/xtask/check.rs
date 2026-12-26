@@ -1,6 +1,8 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it lints what differs from main and runs
 //! only the tests of the changed files ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
+//! `--fast` leaves the tests out and `--tests` the static checks, so that the
+//! jobs of a pull request each run one half.
 
 use std::path::Path;
 use std::process::Command;
@@ -24,6 +26,11 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let fast = args.iter().any(|a| a == "--fast");
     let changed = args.iter().any(|a| a == "--changed");
+    let only_tests = args.iter().any(|a| a == "--tests");
+    ensure!(
+        !(fast && only_tests),
+        "--fast leaves the tests out and --tests runs nothing else: use one of them"
+    );
     ensure!(
         changed || fast || std::env::var_os(FULL).is_some(),
         "the full check is for the thread that watches main. Check your own change with \
@@ -40,7 +47,9 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if !fast && scope.tests_anything() {
         suite::tools_installed(&root)?;
     }
-    static_checks(&root, &members, &scope, !changed && !fast)?;
+    if !only_tests {
+        static_checks(&root, &members, &scope, !changed && !fast)?;
+    }
     if !fast {
         // Only the full check on main needs the parity recordings.
         suite::run(&root, &scope, !changed)?;

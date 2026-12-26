@@ -20,6 +20,7 @@ mod determinism;
 mod event_cost;
 #[path = "common/fixtures.rs"]
 mod fixtures;
+mod forged_events;
 mod grid;
 mod hostile;
 mod intake;

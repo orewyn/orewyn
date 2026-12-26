@@ -24506,7 +24506,8 @@ pub mod orewyn {
                 pub stale_moves: u32,
                 /// Keep-alive answers that were dropped: nothing asked for them.
                 pub unasked_replies: u32,
-                /// Packets that were dropped: a value is not a finite number.
+                /// Packets that were dropped: a value is not a finite number, or a position is
+                /// outside the range of the world.
                 pub invalid: u32,
                 /// The share of the packet budget that is used up, 0 to 100.
                 pub budget_used: u32,

@@ -1,7 +1,7 @@
 //! Writing a whole file so that a crash leaves the old one or the new one, and the free
 //! space of the disk that it goes to.
 
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
@@ -18,7 +18,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     };
     std::fs::create_dir_all(parent)?;
     let temp = temp_path(path)?;
-    let written = File::create(&temp).and_then(|mut file| {
+    let written = create_fresh(&temp).and_then(|mut file| {
         file.write_all(bytes)?;
         file.sync_all()
     });
@@ -31,6 +31,38 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]
     File::open(parent)?.sync_all()?;
     Ok(())
+}
+
+/// Creates the file at `path` new, for writing. A file or link that is there, such as the
+/// rest of a crashed write or a link out of a world from somewhere else, is removed, not
+/// written through.
+///
+/// # Errors
+///
+/// What is there cannot be removed, or the file cannot be created.
+pub(crate) fn create_fresh(path: &Path) -> io::Result<File> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    File::create_new(path)
+}
+
+/// Opens a file that is written in place, which may not be a link: a world from somewhere
+/// else could point it at any file of the instance's user.
+///
+/// # Errors
+///
+/// `path` is a link, or the open fails.
+pub(crate) fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<File> {
+    // ponytail: the check and the open are two steps, enough for a link that a world brought
+    // along. `O_NOFOLLOW` would also stop one that is planted while the instance runs.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(io::Error::other(
+            "it is a symbolic link, which is not written through",
+        ));
+    }
+    options.open(path)
 }
 
 /// The bytes that the instance's user can still write on the disk of `path`, or of its

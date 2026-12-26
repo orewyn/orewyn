@@ -8,6 +8,7 @@ As in the [coding standards](coding-standards.md), each rule names its guardrail
 
 | Who | What they control | What they must not reach |
 |---|---|---|
+| 2026-12-26 | The limits of a plugin copy ([#1415](https://github.com/orewyn/orewyn/issues/1415)) | The largest input of a call is now the copy's memory limit, at most 128 MiB, checked by Wasmtime before it reserves memory. One plugin no longer takes the pool places of another. No panic on any value: each limit traps the call or refuses the load. No config key; `memory-mib` keeps its default of 64. Nothing is logged but the trap. |
 | 2026-12-25 | The `set_jigsaw_block` and `jigsaw_generate` play packets, new packet handlers | Identifiers and texts are bounded by the generated codec; the kernel acts only for a creative player of operator level 2 or more on a jigsaw block; the pool is checked to be an ID that cannot leave its folder before a file is read; levels are clamped to 0 to 20 and pieces stay within 128 blocks, which bounds what one press copies and writes, on the tick, as vanilla does; nothing waits on the peer; no config key; only a failed pool is logged, with its ID. |
 | A network client before login | Any bytes on TCP 25565, from many addresses | An address of its choosing; memory, CPU or a queue place that grows with what it sends; another player's connection; the session service's patience |
 | A logged-in player | Every play packet, at any rate, with any value | Another player's state or connection; the kernel's queues; a panic; a position, item or permission the rules do not give |
@@ -33,8 +34,10 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: a plugin chooses the signature of its imports, so a host function never indexes its result slice, and an import that does not return the one `result` of its contract is refused when the plugin loads.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **test** (`wire/nbt/read/tests.rs`, fuzz target `stored_nbt`, [ADR i1417](../adr/i1417-stored-nbt-has-a-memory-budget.md)): one NBT value from a file takes at most 100 MiB of decoded memory, counted as for the network, so a small world or data file cannot fill the memory. **test** (`storage/anvil/template.rs`): a structure file that decompresses to over 8 MiB is refused.
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
-- **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
+- **review**: a number from outside is finite and in range before it reaches the kernel. Use checked arithmetic on outside values.
+- **test** (`crates/orewyn/tests/it/movement_range.rs`, [ADR i1424](../adr/i1424-refuse-a-position-outside-the-world.md)): `Acted::new` drops a position of a player or a vehicle that is not finite or is outside vanilla's range (3.0E7 blocks across, 2.0E7 up and down), also in a world without a physics provider.
 
 ### Resources and denial of service
 
@@ -72,6 +75,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
 - **test** (`orewyn::plugin::host`, `linker/tests.rs`): a permission reaches only the functions of its own contract. A component declares the function names of each import itself, so an import of a host contract with a function that the contract lacks does not load, and the host refuses such a call too.
 - **test** (`plugins/limits.rs`, `crates/orewyn/tests/it/kernel/hostile.rs`): each copy has a memory limit, a soft and a hard deadline and a state size limit; a copy that traps is restarted and, after `traps-before-disable`, disabled. A plugin that a world uses is not disabled: its failed work waits longer each time, up to 1 minute, so it cannot spin ([ADR i1702](../adr/i1702-a-critical-plugin-is-never-stopped.md)).
+- **test** (`orewyn::plugin::host`, `limits/tests.rs`, [ADR i1415](../adr/i1415-a-memory-limit-holds-for-the-whole-copy.md)): the memory limit holds for all memories of a copy together; what one call makes the host copy out of the plugin costs at most that limit, and is counted before it is reserved; one component has at most 8 core instances, 2 memories and 4 tables, and the pool has that share for every copy (CWE-770).
 - **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR 0681](../adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
@@ -82,6 +86,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - **test** (`saved_entities.rs`): a stored entity is run only with a finite position in its chunk and, for one of a plugin, only while that plugin runs with the same component versions; the rest is written back as it was. **review** ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the entity files are read by the lossless decoder within the region file limits.
 - **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR i1531](../adr/i1531-mob-bodies.md)).
+- **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
@@ -299,12 +304,14 @@ A test instance block reads the data packs of the default world and saves struct
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
+- **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
 
 ### Dependencies
 
-- **check, by hand** (`cargo deny check`, [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
+- **check** (`cargo deny check` in [GitHub Actions](../guides/github-actions.md), and by hand; [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
+- **check** (`zizmor` and `actionlint` in the job `Lint`): a workflow pins each action to a commit, takes a token that only reads, and puts no text of a pull request into a script. **review**: no workflow uses `pull_request_target`, reads a secret, or puts Mojang data in an artifact ([ADR i1765](../adr/i1765-github-actions-check-pull-requests.md)).
 - **check** (coding standards, "dependency versions"): one version requirement for each external crate in the whole workspace.
 - **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
 - **review**: a new dependency needs a line in [ADR 0009](../adr/0009-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
