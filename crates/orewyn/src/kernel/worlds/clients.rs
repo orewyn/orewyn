@@ -127,10 +127,8 @@ impl Worlds {
 
     /// The handles of every player who is online.
     pub(crate) fn online(&self) -> Vec<Handle> {
-        let Ok(dir) = self.dir.read() else {
-            return Vec::new();
-        };
-        let players = dir.player_client.iter();
+        let dir = self.dir.read().ok();
+        let players = dir.iter().flat_map(|d| d.player_client.iter());
         players.map(|(e, _)| self.handles.ensure(*e)).collect()
     }
 
