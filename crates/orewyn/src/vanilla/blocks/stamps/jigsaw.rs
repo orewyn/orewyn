@@ -118,10 +118,13 @@ fn build(
     };
     let mut plot = plot(world, lib, &pieces, all);
     plot.region.write_anywhere();
+    // As vanilla, which places with `BoundingBox.infinite()`: an entity of a template may
+    // stand outside its box, and is placed all the same.
+    let far = i32::MAX / 2;
     let site = Site {
         chunk_box: BBox {
-            min: [all.min[0], all.min[1] - MARGIN, all.min[2]],
-            max: [all.max[0], all.max[1] + MARGIN, all.max[2]],
+            min: [-far; 3],
+            max: [far; 3],
         },
         pivot: start.at,
     };

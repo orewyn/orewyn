@@ -82,7 +82,9 @@ async fn spawned(client: &mut TestClient, kind: &str) -> usize {
 
 #[tokio::test]
 async fn each_placed_jigsaw_brings_its_own_mobs() {
-    let extra = rcon() + &world("creative", 0.5, None);
+    // With this seed the first pick is a child, who stands outside its template's box.
+    let seed = "seed = \"1663341875487337577\"\n";
+    let extra = rcon() + &world("creative", 0.5, None) + seed;
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut console = console(&instance).await;
