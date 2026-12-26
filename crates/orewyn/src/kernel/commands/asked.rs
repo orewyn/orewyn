@@ -49,12 +49,23 @@ pub struct Asked {
     pub resolve: bool,
 }
 
+/// A player of level 3 or 4 typed a command of a plugin: the plugin may run lines for them
+/// at that level in the same tick.
+#[derive(Debug)]
+struct Grant {
+    tick: u64,
+    plugin: String,
+    sender: Uuid,
+    level: u8,
+}
+
 /// The bounds of the lines that plugins run.
 #[derive(Debug, Default)]
 pub(crate) struct Runs {
     depth: u32,
     tick: u64,
     count: u32,
+    grants: Vec<Grant>,
 }
 
 impl Runs {
@@ -73,8 +84,44 @@ impl State {
             .or_else(|| entity().map(|(k, _)| *k))
     }
 
+    /// Remembers that `by`, a player, typed the command `name` of a plugin.
+    pub(super) fn grant(&mut self, name: &str, by: &Source) {
+        let sender = by.player.and_then(|p| self.player_id(p));
+        let plugin = self.command_plugin(name);
+        let (Some(sender), Some(plugin)) = (sender, plugin) else {
+            return;
+        };
+        let tick = self.tick;
+        self.asked.grants.retain(|g| g.tick == tick);
+        if by.level > LEVEL {
+            self.asked.grants.push(Grant {
+                tick,
+                plugin,
+                sender,
+                level: by.level,
+            });
+        }
+    }
+
+    /// The level above [`LEVEL`] that the sender of `ask` gave its plugin in this tick, and
+    /// that they still have.
+    fn granted(&self, ask: &Asked) -> Option<u8> {
+        let sender = ask.sender?;
+        let player = *self.players.get(&sender)?;
+        let grant = self
+            .asked
+            .grants
+            .iter()
+            .find(|g| g.tick == self.tick && g.sender == sender && g.plugin == ask.plugin)?;
+        Some(grant.level.min(self.level_of(player)).max(LEVEL))
+    }
+
     fn asked_source(&self, ask: &Asked) -> Source {
-        let most = self.consoles.level(ask.console).unwrap_or(LEVEL);
+        let most = self
+            .consoles
+            .level(ask.console, &ask.plugin, ask.sender)
+            .or_else(|| self.granted(ask))
+            .unwrap_or(LEVEL);
         let world = if self.worlds.list().contains(&ask.world) {
             ask.world.clone()
         } else {

@@ -158,9 +158,6 @@ async fn a_plugin_runs_another_command_and_reads_its_result() {
             format!("Running function t:{function}\nFunction t:{function} returned {result}"),
         );
     }
-    // A line that a player's command runs has the level of a function at most.
-    run(&mut ann, "each @a[name=Ann] kick Ann").await;
-    assert_eq!(run(&mut ann, "msg Ann hi").await.len(), 1);
     // Bounded, and the instance goes on.
     console.run("forever").await;
     assert_eq!(console.run("ran").await, "Some((5, 1, true))");
