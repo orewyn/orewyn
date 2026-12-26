@@ -1,5 +1,5 @@
 //! The tab list functions of `host:display`
-//! ([ADR i0515](../../../../../docs/adr/i0515-plugins-control-the-tab-list.md)).
+//! ([ADR-0362](../../../../../docs/adr/ADR-0362-plugins-control-the-tab-list.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::{TabEntry, Text};

@@ -1,5 +1,5 @@
 //! The events of what a client does with its hands and channels
-//! ([ADR 0127](../../../../docs/adr/0127-interaction-and-payload-events.md)).
+//! ([ADR-0098](../../../../docs/adr/ADR-0098-interaction-and-payload-events.md)).
 //! A cancelled dig or use changes nothing, and the client gets the true blocks back.
 
 use alloc::string::String;

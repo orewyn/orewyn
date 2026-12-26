@@ -1,5 +1,5 @@
 //! The size budget of packets that carry item data or NBT from a client
-//! ([ADR 0203](../../../../docs/adr/0203-size-budget-for-client-data.md)).
+//! ([ADR-0154](../../../../docs/adr/ADR-0154-size-budget-for-client-data.md)).
 
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::serverbound::{

@@ -1,5 +1,5 @@
 //! The places that logins hold until they reach play
-//! ([ADR i0490](../../../../docs/adr/i0490-a-login-releases-only-its-own-place.md)).
+//! ([ADR-0350](../../../../docs/adr/ADR-0350-a-login-releases-only-its-own-place.md)).
 
 use std::collections::BTreeMap;
 

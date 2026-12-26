@@ -65,7 +65,7 @@ Rules:
 
 ## State machine
 
-Each event is a value that moves through typed states, as connections do ([ADR 0007](../adr/0007-typestate-connection.md)). An illegal transition does not compile.
+Each event is a value that moves through typed states, as connections do ([ADR-0006](../adr/ADR-0006-typestate-connection.md)). An illegal transition does not compile.
 
 | State | What happens | What handlers can do |
 |---|---|---|

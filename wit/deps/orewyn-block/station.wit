@@ -2,7 +2,7 @@ package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew` and `enchant`
-/// ([ADR i1534](../../../docs/adr/i1534-plugins-run-station-blocks.md)). The core keeps the
+/// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)). The core keeps the
 /// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
 /// is made, how long it takes and what it costs. Items are packed as in
 /// `host:inventory/read`. A plugin reads and writes blocks in these calls as in

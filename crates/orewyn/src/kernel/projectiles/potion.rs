@@ -1,6 +1,6 @@
 //! What a splash or lingering potion does where it bursts, as vanilla's
 //! `AbstractThrownPotion` and its two kinds
-//! ([ADR i0645](../../../../docs/adr/i0645-thrown-potions-burst-in-the-kernel.md)).
+//! ([ADR-0399](../../../../docs/adr/ADR-0399-thrown-potions-burst-in-the-kernel.md)).
 
 use orewyn_shared::world::behaviour::{BlockView, Effect as Cued, Pos};
 use orewyn_shared::world::physics::Aabb;

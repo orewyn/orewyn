@@ -1,6 +1,6 @@
 //! A replay of a world that changes by itself ends in the same state (milestone 0.2.3): water
 //! flows, sand falls, fire burns and wheat grows, from scheduled and random ticks
-//! ([ADR 0281](../../../../docs/adr/0281-scheduled-and-random-ticks.md)).
+//! ([ADR-0188](../../../../docs/adr/ADR-0188-scheduled-and-random-ticks.md)).
 
 use crate::common;
 

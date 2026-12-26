@@ -1,6 +1,6 @@
 //! The agent skills in a plugin crate: `cargo orewyn new` installs them and
 //! `cargo orewyn skills` updates them
-//! ([ADR 0099](../../../docs/adr/0099-installing-skills-with-cargo-orewyn-new.md)).
+//! ([ADR-0078](../../../docs/adr/ADR-0078-installing-skills-with-cargo-orewyn-new.md)).
 
 use std::fs;
 use std::path::{Path, PathBuf};

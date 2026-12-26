@@ -1,5 +1,5 @@
 //! Guard rails for the cost of an event
-//! ([ADR 0216](../../../../docs/adr/0216-events-under-load.md)): an event moves
+//! ([ADR-0163](../../../../docs/adr/ADR-0163-events-under-load.md)): an event moves
 //! as one pointer, and the inspector's records keep their names when they
 //! hold numbers.
 

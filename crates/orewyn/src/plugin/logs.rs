@@ -2,7 +2,7 @@
 //!
 //! A line has a size limit, and each plugin a number of lines of each level in a window of
 //! 10 seconds, so that a plugin cannot fill the log
-//! ([ADR i0291](../../../../docs/adr/i0291-limits-the-review-left-open.md)).
+//! ([ADR-0306](../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)).
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};

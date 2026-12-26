@@ -1,6 +1,6 @@
 //! `cargo xtask templates`: every template builds and passes `cargo orewyn test`
 //! after `cargo orewyn new`
-//! ([ADR 0092](../../docs/adr/0092-the-template-set.md)), and the first-party SDK
+//! ([ADR-0073](../../docs/adr/ADR-0073-the-template-set.md)), and the first-party SDK
 //! plugins pass clippy and `cargo orewyn test` in place.
 
 use anyhow::{Result, ensure};

@@ -1,5 +1,5 @@
 //! `[plugin.blocks]`: the pairs of a vanilla block and a hook that a plugin claims
-//! ([ADR i1532](../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)).
+//! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 use std::fmt;
 

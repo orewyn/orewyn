@@ -1,4 +1,4 @@
-//! `host:views` (ADR i1594): the view of the instance that a plugin reads.
+//! `host:views` (ADR-0578): the view of the instance that a plugin reads.
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

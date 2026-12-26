@@ -1,6 +1,6 @@
 //! What plugins decide about a player's other acts: `orewyn:player/step-on-block`,
 //! `edit-sign`, `edit-book`, `take-lectern-book`, `enchant-item` and `experience`
-//! ([ADR i1600](../../../../../docs/adr/i1600-interact-and-more-player-acts.md)). As for
+//! ([ADR-0580](../../../../../docs/adr/ADR-0580-interact-and-more-player-acts.md)). As for
 //! blocks and items, what no plugin watches happens at once, and what one watches changes
 //! nothing until the event is applied.
 

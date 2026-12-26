@@ -131,7 +131,7 @@ impl LightProps {
     ///
     /// The rows go from the text into fixed arrays and from there into classes: as a tree of
     /// JSON values the report took 48 MB to read
-    /// ([ADR 0266](../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+    /// ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
     ///
     /// # Errors
     ///

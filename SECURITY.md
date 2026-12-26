@@ -9,7 +9,7 @@ Do not open a public issue for a flaw that an attacker could use. Report it in p
 1. On GitHub, open the repository's **Security** tab and choose **Report a vulnerability**.
 2. Say what an attacker can do, how to reproduce it (a config, a packet capture, a plugin or a world file helps), and which commit you tested.
 
-You get an answer within 7 days. A confirmed flaw gets a regression test and a fix ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)), and the report is credited unless you ask otherwise. Public text does not describe a flaw before its fix is on `main`.
+You get an answer within 7 days. A confirmed flaw gets a regression test and a fix ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)), and the report is credited unless you ask otherwise. Public text does not describe a flaw before its fix is on `main`.
 
 ## What counts
 

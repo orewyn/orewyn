@@ -1,5 +1,5 @@
 //! `orewyn:player/effect-change`: a player is about to get or lose a status effect
-//! ([ADR i0961](../../../../docs/adr/i0961-effect-changes-wait-for-plugins.md)).
+//! ([ADR-0437](../../../../docs/adr/ADR-0437-effect-changes-wait-for-plugins.md)).
 
 use alloc::string::String;
 

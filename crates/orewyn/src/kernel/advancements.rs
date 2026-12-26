@@ -1,5 +1,5 @@
 //! What players do, told to their advancements
-//! ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
+//! ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 use orewyn_shared::world::behaviour::BlockView as _;
 use uuid::Uuid;

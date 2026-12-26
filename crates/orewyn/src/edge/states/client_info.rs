@@ -1,6 +1,6 @@
 //! What the client says about itself: its brand, its registered channels
 //! and its settings
-//! ([ADR 0114](../../../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR-0091](../../../../docs/adr/ADR-0091-client-information-and-latency.md)).
 
 use crate::model::{ClientChange, ClientInfo};
 use crate::protocol::generated::types::{

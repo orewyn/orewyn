@@ -1,5 +1,5 @@
 //! One plugin runs many mobs: the admin's limit, one call that reads them all, and spawn
-//! rules with conditions, several for a type, on biomes and structures (ADR i1530).
+//! rules with conditions, several for a type, on biomes and structures (ADR-0559).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

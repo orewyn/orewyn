@@ -6,15 +6,15 @@
 cargo xtask extract-data
 ```
 
-The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR 0012](../adr/0012-vanilla-data-not-committed.md) and [ADR 0664](../adr/0664-nothing-under-data-vanilla-is-tracked.md).
+The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md) and [ADR-0238](../adr/ADR-0238-nothing-under-data-vanilla-is-tracked.md).
 
 ## Stale data
 
-`extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR i0698](../adr/i0698-stale-vanilla-data-is-refused.md)).
+`extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
 ## Structure templates
 
-The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0211](../adr/0211-structure-templates-are-extracted-as-json.md)).
+The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR-0160](../adr/ADR-0160-structure-templates-are-extracted-as-json.md)).
 
 ## Advancements
 
@@ -22,7 +22,7 @@ The data generator does not write the structure templates. `extract-data` unpack
 
 ## Light data
 
-`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `crates/orewyn/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine, before and after random block changes (from `crates/orewyn/java/LightOracle.java`). `orewyn::vanilla::light` reads the first and its tests compare with the second ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)).
+`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `crates/orewyn/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine, before and after random block changes (from `crates/orewyn/java/LightOracle.java`). `orewyn::vanilla::light` reads the first and its tests compare with the second ([ADR-0090](../adr/ADR-0090-the-vanilla-light-engine-and-its-oracle.md)).
 
 ## Loot data
 

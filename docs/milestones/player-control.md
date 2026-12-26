@@ -2,7 +2,7 @@
 
 This is the prompt for the player control milestone. It follows the roadmap entry "Player control for plugins". A scarecrow guards the field: it stands among the crops, watches and chases off what does not belong. A plugin that polices players needs these features, and the owner put them on the critical path on 2026-12-21.
 
-Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far: kick, setback teleport, game mode and abilities ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)); client information, latency and the flying flag ([ADR 0114](../adr/0114-client-information-and-latency.md)); plugin settings. The tests run each function at instance, world and region scope. Open: settings that change on reload (a restart applies them).
+Status: planned on 2026-12-21. Runs beside the overworld milestone. Done so far: kick, setback teleport, game mode and abilities ([ADR-0089](../adr/ADR-0089-host-clients-and-the-setback-rule.md)); client information, latency and the flying flag ([ADR-0091](../adr/ADR-0091-client-information-and-latency.md)); plugin settings. The tests run each function at instance, world and region scope. Open: settings that change on reload (a restart applies them).
 
 ---
 

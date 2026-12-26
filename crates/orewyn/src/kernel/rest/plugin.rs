@@ -1,5 +1,5 @@
 //! What a plugin does with sleep and respawn points through `host:players/change`
-//! ([ADR i1661](../../../../../docs/adr/i1661-plugins-run-sleep-and-respawn-points.md)).
+//! ([ADR-0589](../../../../../docs/adr/ADR-0589-plugins-run-sleep-and-respawn-points.md)).
 //! What a plugin does itself raises no event, so no plugin asks itself.
 
 use orewyn_shared::world::behaviour::Pos;

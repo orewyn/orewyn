@@ -1,5 +1,5 @@
 //! The host contracts `host:placeholders/read` and `write`
-//! ([ADR i0534](../../../docs/adr/i0534-placeholders.md)).
+//! ([ADR-0378](../../../docs/adr/ADR-0378-placeholders.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};

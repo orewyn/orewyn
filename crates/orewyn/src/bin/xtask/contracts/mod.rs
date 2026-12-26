@@ -3,7 +3,7 @@
 //! Output: for each contract one Rust trait, a guard, an adapter and a proxy
 //! in `crates/orewyn/src/plugin/contracts/generated/`, and the guest bindings of
 //! each world in `crates/orewyn-shared/src/guest/generated/`
-//! ([ADR 0028](../../../docs/adr/0028-contract-generator-output.md)).
+//! ([ADR-0026](../../../docs/adr/ADR-0026-contract-generator-output.md)).
 
 use std::collections::BTreeMap;
 use std::fs;

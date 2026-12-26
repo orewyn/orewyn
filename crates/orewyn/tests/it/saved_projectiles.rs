@@ -1,4 +1,4 @@
-//! Arrows, tridents and thrown things are saved with their chunks (ADR i1124): they are there
+//! Arrows, tridents and thrown things are saved with their chunks (ADR-0464): they are there
 //! after a restart.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]

@@ -1,5 +1,5 @@
 //! Vanilla combat rules for any living entity, as pure functions on plain
-//! state ([ADR 0220](../../../../docs/adr/0220-pure-combat-rules.md)).
+//! state ([ADR-0166](../../../../docs/adr/ADR-0166-pure-combat-rules.md)).
 //!
 //! Nothing here knows a player connection, a packet or an event. The caller
 //! owns the entities, asks for a [`PendingHit`], lets an event change its

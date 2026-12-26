@@ -1,5 +1,5 @@
 //! Monster spawners: mobs appear around one while a player is near, by the settings that its
-//! block entity holds (ADR i1274).
+//! block entity holds (ADR-0505).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

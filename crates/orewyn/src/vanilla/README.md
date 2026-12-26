@@ -5,7 +5,7 @@
 
 # orewyn::vanilla
 
-Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR i0313](../../docs/adr/i0313-four-crates.md)):
+Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR-0312](../../docs/adr/ADR-0312-four-crates.md)):
 
 | Module | What it is |
 |---|---|
@@ -13,7 +13,7 @@ Purpose: the first-party vanilla providers, which make an orewyn world behave li
 | `light` | `vanilla:lighting`: initial sky and block light |
 | `blocks` | `vanilla:blocks`: placement states, shape updates, support rules |
 | `physics` | `vanilla:physics`: collision of a box with block shapes, and the movement of a player |
-| `spawning` | `vanilla:spawning`: the natural spawn cycle and despawning ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)) |
+| `spawning` | `vanilla:spawning`: the natural spawn cycle and despawning ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)) |
 | `mobs` | `vanilla:mobs`: the vanilla mobs that act, on shared behaviours ([AI design](../../../../docs/design/ai.md#vanilla-mobs)) |
 | `redstone` | The parity redstone engine of `vanilla:redstone`, on its own `Host` trait |
 | `loot` | The loot table engine |
@@ -26,7 +26,7 @@ Tests: unit tests next to the code, and one integration test binary for each mod
 
 ## `worldgen`
 
-Purpose: what vanilla world data drives in a running world. The core generates no vanilla terrain ([ADR i1535](../../../../docs/adr/i1535-the-core-does-not-generate-vanilla-terrain.md)).
+Purpose: what vanilla world data drives in a running world. The core generates no vanilla terrain ([ADR-0564](../../../../docs/adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 
 - `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
 - `math`: `strict_sin` and `strict_cos` (fdlibm, for arguments below 12), `sin` and `cos` (the `Mth` tables, built with a port of fdlibm's `sin`), `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, a port of fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs. The crate-private `math::java` holds Java's number conversions (`l2i`, `d2i`, `i2f` and the rest) and the conversions between `int` and `usize`; the generator has no cast lint exception, so it converts through these, `From` and `cast_signed`/`cast_unsigned`.
@@ -45,7 +45,7 @@ javac -cp "$CP" -d /tmp/ref crates/orewyn/reference/vanilla/RandomReference.java
 java -cp "/tmp/ref:$CP" RandomReference > crates/orewyn/reference/vanilla/random.txt
 ```
 
-`CarvedFeatureReference.java` prints `carved_feature.txt`: the `crevasse`, `template`, `fossil`, `sculk_patch`, coral and cave vegetation features in synthetic worlds, compared by a hash of the blocks and the next number of the random source. The templates come from `data/minecraft/structure`, which `extract-data` converts to JSON ([ADR 0211](../../../../docs/adr/0211-structure-templates-are-extracted-as-json.md)).
+`CarvedFeatureReference.java` prints `carved_feature.txt`: the `crevasse`, `template`, `fossil`, `sculk_patch`, coral and cave vegetation features in synthetic worlds, compared by a hash of the blocks and the next number of the random source. The templates come from `data/minecraft/structure`, which `extract-data` converts to JSON ([ADR-0160](../../../../docs/adr/ADR-0160-structure-templates-are-extracted-as-json.md)).
 
 `HashSetReference.java` prints `hash_set.txt`, the order in which the JDK's `HashSet` yields positions, tree buckets included: the vegetation patches draw random numbers in that order.
 
@@ -55,7 +55,7 @@ Known gap: gaussians use fdlibm `log`, while vanilla calls `Math.log` (an Intel 
 
 ## `light`
 
-Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the rules of the vanilla light engine ([ADR 0112](../../../../docs/adr/0112-the-vanilla-light-engine-and-its-oracle.md)). Native, Tier 1.
+Purpose: `vanilla:lighting`, the initial sky and block light of a chunk with the rules of the vanilla light engine ([ADR-0090](../../../../docs/adr/ADR-0090-the-vanilla-light-engine-and-its-oracle.md)). Native, Tier 1.
 
 Public API:
 
@@ -63,13 +63,13 @@ Public API:
 - `LightProps`: the light properties of every block state (emission, dampening, face shapes, air), read from `reports/light.json` row by row (`LightProps::from_report`) or built from a list (`LightProps::from_states`, for tests).
 - `StateLight`, `Mask`: the pieces that `LightProps` is built from.
 
-How it works: the chunk and its neighbours become bit masks, one bit for each block and one `u64` for each row (3 by 3 chunks, from one chunk section below the dimension to one above the highest block that is not air, a wall around). Sky light is 15 in every column down to its lowest source, found a row of columns at a time; block light starts at each emitter. In a dimension without sky light (`Dimension::sky_light` false) the sky layer is zero everywhere, which counts as lit. Each level, from 15 down to 2, passes `level - max(1, dampening)` to the six neighbours, unless the facing face shapes close the gap. Cells with cost 1 and no face shape spread 64 at a time; the rest go one at a time. The result is the same as vanilla's queue because every step loses at least one level ([ADR 0260](../../../../docs/adr/0260-light-spreads-on-bit-masks.md)).
+How it works: the chunk and its neighbours become bit masks, one bit for each block and one `u64` for each row (3 by 3 chunks, from one chunk section below the dimension to one above the highest block that is not air, a wall around). Sky light is 15 in every column down to its lowest source, found a row of columns at a time; block light starts at each emitter. In a dimension without sky light (`Dimension::sky_light` false) the sky layer is zero everywhere, which counts as lit. Each level, from 15 down to 2, passes `level - max(1, dampening)` to the six neighbours, unless the facing face shapes close the gap. Cells with cost 1 and no face shape spread 64 at a time; the rest go one at a time. The result is the same as vanilla's queue because every step loses at least one level ([ADR-0181](../../../../docs/adr/ADR-0181-light-spreads-on-bit-masks.md)).
 
-Only what can change the light of the middle chunk is computed ([ADR 0261](../../../../docs/adr/0261-light-spreads-only-where-it-can-matter.md)): the masks of a layer of chunk sections are written when light first needs them, light spreads in the band of heights that it can reach, and a cell too far from the middle chunk for its level to arrive there stays dark. A thread keeps its row arrays from one chunk to the next.
+Only what can change the light of the middle chunk is computed ([ADR-0182](../../../../docs/adr/ADR-0182-light-spreads-only-where-it-can-matter.md)): the masks of a layer of chunk sections are written when light first needs them, light spreads in the band of heights that it can reach, and a cell too far from the middle chunk for its level to arrive there stays dark. A thread keeps its row arrays from one chunk to the next.
 
 Tests (`--test light`): `oracle` compares with the vanilla engine, `differential` and `terrain` compare with a second engine that works one cell at a time (`tests/light/reference/`), on random worlds and on worlds shaped like terrain, and `rules` states each rule, and `updates` holds `update` to the light of a new lighting. Cost: `cargo test --release -p orewyn --test it chunk_cost::light_cost -- --ignored --nocapture` lights three terrains of seed 1; with `OREWYN_CHUNK_DUMP=<directory>` it writes them for `reference/LightBench.java`, which lights the same chunks with the vanilla engine ([performance design](../../../../docs/design/performance.md)).
 
-A block change does not light a chunk again: `update` takes the light away that may have come through the changed cell and spreads the light around it again, with vanilla's decrease and increase queues, and returns the light sections that differ ([ADR 0550](../../../../docs/adr/0550-block-changes-update-light-with-queues.md)). Its cost follows the light that changes.
+A block change does not light a chunk again: `update` takes the light away that may have come through the changed cell and spreads the light around it again, with vanilla's decrease and increase queues, and returns the light sections that differ ([ADR-0215](../../../../docs/adr/ADR-0215-block-changes-update-light-with-queues.md)). Its cost follows the light that changes.
 
 Not here: the pool jobs that run it, and when a chunk is lit as a whole in place of an update (the kernel). `changes_light` says whether two states differ in a light property.
 
@@ -79,7 +79,7 @@ Must not depend on: any orewyn crate but `orewyn_shared::world`.
 
 ## `blocks`
 
-Purpose: `vanilla:blocks`, the block behaviour of vanilla: placement states, shape updates, support rules, hardness. Native ([ADR 0208](../../../../docs/adr/0208-the-block-behaviour-contract.md)).
+Purpose: `vanilla:blocks`, the block behaviour of vanilla: placement states, shape updates, support rules, hardness. Native ([ADR-0158](../../../../docs/adr/ADR-0158-the-block-behaviour-contract.md)).
 
 Public API:
 
@@ -99,14 +99,14 @@ Must not depend on: the kernel, the edge or the host.
 
 ## `physics`
 
-`vanilla:physics`, the first provider of `orewyn:physics/api` ([ADR 0198](../../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)). It moves any box through the collision shapes of vanilla: it stops at blocks and steps up as the game does. `Physics::tick` moves a player by one tick under its keys, with fluids, climbing, the blocks that change movement, elytra and creative flight ([ADR 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)); `crates/orewyn/tests/it/movement_physics.rs` holds it to the recorded courses.
+`vanilla:physics`, the first provider of `orewyn:physics/api` ([ADR-0149](../../../../docs/adr/ADR-0149-collision-shapes-and-vanilla-physics.md)). It moves any box through the collision shapes of vanilla: it stops at blocks and steps up as the game does. `Physics::tick` moves a player by one tick under its keys, with fluids, climbing, the blocks that change movement, elytra and creative flight ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)); `crates/orewyn/tests/it/movement_physics.rs` holds it to the recorded courses.
 
 The shapes, and the friction, speed, jump and bounce of the blocks, are read from `reports/collision.json`, which `cargo xtask extract-data` writes.
 
 ### Block cases
 
 `tests/blocks/cases/` holds what a creative player does with blocks, and `tests/blocks/recordings/` what the vanilla
-server did ([ADR 0520](../../../../docs/adr/0520-block-cases-are-recorded-from-vanilla.md)). The runner is in
+server did ([ADR-0211](../../../../docs/adr/ADR-0211-block-cases-are-recorded-from-vanilla.md)). The runner is in
 `orewyn`, so each case goes through a real instance:
 
 ```sh
@@ -176,9 +176,9 @@ Public API:
 - `LootContext`, `Entity`, `BlockState`, `LootWorld`: what the caller knows about the cause of the loot, as borrowed data.
 - `LootRandom`, `RandomSequences`: the random source. Pass `LegacyRandom::new(seed)` for a loot seed other than 0, else `sequences.get(table.random_sequence())`.
 - `fill(stacks, free_slots, random)`: where vanilla puts the stacks in a container.
-- `Book`: the tables with the edits of plugins, as `orewyn_shared::world::loot::LootBook` ([ADR 0681](../../../../docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+- `Book`: the tables with the edits of plugins, as `orewyn_shared::world::loot::LootBook` ([ADR-0246](../../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 - `LootTables::put` and `remove`: change one table after the load.
-- `ItemStack`, `Components`, `Id`: the neutral result ([ADR 0170](../../../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
+- `ItemStack`, `Components`, `Id`: the neutral result ([ADR-0123](../../../../docs/adr/ADR-0123-the-loot-crate-and-its-item-stack.md)).
 
 Data: `cargo xtask extract-data` writes `data/minecraft/loot_table/`, `predicate/`, `recipe/` and `reports/items/`. A checkout with older data must run it again. Without the loot tables the tests say so and pass.
 
@@ -186,7 +186,7 @@ Must not depend on: the protocol, the edge, the kernel, the plugin crates or Was
 
 ### The Java reference
 
-`reference/loot.txt` holds what the vanilla server's own classes drop for every table with fixed seeds, for named sequences and for chest filling ([ADR 0174](../../../../docs/adr/0174-loot-reference-results-without-a-server.md)). Java 25, server 26.4.1. To record it again, with `CP` set to the server jar and the jars under `.cache/libraries/`:
+`reference/loot.txt` holds what the vanilla server's own classes drop for every table with fixed seeds, for named sequences and for chest filling ([ADR-0127](../../../../docs/adr/ADR-0127-loot-reference-results-without-a-server.md)). Java 25, server 26.4.1. To record it again, with `CP` set to the server jar and the jars under `.cache/libraries/`:
 
 ```sh
 javac -d /tmp/loot -cp "$CP" crates/orewyn/reference/vanilla/LootReference.java
@@ -223,7 +223,7 @@ Not built yet; each waits for a milestone that is not finished:
 
 ## `rules`
 
-Purpose: the vanilla rules that hold for a whole world: game rules, the weather cycle, sleeping and the world border ([design](../../../../docs/design/world-rules.md), [ADR 0185](../../../../docs/adr/0185-the-world-rules-crate.md)). Plain state and pure decisions: no I/O, no threads, no packets, no plugin host, and no allocation.
+Purpose: the vanilla rules that hold for a whole world: game rules, the weather cycle, sleeping and the world border ([design](../../../../docs/design/world-rules.md), [ADR-0137](../../../../docs/adr/ADR-0137-the-world-rules-crate.md)). Plain state and pure decisions: no I/O, no threads, no packets, no plugin host, and no allocation.
 
 Public API:
 
@@ -238,7 +238,7 @@ Randomness comes from an `orewyn::vanilla::worldgen::random::RandomSource` that 
 
 Not here: the day cycle and the `time` command (chat and commands milestone), commands, and applying any decision to blocks, entities or players.
 
-Tests: unit tests for each rule, and `tests/vanilla_reference.rs`, which compares the game rule table, the sleeper count and a border trace with what the vanilla classes said. `crates/orewyn/java/WorldRulesOracle.java` records `tests/rules/data/`; its header has the command ([ADR 0133](../../../../docs/adr/0133-recorded-vanilla-results-as-test-data.md)).
+Tests: unit tests for each rule, and `tests/vanilla_reference.rs`, which compares the game rule table, the sleeper count and a border trace with what the vanilla classes said. `crates/orewyn/java/WorldRulesOracle.java` records `tests/rules/data/`; its header has the command ([ADR-0104](../../../../docs/adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).
 
 Depends on `orewyn::vanilla::worldgen` only. Must not depend on the protocol, the kernel or the host.
 
@@ -272,4 +272,4 @@ Tests need the vanilla data (`cargo xtask extract-data`) and skip without it. `c
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other orewyn crate.
 
-Design: [advancements and statistics](../../../../docs/design/progress.md). Decisions: [ADR 0180](../../../../docs/adr/0180-the-orewyn-progress-crate.md) to [0184](../../../../docs/adr/0184-siblings-are-laid-out-in-identifier-order.md).
+Design: [advancements and statistics](../../../../docs/design/progress.md). Decisions: [ADR-0132](../../../../docs/adr/ADR-0132-the-orewyn-progress-crate.md) to [ADR-0136](../../../../docs/adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md).

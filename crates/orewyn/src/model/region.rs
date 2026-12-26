@@ -1,5 +1,5 @@
 //! Section and region key types
-//! ([ADR 0064](../../docs/adr/0064-sections-and-footprints.md)).
+//! ([ADR-0056](../../docs/adr/ADR-0056-sections-and-footprints.md)).
 
 use serde::{Deserialize, Serialize};
 

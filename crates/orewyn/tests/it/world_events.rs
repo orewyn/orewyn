@@ -1,4 +1,4 @@
-//! World and chunk events and the chunks that a plugin keeps (ADR i0521), on a saved world.
+//! World and chunk events and the chunks that a plugin keeps (ADR-0368), on a saved world.
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

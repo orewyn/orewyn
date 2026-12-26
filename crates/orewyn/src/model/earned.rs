@@ -1,5 +1,5 @@
 //! What advancements give, and the ports to those who keep them
-//! ([ADR i0252](../../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
+//! ([ADR-0285](../../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 use super::{AdvancementFrame, AdvancementScreen, Deed, Doer};
 

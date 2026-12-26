@@ -1,6 +1,6 @@
 //! The one command registry: the built-in commands and those of plugins, for
 //! players and for standard input
-//! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
+//! ([ADR-0157](../../../../docs/adr/ADR-0157-one-command-registry.md)).
 
 mod asked;
 mod backup;

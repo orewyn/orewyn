@@ -1,5 +1,5 @@
 //! `host:blocks/write`: what a plugin causes in a world, as vanilla's own causes would
-//! ([ADR i0522](../../../../../docs/adr/i0522-plugins-cause-what-vanilla-causes.md)).
+//! ([ADR-0369](../../../../../docs/adr/ADR-0369-plugins-cause-what-vanilla-causes.md)).
 
 use crate::plugin::contracts::Handle;
 

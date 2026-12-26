@@ -6,9 +6,9 @@ Status: partly built on 2026-12-22, before the milestones under it. Built: chat,
 
 - A check with a vanilla client.
 
-Built since: `give`, `clear`, `setblock`, `fill`, `locate` ([ADR 0591](../adr/0591-setblock-fill-and-locate.md)), `locate poi` ([ADR 0680](../adr/0680-locate-poi-searches-the-blocks.md)), block data in `setblock` and `fill` ([ADR 0694](../adr/0694-block-data-in-setblock-and-fill.md)), the day cycle in vanilla's files ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)), clickable positions, plugin commands from the console and RCON ([ADR i0430](../adr/i0430-the-console-runs-plugin-commands.md)), the `chat-fanout` benchmark and `docs/guides/configure.md`.
+Built since: `give`, `clear`, `setblock`, `fill`, `locate` ([ADR-0222](../adr/ADR-0222-setblock-fill-and-locate.md)), `locate poi` ([ADR-0245](../adr/ADR-0245-locate-poi-searches-the-blocks.md)), block data in `setblock` and `fill` ([ADR-0250](../adr/ADR-0250-block-data-in-setblock-and-fill.md)), the day cycle in vanilla's files ([ADR-0221](../adr/ADR-0221-world-time-in-vanillas-files.md)), clickable positions, plugin commands from the console and RCON ([ADR-0333](../adr/ADR-0333-the-console-runs-plugin-commands.md)), the `chat-fanout` benchmark and `docs/guides/configure.md`.
 
-Decided: the vanilla commands stay built into the kernel, with `commands.disabled` to turn one off, instead of first-party plugins ([ADR 0206](../adr/0206-one-command-registry.md)). The lobby and match minigame example is dropped: the owner asked for every example plugin to go ([ADR 0525](../adr/0525-no-example-plugins.md)).
+Decided: the vanilla commands stay built into the kernel, with `commands.disabled` to turn one off, instead of first-party plugins ([ADR-0157](../adr/ADR-0157-one-command-registry.md)). The lobby and match minigame example is dropped: the owner asked for every example plugin to go ([ADR-0212](../adr/ADR-0212-no-example-plugins.md)).
 
 Check the rest of this prompt against what was built, and against the [roadmap](../design/roadmap.md), before you continue.
 
@@ -96,7 +96,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] Day and night pass as in vanilla, a client sees it, and the time survives a restart.
 - [ ] Chat and each listed command work with a vanilla client.
-- [ ] ~~A lobby and match minigame example runs with blocks, menus and commands.~~ Dropped with the example plugins ([ADR 0525](../adr/0525-no-example-plugins.md)).
+- [ ] ~~A lobby and match minigame example runs with blocks, menus and commands.~~ Dropped with the example plugins ([ADR-0212](../adr/ADR-0212-no-example-plugins.md)).
 - [ ] A plugin checks a named permission, and the admin can change its level.
 - [ ] Docs, skills, ADRs and the glossary are updated as listed.
 

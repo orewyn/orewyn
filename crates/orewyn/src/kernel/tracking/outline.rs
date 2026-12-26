@@ -1,5 +1,5 @@
 //! The glowing outlines that plugins give entities for some viewers
-//! ([ADR i0544](../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md)).
+//! ([ADR-0383](../../../../docs/adr/ADR-0383-plugins-outline-entities-for-viewers.md)).
 
 use std::collections::BTreeMap;
 

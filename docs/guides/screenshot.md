@@ -1,6 +1,6 @@
 # Screenshot a running instance
 
-`cargo xtask screenshot` joins a running instance with the Minecraft 26.4.1 client as `orewyn_camera` and saves what that player sees ([ADR i0312](../adr/i0312-screenshots-of-a-running-instance.md)).
+`cargo xtask screenshot` joins a running instance with the Minecraft 26.4.1 client as `orewyn_camera` and saves what that player sees ([ADR-0311](../adr/ADR-0311-screenshots-of-a-running-instance.md)).
 
 ```sh
 cargo xtask screenshot --accept-eula --java /path/to/jdk-25/bin/java \

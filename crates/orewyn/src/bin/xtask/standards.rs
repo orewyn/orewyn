@@ -1,5 +1,5 @@
 //! `cargo xtask check` for the coding standards that clippy cannot see
-//! ([ADR 0126](../../docs/adr/0126-coding-standards-and-their-guardrails.md)).
+//! ([ADR-0097](../../docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 //!
 //! Each rule of [the coding standards](../../docs/design/coding-standards.md)
 //! names the check that enforces it. The checks that are not a lint live here.

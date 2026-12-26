@@ -1,5 +1,5 @@
 //! On a proxy, the player lists of its game instances, which the connections of each
-//! one merge into their own ([ADR i1135](../../../../docs/adr/i1135-one-player-list-for-a-proxy.md)).
+//! one merge into their own ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};

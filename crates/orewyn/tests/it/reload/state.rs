@@ -1,7 +1,7 @@
 //! State across a reload, rollback, and the restore after a trap
-//! ([ADR i1585](../../../../docs/adr/i1585-the-state-of-a-plugin-is-one-piece.md),
-//! [ADR 0079](../../../../docs/adr/0079-periodic-saves-for-trap-recovery.md),
-//! [ADR 0083](../../../../docs/adr/0083-rollback-and-the-reload-budget.md)).
+//! ([ADR-0574](../../../../docs/adr/ADR-0574-the-state-of-a-plugin-is-one-piece.md),
+//! [ADR-0062](../../../../docs/adr/ADR-0062-periodic-saves-for-trap-recovery.md),
+//! [ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

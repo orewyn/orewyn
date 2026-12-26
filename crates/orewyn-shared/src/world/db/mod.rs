@@ -1,7 +1,7 @@
 //! The bytes of `host:database`: what a plugin asks of the database and what
 //! it gets back. The SDK encodes a [`Request`] in the guest, the host decodes
 //! it; a [`Reply`] travels the other way
-//! ([ADR 0241](../../../../docs/adr/0241-the-database-is-a-host-service.md)).
+//! ([ADR-0171](../../../../docs/adr/ADR-0171-the-database-is-a-host-service.md)).
 
 mod codec;
 

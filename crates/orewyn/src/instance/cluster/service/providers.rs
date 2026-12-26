@@ -1,6 +1,6 @@
 //! The providers of the cluster-scope contracts: the plugins of the role
 //! `service`, and the thread that runs the calls of the game instances
-//! ([ADR i1075](../../../../../docs/adr/i1075-cluster-providers-run-on-the-service-instance.md)).
+//! ([ADR-0455](../../../../../docs/adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
 
 use std::sync::Arc;
 

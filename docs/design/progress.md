@@ -1,15 +1,15 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of advancements in the [advancements milestone](../milestones/advancements.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/i1095-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
+`orewyn::vanilla::progress` is the core of advancements in the [advancements milestone](../milestones/advancements.md) ([ADR-0132](../adr/ADR-0132-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR-0285](../adr/ADR-0285-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
 
 ## Parts
 
-- **Catalogue**: every advancement, loaded once from `data/vanilla/` or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR 0184](../adr/0184-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
+- **Catalogue**: every advancement, loaded once from `data/vanilla/` or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR-0136](../adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
 - **Progress**: one player's criteria with their times. `handle` takes a trigger event, `grant` and `revoke` serve commands, and `take_update` gives the client's changes: what became visible or hidden, and the progress of visible advancements.
 
 ## Plugin advancements
 
-A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR i0610](../adr/i0610-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
+A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR-0392](../adr/ADR-0392-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
 
 | Reward | Given as |
 |---|---|
@@ -19,11 +19,11 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 
 ## Plugins and progress
 
-A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, and hears of completions, revokes and counted changes ([ADR i0535](../adr/i0535-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
+A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, and hears of completions, revokes and counted changes ([ADR-0379](../adr/ADR-0379-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
 
 ## Statistics
 
-`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR i0253](../adr/i0253-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)).
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
 Counted:
 
@@ -39,7 +39,7 @@ Not counted, because orewyn does not have what they count yet: riding, breeding,
 
 ## Triggers
 
-A trigger event is a `Trigger` and a tree of facts ([ADR 0181](../adr/0181-triggers-as-a-table-with-three-valued-conditions.md)). Each file in `trigger/types/` names the facts of its trigger. A fact that is missing leaves a condition undecided; it is never guessed. Criteria are indexed by the subject of the event ([ADR 0182](../adr/0182-criteria-are-indexed-by-subject.md)).
+A trigger event is a `Trigger` and a tree of facts ([ADR-0133](../adr/ADR-0133-triggers-as-a-table-with-three-valued-conditions.md)). Each file in `trigger/types/` names the facts of its trigger. A fact that is missing leaves a condition undecided; it is never guessed. Criteria are indexed by the subject of the event ([ADR-0134](../adr/ADR-0134-criteria-are-indexed-by-subject.md)).
 
 Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
 
@@ -63,7 +63,7 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
 | `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
 | `entity_killed_player` | A player killed by another player |
-| `used_totem` | A [totem of undying](../adr/i1208-the-totem-of-undying.md) saving a player |
+| `used_totem` | A [totem of undying](../adr/ADR-0488-the-totem-of-undying.md) saving a player |
 | `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
@@ -89,7 +89,7 @@ As vanilla: an advancement with a display is shown when it or a descendant is do
 
 ## Player files
 
-The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR 0183](../adr/0183-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
+The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR-0135](../adr/ADR-0135-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
 
 ## Performance
 

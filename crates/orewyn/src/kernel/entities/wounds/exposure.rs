@@ -1,6 +1,6 @@
 //! What the surroundings do to a mob that can be hurt: fire, water, the blocks around it and
 //! long falls, by the rules for players
-//! ([ADR i1234](../../../../../../docs/adr/i1234-mobs-share-the-exposure-of-players.md)).
+//! ([ADR-0493](../../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)).
 //!
 //! The world border hurts only players, as `LivingEntity.baseTick` of 26.4.1 does.
 //!

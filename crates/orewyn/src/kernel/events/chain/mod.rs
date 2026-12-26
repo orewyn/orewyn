@@ -1,6 +1,6 @@
 //! The chain: runs events through the states, children depth-first and
 //! events raised in React generation by generation
-//! ([ADR 0047](../../../../docs/adr/0047-react-generations.md)).
+//! ([ADR-0040](../../../../docs/adr/ADR-0040-react-generations.md)).
 
 mod apply;
 mod group;

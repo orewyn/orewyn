@@ -1,5 +1,5 @@
 //! A change of a plugin's folder while the instance runs
-//! ([ADR i0527](../../../docs/adr/i0527-nested-settings-and-changes.md)).
+//! ([ADR-0373](../../../docs/adr/ADR-0373-nested-settings-and-changes.md)).
 
 use crate::model::{FolderChange, Input};
 

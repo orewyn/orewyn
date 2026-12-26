@@ -1,6 +1,6 @@
 //! `orewyn:player/attack` and `interact-entity`: a melee swing at, and a use of, a player or
 //! an entity
-//! ([ADR i0959](../../../../docs/adr/i0959-hit-and-use-events-name-any-entity.md)).
+//! ([ADR-0435](../../../../docs/adr/ADR-0435-hit-and-use-events-name-any-entity.md)).
 
 use alloc::string::String;
 

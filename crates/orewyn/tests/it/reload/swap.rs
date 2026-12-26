@@ -1,5 +1,5 @@
 //! Reloading a plugin while the instance runs: the code changes between two
-//! ticks ([ADR 0076](../../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
+//! ticks ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

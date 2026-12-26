@@ -1,4 +1,4 @@
-//! Outlining players, NPCs and entities for chosen viewers (ADR i0544).
+//! Outlining players, NPCs and entities for chosen viewers (ADR-0383).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

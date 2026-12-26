@@ -1,5 +1,5 @@
 //! The advancements of the players: vanilla's catalogue, each player's progress and
-//! its file ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
+//! its file ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 mod book;
 mod checks;

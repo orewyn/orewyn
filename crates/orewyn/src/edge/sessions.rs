@@ -4,7 +4,7 @@
 //! `multiplayer.disconnect.duplicate_login`, as on the vanilla server. The
 //! kernel hears of each player exactly once: the join of the new connection
 //! replaces the old one, and the old connection reports no leave after it
-//! ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+//! ([ADR-0116](../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -14,7 +14,7 @@ use tokio_util::sync::CancellationToken;
 
 /// The connection of each player in play. A proxy has one table for the edges
 /// of all its game instances, so a connection is also known by the game that it
-/// is on ([ADR i0268](../../../docs/adr/i0268-switching-instances.md)).
+/// is on ([ADR-0294](../../../docs/adr/ADR-0294-switching-instances.md)).
 #[derive(Debug, Default)]
 pub(crate) struct Sessions {
     current: Mutex<BTreeMap<Uuid, Current>>,

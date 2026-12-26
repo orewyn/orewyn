@@ -1,6 +1,6 @@
 # Benchmarks
 
-This guide is for developers. The benchmark tool `orewyn-bench` runs simulated players against a real instance and reports how the cost of each stressor grows with its size. The design is in [performance](../design/performance.md); the decisions are [ADR 0053](../adr/0053-the-orewyn-bench-crate-layout.md) to [ADR 0062](../adr/0062-metrics-feature-and-counting-allocator.md). The file formats are in [the reference](../reference/bench.md).
+This guide is for developers. The benchmark tool `orewyn-bench` runs simulated players against a real instance and reports how the cost of each stressor grows with its size. The design is in [performance](../design/performance.md); the decisions are [ADR-0046](../adr/ADR-0046-the-orewyn-bench-crate-layout.md) to [ADR-0055](../adr/ADR-0055-metrics-feature-and-counting-allocator.md). The file formats are in [the reference](../reference/bench.md).
 
 ## Run the gate
 
@@ -9,7 +9,7 @@ cargo xtask plugins          # once, and after a change to a test plugin
 cargo xtask bench --gate
 ```
 
-The gate is run by hand. No check, hook or merge runs it, so performance never makes main red ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)). Run it after a change to a hot path, and before you claim a change is faster or no slower. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build (which takes minutes). It measures a build of its own, the Cargo profile `gate`: optimised like a release, but without link-time optimisation, because linking a release took longer than the measurement ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). Its times are about 10 to 20% above those of a release; its counters are the same. For numbers of the shipped binary, run the full suite. The gate fails when:
+The gate is run by hand. No check, hook or merge runs it, so performance never makes main red ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). Run it after a change to a hot path, and before you claim a change is faster or no slower. The gate takes about 85 to 115 seconds on a 4-core machine, without the first build (which takes minutes). It measures a build of its own, the Cargo profile `gate`: optimised like a release, but without link-time optimisation, because linking a release took longer than the measurement ([ADR-0191](../adr/ADR-0191-the-gate-measures-a-lighter-build.md)). Its times are about 10 to 20% above those of a release; its counters are the same. For numbers of the shipped binary, run the full suite. The gate fails when:
 
 1. a curve is in a class above its expected class in `bench/curves.toml` (two of three repeats; a failure of a first run is confirmed with three; an exponent between two bands votes for the lower class, because the short windows of the gate make time fits noisy, and the exact counters catch real growth);
 2. a packet or byte unit cost is over 2% above the baseline;
@@ -58,7 +58,7 @@ cargo xtask compare --accept-eula        # pass --java <path> or set JAVA if `ja
 | `peak-rss-mib` | The largest resident memory of the process |
 | `view-chunks`, `flight-chunks` | Chunks received; not compared, because the two sides send different shapes |
 
-A ratio is vanilla's median divided by orewyn's, so above 1 orewyn is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when orewyn gets faster. The samples are in `target/orewyn-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).
+A ratio is vanilla's median divided by orewyn's, so above 1 orewyn is better. `bench/compare.toml` holds the target, the stretch and the floors; raise a floor when orewyn gets faster. The samples are in `target/orewyn-bench/reports/compare.json`. Options: `--rounds`, `--view-distance`, `--players`, `--flight-ticks`, `--heap`, `--server-cores`, `--player-cores`, `--no-pin`, `--require-target`. The comparison is not part of `cargo xtask check` ([ADR-0141](../adr/ADR-0141-comparing-with-the-vanilla-server.md)).
 
 ## Survival and mob scenarios
 
@@ -71,7 +71,7 @@ Both use the `[[console]]` entries of a scenario: commands that the runner types
 
 ## Speedup per core
 
-`core:cores` runs one load on 1, 2, 4 and all cores (`tick.workers`): eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy. It prints the time of each step of a tick on one worker, how many times faster it is on each other count, and the share that stays on one thread on the most workers ([ADR i1599](../adr/i1599-speedup-per-core-is-measured-per-step.md)). The row `systems` is the tick calls of the plugins and `events` their event handlers. It needs `cargo xtask extract-data` and `cargo xtask plugins`, takes about 20 minutes and, like every benchmark, blocks no merge.
+`core:cores` runs one load on 1, 2, 4 and all cores (`tick.workers`): eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy. It prints the time of each step of a tick on one worker, how many times faster it is on each other count, and the share that stays on one thread on the most workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The row `systems` is the tick calls of the plugins and `events` their event handlers. It needs `cargo xtask extract-data` and `cargo xtask plugins`, takes about 20 minutes and, like every benchmark, blocks no merge.
 
 ```sh
 cargo run --profile bench -p orewyn --features bench,metrics --bin orewyn-bench -- run core:cores

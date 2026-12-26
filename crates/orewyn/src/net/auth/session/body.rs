@@ -1,6 +1,6 @@
 //! Reading an answer of the services with a size limit, and the rule that
 //! the session check stays on TLS
-//! ([ADR 0152](../../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+//! ([ADR-0116](../../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 
 use super::{SessionError, failed, unavailable};
 

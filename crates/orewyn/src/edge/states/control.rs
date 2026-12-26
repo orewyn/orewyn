@@ -1,6 +1,6 @@
 //! What the kernel asks the edge to do for a player in play: world changes, messages, and
 //! the client changes of `host:clients` (kick, setback, game mode, abilities)
-//! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::{Abilities, BlockPlace, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;

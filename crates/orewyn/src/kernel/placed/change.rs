@@ -1,6 +1,6 @@
 //! One change of a stand or of what hangs, which plugins may refuse:
 //! `orewyn:player/edit-stand` and `break-hanging`
-//! ([ADR i1601](../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! ([ADR-0581](../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 

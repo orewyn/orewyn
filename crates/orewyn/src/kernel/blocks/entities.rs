@@ -1,5 +1,5 @@
 //! Block entities that plugins set, and the wake that lets them go on with a large build
-//! ([ADR 0560](../../../../docs/adr/0560-large-builds-by-plugins.md)).
+//! ([ADR-0216](../../../../docs/adr/ADR-0216-large-builds-by-plugins.md)).
 
 use crate::model::HostReply;
 use orewyn_shared::world::behaviour::{BlockView, Pos};

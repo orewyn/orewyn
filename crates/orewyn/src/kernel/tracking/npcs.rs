@@ -1,6 +1,6 @@
 //! NPCs in view: the entities that stand for them, and what they are dressed in and do
-//! ([ADR 0485](../../../../docs/adr/0485-player-npcs.md),
-//! [ADR i0530](../../../../docs/adr/i0530-npcs-are-clicked-dressed-and-animated.md)).
+//! ([ADR-0206](../../../../docs/adr/ADR-0206-player-npcs.md),
+//! [ADR-0376](../../../../docs/adr/ADR-0376-npcs-are-clicked-dressed-and-animated.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

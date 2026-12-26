@@ -1,15 +1,11 @@
-//! A new ADR is named after its issue: `iNNNN-title.md`, then
-//! `iNNNN.2-title.md` for a second one of that issue
-//! ([ADR i0473](../../../docs/adr/i0473-adr-numbers-come-from-issues.md)).
-//! Issue numbers are unique, so two pull requests cannot take the same one.
-//! Older ADRs keep their `NNNN-title.md`; `.TEMPLATE.md` and `README.md` are
-//! not ADRs.
+//! An ADR is `ADR-NNNN-title.md`, and no two share a number. A new one takes
+//! the next free number. Each repository numbers its own.
+//! `.TEMPLATE.md` and `README.md` are not ADRs.
 //!
 //! An ADR on main never changes ([the ADR rules](../../../docs/adr/README.md)):
 //! once main has `README.md`, editing, renaming or deleting one is refused.
 //!
-//! "New" means a file that `docs/adr/` did not have where the branch left
-//! `origin/main`.
+//! "Main" means `docs/adr/` as it was where the branch left `origin/main`.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -90,70 +86,41 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
     let is_new = |name: &str| main.is_some_and(|main| !main.contains(name));
     // Main's files first, so that the new file of a clash is the one to rename.
     names.sort_by_key(|name| (is_new(name), name.clone()));
-    let mut taken: BTreeSet<&str> = BTreeSet::new();
+    let mut next = names
+        .iter()
+        .filter_map(|name| parse(name))
+        .max()
+        .unwrap_or(0);
+    let mut taken = BTreeSet::new();
     let mut problems = Vec::new();
     for name in &names {
-        let Some((id, title)) = parse(name) else {
+        let Some(number) = parse(name) else {
             problems.push(format!(
-                "docs/adr/{name}: name it iNNNN-title.md after its issue, with at least four \
-                 digits, in lower case with hyphens"
+                "docs/adr/{name}: name it ADR-NNNN-title.md, in lower case with hyphens after \
+                 the number"
             ));
             continue;
         };
-        let issue = id.starts_with('i');
-        let fresh = taken.insert(id);
-        if !issue && is_new(name) {
+        if !taken.insert(number) {
+            next += 1;
             problems.push(format!(
-                "docs/adr/{name}: a new ADR takes the number of its issue: name it \
-                 iNNNN-{title}.md (issue 473 gives i0473-{title}.md)"
+                "docs/adr/{name}: the number is taken; {next:04} is free"
             ));
-        } else if !fresh {
-            problems.push(if issue {
-                let next = second_name(id, &names);
-                format!("docs/adr/{name}: {id} is taken; name it {next}-{title}.md")
-            } else {
-                format!("docs/adr/{name}: {id} is taken; an ADR number is used once")
-            });
         }
     }
     problems
 }
 
-/// The first free `iNNNN.K` for another ADR of the issue of `id`.
-fn second_name(id: &str, names: &[String]) -> String {
-    let issue = id.split_once('.').map_or(id, |(issue, _)| issue);
-    let mut k = 2;
-    while names
-        .iter()
-        .any(|name| parse(name).is_some_and(|(id, _)| id == format!("{issue}.{k}")))
-    {
-        k += 1;
-    }
-    format!("{issue}.{k}")
-}
-
-/// The number and the title of a well-formed ADR file name. The number is
-/// `NNNN`, `iNNNN` or `iNNNN.K` with `K` from 2.
-fn parse(name: &str) -> Option<(&str, &str)> {
-    let (id, rest) = name.split_once('-')?;
-    let title = rest.strip_suffix(".md")?;
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let number = match id.strip_prefix('i') {
-        Some(issue) => {
-            let (issue, k) = issue
-                .split_once('.')
-                .map_or((issue, None), |(i, k)| (i, Some(k)));
-            let padded = issue.len() == 4 || (issue.len() > 4 && !issue.starts_with('0'));
-            let suffix = k.is_none_or(|k| digits(k) && !k.starts_with('0') && k != "1");
-            digits(issue) && padded && suffix
-        }
-        None => id.len() == 4 && digits(id),
-    };
+/// The number of a well-formed ADR file name, `ADR-NNNN-title.md`.
+fn parse(name: &str) -> Option<u32> {
+    let rest = name.strip_prefix("ADR-")?.strip_suffix(".md")?;
+    let (number, title) = rest.split_once('-')?;
+    let digits = number.len() == 4 && number.bytes().all(|b| b.is_ascii_digit());
     let kebab = !title.is_empty()
         && title
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'.'));
-    (number && kebab).then_some((id, title))
+    (digits && kebab).then(|| number.parse().ok()).flatten()
 }
 
 #[cfg(test)]
@@ -168,55 +135,37 @@ mod tests {
     }
 
     #[test]
-    fn old_names_and_issue_names_pass() {
-        let new = ["i0473-c.md", "i0473.2-d.md", "i12000-e.md"];
-        assert_eq!(problems(&["0001-a.md", "0002-b-0.1.0.md"], &new), [""; 0]);
+    fn numbered_names_pass() {
+        let new = ["ADR-0002-b-0.1.0.md"];
+        assert_eq!(problems(&["ADR-0001-a.md"], &new), [""; 0]);
     }
 
     #[test]
-    fn a_new_old_style_number_is_told_the_issue_form() {
-        for new in ["0712-b.md", "0001-b.md"] {
-            let found = problems(&["0001-a.md"], &[new]);
-            assert_eq!(found.len(), 1, "{found:?}");
-            assert!(found[0].contains("iNNNN-b.md"), "{found:?}");
-        }
-    }
-
-    #[test]
-    fn a_changed_or_deleted_adr_is_refused() {
-        let diff = "M\tdocs/adr/0001-a.md\nD\tdocs/adr/i0473-b.md\nA\tdocs/adr/i0474-c.md\nM\tdocs/adr/README.md\n";
-        let found = frozen_problems(diff);
-        assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found[0].starts_with("docs/adr/0001-a.md"), "{found:?}");
-    }
-
-    #[test]
-    fn a_second_adr_of_an_issue_is_told_its_name() {
-        let found = problems(&["i0473-z.md"], &["i0473-a.md"]);
+    fn a_taken_number_is_told_a_free_one() {
+        let found = problems(&["ADR-0002-z.md"], &["ADR-0002-a.md"]);
         assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].starts_with("docs/adr/i0473-a.md"), "{found:?}");
-        assert!(found[0].contains("i0473.2-a.md"), "{found:?}");
-        let third = problems(&["i0473-a.md", "i0473.2-b.md"], &["i0473.2-c.md"]);
-        assert!(third[0].contains("i0473.3-c.md"), "{third:?}");
+        assert!(found[0].starts_with("docs/adr/ADR-0002-a.md"), "{found:?}");
+        assert!(found[0].contains("0003 is free"), "{found:?}");
     }
 
     #[test]
     fn a_badly_named_file_is_a_problem() {
         let new = [
             "notes.md",
-            "12-short.md",
-            "0003-Upper.md",
-            "i473-unpadded.md",
-            "i00473-padded.md",
-            "i0473.1-first.md",
+            "0001-a.md",
+            "i0473-a.md",
+            "ADR-12-short.md",
+            "ADR-0003-Upper.md",
         ];
         assert_eq!(problems(&[], &new).len(), new.len());
     }
 
     #[test]
-    fn without_a_main_only_form_and_clashes_count() {
-        let names = ["0001-a.md", "0001-b.md", "0712-c.md"];
-        let found = name_problems(names.map(str::to_owned).to_vec(), None);
-        assert_eq!(found.len(), 1, "{found:?}");
+    fn a_changed_or_deleted_adr_is_refused() {
+        let diff = "M\tdocs/adr/ADR-0001-a.md\nD\tdocs/adr/ADR-0002-b.md\n\
+                    A\tdocs/adr/ADR-0003-c.md\nM\tdocs/adr/README.md\n";
+        let found = frozen_problems(diff);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].starts_with("docs/adr/ADR-0001-a.md"), "{found:?}");
     }
 }

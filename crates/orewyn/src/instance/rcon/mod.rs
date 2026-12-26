@@ -1,10 +1,10 @@
 //! RCON, the vanilla remote console
-//! ([ADR 0252](../../../../docs/adr/0252-rcon-runs-the-command-registry.md)).
+//! ([ADR-0179](../../../../docs/adr/ADR-0179-rcon-runs-the-command-registry.md)).
 //! A wrong password closes the connection, and five of them from one address
 //! refuse it for five minutes, or from loopback slow the next answers
-//! ([ADR i1429](../../../../docs/adr/i1429-loopback-is-never-locked-out.md)).
+//! ([ADR-0536](../../../../docs/adr/ADR-0536-loopback-is-never-locked-out.md)).
 //! One address has a share of the connections that have not sent the password
-//! ([ADR i0668](../../../../docs/adr/i0668-one-address-has-a-share-of-the-rcon-places.md)).
+//! ([ADR-0405](../../../../docs/adr/ADR-0405-one-address-has-a-share-of-the-rcon-places.md)).
 
 mod protocol;
 

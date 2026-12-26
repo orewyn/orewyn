@@ -1,6 +1,6 @@
 //! Completions of what a player types, also those that only the instance or the plugin
 //! of the command knows
-//! ([ADR i0526](../../../../docs/adr/i0526-command-values-and-suggestions.md)).
+//! ([ADR-0372](../../../../docs/adr/ADR-0372-command-values-and-suggestions.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -1,6 +1,6 @@
 //! What the natural spawn cycle of a world needs and answers: the kernel owns the mobs and
 //! runs the cycle once a tick, and a provider decides what spawns and what despawns
-//! ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//! ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
 use alloc::sync::Arc;
 
@@ -22,7 +22,7 @@ pub use structures::{ChunkBounds, StructureBounds};
 
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
 /// biome's spawn list
-/// ([ADR i0728](../../../../../docs/adr/i0728-plugin-mobs-join-the-spawn-cycle.md)).
+/// ([ADR-0418](../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnRule {
     /// The vanilla type that the mob looks like, without `minecraft:`: its body and the

@@ -26231,7 +26231,7 @@ pub mod orewyn {
             /// A run of text with one style. `style` bits: 1 bold, 2 italic,
             /// 4 underlined, 8 strikethrough, 16 obfuscated. `extra` holds clicks,
             /// hovers and the other parts as a block of tagged parts
-            /// ([ADR i0965](../../../docs/adr/i0965-parts-in-event-texts.md)).
+            /// ([ADR-0438](../../../docs/adr/ADR-0438-parts-in-event-texts.md)).
             #[derive(Clone)]
             pub struct Span {
                 pub text: _rt::String,

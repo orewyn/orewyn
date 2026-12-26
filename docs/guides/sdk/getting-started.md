@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR 0085](../../adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
+This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 
 ## 1. Install cargo-orewyn
 
@@ -19,13 +19,13 @@ cargo orewyn build                    # target/orewyn/my-plugin.wasm
 cargo orewyn test                     # builds, then runs tests/ with the harness
 ```
 
-`cargo orewyn new` copies a template from `templates/` ([ADR 0092](../../adr/0092-the-template-set.md)): `plugin` (one handler, one component), `contract` (a provider and a consumer plugin), `provider` (one plugin that provides engine contracts and handles an event, with a caller for its tests). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
+`cargo orewyn new` copies a template from `templates/` ([ADR-0073](../../adr/ADR-0073-the-template-set.md)): `plugin` (one handler, one component), `contract` (a provider and a consumer plugin), `provider` (one plugin that provides engine contracts and handles an event, with a caller for its tests). It sets the crate name and the plugin ID (`acme:my-plugin`) and points the path dependencies at your checkout.
 
 `cargo orewyn new` also installs the agent [skills](skills.md) into the crate (`--no-skills` leaves them out).
 
 ## 3. Read the plugin
 
-A plugin has two files. `orewyn.toml` is the manifest: the ID, the permissions, the events and queries the plugin uses. `src/lib.rs` is the code. The manifest is the source of truth, and the macros check your code against it at compile time ([ADR 0086](../../adr/0086-the-manifest-file-and-how-it-is-embedded.md)).
+A plugin has two files. `orewyn.toml` is the manifest: the ID, the permissions, the events and queries the plugin uses. `src/lib.rs` is the code. The manifest is the source of truth, and the macros check your code against it at compile time ([ADR-0069](../../adr/ADR-0069-the-manifest-file-and-how-it-is-embedded.md)).
 
 ```rust,ignore
 // templates/plugin/src/lib.rs

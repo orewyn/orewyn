@@ -7,11 +7,11 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// path here that it sits under, and may name under `crate::` its own module and
 /// those listed for it. The compiler does not check a `use` between modules, so
 /// `cargo xtask check` does
-/// ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
+/// ([ADR-0312](../../../docs/adr/ADR-0312-four-crates.md)).
 ///
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
-/// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+/// ([ADR-0005](../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 pub(super) const MODULES: [ModuleRule; 39] = [
     ("config", &[]),
     (
@@ -26,10 +26,10 @@ pub(super) const MODULES: [ModuleRule; 39] = [
         ],
     ),
     // Which extraction wrote the vanilla data: everything that reads it asks here
-    // ([ADR i0698](../../../docs/adr/i0698-stale-vanilla-data-is-refused.md)).
+    // ([ADR-0411](../../../docs/adr/ADR-0411-stale-vanilla-data-is-refused.md)).
     ("extraction", &[]),
     // The flat world of the core
-    // ([ADR i1527](../../../docs/adr/i1527-the-core-has-a-flat-generator.md)).
+    // ([ADR-0556](../../../docs/adr/ADR-0556-the-core-has-a-flat-generator.md)).
     ("flat", &[]),
     (
         "instance",
@@ -79,7 +79,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     ("net", &[]),
     ("net::auth", &["telemetry"]),
     // The link knows no message meaning
-    // ([ADR 0193](../../../docs/adr/0193-the-link-crate.md)).
+    // ([ADR-0145](../../../docs/adr/ADR-0145-the-link-crate.md)).
     ("net::link", &[]),
     ("plugin", &["model"]),
     ("plugin::contracts", &[]),
@@ -136,7 +136,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     // Names and instruments: whoever measures may use them.
     ("telemetry", &[]),
     // The benchmark tool and the harness observe through the neutral methods of
-    // the test client ([ADR 0053](../../../docs/adr/0053-the-orewyn-bench-crate-layout.md)).
+    // the test client ([ADR-0046](../../../docs/adr/ADR-0046-the-orewyn-bench-crate-layout.md)).
     (
         "tools::bench",
         &["model", "plugin", "storage::anvil", "tools::testclient"],
@@ -158,7 +158,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     ("tools::witgen", &[]),
     ("version", &[]),
     // The vanilla providers are pure game logic: no packet, socket, file, kernel
-    // or plugin ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
+    // or plugin ([ADR-0312](../../../docs/adr/ADR-0312-four-crates.md)).
     ("vanilla", &[]),
     // The Java random sources, the block state registry and the tags.
     (
@@ -189,7 +189,7 @@ pub(super) const ONLY_IN: [(&str, &[&str]); 1] = [("wasmtime", &["plugin::host"]
 
 /// Calls that the listed modules may not make, because a tick must give the same
 /// output every time it is replayed
-/// ([ADR 0059](../../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+/// ([ADR-0052](../../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 /// A call under `#[allow(clippy::disallowed_methods, ..)]` is the sanctioned one.
 pub(super) const DETERMINISTIC: [&str; 2] = ["kernel", "plugin::host"];
 

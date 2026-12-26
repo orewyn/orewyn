@@ -1,6 +1,6 @@
 # orewyn behind a Velocity proxy
 
-An orewyn instance can accept players from [Velocity](https://docs.papermc.io/velocity/) with its "modern" player information forwarding. The proxy checks each player and tells the instance their address, UUID, name and skin ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
+An orewyn instance can accept players from [Velocity](https://docs.papermc.io/velocity/) with its "modern" player information forwarding. The proxy checks each player and tells the instance their address, UUID, name and skin ([ADR-0122](../adr/ADR-0122-accepting-forwarding-in-a-standalone-instance.md)).
 
 The proxy must speak the same Java version as orewyn. orewyn's payload writer is checked against a running Paper server, but its reader is tested against that writer only, not yet against a running Velocity.
 

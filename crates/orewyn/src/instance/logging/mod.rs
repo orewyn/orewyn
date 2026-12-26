@@ -1,6 +1,6 @@
 //! The log of the binary: every line goes to the console and, when `log.dir`
 //! names a directory, to files that rotate, both behind the one redaction
-//! module ([ADR i0428](../../../docs/adr/i0428-log-files-that-rotate.md)).
+//! module ([ADR-0331](../../../docs/adr/ADR-0331-log-files-that-rotate.md)).
 
 use std::collections::BTreeMap;
 use std::io::IsTerminal as _;

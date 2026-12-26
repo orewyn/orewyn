@@ -2,7 +2,7 @@
 
 This is the prompt for the API freeze milestone. It follows the roadmap entry "API freeze, documentation, migration guides, release candidates". The festival comes when the work is done and shown to everyone.
 
-Status: planned on 2026-12-21. In part: the config schema version and its upgrade are built ([ADR i0299](../adr/i0299-version-the-config-schema.md)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. In part: the config schema version and its upgrade are built ([ADR-0308](../adr/ADR-0308-version-the-config-schema.md)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -12,7 +12,7 @@ Goal of this milestone: the contracts and SDK are frozen, the docs are complete,
 
 Project context:
 
-- The SDK is a preview until here ([ADR 0093](../adr/0093-the-sdk-is-a-preview.md)). World storage, lighting, the world upgrade and the service storage are not plugin contracts and do not freeze ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)).
+- The SDK is a preview until here ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)). World storage, lighting, the world upgrade and the service storage are not plugin contracts and do not freeze ([ADR-0476](../adr/ADR-0476-storage-is-not-a-plugin-contract.md), [ADR-0479](../adr/ADR-0479-only-generation-is-a-plugin-engine-contract.md)).
 
 ## Can start
 
@@ -29,7 +29,7 @@ In scope:
   - The internal trait `WorldUpgrader` takes NBT; Polar has palettes of strings and its own data version field.
 - The config schema version and its upgrade.
 - Guides for admins and developers; migration guides from a vanilla server and from Paper.
-- Release builds, checksums, a container image, release notes, a version update procedure. The SDK crates and `cargo-orewyn` ready for crates.io; the owner approves the first publish ([ADR 0093](../adr/0093-the-sdk-is-a-preview.md)).
+- Release builds, checksums, a container image, release notes, a version update procedure. The SDK crates and `cargo-orewyn` ready for crates.io; the owner approves the first publish ([ADR-0074](../adr/ADR-0074-the-sdk-is-a-preview.md)).
 - Release candidates on the author's server and the fixes they need.
 
 Out of scope:
@@ -45,7 +45,7 @@ Out of scope:
 
 Reuse:
 
-- `orewyn-witgen`'s model of the contracts for the compatibility check, and the `cargo xtask skills` approach of an accepted snapshot in git ([ADR 0100](../adr/0100-the-skills-drift-check.md)).
+- `orewyn-witgen`'s model of the contracts for the compatibility check, and the `cargo xtask skills` approach of an accepted snapshot in git ([ADR-0079](../adr/ADR-0079-the-skills-drift-check.md)).
 - `cargo xtask docs`, `templates` and `skills-examples` to test the guides; the config defaults in `orewyn-config` for the upgrade.
 - The drain of the failover milestone and the backup of the operations milestone in the update procedure; the Paper and vanilla scripts of the external instances milestone in the migration guides.
 

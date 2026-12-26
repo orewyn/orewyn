@@ -1,5 +1,5 @@
 //! A limit on logins for each address over time
-//! ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+//! ([ADR-0116](../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 //!
 //! The connection limit bounds how many connections an address has open,
 //! not how often it opens one. Each login costs a key exchange and a

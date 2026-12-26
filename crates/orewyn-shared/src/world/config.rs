@@ -1,5 +1,5 @@
 //! A plugin's settings file as a tree, as it travels from the host to a plugin
-//! ([ADR i0527](../../../../docs/adr/i0527-nested-settings-and-changes.md)).
+//! ([ADR-0373](../../../../docs/adr/ADR-0373-nested-settings-and-changes.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

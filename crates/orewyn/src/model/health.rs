@@ -1,5 +1,5 @@
 //! How healthy one player's connection was in one tick, in neutral figures that name
-//! no packet type ([ADR i1195](../../../docs/adr/i1195-connection-health.md)).
+//! no packet type ([ADR-0485](../../../docs/adr/ADR-0485-connection-health.md)).
 
 use serde::{Deserialize, Serialize};
 

@@ -1,5 +1,5 @@
 //! The settings that can change while the instance runs, in one place
-//! ([ADR i0406](../../../../docs/adr/i0406-change-settings-and-rules-while-running.md)).
+//! ([ADR-0317](../../../../docs/adr/ADR-0317-change-settings-and-rules-while-running.md)).
 //! The config file fills them at the start; commands and the management
 //! protocol change them, through the kernel. A change lasts until the instance
 //! stops.

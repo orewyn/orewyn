@@ -1,6 +1,6 @@
 //! The packets of combat: health, knockback, what a hurt looks like and the death screen
-//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
-//! [ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
+//! ([ADR-0266](../../../../docs/adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md),
+//! [ADR-0270](../../../../docs/adr/ADR-0270-death-and-respawn.md)).
 
 use super::gestures;
 use crate::model::{ClientAction, CombatCommand, DeathMessage, Hand, Hurt, MetadataValue, Text};

@@ -285,7 +285,7 @@ The owner delegated these answers on 2026-12-20. Record each in an ADR.
 ## As built (changes from this prompt)
 
 - Queued calls do not use Wasmtime async. Calls between scopes run in a fixed order (region key, plugin ID, call), by putting the plugins that can reach each other in one lane; the round limit counts calls of one caller in a tick. Upgrade path: Wasmtime async.
-- Phases run as lanes on the pool and apply their writes after the phase ([ADR 0073](../adr/0073-lanes-and-snapshot-phases.md)). Apply runs on the tick thread.
+- Phases run as lanes on the pool and apply their writes after the phase ([ADR-0060](../adr/ADR-0060-lanes-and-snapshot-phases.md)). Apply runs on the tick thread.
 - Regions are logical partitions (membership), not separate stores.
 - A group of sections within the merge buffer of a region it came from stays in that region; one that jumped further opens a new region at once.
 - The status ping shows no region; the player list is the global task at instance scope.

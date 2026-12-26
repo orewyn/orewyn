@@ -13,4 +13,6 @@ An ADR records one decision.
 
 ## Names
 
-A new ADR is `iNNNN-title.md`, where NNNN is the number of its issue, padded to four digits. A second ADR of the same issue is `iNNNN.2-title.md`. Start from [the template](.TEMPLATE.md).
+A record is `ADR-NNNN-title.md` and is cited as "ADR-NNNN". A new one takes the next free number. Start from [the template](.TEMPLATE.md).
+
+Records belong to one repository. Never refer to a record of another repository; if this one needs the same decision, write it here too.

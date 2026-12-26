@@ -1,5 +1,5 @@
 //! The host contract `host:blocks/level`: the blocks of the world that a claim call is for
-//! ([ADR i1532](../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). Typed
+//! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)). Typed
 //! calls, so that a section moves as words.
 
 use crate::kernel::Level;

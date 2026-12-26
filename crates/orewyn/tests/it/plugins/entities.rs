@@ -1,5 +1,5 @@
 //! `host:entities`: a plugin spawns an entity, reads it, marks it, moves it,
-//! removes it and hears of it (ADR i0194).
+//! removes it and hears of it (ADR-0265).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

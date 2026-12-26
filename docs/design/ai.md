@@ -1,10 +1,10 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (the mob AI milestone, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits, sheep and zombies run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR-0274](../adr/ADR-0274-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (the mob AI milestone, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR-0276](../adr/ADR-0276-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits, sheep and zombies run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
-A native service in `orewyn::kernel::path` ([ADR 0219](../adr/0219-pathfinding-as-a-batched-service.md)).
+A native service in `orewyn::kernel::path` ([ADR-0165](../adr/ADR-0165-pathfinding-as-a-batched-service.md)).
 
 | Piece | What it does |
 |---|---|
@@ -17,7 +17,7 @@ Numbers are those of the 26.4.1 classes.
 
 ### For plugins
 
-`host:paths/query` ([ADR i0204](../adr/i0204-plugins-ask-for-paths.md)): a plugin with the permission `host:paths/find` asks for many paths in one call and gets them in later ticks.
+`host:paths/query` ([ADR-0272](../adr/ADR-0272-plugins-ask-for-paths.md)): a plugin with the permission `host:paths/find` asks for many paths in one call and gets them in later ticks.
 
 | Limit | Value |
 |---|---|
@@ -43,7 +43,7 @@ The budget of 5,000 nodes a tick is then 3 to 6 ms of one core for each world. I
 
 ## Goals and brains
 
-The engine is `orewyn_shared::ai` ([ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md)): plain code with no I/O, which the native mobs and a plugin's mobs both compile. A mob's own view of the world is its context type, and the engine names no mob.
+The engine is `orewyn_shared::ai` ([ADR-0273](../adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md)): plain code with no I/O, which the native mobs and a plugin's mobs both compile. A mob's own view of the world is its context type, and the engine names no mob.
 
 Vanilla splits the two ways a mob chooses, and so does the engine.
 
@@ -91,11 +91,11 @@ Sensors that look at the world, and the memories of vanilla's mobs, come with th
 
 ### Cost
 
-10,000 mobs take 39 ns (goals) and 119 ns (brains) for each mob and tick natively, and 136 and 348 ns inside a plugin, against a budget of about 5 µs for a mob ([ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md), `cargo bench -p orewyn --bench ai`).
+10,000 mobs take 39 ns (goals) and 119 ns (brains) for each mob and tick natively, and 136 and 348 ns inside a plugin, against a budget of about 5 µs for a mob ([ADR-0273](../adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md), `cargo bench -p orewyn --bench ai`).
 
 ## Sensors
 
-`host:sensors/query` ([ADR i0637](../adr/i0637-sensors-answer-many-mobs-in-one-call.md)): a plugin with the permission `host:sensors/read` asks about many of its mobs in one call and gets the answers in the next tick. The code is `orewyn::kernel::sensors`.
+`host:sensors/query` ([ADR-0397](../adr/ADR-0397-sensors-answer-many-mobs-in-one-call.md)): a plugin with the permission `host:sensors/read` asks about many of its mobs in one call and gets the answers in the next tick. The code is `orewyn::kernel::sensors`.
 
 A mob learns what vanilla's two sensors would write in its memories, nearest first:
 
@@ -115,7 +115,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 ## Spawning
 
-`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR i0207](../adr/i0207-the-spawn-cycle.md)).
+`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)).
 
 | Piece | What it does |
 |---|---|
@@ -130,15 +130,15 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR i0728](../adr/i0728-plugin-mobs-join-the-spawn-cycle.md), [ADR i1530](../adr/i1530-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee and the fish, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
-A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR i0682](../adr/i0682-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
+A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
-Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR i0683](../adr/i0683-the-spawn-cycle-reads-structures-from-chunk-data.md)).
+Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR-0409](../adr/ADR-0409-the-spawn-cycle-reads-structures-from-chunk-data.md)).
 
 ### Looks of new mobs
 
-A mob that the spawn cycle, a new chunk, a spawner, a spawn egg or `/summon` adds looks as vanilla's `finalizeSpawn` draws it ([ADR i1271](../adr/i1271-spawning-draws-the-looks-of-a-new-mob.md)):
+A mob that the spawn cycle, a new chunk, a spawner, a spawn egg or `/summon` adds looks as vanilla's `finalizeSpawn` draws it ([ADR-0502](../adr/ADR-0502-spawning-draws-the-looks-of-a-new-mob.md)):
 
 | Mob | Looks |
 |---|---|
@@ -161,11 +161,11 @@ Not built:
 - Difficulty and thunder: every world is at normal difficulty with no storm.
 - The sea level of a flat world is read as that of its dimension type.
 
-The mobs that structure templates hold are a second source, such as the villagers of an igloo basement. Generation turns them with their template and puts them among the chunk's entities as persistent mobs, so the running world takes them up with the new chunk and saves them like any other ([ADR i1499](../adr/i1499-template-mobs-are-entities-of-the-new-chunk.md)). One whose type a plugin's spawn rule looks like appears as that plugin's mob instead ([ADR i0209](../adr/i0209-plugin-mobs-of-structure-templates.md)). The mobs that vanilla spawns from piece code, such as witches and illagers, do not appear.
+The mobs that structure templates hold are a second source, such as the villagers of an igloo basement. Generation turns them with their template and puts them among the chunk's entities as persistent mobs, so the running world takes them up with the new chunk and saves them like any other ([ADR-0548](../adr/ADR-0548-template-mobs-are-entities-of-the-new-chunk.md)). One whose type a plugin's spawn rule looks like appears as that plugin's mob instead ([ADR-0277](../adr/ADR-0277-plugin-mobs-of-structure-templates.md)). The mobs that vanilla spawns from piece code, such as witches and illagers, do not appear.
 
 ## Monster spawners
 
-The kernel (`kernel/spawners`) ticks each spawner of a simulated chunk as vanilla's `BaseSpawner` does ([ADR i1274](../adr/i1274-spawners-count-down-in-the-live-state.md)), in every world whose game rule `spawner_blocks_work` is on. The rule `spawn_mobs` does not stop it.
+The kernel (`kernel/spawners`) ticks each spawner of a simulated chunk as vanilla's `BaseSpawner` does ([ADR-0505](../adr/ADR-0505-spawners-count-down-in-the-live-state.md)), in every world whose game rule `spawner_blocks_work` is on. The rule `spawn_mobs` does not stop it.
 
 | Piece | What it does |
 |---|---|
@@ -183,7 +183,7 @@ Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` o
 
 ## Mobs of plugins
 
-`orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to `plugin-limits.entities` mobs in one call; `entities` of `host:entities/read` reads them all in one. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.
+`orewyn::mobs` of the SDK is what a plugin's mob is written with ([guide](../guides/sdk/mobs.md), [ADR-0276](../adr/ADR-0276-plugin-mobs-steer-through-one-batched-call.md)): the engine above, `Walk` to follow a found path as vanilla's `PathNavigation` and `MoveControl` do, and `drive_mobs` (`host:entities/write.drive`), which steers up to `plugin-limits.entities` mobs in one call; `entities` of `host:entities/read` reads them all in one. A drive sets the yaw and the inputs that `vanilla:physics` moves the mob with until the next one; `side`, `ahead` and `speed` are at most 4, and a type that does not walk is passed over.
 
 `Walk` is simpler than vanilla: it does not cut corners, does not look ahead past a node and does not notice that it is stuck. A new path every few ticks stands in for that.
 
@@ -191,7 +191,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Gear
 
-The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR i1273](../adr/i1273-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
+The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR-0504](../adr/ADR-0504-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
 
 | What | How |
 |---|---|
@@ -205,17 +205,17 @@ Not as in vanilla: a random enchantment and gear by difficulty ([#1325](https://
 
 ## Villager trade
 
-A villager with a profession other than `none` and `nitwit` trades ([ADR i1283](../adr/i1283-villager-offers-stay-in-the-entity-nbt.md)). The offers are vanilla's trade data: at each level the villager draws `amount` offers of that level's trade set, none twice, and keeps the ones it has. Its price is the data's count, plus `floor(count × demand × multiplier)` where demand is above 0, plus the special price, between 1 and a full stack. An offer locks after `max_uses`. A trade gives the villager the offer's experience and drops 3 to 6 points as orbs, 5 more when it reaches a level (at 10, 70, 150 and 250). One player trades with a villager at a time.
+A villager with a profession other than `none` and `nitwit` trades ([ADR-0507](../adr/ADR-0507-villager-offers-stay-in-the-entity-nbt.md)). The offers are vanilla's trade data: at each level the villager draws `amount` offers of that level's trade set, none twice, and keeps the ones it has. Its price is the data's count, plus `floor(count × demand × multiplier)` where demand is above 0, plus the special price, between 1 and a full stack. An offer locks after `max_uses`. A trade gives the villager the offer's experience and drops 3 to 6 points as orbs, 5 more when it reaches a level (at 10, 70, 150 and 250). One player trades with a villager at a time.
 
 Not as in vanilla: trades that run a loot function (enchanted books and gear, dyed leather, maps, potions on arrows, stews) are not offered ([#251](https://github.com/orewyn/orewyn/issues/251)); nothing restocks an offer or raises demand, so demand is what a save holds ([#1326](https://github.com/orewyn/orewyn/issues/1326)); gossip and the hero effect change no price ([#1327](https://github.com/orewyn/orewyn/issues/1327)); a new level gives no regeneration; and the villager stands where it is.
 
 ## Mobs of a world
 
-A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR i1705](../adr/i1705-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
+A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`), for a world that names it in `mobs`, gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`), for a world that names it in `mobs`, gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -233,9 +233,9 @@ A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin
 
 ### Bees
 
-A bee flies ([ADR i1366](../adr/i1366-a-drive-holds-the-flight.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
+A bee flies ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
 
-A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR i1236](../adr/i1236-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch.
+A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR-0494](../adr/ADR-0494-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch.
 
 Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee holds still at its flower and remembers no hive beyond its last look around; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
 
@@ -243,17 +243,17 @@ Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee hol
 
 The swing of a player runs through the stages of [`kernel::combat`](../../crates/orewyn/src/kernel/combat), as between players: weapon, cooldown, critical and the invulnerability ticks. Arrows, tridents, thrown things and explosions reach an animal through the same stages; while the ticks of invulnerability run, an arrow bounces off it. An animal that is hurt flashes, is knocked back, leaves love and panics; a wolf that a player hurts gets [angry](#anger) and does not run. One with no health left plays its death for 20 ticks, drops its lead at once, and a grown one the loot of its vanilla table (`minecraft:entities/<type>`, with the sheep's wool and the looting of the weapon) and 1 to 3 experience if a player hurt it in the last 100 ticks, unless the game rule `mob_drops` is off. The health of a hurt animal is saved as vanilla's `Health`.
 
-**Fish** have a mind of their own (`FishMind`, [ADR i1261](../adr/i1261-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up.
+**Fish** have a mind of their own (`FishMind`, [ADR-0499](../adr/ADR-0499-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up.
 
-**Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR i1303](../adr/i1303-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
+**Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR-0510](../adr/ADR-0510-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
 
-The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
+The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
-Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR i1365](../adr/i1365-plugins-hear-the-damage-of-mobs.md)).
+Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
 
 ### Potions and effects
 
-A splash or lingering potion and a tipped or spectral arrow give their effects to an animal as they give them to a player, by the same code ([ADR i1272](../adr/i1272-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+A splash or lingering potion and a tipped or spectral arrow give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
 
 Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; `effect` does not reach mobs; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 
@@ -261,19 +261,19 @@ Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only o
 
 A player uses a lead on an animal to lead it, and uses the animal again to take the lead back, which drops it unless the player is in creative. Nobody takes what another player leads. A led animal walks to within 2 blocks of its holder, whatever its goals ask. A leash longer than 6 blocks, less the widths of both ends, pulls, and one longer than 12 breaks and drops the lead, as does one whose holder dies or leaves; the game rule `entity_drops` turns the drop off.
 
-A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
+A player who leads animals and uses a fence ties them to a knot on it. Using a knot takes them over, or passes on the ones that the player leads. A knot goes when a player hits it, when its fence is broken and when nothing is tied to it. A leashed animal does not despawn. A tied animal saves the position of its fence and never the knot, which is made again when the animal loads ([ADR-0394](../adr/ADR-0394-leash-knots-come-with-leashing.md)). The kernel keeps the leash, and the mind only hears where the holder is.
 
 ### Taming
 
-A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR i1172](../adr/i1172-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type is the mob's; taming, sitting and following are shared.
+A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type is the mob's; taming, sitting and following are shared.
 
 ### Anger
 
-A player who hurts a wolf that lives through it makes it angry for 20 to 39 seconds, and with it each calm wolf within 16 blocks to the sides and 10 up or down; a tamed wolf calls only those of its own owner ([ADR i1250](../adr/i1250-the-kernel-keeps-a-mob-s-anger.md)). An angry wolf stands up, runs to the player and bites for 4, which the difficulty scales as any mob's damage. Armour, a shield and thorns answer the bite, and a player killed by it "was slain by Wolf". It calms down when the time is up, when the player dies, leaves the world or goes into creative or spectator, and in peaceful. Nobody angers a wolf from creative, and its owner does not. An angry wolf takes no bone. A wild wolf has 8 health and a tamed one 40. Its anger shows on the client by the synchronised `anger_end_time`. Which mob fights back, and how hard, is the mob's; the anger and the bite are shared.
+A player who hurts a wolf that lives through it makes it angry for 20 to 39 seconds, and with it each calm wolf within 16 blocks to the sides and 10 up or down; a tamed wolf calls only those of its own owner ([ADR-0497](../adr/ADR-0497-the-kernel-keeps-a-mob-s-anger.md)). An angry wolf stands up, runs to the player and bites for 4, which the difficulty scales as any mob's damage. Armour, a shield and thorns answer the bite, and a player killed by it "was slain by Wolf". It calms down when the time is up, when the player dies, leaves the world or goes into creative or spectator, and in peaceful. Nobody angers a wolf from creative, and its owner does not. An angry wolf takes no bone. A wild wolf has 8 health and a tamed one 40. Its anger shows on the client by the synchronised `anger_end_time`. Which mob fights back, and how hard, is the mob's; the anger and the bite are shared.
 
 ### Zombies
 
-A monster goes for players on sight ([ADR i1284](../adr/i1284-a-monster-s-target-is-its-anger.md)). Every half second a zombie with no target takes the nearest player within 35 blocks, less for one who sneaks or wears a zombie head, whom it sees along the line from eye to eye; peaceful, creative and spectator players are passed over. It forgets a target that it has not seen for 3 seconds. While it goes for one it raises its arms, runs at 0.23 (a baby at 0.345) and bites once a second for 3, which the difficulty scales to 2.5, 3 and 4.5. Hurt, it calls the zombies within 35 blocks to the sides and 10 up or down.
+A monster goes for players on sight ([ADR-0508](../adr/ADR-0508-a-monster-s-target-is-its-anger.md)). Every half second a zombie with no target takes the nearest player within 35 blocks, less for one who sneaks or wears a zombie head, whom it sees along the line from eye to eye; peaceful, creative and spectator players are passed over. It forgets a target that it has not seen for 3 seconds. While it goes for one it raises its arms, runs at 0.23 (a baby at 0.345) and bites once a second for 3, which the difficulty scales to 2.5, 3 and 4.5. Hurt, it calls the zombies within 35 blocks to the sides and 10 up or down.
 
 A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
 
@@ -281,13 +281,13 @@ Not yet as in vanilla: it goes for no villager, golem or turtle egg, calls no re
 
 ### Creepers
 
-A creeper goes for players as a zombie does, within 16 blocks, and calls no other creeper ([ADR i1288](../adr/i1288-a-creeper-s-fuse-counts-in-its-mind.md)). Within 3 blocks of its target it stands still, hisses and swells for 30 ticks; past 7 blocks, or out of sight, the swelling runs back down. Then it explodes with radius 3, or 6 when charged by lightning or `powered`: it takes blocks unless `mob_griefing` is off, their loot decays by `mob_explosion_drop_decay`, and the death message names it. Flint and steel or a fire charge lights it for good. It runs from cats and ocelots within 6 blocks. It has 20 health, leaves 5 experience and gunpowder, and a music disc when a skeleton kills it, which no skeleton can yet.
+A creeper goes for players as a zombie does, within 16 blocks, and calls no other creeper ([ADR-0509](../adr/ADR-0509-a-creeper-s-fuse-counts-in-its-mind.md)). Within 3 blocks of its target it stands still, hisses and swells for 30 ticks; past 7 blocks, or out of sight, the swelling runs back down. Then it explodes with radius 3, or 6 when charged by lightning or `powered`: it takes blocks unless `mob_griefing` is off, their loot decays by `mob_explosion_drop_decay`, and the death message names it. Flint and steel or a fire charge lights it for good. It runs from cats and ocelots within 6 blocks. It has 20 health, leaves 5 experience and gunpowder, and a music disc when a skeleton kills it, which no skeleton can yet.
 
 Not yet as in vanilla: it does not leap at its target, leaves no cloud of its own effects, `ignited` of `/summon` and of a saved world is not read, and a charged one knocks no head off a mob.
 
 ### Grazing
 
-A sheep eats the short grass, short or tall dry grass or fern that it stands in (the tag `edible_for_sheep`), else the grass block below, which turns into dirt. The plant goes without drops. A shorn sheep has its wool again, and a lamb takes a minute off the time that it has left to grow. A grown sheep starts with a chance of 1 in 1,000 a tick and a lamb with 1 in 50. With the game rule `mob_griefing` off the blocks stay and the sheep gets the same. No plugin hears of the bite ([ADR i1225](../adr/i1225-grazing-raises-no-block-event.md)).
+A sheep eats the short grass, short or tall dry grass or fern that it stands in (the tag `edible_for_sheep`), else the grass block below, which turns into dirt. The plant goes without drops. A shorn sheep has its wool again, and a lamb takes a minute off the time that it has left to grow. A grown sheep starts with a chance of 1 in 1,000 a tick and a lamb with 1 in 50. With the game rule `mob_griefing` off the blocks stay and the sheep gets the same. No plugin hears of the bite ([ADR-0491](../adr/ADR-0491-grazing-raises-no-block-event.md)).
 
 ### Breeding and growth
 
@@ -295,7 +295,7 @@ A player feeds an animal by using it: wheat for cows, goats, mooshrooms and shee
 
 ### Armadillos
 
-An armadillo is scared by an undead mob, by a player who sprints or rides, and by a hit, within 7 blocks to each side and 2 up and down. It rolls up (10 ticks), hides, and unrolls (30 ticks) once it has seen no danger for 50 ticks, peeking now and then while the danger stays. Rolled up it does not walk, eats no food, loses its love, and takes (damage − 1) / 2. Water, a lead and damage from its surroundings open it, and it runs from the last of these only, not from who hits it. A grown one drops a scute every 5 to 10 minutes (not while `mob_drops` is off) and gives one to a brush. The mind keeps the memory of danger and answers each step of the shell (`Curl` of `orewyn_shared::world::mobs`); the state that clients see is what the kernel reads for the damage ([ADR i1267](../adr/i1267-the-shell-of-an-armadillo.md)).
+An armadillo is scared by an undead mob, by a player who sprints or rides, and by a hit, within 7 blocks to each side and 2 up and down. It rolls up (10 ticks), hides, and unrolls (30 ticks) once it has seen no danger for 50 ticks, peeking now and then while the danger stays. Rolled up it does not walk, eats no food, loses its love, and takes (damage − 1) / 2. Water, a lead and damage from its surroundings open it, and it runs from the last of these only, not from who hits it. A grown one drops a scute every 5 to 10 minutes (not while `mob_drops` is off) and gives one to a brush. The mind keeps the memory of danger and answers each step of the shell (`Curl` of `orewyn_shared::world::mobs`); the state that clients see is what the kernel reads for the damage ([ADR-0501](../adr/ADR-0501-the-shell-of-an-armadillo.md)).
 
 ### Goats
 
@@ -309,7 +309,7 @@ A rabbit moves by hops, as vanilla's move and jump controls do: after each it st
 
 A grown chicken lays an egg after 6,000 to 12,000 ticks and starts to wait anew: what `minecraft:gameplay/chicken_lay` gives for its variant, a white egg, a brown one of the warm kind or a blue one of the cold kind, with the sound of laying. It lays nothing while the game rule `mob_drops` is off. The mind counts the wait and says when (`MobAction::lays`); the kernel drops the egg. A falling chicken keeps 0.6 of its speed of falling in each tick.
 
-The mobs of all worlds choose at once on the workers, from the worlds as they stand, and then act world by world in the order of their IDs ([ADR i1516](../adr/i1516-mobs-compute-on-the-workers.md)). Each mob gets paths until it has visited 5,000 nodes in the tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
+The mobs of all worlds choose at once on the workers, from the worlds as they stand, and then act world by world in the order of their IDs ([ADR-0552](../adr/ADR-0552-mobs-compute-on-the-workers.md)). Each mob gets paths until it has visited 5,000 nodes in the tick, apart from the budget of plugins' paths. A mob that a plugin owns, or that the instance's host spawned or steers, has no mind.
 
 Not as in vanilla:
 
@@ -327,7 +327,7 @@ Not as in vanilla:
 
 ## Where the code of a mob lives
 
-Decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md) and [ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md).
+Decided in [ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md) and [ADR-0273](../adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md).
 
 | Code | Place |
 |---|---|

@@ -1,6 +1,6 @@
 //! The world borders: read from the save the first time a world needs one, ticked while they
 //! move, shown to the players of their world and saved
-//! ([ADR 0710](../../../docs/adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)).
+//! ([ADR-0255](../../../docs/adr/ADR-0255-the-kernel-ticks-and-enforces-the-world-border.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

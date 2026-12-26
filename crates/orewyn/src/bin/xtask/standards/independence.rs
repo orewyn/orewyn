@@ -1,7 +1,7 @@
 //! orewyn is standalone: it never depends on cooper, the utility library on top
-//! of the SDK ([ADR i0552](../../../docs/adr/i0552-the-sdk-stands-without-cooper.md)),
+//! of the SDK ([ADR-0386](../../../docs/adr/ADR-0386-the-sdk-stands-without-cooper.md)),
 //! and names no product built on it
-//! ([ADR i1524](../../../docs/adr/i1524-orewyn-is-standalone.md)).
+//! ([ADR-0553](../../../docs/adr/ADR-0553-orewyn-is-standalone.md)).
 
 use std::fs;
 use std::path::Path;

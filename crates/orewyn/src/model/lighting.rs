@@ -1,5 +1,5 @@
 //! The light of a world, between the kernel and `vanilla:lighting`
-//! ([ADR i1178](../../../../docs/adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)).
+//! ([ADR-0480](../../../../docs/adr/ADR-0480-lighting-and-upgrade-traits-live-in-the-instance.md)).
 
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::behaviour::Pos;

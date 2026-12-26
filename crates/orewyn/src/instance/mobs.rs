@@ -13,7 +13,7 @@ use crate::plugin::{Part, PluginId, Toggles};
 use crate::vanilla::mobs::VanillaMobs;
 
 /// The vanilla mobs that `[plugins]` leaves on
-/// ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
+/// ([ADR-0240](../../../docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 fn vanilla(config: &Config) -> anyhow::Result<Arc<dyn NativeMobs>> {
     let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
     let group: PluginId = Part::Mobs.id().parse()?;

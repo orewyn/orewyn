@@ -1,5 +1,5 @@
 //! The observation log: what a player or another plugin can observe, in a
-//! stable order ([ADR 0090](../../../docs/adr/0090-the-observation-log.md)).
+//! stable order ([ADR-0072](../../../docs/adr/ADR-0072-the-observation-log.md)).
 
 use std::fmt;
 

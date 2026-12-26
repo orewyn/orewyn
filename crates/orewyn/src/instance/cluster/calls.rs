@@ -1,6 +1,6 @@
 //! The cluster calls of the plugins of this instance: each goes over the link
 //! to the service instance, or is answered here when there is none
-//! ([ADR i1075](../../../../../docs/adr/i1075-cluster-providers-run-on-the-service-instance.md)).
+//! ([ADR-0455](../../../../../docs/adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
 
 use std::collections::BTreeMap;
 use std::time::Duration;

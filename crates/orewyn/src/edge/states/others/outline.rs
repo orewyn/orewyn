@@ -1,6 +1,6 @@
 //! The glowing outlines that this client is shown: a flag of the entity, which is put on
 //! top of its own flags, and a team for the colour
-//! ([ADR i0544](../../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md)).
+//! ([ADR-0383](../../../../../docs/adr/ADR-0383-plugins-outline-entities-for-viewers.md)).
 
 use std::collections::BTreeMap;
 

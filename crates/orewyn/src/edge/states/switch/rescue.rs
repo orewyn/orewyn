@@ -1,6 +1,6 @@
 //! Moving a player off a game instance whose link to the proxy ended: each
 //! instance of the fallback order is asked in turn, until one takes the player
-//! ([ADR i0279](../../../../../docs/adr/i0279-players-of-a-lost-instance-move.md)).
+//! ([ADR-0301](../../../../../docs/adr/ADR-0301-players-of-a-lost-instance-move.md)).
 
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};

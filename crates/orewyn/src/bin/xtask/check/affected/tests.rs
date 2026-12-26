@@ -48,7 +48,7 @@ fn crates(changed: &[&str]) -> Vec<String> {
 
 #[test]
 fn documents_select_no_crate() {
-    let selection = selected(&["README.md", "docs/adr/0001-a.md"]);
+    let selection = selected(&["README.md", "docs/adr/ADR-0001-a.md"]);
     assert!(!selection.tests_anything());
 }
 

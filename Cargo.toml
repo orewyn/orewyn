@@ -97,7 +97,7 @@ xxhash-rust = "0.8"
 zstd = "0.14"
 
 # The lint set is part of the coding standards (docs/design/coding-standards.md,
-# ADR 0126). `cargo xtask check` denies every warning. orewyn-shared repeats this
+# ADR-0097). `cargo xtask check` denies every warning. orewyn-shared repeats this
 # table with `unsafe_code` denied, and `cargo xtask check` keeps the two equal.
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -184,7 +184,7 @@ unneeded_field_pattern = "warn"
 unused_result_ok = "warn"
 
 # No debug info: with line tables the test binaries were a third larger and a
-# build folder of one test target took 9.1 GB, not 7.4 GB (ADR i1762). A panic still
+# build folder of one test target took 9.1 GB, not 7.4 GB (ADR-0602). A panic still
 # names its file and line. For a backtrace with lines, set
 # CARGO_PROFILE_DEV_DEBUG=line-tables-only.
 [profile.dev]
@@ -192,14 +192,14 @@ debug = false
 
 # The `orewyn` crate is most of the code, so what a release build costs is that crate:
 # with one codegen unit it was compiled on one core. 16 units and the incremental cache
-# cost no measurable speed (docs/adr/i1503-release-builds-are-parallel-and-incremental.md).
+# cost no measurable speed (docs/adr/ADR-0549-release-builds-are-parallel-and-incremental.md).
 [profile.release]
 codegen-units = 16
 incremental = true
 lto = "thin"
 
 # What `cargo xtask bench --gate` measures: optimised, without the
-# slow link of a release (ADR 0285).
+# slow link of a release (ADR-0191).
 [profile.gate]
 inherits = "release"
 lto = "off"

@@ -2,7 +2,7 @@
 //! of contracts (traits, adapters, proxies) and the guest bindings of
 //! worlds. `cargo xtask contracts` runs it on the platform's `wit/`, and
 //! `cargo orewyn build` runs it on a plugin's own WIT
-//! ([ADR 0028](../../docs/adr/0028-contract-generator-output.md)).
+//! ([ADR-0026](../../docs/adr/ADR-0026-contract-generator-output.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![allow(
