@@ -4,8 +4,20 @@
 use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
 
-/// A step of the simulation and its name in the step times.
-type Step = (&'static str, fn(&mut State));
+/// A step of the simulation: its name in the step times, what it does, and whether it runs
+/// while the game is frozen.
+type Step = (&'static str, fn(&mut State), Frozen);
+
+/// What a step does while the game is frozen.
+#[derive(Clone, Copy, PartialEq)]
+enum Frozen {
+    /// The step is left out.
+    Stands,
+    /// The step runs: it moves players, or it leaves out what stands still itself.
+    Goes,
+}
+
+use Frozen::{Goes, Stands};
 
 impl State {
     /// Ticks the worlds. While they are paused, chunks still load and stream
@@ -13,14 +25,18 @@ impl State {
     /// Returns whether a periodic save was announced.
     pub(super) fn tick_world(&mut self) -> bool {
         let paused = self.pause();
+        if !paused {
+            self.start_game_tick();
+        }
         // Before anything else of the tick moves, as in vanilla.
-        self.tick_functions(paused);
+        self.tick_functions(paused || self.ticking.stands());
         if !paused {
             self.tick_clocks();
             self.tick_borders();
             self.tick_client_rules();
             self.autosave_values();
             self.tick_weather();
+            self.show_ticking();
         }
         self.poll_locate();
         self.poll_placements();
@@ -51,63 +67,69 @@ impl State {
     }
 
     fn simulate(&mut self) {
-        for (name, step) in Self::CROSSING {
-            self.step(name, *step);
+        for &(name, step, _) in self.due(Self::CROSSING) {
+            self.step(name, step);
         }
         self.staged.fill(&mut self.store, self.chunks.keys());
-        for (name, step) in Self::EACH_WORLD {
-            self.world_step(name, *step);
+        for &(name, step, _) in self.due(Self::EACH_WORLD) {
+            self.world_step(name, step);
         }
-        for (name, step) in Self::SHARED {
-            self.step(name, *step);
+        for &(name, step, _) in self.due(Self::SHARED) {
+            self.step(name, step);
         }
     }
 
+    /// The steps of `steps` that run in this tick.
+    fn due(&self, steps: &'static [Step]) -> impl Iterator<Item = &'static Step> + use<> {
+        let stands = self.ticking.stands();
+        steps.iter().filter(move |step| !stands || step.2 == Goes)
+    }
+
     /// The first steps of the simulation, which cross worlds.
-    const CROSSING: &[Step] = &[("portals", Self::tick_portals)];
+    const CROSSING: &[Step] = &[("portals", Self::tick_portals, Goes)];
 
     /// The steps that each world runs for itself, in the order they run.
     const EACH_WORLD: &[Step] = &[
-        ("push_carts", Self::push_carts),
-        ("boats", Self::tick_boats),
-        ("find_touching", Self::find_touching),
-        ("shut_lost_lids", Self::shut_lost_lids),
-        ("blocks", Self::tick_blocks),
-        ("dispensers", Self::tick_dispensers),
-        ("structure_signals", Self::tick_structure_signals),
-        ("block_entities", Self::tick_block_entities),
-        ("detectors", Self::tick_detectors),
-        ("spawning", Self::tick_spawning),
-        ("wounds", Self::tick_wounds),
-        ("mob_effects", Self::tick_mob_effects),
-        ("leashes", Self::tick_leashes),
-        ("hunting", Self::tick_hunting),
-        ("anger", Self::tick_anger),
-        ("native_mobs", Self::tick_native_mobs),
-        ("life", Self::tick_life),
-        ("living", Self::tick_living),
-        ("riders", Self::carry_on_bodies),
-        ("drops", Self::tick_drops),
-        ("mob_pickup", Self::tick_mob_pickup),
-        ("lightning", Self::tick_lightning),
-        ("projectiles", Self::tick_projectiles),
-        ("hoppers", Self::tick_hoppers),
-        ("count_time", Self::count_time),
-        ("contacts", Self::tick_contacts),
-        ("sunburn", Self::tick_sunburn),
-        ("environment", Self::tick_environment),
-        ("status_effects", Self::tick_status_effects),
-        ("hunger", Self::tick_hunger),
-        ("flight", Self::tick_flight),
+        ("push_carts", Self::push_carts, Stands),
+        ("boats", Self::tick_boats, Goes),
+        ("find_touching", Self::find_touching, Goes),
+        ("shut_lost_lids", Self::shut_lost_lids, Goes),
+        ("blocks", Self::tick_blocks, Goes),
+        ("dispensers", Self::tick_dispensers, Stands),
+        ("structure_signals", Self::tick_structure_signals, Stands),
+        ("block_entities", Self::tick_block_entities, Stands),
+        ("detectors", Self::tick_detectors, Stands),
+        ("spawning", Self::tick_spawning, Stands),
+        ("wounds", Self::tick_wounds, Goes),
+        ("mob_effects", Self::tick_mob_effects, Goes),
+        ("leashes", Self::tick_leashes, Goes),
+        ("hunting", Self::tick_hunting, Goes),
+        ("anger", Self::tick_anger, Goes),
+        ("native_mobs", Self::tick_native_mobs, Goes),
+        ("life", Self::tick_life, Goes),
+        ("living", Self::tick_living, Goes),
+        ("riders", Self::carry_on_bodies, Goes),
+        ("drops", Self::tick_drops, Goes),
+        ("mob_pickup", Self::tick_mob_pickup, Goes),
+        ("lightning", Self::tick_lightning, Goes),
+        ("projectiles", Self::tick_projectiles, Goes),
+        ("hoppers", Self::tick_hoppers, Stands),
+        ("count_time", Self::count_time, Goes),
+        ("contacts", Self::tick_contacts, Goes),
+        ("sunburn", Self::tick_sunburn, Goes),
+        ("environment", Self::tick_environment, Goes),
+        ("status_effects", Self::tick_status_effects, Goes),
+        ("hunger", Self::tick_hunger, Goes),
+        ("flight", Self::tick_flight, Goes),
     ];
 
     /// The last steps, which move players between worlds and change clocks that worlds
     /// share.
     const SHARED: &[Step] = &[
-        ("rest", Self::tick_rest),
-        ("spread", Self::tick_spread),
-        ("compasses", Self::tick_compasses),
-        ("advancements", Self::tick_advancements),
+        ("rest", Self::tick_rest, Goes),
+        ("spread", Self::tick_spread, Goes),
+        ("compasses", Self::tick_compasses, Goes),
+        ("advancements", Self::tick_advancements, Goes),
     ];
 
     /// A step whose changes of the store wait until it ends, before any plugin hears of it.

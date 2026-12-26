@@ -1,6 +1,7 @@
 //! Opening a world, to be written or read-only.
 
 use crate::model::world_storage::WorldMeta;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::DimensionType;
@@ -18,6 +19,13 @@ impl AnvilStorage {
     #[must_use]
     pub fn with_upgrade(mut self, upgrade: Upgrade) -> Self {
         self.upgrade = Some(upgrade);
+        self
+    }
+
+    /// Lets a world written here hold links into the folders of `allowed`.
+    #[must_use]
+    pub fn with_allowed_links(mut self, allowed: Vec<PathBuf>) -> Self {
+        self.allowed_links = allowed;
         self
     }
 
@@ -55,7 +63,13 @@ impl AnvilStorage {
             ));
         }
         let folder = WorldFolder::new(settings);
-        let session = open_session(&mut lock(&self.locks), &folder, &dimension.id, read_only)?;
+        let session = open_session(
+            &mut lock(&self.locks),
+            &folder,
+            &dimension.id,
+            read_only,
+            &self.allowed_links,
+        )?;
         let info = self.level(&folder, read_only)?;
         let regions = if read_only {
             folder.dimension_read_only(&dimension.id)?

@@ -65,7 +65,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
-| `tick` | `ctx.tick_rate` reads the rate | [#1739](https://github.com/orewyn/orewyn/issues/1739) |
+| `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time` | `pause`, `resume`, `rate`: [#1740](https://github.com/orewyn/orewyn/issues/1740) |
 | `waypoint` | none | [#1737](https://github.com/orewyn/orewyn/issues/1737) |
 | `weather` | `ctx.weather`, `set_world_weather` | |

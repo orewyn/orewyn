@@ -1,6 +1,6 @@
 //! Facts about the instance that runs the plugin (`host:instance/read`, which
-//! may run in decide). Needs the permission `host:instance/read` and a
-//! world-aware plugin world.
+//! may run in decide) and its ticks (`host:instance/manage`). Each needs its
+//! permission and a world-aware plugin world.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -22,7 +22,32 @@ mod calls {
     use core::time::Duration;
 
     use crate::ctx::Ctx;
-    use crate::world::host::instance::read;
+    use crate::error::Error;
+    use crate::world::host::instance::{manage, read};
+
+    /// How the ticks of the instance are set, as `/tick` sets them.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[non_exhaustive]
+    pub struct Ticking {
+        /// The ticks a second that the instance aims for; 20 unless a plugin
+        /// set another.
+        pub rate: f32,
+        /// Whether the game is frozen.
+        pub frozen: bool,
+        /// Ticks of a step that have not run.
+        pub step_left: u32,
+        /// Ticks of a sprint that have not run.
+        pub sprint_left: u32,
+    }
+
+    impl Ticking {
+        /// Whether entities and blocks stand still now: the game is frozen
+        /// and no step or sprint runs.
+        #[must_use]
+        pub const fn stands(self) -> bool {
+            self.frozen && self.step_left == 0 && self.sprint_left == 0
+        }
+    }
 
     impl Ctx {
         /// Whether the instance accepts players without an account:
@@ -53,12 +78,72 @@ mod calls {
             Duration::from_micros(read::tick_time_micros().unwrap_or(0))
         }
 
-        /// The ticks a second that the instance keeps up: 20, or fewer when
-        /// the average tick takes more than 50 milliseconds.
+        /// The ticks a second that the instance keeps up: the rate it aims
+        /// for, 20 unless a plugin set another, or fewer when the average tick
+        /// takes too long for it.
         #[must_use]
         pub fn tick_rate(&self) -> f64 {
-            let micros = read::tick_time_micros().unwrap_or(0).max(50_000);
-            1e6 / f64::from(u32::try_from(micros).unwrap_or(u32::MAX))
+            let aim = self.ticking().map_or(20.0, |t| f64::from(t.rate));
+            let micros = read::tick_time_micros().unwrap_or(0).max(1);
+            aim.min(1e6 / f64::from(u32::try_from(micros).unwrap_or(u32::MAX)))
+        }
+
+        /// How the ticks are set. Needs `host:instance/read`.
+        ///
+        /// # Errors
+        ///
+        /// The host refuses the call.
+        pub fn ticking(&self) -> Result<Ticking, Error> {
+            let (rate, frozen, step_left, sprint_left) = read::ticking()?;
+            Ok(Ticking {
+                rate,
+                frozen,
+                step_left,
+                sprint_left,
+            })
+        }
+
+        /// Sets the ticks a second, 1 to 10000, as `/tick rate`. Over 20 is as
+        /// far as the machine keeps up. Needs `host:instance/manage`, as each
+        /// function below does, and applies at the end of the phase of the
+        /// tick that runs.
+        ///
+        /// # Errors
+        ///
+        /// The rate is out of range, or the host refuses the call.
+        pub fn set_tick_rate(&mut self, rate: f32) -> Result<(), Error> {
+            Ok(manage::set_tick_rate(rate)?)
+        }
+
+        /// Freezes or unfreezes the game, as `/tick freeze` and `unfreeze`:
+        /// entities, blocks, time and weather stand still, while players and
+        /// plugins act. Ends a step and a sprint.
+        ///
+        /// # Errors
+        ///
+        /// The host refuses the call.
+        pub fn set_frozen(&mut self, frozen: bool) -> Result<(), Error> {
+            Ok(manage::set_frozen(frozen)?)
+        }
+
+        /// Runs `ticks` ticks of a frozen game, as `/tick step`; 0 ends a
+        /// step. Does nothing when the game is not frozen.
+        ///
+        /// # Errors
+        ///
+        /// The host refuses the call.
+        pub fn step_ticks(&mut self, ticks: u32) -> Result<(), Error> {
+            Ok(manage::step(ticks)?)
+        }
+
+        /// Runs `ticks` ticks as fast as the machine can, as `/tick sprint`,
+        /// also of a frozen game; 0 ends a sprint.
+        ///
+        /// # Errors
+        ///
+        /// The host refuses the call.
+        pub fn sprint_ticks(&mut self, ticks: u32) -> Result<(), Error> {
+            Ok(manage::sprint(ticks)?)
         }
 
         /// The most players at once; 0 when the host refuses the call.
@@ -95,3 +180,6 @@ mod calls {
         }
     }
 }
+
+#[cfg(orewyn_worlds)]
+pub use calls::Ticking;

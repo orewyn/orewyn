@@ -38,6 +38,11 @@ impl State {
             .and_then(|c| c.providers.physics.clone());
         for (number, id) in numbers {
             let riders = id.map_or_else(Vec::new, |id| self.entities.riding.riders(id).to_vec());
+            // In a frozen game only a boat that a player steers moves, as in vanilla.
+            let by_player = riders.first().is_some_and(|r| self.members.contains_key(r));
+            if self.ticking.stands() && !by_player {
+                continue;
+            }
             let Some(chunks) = self.chunks.get_mut(world) else {
                 return;
             };
