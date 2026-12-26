@@ -50,7 +50,7 @@ impl Default for PluginsFile {
         Self {
             dir: "plugins".to_owned(),
             cache_dir: "cache/plugins".to_owned(),
-            approve_all_permissions: true,
+            approve_all_permissions: false,
             preset: None,
             entries: BTreeMap::new(),
         }

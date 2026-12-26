@@ -1,6 +1,9 @@
 //! The security defaults of the config, pinned, and what tells that they are off.
 
-use orewyn::config::Config;
+use orewyn::config::{Config, DatabaseFile, DatabaseSettings};
+
+use crate::common;
+use crate::common::logs;
 
 /// The defaults that keep a fresh instance safe on the open internet
 /// ([security standards](../../../../docs/design/security.md#secure-defaults)).
@@ -42,9 +45,7 @@ fn the_security_defaults_are_pinned() {
         ("management.tls", "true"),
         ("mode", "\"standalone\""),
         ("cluster.listen", "\"127.0.0.1:25566\""),
-        // The one default that is open on purpose, until 0.7.1 closes it
-        // ([ADR 0063](../../../../docs/adr/0063-approve-all-permissions-by-default.md)).
-        ("plugins.approve-all-permissions", "true"),
+        ("plugins.approve-all-permissions", "false"),
     ];
     for (key, value) in pinned {
         assert_eq!(
@@ -63,4 +64,43 @@ fn offline_mode_means_that_nobody_checks_the_players() {
     assert!(!offline(
         "online-mode = false\n[forwarding]\nmode = \"velocity\"\nsecret-file = \"proxy.secret\""
     ));
+}
+
+#[tokio::test]
+async fn an_unencrypted_admin_listener_off_loopback_is_warned_of() {
+    logs::capture();
+    let secret = "a".repeat(40);
+    for (bind, warns) in [("127.0.0.1", false), ("0.0.0.0", true)] {
+        let instance = common::start(&format!(
+            "online-mode = false\n\
+             [rcon]\nenabled = true\nbind = \"{bind}\"\nport = 0\npassword = \"hunter2-planted\"\n\
+             [management]\nenabled = true\nbind = \"{bind}\"\nport = 0\ntls = false\nsecret = \"{secret}\"\n"
+        ))
+        .await;
+        for (key, addr) in [
+            ("rcon.bind", instance.rcon_addr()),
+            ("management.bind", instance.management_addr()),
+        ] {
+            // The port tells this instance's lines from those of other tests.
+            let port = format!("server.port={}", addr.expect("it listens").port());
+            assert_eq!(logs::has_line(&["WARN", key, &port]), warns, "{key} {bind}");
+        }
+    }
+}
+
+#[test]
+fn debug_of_the_database_settings_holds_no_password() {
+    let url = "postgres://orewyn:planted-password@db.invalid/orewyn".to_owned();
+    let file = DatabaseFile {
+        url: url.clone(),
+        ..DatabaseFile::default()
+    };
+    let settings = DatabaseSettings {
+        url,
+        max_connections: 1,
+        timeout: std::time::Duration::from_secs(1),
+    };
+    for text in [format!("{file:?}"), format!("{settings:?}")] {
+        assert!(!text.contains("planted-password"), "{text}");
+    }
 }

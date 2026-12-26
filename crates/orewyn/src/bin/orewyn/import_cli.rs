@@ -44,7 +44,7 @@ pub(crate) fn run(mut words: impl Iterator<Item = String>) -> anyhow::Result<()>
     for (from, to) in &lists {
         std::fs::copy(from, to).with_context(|| format!("copying {}", from.display()))?;
     }
-    std::fs::write(&target, &imported.config)
+    orewyn::config::write_private(&target, &imported.config)
         .with_context(|| format!("writing {}", target.display()))?;
     report(&target, &imported.not_carried);
     Ok(())

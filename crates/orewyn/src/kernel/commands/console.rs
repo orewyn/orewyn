@@ -3,6 +3,7 @@
 //! ([commands guide](../../../../docs/guides/commands.md#plugin-commands)).
 
 use tokio::sync::oneshot;
+use uuid::Uuid;
 
 use crate::model::command::{CommandSpec, Invocation, Syntax};
 
@@ -28,6 +29,8 @@ struct Waiting {
     level: u8,
     /// Whether it came over RCON.
     rcon: bool,
+    /// The plugin whose command it is, and the player who sent the line, if one did.
+    owner: (Option<String>, Option<Uuid>),
     /// What the plugin said its result is.
     result: Option<i32>,
 }
@@ -47,23 +50,27 @@ pub(crate) struct Consoles {
 
 impl Consoles {
     /// Starts to collect what a plugin says to a command, and returns its number.
-    pub(super) fn open(&mut self, level: u8, rcon: bool) -> u32 {
+    pub(super) fn open(&mut self, by: &Source, owner: (Option<String>, Option<Uuid>)) -> u32 {
         self.next = self.next.wrapping_add(1);
         self.waiting.push(Waiting {
             console: self.next,
             said: String::new(),
             reply: None,
-            rcon,
+            rcon: by.rcon,
+            owner,
             done: false,
             result: None,
-            level,
+            level: by.level,
         });
         self.next
     }
 
-    /// The level of the command `console`, if it waits.
-    pub(super) fn level(&self, console: u32) -> Option<u8> {
-        let found = self.waiting.iter().find(|w| w.console == console);
+    /// The level of the command `console`, if it waits, is one of `plugin` and was sent by
+    /// `sender`: only that plugin runs lines at it, and only for that sender.
+    pub(super) fn level(&self, console: u32, plugin: &str, sender: Option<Uuid>) -> Option<u8> {
+        let found = self.waiting.iter().find(|w| {
+            w.console == console && w.owner.0.as_deref() == Some(plugin) && w.owner.1 == sender
+        });
         found.map(|w| w.level)
     }
 
@@ -136,7 +143,8 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let call = self.call_of(by, spec, i)?;
-        let console = self.consoles.open(by.level, by.rcon);
+        let owner = (self.command_plugin(name), None);
+        let console = self.consoles.open(by, owner);
         let command = ConsoleCommand {
             console,
             line: line.strip_prefix('/').unwrap_or(line).to_owned(),

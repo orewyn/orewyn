@@ -43,6 +43,7 @@ mod pregenerate;
 mod profiler;
 mod recipes;
 mod report;
+mod resolve;
 mod selector;
 mod sound;
 mod source;
@@ -218,6 +219,7 @@ impl State {
             // The plugin runs it on the reaction; this says if an argument
             // names nothing, which stops the reaction.
             self.call_of(source, &spec, &invocation)?;
+            self.grant(&spec.name, source);
         }
         Ok(())
     }

@@ -26,8 +26,12 @@ use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpSocket, TcpStream};
 
 pub(crate) async fn get(addr: SocketAddr, path: &str) -> String {
+    get_as(addr, path, "localhost").await
+}
+
+async fn get_as(addr: SocketAddr, path: &str, host: &str) -> String {
     let mut s = TcpStream::connect(addr).await.unwrap();
-    let request = format!("GET {path} HTTP/1.1\r\nHost: x\r\n\r\n");
+    let request = format!("GET {path} HTTP/1.1\r\nHost: {host}\r\n\r\n");
     s.write_all(request.as_bytes()).await.unwrap();
     let mut out = String::new();
     s.read_to_string(&mut out).await.unwrap();
@@ -128,5 +132,26 @@ async fn one_address_has_only_a_share_of_the_metrics_places() {
             .starts_with("HTTP/1.1 200 OK\r\n")
     );
     drop(held);
+    instance.shutdown().await;
+}
+
+/// A web page that points its own name at 127.0.0.1 (DNS rebinding) keeps
+/// that name in `Host`, so it reads nothing.
+#[tokio::test]
+async fn a_loopback_listener_refuses_the_host_of_another_machine() {
+    let instance =
+        common::start("online-mode = false\n[metrics]\nenabled = true\nport = 0\n").await;
+    let addr = instance.metrics_addr().expect("metrics are on");
+    let foreign = get_as(addr, "/metrics", "evil.example:9225").await;
+    assert!(
+        foreign.starts_with("HTTP/1.1 403 Forbidden\r\n"),
+        "{foreign}"
+    );
+    assert!(!foreign.contains("player_count"), "{foreign}");
+    let by_address = get_as(addr, "/metrics", &addr.to_string()).await;
+    assert!(
+        by_address.starts_with("HTTP/1.1 200 OK\r\n"),
+        "{by_address}"
+    );
     instance.shutdown().await;
 }

@@ -66,9 +66,9 @@ net = [
 testclient = ["java"]
 bench = ["testclient", "dep:rlimit", "dep:sysinfo"]
 # The plugin test harness, `orewyn::test` in the SDK.
-harness = ["instance", "testclient"]
+harness = ["instance", "testclient", "dep:tempfile"]
 # The contract generator.
-witgen = ["dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
+witgen = ["dep:tempfile", "dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
 xtask = ["witgen", "dep:proc-macro2", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR 0062).
@@ -139,6 +139,7 @@ sqlx = { workspace = true, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", 
 stats_alloc = { workspace = true, optional = true }
 syn = { workspace = true, features = ["full", "visit"], optional = true }
 sysinfo = { workspace = true, features = ["system"], optional = true }
+tempfile = { workspace = true, optional = true }
 time = { workspace = true, features = ["std"], optional = true }
 tokio-rustls = { workspace = true, features = ["aws_lc_rs"], optional = true }
 tokio-tungstenite = { workspace = true, features = ["handshake"], optional = true }

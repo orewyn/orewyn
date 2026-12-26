@@ -10,6 +10,7 @@ use crate::plugin::{
 };
 
 use crate::plugin::host::error::BootError;
+use crate::plugin::host::required::UNAPPROVED;
 
 /// The contracts of the host, and the contracts that the plugins define in
 /// their own WIT: those have one provider.
@@ -42,13 +43,6 @@ pub fn initial_off(
 ) -> Result<BTreeMap<PluginId, String>, BootError> {
     let toggles = Toggles::new(settings.toggles.iter().map(|(k, v)| (k.as_str(), *v)))
         .map_err(BootError::Config)?;
-    let mut approvals = Approvals::default();
-    for (key, set) in &settings.approved {
-        let id: PluginId = key.parse().map_err(BootError::Config)?;
-        approvals
-            .0
-            .insert(id, set.iter().cloned().collect::<BTreeSet<_>>());
-    }
     if settings.approve_all {
         tracing::warn!(
             "plugins.approve-all-permissions is on: every plugin gets the permissions it asks for; \
@@ -66,19 +60,81 @@ pub fn initial_off(
             off.insert(m.id.clone(), "turned off in the config".to_owned());
         } else if !m.roles.contains(&role) {
             off.insert(m.id.clone(), wrong_role(&m.roles));
-        } else if !settings.approve_all {
-            let missing = missing_approvals(m, &approvals);
+        } else {
+            let missing = unapproved(m, settings)?;
             if !missing.is_empty() {
                 let list = missing.join(", ");
                 tracing::warn!(
                     plugin.id = %m.id,
-                    "the plugin asks for {list}, which the config does not approve; it stays off"
+                    "a plugin asks for permissions that the config does not approve; it stays \
+                     off, and the lines that approve it are on standard error"
                 );
-                off.insert(m.id.clone(), format!("permissions not approved: {list}"));
+                print_approval(m, settings);
+                off.insert(m.id.clone(), format!("{UNAPPROVED}: {list}"));
             }
         }
     }
     Ok(off)
+}
+
+/// Prints the config lines that approve `m`. Not a log line: the log escapes
+/// quotes and line breaks, and the admin copies these as they are.
+#[allow(clippy::print_stderr, reason = "the admin copies these lines")]
+fn print_approval(m: &Manifest, settings: &PluginSettings) {
+    eprintln!("{}", approval_lines(m, settings));
+}
+
+/// The table that approves everything that `m` asks for. A permission is text of
+/// the plugin's author: `{:?}` keeps its control characters off the terminal.
+fn approval_lines(m: &Manifest, settings: &PluginSettings) -> String {
+    let id = m.id.to_string();
+    let asked = &m.permissions;
+    let list: Vec<String> = asked
+        .request
+        .iter()
+        .chain(&asked.cluster_services)
+        .map(|p| format!("{p:?}"))
+        .collect();
+    // A toggle line and a table of one ID do not fit in one file.
+    let toggle = settings.toggles.contains_key(&id) && !settings.approved.contains_key(&id);
+    let (first, enabled) = if toggle {
+        (
+            format!("in place of the line `{id:?} = true` of [plugins]"),
+            "enabled = true\n",
+        )
+    } else {
+        (
+            "if the table is there, set `approved` in its permissions".to_owned(),
+            "",
+        )
+    };
+    format!(
+        "# Add to orewyn.toml to approve {id}; {first}.\n\
+         [plugins.{id:?}]\n{enabled}permissions.approved = [{}]",
+        list.join(", ")
+    )
+}
+
+/// What `m` asks for and the config does not approve.
+///
+/// # Errors
+///
+/// A key of the config that is not a plugin ID.
+pub(crate) fn unapproved(
+    m: &Manifest,
+    settings: &PluginSettings,
+) -> Result<Vec<String>, BootError> {
+    if settings.approve_all {
+        return Ok(Vec::new());
+    }
+    let mut approvals = Approvals::default();
+    for (key, set) in &settings.approved {
+        let id: PluginId = key.parse().map_err(BootError::Config)?;
+        approvals
+            .0
+            .insert(id, set.iter().cloned().collect::<BTreeSet<_>>());
+    }
+    Ok(missing_approvals(m, &approvals))
 }
 
 /// Resolves the graph and checks for conflicts among the plugins that start.

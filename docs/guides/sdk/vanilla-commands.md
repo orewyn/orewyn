@@ -11,7 +11,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Arguments of every kind, selectors among them | `#[orewyn::command]` | |
 | Who runs it, as whom and where | `cmd.source()`, `cmd.executor()`, `cmd.world()`, `cmd.position()`, `cmd.rotation()` | |
 | Answer and result | the return value, `cmd.reply`, `cmd.set_result`; `cmd.succeed` for a command that changed something, which the operators and the log hear | |
-| Running another command | `cmd.run`, `ctx.run_command`, `#[orewyn::command_ran]` | Levels 3 and 4: [#1749](https://github.com/orewyn/orewyn/issues/1749) |
+| Running another command | `cmd.run`, `ctx.run_command`, `#[orewyn::command_ran]` | Levels 3 and 4 only for a sender who has them and typed the command, in the same tick |
 | Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>`; its name with `ctx.player_name` | Everyone, with no argument: [#1733](https://github.com/orewyn/orewyn/issues/1733) |
 | Targets that are other entities | only the plugin's own (`ctx.teleport_entity`, `ctx.remove_entity`) | [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 
@@ -32,7 +32,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `difficulty` | `ctx.difficulty`, `set_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
-| `execute` | `cmd.run` with a changed source; `ctx.blocks`, `biomes`, `dimension` for conditions | Its chain: [#1729](https://github.com/orewyn/orewyn/issues/1729); `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
+| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `experience`, `xp` | `ctx.vitals`, `give_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | none | [#1744](https://github.com/orewyn/orewyn/issues/1744) |

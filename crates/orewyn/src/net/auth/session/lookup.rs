@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{SessionError, SessionService, body, unavailable};
+use super::{SessionError, SessionService, body, failed, unavailable};
 
 const BY_NAME: &str = "/discovery/profiles/endpoints/getByName/uri";
 
@@ -23,7 +23,7 @@ impl SessionService {
     /// Fails if the service cannot answer.
     pub async fn by_name(&self, name: &str) -> Result<Option<(Uuid, String)>, SessionError> {
         let url = self.endpoint(BY_NAME).await?.replace("{name}", name);
-        let response = self.http.get(&url).send().await.map_err(unavailable)?;
+        let response = self.http.get(&url).send().await.map_err(failed)?;
         match response.status().as_u16() {
             200 => {
                 let body = body::text(response).await?;

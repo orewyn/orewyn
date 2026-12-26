@@ -1,5 +1,6 @@
 //! The `[database]` table, and the `database` table of a plugin.
 
+use std::fmt;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -7,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::config::settings::{ConfigError, value};
 
 /// The `[database]` table as written.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct DatabaseFile {
     /// `sqlite:`, `mysql:`, `mariadb:` or `postgres:` URL.
@@ -31,6 +32,17 @@ impl Default for DatabaseFile {
     }
 }
 
+/// The URL can hold a password, so `Debug` leaves it out.
+impl fmt::Debug for DatabaseFile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DatabaseFile")
+            .field("url_env", &self.url_env)
+            .field("max_connections", &self.max_connections)
+            .field("timeout_ms", &self.timeout_ms)
+            .finish_non_exhaustive()
+    }
+}
+
 /// Where the tables of one plugin live.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, default)]
@@ -44,7 +56,7 @@ pub struct NamespaceFile {
 }
 
 /// The database of the instance.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct DatabaseSettings {
     /// The URL, from the file or the environment.
     pub url: String,
@@ -52,6 +64,15 @@ pub struct DatabaseSettings {
     pub max_connections: u32,
     /// The longest one request may take.
     pub timeout: Duration,
+}
+
+impl fmt::Debug for DatabaseSettings {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DatabaseSettings")
+            .field("max_connections", &self.max_connections)
+            .field("timeout", &self.timeout)
+            .finish_non_exhaustive()
+    }
 }
 
 pub(crate) fn settings(

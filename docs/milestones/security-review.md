@@ -2,7 +2,7 @@
 
 This is the prompt for the security review milestone. It follows the roadmap entry "Security review". Walk the whole fence and mend each gap before the animals find it.
 
-Status: planned on 2026-12-21. Not started. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. The default for permission approval is done ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md), [#293](https://github.com/orewyn/orewyn/issues/293)); the threat model was checked against the code on 2026-12-26 ([#290](https://github.com/orewyn/orewyn/issues/290)); its [known gaps](../design/security.md#known-gaps) and the area reviews are open. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 

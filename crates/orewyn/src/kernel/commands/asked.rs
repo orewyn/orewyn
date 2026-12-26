@@ -11,6 +11,8 @@ use crate::kernel::tick::State;
 
 /// The sender of the message that answers a tag.
 const FROM: &str = "host:commands/run";
+/// The sender of the message that answers words to resolve.
+const RESOLVED: &str = "host:commands/resolve";
 /// How deep a command that runs commands goes.
 const MAX_DEPTH: u32 = 32;
 /// The most lines that plugins run in a tick.
@@ -43,6 +45,18 @@ pub struct Asked {
     pub console: u32,
     /// The number of the answer; 0 asks for none.
     pub tag: u32,
+    /// `line` is words to resolve for the source, not a command (`resolve`).
+    pub resolve: bool,
+}
+
+/// A player of level 3 or 4 typed a command of a plugin: the plugin may run lines for them
+/// at that level in the same tick.
+#[derive(Debug)]
+struct Grant {
+    tick: u64,
+    plugin: String,
+    sender: Uuid,
+    level: u8,
 }
 
 /// The bounds of the lines that plugins run.
@@ -51,6 +65,7 @@ pub(crate) struct Runs {
     depth: u32,
     tick: u64,
     count: u32,
+    grants: Vec<Grant>,
 }
 
 impl Runs {
@@ -69,8 +84,44 @@ impl State {
             .or_else(|| entity().map(|(k, _)| *k))
     }
 
+    /// Remembers that `by`, a player, typed the command `name` of a plugin.
+    pub(super) fn grant(&mut self, name: &str, by: &Source) {
+        let sender = by.player.and_then(|p| self.player_id(p));
+        let plugin = self.command_plugin(name);
+        let (Some(sender), Some(plugin)) = (sender, plugin) else {
+            return;
+        };
+        let tick = self.tick;
+        self.asked.grants.retain(|g| g.tick == tick);
+        if by.level > LEVEL {
+            self.asked.grants.push(Grant {
+                tick,
+                plugin,
+                sender,
+                level: by.level,
+            });
+        }
+    }
+
+    /// The level above [`LEVEL`] that the sender of `ask` gave its plugin in this tick, and
+    /// that they still have.
+    fn granted(&self, ask: &Asked) -> Option<u8> {
+        let sender = ask.sender?;
+        let player = *self.players.get(&sender)?;
+        let grant = self
+            .asked
+            .grants
+            .iter()
+            .find(|g| g.tick == self.tick && g.sender == sender && g.plugin == ask.plugin)?;
+        Some(grant.level.min(self.level_of(player)).max(LEVEL))
+    }
+
     fn asked_source(&self, ask: &Asked) -> Source {
-        let most = self.consoles.level(ask.console).unwrap_or(LEVEL);
+        let most = self
+            .consoles
+            .level(ask.console, &ask.plugin, ask.sender)
+            .or_else(|| self.granted(ask))
+            .unwrap_or(LEVEL);
         let world = if self.worlds.list().contains(&ask.world) {
             ask.world.clone()
         } else {
@@ -111,8 +162,8 @@ impl State {
         result
     }
 
-    /// Gives the plugin the answer of a tag.
-    fn answer_asked(&mut self, ask: &Asked, result: i32) {
+    /// Gives the plugin the answer of a line or of words.
+    fn answer_asked(&mut self, ask: &Asked, from: &str, payload: Vec<u8>) {
         let found = self
             .slots
             .iter()
@@ -120,12 +171,8 @@ impl State {
         let Some(slot) = found else {
             return;
         };
-        let mut payload = Vec::with_capacity(12);
-        payload.extend(ask.tag.to_le_bytes());
-        payload.extend(result.to_le_bytes());
-        payload.extend(ask.console.to_le_bytes());
         let message = HostMessage {
-            from: FROM.to_owned(),
+            from: from.to_owned(),
             seq: u64::from(ask.tag),
             payload,
         };
@@ -153,9 +200,16 @@ impl State {
         self.asked.depth += 1;
         self.asked.count += 1;
         let by = self.asked_source(ask);
-        let result = self.run_line(&by, ask);
-        if ask.tag != 0 {
-            self.answer_asked(ask, result);
+        if ask.resolve {
+            let answer = self.resolve_words(&by, ask);
+            self.answer_asked(ask, RESOLVED, answer);
+        } else {
+            let result = self.run_line(&by, ask);
+            if ask.tag != 0 {
+                let words = [ask.tag, result.cast_unsigned(), ask.console];
+                let payload = words.into_iter().flat_map(u32::to_le_bytes).collect();
+                self.answer_asked(ask, FROM, payload);
+            }
         }
         self.asked.depth -= 1;
     }
