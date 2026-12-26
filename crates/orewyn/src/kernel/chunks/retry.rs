@@ -40,17 +40,18 @@ impl WorldChunks {
             self.stuck.insert(pos);
         }
         // The error of a generator plugin has the limits of its other errors.
-        let plugin = self.generator_plugin();
-        let Some(why) = logs::quote_plugin(plugin, Quote::Fault, why) else {
-            return;
-        };
-        tracing::warn!(
-            minecraft.world.id = %self.ctx.world,
-            minecraft.world.chunk.position = ?pos,
-            exception.message = %why,
-            "a chunk step failed; it is tried again"
-        );
-        if failures == REPORT_AT {
+        if let Some(why) = self.quoted(Quote::Fault, why) {
+            tracing::warn!(
+                minecraft.world.id = %self.ctx.world,
+                minecraft.world.chunk.position = ?pos,
+                exception.message = %why,
+                "a chunk step failed; it is tried again"
+            );
+        }
+        // Limits of its own, so that the lines above cannot use up the alert's.
+        if failures == REPORT_AT
+            && let Some(why) = self.quoted(Quote::Alert, why)
+        {
             tracing::error!(
                 target: "orewyn::alert",
                 {
@@ -61,6 +62,16 @@ impl WorldChunks {
                 },
                 "a chunk keeps failing"
             );
+        }
+    }
+
+    /// `why` as a line of the instance may hold it; `None` when the line is to be left out.
+    fn quoted(&self, kind: Quote, why: &str) -> Option<String> {
+        let plugin = self.generator_plugin();
+        if plugin.is_empty() {
+            Some(why.to_owned())
+        } else {
+            logs::quote(plugin, kind, why)
         }
     }
 
