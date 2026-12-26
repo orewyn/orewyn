@@ -83,7 +83,7 @@ Permissions:
 | `host:registry/read` | Reading tags and properties of blocks and items, and names and climates of biomes. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
-| `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
+| `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. The message of a line is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
 
@@ -338,7 +338,7 @@ Common refusals: a contract that a dependent needs is gone or has a new major ve
 
 Native plugins never reload. Changing their toggle applies at the next start, and the log says so. The same applies to the toggle of a [plugin that a world uses](#plugins-that-a-world-uses).
 
-The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it.
+The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it. The instance makes the directory for that user alone. It does not use one that the group or everyone can write to, and the plugins then compile at every start: run `chmod go-w` on the directory.
 
 ### Write a plugin that reloads
 

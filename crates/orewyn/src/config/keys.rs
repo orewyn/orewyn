@@ -97,7 +97,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.cache-dir",
-        doc: "Directory for the precompiled plugin cache. The host compiles each package once and keeps the machine code here; a start or a reload of an unchanged package reads it. The directory holds native code: only the instance's user may write to it. Empty turns the cache off. A cache that cannot be written is skipped with a warning.",
+        doc: "Directory for the precompiled plugin cache. The host compiles each package once and keeps the machine code here; a start or a reload of an unchanged package reads it. The directory holds native code: only the instance's user may write to it. Empty turns the cache off. A cache that cannot be written, or whose directory its group or everyone can write to, is skipped with a warning.",
     },
     Key {
         name: "plugins.approve-all-permissions",
