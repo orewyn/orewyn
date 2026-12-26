@@ -151,7 +151,7 @@ impl State {
         world: &str,
         pos: Pos,
     ) -> Result<(), &'static str> {
-        let yaw = self.parts.positions.get(&player).map_or(0.0, |p| p.yaw);
+        let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
         let anchor = self.name_of_block(world, pos) == Some("minecraft:respawn_anchor")
             && self.charges(world, pos) > 0;
         if !anchor && !self.is_bed(world, pos) {

@@ -21,7 +21,7 @@ impl State {
     ) -> Result<bool, String> {
         let item = self.hotbar_item(player, hotbar);
         let at = self
-            .parts
+            .activity
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?;

@@ -59,7 +59,7 @@ impl State {
 
     /// The victim and everyone who sees it get the flash and the sound.
     fn show_hurt(&mut self, blow: &Blow, kind: String) {
-        let Some(at) = self.parts.positions.get(&blow.target).copied() else {
+        let Some(at) = self.activity.positions.get(&blow.target).copied() else {
             return;
         };
         let hurt = Hurt {
@@ -105,7 +105,7 @@ impl State {
     }
 
     fn knock(&mut self, blow: &Blow, default: bool, push: Option<Push>) {
-        let Some(at) = self.parts.positions.get(&blow.target).copied() else {
+        let Some(at) = self.activity.positions.get(&blow.target).copied() else {
             return;
         };
         let on_ground = self.bodies.get(&blow.target).is_some_and(|b| b.on_ground);

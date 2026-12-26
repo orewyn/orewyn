@@ -102,7 +102,7 @@ impl State {
         let (journey, ideal, home) = match kind {
             Kind::End => (Journey::End, END_SPAWN, dimension != Dimension::END),
             Kind::Nether => {
-                let at = *self.parts.positions.get(&player)?;
+                let at = *self.activity.positions.get(&player)?;
                 let entry = Entry::new(chunks, block, at)?;
                 let [x, y, z] = scaled([at.x, at.y, at.z], chunks.dimension(), dimension);
                 let (cx, cz) = bounds.clamp(f64::from(x), f64::from(z));
@@ -150,7 +150,7 @@ impl State {
             match place {
                 Some((position, turn)) => {
                     let look = self
-                        .parts
+                        .activity
                         .positions
                         .get(&player)
                         .map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);

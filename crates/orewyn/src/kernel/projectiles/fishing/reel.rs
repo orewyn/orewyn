@@ -8,7 +8,7 @@ use super::{Bobber, Phase, between, block_of};
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, ItemTable};
@@ -68,7 +68,7 @@ impl State {
         }
         self.show_line(player, None);
         self.remove_entity(bobber.entity);
-        let at = self.parts.positions.get(&player).map(Position::block);
+        let at = self.activity.positions.get(&player).map(Position::block);
         if let Some(at) = at {
             let pitch = 0.4 / (between(&mut bobber.random, 0.0, 0.4) + 0.8);
             let name = "entity.fishing_bobber.retrieve";
@@ -87,7 +87,7 @@ impl State {
         rod: &ItemStack,
     ) -> u32 {
         let hook = self.entities.all.get(&bobber.entity).map(|e| e.position);
-        let at = self.parts.positions.get(&player).map(Position::block);
+        let at = self.activity.positions.get(&player).map(Position::block);
         let (Some(hook), Some(at)) = (hook, at) else {
             return 0;
         };
@@ -139,7 +139,7 @@ impl State {
         rod: &ItemStack,
         (catch, points): (Vec<ItemStack>, u32),
     ) {
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let way = [0, 1, 2].map(|a| at[a] - position[a]);

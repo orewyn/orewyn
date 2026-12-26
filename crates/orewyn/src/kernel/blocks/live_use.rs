@@ -82,7 +82,7 @@ impl State {
         let Some(provider) = chunks.state(pos).and_then(|s| chunks.behaviour(s)) else {
             return;
         };
-        let at = self.parts.positions.get(&player);
+        let at = self.activity.positions.get(&player);
         let eyes = at.map_or([0.0; 3], |a| [a.x, a.y, a.z]);
         let mut random = self.use_random(chunks.seed(), eyes);
         if let Some(reaction) = provider.punched(chunks, pos, &mut random)
@@ -101,7 +101,7 @@ impl State {
         if spectates || self.body(player).stance.sneaking || self.deaths.is_dead(player) {
             return;
         }
-        let Some(at) = self.parts.positions.get(&player) else {
+        let Some(at) = self.activity.positions.get(&player) else {
             return;
         };
         // Vanilla's `getOnPosLegacy`: the block 0.2 below the feet.

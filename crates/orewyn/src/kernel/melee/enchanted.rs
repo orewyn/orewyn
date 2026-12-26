@@ -6,7 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use crate::model::EquipmentSlot;
 
 use crate::kernel::combat::{Cause, Enchant, Enchantment, Source};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -49,7 +49,11 @@ impl State {
             self.ignite(blow.target, seconds);
         }
         if kind == Some("mace_smash") {
-            let at = self.parts.positions.get(&blow.target).map(Position::block);
+            let at = self
+                .activity
+                .positions
+                .get(&blow.target)
+                .map(Position::block);
             let on_ground = self.bodies.get(&blow.target).is_some_and(|b| b.on_ground);
             if let Some(at) = at {
                 self.after_smash(attacker, blow.target, (at, on_ground));
@@ -63,7 +67,10 @@ impl State {
             })
             .collect();
         let (Some(from), Some(thorns)) = (
-            self.parts.positions.get(&blow.target).map(Position::block),
+            self.activity
+                .positions
+                .get(&blow.target)
+                .map(Position::block),
             data.kind("thorns"),
         ) else {
             return;

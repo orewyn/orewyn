@@ -49,7 +49,6 @@ fn scenario(workers: usize) -> (Vec<String>, Vec<u64>, Vec<Vec<String>>) {
         EventSettings::default(),
     );
     parts.config.workers = workers;
-    parts.config.split_delay = 4;
     let mut stepper = Stepper::new(parts, true);
     let mut held = Vec::new();
     for n in 0..24 {

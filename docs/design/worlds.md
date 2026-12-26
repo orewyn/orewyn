@@ -180,7 +180,7 @@ A ticket keeps chunks loaded and ticking with no player near them. `/forceload` 
 | Ender pearl | 2 | 1 | The chunk itself |
 | Plugin | 2 | 1 | The chunk itself |
 
-Distances are in chunks, as vanilla's ticket levels give them. The ticking chunks also count for [regions](../glossary.md), so dropped items and region plugins run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. The ticket of an ender pearl is not saved, as in vanilla.
+Distances are in chunks, as vanilla's ticket levels give them. The sections of the ticking chunks are [active](../glossary.md), so dropped items run there. Each dimension of a save keeps its tickets in `data/minecraft/chunk_tickets.dat`, as vanilla does: written when `/forceload` or a portal changes them, at shutdown, and every 6000 ticks while a portal ticket counts down. The ticket of an ender pearl is not saved, as in vanilla.
 
 ## Pre-generation ([ADR i0431](../adr/i0431-pregeneration.md))
 
@@ -274,20 +274,20 @@ The core places no structures in terrain: the generator plugin does, and answers
 
 ## Sharding
 
-Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so plugins at world or region scope need no change when sharding arrives.
+Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so plugins need no change when sharding arrives.
 
 Rules in the core API from v1:
 
-- Instance-scope state stays on one instance. A sharded world needs its plugins at world or region scope, or their state in components and cluster services.
-- An effect across a region border is a message. It arrives at the next tick.
+- A plugin runs once on each instance. A sharded world needs its state in components and cluster services.
+- An effect across a shard border is a message. It arrives at the next tick.
 - All component data is serialisable.
 
 The sharding foundation adds:
 
-- A region owner on another game instance, and a network transport.
+- A shard owner on another game instance, and a network transport.
 - Fixed shard borders.
 - Border handover: the proxy changes the game instance for the player. The client does not see the change, because the proxy holds the client view.
 - Entity copies near borders, so players see across the border.
 - Database storage for worlds, and cluster services for shared state.
 
-Without sharding, one owner holds all regions. Messages stay in memory. There is no network hop.
+Without sharding, one owner holds the whole world. Messages stay in memory. There is no network hop.

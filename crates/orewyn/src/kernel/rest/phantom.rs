@@ -13,7 +13,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use crate::model::statistics::StatType;
 use crate::model::{Difficulty, GameMode};
 
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -70,7 +70,7 @@ impl State {
         if self.game_mode(player) == GameMode::Spectator || self.deaths.is_dead(player) {
             return;
         }
-        let Some([x, y, z]) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some([x, y, z]) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         #[allow(clippy::cast_possible_truncation, reason = "a position is in range")]

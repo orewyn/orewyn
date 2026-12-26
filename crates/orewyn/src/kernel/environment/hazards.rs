@@ -18,7 +18,7 @@ impl State {
     /// Takes away, without drops, the powder snow that a burning player is in, as
     /// vanilla's `PowderSnowBlock` does; not where the player may not change blocks.
     pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
-        let Some(p) = self.parts.positions.get(&player) else {
+        let Some(p) = self.activity.positions.get(&player) else {
             return;
         };
         let height = self.player_height(player);
@@ -52,7 +52,7 @@ impl State {
     /// `ponytail:` the block under the middle of the player, as for every block that is
     /// stepped on. Upgrade path: vanilla's supporting block.
     pub(super) fn heat_underfoot(&self, player: EntityId, at: &mut Surroundings) {
-        let Some(p) = self.parts.positions.get(&player).copied() else {
+        let Some(p) = self.activity.positions.get(&player).copied() else {
             return;
         };
         let body = self.bodies.get(&player);

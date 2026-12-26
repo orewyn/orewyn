@@ -79,9 +79,9 @@ impl State {
             .get(&entity)
             .and_then(|w| self.worlds.row(w))
             .map_or((0.5, 64.0, 0.5), |r| r.spawn);
-        self.set_position(entity, crate::kernel::partition::Position::at(spawn));
+        self.set_position(entity, crate::kernel::region::Position::at(spawn));
         // The world may be another one, at the same coordinates.
-        self.parts.touch();
+        self.activity.touch();
     }
 
     /// Takes a leaving player out of its world.
@@ -98,7 +98,7 @@ impl State {
         self.worlds.forget(entity);
         self.portals.forget(entity);
         self.deaths.forget(entity);
-        self.parts.touch();
+        self.activity.touch();
     }
 
     /// Makes a player a member of a world.

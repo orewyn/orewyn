@@ -1,10 +1,9 @@
 //! The steps before the pipeline runs: Prepare, on the tick thread.
 //!
 //! 1. Drain the edge queues: joins and leaves, then client actions.
-//! 2. Merge, split and close regions; move entities to their partitions.
+//! 2. Bring the active sections of each world up to date.
 //!
-//! No region ticks before Prepare is over, so no interaction crosses a
-//! region border inside a tick.
+//! Which sections are active does not change inside a tick.
 
 use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::Body;
@@ -12,18 +11,17 @@ use crate::kernel::pipeline::jobs::Job;
 
 use crate::plugin::contracts::Handle;
 
-use crate::kernel::partition::Position;
 use crate::kernel::players::POSITION;
 use crate::kernel::plugin_input::HostMessage;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::tick::region_log;
 
 /// The sender of the message of a due timer.
 const TIMERS: &str = "host:schedule/timers";
 
 impl State {
-    /// Prepare: presence, movements, then the region map and the partitions.
+    /// Prepare: presence, movements, then the active sections.
     pub(crate) fn prepare(&mut self) {
         self.apply_presence();
         self.recheck_access();
@@ -33,7 +31,7 @@ impl State {
         self.apply_actions();
         self.publish_stances();
         self.publish_inventories();
-        self.update_regions();
+        self.update_active();
     }
 
     /// Sets where a player is, in the kernel and in the component.
@@ -46,24 +44,17 @@ impl State {
             |w| self.handles.ensure_world(w),
         );
         let _ = self.store.set(entity, POSITION, &position.row(world));
-        self.parts.place(entity, position);
+        self.activity.place(entity, position);
     }
 
-    /// Brings the region maps up to date and logs what changed.
-    fn update_regions(&mut self) {
+    /// Brings the active sections of each world up to date.
+    fn update_active(&mut self) {
         for (world, chunks) in &mut self.chunks {
             if let Some(sections) = chunks.changed_circuit_sections() {
-                self.parts.set_circuits(world, sections);
+                self.activity.set_circuits(world, sections);
             }
         }
-        let changes = self.parts.update(self.tick, &self.members);
-        if !changes.is_empty() || self.parts.changed() {
-            self.store.touch_layout();
-        }
-        for (world, change) in changes {
-            self.tee(|| format!("region {world} {change:?}"));
-            region_log::changed(&world, &change, self.tick);
-        }
+        self.activity.update(&self.members);
     }
 
     /// Puts a message in the inbox of each plugin that a due timer is for. A one-shot of

@@ -42,12 +42,12 @@ impl State {
         let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
         let open = cells
             .iter()
-            .all(|&c| geometry::free(chunks, c) && !self.parts.inside(&self.members, world, c));
+            .all(|&c| geometry::free(chunks, c) && !self.activity.inside(&self.members, world, c));
         if !open || occupied(chunks, at, cells) {
             return Ok(None);
         }
         let yaw = self
-            .parts
+            .activity
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?

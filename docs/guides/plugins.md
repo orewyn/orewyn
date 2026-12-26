@@ -272,7 +272,7 @@ worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 | `host:progress/write` | `host:progress/write` | `grant`, `revoke`, `set-statistic`, `add-statistic` and `toast` |
 | `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `damage` (a damage type such as `starve`, above 0 and at most 1024), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
 
-Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores). See the [config reference](../reference/config.md).
+Config under `[regions]`: `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores). See the [config reference](../reference/config.md).
 
 ## Replace a plugin while the instance runs
 

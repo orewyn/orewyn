@@ -54,7 +54,7 @@ impl State {
         let [x, _, z] = pos;
         let chunks = self.chunks.get(world)?;
         chunks.full(ChunkPos::of_block(x, z))?;
-        if !self.parts.in_footprint(world, x, z) {
+        if !self.activity.in_footprint(world, x, z) {
             return None;
         }
         let items = Arc::clone(&self.inventories.data);

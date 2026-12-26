@@ -11,7 +11,7 @@ impl State {
     /// Drops `points` of experience as orbs where the player stands.
     pub(crate) fn award_at_player(&mut self, player: EntityId, points: u32) {
         let world = self.members.get(&player).cloned();
-        let at = self.parts.positions.get(&player).copied();
+        let at = self.activity.positions.get(&player).copied();
         if let (Some(world), Some(at)) = (world, at) {
             self.award_experience(&world, at.block(), points);
         }

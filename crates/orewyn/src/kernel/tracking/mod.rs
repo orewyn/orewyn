@@ -159,22 +159,12 @@ impl State {
         self.show_outlines(&players);
     }
 
-    /// Files each entity in the grid of its region.
+    /// Files each entity in the grid of its world.
     fn fill_grids(&mut self, scenes: &BTreeMap<String, Scene>) {
         let mut live = BTreeSet::new();
         for (world, scene) in scenes {
             for e in &scene.entities {
-                let [x, _, z] = e.position;
-                #[allow(
-                    clippy::cast_possible_truncation,
-                    reason = "a block coordinate; saturates"
-                )]
-                let region = self
-                    .parts
-                    .region_at(world, x.floor() as i32, z.floor() as i32);
-                self.tracking
-                    .grids
-                    .set(e.id, (world.clone(), region), e.position);
+                self.tracking.grids.set(e.id, world, e.position);
                 live.insert(e.id);
             }
         }

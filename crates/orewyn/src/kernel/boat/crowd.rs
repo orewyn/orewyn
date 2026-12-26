@@ -144,7 +144,7 @@ impl State {
                 && self.mode_of(p) != GameMode::Spectator
         });
         players
-            .filter_map(|p| Some(self.parts.positions.get(p)?.block()))
+            .filter_map(|p| Some(self.activity.positions.get(p)?.block()))
             .filter(|&at| Aabb::of_entity(at, PLAYER[0], PLAYER[1]).intersects(area))
             .collect()
     }
