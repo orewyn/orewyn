@@ -100,11 +100,11 @@ async fn the_endpoint_serves_the_instance_in_prometheus_text() {
     instance.shutdown().await;
 }
 
-/// A connection from another loopback address than the clients of `get`.
-async fn from_another_address(addr: SocketAddr) -> TcpStream {
+/// A connection from `127.0.0.<host>`.
+async fn from(host: u8, addr: SocketAddr) -> TcpStream {
     let socket = TcpSocket::new_v4().unwrap();
     socket
-        .bind((Ipv4Addr::new(127, 0, 0, 2), 0).into())
+        .bind((Ipv4Addr::new(127, 0, 0, host), 0).into())
         .unwrap();
     socket.connect(addr).await.unwrap()
 }
@@ -118,9 +118,9 @@ async fn one_address_has_only_a_share_of_the_metrics_places() {
     // Silent connections keep their places until the request runs out of time.
     let mut held = Vec::new();
     for _ in 0..SHARE {
-        held.push(from_another_address(addr).await);
+        held.push(from(2, addr).await);
     }
-    let mut over = from_another_address(addr).await;
+    let mut over = from(2, addr).await;
     let read = tokio::time::timeout(Duration::from_secs(2), over.read(&mut [0; 1])).await;
     assert!(
         matches!(read, Ok(Ok(0) | Err(_))),
@@ -130,6 +130,29 @@ async fn one_address_has_only_a_share_of_the_metrics_places() {
         get(addr, "/metrics")
             .await
             .starts_with("HTTP/1.1 200 OK\r\n")
+    );
+    drop(held);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_endpoint_holds_at_most_its_places() {
+    const PLACES: u8 = 16;
+    const SHARE: u8 = 4;
+    let instance =
+        common::start("online-mode = false\n[metrics]\nenabled = true\nport = 0\n").await;
+    let addr = instance.metrics_addr().expect("metrics are on");
+    // Full shares of as many addresses as it takes to fill the places.
+    let mut held = Vec::new();
+    for n in 0..PLACES {
+        held.push(from(2 + n / SHARE, addr).await);
+    }
+    // From an address with no place of its own, so only the total refuses it.
+    let mut over = from(2 + PLACES / SHARE, addr).await;
+    let read = tokio::time::timeout(Duration::from_secs(2), over.read(&mut [0; 1])).await;
+    assert!(
+        matches!(read, Ok(Ok(0) | Err(_))),
+        "over the total: {read:?}"
     );
     drop(held);
     instance.shutdown().await;
