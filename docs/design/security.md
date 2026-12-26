@@ -37,7 +37,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
 - [#1826](https://github.com/orewyn/orewyn/issues/1826): a parse error of the config quotes the line, secrets included.
@@ -101,6 +100,7 @@ The code does not meet the model in these places yet. The change that closes one
 ### Plugins
 
 - **test** (`crates/orewyn/tests/it/host/database_files.rs`, `plugin/host/db/guard.rs`): a plugin's SQL on SQLite opens, creates and writes no other file; `ATTACH`, `DETACH`, `VACUUM`, `PRAGMA` and `load_extension` are refused before they run ([ADR-0524](../adr/ADR-0524-plugin-sql-names-no-file.md)). **review**: on MySQL and PostgreSQL the rights of the database user are the limit ([database guide](../guides/database.md#rights-of-the-database-user)).
+- **test** (`plugin/host/db/plugins.rs`, `crates/orewyn/tests/it/host/database_tls.rs`, [ADR-0624](../adr/ADR-0624-only-the-config-sets-a-schema.md)): a manifest cannot choose a schema, which on SQLite is another file; only the config does. A MySQL or PostgreSQL URL of another machine whose TLS mode does not verify the server logs a warning (CWE-295). The connection is still made. **review**: a prefix or a suffix is not a boundary: approved SQL reads and writes every table of its database.
 - **test** (`crates/orewyn/tests/it/host/database_limits.rs`, [ADR-0525](../adr/ADR-0525-sqlite-values-are-bounded-when-it-is-compiled.md)): SQLite builds no text, bytes or stored row over 4 MiB, a row over the budget of an answer is refused before the host copies it, and a statement that returns no row is interrupted at its timeout. On PostgreSQL `statement_timeout` ends it. **review**: the driver holds a whole row before the host sees its size.
 - **test**: a plugin gets only the host imports that its manifest requests and the admin approved; the host defines no import by name, and never links WASI: no files, sockets, clocks, randomness or threads ([plugins](plugins.md)).
 - **test** (`orewyn::plugin::host`, `linker/tests.rs`): a permission reaches only the functions of its own contract. A component declares the function names of each import itself, so an import of a host contract with a function that the contract lacks does not load, and the host refuses such a call too.

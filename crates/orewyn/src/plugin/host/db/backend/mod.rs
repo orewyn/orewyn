@@ -9,10 +9,23 @@ pub(crate) use sqlite::deadline;
 
 use orewyn_shared::world::db::{Output, Statement};
 
+use crate::config::is_loopback;
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::service::Limits;
 use crate::plugin::host::db::url::Kind;
+
+/// The host of a database on another machine whose TLS mode does not verify
+/// the server, so that anyone on the path can pose as it (CWE-295).
+pub(crate) fn unverified_host(url: &str, kind: Kind) -> Option<String> {
+    let host = match kind {
+        Kind::Sqlite => None,
+        Kind::MySql => mysql::unverified_host(url),
+        Kind::Postgres => postgres::unverified_host(url),
+    }?;
+    let bare = host.trim_start_matches('[').trim_end_matches(']');
+    (!is_loopback(bare)).then_some(host)
+}
 
 /// The connections to one schema of one database.
 pub(crate) enum Pool {
