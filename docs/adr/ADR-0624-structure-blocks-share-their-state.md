@@ -1,4 +1,4 @@
-# ADR-0621. The blocks of a structure share the state of their palette entry
+# ADR-0624. The blocks of a structure share the state of their palette entry
 
 ## Context
 
