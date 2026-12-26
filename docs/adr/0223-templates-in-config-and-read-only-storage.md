@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.3 creates temporary worlds from templates: Anvil worlds that many copies share and that no copy may change. An admin must know what is loaded and how big it is.
+The temporary worlds milestone creates temporary worlds from templates: Anvil worlds that many copies share and that no copy may change. An admin must know what is loaded and how big it is.
 
 ## Decision
 

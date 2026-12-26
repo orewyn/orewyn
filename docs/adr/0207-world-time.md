@@ -4,7 +4,7 @@ Status: superseded by [ADR 0590](0590-world-time-in-vanillas-files.md)
 
 ## Context
 
-The day cycle runs in each world, a client has to see it, and the time of a saved world has to survive a restart. [Milestone 0.2.4](../milestones/0.2.4.md) says "saved as vanilla saves them". Vanilla 26 keeps clocks in the save's `data` folder, in a format that nobody has checked here.
+The day cycle runs in each world, a client has to see it, and the time of a saved world has to survive a restart. The [chat and commands milestone](../milestones/chat-and-commands.md) says "saved as vanilla saves them". Vanilla 26 keeps clocks in the save's `data` folder, in a format that nobody has checked here.
 
 ## Decision
 

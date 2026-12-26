@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.5.2 says that weather, game rules and the border are per world, saved where the current vanilla version keeps them. In 26.4.1 game rules and weather are one for a whole save (`data/minecraft/game_rules.dat` and `weather.dat`), and the border is one for each dimension (`dimensions/<namespace>/<path>/data/minecraft/world_border.dat`). orewyn worlds can share one save ([ADR 0136](0136-worlds-share-a-vanilla-save-folder.md)).
+The weather and sleep milestone says that weather, game rules and the border are per world, saved where the current vanilla version keeps them. In 26.4.1 game rules and weather are one for a whole save (`data/minecraft/game_rules.dat` and `weather.dat`), and the border is one for each dimension (`dimensions/<namespace>/<path>/data/minecraft/world_border.dat`). orewyn worlds can share one save ([ADR 0136](0136-worlds-share-a-vanilla-save-folder.md)).
 
 ## Decision
 

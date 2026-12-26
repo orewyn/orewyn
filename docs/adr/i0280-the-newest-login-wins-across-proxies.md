@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Two proxies behind a load balancer must never accept one player twice ([milestone 0.6.3](../milestones/0.6.3.md)). Each proxy knows its own connections only, and a player whose proxy died or hangs must get back in at once. A vanilla server ends the older connection of a player who logs in again.
+Two proxies behind a load balancer must never accept one player twice ([failover milestone](../milestones/failover.md)). Each proxy knows its own connections only, and a player whose proxy died or hangs must get back in at once. A vanilla server ends the older connection of a player who logs in again.
 
 ## Decision
 

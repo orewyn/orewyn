@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[Milestone 0.6.3](../milestones/0.6.3.md) asks to stop an instance without dropping players, as one operation that a command, a signal and a rolling upgrade share. A game instance that stopped closed its link, so the proxy took it for [lost](i0279-players-of-a-lost-instance-move.md): its players moved while it was still saving them, read that it was gone, and new players could be sent to it until the link ended.
+The [failover milestone](../milestones/failover.md) asks to stop an instance without dropping players, as one operation that a command, a signal and a rolling upgrade share. A game instance that stopped closed its link, so the proxy took it for [lost](i0279-players-of-a-lost-instance-move.md): its players moved while it was still saving them, read that it was gone, and new players could be sent to it until the link ended.
 
 ## Decision
 

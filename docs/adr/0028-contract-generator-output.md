@@ -24,7 +24,7 @@ Rules that the generator enforces, so `cargo xtask check` fails on a break:
 
 - Every function of every interface returns `result<_, string>` or `result<T, string>`.
 - Arguments use host handles. A parameter that looks like a raw ID (`id`, `entity`, `*-id`) is refused unless its type is a `*-handle` record of `host:types`.
-- Contract functions use these types: `bool`, `u8` to `u64`, `s32`, `s64`, `string`, `list<u8>` and handles. Records, variants and options come with the SDK (0.0.8). The entry point types of `orewyn:plugin` use richer types because they are not contracts.
+- Contract functions use these types: `bool`, `u8` to `u64`, `s32`, `s64`, `string`, `list<u8>` and handles. Records, variants and options come with the SDK (the Rust SDK milestone). The entry point types of `orewyn:plugin` use richer types because they are not contracts.
 - A contract has a package version.
 
 ## Consequences

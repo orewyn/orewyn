@@ -20,14 +20,14 @@ A change to orewyn is good when all of this holds:
 
 ## The name
 
-The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn` and the old name ([ADR 0490](../adr/0490-rename-the-project-to-orewyn.md)).
+The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn`.
 
 ## Where the rules are enforced
 
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds the old name or a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
+| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
 | No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR i0552](../adr/i0552-the-sdk-stands-without-cooper.md)) |
 | Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |

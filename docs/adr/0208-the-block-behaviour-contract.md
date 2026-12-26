@@ -4,7 +4,7 @@ Status: accepted; [ADR i1532](i1532-plugins-give-blocks-their-behaviour.md) says
 
 ## Context
 
-Placing and breaking blocks (milestone 0.2.1) needs per-block rules: the state that an item places, what a block does when a neighbour changes, and what it stands on. Fluids (0.2.3), redstone (0.4.x) and the remaining blocks (0.5.2) add rules later, and plugins should be able to add blocks. The kernel must not know vanilla's blocks.
+Placing and breaking blocks (breaking and placing milestone) needs per-block rules: the state that an item places, what a block does when a neighbour changes, and what it stands on. Fluids (fluids and portals milestone), redstone (redstone milestones) and the remaining blocks (weather and sleep milestone) add rules later, and plugins should be able to add blocks. The kernel must not know vanilla's blocks.
 
 ## Decision
 

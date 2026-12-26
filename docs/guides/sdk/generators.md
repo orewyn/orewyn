@@ -1,6 +1,6 @@
 # Write a world generator
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A world generator is a plugin that provides the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `test/plugins/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 

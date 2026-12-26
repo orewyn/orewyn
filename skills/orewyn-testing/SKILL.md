@@ -2,7 +2,7 @@
 name: orewyn-testing
 description: Use when writing or debugging tests for an orewyn plugin: scenarios, observations, reload tests, replays and cargo orewyn test.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Test a plugin
 

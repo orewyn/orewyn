@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A game instance goes on while the service instance is away ([milestone 0.6.2](../milestones/0.6.2.md)). What it writes then must arrive later, once and in order, also when a link is cut between a write and its answer, and when the game instance restarts.
+A game instance goes on while the service instance is away ([cluster services milestone](../milestones/cluster-services.md)). What it writes then must arrive later, once and in order, also when a link is cut between a write and its answer, and when the game instance restarts.
 
 ## Decision
 

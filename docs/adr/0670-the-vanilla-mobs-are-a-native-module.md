@@ -4,7 +4,7 @@ Status: accepted, to be superseded by [ADR i1525](i1525-orewyn-is-only-the-core.
 
 ## Context
 
-Breeding, growth, taming, following, panic, leashing and anger are used by most of the vanilla mobs. The prompt of [0.3.3](../milestones/0.3.3.md) asked for one library crate for them, linked by mob plugins that come from one WebAssembly file. The workspace is limited to four crates (#313) and `plugins/` goes away (#317), so neither that library nor the mob plugins have a crate to live in.
+Breeding, growth, taming, following, panic, leashing and anger are used by most of the vanilla mobs. The [passive mobs milestone](../milestones/passive-mobs.md) prompt asked for one library crate for them, linked by mob plugins that come from one WebAssembly file. The workspace is limited to four crates (#313) and `plugins/` goes away (#317), so neither that library nor the mob plugins have a crate to live in.
 
 The owner decided on 2026-12-23 that the mobs live in a module under the vanilla module of `orewyn`, not in a crate or a repository of their own.
 
@@ -21,6 +21,6 @@ The owner decided on 2026-12-23 that the mobs live in a module under the vanilla
 
 - No new crate, no copy of a plugin's memory for each mob ID and region, and no call into WebAssembly for a vanilla mob.
 - A change to a vanilla mob needs a new build and a restart; it cannot be hot reloaded, and a panic in one is not isolated as a trap in a plugin is.
-- The vanilla mobs no longer prove that `orewyn::mobs` is enough to write a mob. The example mob of 0.3.2 and its tests have to.
-- The measurement of 0.3.2, a goal selector in WebAssembly against a native service, now decides only how third-party mobs run.
+- The vanilla mobs no longer prove that `orewyn::mobs` is enough to write a mob. The example mob of the mob AI milestone and its tests have to.
+- The measurement of the mob AI milestone, a goal selector in WebAssembly against a native service, now decides only how third-party mobs run.
 - A third-party plugin cannot use the shared behaviours. When one needs them, they are offered through `orewyn::mobs`.

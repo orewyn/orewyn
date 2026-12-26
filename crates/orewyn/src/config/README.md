@@ -16,20 +16,20 @@ Public API:
 
 Must not depend on: other orewyn crates, or any Java packet type.
 
-Since 0.0.3: the `[worlds]` table (`WorldSettings`).
+The `[worlds]` table (`WorldSettings`).
 
-Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.
+The `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.
 
-Since 0.0.5: the `[replay]` table (`record`, `path`, `full-outputs`; `ReplaySettings`). See [the replay guide](../../../../docs/guides/replay.md) and the [config reference](../../../../docs/reference/config.md).
+The `[replay]` table (`record`, `path`, `full-outputs`; `ReplaySettings`). See [the replay guide](../../../../docs/guides/replay.md) and the [config reference](../../../../docs/reference/config.md).
 
-Since 0.6.0 (in part): the `mode` key and the `[cluster]` table (`InstanceMode`, `Cluster`), see [the cluster guide](../../../../docs/guides/clusters.md).
+The `mode` key and the `[cluster]` table (`InstanceMode`, `Cluster`), see [the cluster guide](../../../../docs/guides/clusters.md).
 
-Since 0.0.6: the `[regions]` table (`simulation-distance-chunks`) and the `[tick]` table (`workers`; `RegionSettings`).
+The `[regions]` table (`simulation-distance-chunks`) and the `[tick]` table (`workers`; `RegionSettings`).
 
 `max-tick-time-ms` is the watchdog's limit ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
-Since 0.7.0 (in part): the `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
+The `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../../../docs/guides/operations.md#logs).
 
-Since 0.7.3 (in part): `config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR i0299](../../../../docs/adr/i0299-version-the-config-schema.md)).
+`config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR i0299](../../../../docs/adr/i0299-version-the-config-schema.md)).

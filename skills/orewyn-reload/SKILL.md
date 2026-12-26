@@ -2,7 +2,7 @@
 name: orewyn-reload
 description: Use when an orewyn plugin must keep its state across a hot reload or a trap: save and restore hooks, component versions, migrations and periodic saves.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Keep state across a reload or a trap
 

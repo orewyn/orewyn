@@ -4,7 +4,7 @@ Status: accepted, amended by [i0904](i0904-a-player-who-leaves-dead-respawns-at-
 
 ## Context
 
-A player that would die was healed in full ([ADR i0196](i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). Milestone [0.3.1](../milestones/0.3.1.md) asks for vanilla's death: the message, drops, experience, the respawn screen, the spawn point and `keep_inventory`.
+A player that would die was healed in full ([ADR i0196](i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). The [combat milestone](../milestones/combat.md) asks for vanilla's death: the message, drops, experience, the respawn screen, the spawn point and `keep_inventory`.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A player's data has one writer at a time, and a switch completes the save before the next instance loads it ([milestone 0.6.2](../milestones/0.6.2.md)). The game instance that the player leaves and the one that they join speak to the service instance over links of their own, so nothing orders the two.
+A player's data has one writer at a time, and a switch completes the save before the next instance loads it ([cluster services milestone](../milestones/cluster-services.md)). The game instance that the player leaves and the one that they join speak to the service instance over links of their own, so nothing orders the two.
 
 ## Decision
 
@@ -30,7 +30,7 @@ The [questions of security.md](../design/security.md#before-you-merge-a-change):
 
 ## Consequences
 
-- An instance that is cut off for more than 25 seconds loses what it had not delivered for the keys that another took. Nothing is copied: its late writes are refused. Leases (0.6.3) will tell it to stop.
+- An instance that is cut off for more than 25 seconds loses what it had not delivered for the keys that another took. Nothing is copied: its late writes are refused. Leases (failover milestone) will tell it to stop.
 - A claim whose answer is lost with its link leaves the key held by the claimant. It claims again and releases, or the key stays with it until it is unlinked.
 - A claim that an old, half-open link of an instance delivers after a claim on its new link raises the epoch again, and the instance's writes are refused.
 - A rolled-back service instance has no holders, so releases for it are dropped.

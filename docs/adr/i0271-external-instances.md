@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A proxy should route players to Paper and vanilla instances, which speak the Java protocol and not the cluster link ([milestone 0.6.1](../milestones/0.6.1.md)). The proxy has already logged the player in with the client when it knows where the player goes.
+A proxy should route players to Paper and vanilla instances, which speak the Java protocol and not the cluster link ([external instances milestone](../milestones/external-instances.md)). The proxy has already logged the player in with the client when it knows where the player goes.
 
 ## Decision
 
@@ -21,5 +21,5 @@ A proxy should route players to Paper and vanilla instances, which speak the Jav
 - The proxy does not see what a player does there: its player list, chat and bans in play do not reach an external instance. The server list of the proxy counts these players but does not name them.
 - The proxy does not know which state a carried client is in, so a second login of the player or a shutdown of the proxy closes the connection without a reason. [Switching](i0273-switching-to-external-instances.md) reads the state, so a later change can give one.
 - A player moves off the instance as [ADR i0273](i0273-switching-to-external-instances.md) says, for which the proxy reads a few of the packets it carries.
-- Each frame is decompressed and compressed again. When both thresholds are equal, the bytes could pass unread; do that if the benchmark of 0.6.1 shows the cost.
+- Each frame is decompressed and compressed again. When both thresholds are equal, the bytes could pass unread; do that if the benchmark of the external instances milestone shows the cost.
 - A player whom no plugin routes goes to a game instance, so a proxy still needs one.

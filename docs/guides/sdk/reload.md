@@ -1,6 +1,6 @@
 # Hot reload and state
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 The host reloads a plugin when its package changes, between two ticks. A plugin that keeps state in its own memory loses it unless it saves it first. A trap restores the same way: the host restarts the plugin and calls `restore` with what the last good `save` returned.
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[Milestone 0.3.2](../milestones/0.3.2.md) asks for mobs that move as vanilla's living entities do ([issue 206](https://github.com/orewyn/orewyn/issues/206)). Goals and paths decide where a mob wants to go; physics says where it gets. Vanilla runs one `travel` for players and mobs, with differences in what feeds it.
+The [mob AI milestone](../milestones/mob-ai.md) asks for mobs that move as vanilla's living entities do ([issue 206](https://github.com/orewyn/orewyn/issues/206)). Goals and paths decide where a mob wants to go; physics says where it gets. Vanilla runs one `travel` for players and mobs, with differences in what feeds it.
 
 ## Decision
 

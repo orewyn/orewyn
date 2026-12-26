@@ -2,7 +2,7 @@
 
 Status: accepted
 
-Moves leash knots out of milestone [0.3.0](../milestones/0.3.0.md) and into [0.3.3](../milestones/0.3.3.md).
+Moves leash knots out of the [entities milestone](../milestones/entities.md) and into the [passive mobs milestone](../milestones/passive-mobs.md).
 
 ## Context
 
@@ -16,7 +16,7 @@ orewyn has no leashing yet. Only the command `/summon` makes a knot with nothing
 
 ## Decision
 
-- Leash knots are built with the behaviour `leashing` of milestone 0.3.3 (issue 212), not with issue 190.
+- Leash knots are built with the behaviour `leashing` of the passive mobs milestone (issue 212), not with issue 190.
 - A lead on a fence makes a knot only for what the player leads, as in vanilla. orewyn never places an empty one.
 - orewyn never saves a knot. The leashed entity saves the fence position, and the knot is made again when that entity loads.
 - The entity file codec keeps its `LeashKnot` family, so a knot in a file is still read and written back unchanged ([ADR 0221](0221-entity-and-poi-files-and-the-coverage-table.md)).

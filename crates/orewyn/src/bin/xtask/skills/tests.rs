@@ -23,7 +23,7 @@ fn skill_in(root: &std::path::Path, name: &str, text: &str) -> Skill {
 }
 
 const GOOD: &str =
-    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API changes before 0.7.3.\n";
+    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API can still change.\n";
 
 #[test]
 fn a_name_that_differs_from_the_folder_and_a_long_description_fail() {

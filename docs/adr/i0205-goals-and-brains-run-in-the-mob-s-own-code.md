@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A third-party mob is a WebAssembly extension ([ADR 0670](0670-the-vanilla-mobs-are-a-native-module.md)); the vanilla mobs are native. The prompt of [0.3.2](../milestones/0.3.2.md) asked to measure, before writing the AI, whether a plugin's goals should run in its WebAssembly or in a native service that asks the plugin only for decisions.
+A third-party mob is a WebAssembly extension ([ADR 0670](0670-the-vanilla-mobs-are-a-native-module.md)); the vanilla mobs are native. The [mob AI milestone](../milestones/mob-ai.md) prompt asked to measure, before writing the AI, whether a plugin's goals should run in its WebAssembly or in a native service that asks the plugin only for decisions.
 
 `cargo bench -p orewyn --bench ai` ticks the same herd of 10,000 mobs natively and inside the test plugin `test:ai`: six goals a mob, or a brain with a sensor, three activities and six behaviours. On a shared 4-core machine:
 

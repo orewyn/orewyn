@@ -15,7 +15,7 @@ Tests: unit tests of the Polar and Slime readers and writers, the atomic write, 
 
 ## `anvil`
 
-Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` (milestone 0.1.0, track C).
+Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` ([overworld milestone](../../../../docs/milestones/overworld.md), track C).
 
 Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `orewyn_shared::world` chunk model and back), `SessionLock` and `AnvilStorage` (the `vanilla:anvil` storage).
 
@@ -32,7 +32,7 @@ What it handles:
 
 World folder (read from what the 26.4.1 vanilla server writes): `level.dat` (gzip NBT, the spawn is `Data.spawn.pos`), `data/minecraft/world_gen_settings.dat` (the seed), `session.lock` and `dimensions/<namespace>/<path>/region/r.<x>.<z>.mca` for each dimension. Palette entries are a bare block name, `{"": name}` or `{id, properties}`; biomes are stored for each block ([ADR 0119](../../../../docs/adr/0119-biomes-are-stored-for-each-block.md)).
 
-`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and orewyn exclude each other. A world that already has a seed is never rewritten; orewyn writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR 0145](../../../../docs/adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that names 0.1.4.
+`session.lock` holds a POSIX record lock on Unix, as Java's `FileChannel.tryLock` does, so vanilla and orewyn exclude each other. A world that already has a seed is never rewritten; orewyn writes `level.dat` and the seed only for a world it creates. With `AnvilStorage::with_upgrade` a world or chunk of an older `DataVersion` is upgraded, after a backup ([ADR 0145](../../../../docs/adr/0145-the-upgrade-backup-and-the-old-folder-layout.md)); without it, or for a newer one, the world stops with a message that says so.
 
 Entity and POI files ([ADR 0221](../../../../docs/adr/0221-entity-and-poi-files-and-the-coverage-table.md)): `WorldFolder::entities` and `WorldFolder::poi` open `dimensions/<namespace>/<path>/entities/` and `poi/`. `EntityChunk::load`/`save` and `PoiChunk::load`/`save` read and write one chunk; a chunk with no entities is removed. Unknown entities and fields are written back unchanged. `vanilla:anvil` carries both with their chunk. An entry is written only when it differs from the stored one, and an older entity chunk is upgraded as its chunk loads ([ADR i0191](../../../../docs/adr/i0191-entity-data-is-upgraded-as-it-loads.md)). The chunk converter reads the claims of the points into `Chunk::claims` and writes the records back as the blocks and claims say; the index that answers queries is the kernel's ([ADR i0228](../../../../docs/adr/i0228-one-index-of-points-of-interest.md)).
 
@@ -42,7 +42,7 @@ Linear ([ADR 0695](../../../../docs/adr/0695-linear-region-files.md)): `RegionCo
 
 Tests: unit tests, a test that reads recorded vanilla chunks into the model and back (needs `cargo xtask reference-chunks`), a cross-process `session.lock` test, a `kill -9` test of the writer, storage tests, property tests (no two chunks share a sector after any writes and deletes; every chunk reads back) and the fuzz targets `anvil_region` and `linear_region` in `fuzz/`.
 
-Since 0.2.2: player inventories and `VanillaContainers` for the items of block entities ([ADR 0247](../../../../docs/adr/0247-items-in-the-vanilla-format.md)).
+Player inventories and `VanillaContainers` for the items of block entities ([ADR 0247](../../../../docs/adr/0247-items-in-the-vanilla-format.md)).
 
-Since 0.2.0: `WorldFolder::read_player` and `write_player` for `players/data/<uuid>.dat`; unknown keys are kept ([ADR 0201](../../../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
+`WorldFolder::read_player` and `write_player` for `players/data/<uuid>.dat`; unknown keys are kept ([ADR 0201](../../../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
 `structures_opaque` turns a generator's structure data (`orewyn_shared::world::structures`) into the chunk's `structures` NBT key.

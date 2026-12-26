@@ -2,7 +2,7 @@
 name: orewyn-commands
 description: Use when adding a command to an orewyn plugin: the #[orewyn::command] attribute, typed arguments, replies, operator levels and named permissions.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Add a command
 

@@ -4,7 +4,7 @@ Status: superseded by [0171](0199-movement-validation-behind-the-movement-event.
 
 ## Context
 
-Regions need a position for each player. 0.0.6 has no movement rules: players are spectators in a void ([ADR 0020](0020-join-as-spectator-in-the-void.md)). Validating positions needs the movement rules of 0.1.x.
+Regions need a position for each player. The parallel regions milestone has no movement rules: players are spectators in a void ([ADR 0020](0020-join-as-spectator-in-the-void.md)). Validating positions needs the movement rules of the worlds milestones.
 
 ## Decision
 
@@ -15,4 +15,4 @@ Regions need a position for each player. 0.0.6 has no movement rules: players ar
 
 ## Consequences
 
-An abusive client can open regions with teleports, up to the player limit of the instance (a player holds at most one footprint). 0.1.x replaces this with movement rules. Until then, `plugin-limits.max-copies` caps copies and refuses new region copies over the cap with a log line.
+An abusive client can open regions with teleports, up to the player limit of the instance (a player holds at most one footprint). The worlds milestones replace this with movement rules. Until then, `plugin-limits.max-copies` caps copies and refuses new region copies over the cap with a log line.

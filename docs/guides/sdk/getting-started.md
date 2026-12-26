@@ -1,6 +1,6 @@
 # Getting started with the Rust SDK
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 This guide takes you from nothing to a plugin that runs in an instance and a test that passes. You need the Rust toolchain of this repository (`rust-toolchain.toml` installs the `wasm32-wasip2` target) and a checkout of orewyn. The crate is not on crates.io: during the preview you use a path or git dependency ([ADR 0085](../../adr/0085-sdk-crate-layout.md)).
 

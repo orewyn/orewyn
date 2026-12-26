@@ -13,7 +13,7 @@ Plugins run on a 20 TPS tick, and the edge answers clients on async tasks. The e
 - The kernel drains both queues at the start of each tick. At most 256 status requests are decided in a tick; the rest wait for the next one.
 - Each status request carries a one-shot reply channel. The edge waits for a reply for at most `status-wait` (one tick plus the hard deadline plus 30 ms of slack). When the wait ends, the edge answers with the defaults.
 - Each tick calls each plugin that has a query, or a subscription with a request waiting, once, in plugin-ID order. The kernel applies the writes of all plugins once at the end of the tick, in plugin-ID order, then answers the edge.
-- `ponytail:` plugins run one after another. Parallel calls across plugins come with region scope in 0.0.6.
+- `ponytail:` plugins run one after another. Parallel calls across plugins come with region scope in the parallel regions milestone.
 
 ## Consequences
 
