@@ -175,7 +175,7 @@ impl State {
     pub(crate) fn send_command(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
         self.tee(|| format!("command {entity:?} {command:?}"));
         let push = pushed(&command);
-        let sent = self.send_unrecorded(entity, command);
+        let sent = self.send_noted(entity, command);
         if let Some(push) = push.filter(|_| sent) {
             self.report(entity, push);
         }

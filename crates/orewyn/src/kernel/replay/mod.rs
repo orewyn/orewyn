@@ -11,6 +11,7 @@ pub mod file;
 mod hex_bytes;
 mod recorder;
 mod rewrite;
+mod sends;
 mod stepper;
 mod tap;
 
@@ -21,4 +22,5 @@ pub use file::{
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
 pub use rewrite::rewrite;
 pub use stepper::Stepper;
+pub(crate) use sends::Sends;
 pub(crate) use tap::Tap;

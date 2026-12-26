@@ -175,6 +175,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         inventories: inventories(&parts.players),
         player_settings: parts.players,
         play: crate::kernel::pause::PlayState::default(),
+        sends: BTreeMap::new(),
         statistics: BTreeMap::new(),
         news: crate::kernel::plugin_progress::News::default(),
         advancements: BTreeMap::new(),

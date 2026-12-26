@@ -35,7 +35,7 @@ impl Tap {
         }
     }
 
-    fn close(&mut self, tick: u64) {
+    fn close(&mut self, tick: u64, full_queues: Vec<(u64, u32)>) {
         let mut h = StableHasher::new();
         for line in &self.lines {
             h.str(line);
@@ -46,6 +46,7 @@ impl Tap {
             inputs: std::mem::take(&mut self.inputs),
             reload: std::mem::take(&mut self.reloads),
             jobs: std::mem::take(&mut self.jobs),
+            full_queues,
             tick_micros: self.tick_micros,
             digest: h.finish(),
             outputs: self.full.then_some(lines),
@@ -89,8 +90,9 @@ impl State {
     /// Closes the record of the tick that just ran.
     pub(crate) fn close_tap(&mut self) {
         let tick = self.tick;
+        let full_queues = self.take_full_queues();
         if let Some(t) = &mut self.tap {
-            t.close(tick);
+            t.close(tick, full_queues);
         }
     }
 }
