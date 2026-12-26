@@ -26,6 +26,7 @@ mod lightning;
 mod links;
 mod menu;
 mod message_click;
+mod names;
 mod npc;
 mod npc_acts;
 mod open_slots;

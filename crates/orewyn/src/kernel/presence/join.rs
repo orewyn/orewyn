@@ -44,6 +44,7 @@ impl State {
         self.places.release(profile.uuid);
         self.enter_default(entity);
         self.worlds.set_client(entity, |r| {
+            r.name.clone_from(&profile.name);
             r.info = connection.client.clone();
             r.operator = connection.operator;
         });
