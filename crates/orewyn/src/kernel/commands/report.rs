@@ -2,6 +2,7 @@
 //! sender, the other operators and the log hear it as for a built-in command
 //! ([ADR-0599](../../../../docs/adr/ADR-0599-a-plugin-reports-what-its-command-changed.md)).
 
+use crate::plugin::logs::{self, Quote};
 use uuid::Uuid;
 
 use super::{Heard, Said, Source};
@@ -69,7 +70,13 @@ impl State {
             None if report.console != 0 => {
                 self.plugin_said(&report.plugin, report.console, Said::Text(plain.clone()));
             }
-            None => self.say_to(&by, &plain),
+            // As `say_to`, with the log line cut and limited.
+            None => {
+                self.add_answer(&plain);
+                if let Some(line) = logs::quote(&report.plugin, Quote::Report, &plain) {
+                    tracing::info!(target: "orewyn::console", "{line}");
+                }
+            }
         }
         self.tell_operators(&by, &plain, Some(&report.plugin));
     }

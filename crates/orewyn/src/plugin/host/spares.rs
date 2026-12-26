@@ -13,6 +13,7 @@
 //! `ponytail:` a tick that calls such a plugin still waits for the chunk that its copy makes, at
 //! most the hard deadline. Upgrade path: restore the last save into each spare.
 
+use crate::plugin::logs::{self, Quote};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, ThreadId};
 
@@ -137,7 +138,7 @@ impl Spares {
             Err(why) => {
                 tracing::error!(
                     plugin.id = %code.manifest.id,
-                    exception.message = %why,
+                    exception.message = %logs::cut(why),
                     "a spare copy did not start"
                 );
                 self.lock().retry.failed();
@@ -147,11 +148,13 @@ impl Spares {
         let answer = copy.contract(contract, version, function, args);
         if let Err(ContractError::Trapped(why)) = &answer {
             self.traps.add();
-            tracing::warn!(
-                plugin.id = %code.manifest.id,
-                exception.message = %why,
-                "a spare copy trapped"
-            );
+            if let Some(why) = logs::quote(&code.manifest.id, Quote::Fault, why) {
+                tracing::warn!(
+                    plugin.id = %code.manifest.id,
+                    exception.message = %why,
+                    "a spare copy trapped"
+                );
+            }
         } else {
             let mut state = self.lock();
             if state.code.as_ref().is_some_and(|c| Arc::ptr_eq(c, &code)) {

@@ -47,6 +47,7 @@ mod item_flow;
 mod life;
 mod limits;
 mod links;
+mod log_text;
 mod loot;
 mod many_mobs;
 mod menus;

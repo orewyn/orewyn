@@ -31,7 +31,7 @@ fn config(dir: &Path, rest: &str) -> String {
 }
 
 /// Runs a console line and waits for a later line of the log with `answer` in it.
-async fn answers(instance: &Instance, line: &str, answer: &str) {
+pub(crate) async fn answers(instance: &Instance, line: &str, answer: &str) {
     let from = logs::lines().len();
     instance.command(line);
     waits_for(from, answer).await;
@@ -130,13 +130,13 @@ async fn a_schedule_backs_up_and_keeps_the_newest() {
 }
 
 /// The `[backup]` table for a folder in `dir`.
-fn folder(dir: &Path) -> String {
+pub(crate) fn folder(dir: &Path) -> String {
     let folder = dir.join("backups");
     format!("[backup]\nfolder = {:?}\n", folder.display().to_string())
 }
 
 /// Restores the only backup of `dir` into what the config `text` says.
-fn restore_only(dir: &Path, text: &str) {
+pub(crate) fn restore_only(dir: &Path, text: &str) {
     let names = backup::list(&dir.join("backups")).unwrap();
     assert_eq!(names.len(), 1, "{names:?}");
     restore_backup(&Config::from_toml(text).unwrap(), &names[0]).unwrap();

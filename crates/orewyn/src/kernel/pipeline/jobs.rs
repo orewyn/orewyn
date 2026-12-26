@@ -8,6 +8,7 @@
 //! So no plugin is ever called while another thread runs it, and the result of a phase is
 //! the same on any number of workers.
 
+use crate::plugin::logs::{self, Quote};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -137,21 +138,18 @@ impl View<'_> {
 }
 
 fn log_fault(slot: &PluginSlot, r: &Result<TickOutput, PluginFault>) {
-    match r {
-        Err(PluginFault::Trap(why)) => {
-            tracing::warn!(
-                plugin.id = %slot.manifest.id,
-                exception.message = %why,
-                "trapped"
-            );
-        }
-        Err(PluginFault::Failed(why)) => {
-            tracing::warn!(
-                plugin.id = %slot.manifest.id,
-                exception.message = %why,
-                "returned an error"
-            );
-        }
-        Ok(_) => {}
+    let (trapped, why) = match r {
+        Err(PluginFault::Trap(why)) => (true, why),
+        Err(PluginFault::Failed(why)) => (false, why),
+        Ok(_) => return,
+    };
+    let id = &slot.manifest.id;
+    let Some(why) = logs::quote(id, Quote::Fault, why) else {
+        return;
+    };
+    if trapped {
+        tracing::warn!(plugin.id = %id, exception.message = %why, "trapped");
+    } else {
+        tracing::warn!(plugin.id = %id, exception.message = %why, "returned an error");
     }
 }

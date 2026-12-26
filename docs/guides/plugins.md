@@ -332,6 +332,7 @@ Read the log:
 | `reload refused, nothing changed: <why>` | A check failed. Fix the files; the next change starts a new try. |
 | `the reload was rolled back and nothing changed: <step>: <why>` | A save, a restore, a migration or the budget failed. |
 | `reload applied between two ticks` | Done. `took` is the pause. |
+| `the kernel has not answered a reload, so the next one waits` | No tick has started for 10 s after a set was ready. Later changes apply after the answer. Find out why the tick loop stalls. |
 | `the plugin has no state hooks` | The plugin loses its memory state at a reload. |
 | `package loaded from the cache, nothing compiled` | The cache was used; the other line, `compiled and cached`, is a cold start. |
 
