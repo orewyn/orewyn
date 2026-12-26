@@ -53,7 +53,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "forwarding.secret-file",
-        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored. The environment variable `OREWYN_FORWARDING_SECRET` wins over the file. Used when `forwarding.mode` is `\"velocity\"`, and on a proxy when an instance of `cluster.external` takes forwarding.",
+        doc: "The file with the secret that the proxy and the instance share (Velocity's `forwarding.secret`); spaces and line ends around it are ignored, and the secret needs at least 12 bytes. The environment variable `OREWYN_FORWARDING_SECRET` wins over the file. Used when `forwarding.mode` is `\"velocity\"`, and on a proxy when an instance of `cluster.external` takes forwarding.",
     },
     Key {
         name: "worlds.default",
@@ -101,7 +101,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.approve-all-permissions",
-        doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
+        doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. Off by default: a plugin stays off until the config approves its permissions, and a start prints the lines that do so. Turn it on only for your own local test builds; the server logs a warning at start.",
     },
     Key {
         name: "events.max-child-depth",
