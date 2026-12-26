@@ -122,9 +122,12 @@ impl State {
             ArgKind::Entity | ArgKind::Entities => self.command_entities(by, kind, text)?,
             ArgKind::OfflinePlayer => self.command_profile(text)?,
             ArgKind::Item => {
-                let item = self.inventories.data.table.get(text);
-                let item = item.ok_or_else(|| format!("Unknown item '{text}'"))?;
-                CommandValue::Text(item.name.clone())
+                // The plugin reads the components; the instance knows the item.
+                let at = text.find('[').unwrap_or(text.len());
+                let (id, components) = text.split_at(at);
+                let item = self.inventories.data.table.get(id);
+                let item = item.ok_or_else(|| format!("Unknown item '{id}'"))?;
+                CommandValue::Text(format!("{}{components}", item.name))
             }
             ArgKind::World => {
                 let id = text.strip_prefix("minecraft:").unwrap_or(text);

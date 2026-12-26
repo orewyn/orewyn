@@ -9,6 +9,7 @@ mod builds;
 mod cache;
 mod changes;
 mod clients;
+mod command_values;
 mod conflicts;
 mod connection;
 mod console_commands;

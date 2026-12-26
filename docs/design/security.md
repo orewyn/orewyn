@@ -34,7 +34,8 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
-- **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
+- **review**: a number from outside is finite and in range before it reaches the kernel. Use checked arithmetic on outside values.
+- **test** (`crates/orewyn/tests/it/movement_range.rs`, [ADR i1424](../adr/i1424-refuse-a-position-outside-the-world.md)): `Acted::new` drops a position of a player or a vehicle that is not finite or is outside vanilla's range (3.0E7 blocks across, 2.0E7 up and down), also in a world without a physics provider.
 
 ### Resources and denial of service
 
@@ -82,6 +83,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - **test** (`saved_entities.rs`): a stored entity is run only with a finite position in its chunk and, for one of a plugin, only while that plugin runs with the same component versions; the rest is written back as it was. **review** ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the entity files are read by the lossless decoder within the region file limits.
 - **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR i1531](../adr/i1531-mob-bodies.md)).
+- **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
@@ -299,12 +301,14 @@ A test instance block reads the data packs of the default world and saves struct
 ### Files and paths
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
+- **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
 
 ### Dependencies
 
-- **check, by hand** (`cargo deny check`, [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
+- **check** (`cargo deny check` in [GitHub Actions](../guides/github-actions.md), and by hand; [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
+- **check** (`zizmor` and `actionlint` in the job `Lint`): a workflow pins each action to a commit, takes a token that only reads, and puts no text of a pull request into a script. **review**: no workflow uses `pull_request_target`, reads a secret, or puts Mojang data in an artifact ([ADR i1765](../adr/i1765-github-actions-check-pull-requests.md)).
 - **check** (coding standards, "dependency versions"): one version requirement for each external crate in the whole workspace.
 - **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
 - **review**: a new dependency needs a line in [ADR 0009](../adr/0009-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
@@ -415,3 +419,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | `host:players/state.name`, a new host import | It needs `host:players/state`, takes a live player handle and returns the name that the player joined with, which join events give already; no queue, listener or config key; nothing is logged ([ADR i1758](../adr/i1758-a-plugin-reads-a-player-s-name.md)). |
 | 2026-12-26 | `host:cache/shared`, a new host import and a new store, and the config key `plugin-limits.shared-cache-mib` | A key is at most 256 bytes and a value at most the call can hand over; each plugin has its own cache of at most `shared-cache-mib`, keys and entries counted, and at most 4,096 claims are remembered (`shared_cache/tests.rs`); no plugin reads another's values; a wait that would never end is refused and every wait stops within its call's deadline, a claim ends with its call; needs `host:cache/use`; no decoder, listener or file reader; no panic on any value; nothing is logged ([ADR i1712](../adr/i1712-the-copies-of-a-plugin-share-a-cache.md)). |
 | 2026-12-26 | `host:display/write.command-success`, a new host import: a plugin tells the operators and the log what its command changed | It needs `host:display/write`. The text is at most 32 KiB and is read by the bounded text decoder; control characters become spaces, so it cannot forge a second log line. The plugin names the source, so it can claim another sender; the log line carries `plugin.id`. Operators hear it only while `send_command_feedback` is on and the log only while `log_admin_commands` is on; nothing is queued past the tick, no key or listener ([ADR i1748](../adr/i1748-a-plugin-reports-what-its-command-changed.md)). |
+| 2026-12-26 | `host:registry/read.snbt`, a new host import and a reader of a plugin's text | It needs `host:registry/read`. The text is at most 32 KiB, checked before it is read; the reader is the one of typed commands, with vanilla's limit of nesting, and returns an error on bad text; nothing is kept, queued or logged; no key or listener. `<x:item>` passes on the components of a typed line after it checked the item ID, and the instance checks them again when the item is given ([ADR i1728](../adr/i1728-a-plugin-reads-the-text-of-an-argument.md)). |

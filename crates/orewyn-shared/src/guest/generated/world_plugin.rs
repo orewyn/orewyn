@@ -17703,6 +17703,73 @@ pub mod host {
 
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
+            /// The value that the SNBT `text` writes, as the network NBT of a compound that holds it
+            /// as `v`. The text is at most 32 KiB.
+            #[allow(async_fn_in_trait)]
+            pub fn snbt(text: &str) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = text;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:registry/read@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "snbt"]
+                        fn wit_import2(arg0: *mut u8, arg1: usize, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(ptr0.cast_mut(), len0, ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l4.cast(),
+                                    len6,
+                                    len6,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// The properties of a block state as `key=value` lines: `solid` (vanilla's `blocksMotion`),
             /// `full-cube` (its collision box is a whole block), `replaceable`, `air`, `liquid` (holds a
             /// fluid), `requires-tool` (drops nothing without the right tool), `hardness` (-1 for
@@ -24346,7 +24413,8 @@ pub mod orewyn {
                 pub stale_moves: u32,
                 /// Keep-alive answers that were dropped: nothing asked for them.
                 pub unasked_replies: u32,
-                /// Packets that were dropped: a value is not a finite number.
+                /// Packets that were dropped: a value is not a finite number, or a position is
+                /// outside the range of the world.
                 pub invalid: u32,
                 /// The share of the packet budget that is used up, 0 to 100.
                 pub budget_used: u32,
@@ -43566,8 +43634,8 @@ macro_rules! __export_world_plugin_impl {
                 #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-plugin:imports and exports"))]
                 #[doc(hidden)]
                 #[allow(clippy::octal_escapes)]
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25121] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x9d\xc3\x01\x01A\x02\
+                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25150] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xba\xc3\x01\x01A\x02\
 \x01A\x9f\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -43830,14 +43898,15 @@ dle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\
 s\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\
 \x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04\
 icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/wr\
-ite@0.1.0\x05\x1d\x01B\x14\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\
-\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\
-\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06membe\
-rs\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorr\
-ect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\x04\
-\0\x0dwith-property\x01\x08\x01@\x01\x04names\0\x07\x04\0\x08biome-id\x01\x09\x01\
-@\x01\x05biomey\0\0\x04\0\x0abiome-name\x01\x0a\x04\0\x0dbiome-climate\x01\x0a\x03\
-\0\x18host:registry/read@0.1.0\x05\x1e\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01\
+ite@0.1.0\x05\x1d\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04\
+snbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\
+\x01\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\
+\0\x03tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\
+\x04\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\
+\x01\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0d\
+with-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\
+\x05biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\
+\x18host:registry/read@0.1.0\x05\x1e\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01\
 @\x01\x03key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\
 \x04\0\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05v\
 alue\0\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\x1f\x01B\x0a\
@@ -44166,8 +44235,8 @@ pub use __export_world_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24967] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe3\xc1\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24996] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x80\xc2\x01\x01A\x02\
 \x01A\x9a\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -44430,14 +44499,15 @@ dle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\
 s\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\
 \x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04\
 icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/wr\
-ite@0.1.0\x05\x1d\x01B\x14\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\
-\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\
-\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06membe\
-rs\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorr\
-ect-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\x04\
-\0\x0dwith-property\x01\x08\x01@\x01\x04names\0\x07\x04\0\x08biome-id\x01\x09\x01\
-@\x01\x05biomey\0\0\x04\0\x0abiome-name\x01\x0a\x04\0\x0dbiome-climate\x01\x0a\x03\
-\0\x18host:registry/read@0.1.0\x05\x1e\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01\
+ite@0.1.0\x05\x1d\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04\
+snbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\
+\x01\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\
+\0\x03tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\
+\x04\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\
+\x01\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0d\
+with-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\
+\x05biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\
+\x18host:registry/read@0.1.0\x05\x1e\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01\
 @\x01\x03key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\
 \x04\0\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05v\
 alue\0\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\x1f\x01B\x0a\
