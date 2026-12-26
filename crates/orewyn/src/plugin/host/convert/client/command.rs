@@ -52,7 +52,7 @@ fn command_event(
 fn command_source(s: &CommandSource) -> pe::CommandSource {
     let [x, y, z] = s.position;
     pe::CommandSource {
-        sender: s.sender.map(handle_to_wit),
+        sender: s.sender.as_ref().map(command_entity),
         executor: s.executor.as_ref().map(command_entity),
         world: s.world.clone(),
         position: (x, y, z),

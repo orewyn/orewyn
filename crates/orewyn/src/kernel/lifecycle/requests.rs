@@ -33,6 +33,7 @@ impl State {
         // Before the writes of this tick, which come after these.
         self.write_held();
         let mut players = BTreeMap::<_, Vec<_>>::new();
+        let mut lines = Vec::new();
         for op in ops {
             match op {
                 Op::Create { id, spawn, from } => {
@@ -75,6 +76,7 @@ impl State {
                 }
                 Op::Client { entity, op } => self.client_asked(entity, op),
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),
+                Op::Run(line) => lines.push(line),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
@@ -86,8 +88,15 @@ impl State {
             }
         }
         self.write_player_data(players);
-        // After the answers of this tick, which the ops above hold.
-        self.finish_console_commands();
+        // After the changes that the same calls asked for, in the order asked.
+        for line in lines {
+            self.run_asked(&line);
+        }
+        // After the answers of this tick, which the ops above hold. A line that a plugin
+        // runs applies what it asks for while the command that asked still waits.
+        if self.asked.idle() {
+            self.finish_console_commands();
+        }
     }
 }
 

@@ -27,6 +27,8 @@ pub trait Instance: Any + BlockInstance {
     fn react(&mut self, ctx: &mut Ctx, reaction: &RawReaction);
     /// See [`Handlers::world_event`].
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent);
+    /// See [`Handlers::command_ran`].
+    fn command_ran(&mut self, ctx: &mut Ctx, ran: &crate::cmd::Ran);
     /// See [`Handlers::timer`].
     fn timer(&mut self, ctx: &mut Ctx, name: &str);
     /// See [`Handlers::database`].
@@ -79,6 +81,10 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         Handlers::world_event(self, ctx, event);
     }
+    fn command_ran(&mut self, ctx: &mut Ctx, ran: &crate::cmd::Ran) {
+        Handlers::command_ran(self, ctx, ran);
+    }
+
     fn timer(&mut self, ctx: &mut Ctx, name: &str) {
         Handlers::timer(self, ctx, name);
     }

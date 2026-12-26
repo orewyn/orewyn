@@ -33,6 +33,8 @@ pub enum Op {
     },
     /// The result that a plugin gives a command: its number and the value, 0 if it failed.
     CommandResult(u32, i32),
+    /// A command line that a plugin runs.
+    Run(Box<crate::kernel::commands::Asked>),
     /// A change of an NPC, from `host:npcs/write`.
     NpcChange {
         /// Which.

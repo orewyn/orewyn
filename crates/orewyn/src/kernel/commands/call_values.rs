@@ -34,7 +34,7 @@ impl State {
     /// The source as a plugin command sees it.
     pub(super) fn command_source(&self, by: &Source) -> CommandSource {
         CommandSource {
-            sender: by.player.map(|p| self.handles.ensure(p)),
+            sender: by.player.and_then(|p| self.command_entity(p)),
             executor: by.executor.and_then(|e| self.command_entity(e)),
             world: by.world.clone(),
             position: by.position,
