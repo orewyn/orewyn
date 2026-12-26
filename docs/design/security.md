@@ -182,7 +182,7 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 
 The writes and claims of the shared storage ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)). A game instance can change any shared data through an honest claim and write. It cannot shut others out of a key:
 
-- **test** (`crates/orewyn/tests/it/cluster/fences.rs`): a write or release has the stored epoch of its key, which only a claim raises, and an entry of an access list cannot be claimed ([ADR-0615](../adr/ADR-0615-a-write-has-the-stored-epoch.md)).
+- **test** (`crates/orewyn/tests/it/cluster/fences.rs`): a write or release has the stored epoch of its key, which only a claim raises, and an entry of an access list cannot be claimed ([ADR-0616](../adr/ADR-0616-a-write-has-the-stored-epoch.md)).
 
 ### External instances
 

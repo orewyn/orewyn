@@ -1,4 +1,4 @@
-# ADR-0615. A write to the service storage has the stored epoch
+# ADR-0616. A write to the service storage has the stored epoch
 
 ## Context
 
