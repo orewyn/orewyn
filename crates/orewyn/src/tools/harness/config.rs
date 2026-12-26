@@ -39,7 +39,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             let _ = writeln!(out, "generator = {g:?}");
         }
         if plan.physics {
-            out.push_str("physics = \"vanilla:physics\"\n");
+            out.push_str("physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n");
         }
         // The arena's world seed is the scenario's: without one, each run draws its own.
         let seed = own.map(|(.., seed)| seed.to_string());

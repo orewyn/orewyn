@@ -103,7 +103,7 @@ fn each_template_is_named_for_the_crate_and_gets_the_skills() {
                 assert_eq!(link.exists(), wanted, "{template}: {dir}/{name}");
             }
         }
-        let skill = fs::read_to_string(krate.join("skills/orewyn-extension/SKILL.md")).unwrap();
+        let skill = fs::read_to_string(krate.join("skills/orewyn-game-logic/SKILL.md")).unwrap();
         assert!(!skill.contains("](../../../docs/"), "{template}");
         assert!(
             skill.contains(&format!("blob/{}/docs/", rev.trim())),

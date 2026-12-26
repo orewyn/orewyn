@@ -1,12 +1,11 @@
 //! The headless run: the recorded inputs go through the kernel again, tick
 //! by tick, and each tick's output digest is compared with the recording.
 
-use std::fmt;
-
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
-use crate::plugin::host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
 use crate::{config::Config, instance::player_store};
+use std::fmt;
 
 use super::record::config_digests;
 
@@ -113,7 +112,7 @@ fn differences(
 fn start(
     config: &Config,
     file: &ReplayFile,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Headless, ReplayRunError> {
     let registries =
@@ -185,6 +184,7 @@ fn start(
                 ..chunked.templates
             },
             generators: chunked.generators.into_values().collect(),
+            mobs: chunked.mobs,
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
             path_report: crate::instance::vanilla::path_report(&config.data_dir),
@@ -207,7 +207,7 @@ fn start(
 pub fn run(
     config: &Config,
     file: &ReplayFile,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Outcome, ReplayRunError> {
     let mut headless = start(config, file, natives, full)?;

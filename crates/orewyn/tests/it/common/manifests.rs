@@ -4,7 +4,7 @@
 
 /// A manifest with the given extra TOML lines.
 pub fn manifest(id: &str, extra: &str) -> String {
-    format!("id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{extra}\n")
+    format!("id = \"{id}\"\nversion = \"1.0.0\"\n{extra}\n")
 }
 
 /// A manifest that sets `fields` of the status ping. The test components
@@ -40,11 +40,10 @@ pub const WORLD_PERMS: &[&str] = &[
 
 /// A manifest for a plugin of the world tests: it asks for every permission
 /// that the component might link and subscribes to the two world events.
-/// `kind` is `extension` or `foundation`.
-pub fn world(id: &str, kind: &str, extra: &str) -> String {
+pub fn world(id: &str, extra: &str) -> String {
     let perms: Vec<String> = WORLD_PERMS.iter().map(|p| format!("\"{p}\"")).collect();
     format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"{kind}\"\n\
+        "id = \"{id}\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [{}]\n\
          [events.\"orewyn:world/player-entered\"]\n[events.\"orewyn:world/player-left\"]\n{extra}\n",
         perms.join(", ")

@@ -163,7 +163,7 @@ rustix = { workspace = true, features = ["pty", "stdio", "termios"] }
 [dev-dependencies]
 # Tests and benches see every module.
 orewyn = { path = ".", features = ["java", "instance", "testclient", "bench", "harness", "witgen", "cargo-orewyn", "xtask", "proptest"] }
-orewyn-shared = { path = "../orewyn-shared", features = ["logging-extension"] }
+orewyn-shared = { path = "../orewyn-shared", features = ["logging-plugin"] }
 criterion = { workspace = true, features = ["cargo_bench_support"] }
 # An OpenTelemetry collector, to receive what an instance pushes.
 opentelemetry-proto = { workspace = true, features = ["gen-tonic", "logs", "metrics", "trace"] }

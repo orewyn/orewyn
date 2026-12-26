@@ -226,9 +226,9 @@ Each world has one storage, built into the instance. The default is `vanilla:anv
 | Database | Chunks in a database | Sharding | After v1 |
 
 - The core chunk model is independent of format. Storages convert to and from it.
-- A separate world-upgrade foundation upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
+- A separate world-upgrade step, `vanilla:upgrade`, upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
-## The upgrade foundation (0.1.4)
+## World upgrades (0.1.4)
 
 The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). A plugin cannot replace it: it is not a contract ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
@@ -238,7 +238,7 @@ The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142
 
 The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. A generator plugin reads those chunks through `OldChunks::old_chunk` to blend new terrain with them. Old chunks are never generated again, and the surface heights of old chunks are saved in their `blending_data` ([ADR i0422](../adr/i0422-blending-with-old-chunks.md)).
 
-Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); world upgrades, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
 ## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
 
@@ -276,7 +276,7 @@ The core places no structures in terrain: the generator plugin does, and answers
 
 ## Sharding
 
-Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so a plugin that follows them needs no change when sharding arrives.
+Sharding is an optional plugin. It is not in v1 and it is off by default. The core API includes its rules from v1, so a plugin that follows them needs no change when sharding arrives.
 
 Rules in the core API from v1:
 
@@ -284,7 +284,7 @@ Rules in the core API from v1:
 - An effect across a shard border is a message. It arrives at the next tick.
 - All component data is serialisable.
 
-The sharding foundation adds:
+The sharding plugin adds:
 
 - A shard owner on another game instance, and a network transport.
 - Fixed shard borders.

@@ -24,15 +24,27 @@ impl State {
 
     pub(crate) fn work_out_critical(&self) {
         let mut provides: BTreeMap<PluginId, String> = BTreeMap::new();
+        let mut used: BTreeMap<(PluginId, &str), Vec<&str>> = BTreeMap::new();
         for (world, chunks) in &self.chunks {
             let generator = chunks.providers.generator.as_ref();
-            let Some(id) = generator.and_then(|g| g.plugin()?.parse().ok()) else {
-                continue;
-            };
+            let mobs = chunks.providers.mobs.as_ref();
+            let named = [
+                ("generates ", generator.and_then(|g| g.plugin())),
+                ("runs the mobs of ", mobs.and_then(|m| m.plugin())),
+            ];
+            for (what, id) in named {
+                if let Some(id) = id.and_then(|id| id.parse().ok()) {
+                    used.entry((id, what)).or_default().push(world);
+                }
+            }
+        }
+        for ((id, what), worlds) in used {
             let why = provides.entry(id).or_default();
-            let start = if why.is_empty() { "generates " } else { ", " };
-            why.push_str(start);
-            why.push_str(world);
+            if !why.is_empty() {
+                why.push_str("; ");
+            }
+            why.push_str(what);
+            why.push_str(&worlds.join(", "));
         }
         let on = self.slots.iter().filter(|s| s.on).map(|s| &s.manifest);
         let critical = crate::plugin::critical(&self.graph, on, &provides);

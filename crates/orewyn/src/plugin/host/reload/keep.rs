@@ -66,7 +66,7 @@ pub(super) fn running(ctx: &Context, live: &Live, off: &mut BTreeMap<PluginId, S
             continue;
         }
         let what = if live.natives.contains(&id) {
-            "the native foundation"
+            "the native plugin"
         } else {
             "the plugin in use"
         };

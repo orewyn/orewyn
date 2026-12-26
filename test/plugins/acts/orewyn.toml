@@ -1,7 +1,6 @@
 [[plugin]]
 id = "test:acts-see"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -34,7 +33,6 @@ react = true
 [[plugin]]
 id = "test:acts-stop"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -70,7 +68,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:acts-change"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -91,7 +88,6 @@ decide = { amount = ["set"] }
 [[plugin]]
 id = "test:interact"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

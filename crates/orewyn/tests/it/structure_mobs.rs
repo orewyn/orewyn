@@ -21,7 +21,7 @@ use common::worlds::{generated_chunks, join};
 /// The test generator puts a villager and a zombie villager into a chunk of a world of seed 4.
 /// Players join beside it.
 const HAMLET: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"4\"\n\
-    game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nspawn = [8.5, 63.0, 8.5]\n\
+    game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\nspawn = [8.5, 63.0, 8.5]\n\
     generator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
 
 /// The villager and the zombie villager that a client is told of once the chunks around the

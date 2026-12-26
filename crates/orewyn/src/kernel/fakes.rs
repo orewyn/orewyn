@@ -8,6 +8,7 @@ use crate::model::{ChunkChange, Fake, FakeBlocks, PlayerCommand};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::BlockView;
 
+use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{FakeChange, FakeRequest};
@@ -171,3 +172,29 @@ impl State {
 
 #[cfg(test)]
 mod tests;
+
+impl Split for Fakes {
+    fn split(&mut self, part: &Part) -> Self {
+        let Self {
+            players,
+            editors,
+            untold,
+        } = self;
+        Self {
+            players: players.split(part),
+            editors: editors.split(part),
+            untold: untold.split(part),
+        }
+    }
+
+    fn join(&mut self, other: Self) {
+        let Self {
+            players,
+            editors,
+            untold,
+        } = other;
+        self.players.join(players);
+        self.editors.join(editors);
+        self.untold.join(untold);
+    }
+}

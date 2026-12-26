@@ -4,6 +4,9 @@ use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
 mod difficulty;
+mod plugin_id;
+
+pub(crate) use plugin_id::plugin_id;
 
 use crate::config::preset::{self, FlatTable};
 use crate::config::settings::ConfigError;
@@ -29,6 +32,8 @@ pub struct WorldTable {
     pub lighting: String,
     /// The plugin that provides `orewyn:physics/api`. Empty: moves are trusted.
     pub physics: String,
+    /// The plugin that provides `orewyn:mobs/api`, or `vanilla:mobs`. Empty: mobs stand still.
+    pub mobs: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,
     /// The game mode of players in this world: `survival`, `creative`, `adventure` or `spectator`. Empty: players keep their game mode, and new players get `gamemode`.
@@ -86,6 +91,7 @@ impl Default for WorldTable {
             storage: String::new(),
             lighting: String::new(),
             physics: String::new(),
+            mobs: String::new(),
             path: String::new(),
             game_mode: String::new(),
             difficulty: String::new(),
@@ -110,6 +116,7 @@ impl WorldTable {
             storage: "vanilla:anvil".to_owned(),
             lighting: "vanilla:lighting".to_owned(),
             physics: "vanilla:physics".to_owned(),
+            mobs: "vanilla:mobs".to_owned(),
             path: "worlds/world".to_owned(),
             ..Self::default()
         }
@@ -141,6 +148,8 @@ pub struct WorldDef {
     pub lighting: Option<String>,
     /// The physics plugin, if the world checks moves.
     pub physics: Option<String>,
+    /// The provider of the mobs, if the world has one.
+    pub mobs: Option<String>,
     /// The storage settings.
     pub path: String,
     /// The game mode that the world gives its players, if it sets one.
@@ -159,27 +168,6 @@ pub struct WorldDef {
     pub nether: Option<String>,
     /// The End that the config links to this overworld, if it names one.
     pub end: Option<String>,
-}
-
-pub(crate) fn plugin_id(
-    table: &'static str,
-    id: &str,
-    key: &str,
-    value: &str,
-) -> Result<Option<String>, ConfigError> {
-    if value.is_empty() {
-        return Ok(None);
-    }
-    if valid_world_id(value) {
-        Ok(Some(value.to_owned()))
-    } else {
-        Err(ConfigError::Value {
-            key: table,
-            reason: format!(
-                "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
-            ),
-        })
-    }
 }
 
 /// Checks one world table.
@@ -231,6 +219,7 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
         generator: plugin_id("worlds", &id, "generator", &t.generator)?,
         lighting: plugin_id("worlds", &id, "lighting", &t.lighting)?,
         physics: plugin_id("worlds", &id, "physics", &t.physics)?,
+        mobs: plugin_id("worlds", &id, "mobs", &t.mobs)?,
         spawn_set: t.spawn.is_some(),
         dimension: t.dimension,
         seed: t.seed,

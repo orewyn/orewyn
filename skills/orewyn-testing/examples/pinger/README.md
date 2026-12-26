@@ -1,4 +1,4 @@
-# extension template
+# plugin template
 
 Preview: this API changes before 0.7.3.
 

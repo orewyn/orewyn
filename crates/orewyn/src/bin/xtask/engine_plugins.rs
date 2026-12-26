@@ -12,6 +12,7 @@ use crate::cargo_orewyn::{deny_warnings, nested, target_dir};
 const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/faulty", "orewyn-test-faulty"),
     ("test/plugins/flat", "orewyn-test-flat"),
+    ("test/plugins/herd", "orewyn-test-herd"),
     ("test/plugins/islands", "orewyn-test-islands"),
     ("test/plugins/landmarks", "orewyn-test-landmarks"),
 ];

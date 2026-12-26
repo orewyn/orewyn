@@ -26,6 +26,8 @@ struct Waiting {
     done: bool,
     /// The operator level of who ran it.
     level: u8,
+    /// Whether it came over RCON.
+    rcon: bool,
     /// What the plugin said its result is.
     result: Option<i32>,
 }
@@ -45,12 +47,13 @@ pub(crate) struct Consoles {
 
 impl Consoles {
     /// Starts to collect what a plugin says to a command, and returns its number.
-    pub(super) fn open(&mut self, reply: Option<oneshot::Sender<String>>, level: u8) -> u32 {
+    pub(super) fn open(&mut self, level: u8, rcon: bool) -> u32 {
         self.next = self.next.wrapping_add(1);
         self.waiting.push(Waiting {
             console: self.next,
             said: String::new(),
-            reply,
+            reply: None,
+            rcon,
             done: false,
             result: None,
             level,
@@ -62,6 +65,11 @@ impl Consoles {
     pub(super) fn level(&self, console: u32) -> Option<u8> {
         let found = self.waiting.iter().find(|w| w.console == console);
         found.map(|w| w.level)
+    }
+
+    /// Whether the command `console` came over RCON.
+    pub(super) fn rcon(&self, console: u32) -> bool {
+        self.waiting.iter().any(|w| w.console == console && w.rcon)
     }
 
     /// Adds text that a command which `console` asked for said; the log has it already.
@@ -128,7 +136,7 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let call = self.call_of(by, spec, i)?;
-        let console = self.consoles.open(None, by.level);
+        let console = self.consoles.open(by.level, by.rcon);
         let command = ConsoleCommand {
             console,
             line: line.strip_prefix('/').unwrap_or(line).to_owned(),

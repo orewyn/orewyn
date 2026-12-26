@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::command::{self, Completing, Invocation, Suggestions};
 use crate::model::{ClientAction, CommandSuggest, PlayerCommand};
 
+use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::Op;
@@ -119,6 +120,7 @@ impl State {
         match op {
             Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
             Op::CommandResult(console, value) => self.console_result(console, value),
+            Op::CommandSuccess(report) => self.report_success(*report),
             Op::Suggest {
                 plugin,
                 ticket,
@@ -153,5 +155,25 @@ impl State {
         found.items = items.into_iter().collect();
         let id = waiting.id;
         self.send_command(player, PlayerCommand::Suggestions { id, found });
+    }
+}
+
+#[allow(
+    clippy::unneeded_field_pattern,
+    reason = "a new field must say how it splits"
+)]
+impl Split for Completions {
+    fn split(&mut self, part: &Part) -> Self {
+        // Tickets are given only as actions are taken in, on the tick thread.
+        let Self { next: _, waiting } = self;
+        Self {
+            next: 0,
+            waiting: waiting.split(part),
+        }
+    }
+
+    fn join(&mut self, other: Self) {
+        let Self { next: _, waiting } = other;
+        self.waiting.join(waiting);
     }
 }

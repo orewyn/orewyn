@@ -30,8 +30,8 @@ A replay refuses to run, and names what differs, when a plugin package or a part
 
 The world's own changes replay too: scheduled and random ticks draw only on the world seed, which the recording keeps, the position and the tick ([ADR 0281](../adr/0281-scheduled-and-random-ticks.md)). A test records water that flows, sand that falls, fire that burns and wheat that grows, and replays it (`tests/it/replay/world.rs`).
 
-A tick differs when a plugin depends on something that the inputs do not hold: a counter in a native foundation, the order of a hash map, the time of day. The first differing tick is where that value first mattered.
+A tick differs when a plugin depends on something that the inputs do not hold: a counter in a native plugin, the order of a hash map, the time of day. The first differing tick is where that value first mattered.
 
 ## Failed tests
 
-The integration tests of `orewyn` record every instance in memory. When a test fails, the harness writes `target/replays/<test name>.orewynrpl`, the config as `<test name>.toml` and a copy of the plugin packages in `<test name>-plugins/`, and prints the command that replays them. Tests that use native foundations print a note: the command line cannot start those.
+The integration tests of `orewyn` record every instance in memory. When a test fails, the harness writes `target/replays/<test name>.orewynrpl`, the config as `<test name>.toml` and a copy of the plugin packages in `<test name>-plugins/`, and prints the command that replays them. Tests that use native plugins print a note: the command line cannot start those.

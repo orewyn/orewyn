@@ -64,6 +64,8 @@
 
 mod args;
 mod reply;
+#[cfg(orewyn_worlds)]
+mod report;
 pub(crate) mod run;
 
 pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};

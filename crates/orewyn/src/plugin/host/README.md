@@ -5,9 +5,9 @@
 
 # orewyn::plugin::host
 
-Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces soft and hard deadlines with epochs, and replaces a plugin after a trap. It also starts native foundations next to WebAssembly plugins, then starts the kernel.
+Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces soft and hard deadlines with epochs, and replaces a plugin after a trap. It also starts native plugins next to WebAssembly plugins, then starts the kernel.
 
-Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::registry`, `Host::shutdown`, `NativeFoundation`, `NativeContext`, `Idle`, `BootError`, `db` (the database of the plugins: `Database`, `Queue`, `Namespace`, `Limits`; [design](../../../../../docs/design/database.md)), `WasmGenerator` (a `WorldGenerator` over the `orewyn:world-gen/api` provider of a plugin; the server binds it when the plugins have loaded, [ADR 0131](../../../../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
+Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::registry`, `Host::shutdown`, `NativePlugin`, `NativeContext`, `Idle`, `BootError`, `db` (the database of the plugins: `Database`, `Queue`, `Namespace`, `Limits`; [design](../../../../../docs/design/database.md)), `WasmGenerator` (a `WorldGenerator` over the `orewyn:world-gen/api` provider of a plugin; the server binds it when the plugins have loaded, [ADR 0131](../../../../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 
 Notes: a provider call uses `try_lock` and gives `busy` when the plugin is in a call; the trap counter is outside the lock. Only this crate uses Wasmtime ([ADR 0025](../../../../../docs/adr/0025-wasmtime-version.md)). Benchmark: `cargo bench -p orewyn` after `cargo xtask plugins`.
 

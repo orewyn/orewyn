@@ -42,7 +42,7 @@ Each event moves through fixed states: Raised, Deciding, Resolved, Applying, Rea
 - Each state limits what handlers can do. In Deciding, handlers can only read. In Reacting, handlers cannot change the result.
 - At Applying, the host checks each decision again against live state. A decision that is no longer valid fails. Example: two players take the same item in one batch; the second take fails.
 - Apply can raise a child event. The child runs all its states before its parent continues. This matches the vanilla depth-first order.
-- A chain of child events has a depth limit. Operators set it. The default is 16. Over the limit, the host cancels the child and logs it. Block-update chains in foundations follow the vanilla limit (max-chained-neighbor-updates).
+- A chain of child events has a depth limit. Operators set it. The default is 16. Over the limit, the host cancels the child and logs it. Block-update chains in plugins follow the vanilla limit (max-chained-neighbor-updates).
 - An event raised in Reacting runs after the current event chain completes, in the same tick, in generations. Events that the handlers of one generation raise form the next. After `events.max-child-depth` generations the rest wait for the next tick and the inspector says so ([ADR 0047](../adr/0047-react-generations.md)).
 - A chain cut by the depth limit goes from Raised straight to Done. The log names the chain.
 - The host records each state change. The event inspector shows each decision, its plugin, its band, and why it won or lost.

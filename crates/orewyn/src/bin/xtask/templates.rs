@@ -8,7 +8,7 @@ use anyhow::{Result, ensure};
 use crate::{cargo_orewyn, workspace_root};
 
 /// The templates that `cargo orewyn new` offers.
-const TEMPLATES: [&str; 4] = ["extension", "contract", "foundation", "mob"];
+const TEMPLATES: [&str; 4] = ["plugin", "contract", "provider", "mob"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();

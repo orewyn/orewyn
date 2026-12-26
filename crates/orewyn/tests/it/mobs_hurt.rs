@@ -16,7 +16,10 @@ use common::building::{joined, registry_id, start, world};
 const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
 
 pub(crate) fn config(dir: Option<&Path>) -> String {
-    world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+    world("survival", 0.5, dir).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    )
 }
 
 /// What is seen from now until `done` holds for it.

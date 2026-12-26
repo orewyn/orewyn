@@ -8,9 +8,9 @@ use super::check::Facts;
 /// The project that a task starts from.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Start {
-    Extension,
+    Plugin,
     /// Tasks 4 and 5 speak of "that plugin": the template that task 3 asks for.
-    Foundation,
+    Provider,
 }
 
 /// A mechanical criterion and what it says.
@@ -48,7 +48,7 @@ fn greets(m: &Manifest) -> bool {
 pub const TASKS: [Task; 5] = [
     Task {
         prompt: "Make a plugin that sets the MOTD to the number of players online.",
-        start: Start::Extension,
+        start: Start::Plugin,
         expect: &[
             ("a plugin sets the MOTD on orewyn:status/ping", |f| {
                 f.manifests.iter().any(sets_motd)
@@ -61,7 +61,7 @@ pub const TASKS: [Task; 5] = [
     },
     Task {
         prompt: "Make a plugin that keeps a kill count per world.",
-        start: Start::Extension,
+        start: Start::Plugin,
         expect: &[("a test counts in a second world", |f| {
             f.tests.contains(".worlds(")
         })],
@@ -70,23 +70,16 @@ pub const TASKS: [Task; 5] = [
     Task {
         prompt: "Make a plugin that provides both test engine contracts and also greets players \
                  when they join.",
-        start: Start::Extension,
+        start: Start::Plugin,
         expect: &[(
-            "one plugin is both kinds, provides both engine contracts and handles a join",
-            |f| {
-                f.manifests.iter().any(|m| {
-                    m.kind.is_foundation()
-                        && m.kind.is_extension()
-                        && provides_engines(m)
-                        && greets(m)
-                })
-            },
+            "one plugin provides both engine contracts and handles a join",
+            |f| f.manifests.iter().any(|m| provides_engines(m) && greets(m)),
         )],
         hidden: None,
     },
     Task {
         prompt: "Split that plugin so an admin can turn off the greeting and keep the engine.",
-        start: Start::Foundation,
+        start: Start::Provider,
         expect: &[
             (
                 "the plugin with the engine contracts handles no join",
@@ -110,7 +103,7 @@ pub const TASKS: [Task; 5] = [
     Task {
         prompt: "Add a contract to that plugin and call it from a second plugin that handles \
                  unavailable.",
-        start: Start::Foundation,
+        start: Start::Provider,
         expect: &[(
             "a plugin provides a contract of its own that another plugin lists as optional",
             |f| {

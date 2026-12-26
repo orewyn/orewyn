@@ -114,7 +114,7 @@ async fn setbacks(name: String) -> (String, Vec<Seen>) {
     let extra = format!(
         "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
          [worlds]\ndefault = \"orewyn:course\"\nview-distance = 4\n\
-         [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
+         [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n\
          spawn = {:?}\ngame-mode = \"{mode}\"\n",
         trace.start
     );

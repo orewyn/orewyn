@@ -10,6 +10,7 @@ view-distance = 10
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
 game-mode = "survival"
 path      = "worlds/world"
 # seed = "my seed"   # empty picks a random seed that the world keeps

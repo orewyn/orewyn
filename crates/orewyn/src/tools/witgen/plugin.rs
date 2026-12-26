@@ -16,7 +16,7 @@ pub struct PluginWorld<'a> {
     pub platform: &'a Path,
     /// The WIT folders of the plugin and of the contracts it consumes.
     pub wit: &'a [PathBuf],
-    /// The platform world that the plugin extends, such as `logging-extension`.
+    /// The platform world that the plugin extends, such as `logging-plugin`.
     pub base: &'a str,
     /// Contracts that the plugin requires, `vendor:pkg/iface@1.0.0`.
     pub imports: &'a [String],

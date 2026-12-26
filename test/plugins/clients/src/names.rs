@@ -18,7 +18,10 @@ pub(crate) fn mark(ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Err
     let stone = ctx.block_state("minecraft:stone")?;
     // Positive in every test, so a cast is the block.
     let pos = at.map(|v| v as i32);
-    ctx.set_blocks(world, &[(pos, stone)], false)
+    ctx.set_blocks(world, &[(pos, stone)], false)?;
+    let [x, y, z] = pos;
+    cmd.succeed(ctx, format!("Marked {x} {y} {z}"));
+    Ok(())
 }
 
 /// Says who runs a command and where.

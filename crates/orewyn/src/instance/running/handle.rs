@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::instance::{Instance, cluster};
-use crate::plugin::host::{Host, LoadReport, NativeFoundation};
+use crate::plugin::host::{Host, LoadReport, NativePlugin};
 
 impl Instance {
     /// Runs the checks of the start that need no port: the dependency graph
@@ -16,7 +16,7 @@ impl Instance {
     /// A problem that would stop the start, other than an event conflict.
     pub fn check_plugins(
         config: &Config,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
     ) -> Result<crate::plugin::Report, crate::plugin::host::BootError> {
         Host::check_plugins(&config.plugins, &config.events, natives)
     }

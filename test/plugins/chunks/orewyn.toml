@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:chunks"
 version = "0.0.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

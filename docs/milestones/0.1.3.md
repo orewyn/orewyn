@@ -88,7 +88,7 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (templates and copy-on-write), `docs/guides/worlds.md` (templates and copies), `docs/guides/plugins.md` (the new permissions), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: template, copy (of a template).
-- Skills: `orewyn-extension` covers `create-world` with a template, `reset-world`, `host:blocks/write`; `orewyn-scopes` covers a world-scope plugin in many copies of one template.
+- Skills: `orewyn-game-logic` covers `create-world` with a template, `reset-world`, `host:blocks/write`; `orewyn-scopes` covers a world-scope plugin in many copies of one template.
 - An ADR for each decision. At least: templates in config, copy-on-write chunks, the shared packet cache.
 
 ## Acceptance criteria

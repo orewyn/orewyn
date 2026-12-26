@@ -24,7 +24,7 @@ fn spec(mark: &str) -> Result<String, String> {
         &PluginWorld {
             platform: &platform,
             wit: &wit,
-            base: "extension",
+            base: "plugin",
             imports: &[],
             exports: &exports,
         },

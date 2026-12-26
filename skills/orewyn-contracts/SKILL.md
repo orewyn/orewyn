@@ -31,7 +31,6 @@ orewyn::contract!("acme:greetings/greeter@1.0");
 [[plugin]]
 id = "acme:greetings-consumer"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.optional]
 "acme:greetings/greeter" = "^1"
@@ -52,4 +51,4 @@ For state that every game instance shares. The provider is a normal provider who
 
 ## Does not cover
 
-Engine contracts: `orewyn-foundation`. Tests: `orewyn-testing` (load the provider with `.sibling`). Docs: [contracts guide](../../docs/guides/sdk/contracts.md), [plugins design](../../docs/design/plugins.md).
+Engine contracts: `orewyn-provider`. Tests: `orewyn-testing` (load the provider with `.sibling`). Docs: [contracts guide](../../docs/guides/sdk/contracts.md), [plugins design](../../docs/design/plugins.md).

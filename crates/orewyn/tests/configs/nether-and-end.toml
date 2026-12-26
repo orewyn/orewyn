@@ -9,6 +9,7 @@ default = "orewyn:world"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
 game-mode = "survival"
 path      = "worlds/world"
 
@@ -17,6 +18,7 @@ type      = "minecraft:the_nether"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
 path      = "worlds/world"        # the same save: dimensions/minecraft/the_nether
 
 [worlds."orewyn:world_the_end"]
@@ -24,5 +26,6 @@ type      = "minecraft:the_end"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"
+mobs      = "vanilla:mobs"
 path      = "worlds/world"        # the same save: dimensions/minecraft/the_end
 spawn     = [0.5, 128.0, 0.5]

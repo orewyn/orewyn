@@ -29,7 +29,7 @@ async fn pool() -> (
     common::lists::Lists,
 ) {
     let dir = plugins::package_of("orewyn_test_fishing").toggle("vanilla:fishing", false);
-    let physics = "physics = \"vanilla:physics\"\ngenerator";
+    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
     let extra = world("survival", 0.5, None).replace("generator", physics);
     let lists = common::lists::Lists::new("run-fishing");
     let config = plugins::config(&dir, &format!("{}{extra}", lists.toml()));

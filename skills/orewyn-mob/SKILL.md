@@ -18,7 +18,6 @@ Start from the template: `cargo orewyn new my-mob --template mob`. Its `src/worm
 [[plugin]]
 id = "acme:herd"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [
@@ -49,6 +48,8 @@ let step = pig
 
 ## Traps
 
+- `orewyn::mobs` is for mobs that your plugin owns. To run all mobs of a world, provide `orewyn:mobs/api` instead (guide `mob-providers.md`); vanilla mobs need `mobs = "vanilla:mobs"` on the world.
+
 - Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee and the fish (cod, salmon, tropical fish, pufferfish).
 - A bee flies only while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly(position, width, speed)` (0.6 in the air), and hover with `Drive::HOVER`. `Drive::default()` lets it fall. A fish follows a `PathMode::Swim` path with `walk.swim(position, width, 0.7)` and stays with `Drive::AFLOAT`. A `Drive` written field by field needs `flight: None` or `..Drive::default()`.
 - A new entity is there from the next tick.
@@ -60,4 +61,4 @@ let step = pig
 
 ## Does not cover
 
-Events, decisions and components: `orewyn-extension`. Tests: `orewyn-testing`, whose arena shows where a mob walks and by when.
+Events, decisions and components: `orewyn-game-logic`. Tests: `orewyn-testing`, whose arena shows where a mob walks and by when.

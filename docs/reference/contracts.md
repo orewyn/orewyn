@@ -132,6 +132,7 @@ Version 0.1.0; implemented by the host.
 - `message(player: Handle, text: Vec<u8>) -> ()`
 - `answer-console(console: u32, text: Vec<u8>) -> ()`
 - `command-result(console: u32, value: i32) -> ()`
+- `command-success(sender: String, executor: String, world: String, heard: u8, console: u32, text: Vec<u8>) -> ()`
 - `suggest(ticket: u32, words: String) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
@@ -304,6 +305,13 @@ Version 0.2.0; implemented by the host.
 - `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
+
+## `host:mobs/ground`
+
+Version 0.1.0; implemented by the host.
+
+- `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
+- `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
 
 ## `host:npcs/write`
 
@@ -582,6 +590,13 @@ Version 0.5.0; implemented by the host.
 - `border(target: Handle) -> border-row`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
+
+## `orewyn:mobs/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `types(target: Handle) -> Vec<u8>`
+- `think(target: Handle, mobs: Vec<u8>) -> Vec<u8>`
 
 ## `orewyn:world-gen/api`
 

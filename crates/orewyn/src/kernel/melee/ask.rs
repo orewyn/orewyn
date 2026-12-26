@@ -40,8 +40,7 @@ impl State {
             let world = self.members.get(&blow.target)?.clone();
             (DAMAGE, hit, world, None)
         };
-        self.melee.numbered += 1;
-        let seq = self.melee.numbered;
+        let seq = self.melee.numbered.take();
         let s = hit.stages;
         let call = DamageCall {
             player: if mob.is_some() {

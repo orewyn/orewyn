@@ -52,4 +52,4 @@ On a running instance, `profiler start` and later `profiler stop` in the console
 
 ## Does not cover
 
-Writing the plugin: `orewyn-extension`. Docs: [testing guide](../../docs/guides/sdk/testing.md).
+Writing the plugin: `orewyn-game-logic`. Docs: [testing guide](../../docs/guides/sdk/testing.md).

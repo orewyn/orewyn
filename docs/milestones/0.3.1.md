@@ -38,7 +38,7 @@ Out of scope:
 
 ## Design and rules
 
-- Combat is a `vanilla:combat` extension where the event pipeline allows, so an admin can replace it. An extension runs in the default world only unless it lists its worlds ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)), so the default config lists all worlds for it. The numbers come from the vanilla data where it has them.
+- Combat is a `vanilla:combat` plugin where the event pipeline allows, so an admin can replace it. The numbers come from the vanilla data where it has them.
 - A hit is checked against the reach with vanilla's distance margin; it is not trusted. Vanilla does not rewind positions for latency, so Tier 1 does not either.
 - Explosions change blocks in a random order, as vanilla does, through the block pipeline, so protection plugins can stop them.
 - The reach of a hit and of an explosion in one tick is declared and tested against the region merge buffer ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
@@ -76,7 +76,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/events.md` (damage stages), `docs/glossary.md` (damage stage, status effect).
-- Skills: `orewyn-extension` (damage and death events).
+- Skills: `orewyn-game-logic` (damage and death events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

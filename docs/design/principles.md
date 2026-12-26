@@ -8,7 +8,7 @@ These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.
 - **KISS**: the simplest design that meets the acceptance criteria.
 - **DRY**: one source of truth for each fact. The schema for packets, `data/vanilla/` for vanilla data, `AGENTS.md` for agent rules. Extract shared code at the third copy. Generated code is exempt.
 - **Single responsibility**: one purpose for each crate and module, stated in the crate README.
-- **Open/closed**: extend through traits only at real extension points.
+- **Open/closed**: extend through traits only where behaviour really varies.
 - **Liskov substitution**: every trait implementation keeps the trait's documented contract.
 - **Interface segregation**: small traits with few methods.
 - **Dependency inversion**: crates depend on neutral types. A trait needs two implementations, a crate boundary or a test seam.
