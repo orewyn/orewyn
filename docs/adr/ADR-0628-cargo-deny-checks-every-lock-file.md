@@ -1,4 +1,4 @@
-# ADR-0627. cargo deny checks every lock file
+# ADR-0628. cargo deny checks every lock file
 
 ## Context
 
