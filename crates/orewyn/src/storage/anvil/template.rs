@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::AnvilError;
 use super::level::write_gzip_nbt;
-use super::world::{decode_gzip_nbt, read_gzip_nbt};
+use super::world::decode_gzip_nbt_within;
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
 use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
@@ -17,6 +17,9 @@ pub(super) mod json;
 const MAX_NAME: usize = 256;
 /// The most properties of one state.
 const MAX_PROPERTIES: usize = 32;
+/// The most that a structure file decompresses to: a box of 48 blocks a side with block data is
+/// well below.
+const MAX_UNPACKED: usize = 8 * 1024 * 1024;
 
 fn triple(tag: Option<&Nbt>) -> Option<[i32; 3]> {
     let Some(Nbt::List(list)) = tag else {
@@ -110,7 +113,8 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
 ///
 /// The file cannot be read, or it is no structure of at most 48 blocks a side.
 pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
-    structure(&read_gzip_nbt(path)?, path)
+    let bytes = std::fs::read(path).map_err(|e| AnvilError::io(path, e))?;
+    parse_structure(&bytes, path)
 }
 
 /// The structure that the bytes of a structure file hold; `path` names them in an error.
@@ -119,7 +123,7 @@ pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
 ///
 /// They are no structure of at most 48 blocks a side.
 pub fn parse_structure(bytes: &[u8], path: &Path) -> Result<Structure, AnvilError> {
-    structure(&decode_gzip_nbt(bytes, path)?, path)
+    structure(&decode_gzip_nbt_within(bytes, path, MAX_UNPACKED)?, path)
 }
 
 fn structure(root: &NbtCompound, path: &Path) -> Result<Structure, AnvilError> {
@@ -202,5 +206,23 @@ mod tests {
         };
         assert!(parse(&root(1)).is_some());
         assert!(parse(&root(2)).is_none());
+    }
+
+    #[test]
+    fn a_structure_file_over_8_mebibytes_decompressed_is_refused() {
+        let size = Nbt::List(NbtList::new(vec![Nbt::Int(0); 3]).unwrap());
+        let empty = Nbt::List(NbtList::default());
+        let root = NbtCompound::new()
+            .with("size", size)
+            .with("palette", empty.clone())
+            .with("blocks", empty.clone())
+            .with("entities", empty);
+        let parse = |root: &NbtCompound| {
+            let bytes = crate::storage::anvil::level::encode_gzip_nbt(root).unwrap();
+            parse_structure(&bytes, Path::new("a.nbt"))
+        };
+        assert!(parse(&root).is_ok());
+        let padded = root.with("padding", Nbt::ByteArray(vec![0; 9 << 20]));
+        assert!(parse(&padded).is_err());
     }
 }

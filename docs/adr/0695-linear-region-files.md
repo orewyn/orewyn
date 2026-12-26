@@ -1,6 +1,6 @@
 # 0695. Linear region files
 
-Status: accepted
+Status: accepted. [ADR i1418](i1418-bound-a-linear-region-as-a-whole.md) replaces its limit for each bucket and its memory of compressed buckets only.
 
 ## Context
 

@@ -11,4 +11,6 @@ request = [
     "host:inventory/read",
     "host:inventory/write",
     "host:display/write",
+    "host:players/message",
+    "host:commands/run",
 ]

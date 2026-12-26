@@ -7,9 +7,6 @@ use crate::error::Error;
 #[cfg(orewyn_worlds)]
 use crate::events::{CommandHeard, CommandSource};
 
-/// Who the host says sent the answer of a command that a plugin ran.
-pub(crate) const SENDER: &str = "host:commands/run";
-
 /// The answer of a command line that a plugin ran with a tag, for `#[orewyn::command_ran]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ran {
@@ -64,22 +61,15 @@ impl Ctx {
         clippy::unused_self,
         reason = "a call to the host goes through the context"
     )]
-    pub(super) fn run_line(
+    pub(crate) fn run_line(
         &mut self,
         source: &CommandSource,
         line: &str,
         console: u32,
         tag: u32,
     ) -> Result<(), Error> {
-        let uuid = |e: &Option<crate::cmd::Entity>| {
-            e.as_ref().map_or_else(Default::default, |e| e.uuid.clone())
-        };
-        let [x, y, z] = source.position;
-        let [yaw, pitch] = source.rotation.map(f64::from);
-        let mut place = alloc::vec::Vec::with_capacity(40);
-        for value in [x, y, z, yaw, pitch] {
-            place.extend(value.to_le_bytes());
-        }
+        let [sender, executor] = uuids(source);
+        let place = place(source);
         let heard = match source.heard {
             CommandHeard::All => 0,
             CommandHeard::NoFailures => 1,
@@ -87,8 +77,8 @@ impl Ctx {
         };
         Ok(crate::world::host::commands::run::run(
             line,
-            &uuid(&source.sender),
-            &uuid(&source.executor),
+            &sender,
+            &executor,
             &source.world,
             &place,
             source.level,
@@ -97,4 +87,22 @@ impl Ctx {
             tag,
         )?)
     }
+}
+
+/// The UUIDs of the sender and the executor, empty for none.
+#[cfg(orewyn_worlds)]
+pub(super) fn uuids(source: &CommandSource) -> [alloc::string::String; 2] {
+    [&source.sender, &source.executor]
+        .map(|e| e.as_ref().map_or_else(Default::default, |e| e.uuid.clone()))
+}
+
+/// `x`, `y`, `z`, yaw and pitch of the source, as the host reads them.
+#[cfg(orewyn_worlds)]
+pub(super) fn place(source: &CommandSource) -> alloc::vec::Vec<u8> {
+    let [x, y, z] = source.position;
+    let [yaw, pitch] = source.rotation.map(f64::from);
+    [x, y, z, yaw, pitch]
+        .into_iter()
+        .flat_map(f64::to_le_bytes)
+        .collect()
 }

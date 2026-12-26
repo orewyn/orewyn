@@ -85,7 +85,7 @@ password = "a long random password"
 
 Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
-The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
+The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. With `rcon.bind` on another address, the instance logs a warning at start. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
 
 ## Query
 
@@ -127,6 +127,8 @@ chmod 600 management.secret management.key
 ```
 
 The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `management.secret-file`, in that order, and the instance does not start without one. orewyn never writes it for you. To use a PKCS12 keystore of a vanilla server, export it with `openssl pkcs12 -in keystore.p12 -clcerts -nokeys -out management.crt` and `openssl pkcs12 -in keystore.p12 -nocerts -noenc -out management.key`.
+
+With `management.tls = false`, whoever is on the path reads the secret. Then keep `management.bind` on localhost, or end TLS in a proxy on the same machine. With `management.bind` on another address, the instance logs a warning at start.
 
 A client sends `Authorization: Bearer <secret>`. A browser cannot set that header, so it sends `Sec-WebSocket-Protocol: minecraft-v1,<secret>`, and its `Origin` must be in `allowed-origins`. As in vanilla, an empty list lets no browser in, and a bearer client's `Origin` is not checked.
 

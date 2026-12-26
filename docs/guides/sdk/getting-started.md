@@ -45,7 +45,7 @@ impl Template {
 
 ## 4. Install it
 
-Copy `target/orewyn/my-plugin.wasm` into the `plugins/` folder of an instance. The instance loads it, and hot-reloads it when the file changes ([reload](reload.md)).
+Copy `target/orewyn/my-plugin.wasm` into the `plugins/` folder of an instance. The instance loads it, and hot-reloads it when the file changes ([reload](reload.md)). A plugin that asks for permissions stays off until `orewyn.toml` approves them; the instance prints the lines to add ([plugin guide](../plugins.md)).
 
 ## Where to go next
 

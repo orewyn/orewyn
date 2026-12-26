@@ -9,7 +9,7 @@ use crate::model::{EdgeLink, Notice};
 use tokio_util::sync::{CancellationToken, DropGuard};
 use tokio_util::task::TaskTracker;
 
-use super::Listeners;
+use super::{Listeners, off_loopback};
 use crate::instance::management::{self, Control};
 
 /// The management listener while it runs.
@@ -52,6 +52,14 @@ impl Listeners {
                     server.port = addr.port(),
                     "management protocol listening"
                 );
+                if !loaded.encrypted() && off_loopback(addr) {
+                    tracing::warn!(
+                        server.address = %addr.ip(),
+                        server.port = addr.port(),
+                        "management.tls is off and management.bind is not a loopback address: \
+                         whoever is on the path reads the secret"
+                    );
+                }
             }
             let shared = Arc::new(Control::new(loaded.heartbeat));
             control = Some(Arc::clone(&shared));
