@@ -153,7 +153,9 @@ impl State {
             [36 + usize::from(hotbar), OFF_HAND].map(|slot| own.get(slot).and_then(Clone::clone));
         // Sneaking with something in a hand uses the item and not the block.
         let skips = self.body(player).stance.sneaking && (main.is_some() || off.is_some());
-        if skips || self.game_mode(player) == GameMode::Spectator {
+        // A client sends the off hand after any main-hand use that it expects to do nothing,
+        // so an empty off hand would use the block twice.
+        if skips || off.is_none() || self.game_mode(player) == GameMode::Spectator {
             return Ok(());
         }
         within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;

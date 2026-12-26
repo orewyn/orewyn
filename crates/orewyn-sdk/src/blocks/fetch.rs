@@ -137,7 +137,7 @@ mod calls {
         /// Asks for the points of interest of `kind` within `radius` blocks of `center` on x
         /// and z, such as `"minecraft:nether_portal"`, also in chunks that are not loaded.
         /// The answer arrives in the next tick at `#[orewyn::points_found]`. A radius is at
-        /// most 256, and a plugin searches at most 4 times in one tick.
+        /// most 128, and a plugin searches at most 4 times in one tick.
         ///
         /// # Errors
         ///

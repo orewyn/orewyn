@@ -32,7 +32,10 @@ impl State {
             TeleportCause::SpectatorMenu => {
                 self.move_spectator(player, &to.world, to.position, to.rotation);
             }
-            TeleportCause::Plugin => self.place(player, to),
+            TeleportCause::Plugin => {
+                self.place(player, to);
+                self.portals.rest(player);
+            }
             TeleportCause::EnderPearl => {
                 self.place(player, to);
                 self.pearl_landed(player);

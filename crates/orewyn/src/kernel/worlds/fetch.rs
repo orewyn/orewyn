@@ -15,8 +15,8 @@ const MAX_FETCH: usize = 64;
 /// The most searches of one plugin in one tick.
 const MAX_SEARCHES: usize = 4;
 
-/// The farthest that a search reaches, in blocks.
-const MAX_RADIUS: u32 = 256;
+/// The farthest that a search reaches, in blocks: as far as vanilla looks for a portal.
+const MAX_RADIUS: u32 = 128;
 
 /// The largest answer of `block-entities`.
 const MAX_ENTITY_BYTES: usize = 4 << 20;
@@ -66,7 +66,7 @@ impl Worlds {
     ///
     /// # Errors
     ///
-    /// A handle that is no world, a kind that is no point of interest, a radius over 256, or
+    /// A handle that is no world, a kind that is no point of interest, a radius over 128, or
     /// more searches than a plugin may make in one tick.
     pub fn find_points(
         &self,

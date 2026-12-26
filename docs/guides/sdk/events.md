@@ -384,7 +384,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 
 A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
 
-- `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 256, and a plugin searches at most 4 times in one tick. Nothing is generated.
+- `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
 - `ctx.dimension(world)` says which kind of world a world is (`host:worlds/read`).
 - `ctx.move_player_to(player, world, position)` moves the player (`host:worlds/manage`). A player that a plugin moves into a portal does not travel again until it leaves the portal.
 - How long a player stands in a portal is set per world by the game rules `playersNetherPortalDefaultDelay` and `playersNetherPortalCreativeDelay`.

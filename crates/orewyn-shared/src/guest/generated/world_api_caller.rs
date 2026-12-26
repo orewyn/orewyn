@@ -1027,7 +1027,7 @@ pub mod host {
             /// Finds points of interest of one kind within `radius` blocks of `x` and `z`, at
             /// any height, also in chunks that are not loaded. `kind` is a point of interest
             /// type, such as `minecraft:nether_portal`, or a tag of types with `#`. `radius`
-            /// is at most 256. Nothing is generated, loaded into the world or saved. A plugin
+            /// is at most 128. Nothing is generated, loaded into the world or saved. A plugin
             /// searches at most 4 times in one tick. Returns a ticket.
             ///
             /// The answer is a message from `host:blocks/points` in the next tick, with the

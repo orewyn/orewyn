@@ -11,7 +11,7 @@ use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
 use crate::common;
-use common::building::{joined, state};
+use common::building::{item, joined, state};
 use common::lists::run;
 use common::plugins;
 use common::portals::{becomes, build_frame, click, light, start};
@@ -100,6 +100,8 @@ async fn the_use_hook_says_which_hand_used_the_block() {
     becomes(&mut ann, [0, 63, 3], state("crafting_table")).await;
     ann.use_item_on([0, 63, 3], BlockFace::Up, 2).await.unwrap();
     expect(&mut ann, &mut Vec::new(), "used with the main hand").await;
+    // The off hand's slot in the inventory window.
+    ann.set_creative_slot(45, item("stick")).await.unwrap();
     ann.use_hand_on(InteractionHand::OffHand, [0, 63, 3], BlockFace::Up, 1.0, 3)
         .await
         .unwrap();
