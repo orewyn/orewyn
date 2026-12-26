@@ -124,10 +124,7 @@ jobs:
             lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
             ${{ github.event_name == 'pull_request' && 'lint-' || '' }}
           path: ${{ env.BUILT_PATHS }}
-      - if: steps.built.outputs.cache-matched-key != ''
-        env:
-          BUILT: ${{ steps.built.outputs.cache-matched-key }}
-        run: .github/scripts/keep-built.sh "$BUILT"
+      - run: .github/scripts/keep-built.sh
       # Advisories are not checked here: a new one would fail a change that has
       # nothing to do with it. advisories.yml looks for them each day.
       - name: Dependencies
@@ -214,10 +211,7 @@ jobs:
             tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
             ${{ github.event_name == 'pull_request' && 'tests-' || '' }}
           path: ${{ env.BUILT_PATHS }}
-      - if: steps.built.outputs.cache-matched-key != ''
-        env:
-          BUILT: ${{ steps.built.outputs.cache-matched-key }}
-        run: .github/scripts/keep-built.sh "$BUILT"
+      - run: .github/scripts/keep-built.sh
       - uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.gate.outputs.data }}
