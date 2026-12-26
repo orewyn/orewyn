@@ -1,4 +1,4 @@
-# ADR-0643. The check builds every fuzz target
+# ADR-0647. The check builds every fuzz target
 
 ## Context
 
