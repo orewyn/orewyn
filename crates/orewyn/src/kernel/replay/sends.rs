@@ -29,7 +29,12 @@ impl State {
         let sends = self.sends.entry(entity).or_default();
         let nth = sends.made;
         sends.made += 1;
-        let sent = !sends.refused.contains(&nth) && self.send_unrecorded(entity, command);
+        let sent = if sends.refused.contains(&nth) {
+            self.owe_dropped(entity, &command);
+            false
+        } else {
+            self.send_unrecorded(entity, command)
+        };
         if !sent {
             self.sends.entry(entity).or_default().full.push(nth);
         }
