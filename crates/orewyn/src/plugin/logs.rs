@@ -4,7 +4,7 @@
 //! 10 seconds, so that a plugin cannot fill the log
 //! ([ADR-0306](../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)). Its text in a
 //! line of the instance, such as its error, has the same limits
-//! ([ADR-0629](../../../../docs/adr/ADR-0629-limit-plugin-text-in-instance-lines.md)).
+//! ([ADR-0636](../../../../docs/adr/ADR-0636-limit-plugin-text-in-instance-lines.md)).
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};

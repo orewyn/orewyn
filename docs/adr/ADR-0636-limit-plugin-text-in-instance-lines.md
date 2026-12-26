@@ -1,4 +1,4 @@
-# ADR-0629. A plugin's text in the instance's log lines is cut and limited
+# ADR-0636. A plugin's text in the instance's log lines is cut and limited
 
 ## Context
 
