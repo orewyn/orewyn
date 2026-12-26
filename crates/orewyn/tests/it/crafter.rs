@@ -55,3 +55,20 @@ async fn a_player_sees_the_switches_and_the_result_and_hears_a_craft() {
     assert_eq!(ann.screen().at(0), some("oak_log", 1));
     instance.shutdown().await;
 }
+
+/// A screen that stayed open through the switch to spectator switches no slot (#1944).
+#[tokio::test]
+async fn a_spectator_switches_no_slot() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("setblock 2 63 0 crafter");
+    ann.wait(500).await;
+    ann.use_on(CRAFTER).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+    let window = ann.window();
+    ann.client.set_slot_state(window, 4, false).await.unwrap();
+    ann.wait(500).await;
+    assert_eq!(ann.data.get(&4), Some(&0));
+    instance.shutdown().await;
+}

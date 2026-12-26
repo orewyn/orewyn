@@ -1,5 +1,5 @@
 //! The characters of the permission names that a manifest asks for or declares
-//! ([ADR-0640](../../../../../../docs/adr/ADR-0640-permission-names-are-visible-ascii.md)).
+//! ([ADR-0641](../../../../../../docs/adr/ADR-0641-permission-names-are-visible-ascii.md)).
 
 use std::collections::BTreeMap;
 

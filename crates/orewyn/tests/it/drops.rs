@@ -7,7 +7,7 @@ use crate::common;
 use std::time::{Duration, Instant};
 
 use common::building::{dig, item, joined, seen_until_ack, start, state, world};
-use common::inventory::Player;
+use common::inventory::{Player, some};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -113,5 +113,22 @@ async fn a_spectator_throws_nothing_by_a_click() {
     assert_eq!(stacks(&got), [], "{got:?}");
     ann.wait(300).await;
     assert_eq!(ann.own.total(item("diamond")), 5);
+    instance.shutdown().await;
+}
+
+/// Nor by the key that swaps the hands (#1944).
+#[tokio::test]
+async fn a_spectator_swaps_nothing_between_hands() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("give Ann diamond 5");
+    ann.wait(300).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+    ann.client.swap_hands().await.unwrap();
+    ann.wait(500).await;
+    // The first hotbar slot keeps them; the off hand, slot 45, gets none.
+    let diamonds = some("diamond", 5);
+    assert_eq!((ann.own.at(36), ann.own.at(45)), (diamonds, None));
     instance.shutdown().await;
 }

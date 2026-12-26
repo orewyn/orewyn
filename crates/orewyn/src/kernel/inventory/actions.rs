@@ -1,6 +1,6 @@
 //! The actions of a client that only move items.
 
-use crate::model::ClientAction;
+use crate::model::{ClientAction, GameMode};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -9,6 +9,11 @@ impl State {
     /// Takes the actions that only move items and raise no event. Returns whether the action
     /// was one of those.
     pub(crate) fn item_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
+        if changes_items(action) && self.game_mode(player) == GameMode::Spectator {
+            // As a click: nothing moves, and the client is shown what is true.
+            self.show_window(player);
+            return true;
+        }
         match action {
             ClientAction::HeldSlot(slot) => {
                 // A watched switch waits for its event, which it raises either way.
@@ -48,4 +53,18 @@ impl State {
         }
         true
     }
+}
+
+/// Whether the action moves or spends items through the hands or an open screen, which a
+/// spectator may not, also through a screen that it opened before (#1944). Clicks, recipes
+/// and drops check this themselves.
+fn changes_items(action: &ClientAction) -> bool {
+    matches!(
+        action,
+        ClientAction::SwapHands
+            | ClientAction::ContainerButton { .. }
+            | ClientAction::ContainerSlotState { .. }
+            | ClientAction::SelectTrade(_)
+            | ClientAction::SetBeacon { .. }
+    )
 }

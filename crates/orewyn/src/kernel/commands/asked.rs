@@ -68,6 +68,8 @@ pub(crate) struct Runs {
     depth: u32,
     tick: u64,
     count: u32,
+    /// The plugin commands that each plugin's lines ran in this tick.
+    pub(super) calls: BTreeMap<String, u32>,
     /// The answers that each plugin got in this tick.
     pub(super) answered: BTreeMap<String, u32>,
     /// The answers of each plugin over that, in the order of their lines. No line of a
@@ -80,6 +82,11 @@ pub(crate) struct Runs {
 }
 
 impl Runs {
+    /// The plugin whose line runs now.
+    pub(super) fn asker(&self) -> Option<&str> {
+        (!self.idle()).then_some(self.by.as_str())
+    }
+
     /// Whether no line that a plugin asked for runs now.
     pub(crate) fn idle(&self) -> bool {
         self.depth == 0
@@ -177,6 +184,7 @@ impl State {
     pub(crate) fn run_asked(&mut self, ask: &Asked) {
         if self.asked.tick != self.tick {
             (self.asked.tick, self.asked.count) = (self.tick, 0);
+            self.asked.calls.clear();
         }
         let waiting = self.asked.waiting.get(&ask.plugin);
         let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);

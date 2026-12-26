@@ -4,7 +4,7 @@
 //! reads the JSON-RPC messages of the management protocol. No packet types live here.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
-#![deny(clippy::indexing_slicing)]
+#![deny(clippy::indexing_slicing, clippy::string_slice)]
 
 pub mod address;
 pub mod auth;

@@ -1,4 +1,4 @@
-# ADR-0640. Permission names are visible ASCII
+# ADR-0641. Permission names are visible ASCII
 
 ## Context
 
