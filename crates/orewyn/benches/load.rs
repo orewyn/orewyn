@@ -17,6 +17,8 @@
 )]
 
 mod common;
+#[path = "load/stand.rs"]
+mod stand;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -75,6 +77,15 @@ const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\nkind = \"e
     [permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [queries.players]\nread = [\"host:player/profile\"]\n";
 
+/// The toggles that leave only the plugin `on` of a package running.
+fn only(bytes: &[u8], on: &str) -> BTreeMap<String, bool> {
+    orewyn::plugin::manifests_from_wasm(bytes)
+        .expect("the manifests of the package")
+        .iter()
+        .map(|m| (m.id.to_string(), m.id.as_str() == on))
+        .collect()
+}
+
 /// The package of a load, and the plugins of it that are off.
 fn package(plugin: &Plugin) -> Option<(Vec<u8>, BTreeMap<String, bool>)> {
     let (bytes, on) = match plugin {
@@ -85,11 +96,7 @@ fn package(plugin: &Plugin) -> Option<(Vec<u8>, BTreeMap<String, bool>)> {
         ),
         Plugin::Client(id) => (package_bytes("orewyn_test_clients"), *id),
     };
-    let toggles = orewyn::plugin::manifests_from_wasm(&bytes)
-        .expect("the manifests of the package")
-        .iter()
-        .map(|m| (m.id.to_string(), m.id.as_str() == on))
-        .collect();
+    let toggles = only(&bytes, on);
     Some((bytes, toggles))
 }
 
@@ -97,16 +104,16 @@ fn uuid(i: usize) -> Uuid {
     Uuid::from_u128(i as u128 + 1)
 }
 
-fn host(load: &Load) -> (Headless, std::path::PathBuf) {
-    let dir = temp("load");
-    let mut settings = settings(&dir, Path::new(""));
-    if let Some((bytes, toggles)) = package(&load.plugin) {
+/// A host that records nothing, over one package of plugins, if any.
+fn host_of(dir: &Path, package: Option<(Vec<u8>, BTreeMap<String, bool>)>) -> Headless {
+    let mut settings = settings(dir, Path::new(""));
+    if let Some((bytes, toggles)) = package {
         std::fs::write(dir.join("p.wasm"), bytes).unwrap();
         settings.toggles = toggles;
     }
     let mut host = headless_with(&settings, 1_000_000);
     host.stepper.stop_recording();
-    (host, dir)
+    host
 }
 
 fn join(h: &Headless, players: usize) -> Vec<Fed> {
@@ -175,7 +182,8 @@ fn in_plugins(h: &Headless) -> u64 {
 
 /// Runs the load, with `between` before each tick.
 fn cost(load: &Load, players: usize, between: impl Fn(&Headless, &mut [Fed], usize)) -> Cost {
-    let (mut h, dir) = host(load);
+    let dir = temp("load");
+    let mut h = host_of(&dir, package(&load.plugin));
     let mut queues = join(&h, players);
     let mut ticks = Vec::with_capacity(TICKS);
     let mut before = 0;
@@ -220,6 +228,7 @@ fn locator_bar(label: &str, players: usize, between: fn(&Headless, &mut [Fed], u
 }
 
 fn main() {
+    stand::rows();
     println!("the locator bar:");
     locator_bar("200 players who stand still", 200, |_, _, _| {});
     locator_bar("100 players who each move once a tick", 100, act);

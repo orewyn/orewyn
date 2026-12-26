@@ -6,6 +6,18 @@ use super::{WorldRow, Worlds};
 use crate::kernel::handles::Target;
 
 impl Worlds {
+    /// Gives the names of the biomes, as the worlds are made.
+    pub(crate) fn set_biome_names(&self, names: std::sync::Arc<[String]>) {
+        // Given once.
+        let _ = self.biomes.set(names);
+    }
+
+    /// The name of the biome with this ID in the registry.
+    #[must_use]
+    pub fn biome_name(&self, id: u32) -> Option<&str> {
+        self.biomes.get()?.get(id as usize).map(String::as_str)
+    }
+
     /// Every world ID, in order.
     #[must_use]
     pub fn list(&self) -> Vec<String> {

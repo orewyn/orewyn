@@ -532,6 +532,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
+- To run fishing yourself, see [Run fishing](#run-fishing).
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
@@ -550,6 +551,24 @@ fn keep_the_sheep(ev: &PlayerShearEntity) -> Decisions<PlayerShearEntity> {
 ```
 
 The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` or `decide = { catch = ["add", "remove"], experience = ["set"] }` under `[plugin.events."orewyn:player/fish"]`. While a plugin watches one of these events, the act happens one tick later than in vanilla.
+
+## Run fishing
+
+Turn `vanilla:fishing` off in `orewyn.toml`. The rod still casts, floats and reels, and no fish bites.
+
+1. Hear the cast in `orewyn:player/fish`, or `orewyn:world/entity-spawned` with the kind `fishing_bobber`.
+2. Read the bobber with `ctx.fishing_line(player)`: where it is, how fast, how deep in water, and the rod's Lure and Luck of the Sea. Open water is yours to check, with `ctx.blocks` and `ctx.has_collision`; `ctx.rains_at` says where rain falls.
+3. When your fish bites, roll the catch with `ctx.roll_fishing` and hang it on the line with `ctx.bite(player, &catch, experience, wear)`. Vanilla costs the rod 1. Show the splash yourself.
+4. When it gets away, call `ctx.end_bite(player)`.
+
+A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and counts `fish_caught` as vanilla does.
+
+| Call | Permission |
+|---|---|
+| `fishing_line` | `host:players/state` |
+| `bite`, `end_bite` | `host:players/change` |
+| `roll_fishing` | `host:loot/write` |
+| `has_collision`, `rains_at` | `host:blocks/read` |
 
 ### Sleep and respawn points
 

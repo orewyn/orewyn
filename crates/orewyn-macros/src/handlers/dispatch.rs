@@ -124,7 +124,6 @@ type Out = Vec<TokenStream>;
 fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
     let res = quote!(::core::result::Result);
     let bytes = quote!(::orewyn::__private::Vec<u8>);
-    let entries = quote!(::orewyn::__private::Vec<::orewyn::hooks::StateEntry>);
     match role {
         "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
         "random_tick" => handlers.push(quote! { fn random_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { self.#name(ctx, level, at); } }),
@@ -155,7 +154,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
         "sensed" => handlers.push(quote! { fn sensed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::sensors::Sensing) { self.#name(ctx, reply); } }),
         "fetched" => handlers.push(quote! { fn fetched(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::blocks::Fetched) { self.#name(ctx, reply); } }),
         "start" => handlers.push(quote! { fn start(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<(), ::orewyn::Error> { self.#name(ctx) } }),
-        "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#entries, ::orewyn::Error> { self.#name(ctx) } }),
-        _ => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, entries: #entries) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, entries) } }),
+        "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx) } }),
+        _ => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, state: #bytes) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, state) } }),
     }
 }

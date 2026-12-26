@@ -271,6 +271,17 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 - **review**: a cookie is the player's claim, never a proof. A plugin that believes one checks a signature; the [guide](../guides/sdk/events.md#cookies-and-transfers) says so.
 - **review**: no cookie reaches a log. A replay recording holds the cookies of each login, as it holds the rest of what players send.
 
+### Fishing run by a plugin
+
+A plugin with `host:players/change` puts a bite on a line, and one with `host:loot/write` rolls a catch ([ADR i1605](../adr/i1605-plugins-run-fishing.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: the items of a bite are packed items, at most 256 entries with their component limits, at most 100,000 experience points and 1,000 wear.
+- **review**: only a plugin that the owner approved for the permission reaches a line. A bite on a player without one does nothing.
+- **review**: nothing waits on a peer.
+- **test**: the items are read by the same parser as `host:inventory`, which refuses what does not fit.
+- **review**: there is no config key; `vanilla:fishing` stays on by default.
+- **review**: nothing about a player is logged.
+
 ### Test instances of data packs
 
 A test instance block reads the data packs of the default world and saves structures ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):

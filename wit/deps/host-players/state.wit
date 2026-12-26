@@ -48,6 +48,26 @@ interface state {
   /// The base value of an attribute, without what effects and items add.
   /// `name` is one that `change.set-attribute` accepts.
   attribute: func(player: player-handle, name: string) -> result<f64, string>;
+
+  /// The bobber of a player's fishing rod. `vx`, `vy` and `vz` are its velocity in blocks
+  /// per tick, `depth` is the share of its block that water fills around it, and `lure` and
+  /// `luck` are the levels of Lure and Luck of the Sea on the rod.
+  record bobber {
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+    depth: f64,
+    on-ground: bool,
+    lure: u32,
+    luck: u32,
+    biting: bool,
+  }
+
+  /// The bobber of the player's fishing rod, or `none` without one.
+  fishing: func(player: player-handle) -> result<option<bobber>, string>;
 }
 
 /// Changes a player's body. Needs the permission `host:players/change`. Each
@@ -123,4 +143,13 @@ interface change {
 
   /// Makes the player respawn at the spawn point of the world again.
   clear-respawn-point: func(player: player-handle) -> result<_, string>;
+
+  /// Puts a bite on the player's fishing line: the bobber dips, and a reel brings up
+  /// `catch`, packed as for `host:inventory` (the slots are not read), with `experience`
+  /// points (at most 100000) and costs the rod `wear` durability (at most 1000). It lasts
+  /// until `end-bite`, or another `bite`. Without a line it does nothing.
+  bite: func(player: player-handle, %catch: list<u8>, experience: u32, wear: u32) -> result<_, string>;
+
+  /// Ends the bite on the player's line: nothing comes up any more.
+  end-bite: func(player: player-handle) -> result<_, string>;
 }

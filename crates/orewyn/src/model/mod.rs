@@ -31,6 +31,7 @@ mod entity;
 mod environment;
 mod experience;
 mod fake;
+mod fishing;
 pub mod function;
 mod hash;
 mod http;
@@ -129,6 +130,7 @@ pub use entity::{
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
 pub use fake::{Fake, FakeBlocks, FakeSign, SignSide};
+pub use fishing::{Baited, FishingLine};
 pub use hash::{StableHasher, hash_bytes};
 pub use http::{HttpAnswer, HttpCall};
 pub use identifier::is_identifier;

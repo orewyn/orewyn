@@ -22,6 +22,8 @@ Version 0.2.0; implemented by the host.
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
 - `light(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `has-collision(target: Handle, state: u32) -> bool`
+- `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
 
@@ -277,6 +279,7 @@ Version 0.1.0; implemented by the host.
 - `set(table: String, json: String) -> ()`
 - `add-pool(table: String, name: String, json: String) -> ()`
 - `roll(table: String, seed: i64) -> String`
+- `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
 ## `host:menus/write`
 
@@ -357,6 +360,8 @@ Version 0.3.0; implemented by the host.
 - `wake(player: Handle) -> ()`
 - `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, forced: bool) -> ()`
 - `clear-respawn-point(player: Handle) -> ()`
+- `bite(player: Handle, catch: Vec<u8>, experience: u32, wear: u32) -> ()`
+- `end-bite(player: Handle) -> ()`
 
 ## `host:players/message`
 
@@ -373,6 +378,7 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
+- `fishing(player: Handle) -> Option<bobber>`
 
 ## `host:profiles/lookup`
 

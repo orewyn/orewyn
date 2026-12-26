@@ -6,7 +6,8 @@ use std::sync::Arc;
 use orewyn_shared::world::preset::Flat;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    BiomeRegistry, BlockRegistry, Chunk, DimensionType, Preset, Status, StatusPlan,
+    BiomeRegistry, BlockRegistry, Chunk, DimensionType, PalettedContainer, Preset, Status,
+    StatusPlan,
 };
 
 /// The generator. What it makes is the `flat` preset of the world ([`WorldCtx::preset`]):
@@ -83,13 +84,7 @@ impl WorldGenerator for FlatGenerator {
     ) -> Result<Chunk, String> {
         let plan = self.plan_of(&world.preset)?;
         for section in &mut chunk.sections {
-            for y in 0..4 {
-                for z in 0..4 {
-                    for x in 0..4 {
-                        section.set_biome(x, y, z, plan.biome);
-                    }
-                }
-            }
+            section.biomes = PalettedContainer::filled(section.biomes.strategy(), plan.biome);
         }
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
         let filled = (chunk.dimension.min_y..).zip(&plan.layers);
@@ -155,7 +150,9 @@ mod tests {
         let made = FlatGenerator::new(blocks, biomes)
             .generate(&world, empty, Status::Features, &[])
             .unwrap();
+        // The first block and the last one of the section.
         assert_eq!(made.biome(16, -64, -16), Some(1));
+        assert_eq!(made.biome(31, -49, -1), Some(1));
         assert_eq!(made.block(16, -64, -16), Some(0));
         assert_eq!(made.status, Status::Features);
     }

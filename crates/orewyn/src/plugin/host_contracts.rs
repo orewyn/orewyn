@@ -97,7 +97,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return false;
     }
     if contract == "host:loot/tables" {
-        return matches!(function, "vanilla" | "roll");
+        return matches!(function, "vanilla" | "roll" | "roll-fishing");
     }
     matches!(
         contract,

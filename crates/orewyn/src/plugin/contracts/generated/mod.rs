@@ -155,7 +155,6 @@ pub fn provide_dynamic(
         "host:inventory/write" => host_inventory_write::provide_dynamic(reg, plugin, provider),
         "host:jobs/run" => host_jobs_run::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
-        "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:old-chunks/read" => host_old_chunks_read::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
