@@ -313,6 +313,7 @@ A test instance block reads the data packs of the default world and saves struct
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR i1428](../adr/i1428-owner-only-config-and-logs.md)): on Unix a generated or imported config file is created with mode 0600 and a log file with 0640. A start warns when other users can read a file that holds a secret: the config file with a password in it, the forwarding secret, `management.secret-file` and `management.tls-key`.
+- **test** (`crates/orewyn/tests/it/secret_files.rs`): on Unix a replay recording is a new file with mode 0600, since it holds player addresses and console, RCON and chat lines. An earlier recording at `replay.path` is removed first; a link or a special file there stops the start ([ADR i1421](../adr/i1421-owner-only-recordings.md)).
 - Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
 
 ### Dependencies

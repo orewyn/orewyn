@@ -240,7 +240,7 @@ fn copy(from: &Path, to: &Path) -> anyhow::Result<usize> {
 }
 
 /// A new file that only the instance's user can read.
-fn private_file(path: &Path) -> io::Result<std::fs::File> {
+pub(crate) fn private_file(path: &Path) -> io::Result<std::fs::File> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
