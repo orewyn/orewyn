@@ -1,6 +1,6 @@
 //! The event types of the pipeline, between the kernel and the WIT records.
 
-use super::life::life_to_wit;
+use super::life::{life_to_wit, mob_death_to_wit};
 use crate::kernel::events::wire::{
     ApplyRequest, Batch, BatchDecisions, Body, Datum, Decision, FieldResult, Modifier, Op,
     Reaction, Step,
@@ -13,7 +13,7 @@ use super::act_events::act_to_wit;
 use super::build_events::build_to_wit;
 use super::changes::change_to_wit;
 use super::client::{
-    block_to_wit, client_to_wit, console_to_wit, damage_to_wit, lightning_to_wit, portal_to_wit,
+    block_to_wit, client_to_wit, console_to_wit, hit_to_wit, lightning_to_wit, portal_to_wit,
 };
 use super::effect_events::effect_to_wit;
 use super::entity_act_events::entity_act_to_wit;
@@ -98,7 +98,8 @@ fn body_to_wit(b: Body) -> wit::Body {
         Body::Act(call) => act_to_wit(&call),
         Body::Build(call) => build_to_wit(&call),
         Body::EntityAct(call) => entity_act_to_wit(call),
-        Body::Damage(d) => wit::Body::Damage(damage_to_wit(&d)),
+        Body::Damage(d) => hit_to_wit(d),
+        Body::MobDeath(call) => mob_death_to_wit(call),
         Body::Effect(call) => effect_to_wit(&call),
         Body::Custom(p) => wit::Body::Custom(p),
         // A world event reaches plugins as a `world-event`, not as a body.

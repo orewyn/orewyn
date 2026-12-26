@@ -1,0 +1,14 @@
+[[plugin]]
+id = "test:mob-events"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.events."orewyn:world/entity-damage"]
+decide = { damage = ["set"], cancel = ["cancel"] }
+
+[plugin.events."orewyn:world/entity-death"]
+decide = { drops = ["add"], experience = ["set"], cancel = ["cancel"] }
+
+[plugin.permissions]
+request = ["host:log/write"]

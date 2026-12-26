@@ -4,6 +4,7 @@
 mod answers;
 mod command;
 mod health;
+mod hit;
 mod screen;
 mod target;
 
@@ -13,12 +14,11 @@ use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
+pub(super) use hit::{hit_to_wit, lightning_to_wit};
 use screen::screen;
 
 use super::events::handle_to_wit;
-use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
-};
+use crate::kernel::events::wire::{BlockChange, ClientEvent, PortalKind, PortalTravel};
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -181,33 +181,6 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
         },
         block: block(travel.block),
         to: travel.to.clone(),
-    }
-}
-
-pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
-    pe::LightningStrike {
-        position: block(call.position),
-        cause: match call.cause {
-            LightningCause::Weather => pe::LightningCause::Weather,
-            LightningCause::Channeling => pe::LightningCause::Channeling,
-            LightningCause::Command => pe::LightningCause::Command,
-            LightningCause::Trap => pe::LightningCause::Trap,
-        },
-    }
-}
-
-pub(super) fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
-    pe::DamageRequest {
-        player: handle_to_wit(call.player),
-        attacker: call.attacker.map(handle_to_wit),
-        kind: call.kind.clone(),
-        damage: call.damage,
-        armor: call.armor,
-        toughness: call.toughness,
-        armor_effectiveness: call.armor_effectiveness,
-        resistance: call.resistance,
-        protection: call.protection,
-        absorption: call.absorption,
     }
 }
 

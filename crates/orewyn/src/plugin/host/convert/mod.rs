@@ -125,16 +125,7 @@ pub fn input_to_wit(input: TickInput) -> wit::TickInput {
                 },
                 world_name: e.world,
                 other_world: e.other,
-                entity: e.entity.map(|i| wit::EntityInfo {
-                    kind: i.kind,
-                    plugin: i.plugin,
-                    number: i.number,
-                    uuid_high: uuid::Uuid::from_u128(i.uuid).as_u64_pair().0,
-                    uuid_low: uuid::Uuid::from_u128(i.uuid).as_u64_pair().1,
-                    x: i.position[0],
-                    y: i.position[1],
-                    z: i.position[2],
-                }),
+                entity: e.entity.map(entity_to_wit),
                 chunk: e.chunk.map(|[x, z]| wit::ChunkInfo { x, z }),
             })
             .collect(),
@@ -211,4 +202,18 @@ pub fn output_from_wit(out: wit::TickOutput) -> TickOutput {
             message: format!("a decision was dropped: {why}"),
         }));
     output
+}
+
+fn entity_to_wit(i: crate::kernel::events::wire::EventEntity) -> wit::EntityInfo {
+    let (uuid_high, uuid_low) = uuid::Uuid::from_u128(i.uuid).as_u64_pair();
+    wit::EntityInfo {
+        kind: i.kind,
+        plugin: i.plugin,
+        number: i.number,
+        uuid_high,
+        uuid_low,
+        x: i.position[0],
+        y: i.position[1],
+        z: i.position[2],
+    }
 }
