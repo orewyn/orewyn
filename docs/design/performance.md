@@ -210,6 +210,8 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 ## Worlds (0.1.0)
 
+`vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.
+
 Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `test:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving-010)). `world:block-edit` places and removes light sources every other tick, so that every tick changes blocks and their light; it has not been measured yet, neither alone nor against vanilla.
 
 Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn -- run world:explore --sizes 1,4,16,64 --repeats 1`):

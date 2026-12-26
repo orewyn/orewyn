@@ -66,7 +66,7 @@ Both use the `[[console]]` entries of a scenario: commands that the runner types
 
 | Scenario | Stressor |
 |---|---|
-| `world:survival` | Players 1000 blocks apart on `vanilla:overworld` in survival on hard, hovering at y = 100 with resistance, so the spawn cycle, mob AI and block ticks run in one area for each player. Needs `cargo xtask extract-data`. |
+| `world:survival` | Players 1000 blocks apart on `orewyn:flat` in survival on hard, hovering at y = 100 with resistance, so the spawn cycle, mob AI and block ticks run in one area for each player. Needs `cargo xtask extract-data`. |
 | `world:pen` | `size` cows in a fenced pen on the flat world with the spawn cycle and cramming off: the cost of one mob. |
 
 ## Speedup per core
@@ -108,8 +108,6 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 ## World scenarios
 
 `world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `test:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds-010).
-
-`world:explore-nether` flies the same way through a Nether world that `vanilla:nether` makes and `vanilla:lighting` lights, so it needs `cargo xtask extract-data` and no plugin. Its warm-up is 3 s, longer than the one tick in which the pool workers first load the Nether data, so that this tick does not land in the window of some sizes only.
 
 `world:block-edit` needs the test plugins too. The plugin `test:flood` places glowstone and takes it away on every other tick (`settings = { sources, apart, period, light }`), so its size is the number of blocks that change in a tick. `world:furnaces` uses the same plugin with `settings = { furnaces }`: that many furnaces smelt at once. `core:inventory-click` sends left clicks on each player's own inventory, so its size is the number of clicks in a tick.
 

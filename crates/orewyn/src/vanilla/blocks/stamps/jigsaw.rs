@@ -19,7 +19,7 @@ use crate::vanilla::worldgen::features::jigsaw::JigsawStructurePiece;
 use crate::vanilla::worldgen::features::plot::Plot;
 use crate::vanilla::worldgen::random::WorldgenRandom;
 use crate::vanilla::worldgen::structure::{
-    BBox, Ground, Library, Piece, Site, StructurePiece, Surface, from_block, large_feature_random,
+    BBox, Ground, Library, Piece, Site, from_block, large_feature_random,
 };
 
 /// The blocks around the pieces that the copy also holds, for what follows the ground.
@@ -38,7 +38,7 @@ impl Ground for Live<'_> {
         &self.library
     }
 
-    fn first_free(&self, x: i32, z: i32, _: Surface) -> i32 {
+    fn first_free(&self, x: i32, z: i32) -> i32 {
         self.view.motion_surface(x, z).unwrap_or(self.at)
     }
 
@@ -119,7 +119,6 @@ fn build(
     let mut plot = plot(world, lib, &pieces, all);
     plot.region.write_anywhere();
     let site = Site {
-        chunk: (x >> 4, z >> 4),
         chunk_box: BBox {
             min: [all.min[0], all.min[1] - MARGIN, all.min[2]],
             max: [all.max[0], all.max[1] + MARGIN, all.max[2]],

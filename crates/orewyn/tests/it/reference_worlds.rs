@@ -33,11 +33,7 @@ async fn start(
     dimension_type: &str,
     path: &Path,
 ) -> (Instance, TestClient, Joined) {
-    let generator = match dimension_type {
-        DimensionType::THE_NETHER => "vanilla:nether",
-        DimensionType::THE_END => "vanilla:end",
-        _ => "vanilla:overworld",
-    };
+    let generator = "orewyn:flat";
     // Vanilla finds a spawn only in the overworld. The recordings of the other dimensions are
     // around the same chunk, so the player is put there.
     let spawn = if dimension_type == DimensionType::OVERWORLD {

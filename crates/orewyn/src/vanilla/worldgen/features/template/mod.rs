@@ -2,7 +2,6 @@
 
 mod edges;
 mod entity;
-mod markers;
 mod place;
 mod placed_entities;
 mod processor;

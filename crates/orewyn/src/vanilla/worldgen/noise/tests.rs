@@ -1,9 +1,8 @@
 //! Tests against values from the vanilla server's classes (`reference/NoiseReference.java`).
 
-use super::{Noise, NormalNoise, Normalization, PerlinNoise, SmearedPerlinNoise, create_fbm_set};
+use super::{Noise, NormalNoise, Normalization, PerlinNoise};
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource, XoroshiroRandom};
-use crate::vanilla::worldgen::volume::Volume;
 
 const REFERENCE: &str = include_str!("../../../../reference/vanilla/noise.txt");
 
@@ -23,7 +22,7 @@ fn expected(name: &str) -> Vec<u32> {
         .collect()
 }
 
-/// The same values from a noise: 40 points, 10 plane points, 4 far points, two volume passes.
+/// The same values from a noise: 40 points, 10 plane points and 4 far points.
 fn actual(n: &dyn Noise) -> Vec<u32> {
     let mut out = Vec::new();
     for i in 0..40 {
@@ -45,17 +44,13 @@ fn actual(n: &dyn Noise) -> Vec<u32> {
     ] {
         out.push(n.get3(p[0], p[1], p[2]).to_bits());
     }
-    let mut volume = Volume::new([5, 6, 4], [-3, 60, 10]);
-    (volume.step_x, volume.step_y, volume.step_z) = (4, 8, 4);
-    let mut buffer = vec![0.0_f32; volume.size()];
-    n.add_to_volume(&mut buffer, &volume, 0.37, 0.91, 1.5);
-    n.add_to_volume(&mut buffer, &volume, 1.1, 0.07, 0.5);
-    out.extend(buffer.iter().map(|v| v.to_bits()));
     out
 }
 
 fn check(name: &str, n: &dyn Noise) {
-    let (want, got) = (expected(name), actual(n));
+    let (mut want, got) = (expected(name), actual(n));
+    // The reference also holds volume passes, which only terrain used.
+    want.truncate(got.len());
     assert_eq!(want.len(), got.len(), "{name}: value count");
     for (i, (w, g)) in want.iter().zip(&got).enumerate() {
         assert_eq!(
@@ -69,7 +64,7 @@ fn check(name: &str, n: &dyn Noise) {
 }
 
 #[test]
-fn perlin_and_smeared_match_vanilla() {
+fn perlin_matches_vanilla() {
     for seed in [0i64, 42, -987_654_321] {
         let x = || rnd(XoroshiroRandom::new, seed);
         let l = || rnd(LegacyRandom::new, seed);
@@ -77,14 +72,6 @@ fn perlin_and_smeared_match_vanilla() {
         check(
             &format!("perlin legacy {seed}"),
             &PerlinNoise::new(&mut l()),
-        );
-        check(
-            &format!("smeared xoro {seed}"),
-            &SmearedPerlinNoise::new(&mut x(), 0.4),
-        );
-        check(
-            &format!("smeared legacy {seed}"),
-            &SmearedPerlinNoise::new(&mut l(), 0.4),
         );
     }
 }
@@ -129,23 +116,4 @@ fn normal_noise_normalisation_modes_match_vanilla() {
         "normal-legacy xoro",
         &legacy.create(&mut XoroshiroRandom::new(7)),
     );
-}
-
-#[test]
-fn blended_noise_stacks_match_vanilla() {
-    // The overworld's values: xz_scale 0.25, y_scale 0.125, y_factor 160, smear 8.
-    let y_multiplier = 684.412 * 0.125;
-    let mut x = XoroshiroRandom::new(99);
-    let set = create_fbm_set(&mut x, y_multiplier, 8.0, 160.0);
-    let Some(set) = set else { return };
-    check("blended-min xoro", &set.min_limit);
-    check("blended-max xoro", &set.max_limit);
-    check("blended-main xoro", &set.main);
-    let mut l = LegacyRandom::new(99);
-    let Some(set) = create_fbm_set(&mut l, y_multiplier, 8.0, 160.0) else {
-        return;
-    };
-    check("blended-min legacy", &set.min_limit);
-    check("blended-max legacy", &set.max_limit);
-    check("blended-main legacy", &set.main);
 }

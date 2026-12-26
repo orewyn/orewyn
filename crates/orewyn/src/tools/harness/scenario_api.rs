@@ -114,7 +114,7 @@ impl Scenario {
     }
 
     /// One world of the scenario has its own generator and world seed, such as
-    /// `vanilla:overworld`. Name it in [`Scenario::worlds`] too; the players join the first
+    /// `fallow:world-gen`. Name it in [`Scenario::worlds`] too; the players join the first
     /// world, so a world that only the plugin asks about costs no chunks.
     #[must_use]
     pub fn generated_world(mut self, world: &str, generator: &str, seed: i64) -> Self {

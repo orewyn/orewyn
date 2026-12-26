@@ -32,7 +32,6 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 | ID | What `false` stops |
 |---|---|
-| `vanilla:worldgen` | The vanilla generators; one, such as `vanilla:nether`, turns off alone. A world that names one that is off stops the start. |
 | `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks, monster spawners and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching and bone meal. A plant still breaks when its support goes. |

@@ -134,7 +134,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
             copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;
         }
     }
-    // The data that `vanilla:overworld`, the loot engine and `orewyn::vanilla::progress` read
+    // The data that the loot engine and `orewyn::vanilla::progress` read
     // at start. The clients do not get it, so it is not in the synchronized
     // registries.
     for path in WORLDGEN_DATA

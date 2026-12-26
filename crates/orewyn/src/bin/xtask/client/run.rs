@@ -109,7 +109,7 @@ fn config(options: &Options) -> String {
     format!(
         "bind = \"127.0.0.1\"\nport = {PORT}\nonline-mode = false\n\
          data-dir = {data}\n\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\nseed = \"2024\"\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"orewyn:flat\"\nseed = \"2024\"\n\
          storage = \"vanilla:anvil\"\npath = \"worlds/world\"\nlighting = \"vanilla:lighting\"\n\
          physics = \"vanilla:physics\"\ngame-mode = \"survival\"\n"
     )

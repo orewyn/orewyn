@@ -9,7 +9,7 @@ mod trig;
 
 pub use fdlibm_log::log;
 pub use fdlibm_sin::{cos as strict_cos, sin as strict_sin};
-pub use interp::{floor, lerp, lerp2, lerp3, pow2, smoothstep};
+pub use interp::{floor, lerp3, pow2, smoothstep};
 pub use trig::{cos, sin};
 
 #[cfg(test)]

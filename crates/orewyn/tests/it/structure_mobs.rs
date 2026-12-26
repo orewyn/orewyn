@@ -22,7 +22,7 @@ use common::worlds::{generated_chunks, join};
 /// and a zombie villager. Players join above it.
 const IGLOO: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"4\"\n\
     game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nspawn = [-327.5, 120.0, -263.5]\n\
-    generator = \"vanilla:overworld\"\nlighting = \"vanilla:lighting\"\n";
+    generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\n";
 
 /// The villager and the zombie villager that a client is told of once the chunks around the
 /// igloo exist. `test:mobs` has a rule for a mob that looks like a villager, and none for a

@@ -35,14 +35,14 @@ spawn = [0.5, 100.0, 0.5]
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
-- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
-- `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; every vanilla structure type places its blocks. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
+- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
+- The core generates no vanilla terrain: that is the plugin `fallow:world-gen` ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). A config that names `vanilla:overworld`, `vanilla:nether` or `vanilla:end` stops the start.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks) and `unload-delay` (600 ticks). Chunks are generated and lit on threads beside the ticks, `generation-threads` in the `[tick]` table (as many as the cores): set fewer when the instance shares the machine or its container has a CPU quota. The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
-- With no world table the instance has one world, `orewyn:world`, the flat world above. If `worlds/world` already holds a world that was made another way, such as a vanilla overworld, the instance uses `vanilla:overworld` for it. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
+- With no world table the instance has one world, `orewyn:world`, the flat world above. If `worlds/world` already holds a world that was made another way, such as a vanilla overworld, the start stops: install `fallow:world-gen` and name it as the `generator` of the world. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
 - `default` must name a configured world. It can stay empty when only one world is configured.
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
@@ -70,11 +70,11 @@ layers = ["minecraft:bedrock", "3*minecraft:sandstone", "minecraft:sand"]
 
 ## World presets
 
-`preset` is vanilla's `level-type` for a world whose generator has it, such as `vanilla:overworld`. The Nether and the End have none. Each preset makes the same terrain as vanilla for the seed.
+`preset` is vanilla's `level-type` for a world whose generator has it, such as `fallow:world-gen`. The Nether and the End have none. Each preset makes the same terrain as vanilla for the seed.
 
 ```toml
 [worlds."orewyn:flat"]
-generator = "vanilla:overworld"
+generator = "fallow:world-gen"
 preset    = "flat"                  # superflat
 biome     = "minecraft:desert"      # default: minecraft:plains
 
@@ -85,7 +85,7 @@ lakes          = false              # lava lakes; default false
 structure-sets = ["minecraft:villages"]   # default: strongholds and villages; [] for none
 
 [worlds."orewyn:desert"]
-generator = "vanilla:overworld"
+generator = "fallow:world-gen"
 preset    = "single_biome_surface"
 biome     = "minecraft:desert"
 ```
@@ -214,7 +214,7 @@ A vanilla world keeps entities in `entities/` and points of interest (beds, work
 
 ## Open a world of an older version
 
-Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. With the generator `vanilla:overworld`, new terrain next to the old chunks blends with them as in vanilla, so there are no cliffs or cut biomes where the two meet. Chunks that the old version left half made keep their terrain ([what differs](../adr/i0422-blending-with-old-chunks.md#consequences)). A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
+Set `storage = "vanilla:anvil"` and `path` to the world folder, and start the instance. A world saved by 1.18 or newer is upgraded as the vanilla server upgrades it: `level.dat` and the folder layout when the world opens, each chunk when it loads. How new terrain meets the old chunks is up to the generator of the world. A world older than 1.18 is refused; upgrade it with the vanilla server (`--forceUpgrade`) first.
 
 To upgrade every chunk ahead of time, stop the instance and run:
 
@@ -289,7 +289,7 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 |---|---|
 | `spawn` | `x y z`. Empty: the spawn point of the template, if its format keeps one, or else of the default world. |
 | `template` | A template ID. Without it the world starts empty. |
-| `generator` | A generator for the chunks outside the template. Without it they are empty. It is a generator linked into the instance, such as `vanilla:overworld`, or a plugin generator that a configured world names. |
+| `generator` | A generator for the chunks outside the template. Without it they are empty. It is a generator linked into the instance, such as `orewyn:flat`, or a plugin generator that a configured world names. |
 | `seed` | The seed for the generator, read as the config `seed` is. |
 
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
@@ -353,23 +353,21 @@ See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...
 
 ## Add a Nether world
 
-A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `vanilla:nether` and `test:flat` do, `vanilla:overworld` does not and stops the start.
-
-`vanilla:nether` makes the terrain, surface, lava sea, caves and biomes of the vanilla Nether for the seed, block for block and biome for biome. Features (glowstone, fungi, vines, ores) are placed, though not yet block for block as vanilla. Fortresses, bastion remnants and nether fossils are placed and saved as chunk data; ruined portals are placed too. The terrain fills y 0 to 127 under the bedrock roof, as in vanilla. With no `spawn`, the spawn point is the highest floor under the roof near x 0, z 0; vanilla has no world spawn in the Nether.
+A world with `type = "minecraft:the_nether"` is 256 blocks high from y 0, has no sky light, and the client shows it as the Nether. Its generator must support the type: `fallow:world-gen` and `orewyn:flat` do.
 
 ```toml
 [worlds]
 default = "orewyn:world"
 
 [worlds."orewyn:world"]
-generator = "vanilla:overworld"
+generator = "fallow:world-gen"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 path      = "worlds/world"
 
 [worlds."orewyn:world_nether"]
 type      = "minecraft:the_nether"
-generator = "vanilla:nether"
+generator = "fallow:world-gen"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the Nether is in dimensions/minecraft/the_nether
@@ -378,16 +376,14 @@ seed      = "orewyn"
 
 Worlds with different types can share one `path`, as in a vanilla save. Two worlds with the same `path` and the same type stop the start. Portals link the worlds that share a `path`: see [Portals](#portals). A plugin can also move a player between any worlds with `host:worlds/manage`.
 
-To turn a vanilla generator off, set `"vanilla:nether" = false` in `[plugins]`, or `"vanilla:worldgen" = false` for all of them. A world that names a generator that is off stops the start.
-
 ## Add an End world
 
-A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. `vanilla:end` makes the vanilla End for the seed: the main island with its obsidian spikes, the ring of void, and the outer islands with their chorus plants. Each spike carries an end crystal, which explodes when it is hit. There is no dragon fight yet, so there is no exit portal.
+A world with `type = "minecraft:the_end"` is 256 blocks high from y 0 and the client shows it as the End. With `fallow:world-gen` it is the vanilla End for the seed. There is no dragon fight yet, so there is no exit portal.
 
 ```toml
 [worlds."orewyn:world_the_end"]
 type      = "minecraft:the_end"
-generator = "vanilla:end"
+generator = "fallow:world-gen"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 path      = "worlds/world"        # the same save: the End is in dimensions/minecraft/the_end
