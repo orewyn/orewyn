@@ -7,7 +7,7 @@ use crate::kernel::{PluginFault, TickInput, TickOutput};
 use wasmtime::component::Instance;
 use wasmtime::{Store, StoreLimitsBuilder, UpdateDeadline};
 
-use crate::plugin::host::bindings::Extension;
+use crate::plugin::host::bindings::Plugin;
 use crate::plugin::host::convert::{input_to_wit, output_from_wit};
 use crate::plugin::host::copy_calls::Export;
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
@@ -19,7 +19,7 @@ use crate::plugin::host::telemetry::OpenSpans;
 pub struct Copy {
     pub(crate) store: Store<Ctx>,
     pub(crate) instance: Instance,
-    entry: Extension,
+    entry: Plugin,
     /// The exports that were called, by contract and function.
     pub(super) exports: BTreeMap<String, BTreeMap<String, Export>>,
     pub(crate) shared: Arc<Shared>,
@@ -89,7 +89,7 @@ impl Copy {
             .linker
             .instantiate(&mut store, &shared.component)
             .map_err(|e| format!("instantiating: {e}"))?;
-        let entry = Extension::new(&mut store, &instance).map_err(|e| format!("exports: {e}"))?;
+        let entry = Plugin::new(&mut store, &instance).map_err(|e| format!("exports: {e}"))?;
         Ok(Self {
             store,
             instance,

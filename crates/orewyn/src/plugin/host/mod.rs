@@ -108,7 +108,7 @@ pub use host_profiles::PluginProfiles;
 pub use host_vanilla::VanillaFiles;
 pub use jobs::JobPool;
 pub use locate::Locator;
-pub use native::{Idle, NativeContext, NativeFoundation};
+pub use native::{Idle, NativeContext, NativePlugin};
 pub use prepare::Headless;
 pub use render::Renderer;
 pub use services::HostServices;

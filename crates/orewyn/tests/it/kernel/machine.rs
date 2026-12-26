@@ -96,7 +96,7 @@ impl Driver for Fake {
 
 fn catalog() -> Catalog {
     let m = Manifest::parse(
-        "id = \"t:p\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"t:p\"\nversion = \"1.0.0\"\n\
          [events.defines.\"t:p/e\".field.stop]\ntype = \"flag\"\nmerge = \"veto\"\n\
          kinds = [\"cancel\"]\ntimeout = \"open\"\n",
     )

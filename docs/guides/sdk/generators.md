@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A world generator is a foundation that implements the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `test/plugins/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
+A world generator is a plugin that provides the engine contract `orewyn:world-gen/api`. The kernel asks it for the steps it takes, then for each chunk, one step at a time, and gives the result to the client. `test:flat` in `test/plugins/flat` is the smallest one: bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in the overworld).
 
 One plugin ID can generate a world and play on it, as the lobby does.
 
@@ -53,13 +53,12 @@ Set the four heightmaps the client needs (`WorldSurface`, `OceanFloor`, `MotionB
 
 ## Build and test
 
-The manifest provides the contract and has the kind `foundation`:
+The manifest provides the contract:
 
 ```toml manifest
 [[plugin]]
 id = "test:flat"
 version = "0.1.0"
-kind = "foundation"
 
 [plugin.provides]
 "orewyn:world-gen/api" = "0.2"
@@ -122,5 +121,5 @@ The four functions of the contract hand on to the helper: `orewyn::baked::status
 
 ## What to know
 
-- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native plugin. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.

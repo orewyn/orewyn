@@ -314,28 +314,28 @@ interface entry {
   tick: func(input: tick-input) -> result<tick-output, string>;
 }
 
-world extension {
+world plugin {
   export entry;
 }
 
-world logging-extension {
-  include extension;
+world logging-plugin {
+  include plugin;
   import host:log/log@0.2.0;
   import host:telemetry/write@0.1.0;
 }
 
 world greeter-consumer {
-  include logging-extension;
+  include logging-plugin;
   import test:greeter/api@1.0.0;
 }
 
 world greeter-provider {
-  include logging-extension;
+  include logging-plugin;
   export test:greeter/api@1.0.0;
 }
 
 world world-plugin {
-  include logging-extension;
+  include logging-plugin;
   import host:worlds/read@0.5.0;
   import host:worlds/manage@0.5.0;
   import host:players/message@0.3.0;
@@ -391,7 +391,7 @@ world world-plugin {
 
 /// A plugin that keeps memory state across a hot reload and after a trap.
 world stateful-plugin {
-  include logging-extension;
+  include logging-plugin;
   export orewyn:lifecycle/state@0.1.0;
 }
 

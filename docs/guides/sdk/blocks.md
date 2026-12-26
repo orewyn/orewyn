@@ -10,7 +10,6 @@ A plugin can claim vanilla blocks and decide what they do. It claims pairs of a 
 [[plugin]]
 id = "acme:crops"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write"]

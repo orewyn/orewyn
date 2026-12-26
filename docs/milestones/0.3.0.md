@@ -81,7 +81,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/data-model.md` (entities, tracking), `docs/design/worlds.md` (entity files), `docs/design/cooper.md` in orewyn/cooper (holograms built), `docs/guides/plugins.md`, `docs/glossary.md` (tracking, display entity).
-- Skills: `orewyn-extension`, `orewyn-cooper`, `orewyn-scopes`.
+- Skills: `orewyn-game-logic`, `orewyn-cooper`, `orewyn-scopes`.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

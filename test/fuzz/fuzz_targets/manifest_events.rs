@@ -6,11 +6,11 @@ use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
     let body = format!(
-        "id = \"f:z\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[events.defines.\"f:z/e\"]\n{text}"
+        "id = \"f:z\"\nversion = \"1.0.0\"\n[events.defines.\"f:z/e\"]\n{text}"
     );
     let _ = orewyn::plugin::Manifest::parse(&body);
     let body = format!(
-        "id = \"f:z\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[events.\"orewyn:status/ping\"]\n{text}"
+        "id = \"f:z\"\nversion = \"1.0.0\"\n[events.\"orewyn:status/ping\"]\n{text}"
     );
     let _ = orewyn::plugin::Manifest::parse(&body);
 });

@@ -155,7 +155,7 @@ pub(crate) fn candidate(live: &Live, inputs: Inputs) -> Result<Candidate, String
     })
 }
 
-/// A native foundation keeps the state it started in: a change to its
+/// A native plugin keeps the state it started in: a change to its
 /// toggle applies at the next start.
 fn keep_natives(live: &Live, settings: &PluginSettings, off: &mut BTreeMap<PluginId, String>) {
     for id in &live.natives {
@@ -166,7 +166,7 @@ fn keep_natives(live: &Live, settings: &PluginSettings, off: &mut BTreeMap<Plugi
         }
         tracing::warn!(
             plugin.id = %id,
-            "the config changes the native foundation {id}; a native foundation changes only with a restart, so this applies at the next start"
+            "the config changes the native plugin {id}; a native plugin changes only with a restart, so this applies at the next start"
         );
         if was_on {
             off.remove(id);

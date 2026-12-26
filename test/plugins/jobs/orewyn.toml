@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:jobs"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = ["host:jobs/run", "host:worlds/read"]

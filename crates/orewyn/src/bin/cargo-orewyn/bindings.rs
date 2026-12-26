@@ -77,9 +77,9 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
     {
         "world-plugin"
     } else if wants("host:log/write") || wants("host:telemetry/write") {
-        "logging-extension"
+        "logging-plugin"
     } else {
-        "extension"
+        "plugin"
     }
 }
 

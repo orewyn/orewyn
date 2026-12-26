@@ -1,7 +1,6 @@
 [[plugin]]
 id = "acme:counter"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]

@@ -9,7 +9,7 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::{CrashReporter, Instance};
 use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
-use orewyn::plugin::host::{NativeContext, NativeFoundation};
+use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
 
 use crate::crash::{ALONE, reports, run_alone, write_config};
@@ -23,9 +23,9 @@ enum Fail {
 /// A native plugin that fails on the first status ping it sees.
 struct Broken(Fail);
 
-impl NativeFoundation for Broken {
+impl NativePlugin for Broken {
     fn manifest(&self) -> &'static str {
-        "id = \"test:bomb\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
          [events.\"orewyn:status/ping\"]\n"
     }

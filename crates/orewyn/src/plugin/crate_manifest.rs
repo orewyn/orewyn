@@ -47,7 +47,7 @@ pub fn documents_from_orewyn_toml(text: &str) -> Result<String, ManifestError> {
 mod tests {
     use super::*;
 
-    const TWO: &str = "[[plugin]]\nid = \"a:one\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\n[[plugin]]\nid = \"a:two\"\nversion = \"1.0.0\"\nkind = \"extension\"\n";
+    const TWO: &str = "[[plugin]]\nid = \"a:one\"\nversion = \"1.0.0\"\n\n[[plugin]]\nid = \"a:two\"\nversion = \"1.0.0\"\n";
 
     #[test]
     fn two_plugins_make_two_documents() {

@@ -176,7 +176,7 @@ mod tests {
 
     fn parse(permissions: &str, spawn: &str) -> Result<Manifest, String> {
         let text = format!(
-            "id = \"a:one\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"a:one\"\nversion = \"1.0.0\"\n\
              [permissions]\nrequest = [{permissions}]\n[spawns.silverfish]\n{spawn}"
         );
         Manifest::parse(&text).map_err(|e| e.to_string())
@@ -200,7 +200,7 @@ mod tests {
     #[test]
     fn a_type_has_several_rules_as_a_list() {
         let text = format!(
-            "id = \"a:one\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"a:one\"\nversion = \"1.0.0\"\n\
              [permissions]\nrequest = [{WRITE}]\n\
              [[spawns.zombie]]\ncategory = \"monster\"\nbiomes = [\"minecraft:plains\"]\n\
              height = [-64, 0]\nblocks = [\"minecraft:stone\"]\n\

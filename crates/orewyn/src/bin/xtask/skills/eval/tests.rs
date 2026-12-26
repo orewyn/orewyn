@@ -14,24 +14,24 @@ fn expected(facts: &Facts, task: usize) -> bool {
 
 #[test]
 fn no_starting_project_already_meets_its_task() {
-    let extension = facts("extension");
-    // The extension template already sets a MOTD, so task 1 rests on its hidden test,
+    let plugin = facts("plugin");
+    // The plugin template already sets a MOTD, so task 1 rests on its hidden test,
     // which only a build can run. The others fail on the untouched start by these alone.
     for task in [2, 3] {
-        assert!(!expected(&extension, task), "task {task}");
+        assert!(!expected(&plugin, task), "task {task}");
     }
-    let foundation = facts("foundation");
+    let provider = facts("provider");
     for task in [4, 5] {
-        assert!(!expected(&foundation, task), "task {task}");
+        assert!(!expected(&provider, task), "task {task}");
     }
 }
 
 #[test]
 fn the_templates_read_as_what_they_are() {
-    let extension = facts("extension");
-    assert!(expected(&extension, 1));
-    assert_eq!(extension.manifests.len(), 1);
-    assert!(extension.broken.is_empty(), "{:?}", extension.broken);
-    assert!(extension.score(&TASKS[0]).iter().all(|(_, holds)| *holds));
-    assert_eq!(facts("foundation").manifests.len(), 2);
+    let plugin = facts("plugin");
+    assert!(expected(&plugin, 1));
+    assert_eq!(plugin.manifests.len(), 1);
+    assert!(plugin.broken.is_empty(), "{:?}", plugin.broken);
+    assert!(plugin.score(&TASKS[0]).iter().all(|(_, holds)| *holds));
+    assert_eq!(facts("provider").manifests.len(), 2);
 }

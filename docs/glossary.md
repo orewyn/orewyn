@@ -68,10 +68,9 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Trigger | A kind of thing that happens to a player, such as `inventory_changed`, that can complete criteria. |
 | Fact | What a trigger event says, as neutral data. A missing fact leaves a condition undecided. |
 | Statistic | A counter of one player, named by a type and a key. |
-| Plugin | A unit that an admin installs. A plugin is a foundation, an extension, or both. |
-| Foundation | A plugin that implements an engine contract. Native or WebAssembly. A plugin can be a foundation and an extension at once. |
-| Engine contract | A contract that the core defines, marked `orewyn:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
-| Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
+| Plugin | A unit that an admin installs. It may provide engine contracts, hear events, add commands and claim blocks, in any mix. |
+| Native plugin | A plugin that is compiled into the instance. It updates only with a restart, and it cannot hear events or claim blocks. |
+| Engine contract | A contract that the core defines and calls, marked `orewyn:contract engine` in WIT, and that a plugin provides. A plugin cannot define one. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
 | Telemetry | The logs, metrics and traces that an instance produces, in the OpenTelemetry model ([telemetry](design/telemetry.md)). |
 | Attribute | A named value on a log line, metric or span. Its name is in the registry. |
@@ -124,7 +123,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
-| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract` and `foundation`. The commit checks build and test each one. |
+| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `plugin`, `contract`, `provider` and `mob`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |

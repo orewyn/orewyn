@@ -331,4 +331,4 @@ Decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md) and [
 | Movement, sensors of the world, paths, spawning | The kernel side; third-party mobs reach it through `orewyn::mobs` of the SDK |
 | Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `mobs::behaviour` of the vanilla module, native; it names no mob |
 | One vanilla mob | A module of `mobs` in the vanilla module, native, with its own ID `vanilla:mobs/<name>` |
-| A third-party mob | A WebAssembly extension |
+| A third-party mob | A WebAssembly plugin |

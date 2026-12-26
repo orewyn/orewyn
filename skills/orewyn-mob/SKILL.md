@@ -18,7 +18,6 @@ Start from the template: `cargo orewyn new my-mob --template mob`. Its `src/worm
 [[plugin]]
 id = "acme:herd"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [
@@ -60,4 +59,4 @@ let step = pig
 
 ## Does not cover
 
-Events, decisions and components: `orewyn-extension`. Tests: `orewyn-testing`, whose arena shows where a mob walks and by when.
+Events, decisions and components: `orewyn-game-logic`. Tests: `orewyn-testing`, whose arena shows where a mob walks and by when.

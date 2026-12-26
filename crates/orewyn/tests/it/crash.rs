@@ -10,15 +10,15 @@ use orewyn::instance::{CrashReporter, Instance};
 use orewyn::kernel::replay::read;
 use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
 use orewyn::model::Input;
-use orewyn::plugin::host::{NativeContext, NativeFoundation};
+use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
 
 /// A native plugin that panics on the first status ping it sees.
 struct Bomb;
 
-impl NativeFoundation for Bomb {
+impl NativePlugin for Bomb {
     fn manifest(&self) -> &'static str {
-        "id = \"test:bomb\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
          [events.\"orewyn:status/ping\"]\n"
     }

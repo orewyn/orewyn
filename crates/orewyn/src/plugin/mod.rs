@@ -2,7 +2,7 @@
 //!
 //! Nothing here runs plugin code. The same types describe a WebAssembly
 //! plugin (manifests in the `orewyn:manifest` custom section) and a native
-//! foundation (a manifest compiled in)
+//! plugin (a manifest compiled in)
 //! ([ADR 0026](../../docs/adr/0026-manifest-in-a-custom-section.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -42,8 +42,8 @@ pub use graph::{ContractCatalog, Disabled, Resolved, resolve};
 pub use id::PluginId;
 pub use manifest::{
     BlockHook, CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest,
-    ENGINE_CONTRACTS, EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
-    Permissions, Query, Role, is_identifier, parse_version_loose,
+    ENGINE_CONTRACTS, EventSub, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
+    Role, is_identifier, parse_version_loose,
 };
 pub use parts::{Part, Parts};
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};

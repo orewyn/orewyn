@@ -1,5 +1,5 @@
 //! What the kernel gives a plugin and what it takes back. A WebAssembly
-//! plugin (in `orewyn-host`) and a native foundation both implement
+//! plugin (in `orewyn-host`) and a native plugin both implement
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
 use crate::kernel::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};

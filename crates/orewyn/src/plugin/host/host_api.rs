@@ -1,6 +1,5 @@
 //! The host contracts: worlds and player messages among them. A plugin imports them like
 //! any contract; the host answers them itself, so each call knows which plugin made it.
-
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::{

@@ -7,25 +7,25 @@
 pub use orewyn_shared::guest::block_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
-    feature = "extension",
+    feature = "logging-plugin",
     not(any(
-        feature = "logging-extension",
         feature = "world-plugin",
         feature = "stateful-world-plugin",
         feature = "block-plugin"
     ))
 ))]
-pub use orewyn_shared::guest::extension::*;
+pub use orewyn_shared::guest::logging_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
-    feature = "logging-extension",
+    feature = "plugin",
     not(any(
+        feature = "logging-plugin",
         feature = "world-plugin",
         feature = "stateful-world-plugin",
         feature = "block-plugin"
     ))
 ))]
-pub use orewyn_shared::guest::logging_extension::*;
+pub use orewyn_shared::guest::plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "stateful-world-plugin",

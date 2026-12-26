@@ -11,7 +11,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn checkout(root: &Path, text: &str) {
-    for name in ["orewyn-extension", "orewyn-skills-maintain"] {
+    for name in ["orewyn-game-logic", "orewyn-skills-maintain"] {
         let dir = root.join("skills").join(name);
         fs::create_dir_all(dir.join("examples/x")).unwrap();
         fs::write(
@@ -28,14 +28,14 @@ fn install_pins_links_skips_maintain_and_examples() {
     let (src, dst) = (scratch("src"), scratch("dst"));
     checkout(&src, "one");
     let changed = install(&src, &dst, "abc123").unwrap();
-    assert_eq!(changed, ["orewyn-extension"]);
-    let text = fs::read_to_string(dst.join("skills/orewyn-extension/SKILL.md")).unwrap();
+    assert_eq!(changed, ["orewyn-game-logic"]);
+    let text = fs::read_to_string(dst.join("skills/orewyn-game-logic/SKILL.md")).unwrap();
     assert!(text.contains("](https://github.com/orewyn/orewyn/blob/abc123/docs/guides/a.md)"));
     assert!(!dst.join("skills/orewyn-skills-maintain").exists());
-    assert!(!dst.join("skills/orewyn-extension/examples").exists());
-    assert!(!dst.join("skills/orewyn-extension/sources.toml").exists());
+    assert!(!dst.join("skills/orewyn-game-logic/examples").exists());
+    assert!(!dst.join("skills/orewyn-game-logic/sources.toml").exists());
     for dir in [".claude/skills", ".agent/skills"] {
-        let link = dst.join(dir).join("orewyn-extension");
+        let link = dst.join(dir).join("orewyn-game-logic");
         assert!(link.join("SKILL.md").exists(), "{dir} link works");
     }
     assert_eq!(
@@ -54,7 +54,7 @@ fn update_changes_orewyn_skills_and_leaves_own_skill_alone() {
     fs::write(own.join("SKILL.md"), "mine").unwrap();
     assert!(install(&src, &dst, "r1").unwrap().is_empty());
     checkout(&src, "two");
-    assert_eq!(install(&src, &dst, "r2").unwrap(), ["orewyn-extension"]);
+    assert_eq!(install(&src, &dst, "r2").unwrap(), ["orewyn-game-logic"]);
     assert_eq!(fs::read_to_string(own.join("SKILL.md")).unwrap(), "mine");
     assert_eq!(
         fs::read_to_string(dst.join("skills/.orewyn-rev")).unwrap(),

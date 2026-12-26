@@ -1,6 +1,6 @@
 # 0095. The plugin kind is a list
 
-Status: accepted
+Status: superseded by [i1706](i1706-one-kind-of-plugin.md)
 
 ## Context
 

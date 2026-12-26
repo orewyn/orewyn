@@ -20,7 +20,7 @@ use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::error::BootError;
 use crate::plugin::host::events::PipelineSettings;
 use crate::plugin::host::load::{Origin, Sources, load};
-use crate::plugin::host::native::NativeFoundation;
+use crate::plugin::host::native::NativePlugin;
 use crate::plugin::host::plan::initial_off;
 use crate::plugin::host::setup::{
     Start, checked_plan, kernel_config, live_of, make_engine, reload_context,
@@ -83,7 +83,7 @@ pub(crate) fn prepare(
     settings: &PluginSettings,
     limits: PluginLimits,
     world_set: &WorldSet,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     events: EdgeEvents,
     tick: std::time::Duration,
     pipeline: &PipelineSettings<'_>,
@@ -92,6 +92,7 @@ pub(crate) fn prepare(
     let initial = watch::fingerprint(pipeline.config_path.as_deref(), &settings.dir);
     let packages = discover(&settings.dir)?;
     let (manifests, origins, native_map) = collect(&packages, natives)?;
+    crate::plugin::host::collect::warn_removed_keys(&manifests);
     let off = initial_off(&manifests, settings)?;
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let spares = spares::room(&manifests, &graph.enabled, &pipeline.regions);

@@ -42,8 +42,8 @@ Each skill is one folder in `skills/`. Names are kebab-case and start with `orew
 | Skill | Use it when | Teaches |
 |---|---|---|
 | `orewyn-plugin-start` | Starting a plugin, or deciding what it is | Foundation, extension or both; one ID or several IDs in one crate; the template to pick; `cargo orewyn new`; the manifest's first keys; IDs and parent IDs |
-| `orewyn-extension` | Adding game logic | Event handlers, decision kinds by merge rule, bands, queries, columns, write grants, shared components, the command buffer, `text!` |
-| `orewyn-foundation` | Implementing an engine contract | Providing one or several engine contracts from one plugin, exclusive and shared contracts, default worlds, why the SDK builds WebAssembly only, and how a foundation and its extension logic share state |
+| `orewyn-game-logic` | Adding game logic | Event handlers, decision kinds by merge rule, bands, queries, columns, write grants, shared components, the command buffer, `text!` |
+| `orewyn-provider` | Implementing an engine contract | Providing one or several engine contracts from one plugin, exclusive and shared contracts, default worlds, why the SDK builds WebAssembly only, and how a foundation and its extension logic share state |
 | `orewyn-contracts` | Defining, providing or calling a contract | Plugin-defined WIT, `orewyn::contract!`, versions, `requires` and `optional`, handling "unavailable" and "busy", routable functions at world scope |
 | `orewyn-scopes` | Making a plugin world-safe or region-safe | `[scaling] safe`, state keyed by world or region, the message bus, merge and split hooks, and how to read a harness scope failure |
 | `orewyn-reload` | Keeping state across a reload or a trap | Save and restore hooks, component versions, migrations, periodic saves |

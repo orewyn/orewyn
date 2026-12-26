@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:flat"
 version = "0.1.0"
-kind = "foundation"
 
 [plugin.provides]
 "orewyn:world-gen/api" = "0.2"

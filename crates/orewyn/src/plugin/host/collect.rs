@@ -1,4 +1,4 @@
-//! The manifests of the packages and the foundations, and what loaded.
+//! The manifests of the packages and the native plugins, and what loaded.
 
 use std::collections::BTreeMap;
 
@@ -7,18 +7,18 @@ use crate::plugin::{Manifest, PluginId};
 use crate::plugin::host::boot::LoadReport;
 use crate::plugin::host::error::BootError;
 use crate::plugin::host::load::Origin;
-use crate::plugin::host::native::NativeFoundation;
+use crate::plugin::host::native::NativePlugin;
 
 type Collected = (
     Vec<Manifest>,
     BTreeMap<PluginId, Origin>,
-    BTreeMap<PluginId, Box<dyn NativeFoundation>>,
+    BTreeMap<PluginId, Box<dyn NativePlugin>>,
 );
 
-/// The manifests of the packages and of the native foundations, and where each comes from.
+/// The manifests of the packages and of the native plugins, and where each comes from.
 pub(crate) fn collect(
     packages: &[crate::plugin::host::discover::Package],
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
 ) -> Result<Collected, BootError> {
     let mut manifests: Vec<Manifest> = Vec::new();
     let mut origins = BTreeMap::new();
@@ -28,19 +28,19 @@ pub(crate) fn collect(
             manifests.push(m.clone());
         }
     }
-    let mut native_map: BTreeMap<PluginId, Box<dyn NativeFoundation>> = BTreeMap::new();
+    let mut native_map: BTreeMap<PluginId, Box<dyn NativePlugin>> = BTreeMap::new();
     for n in natives {
         let m = Manifest::parse(n.manifest()).map_err(|source| BootError::Manifest {
-            file: "a native foundation".to_owned(),
+            file: "a native plugin".to_owned(),
             source,
         })?;
-        if m.kind.is_extension() {
+        if !m.events.is_empty() || !m.blocks.is_empty() {
             return Err(BootError::Manifest {
-                file: "a native foundation".to_owned(),
+                file: "a native plugin".to_owned(),
                 source: crate::plugin::ManifestError::Invalid {
                     plugin: m.id.to_string(),
-                    reason: "a native plugin must have the kind `foundation` alone: only \
-                             WebAssembly plugins can be extensions"
+                    reason: "a native plugin cannot hear events or claim blocks: only a \
+                             WebAssembly plugin has the exports that the host calls"
                         .to_owned(),
                 },
             });
@@ -50,6 +50,13 @@ pub(crate) fn collect(
         manifests.push(m);
     }
     Ok((manifests, origins, native_map))
+}
+
+/// Says once for each plugin that its manifest has a key that does nothing.
+pub(crate) fn warn_removed_keys(manifests: &[Manifest]) {
+    for m in manifests.iter().filter(|m| m.has_removed_kind) {
+        tracing::warn!(plugin.id = %m.id, "the manifest has the key `kind`, which does nothing: remove it");
+    }
 }
 
 pub(crate) fn report_of(

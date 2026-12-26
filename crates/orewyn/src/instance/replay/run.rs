@@ -5,7 +5,7 @@ use std::fmt;
 
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
-use crate::plugin::host::{BootError, Headless, Host, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
 use crate::{config::Config, instance::player_store};
 
 use super::record::config_digests;
@@ -113,7 +113,7 @@ fn differences(
 fn start(
     config: &Config,
     file: &ReplayFile,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Headless, ReplayRunError> {
     let registries =
@@ -207,7 +207,7 @@ fn start(
 pub fn run(
     config: &Config,
     file: &ReplayFile,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Outcome, ReplayRunError> {
     let mut headless = start(config, file, natives, full)?;

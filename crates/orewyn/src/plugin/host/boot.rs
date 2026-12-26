@@ -12,7 +12,7 @@ use crate::plugin::host::discover::discover;
 use crate::plugin::host::engine::HostEngine;
 use crate::plugin::host::error::BootError;
 use crate::plugin::host::events::PipelineSettings;
-use crate::plugin::host::native::NativeFoundation;
+use crate::plugin::host::native::NativePlugin;
 use crate::plugin::host::plan::{initial_off, plan};
 use crate::plugin::host::prepare::{Headless, Prepared, prepare};
 
@@ -41,7 +41,7 @@ fn connected(
     settings: &PluginSettings,
     limits: PluginLimits,
     world_set: &WorldSet,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
     events: EdgeEvents,
     tick: std::time::Duration,
     pipeline: &mut PipelineSettings<'_>,
@@ -77,7 +77,7 @@ impl Host {
         settings: &PluginSettings,
         limits: PluginLimits,
         world_set: &WorldSet,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
         events: EdgeEvents,
         tick: std::time::Duration,
         mut pipeline: PipelineSettings<'_>,
@@ -123,7 +123,7 @@ impl Host {
         settings: &PluginSettings,
         limits: PluginLimits,
         world_set: &WorldSet,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
         mut pipeline: PipelineSettings<'_>,
         full: bool,
     ) -> Result<Headless, BootError> {
@@ -161,7 +161,7 @@ impl Host {
     pub fn check_plugins(
         settings: &PluginSettings,
         events: &crate::config::EventSettings,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
     ) -> Result<crate::plugin::Report, BootError> {
         let packages = discover(&settings.dir)?;
         let (manifests, _, _) = collect(&packages, natives)?;

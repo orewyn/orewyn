@@ -8,13 +8,13 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{
+use orewyn_shared::guest::logging_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
-use orewyn_shared::guest::logging_extension::orewyn::status::ping::Span;
+use orewyn_shared::guest::logging_plugin::orewyn::status::ping::Span;
 use orewyn_shared::guest::state::Single;
 
-orewyn_shared::ping_decisions!(logging_extension);
+orewyn_shared::ping_decisions!(logging_plugin);
 
 static STATE: Single<u32> = Single::new();
 
@@ -59,4 +59,4 @@ impl Guest for Plain {
     }
 }
 
-orewyn_shared::guest::logging_extension::export!(Plain with_types_in orewyn_shared::guest::logging_extension);
+orewyn_shared::guest::logging_plugin::export!(Plain with_types_in orewyn_shared::guest::logging_plugin);

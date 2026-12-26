@@ -149,8 +149,7 @@ fn plugin(
         for i in 0..copies {
             let id = spec.id.replace("{i}", &i.to_string());
             let manifest = format!(
-                "id = {id:?}\nversion = \"1.0.0\"\nkind = {:?}\n{}\n",
-                spec.kind,
+                "id = {id:?}\nversion = \"1.0.0\"\n{}\n",
                 spec.manifest.replace("{i}", &i.to_string())
             );
             let parsed = crate::plugin::Manifest::parse(&manifest)

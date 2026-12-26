@@ -12,11 +12,11 @@ const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
 const API: &str = "\"test:world-api/api\" = ";
 
 fn provider(id: &str) -> String {
-    world(id, "extension", &format!("[provides]\n{API}\"1.0.0\""))
+    world(id, &format!("[provides]\n{API}\"1.0.0\""))
 }
 
 fn caller(id: &str) -> String {
-    world(id, "extension", &format!("[requires]\n{API}\"^1\""))
+    world(id, &format!("[requires]\n{API}\"^1\""))
 }
 
 fn api_dir() -> plugins::Dir {
@@ -28,7 +28,7 @@ fn api_dir() -> plugins::Dir {
         ("orewyn_test_world_api_caller", &[caller("test:api-caller")]),
         (
             "orewyn_test_worlds",
-            &[world("test:world-mover2-arena", "extension", "")],
+            &[world("test:world-mover2-arena", "")],
         ),
     ])
 }
@@ -36,11 +36,7 @@ fn api_dir() -> plugins::Dir {
 #[tokio::test]
 async fn a_decide_call_cannot_call_a_function_that_is_not_read_only() {
     let ping = "[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
-    let decider = world(
-        "test:api-caller",
-        "extension",
-        &format!("{ping}[requires]\n{API}\"^1\""),
-    );
+    let decider = world("test:api-caller", &format!("{ping}[requires]\n{API}\"^1\""));
     let dir = stage(&[
         (
             "orewyn_test_world_api_provider",

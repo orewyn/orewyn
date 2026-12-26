@@ -1,0 +1,31 @@
+# The files this skill teaches from. A change to one of them fails
+# `cargo xtask skills` until someone reads the skill and runs
+# `cargo xtask skills --accept orewyn-provider`.
+sources = ["docs/guides/sdk/contracts.md", "docs/design/plugins.md", "wit/deps/test-engine-motion/api.wit", "wit/deps/test-engine-collision/api.wit", "templates/provider/**", "crates/orewyn/src/plugin/manifest.rs", "skills/orewyn-provider/examples/**"]
+
+[fingerprint]
+"crates/orewyn/src/plugin/manifest.rs" = "2e754435be95de92"
+"docs/design/plugins.md" = "dab11a1c5f79ee09"
+"docs/guides/sdk/contracts.md" = "b715045a54249c79"
+"skills/orewyn-provider/examples/physics/Cargo.toml" = "f38f3871af17909f"
+"skills/orewyn-provider/examples/physics/README.md" = "cf697b244cb90dd4"
+"skills/orewyn-provider/examples/physics/caller/Cargo.toml" = "6399e6c68f368876"
+"skills/orewyn-provider/examples/physics/caller/orewyn.toml" = "6e8926457ea1fb55"
+"skills/orewyn-provider/examples/physics/caller/src/lib.rs" = "c22f46356073a17a"
+"skills/orewyn-provider/examples/physics/clippy.toml" = "ed22a16db49a56e0"
+"skills/orewyn-provider/examples/physics/engine/Cargo.toml" = "10dce6127a8993fa"
+"skills/orewyn-provider/examples/physics/engine/orewyn.toml" = "337456700a27df53"
+"skills/orewyn-provider/examples/physics/engine/src/lib.rs" = "006a183df3f9e5e3"
+"skills/orewyn-provider/examples/physics/engine/tests/scenario.rs" = "cf738b42f9ab9f3d"
+"templates/provider/Cargo.toml" = "b6faf4a9c51cc9f9"
+"templates/provider/README.md" = "cf697b244cb90dd4"
+"templates/provider/caller/Cargo.toml" = "6f3f7a7f98411801"
+"templates/provider/caller/orewyn.toml" = "9e925370f1f298d2"
+"templates/provider/caller/src/lib.rs" = "c22f46356073a17a"
+"templates/provider/clippy.toml" = "ed22a16db49a56e0"
+"templates/provider/engine/Cargo.toml" = "976882cbba86f34f"
+"templates/provider/engine/orewyn.toml" = "962a93290e2a61d4"
+"templates/provider/engine/src/lib.rs" = "006a183df3f9e5e3"
+"templates/provider/engine/tests/scenario.rs" = "6bfefe8420c377be"
+"wit/deps/test-engine-collision/api.wit" = "c3e82088d460c79d"
+"wit/deps/test-engine-motion/api.wit" = "55f65ca908ef3907"

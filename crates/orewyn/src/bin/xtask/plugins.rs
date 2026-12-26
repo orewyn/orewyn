@@ -37,7 +37,7 @@ pub fn run(_args: &[String]) -> Result<()> {
             package(&root, &dir, &name, &out)?;
         }
     }
-    crate::foundation_fixture::build(&workspace_root(), &out)?;
+    crate::provider_fixture::build(&workspace_root(), &out)?;
     crate::engine_plugins::build(&workspace_root(), &out)?;
     eprintln!("plugins built; packages are in {}", out.display());
     Ok(())
