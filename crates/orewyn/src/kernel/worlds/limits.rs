@@ -1,6 +1,6 @@
 //! The limits of what plugins ask of worlds.
 
-/// Limits of the bus and of the world count.
+/// Limits of the bus, of the world count and of the entities of a plugin.
 #[derive(Debug, Clone, Copy)]
 pub struct WorldLimits {
     /// Most worlds, persistent and temporary.
@@ -9,4 +9,6 @@ pub struct WorldLimits {
     pub bus_payload: usize,
     /// Most bus messages that one copy sends in one tick.
     pub bus_per_tick: u32,
+    /// Most entities of one plugin, over all worlds.
+    pub entities: usize,
 }

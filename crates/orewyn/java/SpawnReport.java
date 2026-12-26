@@ -18,6 +18,7 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.Block;
@@ -28,7 +29,7 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Writes what the natural spawn cycle needs from the server's classes, for
- * {@code orewyn::vanilla::spawning}: each mob type with its category and size, and for each block
+ * {@code orewyn::vanilla::spawning}: each living entity type but the player with its category and size, and for each block
  * state the types that may stand on it and in it. Run by {@code cargo xtask extract-data}; the
  * output is not committed.
  *
@@ -44,7 +45,10 @@ public final class SpawnReport {
         List<EntityType<?>> mobs = new ArrayList<>();
         List<String> types = new ArrayList<>();
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
-            if (type.getCategory() == MobCategory.MISC) {
+            // Of the MISC types, the living ones, such as villagers and golems: the rules of
+            // plugins name them. Vanilla's cycle never spawns them.
+            if (BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().equals("player")
+                    || type.getCategory() == MobCategory.MISC && !DefaultAttributes.hasSupplier(type)) {
                 continue;
             }
             mobs.add(type);

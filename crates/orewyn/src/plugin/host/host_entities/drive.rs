@@ -3,18 +3,16 @@
 use orewyn_shared::world::db;
 use orewyn_shared::world::mobs::{MAX_DRIVE, MobDrive};
 
-use crate::kernel::{EntityChange, MAX_PLUGIN_ENTITIES, Sender, Worlds};
+use crate::kernel::{EntityChange, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::failed;
 
 /// The drives of a call, all of them checked before any applies.
-fn decode(data: &[u8]) -> Result<Vec<MobDrive>, ContractError> {
+fn decode(data: &[u8], most: usize) -> Result<Vec<MobDrive>, ContractError> {
     let drives: Vec<MobDrive> =
         db::decode(data).ok_or_else(|| failed("the drives are not readable".to_owned()))?;
-    if drives.len() > MAX_PLUGIN_ENTITIES {
-        return Err(failed(format!(
-            "a call steers at most {MAX_PLUGIN_ENTITIES} mobs"
-        )));
+    if drives.len() > most {
+        return Err(failed(format!("a call steers at most {most} mobs")));
     }
     if let Some(bad) = drives.iter().find(|d| !d.is_valid()) {
         return Err(failed(format!(
@@ -31,7 +29,7 @@ pub(super) fn drive(
     world: Handle,
     data: &[u8],
 ) -> Result<Value, ContractError> {
-    for MobDrive { number, yaw, drive } in decode(data)? {
+    for MobDrive { number, yaw, drive } in decode(data, worlds.max_entities())? {
         // A mob that went since the plugin last looked is passed over.
         if worlds.entity_kind(by, world, number).is_err() {
             continue;
@@ -64,10 +62,10 @@ mod tests {
 
     #[test]
     fn what_no_mob_does_is_refused() {
-        assert!(decode(&drives(1, 0.25)).is_ok());
-        assert!(decode(&drives(1024, 0.25)).is_ok());
-        assert!(decode(&drives(1025, 0.25)).is_err());
-        assert!(decode(&drives(1, 100.0)).is_err());
-        assert!(decode(&[9]).is_err());
+        assert!(decode(&drives(1, 0.25), 2).is_ok());
+        assert!(decode(&drives(2, 0.25), 2).is_ok());
+        assert!(decode(&drives(3, 0.25), 2).is_err());
+        assert!(decode(&drives(1, 100.0), 2).is_err());
+        assert!(decode(&[9], 2).is_err());
     }
 }

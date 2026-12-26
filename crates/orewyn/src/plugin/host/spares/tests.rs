@@ -36,6 +36,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
             max_worlds: 1,
             bus_payload: 0,
             bus_per_tick: 0,
+            entities: 1024,
         },
     ));
     let report = std::fs::read_to_string(

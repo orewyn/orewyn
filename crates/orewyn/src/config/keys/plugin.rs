@@ -59,4 +59,8 @@ pub(super) const KEYS: &[Key] = &[
         name: "plugin-limits.bus-messages-per-tick",
         doc: "Most bus messages that one plugin copy sends in one tick.",
     },
+    Key {
+        name: "plugin-limits.entities",
+        doc: "Most entities that one plugin has, over all worlds, the mobs of its spawn rules included: 1 to 1000000. A spawn over it is refused, and a spawn rule spawns no more. Raise it for a plugin that runs the mobs of a busy world, as each entity costs tick time and memory.",
+    },
 ];

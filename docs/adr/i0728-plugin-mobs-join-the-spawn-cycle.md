@@ -1,6 +1,6 @@
 # i0728. Plugin mobs join the spawn cycle through rules in the manifest
 
-Status: accepted
+Status: accepted. One rule for each type, at most 16, and what a rule may ask are replaced by [ADR i1530](i1530-one-plugin-runs-every-mob.md).
 
 ## Context
 

@@ -17,6 +17,7 @@ mod bits;
 mod boat;
 pub mod border;
 mod chunk;
+mod chunk_saved;
 pub mod cluster;
 pub mod codec;
 pub mod config;

@@ -27,7 +27,9 @@ fn stone() -> Result<String, Error> {
     let listed = vanilla_data::list("data/minecraft/loot_table/blocks")?
         .iter()
         .any(|name| name == "stone.json");
-    Ok(format!("whole={whole} cobblestone={cobble} listed={listed}"))
+    Ok(format!(
+        "whole={whole} cobblestone={cobble} listed={listed}"
+    ))
 }
 
 #[orewyn::handlers(id = "test:vanilla-data")]

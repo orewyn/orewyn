@@ -58,8 +58,8 @@ struct Queue {
     http_last: u64,
     /// The NPCs that each plugin has or asked for.
     npcs: std::collections::BTreeSet<NpcKey>,
-    /// The entities that each plugin has or asked for, with their types.
-    entities: BTreeMap<EntityKey, String>,
+    /// The entities that each plugin has or asked for.
+    entities: owned::Owned,
     data: plugin_data::Waiting,
     /// The sound calls of this tick: by plugin copy and player.
     sounds: BTreeMap<(String, String, u64, EntityId), u32>,
@@ -83,6 +83,8 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The storage of each world that has one, for `host:old-chunks`.
+    old_chunks: old_chunks::Storages,
     /// The advancements and statistics that plugins reach.
     progress: advancements::Progress,
     /// The facts of blocks and items that `host:registry` answers with.
@@ -170,6 +172,7 @@ mod entities;
 mod http;
 mod new;
 mod npcs;
+mod old_chunks;
 mod op;
 mod paths;
 mod rays;
@@ -186,6 +189,7 @@ mod jobs;
 mod limits;
 pub use limits::WorldLimits;
 mod offers;
+mod owned;
 mod permissions;
 mod placeholders;
 mod plugin_data;
@@ -193,7 +197,7 @@ mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
-pub use plugin_entities::{EntityChange, EntityKey, EntityView, MAX_PLUGIN_ENTITIES};
+pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;
 mod settings;

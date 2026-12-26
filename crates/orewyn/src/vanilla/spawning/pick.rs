@@ -3,12 +3,13 @@
 use std::borrow::Cow;
 
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::spawning::SpawnRule;
 
 use super::Category;
 use super::cycle::Run;
 use super::data::Entry;
 use super::plugin;
-use super::structures::FORTRESS;
+use super::structures::{FORTRESS, Override, holds};
 use crate::vanilla::worldgen::random::RandomSource;
 
 impl<'a> Run<'a> {
@@ -38,44 +39,77 @@ impl<'a> Run<'a> {
             .copied()
     }
 
-    /// The list at `pos`: that of the structure there, or that of the biome with the entries
-    /// of the plugins' rules.
+    /// The list at `pos`: that of the structure there, or that of the biome, each with the
+    /// entries of the plugins' rules that name it.
     pub(super) fn list(&self, category: Category, pos: [i32; 3]) -> Option<Cow<'a, [Entry]>> {
         let natural = self.spawning.natural;
-        if natural && let Some(list) = self.structure_list(category, pos) {
-            return Some(Cow::Borrowed(list));
+        let data = &self.spawning.data;
+        let rules = self.cycle.rules;
+        if natural && let Some((structure, over)) = self.structure_list(category, pos) {
+            let named = move |rule: &SpawnRule| rule.structures.iter().any(|s| s == structure);
+            return Some(with(
+                &over.list,
+                plugin::entries(data, rules, category, named),
+            ));
         }
         let id = self.view.biome(pos)?;
-        let data = &self.spawning.data;
         let biome = data.biomes.get(id as usize)?;
-        let mut list = biome
+        let own = biome
             .lists
             .get(category.name())
             .filter(|_| natural)
-            .map_or(Cow::Borrowed(&[][..]), |l| Cow::Borrowed(l.as_slice()));
-        for entry in plugin::entries(data, self.cycle.rules, category, id) {
-            list.to_mut().push(entry);
-        }
-        Some(list)
+            .map_or(&[][..], Vec::as_slice);
+        // A structure without a list of its own for the category has the rules that name it
+        // within its pieces.
+        let inside = if rules.iter().any(|r| !r.structures.is_empty()) {
+            self.pieces_at(pos)
+        } else {
+            Vec::new()
+        };
+        let wanted = move |rule: &SpawnRule| {
+            rule.biomes.iter().any(|b| data.is_biome(id, b))
+                || rule.structures.iter().any(|s| inside.contains(s))
+        };
+        Some(with(own, plugin::entries(data, rules, category, wanted)))
     }
 
-    fn structure_list(&self, category: Category, pos: [i32; 3]) -> Option<&'a [Entry]> {
+    /// The structures with a piece at `pos`.
+    fn pieces_at(&self, pos: [i32; 3]) -> Vec<String> {
+        let starts = self.view.structures_at(ChunkPos::of_block(pos[0], pos[2]));
+        starts
+            .iter()
+            .filter(|start| start.pieces.iter().any(|p| holds(p, pos, 0)))
+            .map(|start| start.id.clone())
+            .collect()
+    }
+
+    fn structure_list(&self, category: Category, pos: [i32; 3]) -> Option<(&'a str, &'a Override)> {
         let starts = self.view.structures_at(ChunkPos::of_block(pos[0], pos[2]));
         let data = &self.spawning.data;
         let on_bricks = category == Category::Monster
             && self.place(pos).below().named("minecraft:nether_bricks");
         let fortress = starts.iter().filter(|_| on_bricks).find_map(|start| {
-            let structure = data.structures.get(FORTRESS)?;
+            let (id, structure) = data.structures.get_key_value(FORTRESS)?;
             (start.id == FORTRESS && structure.bounds_hold(start, pos))
-                .then(|| structure.of(category))?
+                .then(|| Some((id.as_str(), structure.of(category)?)))?
         });
-        let over = fortress.or_else(|| {
+        fortress.or_else(|| {
             starts.iter().find_map(|start| {
-                let structure = data.structures.get(&start.id)?;
+                let (id, structure) = data.structures.get_key_value(&start.id)?;
                 let over = structure.of(category)?;
-                structure.covers(over, start, pos).then_some(over)
+                structure
+                    .covers(over, start, pos)
+                    .then_some((id.as_str(), over))
             })
-        });
-        over.map(|o| o.list.as_slice())
+        })
     }
+}
+
+/// `list` with `more` behind it.
+fn with(list: &[Entry], more: impl Iterator<Item = Entry>) -> Cow<'_, [Entry]> {
+    let mut out = Cow::Borrowed(list);
+    for entry in more {
+        out.to_mut().push(entry);
+    }
+    out
 }

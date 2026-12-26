@@ -7,7 +7,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Part | Call | Permission |
 |---|---|---|
 | Spawn and remove | `ctx.spawn_entity`, `ctx.remove_entity` ([entities](data.md#entities-of-a-plugin)) | `host:entities/write` |
-| Where it is | `ctx.entity` | `host:entities/read` |
+| Where it is | `ctx.entities`, all mobs of a world in one call | `host:entities/read` |
 | What it sees | `ctx.sense` ([sensing](data.md#sense-what-is-near)) | `host:sensors/read` |
 | How it gets there | `ctx.find_paths` ([paths](data.md#find-paths)), then `orewyn::mobs::Walk` | `host:paths/find` |
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
@@ -89,15 +89,37 @@ fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error>
 # let _ = step;
 ```
 
+## Many mobs
+
+`ctx.entities(world)` reads all your entities of a world in one call, by number: place, velocity, on ground, health and components. With `drive_mobs` a tick costs two calls for any number of mobs.
+
+```rust
+use orewyn::mobs::{Drive, MobDrive};
+use orewyn::prelude::*;
+
+fn stop_the_hurt(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let drives: Vec<MobDrive> = ctx
+        .entities(world)?
+        .into_iter()
+        .filter(|mob| mob.health.is_some_and(|health| health < 5.0))
+        .map(|mob| MobDrive { number: mob.number, yaw: mob.rotation[0], drive: Drive::default() })
+        .collect();
+    ctx.drive_mobs(world, &drives)
+}
+# let _ = stop_the_hurt;
+```
+
+A plugin has at most `plugin-limits.entities` entities over all worlds, 1,024 unless the admin sets another number in the instance's config. A spawn over it is an error, and your spawn rules spawn no more. To run the mobs of a busy world, ask the admin for more; the caps of a world with one player add up to 130. `health` is what hits left of the mob, else that of its type, and `None` for a type that vanilla mobs here have no health for. Plugin mobs cannot be hurt yet.
+
 ## Keep the cost flat
 
-- One call of each kind for all mobs in a tick, never one for each mob: `sense`, `find_paths`, `drive_mobs`.
+- One call of each kind for all mobs in a tick, never one for each mob: `entities`, `sense`, `find_paths`, `drive_mobs`.
 - Spread thinking over ticks by the mob's number. Vanilla's sensors run every 20 ticks.
 - A system (`#[orewyn::tick]`) runs only for a plugin whose manifest declares a query.
 
 ## Spawn by themselves
 
-A mob can appear as vanilla mobs do ([spawning](../../design/ai.md#spawning)). Declare it in `orewyn.toml`, once for each vanilla type that the plugin's mobs look like. It needs `host:entities/write`, and at most 16 types.
+A mob can appear as vanilla mobs do ([spawning](../../design/ai.md#spawning)). Declare rules in `orewyn.toml` by the vanilla type that the mob looks like: `[plugin.spawns.<type>]` for one, `[[plugin.spawns.<type>]]` for each of several. It needs `host:entities/write`, and at most 256 rules.
 
 ```toml
 [plugin.spawns.silverfish]
@@ -107,6 +129,19 @@ light = [0, 7]
 weight = 10
 group = [1, 2]
 
+# A second look of one type: a zombie of deep stone, and one of fortresses.
+[[plugin.spawns.zombie]]
+category = "monster"
+biomes = ["#minecraft:is_overworld"]
+blocks = ["#minecraft:base_stone_overworld"]
+height = [-64, 0]
+sky-light = [0, 0]
+
+[[plugin.spawns.zombie]]
+category = "monster"
+structures = ["minecraft:fortress"]
+block-light = [0, 0]
+
 [plugin.events."orewyn:world/entity-spawned"]
 [plugin.events."orewyn:world/entity-removed"]
 ```
@@ -114,12 +149,19 @@ group = [1, 2]
 | Key | Meaning | Default |
 |---|---|---|
 | `category` | `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature` or `water_ambient`: the caps it counts towards | required |
-| `biomes` | Names, and tags with `#` | required |
+| `biomes` | Names, and tags with `#`, of the biomes whose list it joins | none; this or `structures` is required |
+| `structures` | Names of the structures whose list it joins | none |
+| `blocks` | Names, and tags with `#`, of the block below its feet | any that the type stands on |
+| `height` | The least and most block height of its feet | any |
 | `light` | The least and most light, with the sky dimmed by the time of day | `[0, 15]` |
-| `weight` | Its weight against the other entries of the biome's list | 100 |
+| `sky-light` | The least and most light from the sky, whatever the time of day | `[0, 15]` |
+| `block-light` | The least and most light from blocks | `[0, 15]` |
+| `weight` | Its weight against the other entries of the list | 100 |
 | `group` | The least and most that appear together, up to 16 | `[1, 1]` |
 
-The type, here `silverfish`, gives the body, the placement and the blocks it may stand on. A world spawns mobs only when it moves by `vanilla:physics` and the game rule `spawn_mobs` is on.
+The type, here `silverfish` or `zombie`, is any living vanilla type but `player`, also ones that vanilla never spawns, such as `villager` or `iron_golem`. It gives the body, the placement and the blocks it may stand on. A world spawns mobs only when it moves by `vanilla:physics` and the game rule `spawn_mobs` is on.
+
+Inside a structure with its own list for a category (outpost, fortress, monument, swamp hut, ancient city, trial chambers), that list replaces the biome's, and only rules that name the structure join it. In any other structure, such as `minecraft:igloo`, a rule that names it joins the biome's list within its pieces.
 
 Each mob that the cycle makes is an entity of the plugin with a number from 2^31 up, so keep your own numbers below that. Take it in from the spawned event, and drop it at the removed event. Both events also name the entities of other plugins: `ctx.entity` answers only for your own.
 
@@ -146,7 +188,7 @@ impl Herd {
 }
 ```
 
-A structure template that holds a mob of that type, such as the villager in the basement of an igloo, spawns yours in its place when its chunk is generated, also with `spawn_mobs` off. That mob stays: it does not despawn or count towards a cap, and the other keys of the rule do not apply to it. A rule with `biomes = ["minecraft:the_void"]` gives your plugin only the mobs of structures ([ADR i0209](../../adr/i0209-plugin-mobs-of-structure-templates.md)).
+A structure template that holds a mob of that type, such as the villager in the basement of an igloo, spawns yours in its place when its chunk is generated, also with `spawn_mobs` off. That mob stays: it does not despawn or count towards a cap, and the other keys of the rule do not apply to it. A rule with a `height` below the world, such as `[-4096, -4096]`, gives your plugin only the mobs of structures ([ADR i0209](../../adr/i0209-plugin-mobs-of-structure-templates.md)).
 
 The cycle despawns its mobs by their category: all but `creature` go far from players. Mobs that you spawn yourself are never counted or despawned; to do it as a vanilla monster does, sense with `follow_range` 128 and remove a mob whose `players` list is empty, as the worm does.
 

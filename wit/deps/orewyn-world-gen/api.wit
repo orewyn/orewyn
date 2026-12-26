@@ -28,3 +28,30 @@ interface api {
   /// `list<string>`, so the list is one string.
   dimension-types: func(target: world-handle) -> result<string, string>;
 }
+
+/// What a generator knows beyond its chunks: structures and biomes to find, structures to
+/// place and animals of new chunks. A generator plugin may provide it beside `api`.
+///
+/// Positions are blocks. Answers travel as bytes in the formats of the `orewyn-world`
+/// crate (`codec`), and no bytes means that there is nothing. Each answer depends on the
+/// seed and the arguments only, and reads nothing of the world.
+///
+/// orewyn:contract engine exclusive
+interface structures {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// What `/locate` answers: the nearest structure, or biome when `biome` is true, that
+  /// `sought` (an ID, or a tag that starts with `#`) means: `encode_found`.
+  find: func(target: world-handle, seed: s64, biome: bool, sought: string, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
+
+  /// The nearest start of `structure`, within `radius` placement cells: `encode_spawn`.
+  /// `host:structures/query` asks this. An error when there is no such structure.
+  locate: func(target: world-handle, seed: s64, structure: string, x: s32, y: s32, z: s32, radius: s32) -> result<list<u8>, string>;
+
+  /// The blocks, block entities and entities of a start of `structure` in the chunk of the
+  /// position, for `/place structure`: `encode_built`.
+  place: func(target: world-handle, seed: s64, structure: string, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
+
+  /// Whether a new chunk comes with the animals of its biome.
+  animals: func(target: world-handle) -> result<bool, string>;
+}

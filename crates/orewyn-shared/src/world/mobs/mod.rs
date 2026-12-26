@@ -1,5 +1,7 @@
 //! What a plugin asks of `host:entities/write.drive`, with its byte form.
 
+use crate::world::prelude::*;
+
 use crate::world::physics::Drive;
 
 mod fuse;
@@ -21,6 +23,28 @@ pub use tame::Tame;
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.
 /// Vanilla's mobs stay under 1; the bound keeps the collision sweep of one tick small.
 pub const MAX_DRIVE: f32 = 4.0;
+
+/// What `host:entities/read.entities` answers for one entity of a plugin, as the last tick
+/// left it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MobState {
+    /// The plugin's number for it.
+    pub number: u32,
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// Where it is.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// Its velocity, in blocks a tick.
+    pub velocity: [f64; 3],
+    /// Whether it stands on a block.
+    pub on_ground: bool,
+    /// Its health; `None` for a type that has none.
+    pub health: Option<f32>,
+    /// Its components, by their IDs, each with its row.
+    pub components: Vec<(String, Vec<u8>)>,
+}
 
 /// What steers one mob of a plugin, until the next one for it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -54,7 +78,6 @@ impl MobDrive {
 
 #[cfg(test)]
 mod tests {
-    use alloc::vec::Vec;
 
     use super::*;
     use crate::world::db::{decode, encode};
