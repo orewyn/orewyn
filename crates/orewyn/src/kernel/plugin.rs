@@ -3,10 +3,10 @@
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
 use crate::kernel::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
-use crate::model::{RegionKey, Section};
 
 use crate::kernel::reload::{Code, Prepared, StateEntry};
 
+pub use crate::kernel::plugin_hook::Hook;
 pub use crate::kernel::plugin_input::{
     BusMessage, ColumnInput, QueryInput, ScopeContext, WorldEvent,
 };
@@ -239,32 +239,4 @@ pub trait PluginInstance: Send {
             "the plugin has no region hooks".to_owned(),
         ))
     }
-}
-
-/// A region hook ([ADR 0069](../../docs/adr/0069-merge-and-split-hooks.md)).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Hook<'a> {
-    /// The copy is merged into another: return its state.
-    MergeOut,
-    /// Another copy was merged into this one.
-    MergeIn {
-        /// The region that merged away.
-        from: RegionKey,
-        /// What its `merge-out` returned.
-        state: &'a [u8],
-    },
-    /// The region splits: return what the new region needs.
-    SplitOut {
-        /// The new region.
-        into: RegionKey,
-        /// The sections that go to it.
-        sections: &'a [Section],
-    },
-    /// This copy is the new region of a split.
-    SplitIn {
-        /// The region that was split.
-        from: RegionKey,
-        /// What its `split-out` returned.
-        state: &'a [u8],
-    },
 }
