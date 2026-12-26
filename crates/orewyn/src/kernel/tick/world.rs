@@ -1,7 +1,11 @@
 //! The steps of a tick that move the worlds: what stands still while the
 //! instance is paused, between the events and the plugin systems.
 
+use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
+
+/// A step of the simulation and its name in the step times.
+type Step = (&'static str, fn(&mut State));
 
 impl State {
     /// Ticks the worlds. While they are paused, chunks still load and stream
@@ -19,18 +23,21 @@ impl State {
             self.tick_weather();
         }
         self.poll_locate();
+        self.poll_placements();
         if !paused {
             self.tick_tickets();
         }
         let writes = self.autosaves();
         self.chunks.values_mut().for_each(|c| c.autosave = writes);
         let autosave = self.begin_autosave();
-        let changed = self.tick_chunks_and_runs(autosave);
-        for (world, report) in &changed {
-            self.wake_loaded(world, &report.ready);
-        }
-        self.follow_cameras();
-        self.stream_chunks(&changed);
+        self.timed("chunks", |st| {
+            let changed = st.tick_chunks_and_runs(autosave);
+            for (world, report) in &changed {
+                st.wake_loaded(world, &report.ready);
+            }
+            st.follow_cameras();
+            st.stream_chunks(&changed);
+        });
         if paused {
             self.skip_block_ticks();
         } else {
@@ -40,41 +47,56 @@ impl State {
     }
 
     fn simulate(&mut self) {
-        self.tick_portals();
-        self.push_carts();
-        self.tick_boats();
-        self.find_touching();
-        self.shut_lost_lids();
-        self.tick_blocks();
-        self.tick_dispensers();
-        self.tick_structure_signals();
-        self.tick_block_entities();
-        self.tick_detectors();
-        self.tick_spawning();
-        self.tick_wounds();
-        self.tick_mob_effects();
-        self.tick_leashes();
-        self.tick_hunting();
-        self.tick_anger();
-        self.tick_native_mobs();
-        self.tick_life();
-        self.tick_living();
-        self.tick_drops();
-        self.tick_mob_pickup();
-        self.tick_lightning();
-        self.tick_projectiles();
-        self.tick_hoppers();
-        self.count_time();
-        self.tick_contacts();
-        self.tick_sunburn();
-        self.tick_environment();
-        self.tick_status_effects();
-        self.tick_hunger();
-        self.tick_flight();
-        self.tick_rest();
-        self.tick_spread();
-        self.tick_compasses();
-        self.tick_advancements();
+        for (name, step) in Self::SIMULATION {
+            self.timed(name, *step);
+        }
+    }
+
+    /// The steps of the simulation, in the order they run.
+    const SIMULATION: &[Step] = &[
+        ("portals", Self::tick_portals),
+        ("push_carts", Self::push_carts),
+        ("boats", Self::tick_boats),
+        ("find_touching", Self::find_touching),
+        ("shut_lost_lids", Self::shut_lost_lids),
+        ("blocks", Self::tick_blocks),
+        ("dispensers", Self::tick_dispensers),
+        ("structure_signals", Self::tick_structure_signals),
+        ("block_entities", Self::tick_block_entities),
+        ("detectors", Self::tick_detectors),
+        ("spawning", Self::tick_spawning),
+        ("wounds", Self::tick_wounds),
+        ("mob_effects", Self::tick_mob_effects),
+        ("leashes", Self::tick_leashes),
+        ("hunting", Self::tick_hunting),
+        ("anger", Self::tick_anger),
+        ("native_mobs", Self::tick_native_mobs),
+        ("life", Self::tick_life),
+        ("living", Self::tick_living),
+        ("drops", Self::tick_drops),
+        ("mob_pickup", Self::tick_mob_pickup),
+        ("lightning", Self::tick_lightning),
+        ("projectiles", Self::tick_projectiles),
+        ("hoppers", Self::tick_hoppers),
+        ("count_time", Self::count_time),
+        ("contacts", Self::tick_contacts),
+        ("sunburn", Self::tick_sunburn),
+        ("environment", Self::tick_environment),
+        ("status_effects", Self::tick_status_effects),
+        ("hunger", Self::tick_hunger),
+        ("flight", Self::tick_flight),
+        ("rest", Self::tick_rest),
+        ("spread", Self::tick_spread),
+        ("compasses", Self::tick_compasses),
+        ("advancements", Self::tick_advancements),
+    ];
+
+    /// Runs `work` and records how long it took under `step`.
+    pub(super) fn timed<T>(&mut self, step: &'static str, work: impl FnOnce(&mut Self) -> T) -> T {
+        let began = clock::now();
+        let out = work(self);
+        self.stats.steps.add(step, began.elapsed());
+        out
     }
 
     /// Paths and sensors, which answer about the world after its changes.

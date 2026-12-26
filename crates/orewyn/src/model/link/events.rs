@@ -145,6 +145,11 @@ pub enum EdgeEvent {
         /// What it found.
         found: crate::model::directory::Lookup,
     },
+    /// A thread of a `/place structure` answered, in a replay.
+    Placed {
+        /// Which placement.
+        ticket: u64,
+    },
     /// The database answered a plugin.
     Database(Box<crate::model::reply::HostReply>),
     /// A structure search of a plugin ended.

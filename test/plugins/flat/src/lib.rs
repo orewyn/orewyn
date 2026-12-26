@@ -37,16 +37,16 @@ fn state(name: &str) -> Result<u32, String> {
     read::state_id(name)
 }
 
-#[orewyn::provides("orewyn:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.2")]
 impl Flat {
-    fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+    fn statuses(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
     }
 
     fn generate(
         &mut self,
         _world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         chunk: Vec<u8>,
         status: u8,
         _neighbours: Vec<u8>,
@@ -84,11 +84,11 @@ impl Flat {
         Ok(encode_chunk(&chunk))
     }
 
-    fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
+    fn dimension_types(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<String, String> {
         Ok("minecraft:overworld\nminecraft:the_nether\nminecraft:the_end".to_string())
     }
 
-    fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
+    fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         // ponytail: the spawn point of an overworld; another dimension sets `spawn`.
         Ok(encode_spawn(Some((0, OVERWORLD_TOP + 1, 0))))
     }

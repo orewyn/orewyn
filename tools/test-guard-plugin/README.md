@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn-test-guard
 
 A project's cloud threads do not run the hooks of a repository's `.claude/settings.json`. They do load the plugins of the owner's claude.ai account, so this plugin runs [`.claude/test-guard.sh`](../../.claude/test-guard.sh) from the checkout ([ADR i0479](../../docs/adr/i0479-test-only-the-changed-files.md)).

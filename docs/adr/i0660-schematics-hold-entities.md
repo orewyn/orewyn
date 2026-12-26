@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A schematic export dropped the entities of its box, and no plugin call could place an armour stand or an item frame with what it holds ([issue 660](https://github.com/orewyn/orewyn/issues/660)). Satchel, not the SDK, pastes blocks now ([ADR i0552](i0552-the-sdk-stands-without-satchel.md)), but it can only place what the host lets a plugin place.
+A schematic export dropped the entities of its box, and no plugin call could place an armour stand or an item frame with what it holds ([issue 660](https://github.com/orewyn/orewyn/issues/660)). cooper, not the SDK, pastes blocks now ([ADR i0552](i0552-the-sdk-stands-without-cooper.md)), but it can only place what the host lets a plugin place.
 
 ## Decision
 

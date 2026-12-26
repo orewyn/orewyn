@@ -17,6 +17,8 @@ use crate::plugin::host::routed::RoutedProvider;
 /// So a world-scope or region-scope generator answers from a copy of its own, at instance
 /// scope, which gets no events or ticks ([ADR 0351](../../../../docs/adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
 const OWN_COPY: &str = "orewyn:world-gen/api";
+/// Answered by the same copy, as it answers for the same worlds.
+const ALSO_OWN: &str = "orewyn:world-gen/structures";
 
 /// The copy behind [`OWN_COPY`], if `manifest` needs one at this scope.
 pub(super) fn own_copy(
@@ -51,7 +53,10 @@ pub(super) fn provide_all(
             },
             |c| c.version.to_owned(),
         );
-        let own = from.own.as_ref().filter(|_| contract == OWN_COPY);
+        let own = from
+            .own
+            .as_ref()
+            .filter(|_| contract == OWN_COPY || contract == ALSO_OWN);
         let provider: Arc<dyn crate::plugin::contracts::DynContract> =
             match from.cell.as_ref().or(own) {
                 Some(cell) => Arc::new(WasmProvider {

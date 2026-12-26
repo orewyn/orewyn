@@ -12,6 +12,11 @@ interface read {
   /// `kind` without `minecraft:`; empty when there is none.
   entity: func(target: world-handle, number: u32) -> result<string, string>;
 
+  /// Every entity of this plugin in a world, by number: its place, velocity, health
+  /// and components, as the last tick left them. The bytes are the SDK's list of
+  /// `MobState`.
+  entities: func(target: world-handle) -> result<list<u8>, string>;
+
   /// The bytes of a component of the entity; empty when the entity or the
   /// component is not there.
   component: func(target: world-handle, number: u32, component: string) -> result<list<u8>, string>;

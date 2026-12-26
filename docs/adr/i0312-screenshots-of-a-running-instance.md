@@ -4,11 +4,11 @@ Status: accepted
 
 ## Context
 
-An agent that builds a place with [loft](https://github.com/orewyn/loft) wants a picture with real textures and light. The [client check](0600-the-client-check-drives-the-real-client.md) already drives the real client, but only on an instance it starts, through fixed steps.
+An agent that builds a place with [mortise](https://github.com/orewyn/mortise) wants a picture with real textures and light. The [client check](0600-the-client-check-drives-the-real-client.md) already drives the real client, but only on an instance it starts, through fixed steps.
 
 ## Decision
 
-`cargo xtask screenshot` uses the same downloads, launcher and Java agent to join an instance that is already running, as the player `loft_camera`. It starts no instance, changes no world and moves no player: whoever wants another view moves `loft_camera`, for example with loft's `camera` tool.
+`cargo xtask screenshot` uses the same downloads, launcher and Java agent to join an instance that is already running, as the player `orewyn_camera`. It starts no instance, changes no world and moves no player: whoever wants another view moves `orewyn_camera`, for example with mortise's `camera` tool.
 
 With `--follow` the client stays joined and takes one screenshot for each path on standard input, so the camera can move in between. A screenshot waits until the client has built every section it can see and no chunk has come or gone for three seconds. The HUD is hidden.
 

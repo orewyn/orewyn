@@ -22,6 +22,7 @@ fn commands() -> CommandEnv {
     let access = Access::default();
     access.live().set(Setting::MaxPlayers(u32::MAX));
     CommandEnv {
+        replaying: false,
         access: Arc::new(access),
         ..CommandEnv::default()
     }

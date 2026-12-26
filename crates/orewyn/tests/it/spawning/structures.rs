@@ -18,9 +18,9 @@ use common::building::{joined, plain, registry_id, world};
 use common::flat::{Flat, flat};
 
 /// The flat world, with one structure over every chunk around the player.
-struct Built {
-    flat: Arc<Flat>,
-    id: &'static str,
+pub(crate) struct Built {
+    pub(crate) flat: Arc<Flat>,
+    pub(crate) id: &'static str,
 }
 
 impl WorldGenerator for Built {

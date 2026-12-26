@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn documentation
 
 | Folder | Contents |
@@ -21,7 +26,7 @@ Design topics:
 - [protocol.md](design/protocol.md): primitive types, limits, schema and codegen
 - [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
 - [database.md](design/database.md): the shared database of the plugins, namespaces and migrations
-- [satchel design](https://github.com/orewyn/satchel/blob/main/docs/design/satchel.md), in orewyn/satchel: the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
+- [cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md), in orewyn/cooper: the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
 - [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
 - [events.md](design/events.md): the event pipeline
 - [riding.md](design/riding.md): riding, and boats: who moves them and what is not built
@@ -46,7 +51,7 @@ Design topics:
 
 Guides:
 
-- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [telemetry](guides/sdk/telemetry.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [blocks with behaviour](guides/sdk/blocks.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/satchel/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
+- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [telemetry](guides/sdk/telemetry.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [blocks with behaviour](guides/sdk/blocks.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/cooper/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
 - [telemetry.md](guides/telemetry.md): logs, metrics and traces with Prometheus or an OpenTelemetry collector, and what to watch
 - [operations.md](guides/operations.md): the log, the plugin profiler, RCON, the management protocol, crash reports and redaction
 - [replay.md](guides/replay.md): record ticks and run them again

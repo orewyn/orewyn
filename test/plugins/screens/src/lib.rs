@@ -18,8 +18,7 @@ impl Screens {
         if what == "sign" {
             return ctx.open_sign_editor(player, 3, ["first", "", "", ""]);
         }
-        let next =
-            Text::plain("[Next]").on_click(7, "page two", 1, Duration::from_secs(60));
+        let next = Text::plain("[Next]").on_click(7, "page two", 1, Duration::from_secs(60));
         ctx.open_book(player, &[next, Text::plain("The end")])
     }
 

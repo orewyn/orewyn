@@ -307,6 +307,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-horde"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-http"
 version = "0.0.2"
 dependencies = [

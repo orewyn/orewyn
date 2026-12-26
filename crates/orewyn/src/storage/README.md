@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::storage
 
 Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, the converter and what the formats share are at the root ([ADR 0190](../../../../docs/adr/0190-the-storage-crate-and-the-converter.md)); the upgrade of old world data is the module `upgrade` ([ADR 0218](../../docs/adr/0218-fewer-crates.md)).

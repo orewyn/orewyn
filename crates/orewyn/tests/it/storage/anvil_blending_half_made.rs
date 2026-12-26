@@ -54,6 +54,7 @@ fn a_half_made_old_chunk_keeps_its_terrain_and_ticks_its_border() {
         world: "orewyn:world".to_owned(),
         seed: 12_345,
         structures: false,
+        dimension: "minecraft:overworld".to_owned(),
         preset: Preset::Normal,
     };
     generator.use_storage(&world, Arc::<AnvilStorage>::clone(&storage));

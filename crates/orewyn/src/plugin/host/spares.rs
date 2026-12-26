@@ -3,8 +3,10 @@
 //! calls the plugin does not wait for a chunk
 //! ([ADR i1505](../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
 //!
-//! `generate` is a pure function of its arguments, so which copy answers cannot change a chunk.
-//! A spare answers every call of it, with the deadline of a job: no tick waits. There are never
+//! Every function of `orewyn:world-gen/api` and `orewyn:world-gen/structures` is a pure
+//! function of its arguments, so which copy answers cannot change an answer. A spare answers
+//! every call of them, with the deadline of a job: a search or a spawn point can take seconds
+//! ([ADR i1614](../../docs/adr/i1614-plugin-generators-get-their-world-and-time.md)). There are never
 //! more spares than calls that ran at the same time, which the counts of threads bound.
 //! A plugin with state hooks keeps its one copy: a spare would not have its state.
 //!
@@ -13,9 +15,11 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread::{self, ThreadId};
 
 use crate::kernel::ScopeContext;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::{Manifest, PluginId};
 
@@ -29,7 +33,7 @@ pub(crate) fn room(
     threads: &crate::config::RegionSettings,
 ) -> usize {
     let workers = match threads.workers {
-        0 => std::thread::available_parallelism().map_or(1, usize::from),
+        0 => thread::available_parallelism().map_or(1, usize::from),
         n => n as usize,
     };
     let beside = match threads.generation_threads {
@@ -40,14 +44,24 @@ pub(crate) fn room(
         .iter()
         .filter(|m| enabled.contains(&m.id) && m.provides.contains_key(world_gen_api::INFO.id))
         .count();
-    generators * (workers + beside)
+    // And one each for the tick and a search of a command or of a plugin beside it.
+    generators * (workers + beside + 3)
 }
 
 #[derive(Default)]
 struct State {
     /// The code to copy, with the limits of a job. `None`: the plugin takes no spares.
     code: Option<Arc<Shared>>,
-    idle: Vec<Copy>,
+    /// Each with the thread that it answered last.
+    idle: Vec<(ThreadId, Copy)>,
+}
+
+/// Takes the spare that answered `thread` last, or else any. What a copy keeps of the chunks
+/// that it made helps the next ones near them, and a thread stays with its tiles.
+fn take<T>(idle: &mut Vec<(ThreadId, T)>, thread: ThreadId) -> Option<T> {
+    let own = idle.iter().rposition(|(last, _)| *last == thread);
+    let at = own.or_else(|| idle.len().checked_sub(1))?;
+    Some(idle.swap_remove(at).1)
 }
 
 /// The spare copies of one plugin.
@@ -91,7 +105,8 @@ impl Spares {
         drop(old);
     }
 
-    /// Answers a call to `generate`. `None`: the call is not one that a spare may answer.
+    /// Answers a call to a generator contract, all of whose functions are pure. `None`: the
+    /// call is not one that a spare may answer.
     pub(crate) fn call(
         &self,
         contract: &str,
@@ -99,12 +114,14 @@ impl Spares {
         function: &str,
         args: &[Value],
     ) -> Option<Result<Value, ContractError>> {
-        if contract != world_gen_api::INFO.id || function != "generate" {
+        if contract != world_gen_api::INFO.id && contract != structures_api::INFO.id {
             return None;
         }
+        let thread = thread::current().id();
         let (code, idle) = {
             let mut state = self.lock();
-            (Arc::clone(state.code.as_ref()?), state.idle.pop())
+            let code = Arc::clone(state.code.as_ref()?);
+            (code, take(&mut state.idle, thread))
         };
         let copy = match idle {
             Some(copy) => Ok(copy),
@@ -133,7 +150,7 @@ impl Spares {
         } else {
             let mut state = self.lock();
             if state.code.as_ref().is_some_and(|c| Arc::ptr_eq(c, &code)) {
-                state.idle.push(copy);
+                state.idle.push((thread, copy));
             }
         }
         Some(answer)

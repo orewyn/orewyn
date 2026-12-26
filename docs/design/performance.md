@@ -340,6 +340,9 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 - A move that no plugin watches is not an event.
 - The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins that do not listen have region copies. A tick with 1, 64 and 1,024 such copies took 35, 92 and 1,058 µs before and 30, 27 and 89 µs after (one run each).
+- Float maths in a plugin costs no check for NaN values any more ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
+- Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
+- The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
 ### A walking player with vanilla physics (0.2.0)
@@ -381,6 +384,31 @@ CPU for each tick, whole instance:
 - A cow costs about 7 µs a tick.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The scenario stops at 4 players until that is fixed.
 - Vanilla is not measured under this load.
+
+### Speedup per core
+
+`core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([guide](../guides/benchmarks.md#speedup-per-core), [ADR i1599](../adr/i1599-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
+
+| Work | Target on 4 cores |
+|---|---|
+| Plugins | at least 3 times as fast as on 1 |
+| The simulation of several worlds | at least 2.5 times as fast as on 1 |
+
+Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients on the same machine, bench profile with the `metrics` feature, median of 3 runs:
+
+| Step | ms a tick on 1 worker | Speedup on 2 | Speedup on 4 |
+|---|---|---|---|
+| whole tick | 12.64 | 1.02 | 1.15 |
+| `living` (mob physics) | 3.04 | 1.00 | 1.13 |
+| `native_mobs` (goals and paths) | 2.59 | 1.01 | 1.12 |
+| `send` | 1.86 | 0.92 | 1.03 |
+| `systems` (plugin ticks) | 1.79 | 1.22 | 1.45 |
+| `environment` | 1.04 | 1.01 | 1.12 |
+| `find_touching` | 0.60 | 1.01 | 1.21 |
+| `blocks` | 0.43 | 0.99 | 1.10 |
+| `contacts` | 0.35 | 1.00 | 1.12 |
+
+The simulation runs on one thread, so its speedup of 1.0 to 1.2 is the noise of the measurement: the other threads of the instance get more room with more workers. The plugins reach 1.45.
 
 ### Temporary worlds from templates (0.1.3)
 

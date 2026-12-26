@@ -8,7 +8,7 @@ The scope of 0.2.1 asks for structure block data with block entities in `host:bl
 
 ## Decision
 
-- `satchel::structure` reads the file, beside the schematic reader. `Ctx::place` of the SDK resolves its palette and queues it as a large build.
+- `cooper::structure` reads the file, beside the schematic reader. `Ctx::place` of the SDK resolves its palette and queues it as a large build.
 - No new host call: the host already takes blocks and block entities.
 
 Rejected: a host call that takes the file. The instance would parse a plugin's bytes, and the file would have to fit the limits of one tick.

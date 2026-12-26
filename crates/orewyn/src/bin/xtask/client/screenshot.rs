@@ -1,5 +1,5 @@
 //! `cargo xtask screenshot`: join a running offline instance with the real client as
-//! `loft_camera` and save what it sees. It starts no instance and moves no player
+//! `orewyn_camera` and save what it sees. It starts no instance and moves no player
 //! (ADR i0312).
 
 use std::io::{BufRead, Write};
@@ -12,8 +12,8 @@ use super::driver::Driver;
 use super::launch::{self, JOIN_LIMIT, Session};
 use crate::{flag_value, vanilla, workspace_root};
 
-/// The name loft's `camera` tool moves.
-const PLAYER: &str = "loft_camera";
+/// The name mortise's `camera` tool moves.
+const PLAYER: &str = "orewyn_camera";
 const ADDRESS: &str = "127.0.0.1:25565";
 /// A software renderer takes about this much longer for every few chunks of distance.
 const DISTANCE: u32 = 8;

@@ -53,6 +53,7 @@ fn line(stats: &KernelStats, alloc: AllocStats, last: bool) -> String {
         "unix_ms": unix_ms,
         "tick": stats.ticks(),
         "tick_ns": stats.take_tick_ns(),
+        "steps_ns": stats.steps().take(),
         "mobs": stats.gauges().mobs,
         "save_failures": stats.saves().failures(),
         "disk_usable_bytes": stats.saves().usable_space(),

@@ -36,6 +36,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
             max_worlds: 1,
             bus_payload: 0,
             bus_per_tick: 0,
+            entities: 1024,
         },
     ));
     let report = std::fs::read_to_string(
@@ -132,4 +133,16 @@ fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
         .expect("a spare of the new copy answers");
     assert_eq!(after, made);
     assert_eq!(provider.spares.idle(), 1);
+}
+
+#[test]
+fn a_thread_gets_the_spare_that_it_used_last() {
+    let other = std::thread::spawn(|| std::thread::current().id())
+        .join()
+        .unwrap();
+    let own = std::thread::current().id();
+    let mut idle = vec![(own, 'a'), (other, 'b')];
+    assert_eq!(super::take(&mut idle, own), Some('a'));
+    assert_eq!(super::take(&mut idle, own), Some('b'));
+    assert_eq!(super::take(&mut idle, own), None);
 }

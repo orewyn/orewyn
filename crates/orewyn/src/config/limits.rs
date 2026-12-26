@@ -27,6 +27,9 @@ pub struct LimitsFile {
     pub bus_payload_bytes: u32,
     /// Most bus messages that one copy sends in one tick.
     pub bus_messages_per_tick: u32,
+    /// Most entities that one plugin has, over all worlds, the mobs of its spawn rules
+    /// included; 1 to 1000000.
+    pub entities: u32,
 }
 
 impl Default for LimitsFile {
@@ -40,6 +43,7 @@ impl Default for LimitsFile {
             max_copies: 256,
             bus_payload_bytes: 64 * 1024,
             bus_messages_per_tick: 1024,
+            entities: 1024,
         }
     }
 }
@@ -63,6 +67,8 @@ pub struct PluginLimits {
     pub bus_payload_bytes: u32,
     /// Most bus messages that one copy sends in one tick.
     pub bus_messages_per_tick: u32,
+    /// Most entities of one plugin.
+    pub entities: u32,
 }
 
 impl PluginLimits {
@@ -79,6 +85,10 @@ impl PluginLimits {
         self
     }
 }
+
+/// Above any number that a tick can run, and it bounds what one plugin makes the instance
+/// hold.
+const MAX_ENTITIES: u32 = 1_000_000;
 
 /// Half a tick at 20 TPS: the hard deadline stays under it.
 const HALF_TICK_MS: u64 = 25;
@@ -111,6 +121,9 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
             "must be at least 1",
         ));
     }
+    if f.entities == 0 || f.entities > MAX_ENTITIES {
+        return Err(bad("plugin-limits.entities", "must be 1 to 1000000"));
+    }
     for (key, n) in [
         ("plugin-limits.max-copies", f.max_copies),
         ("plugin-limits.bus-payload-bytes", f.bus_payload_bytes),
@@ -132,6 +145,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         max_copies: f.max_copies,
         bus_payload_bytes: f.bus_payload_bytes,
         bus_messages_per_tick: f.bus_messages_per_tick,
+        entities: f.entities,
     })
 }
 

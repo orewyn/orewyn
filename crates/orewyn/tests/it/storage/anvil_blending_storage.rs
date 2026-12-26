@@ -10,7 +10,7 @@ use orewyn_shared::world::{Chunk, ChunkPos};
 use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
 
 /// `chunk` as an upgrade leaves a chunk of an older version, with its `blending_data`.
-fn upgraded(codec: &ChunkCodec, chunk: &Chunk) -> Chunk {
+pub(crate) fn upgraded(codec: &ChunkCodec, chunk: &Chunk) -> Chunk {
     with_sections(codec, chunk, -4, 20)
 }
 

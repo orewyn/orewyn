@@ -28,7 +28,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
 | The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds the old name or a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
-| No Satchel | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names Satchel and no Rust file uses its paths ([ADR i0552](../adr/i0552-the-sdk-stands-without-satchel.md)) |
+| No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR i0552](../adr/i0552-the-sdk-stands-without-cooper.md)) |
 | Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |

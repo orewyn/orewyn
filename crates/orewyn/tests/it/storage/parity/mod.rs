@@ -148,6 +148,7 @@ impl Case {
     fn world(&self, seed: i64) -> WorldCtx {
         WorldCtx {
             structures: false,
+            dimension: "minecraft:overworld".to_owned(),
             preset: Preset::Normal,
             world: self.name.to_owned(),
             seed,
@@ -168,6 +169,7 @@ impl Case {
             world: self.name.to_owned(),
             seed,
             structures: false,
+            dimension: "minecraft:overworld".to_owned(),
             preset,
         })
     }

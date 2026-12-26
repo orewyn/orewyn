@@ -19,6 +19,7 @@ fn worlds(handles: &SharedHandles) -> Arc<Worlds> {
         max_worlds: 1,
         bus_payload: 0,
         bus_per_tick: 0,
+        entities: 1024,
     };
     Arc::new(Worlds::new(
         handles.clone(),

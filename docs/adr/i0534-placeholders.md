@@ -12,7 +12,7 @@ Scoreboards, chat and menus show data of other plugins, but with contracts each 
 - The owner pushes a value when it changes. A read never calls the owner, so it has no deadline, no trap, no call cycle and no restriction in decide or across scopes.
 - A write applies with the other changes of the tick, so what a read sees does not depend on which copy ran first.
 - Values are one line of plain text. A value stays until it is changed or cleared, the player leaves, or its plugin is disabled, removed or replaced by a reload.
-- The SDK fills `{vendor:plugin/name|fallback}` in a text. A tag for Satchel's `text::markup` is left to Satchel.
+- The SDK fills `{vendor:plugin/name|fallback}` in a text. A tag for cooper's `text::markup` is left to cooper.
 
 ## Consequences
 

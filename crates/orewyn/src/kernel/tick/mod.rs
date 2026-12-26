@@ -150,6 +150,10 @@ pub(crate) struct State {
     pub functions: crate::kernel::commands::function::FunctionState,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
+    /// The structures that are placed beside the ticks.
+    pub(crate) placements: crate::kernel::commands::Placements,
+    /// What the command line that runs now started and answers later.
+    pub(crate) held: Option<crate::kernel::commands::Held>,
     /// The day cycle of each world.
     pub clocks: crate::kernel::clock::Clocks,
     /// The game rules of each world.
@@ -184,8 +188,10 @@ impl State {
         self.stats.set_tick(self.tick);
         self.worlds.set_timer_tick(self.tick);
         self.apply_added_keys();
-        tracing::info_span!("minecraft.tick.prepare").in_scope(|| self.prepare());
+        tracing::info_span!("minecraft.tick.prepare")
+            .in_scope(|| self.timed("prepare", Self::prepare));
         let events = tracing::info_span!("minecraft.tick.events").entered();
+        let events_began = crate::kernel::replay::clock::now();
         let first = self.raise_all();
         let insp = Arc::clone(&self.inspector);
         let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
@@ -215,10 +221,13 @@ impl State {
                 }
             })
             .collect();
+        self.stats.steps.add("events", events_began.elapsed());
         drop(events);
         let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
-        tracing::info_span!("minecraft.tick.systems").in_scope(|| self.run_systems());
+        tracing::info_span!("minecraft.tick.systems")
+            .in_scope(|| self.timed("systems", Self::run_systems));
         let send = tracing::info_span!("minecraft.tick.send").entered();
+        let send_began = crate::kernel::replay::clock::now();
         self.settle_traps();
         self.apply_requests();
         self.let_go();
@@ -229,6 +238,7 @@ impl State {
         self.tick_senses();
         self.track_entities();
         self.count_item_flow();
+        self.stats.steps.add("send", send_began.elapsed());
         drop(send);
         let save = tracing::info_span!("minecraft.tick.save").entered();
         self.autosave_players();

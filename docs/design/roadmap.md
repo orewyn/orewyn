@@ -16,7 +16,7 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - 0.0.8: Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/0.0.8.md)). Done.
 - 0.0.9: Agent skills for building plugins, kept current by a drift check. A plugin can be a foundation and an extension at once ([prompt](../milestones/0.0.9.md)). Done.
 - 0.0.10: Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path; runs beside 0.1.0 ([prompt](../milestones/0.0.10.md)). Done.
-- 0.0.11: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `satchel`; runs beside 0.1.0 after 0.0.10 ([prompt](../milestones/0.0.11.md)). Done.
+- 0.0.11: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `cooper`; runs beside 0.1.0 after 0.0.10 ([prompt](../milestones/0.0.11.md)). Done.
 - 0.0.12: Client events for plugins: movement and ping, swing, dig, place, held slot, custom payloads, menus, operator levels. Raised on the critical path; runs beside 0.1.x ([prompt](../milestones/0.0.12.md)).
 
 ## 0.1.x Worlds
@@ -69,8 +69,8 @@ Each prompt ends with the choices that the planner made. The owner can change an
 ## 0.2.x Blocks and players
 
 - 0.2.0: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.0.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in, and so are recorded vanilla traces, fluids, climbing, block effects, elytra and creative flight in `vanilla:physics` and the `player-walk` benchmark. A session with a vanilla client is not.
-- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `satchel` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/0.2.1.md) lists what is open.
-- 0.2.2: Inventories, items, crafting, containers. Menus for `satchel` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)). In progress: the inventory, containers, crafting and its stations, furnaces, campfires, tools and cancellable container events are in; the [prompt](../milestones/0.2.2.md) lists what is open.
+- 0.2.1: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [0.0.12](../milestones/0.0.12.md). Setting blocks in bounded batches, for `cooper` ([0.0.11](../milestones/0.0.11.md)) ([prompt](../milestones/0.2.1.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/0.2.1.md) lists what is open.
+- 0.2.2: Inventories, items, crafting, containers. Menus for `cooper` moved to [0.0.12](../milestones/0.0.12.md) ([prompt](../milestones/0.2.2.md)). In progress: the inventory, containers, crafting and its stations, furnaces, campfires, tools and cancellable container events are in; the [prompt](../milestones/0.2.2.md) lists what is open.
 - 0.2.3: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue, the random tick dispatcher, growth and decay and gravity blocks are built). Nether and End portals (built, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md)) ([prompt](../milestones/0.2.3.md)).
 - 0.2.4: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [0.0.12](../milestones/0.0.12.md). The running day cycle, moved from 0.5.2 because mob spawning needs it ([prompt](../milestones/0.2.4.md)). Partly built: chat, the commands and the day cycle; the [prompt](../milestones/0.2.4.md) lists what is open.
 
@@ -78,7 +78,7 @@ Result: a playable creative server, ready for minigames.
 
 ## 0.3.x Entities and mobs
 
-- 0.3.0: Entity framework: tracking, spatial grid, item entities, experience. Display entities, for holograms in `satchel` ([prompt](../milestones/0.3.0.md)).
+- 0.3.0: Entity framework: tracking, spatial grid, item entities, experience. Display entities, for holograms in `cooper` ([prompt](../milestones/0.3.0.md)).
 - 0.3.1: Combat: damage stages, health, hunger, death, respawn. Attack and interact entity events ([prompt](../milestones/0.3.1.md)).
 - 0.3.2: AI foundation: native pathfinding, goals and brains, spawning, mob caps ([prompt](../milestones/0.3.2.md)).
 - 0.3.3: Passive overworld mobs, one plugin each ([prompt](../milestones/0.3.3.md)).

@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("entity", true), ("component", true)],
+    functions: &[("entity", true), ("entities", true), ("component", true)],
 };
 
 /// The contract `host:entities/read`.
@@ -33,6 +33,12 @@ pub trait EntitiesRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn entity(&self, target: Handle, number: u32) -> Result<String, ContractError>;
+    /// `entities`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn entities(&self, target: Handle) -> Result<Vec<u8>, ContractError>;
     /// `component`.
     ///
     /// # Errors
@@ -58,6 +64,12 @@ impl EntitiesRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.entity(target, number)
+    }
+    fn entities(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.entities(target)
     }
     fn component(
         &self,
@@ -85,6 +97,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.entity(target, number).map(Value::from)
             }
+            "entities" => {
+                let mut a = Args::new("entities", args);
+                let target = a.handle()?;
+                a.done()?;
+                self.0.entities(target).map(Value::from)
+            }
             "component" => {
                 let mut a = Args::new("component", args);
                 let target = a.handle()?;
@@ -107,6 +125,9 @@ impl EntitiesRead for Proxy {
             self.0
                 .call("entity", vec![Value::from(target), Value::from(number)])?,
         )
+    }
+    fn entities(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("entities", vec![Value::from(target)])?)
     }
     fn component(
         &self,
