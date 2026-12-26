@@ -125,6 +125,13 @@ impl Worlds {
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 
+    /// The handles of every player who is online.
+    pub(crate) fn online(&self) -> Vec<Handle> {
+        let dir = self.dir.read().ok();
+        let players = dir.iter().flat_map(|d| d.player_client.iter());
+        players.map(|(e, _)| self.handles.ensure(*e)).collect()
+    }
+
     /// The client row of a player.
     ///
     /// # Errors

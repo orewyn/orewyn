@@ -395,6 +395,7 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `online() -> Vec<u8>`
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
@@ -584,6 +585,8 @@ Version 0.5.0; implemented by the host.
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> (f64, f64, f64)`
 - `time(target: Handle) -> u64`
+- `game-time(target: Handle) -> u64`
+- `seed(target: Handle) -> i64`
 - `dimension(target: Handle) -> String`
 - `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`

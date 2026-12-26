@@ -12,6 +12,19 @@ pub(crate) fn greet(ctx: &Ctx, one: PlayerHandle, all: &[PlayerHandle]) -> Resul
     Ok(format!("greeted {one} of {}", all.join(", ")))
 }
 
+/// Says who is online, and the seed and age of the sender's world.
+pub(crate) fn census(ctx: &Ctx, cmd: &Command) -> Result<String, Error> {
+    let online = ctx.online_players()?.into_iter();
+    let mut names = online
+        .map(|p| ctx.player_name(p))
+        .collect::<Result<Vec<_>, _>>()?;
+    names.sort_unstable();
+    let world = ctx.world(cmd.world())?;
+    let aged = ctx.game_time(world)? > 0;
+    let seed = ctx.seed(world)?;
+    Ok(format!("{} seed {seed} aged {aged}", names.join(", ")))
+}
+
 /// Puts stone at a point.
 pub(crate) fn mark(ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
     let world = ctx.world(cmd.world())?;
