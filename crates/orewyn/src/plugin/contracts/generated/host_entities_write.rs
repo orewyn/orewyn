@@ -11,6 +11,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("spawn", true),
+        ("spawn-mob", true),
         ("restore", true),
         ("restore-tagged", true),
         ("remove-restored", true),

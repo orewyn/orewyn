@@ -75,6 +75,7 @@ impl State {
         ("native_mobs", Self::tick_native_mobs),
         ("life", Self::tick_life),
         ("living", Self::tick_living),
+        ("riders", Self::carry_on_bodies),
         ("drops", Self::tick_drops),
         ("mob_pickup", Self::tick_mob_pickup),
         ("lightning", Self::tick_lightning),

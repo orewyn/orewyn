@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use orewyn_shared::world::MobBody;
 use uuid::Uuid;
 
 use super::Entity;
@@ -57,7 +58,13 @@ impl State {
         });
     }
 
-    fn spawn_owned(&mut self, key: EntityKey, kind: &str, position: [f64; 3], rotation: [f32; 2]) {
+    fn spawn_owned(
+        &mut self,
+        key: EntityKey,
+        kind: &str,
+        (position, rotation): ([f64; 3], [f32; 2]),
+        body: Option<MobBody>,
+    ) {
         let loaded = self.worlds.row(&key.world).is_some();
         let Some(kind) = EntityKind::by_name(kind).filter(|_| loaded) else {
             self.worlds.forget_entities(|k| *k == key);
@@ -67,6 +74,7 @@ impl State {
         let mut entity = Entity::new(key.world.clone(), uuid_of(&key, id), kind, position);
         entity.rotation = rotation;
         entity.owner = Some(key.clone());
+        entity.body = body.map(Box::new);
         self.entities.owned.insert(key, id);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
@@ -81,9 +89,10 @@ impl State {
             kind,
             position,
             rotation,
+            body,
         } = change
         {
-            self.spawn_owned(key, &kind, position, rotation);
+            self.spawn_owned(key, &kind, (position, rotation), body);
             return;
         }
         let Some(&id) = self.entities.owned.get(&key) else {
@@ -140,6 +149,9 @@ impl State {
 
     /// The health of a mob that no hit reached: its type's, by the world's native mobs.
     fn full_health(&self, e: &Entity) -> Option<f32> {
+        if let Some(body) = &e.body {
+            return Some(body.health);
+        }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
         mobs.health(e.kind.info()?.name, e.tame.is_some())
     }

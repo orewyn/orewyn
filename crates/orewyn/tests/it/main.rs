@@ -139,6 +139,7 @@ mod melee_weapons;
 mod metrics;
 mod mobs;
 mod mobs_anger;
+mod mobs_body;
 mod mobs_breeding;
 mod mobs_events;
 mod mobs_fish;

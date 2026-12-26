@@ -164,7 +164,7 @@ pub struct SavedState {
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<SavedNatural>,
     /// The plugin that spawned it.
-    pub owner: Option<SavedOwner>,
+    pub owner: Option<super::SavedOwner>,
     /// What plugins store on it, as `host:data` answers it.
     pub values: Vec<u8>,
 }
@@ -180,17 +180,6 @@ pub struct SavedNatural {
     pub age: u32,
     /// Ticks since a player was last near.
     pub idle: u32,
-}
-
-/// The plugin that an entity is of.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub struct SavedOwner {
-    /// The plugin ID.
-    pub plugin: String,
-    /// The plugin's number for the entity.
-    pub number: u32,
-    /// Its components: ID, schema version and row.
-    pub components: Vec<(String, u32, Vec<u8>)>,
 }
 
 impl SavedEntity {

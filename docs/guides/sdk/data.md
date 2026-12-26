@@ -508,7 +508,7 @@ Vanilla opens a world that holds values and keeps its own data. It keeps the val
 
 ## Entities of a plugin
 
-A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them, one at a time with `ctx.entity` or all of a world with `ctx.entities`. A plugin has at most `plugin-limits.entities` of them, 1,024 unless the admin sets another number. To make such an entity walk and choose what to do, see [mobs](mobs.md).
+A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them, one at a time with `ctx.entity` or all of a world with `ctx.entities`. A plugin has at most `plugin-limits.entities` of them, 1,024 unless the admin sets another number. To make such an entity walk and choose what to do, or give it [a body that can be hurt](mobs.md#a-body), see [mobs](mobs.md).
 
 ```rust
 use orewyn::prelude::*;

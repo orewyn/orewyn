@@ -27,6 +27,8 @@ mod data;
 #[cfg(orewyn_worlds)]
 mod many;
 #[cfg(orewyn_worlds)]
+mod mob;
+#[cfg(orewyn_worlds)]
 mod transform;
 
 #[cfg(orewyn_worlds)]

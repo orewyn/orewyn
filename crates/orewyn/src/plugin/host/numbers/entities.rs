@@ -8,7 +8,7 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::kind;
+use crate::plugin::host::host_entities::{body, kind, living_kind};
 use crate::plugin::host::host_npcs::{npc, pose};
 
 #[derive(ComponentType, Lift, Lower)]
@@ -92,6 +92,7 @@ fn many<T>(
 pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Pose = (Id, u32, f64, f64, f64, f32, f32);
     type Spawn = (Id, u32, String, f64, f64, f64, f32, f32);
+    type SpawnMob = (Id, u32, String, f64, f64, f64, f32, f32, f32, String);
     Some(match import.function {
         "entity" => import.answer(|call, (w, number): (Id, u32)| {
             let (worlds, by) = call.at([w])?;
@@ -125,9 +126,23 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 kind,
                 position,
                 rotation,
+                body: None,
             };
             change(worlds, &by, w, number, spawn)
         }),
+        "spawn-mob" => import.answer(
+            |call, (w, number, name, x, y, z, yaw, pitch, health, loot): SpawnMob| {
+                let (worlds, by) = call.at([w])?;
+                let (position, rotation) = pose([x, y, z], [yaw, pitch])?;
+                let spawn = EntityChange::Spawn {
+                    kind: living_kind(&name)?,
+                    position,
+                    rotation,
+                    body: Some(body(health, loot)?),
+                };
+                change(worlds, &by, w, number, spawn)
+            },
+        ),
         "teleport" => import.answer(|call, (w, number, x, y, z, yaw, pitch): Pose| {
             let (worlds, by) = call.at([w])?;
             change(worlds, &by, w, number, teleport([x, y, z], [yaw, pitch])?)
