@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-Exclusion: the data/vanilla/ directory is not part of the Software and is not
-covered by this licence. It is not in the repository: cargo xtask extract-data
-creates it. It contains data from Minecraft, owned by Mojang. The project grants
-no rights to that data. Its use must follow the Minecraft EULA and the Mojang
-usage guidelines.
