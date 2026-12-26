@@ -1,6 +1,6 @@
 # Screenshot a running instance
 
-`cargo xtask screenshot` joins a running instance with the Minecraft 26.4.1 client as `loft_camera` and saves what that player sees ([ADR i0312](../adr/i0312-screenshots-of-a-running-instance.md)).
+`cargo xtask screenshot` joins a running instance with the Minecraft 26.4.1 client as `orewyn_camera` and saves what that player sees ([ADR i0312](../adr/i0312-screenshots-of-a-running-instance.md)).
 
 ```sh
 cargo xtask screenshot --accept-eula --java /path/to/jdk-25/bin/java \
@@ -13,13 +13,13 @@ The instance must run with `online-mode = false`, because the client has no acco
 
 ## Choose the view
 
-The task moves no player. `loft_camera` joins where an instance puts a player of that name: at the spawn point the first time, and where it left afterwards. To look from somewhere else, an operator or a plugin moves it while it is joined:
+The task moves no player. `orewyn_camera` joins where an instance puts a player of that name: at the spawn point the first time, and where it left afterwards. To look from somewhere else, an operator or a plugin moves it while it is joined:
 
 ```sh
 cargo xtask screenshot --accept-eula --follow
 ```
 
-With `--follow` the task prints `joined`, then reads one PNG path per line. For each it waits for the chunks, saves the screenshot and prints `saved <path>`. Type on the instance's console between two lines, for example `gamemode spectator loft_camera` and `tp loft_camera 0 120 0 45 30`. End the input (Ctrl-D) to close the client.
+With `--follow` the task prints `joined`, then reads one PNG path per line. For each it waits for the chunks, saves the screenshot and prints `saved <path>`. Type on the instance's console between two lines, for example `gamemode spectator orewyn_camera` and `tp orewyn_camera 0 120 0 45 30`. End the input (Ctrl-D) to close the client.
 
 ## Options
 

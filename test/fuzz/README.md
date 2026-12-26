@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn-fuzz
 
 Purpose: fuzz targets for the generated packet codecs, one for each state and direction, and for the plugin manifest. Each target reads a VarInt packet ID and a body. Decoding must never panic, and a body that decodes must re-encode to bytes that decode and encode to the same bytes.

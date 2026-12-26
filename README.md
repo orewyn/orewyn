@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="docs/brand/orewyn-wordmark-on-light.svg" width="360">
+</picture>
+
 # orewyn
 
 orewyn is an open-source Minecraft server platform, written from scratch in Rust.

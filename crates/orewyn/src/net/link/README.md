@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::net::link
 
 Purpose: the link between two instances of one cluster. It moves opaque messages and knows no meaning of any of them: the proxy protocol (0.6.0), cluster services (0.6.2) and the proxy pair (0.6.3) put their own messages on it.

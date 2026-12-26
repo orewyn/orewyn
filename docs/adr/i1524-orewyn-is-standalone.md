@@ -8,7 +8,7 @@ The owner: orewyn is standalone, and plugins and the SDK are additions to it. Co
 
 ## Decision
 
-This repository names no plugin or product built on orewyn and depends on none ([principles](../design/principles.md#standalone)). Capabilities that such a product asked for stay, as generic host capabilities. The standards check refuses the names of the known products in every tracked file, beside its refusal of a Satchel dependency ([ADR i0552](i0552-the-sdk-stands-without-satchel.md)); the check is the one file that spells them. The record of a plugin that left this repository (ADR 0640) is deleted: its history is in git and in that plugin's own repository.
+This repository names no plugin or product built on orewyn and depends on none ([principles](../design/principles.md#standalone)). Capabilities that such a product asked for stay, as generic host capabilities. The standards check refuses the names of the known products in every tracked file, beside its refusal of a cooper dependency ([ADR i0552](i0552-the-sdk-stands-without-cooper.md)); the check is the one file that spells them. The record of a plugin that left this repository (ADR 0640) is deleted: its history is in git and in that plugin's own repository.
 
 ## Consequences
 

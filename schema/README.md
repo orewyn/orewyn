@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # Packet schema
 
 `schema/java/` describes every packet of the Java Edition release that orewyn targets. It is the single source of truth for packets ([ADR 0004](../docs/adr/0004-schema-is-source-of-truth.md)). `cargo xtask codegen` turns it into `crates/orewyn/src/protocol/generated/`, one Rust file per packet and per shared type.

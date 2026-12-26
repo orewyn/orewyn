@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin could put a player NPC in a world ([ADR 0485](0485-player-npcs.md)) but not give it items or make it move. Hits and uses of NPCs are already `orewyn:player/attack` and `interact-entity` ([ADR i0959](i0959-hit-and-use-events-name-any-entity.md)). The `Npc` type that describes one lives in `orewyn/satchel`, and a spawn of a number that is there replaces it.
+A plugin could put a player NPC in a world ([ADR 0485](0485-player-npcs.md)) but not give it items or make it move. Hits and uses of NPCs are already `orewyn:player/attack` and `interact-entity` ([ADR i0959](i0959-hit-and-use-events-name-any-entity.md)). The `Npc` type that describes one lives in `orewyn/cooper`, and a spawn of a number that is there replaces it.
 
 ## Decision
 
@@ -17,4 +17,4 @@ A plugin could put a player NPC in a world ([ADR 0485](0485-player-npcs.md)) but
 
 ## Consequences
 
-`orewyn/satchel` needs no change. Changing the name tag or the viewer skin spawns the NPC again for those who see it, under a new entity ID. A plugin that wants an NPC to keep looking at a viewer turns it again when it moves or comes back into view; `orewyn/satchel#39` builds on that.
+`orewyn/cooper` needs no change. Changing the name tag or the viewer skin spawns the NPC again for those who see it, under a new entity ID. A plugin that wants an NPC to keep looking at a viewer turns it again when it moves or comes back into view; `orewyn/cooper#39` builds on that.
