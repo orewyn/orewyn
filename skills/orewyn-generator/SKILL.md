@@ -1,6 +1,6 @@
 ---
 name: orewyn-generator
-description: Use when writing an orewyn world generator as a plugin: implementing orewyn:world-gen/api with orewyn::chunks, the status plan, block state IDs, heightmaps, spawn, the config that picks it, and how it is tested.
+description: Use when writing an orewyn world generator as a plugin: implementing orewyn:world-gen/api with orewyn::chunks, the status plan, block state IDs, heightmaps, spawn, structures that are found and placed, old chunks to blend with, the config that picks it, and how it is tested.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -43,7 +43,10 @@ impl Flat {
 - `dimension_types` returns the IDs that the generator fills, one on each line (`minecraft:overworld`, `minecraft:the_nether`, `minecraft:the_end`). A world with another `type` stops the start. Read the height from `chunk.dimension` (`min_y`, `height`, `sky_light`); the Nether and the End start at y 0.
 - A plan lists steps with the neighbour radius each reads; the kernel loads those neighbours and the generator never asks for a chunk. A flat world needs radius 0.
 - `generate` runs beside the ticks, on copies of the plugin that are there for it, one for each call at the same time, so it sees nothing that an event handler or an earlier call left in memory. A plugin with state hooks keeps one copy, makes one chunk at a time under the hard deadline, and holds up a tick that calls it meanwhile. At world or region scope these copies are separate from the per-world or per-region ones and share no memory with them.
-- The spawn point of a plugin generator is not asked before the plugins load: set `spawn` in the config.
+- The spawn point of a plugin generator is asked once the plugins have loaded, for a world whose config and storage give none.
+- Entities: `chunk.add_entity(compound)` (vanilla keys, `id` and `Pos`). Block entities: `chunk.block_entities`, with the type under `id`. Structure starts: `chunk.set_saved("structures", tag)`.
+- `/locate`, `/place structure` and `host:structures/query`: also provide `orewyn:world-gen/structures@0.1` (`find`, `locate`, `place`, `animals`; answers with `encode_found`, `encode_spawn`, `encode_built` of `orewyn::chunks::codec`). `test/plugins/landmarks` is the example.
+- Blending: `orewyn::old_chunks::old(world, x, z)` with `host:old-chunks/read`.
 - A world that names a generator no plugin provides stops the start.
 
 ## A map baked into the plugin

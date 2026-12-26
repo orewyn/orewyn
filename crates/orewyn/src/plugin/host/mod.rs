@@ -50,6 +50,7 @@ mod host_links;
 mod host_loot;
 mod host_menus;
 mod host_npcs;
+mod host_old_chunks;
 mod host_packs;
 mod host_placeholders;
 mod host_players;

@@ -83,6 +83,8 @@ pub struct Worlds {
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The storage of each world that has one, for `host:old-chunks`.
+    old_chunks: old_chunks::Storages,
     /// The advancements and statistics that plugins reach.
     progress: advancements::Progress,
     /// The facts of blocks and items that `host:registry` answers with.
@@ -170,6 +172,7 @@ mod entities;
 mod http;
 mod new;
 mod npcs;
+mod old_chunks;
 mod op;
 mod paths;
 mod rays;

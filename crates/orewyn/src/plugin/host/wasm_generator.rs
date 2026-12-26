@@ -1,6 +1,7 @@
 //! A world generator that is a WebAssembly plugin: the typed [`WorldGenerator`] over the
 //! `orewyn:world-gen/api` contract and the bytes of `orewyn_shared::world::codec`.
 //!
+//! One that provides `orewyn:world-gen/structures` too is searchable ([ADR i1529](../../docs/adr/i1529-plugin-generators-answer-searches.md)).
 //! The server makes one for each world whose `generator` is a plugin ID. The plugins load after
 //! that, so it is bound to the contract registry later; a call before then is an error.
 //!
@@ -16,41 +17,58 @@ use std::time::Duration;
 
 use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::{ContractError, Handle, Registry};
-use orewyn_shared::world::codec::{
-    Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours,
-};
-use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator, check_dimension};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::Chunk;
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 
 use crate::plugin::host::BootError;
+use structures_api::WorldGenStructures;
 use world_gen_api::WorldGenApi;
 
-/// How often a busy call is tried again, and how long to wait between tries.
+mod binding;
+mod generator;
+mod searches;
+
+pub(crate) use binding::{bind_all, prepare_worlds};
+
 const TRIES: u32 = 20_000;
 const PAUSE: Duration = Duration::from_micros(250);
 
 struct Bound {
     api: Arc<dyn WorldGenApi>,
     handles: SharedHandles,
+    structures: Option<Arc<dyn WorldGenStructures>>,
 }
+
+/// Moves the entities of a generated chunk out of its opaque part.
+pub type TakeEntities = fn(&mut Chunk);
 
 /// A generator by a plugin of the instance.
 pub struct WasmGenerator {
     plugin: String,
     bound: OnceLock<Bound>,
-    /// The worlds that name this generator, with their dimension types.
-    worlds: Mutex<Vec<(WorldCtx, String)>>,
+    /// The worlds that name this generator.
+    worlds: Mutex<Vec<Served>>,
+    take_entities: TakeEntities,
+}
+
+/// A world of a generator.
+struct Served {
+    ctx: WorldCtx,
+    dimension_type: String,
+    needs_spawn: bool, // neither the config nor storage gives the spawn point
 }
 
 impl WasmGenerator {
     /// A generator that is provided by `plugin`, once the plugins have loaded.
     #[must_use]
-    pub fn new(plugin: &str) -> Arc<Self> {
+    pub fn new(plugin: &str, take_entities: TakeEntities) -> Arc<Self> {
         Arc::new(Self {
             plugin: plugin.to_owned(),
             bound: OnceLock::new(),
             worlds: Mutex::default(),
+            take_entities,
         })
     }
 
@@ -61,11 +79,15 @@ impl WasmGenerator {
     }
 
     /// Records a world that uses the generator, to check its dimension type once it is bound.
-    pub fn serves(&self, world: &WorldCtx, dimension_type: &str) {
+    pub fn serves(&self, world: &WorldCtx, dimension_type: &str, needs_spawn: bool) {
         self.worlds
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push((world.clone(), dimension_type.to_owned()));
+            .push(Served {
+                ctx: world.clone(),
+                dimension_type: dimension_type.to_owned(),
+                needs_spawn,
+            });
     }
 
     /// Binds the generator to the provider in the registry.
@@ -89,19 +111,34 @@ impl WasmGenerator {
                 provider.map_or_else(String::new, |p| format!(" (`{p}` does)")),
             )));
         };
+        let ours = registry.provider_of(structures_api::INFO.id).as_deref() == Some(&self.plugin);
         let _ = self.bound.set(Bound {
             api,
             handles: handles.clone(),
+            structures: structures_api::get(registry).filter(|_| ours),
         });
         let worlds = self
             .worlds
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for (world, dimension_type) in worlds.iter() {
-            check_dimension(self, &self.plugin, world, dimension_type)
+        for served in worlds.iter() {
+            check_dimension(self, &self.plugin, &served.ctx, &served.dimension_type)
                 .map_err(BootError::Kernel)?;
         }
         Ok(())
+    }
+
+    /// Each world that needs its spawn point from the generator, with what it answers now.
+    fn spawns(&self) -> Vec<binding::WorldSpawn> {
+        let worlds = self
+            .worlds
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        worlds
+            .iter()
+            .filter(|served| served.needs_spawn)
+            .map(|served| (served.ctx.world.clone(), self.spawn(&served.ctx)))
+            .collect()
     }
 
     fn call<T>(
@@ -121,68 +158,5 @@ impl WasmGenerator {
             }
         }
         Err(format!("the generator `{}` stayed busy", self.plugin))
-    }
-}
-
-/// Binds each generator to its plugin.
-///
-/// # Errors
-///
-/// When a plugin is not the provider that a world names.
-pub(crate) fn bind_all(
-    generators: &[Arc<WasmGenerator>],
-    registry: &Registry,
-    handles: &SharedHandles,
-) -> Result<(), BootError> {
-    generators
-        .iter()
-        .try_for_each(|g| g.bind(registry, handles))
-}
-
-impl WorldGenerator for WasmGenerator {
-    fn plan(&self, world: &WorldCtx) -> StatusPlan {
-        self.call(world, |api, h| api.statuses(h))
-            .and_then(|b| StatusPlan::decode(&b).map_err(|e| e.to_string()))
-            .unwrap_or_else(|e| {
-                tracing::error!(
-                    plugin.id = %self.plugin,
-                    exception.message = %e,
-                    "the generator gave no plan"
-                );
-                StatusPlan::single(Status::Empty)
-            })
-    }
-
-    fn generate(
-        &self,
-        world: &WorldCtx,
-        chunk: Chunk,
-        status: Status,
-        neighbours: &[NeighbourRef<'_>],
-    ) -> Result<Chunk, String> {
-        let bytes = encode_chunk(&chunk);
-        let near: Vec<Neighbour> = neighbours
-            .iter()
-            .map(|n| Neighbour {
-                dx: n.dx,
-                dz: n.dz,
-                chunk: encode_chunk(n.chunk),
-            })
-            .collect();
-        let near = encode_neighbours(&near);
-        let out = self.call(world, |api, h| {
-            api.generate(h, world.seed, bytes.clone(), status as u8, near.clone())
-        })?;
-        decode_chunk(&out).map_err(|e| e.to_string())
-    }
-
-    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        let bytes = self.call(world, |api, h| api.spawn(h, world.seed)).ok()?;
-        decode_spawn(&bytes).ok().flatten()
-    }
-
-    fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
-        let types = self.call(world, |api, h| api.dimension_types(h))?;
-        Ok(types.lines().map(str::to_owned).collect())
     }
 }

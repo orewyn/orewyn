@@ -23,6 +23,8 @@ pub const CLUSTER: &str = "host:cluster/services";
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
 /// The contract that the linker answers with the extracted vanilla data.
 pub(crate) const VANILLA_DATA: &str = "host:vanilla-data/files";
+/// The contract of the old chunks that a generator blends with.
+pub(crate) const OLD_CHUNKS: &str = "host:old-chunks/read";
 /// The contract that sends HTTP requests.
 pub(crate) const HTTP_SEND: &str = "host:http/send";
 
@@ -62,6 +64,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:progress/write", "host:progress/write"),
     (REGISTRY, "host:registry/read"),
     (VANILLA_DATA, "host:vanilla-data/read"),
+    (OLD_CHUNKS, "host:old-chunks/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
@@ -108,6 +111,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:rays/query"
             | REGISTRY
             | VANILLA_DATA
+            | OLD_CHUNKS
             | TELEMETRY
             | INSTANCE
     )
