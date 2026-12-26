@@ -10,6 +10,8 @@ pub mod config;
 pub mod edge;
 pub mod extraction;
 #[cfg(feature = "instance")]
+pub(crate) mod flat;
+#[cfg(feature = "instance")]
 pub mod instance;
 #[cfg(feature = "instance")]
 pub mod kernel;

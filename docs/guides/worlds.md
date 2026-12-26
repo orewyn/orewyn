@@ -1,6 +1,6 @@
 # Worlds
 
-An instance runs one or more worlds. A world has a name, a spawn point and its players. With no `[worlds."..."]` table the instance has the default world `orewyn:world`: the vanilla overworld (`vanilla:overworld`), saved as Anvil in `worlds/world` (`vanilla:anvil`) and lit as vanilla lights it (`vanilla:lighting`). A table that you write keeps exactly the keys that you write, so an empty table is a void world.
+An instance runs one or more worlds. A world has a name, a spawn point and its players. With no `[worlds."..."]` table the instance has the default world `orewyn:world`: the [flat world](#the-flat-world) of the core (`orewyn:flat`), saved as Anvil in `worlds/world` (`vanilla:anvil`) and lit as vanilla lights it (`vanilla:lighting`). A table that you write keeps exactly the keys that you write, so an empty table is a void world.
 
 ## Configure worlds
 
@@ -26,8 +26,8 @@ spawn = [0.5, 100.0, 0.5]
   | `storage` | A built-in storage: `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage`. A plugin cannot provide one ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Empty: chunks stay in memory. Needs `path`. |
   | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
   | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
-  | `biome` | The biome of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
-  | `flat` | The settings of the `flat` preset, a table. |
+  | `biome` | The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
+  | `flat` | The settings of the `flat` preset, a table. `orewyn:flat` takes its `layers`. |
   | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept on entry, and a new player gets the `gamemode` key. |
@@ -35,17 +35,38 @@ spawn = [0.5, 100.0, 0.5]
   | `spawn` | `[x, y, z]`. Missing: the generator finds the spawn point; without a generator it is `[0.5, 64.0, 0.5]`. |
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
-- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
+- A world with a `generator`, `storage`, `lighting` or `physics` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:overworld`, `vanilla:nether`, `vanilla:end`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
 - `vanilla:overworld` makes terrain, surface, caves and biomes for the seed, block for block as vanilla does. Features (ores, trees, plants and the rest) are placed, though not yet block for block as vanilla; every vanilla structure type places its blocks. It needs `data/vanilla` (`cargo xtask extract-data`). It is slower than vanilla (see [performance](../design/performance.md#vanillaoverworld-010)), so a large new area takes a while to fill in, and the first join of a new world waits a few seconds. Which of two features wins at a chunk border depends only on the seed and the place, not on how the world was explored ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). With no `spawn`, the spawn point is the one that vanilla's search finds for the seed, which looks at the finished chunk, so it can be on top of a tree.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks) and `unload-delay` (600 ticks). Chunks are generated and lit on threads beside the ticks, `generation-threads` in the `[tick]` table (as many as the cores): set fewer when the instance shares the machine or its container has a CPU quota. The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
-- With no world table the instance has one world, `orewyn:world`, the vanilla world above. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
+- With no world table the instance has one world, `orewyn:world`, the flat world above. If `worlds/world` already holds a world that was made another way, such as a vanilla overworld, the instance uses `vanilla:overworld` for it. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
 - `default` must name a configured world. It can stay empty when only one world is configured.
 - The config is refused if it lists more than `max` worlds. The join packet lists the persistent worlds as dimension names.
 - Worlds from the config are persistent. A plugin with `host:worlds/manage` creates temporary worlds and unloads them; it cannot unload a persistent world or the default world. Unloading a world first moves its players to the default world.
+
+## The flat world
+
+`orewyn:flat` is the generator of the core: the same layers and biome in every chunk, with no features, lakes or structures ([ADR i1527](../adr/i1527-the-core-has-a-flat-generator.md)). It works for every dimension type and needs no plugin.
+
+```toml
+[worlds."orewyn:world"]
+generator = "orewyn:flat"
+storage   = "vanilla:anvil"
+path      = "worlds/world"
+lighting  = "vanilla:lighting"
+physics   = "vanilla:physics"
+biome     = "minecraft:desert"      # default: minecraft:plains
+
+[worlds."orewyn:world".flat]
+layers = ["minecraft:bedrock", "3*minecraft:sandstone", "minecraft:sand"]
+```
+
+- Without `flat.layers` the world is bedrock, two dirt and grass.
+- `features`, `lakes`, `structure-sets` and a `preset` other than `flat` stop the start.
+- Anvil and Linear worlds keep the layers and the biome, and a stored one wins over the config.
 
 ## World presets
 
