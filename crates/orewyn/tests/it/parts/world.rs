@@ -25,7 +25,7 @@ fn day(client: &TestClient) -> i64 {
 }
 
 #[tokio::test]
-async fn without_daylight_the_sun_stands_still_and_a_bed_does_nothing() {
+async fn without_daylight_the_sun_stands_still() {
     let instance = started("survival", "vanilla:daylight").await;
     let mut ann = stand(&instance, "Ann", 0.5).await;
     seen(&mut ann, 1_500).await;
@@ -36,13 +36,20 @@ async fn without_daylight_the_sun_stands_still_and_a_bed_does_nothing() {
     instance.command("time set night");
     seen(&mut ann, 500).await;
     assert_eq!(day(&ann), 13_000);
+    instance.shutdown().await;
+}
 
+#[tokio::test]
+async fn without_sleep_a_bed_does_nothing() {
+    let instance = started("survival", "vanilla:sleep").await;
+    let mut ann = stand(&instance, "Ann", 0.5).await;
+    instance.command("time set night");
     bed(&instance, "red_bed");
     seen(&mut ann, 300).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 1_500).await;
     assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    assert_eq!(day(&ann), 13_000);
+    assert!(!said(&got, "sleep.skipping_night"), "{got:?}");
     instance.shutdown().await;
 }
 

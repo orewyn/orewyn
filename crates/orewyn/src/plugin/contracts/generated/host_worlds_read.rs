@@ -16,6 +16,8 @@ pub const INFO: ContractInfo = ContractInfo {
         ("kind", true),
         ("spawn", true),
         ("time", true),
+        ("dimension", true),
+        ("clock", true),
         ("weather", true),
         ("difficulty", true),
         ("rule", true),

@@ -5,7 +5,7 @@ use crate::plugin::contracts::ContractError;
 use orewyn_shared::world::seed_from_text;
 use wasmtime::component::{ComponentType, Lift, Lower};
 
-use super::{Call, Id, Import, handle};
+use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_world_settings::{border_center, border_harm, border_size};
 use crate::plugin::host::host_worlds::{done_unit, given, point};
@@ -137,7 +137,7 @@ fn creating(import: Import<'_, '_>, saved: bool) -> Option<wasmtime::Result<()>>
                 },
             )
         }
-        _ => return None,
+        _ => return rest::worlds(import),
     })
 }
 

@@ -23,5 +23,9 @@ pub const INFO: ContractInfo = ContractInfo {
         ("set-attribute", true),
         ("reset-attribute", true),
         ("set-velocity", true),
+        ("sleep", true),
+        ("wake", true),
+        ("set-respawn-point", true),
+        ("clear-respawn-point", true),
     ],
 };

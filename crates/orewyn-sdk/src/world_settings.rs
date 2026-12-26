@@ -56,6 +56,15 @@ impl Difficulty {
     }
 }
 
+/// How the day clock of a world runs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldClock {
+    /// Ticks of day time for each tick of the world.
+    pub rate: f32,
+    /// Whether the clock stands still.
+    pub paused: bool,
+}
+
 /// The world border as it is now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorldBorder {

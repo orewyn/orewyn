@@ -17,6 +17,8 @@ mod bed;
 mod blocks;
 mod night;
 mod phantom;
+mod plugin;
+pub use plugin::RestChange;
 mod point;
 pub(crate) use point::Spot;
 mod wake;
@@ -71,6 +73,12 @@ impl Rest {
         self.points
             .get(&player)
             .is_some_and(|old| old.dimension == point.dimension && old.pos == point.pos)
+    }
+
+    fn is_taken(&self, world: &str, head: Pos) -> bool {
+        self.asleep
+            .values()
+            .any(|a| a.world == world && a.bed == head)
     }
 
     pub(crate) fn is_asleep(&self, player: EntityId) -> bool {

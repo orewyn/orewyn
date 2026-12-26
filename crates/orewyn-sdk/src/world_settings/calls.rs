@@ -4,7 +4,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use core::fmt::Display;
 
-use super::{BorderHarm, Difficulty, WorldBorder};
+use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
 use crate::ctx::Ctx;
 use crate::display::Weather;
 use crate::error::Error;
@@ -25,6 +25,29 @@ impl Ctx {
     /// When the handle is not a world.
     pub fn set_world_time(&mut self, world: WorldHandle, day_time: u64) -> Result<(), Error> {
         Ok(manage::set_time(world.to_wit(), day_time)?)
+    }
+
+    /// The dimension type of a world, such as `minecraft:the_nether`. Needs
+    /// `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn dimension(&self, world: WorldHandle) -> Result<String, Error> {
+        Ok(read::dimension(world.to_wit())?)
+    }
+
+    /// How the day clock of a world runs. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn world_clock(&self, world: WorldHandle) -> Result<WorldClock, Error> {
+        let row = read::clock(world.to_wit())?;
+        Ok(WorldClock {
+            rate: row.rate,
+            paused: row.paused,
+        })
     }
 
     /// The weather of a world. Needs `host:worlds/read`.
