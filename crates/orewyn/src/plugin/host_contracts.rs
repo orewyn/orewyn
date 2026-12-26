@@ -92,6 +92,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:http/serve", "host:http/serve"),
     (HTTP_SEND, "host:http/send"),
     (INSTANCE, "host:instance/read"),
+    ("host:instance/manage", "host:instance/manage"),
     (VIEWS, "host:views/read"),
     ("host:data/read", "host:data/read"),
     ("host:data/write", "host:data/write"),

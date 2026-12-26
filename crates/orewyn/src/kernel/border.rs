@@ -90,7 +90,8 @@ impl State {
         for world in self.worlds.list() {
             let mut border = self.border_of(&world);
             let id = id_of(&self.commands.borders, &world);
-            if border.status() != Status::Stationary && ticked.insert(id.to_owned()) {
+            let moves = border.status() != Status::Stationary && !self.ticking.stands();
+            if moves && ticked.insert(id.to_owned()) {
                 border.tick();
                 self.borders.all.insert(id.to_owned(), border);
                 self.borders.moved.insert(id.to_owned());
