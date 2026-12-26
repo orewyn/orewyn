@@ -22,6 +22,8 @@ pub(crate) fn census(ctx: &Ctx, cmd: &Command) -> Result<String, Error> {
     let world = ctx.world(cmd.world())?;
     let aged = ctx.game_time(world)? > 0;
     let seed = ctx.seed(world)?;
+    let here = ctx.world_of(cmd.player()?)? == world;
+    let aged = aged && here;
     Ok(format!("{} seed {seed} aged {aged}", names.join(", ")))
 }
 
