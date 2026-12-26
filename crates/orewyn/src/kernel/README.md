@@ -64,4 +64,6 @@ Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the rando
 
 `store/staged.rs` keeps what the steps of each world do to the store and the handle table until the step ends, and gives each world its own entity IDs ([ADR i1646](../../../../docs/adr/i1646-worlds-take-entity-ids-from-a-stock.md)). A step spawns, changes and removes entities through `State::staged`, never through `State::store`.
 
+`split` takes the tables that are keyed by player apart by world and puts them back, the first step to worlds that tick side by side: a `Part` names the worlds, and each table implements `Split` with a pattern that names every field. A debug build does this in every tick ([ADR i1649](../../../../docs/adr/i1649-split-the-state-by-world.md)).
+
 `reads` publishes what plugins read of entities in the next tick. Each map stays, and a tick writes only what the entity table and the store say changed, so an entity that stands still costs nothing; a debug build compares each map with one built from nothing ([ADR i1591](../../../../docs/adr/i1591-publish-what-changed.md)).

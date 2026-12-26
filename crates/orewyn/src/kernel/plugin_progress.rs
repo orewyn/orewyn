@@ -4,6 +4,7 @@
 
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::wire::Body;
+use crate::kernel::split::{Part, Split, rows};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Announcement;
@@ -170,5 +171,40 @@ impl State {
             self.announce(player, &announcement);
         }
         Applied::Ok(Vec::new())
+    }
+}
+
+#[allow(
+    clippy::unneeded_field_pattern,
+    reason = "a new field must say how it splits"
+)]
+impl Split for News {
+    fn split(&mut self, part: &Part) -> Self {
+        let Self {
+            statistics,
+            completed,
+            revoked,
+            // The tick thread fills and empties it around the events.
+            asked: _,
+        } = self;
+        Self {
+            statistics: rows(statistics, |row| part.has(row.0)),
+            completed: rows(completed, |row| part.has(row.0)),
+            revoked: revoked.split(part),
+            asked: Vec::new(),
+        }
+    }
+
+    fn join(&mut self, other: Self) {
+        let Self {
+            statistics,
+            completed,
+            revoked,
+            asked,
+        } = other;
+        self.statistics.extend(statistics);
+        self.completed.extend(completed);
+        self.revoked.join(revoked);
+        self.asked.extend(asked);
     }
 }

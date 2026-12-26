@@ -123,8 +123,7 @@ impl State {
                 let kind = data.and_then(|d| d.damage_type(kind));
                 let kind = kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
                 let spoils = self.spoils(id, killer);
-                self.melee.numbered += 1;
-                let seq = self.melee.numbered;
+                let seq = self.melee.numbered.take();
                 let call = MobDeathCall {
                     entity,
                     killer: killer

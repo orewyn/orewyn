@@ -20,6 +20,7 @@ mod phantom;
 mod plugin;
 pub use plugin::RestChange;
 mod point;
+mod split;
 pub(crate) use point::Spot;
 mod wake;
 
