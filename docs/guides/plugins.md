@@ -199,7 +199,8 @@ The instance does not start, and names the plugins and the contract, when:
 - a plugin requires a contract that nobody provides, or only at another version;
 - the dependency graph has a cycle;
 - two plugins provide an exclusive contract;
-- two plugins set the same field of an event, or two define the same component or event;
+- two plugins set the same field of an event, or two define the same component;
+- two installed plugins define the same event, also when one is off (remove one of them);
 - a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
@@ -331,6 +332,7 @@ Read the log:
 | `reload refused, nothing changed: <why>` | A check failed. Fix the files; the next change starts a new try. |
 | `the reload was rolled back and nothing changed: <step>: <why>` | A save, a restore, a migration or the budget failed. |
 | `reload applied between two ticks` | Done. `took` is the pause. |
+| `the kernel has not answered a reload, so the next one waits` | No tick has started for 10 s after a set was ready. Later changes apply after the answer. Find out why the tick loop stalls. |
 | `the plugin has no state hooks` | The plugin loses its memory state at a reload. |
 | `package loaded from the cache, nothing compiled` | The cache was used; the other line, `compiled and cached`, is a cold start. |
 

@@ -55,7 +55,7 @@ impl WorldGenerator for Line {
     }
 }
 
-fn world(dust: bool) -> ChunkWorld {
+pub(super) fn world(dust: bool) -> ChunkWorld {
     let data = Path::new(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../data/vanilla/26.4.1"

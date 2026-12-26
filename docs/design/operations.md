@@ -42,7 +42,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - `profiler start` and `stop` report the time, calls, memory and traps of each plugin. It runs in the tick loop and costs one check for each call while off ([ADR-0304](../adr/ADR-0304-the-plugin-profiler.md)).
 - One source feeds `--metrics-out` and the OpenTelemetry instruments, which go to the Prometheus endpoint and over OTLP ([ADR-0542](../adr/ADR-0542-metrics-are-opentelemetry-instruments.md)).
 - Failing saves and a nearly full disk warn operators, count in the metrics and make a stop exit with status 1 ([ADR-0332](../adr/ADR-0332-warn-operators-of-failing-saves-and-a-full-disk.md)).
-- On Unix a generated or imported config file has mode 0600 and a new log file 0640. A start warns of a secret file that other users can read ([ADR-0535](../adr/ADR-0535-owner-only-config-and-logs.md)).
+- On Unix a generated or imported config file has mode 0600 and a new log file 0640. A start warns of a secret file that other users can read ([ADR-0535](../adr/ADR-0535-owner-only-config-and-logs.md)), also of a cluster key or database. A new cluster database has mode 0600 ([ADR-0628](../adr/ADR-0628-owner-only-cluster-databases.md)).
 - One module redacts logs and reports: no secrets and no player addresses ([ADR-0178](../adr/ADR-0178-one-redaction-module.md)).
 - RCON runs command lines in the command registry, at operator level 4, as standard input does ([ADR-0179](../adr/ADR-0179-rcon-runs-the-command-registry.md)). Its password has at least 8 characters ([ADR-0248](../adr/ADR-0248-an-rcon-password-has-at-least-8-characters.md)).
 - A panic writes a crash report ([ADR-0180](../adr/ADR-0180-crash-reports.md)).

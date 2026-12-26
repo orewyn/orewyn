@@ -50,7 +50,7 @@ The signature is the WIT's: every function returns `result<_, string>`. A handle
 ## One ID or several
 
 - One ID: the engine and the logic share state and are on together.
-- Several IDs under one parent in one crate (an engine ID and a logic ID, each its own `[[plugin]]`): an admin can turn the logic off and keep the engine. Share state through a component both name in `components`.
+- Several IDs under one parent in one crate (an engine ID and a logic ID, each its own `[[plugin]]`): an admin can turn the logic off and keep the engine. Share state through a component: the engine ID names it in `components`, and the logic ID names it in its queries. A second definition stops a start or refuses a reload. To write it, the logic ID asks for the permission `host:components/write:<component>`.
 
 ## Caller and calls
 

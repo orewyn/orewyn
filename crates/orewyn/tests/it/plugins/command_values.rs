@@ -86,3 +86,31 @@ async fn a_plugin_resolves_words_of_its_own_for_a_source_that_it_changed() {
     assert!(told[0].contains("Selector not allowed"), "{told:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn the_answer_to_resolved_words_is_bounded() {
+    let lists = Lists::new("values-bound");
+    let id = offline_uuid("Ann");
+    let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);
+    lists.write("ops.json", &ops);
+    let dir = plugins::package_of("orewyn_test_command_values");
+    let instance = plugins::start(&dir, &lists.toml()).await;
+    let (client, _) = join(&instance, "Ann").await;
+    let mut ann = Player::new(client);
+    // With Ann, 513 entities: 128 lines of `@e` match 65,664.
+    for _ in 0..512 {
+        instance.command("summon armor_stand 0 70 0");
+    }
+    ann.wait(2000).await;
+
+    assert_eq!(run(&mut ann, "many 1").await, ["matched 513"]);
+    assert_eq!(
+        run(&mut ann, "many 128").await,
+        ["The words match more than 65536 entities and players"]
+    );
+    assert_eq!(
+        run(&mut ann, "many 129").await,
+        ["At most 128 words are resolved at once"]
+    );
+    instance.shutdown().await;
+}

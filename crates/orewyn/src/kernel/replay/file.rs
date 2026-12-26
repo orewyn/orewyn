@@ -72,6 +72,10 @@ pub struct TickRecord {
     /// ([ADR-0550](../../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub jobs: BTreeMap<String, ChunkJobs>,
+    /// The commands of this tick that did not fit in a player's queue: the entity of the
+    /// player, and which of the sends to them in the tick, from 0.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub full_queues: Vec<(u64, u32)>,
     /// The average tick time that plugins could read in this tick, in microseconds.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub tick_micros: u32,

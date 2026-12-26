@@ -5,12 +5,16 @@ use crate::plugin::logs;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::kernel::reload::ReloadRequest;
+use crate::kernel::reload::{Outcome, ReloadRequest};
 use crate::kernel::replay::clock;
 
 use super::{Context, Live, build, checks};
+
+/// How long the kernel may take before the log says that it has not answered.
+const LATE: Duration = Duration::from_secs(10);
 
 /// Name, size and modification time of everything that can start a reload.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -70,7 +74,7 @@ pub(crate) fn run(ctx: &Context, mut live: Live, stop: &AtomicBool) {
         }
         if changed_at.is_some_and(|t| t.elapsed() >= ctx.settings.debounce) {
             changed_at = None;
-            reload(ctx, &mut live);
+            reload(ctx, &mut live, stop);
         }
     }
 }
@@ -83,7 +87,7 @@ fn wait(ctx: &Context, polled: Instant, changed_at: Option<Instant>) -> Duration
 }
 
 /// Checks, builds and sends one reload set, and waits for the kernel's answer.
-fn reload(ctx: &Context, live: &mut Live) {
+fn reload(ctx: &Context, live: &mut Live, stop: &AtomicBool) {
     let built = checks::read_inputs(ctx, live)
         .and_then(|i| checks::candidate(ctx, live, i))
         .and_then(|c| build::build(ctx, live, c));
@@ -114,7 +118,27 @@ fn reload(ctx: &Context, live: &mut Live) {
     {
         return;
     }
-    if matches!(answer.recv_timeout(Duration::from_secs(10)), Ok(Ok(()))) {
+    if applied(&answer, stop) {
         *live = built.next;
     }
+}
+
+/// Waits for the kernel, however long it takes: the next set is a diff against what it
+/// runs, so there is no next set before its answer. `false` when `stop` is set or the
+/// kernel is gone.
+fn applied(answer: &Receiver<Outcome>, stop: &AtomicBool) -> bool {
+    let sent = clock::now();
+    let mut told = false;
+    while !stop.load(Ordering::Relaxed) {
+        match answer.recv_timeout(Duration::from_millis(100)) {
+            Ok(outcome) => return outcome.is_ok(),
+            Err(RecvTimeoutError::Disconnected) => return false,
+            Err(RecvTimeoutError::Timeout) if !told && sent.elapsed() >= LATE => {
+                told = true;
+                tracing::warn!("the kernel has not answered a reload, so the next one waits");
+            }
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+    }
+    false
 }

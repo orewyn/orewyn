@@ -21,8 +21,28 @@ fn duplicate<'a, I: Iterator<Item = &'a String>>(
     })
 }
 
+/// Fails if two plugins define the same event. `installed` is every plugin, also one that is
+/// off: its event stays its own.
+///
+/// # Errors
+///
+/// The first conflict in plugin-ID order.
+pub fn event_conflicts(installed: &[Manifest]) -> Result<(), GraphError> {
+    let mut sorted: Vec<&Manifest> = installed.iter().collect();
+    sorted.sort_by(|a, b| a.id.cmp(&b.id));
+    // Subscribers trust an event by its one definer, which also runs its apply hook.
+    match duplicate(&sorted, |m| m.defines.keys()) {
+        Some((event, first, second)) => Err(GraphError::EventConflict {
+            event,
+            first,
+            second,
+        }),
+        None => Ok(()),
+    }
+}
+
 /// Fails if two plugins add the same command, declare the same named permission or define the
-/// same component or event, or a query names a component that nobody defines. The result does
+/// same component, or a query names a component that nobody defines. The result does
 /// not depend on the order of `plugins`.
 ///
 /// # Errors
@@ -49,14 +69,6 @@ pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     if let Some((permission, first, second)) = duplicate(&sorted, |m| m.named_permissions.keys()) {
         return Err(GraphError::PermissionConflict {
             permission,
-            first,
-            second,
-        });
-    }
-    // Subscribers trust an event by its one definer, which also runs its apply hook.
-    if let Some((event, first, second)) = duplicate(&sorted, |m| m.defines.keys()) {
-        return Err(GraphError::EventConflict {
-            event,
             first,
             second,
         });

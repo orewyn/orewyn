@@ -17,6 +17,7 @@ use crate::kernel::fakes::Fakes;
 use crate::kernel::melee::Melee;
 use crate::kernel::pause::PlayState;
 use crate::kernel::plugin_progress::News;
+use crate::kernel::replay::Sends;
 use crate::kernel::rest::Rest;
 use crate::kernel::spectate::Cameras;
 use crate::kernel::store::EntityId;
@@ -47,6 +48,7 @@ pub(crate) struct PlayerTables {
     entity_acts: EntityActs,
     news: News,
     play: PlayState,
+    sends: BTreeMap<EntityId, Sends>,
 }
 
 impl State {
@@ -76,6 +78,7 @@ impl State {
             entity_acts,
             news,
             play,
+            sends,
             // Keyed by world or by entity: they split with those tables.
             worlds: _,
             staged: _,
@@ -167,6 +170,7 @@ impl State {
             entity_acts: entity_acts.split(part),
             news: news.split(part),
             play: play.split(part),
+            sends: sends.split(part),
         }
     }
 
@@ -192,6 +196,7 @@ impl State {
             entity_acts,
             news,
             play,
+            sends,
         } = tables;
         self.players.append(&mut players);
         self.clients.join(clients);
@@ -211,6 +216,7 @@ impl State {
         self.entity_acts.join(entity_acts);
         self.news.join(news);
         self.play.join(play);
+        self.sends.join(sends);
     }
 
     /// Splits every player table off and puts it back, so that every test of a debug build

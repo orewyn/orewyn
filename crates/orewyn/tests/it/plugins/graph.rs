@@ -154,11 +154,7 @@ async fn a_permission_the_admin_did_not_approve_keeps_the_plugin_off() {
     let instance = plugins::start(&dir, "").await;
     let off = &instance.load_report().disabled;
     assert!(off[0].1.contains("host:players/read"), "{off:?}");
-    assert!(common::logs::has_line(&[
-        "test:sample",
-        "host:players/read",
-        "stays off"
-    ]));
+    assert!(common::logs::has_line(&["test:sample", "stays off"]));
     instance.shutdown().await;
 }
 

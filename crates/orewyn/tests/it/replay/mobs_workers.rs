@@ -53,8 +53,7 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
     let instance = Instance::start_full(&config, Vec::new(), recorder, &providers)
         .await
         .unwrap();
-    // Only the summoned mobs: after an explosion, as of a creeper that spawns by chance, a
-    // replay can differ on any number of workers.
+    // Only the summoned mobs, so that every run has the same scene.
     for (dimension, _) in DIMENSIONS {
         instance.command(&format!(
             "execute in {dimension} run gamerule spawn_mobs false"

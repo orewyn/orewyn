@@ -71,6 +71,18 @@ impl Values {
         )
     }
 
+    /// Resolves every entity `count` times in one request.
+    #[orewyn::command("many <count:int>", needs_player)]
+    fn many(&mut self, ctx: &mut Ctx, cmd: &Command, count: i32) -> Result<(), Error> {
+        let source = cmd
+            .source()
+            .cloned()
+            .ok_or_else(|| Error::new("no source"))?;
+        self.asked = Some(cmd.player()?);
+        let words: Vec<Words<'_>> = (0..count).map(|_| Words::Entities("@e")).collect();
+        cmd.resolve(ctx, &source, &words, 8)
+    }
+
     /// Runs a line as itself, asking for every level.
     #[orewyn::command("boost <line:text>")]
     fn boost(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
@@ -120,6 +132,13 @@ impl Values {
             Ok([Arg::Entities(all), Arg::Position([x, y, z])]) => {
                 let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
                 format!("{} {kinds:?} {x:.1} {y:.1} {z:.1}", resolved.tag)
+            }
+            Ok(all) if resolved.tag == 8 => {
+                let count = |a: &Arg| match a {
+                    Arg::Entities(e) => e.len(),
+                    _ => 0,
+                };
+                format!("matched {}", all.iter().map(count).sum::<usize>())
             }
             Ok(other) => format!("{other:?}"),
             Err(why) => why.clone(),

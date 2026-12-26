@@ -13,14 +13,14 @@ use crate::common;
 const WAIT: Duration = Duration::from_secs(30);
 
 /// A CA in `dir`, with certificates for `service-1` and `game-1`.
-pub(super) fn cluster(dir: &Path) {
+pub(crate) fn cluster(dir: &Path) {
     certs::create_ca(dir).unwrap();
     for (instance, role) in [("service-1", Role::Service), ("game-1", Role::Game)] {
         certs::issue(dir, &instance.parse().unwrap(), role, 1).unwrap();
     }
 }
 
-pub(super) fn service_config(dir: &Path, listen: &str) -> Config {
+pub(crate) fn service_config(dir: &Path, listen: &str) -> Config {
     Config::from_toml(&format!(
         "mode = \"service\"\n[service]\npath = '{}'\n\
          [cluster]\nname = \"service-1\"\ncertificates = '{}'\nlisten = \"{listen}\"\n",
@@ -107,7 +107,7 @@ async fn newer_backup(folder: &Path, last: Option<&str>) -> String {
 }
 
 /// A game instance that links to the service at `address`.
-pub(super) async fn start_game(dir: &Path, address: &str) -> Instance {
+pub(crate) async fn start_game(dir: &Path, address: &str) -> Instance {
     start_named(dir, "game-1", address).await
 }
 

@@ -38,6 +38,7 @@ mod path_vanilla;
 mod path_walk;
 mod rays_vanilla;
 mod replay;
+mod replay_full_queue;
 mod tracking;
 mod tracking_common;
 mod tracking_scale;
