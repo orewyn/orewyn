@@ -24,6 +24,19 @@ impl Stepper {
         Self { state }
     }
 
+    /// Notes nothing from here on, as an instance without a recording: a benchmark measures
+    /// the ticks and not the text and the digest of their outputs. [`Self::step`] then returns
+    /// `None`.
+    pub fn stop_recording(&mut self) {
+        self.state.tap = None;
+    }
+
+    /// What the ticks cost so far, by plugin and in all.
+    #[must_use]
+    pub fn stats(&self) -> &KernelStats {
+        &self.state.stats
+    }
+
     /// Sets what the next ticks take from the recording instead of measuring: the chunk
     /// steps that each world hands out and takes in, where one that `record` does not name does
     /// neither, and the
