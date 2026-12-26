@@ -102,6 +102,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins."<id>"]` table. |
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
+| `plugin-limits.shared-cache-mib` | `256` | Most memory, in MiB, that the values of `host:cache/shared` of one plugin take: what the copies of a generator plugin share, so that they compute it once. The value used longest ago goes first, and a reload empties it. 0 keeps none. The chunks do not depend on this number. 0 to 4096. |
 | `plugin-limits.view-memory-mib` | `64` | Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096. |
 | `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000. |
 | `plugin-limits.traps-before-disable` | `3` | Traps before the host disables the plugin and the plugins that need it. |

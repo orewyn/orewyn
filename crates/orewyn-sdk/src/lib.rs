@@ -31,6 +31,7 @@
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
 //! | [`loot`], [`recipe`] | Loot tables and recipes |
 //! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
+//! | `cache` | Values that the copies of a plugin share, so that each is computed once |
 //! | `old_chunks` | The chunks of an older version, for a generator that blends |
 //! | [`http`], [`instance`] | Serving HTTP through the instance, and facts about it |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
@@ -74,6 +75,8 @@ extern crate alloc;
 pub mod advancements;
 pub mod baked;
 pub mod blocks;
+#[cfg(orewyn_worlds)]
+pub mod cache;
 pub mod clients;
 pub mod cluster;
 pub mod cmd;
