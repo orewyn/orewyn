@@ -111,6 +111,8 @@ pub struct Worlds {
     senses: Mutex<sensors::SenseBooks>,
     /// What rays can hit.
     targets: rays::Targets,
+    /// The placed entities and carts that plugins read.
+    placed: placed::Placements,
     /// What plugins run later.
     timers: Mutex<timers::TimerBooks>,
     /// The chunks that plugins keep loaded.
@@ -176,6 +178,7 @@ mod sensors;
 mod timers;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
+pub(crate) use placed::Seen;
 pub(crate) use rays::Target;
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
@@ -188,6 +191,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
+mod placed;
 mod placeholders;
 mod plugin_data;
 mod plugin_entities;

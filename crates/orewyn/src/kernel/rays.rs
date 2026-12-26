@@ -16,6 +16,7 @@ impl State {
         self.publish_entities();
         self.publish_named_entities();
         self.publish_targets();
+        self.publish_placed();
     }
 
     /// Publishes where the entities and the players are.

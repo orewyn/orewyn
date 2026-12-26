@@ -40,6 +40,7 @@ impl Worlds {
             paths: Mutex::default(),
             senses: Mutex::default(),
             targets: rays::Targets::default(),
+            placed: super::placed::Placements::default(),
             timers: Mutex::default(),
             tickets: Mutex::default(),
             permissions: RwLock::default(),

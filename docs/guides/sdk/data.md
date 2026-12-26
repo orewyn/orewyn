@@ -562,6 +562,34 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 - If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
 - `entity-spawned` and `entity-removed` are raised when it loads and unloads.
 
+## Placed entities
+
+A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(StandSlot::Head)` of a stand and `framed()` of a frame.
+
+Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
+
+```rust
+use orewyn::entities::StandSlot;
+use orewyn::prelude::*;
+
+fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for found in ctx.placed_entities(world, [0.5, 64.0, 0.5], 16.0)? {
+        match found.kind.as_str() {
+            "armor_stand" => {
+                ctx.turn_stand(world, found.uuid, [45.0, 0.0])?;
+                let worn = [(StandSlot::Head, Some(Item::new("golden_helmet")))];
+                ctx.dress_stand(world, found.uuid, &worn)?;
+            }
+            "item_frame" => ctx.set_frame(world, found.uuid, Some(&Item::new("diamond")), 0)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+```
+
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
+
 ## Player NPCs
 
 `orewyn::npcs::Npc` describes a player entity that no client controls. `ctx.spawn_npc` puts it in a world and needs `host:npcs/write` in `orewyn.toml`. Each plugin numbers its NPCs in each world: spawning a number again moves or changes that NPC, so spawn them whenever the plugin starts.

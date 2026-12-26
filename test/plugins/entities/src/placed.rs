@@ -1,0 +1,92 @@
+//! What the test does with the armour stands, frames, paintings and carts that a player
+//! placed.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use orewyn::entities::{Placed, StandSlot};
+use orewyn::prelude::*;
+use orewyn::schematic::Entity;
+
+const AT: [f64; 3] = [0.5, 63.0, 0.5];
+
+fn near(ctx: &mut Ctx) -> Result<(WorldHandle, Vec<Placed>), Error> {
+    let world = ctx.world("orewyn:world")?;
+    Ok((world, ctx.placed_entities(world, AT, 32.0)?))
+}
+
+fn line(p: &Placed) -> String {
+    let id = |item: Option<&Item>| item.map_or("-", Item::id).replace("minecraft:", "");
+    format!(
+        "{} yaw={} turn={} head={} hand={} frame={}",
+        p.kind,
+        p.rotation[0],
+        p.turn,
+        id(p.worn(StandSlot::Head)),
+        id(p.worn(StandSlot::MainHand)),
+        id(p.framed()),
+    )
+}
+
+/// One line for each, then `listed`.
+pub(crate) fn list(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let (world, all) = near(ctx)?;
+    for p in &all {
+        ctx.tell(player, &line(p))?;
+    }
+    let none = ctx.placed_entities(world, [100.0, 63.0, 0.0], 1.0)?;
+    ctx.tell(player, &format!("listed {} {}", all.len(), none.len()))
+}
+
+pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let (world, all) = near(ctx)?;
+    for p in &all {
+        match p.kind.as_str() {
+            "armor_stand" => {
+                ctx.turn_stand(world, p.uuid, [45.0, 0.0])?;
+                let worn = [
+                    (StandSlot::Head, Some(Item::new("golden_helmet"))),
+                    (StandSlot::MainHand, Some(Item::new("stick"))),
+                ];
+                ctx.dress_stand(world, p.uuid, &worn)?;
+            }
+            "item_frame" => ctx.set_frame(world, p.uuid, Some(&Item::new("diamond")), 2)?,
+            // Calls that name the wrong kind do nothing.
+            _ => ctx.turn_stand(world, p.uuid, [45.0, 0.0])?,
+        }
+    }
+    let turn = ctx.set_frame(world, 0, None, 8);
+    let stack = ctx.set_frame(world, 0, Some(&Item::new("diamond").count(2)), 0);
+    let refused = [turn.is_err(), stack.is_err()];
+    ctx.tell(player, &format!("decorated, refused {refused:?}"))
+}
+
+/// Places a stand whose head players are shut out of: vanilla's `DisabledSlots`.
+pub(crate) fn lock(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    // Network NBT: a compound with no name that holds one int.
+    let mut data = Vec::from([10, 3, 0, 13]);
+    data.extend(b"DisabledSlots");
+    data.extend((1_i32 << 4).to_be_bytes());
+    data.push(0);
+    let stand = Entity {
+        pos: [2.5, 0.0, -1.5],
+        id: "minecraft:armor_stand".into(),
+        data,
+    };
+    ctx.restore_entities(world, [0, 63, 0], &[stand])?;
+    ctx.tell(player, "locked")
+}
+
+pub(crate) fn strip(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let (world, all) = near(ctx)?;
+    for p in &all {
+        match p.kind.as_str() {
+            "armor_stand" => ctx.dress_stand(world, p.uuid, &[(StandSlot::Head, None)])?,
+            "item_frame" => ctx.set_frame(world, p.uuid, None, 0)?,
+            _ => {}
+        }
+    }
+    ctx.tell(player, "stripped")
+}

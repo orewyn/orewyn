@@ -1,6 +1,6 @@
 //! The compound of one placed entity, as it goes to disk.
 
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::super::bad;
@@ -13,6 +13,7 @@ use crate::storage::anvil::error::AnvilError;
 /// plugins store on it now.
 pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut out = unmarked(placed, what)?;
+    turned(&mut out, placed.rotation, what)?;
     if placed.values.is_empty() {
         out.remove(VALUES);
     } else {
@@ -20,6 +21,20 @@ pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, 
         out.insert(VALUES, Nbt::ByteArray(bytes));
     }
     Ok(out)
+}
+
+/// Notes a turn since the compound was loaded: a plugin turns stands.
+fn turned(out: &mut NbtCompound, rotation: [f32; 2], what: &str) -> Result<(), AnvilError> {
+    let saved = Entity::decode(out).base.rotation.unwrap_or_default();
+    // By the bits: any change at all is written.
+    if saved.map(f32::to_bits) != rotation.map(f32::to_bits) {
+        let list = NbtList::new(rotation.map(Nbt::Float).to_vec());
+        out.insert(
+            "Rotation",
+            Nbt::List(list.map_err(|e| bad(what, e.to_string()))?),
+        );
+    }
+    Ok(())
 }
 
 fn unmarked(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, AnvilError> {
