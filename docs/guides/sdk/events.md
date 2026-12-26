@@ -942,6 +942,10 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`.
 
+**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`.
+
+The level is the lowest of what `source` says and that of the command of standard input, RCON or a function that waits for the line; with none, it is at most 2, also for an operator who typed it. A command that runs commands goes at most 32 deep and a tick runs at most 65,536 lines; a line past the limit is not run, is logged and gets no answer.
+
 **From a sign:** a click on a sign can run a command, at operator level 2 and with `~` at the middle of the sign. `cmd.sign` is then the sign's position, and `cmd.reply` and the returned message say nothing, as vanilla runs it in silence. A method that messages the sender another way checks `cmd.sign`.
 
 **Who may run it:** everyone, unless the attribute says `level = 1..4` (the operator level) or `permission = "acme:name"`, a named permission of the manifest:

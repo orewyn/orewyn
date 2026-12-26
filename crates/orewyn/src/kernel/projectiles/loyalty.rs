@@ -44,7 +44,7 @@ impl State {
                 && !self.deaths.is_dead(o)
                 && self.game_mode(o) != GameMode::Spectator
         });
-        let at = owner.and_then(|o| Some((o, self.parts.positions.get(&o)?.block())));
+        let at = owner.and_then(|o| Some((o, self.activity.positions.get(&o)?.block())));
         let Some((owner, [x, y, z])) = at else {
             // With nobody to return to, the trident drops.
             if let Some(item) = shot.arrow.and_then(|a| a.item) {

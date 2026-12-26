@@ -13,7 +13,7 @@ use orewyn_shared::world::game_rules::{ELYTRA_MOVEMENT_CHECK, PLAYER_MOVEMENT_CH
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -92,7 +92,7 @@ impl State {
             .worlds
             .client_of(player)
             .is_some_and(|c| c.mode == GameMode::Spectator);
-        let Some(from) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(from) = self.activity.positions.get(&player).map(Position::block) else {
             return false;
         };
         let Some(bounds) = self.bounds_of(player) else {
@@ -112,7 +112,7 @@ impl State {
         let (Some(to), Some(physics), Some(from)) = (
             m.position,
             self.physics_of(player),
-            self.parts.positions.get(&player).copied(),
+            self.activity.positions.get(&player).copied(),
         ) else {
             return Ok(());
         };
@@ -175,7 +175,7 @@ impl State {
         let verdict = self.check(player, m);
         match verdict {
             Ok(()) => {
-                let from = self.parts.positions.get(&player).map(Position::block);
+                let from = self.activity.positions.get(&player).map(Position::block);
                 self.apply_movement(player, m);
                 if let Some(from) = from {
                     self.note_floating(player, from, m);
@@ -189,7 +189,7 @@ impl State {
     /// Teleports a client to the last accepted position: the one path of a
     /// cancelled and a refused move.
     pub(crate) fn set_back(&mut self, player: EntityId) {
-        if let Some(p) = self.parts.positions.get(&player).copied() {
+        if let Some(p) = self.activity.positions.get(&player).copied() {
             let back = ClientOp::Teleport {
                 position: p.block(),
                 rotation: [p.yaw, p.pitch],
@@ -219,7 +219,7 @@ impl State {
             .bodies
             .iter()
             .filter_map(|(&e, body)| {
-                let p = self.parts.positions.get(&e)?;
+                let p = self.activity.positions.get(&e)?;
                 Some((e, body.stance.sprinting && self.swims(e, p)))
             })
             .collect();

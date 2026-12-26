@@ -34,7 +34,7 @@ impl State {
             for pos in detectors {
                 let [x, _, z] = pos;
                 if chunks.full(ChunkPos::of_block(x, z)).is_none()
-                    || !self.parts.in_footprint(world, x, z)
+                    || !self.activity.in_footprint(world, x, z)
                 {
                     continue;
                 }

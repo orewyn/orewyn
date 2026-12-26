@@ -43,7 +43,11 @@ impl State {
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
-        let height = self.parts.positions.get(&attacker).map_or(at[1], |p| p.y);
+        let height = self
+            .activity
+            .positions
+            .get(&attacker)
+            .map_or(at[1], |p| p.y);
         let fallen = self.fighter(attacker).peak.take();
         let fallen = fallen.map_or(0.0, |peak| (peak - height).max(0.0));
         self.exposure(attacker).fallen = 0.0;
@@ -65,7 +69,11 @@ impl State {
         };
         self.sound_near(&world, at, sound, SoundCategory::Player, (1.0, 1.0));
         if let Some(multiplier) = burst
-            && let Some(from) = self.parts.positions.get(&attacker).map(|p| [p.x, p.y, p.z])
+            && let Some(from) = self
+                .activity
+                .positions
+                .get(&attacker)
+                .map(|p| [p.x, p.y, p.z])
         {
             let by = Some(attacker);
             self.wind_burst(&world, from, BURST, multiplier, by, "minecraft:player");
@@ -79,7 +87,7 @@ impl State {
             if other == target || !self.may_hurt(attacker, other) {
                 continue;
             }
-            let Some(there) = self.parts.positions.get(&other).map(|p| [p.x, p.y, p.z]) else {
+            let Some(there) = self.activity.positions.get(&other).map(|p| [p.x, p.y, p.z]) else {
                 continue;
             };
             let [x, y, z]: [f64; 3] = std::array::from_fn(|a| there[a] - at[a]);

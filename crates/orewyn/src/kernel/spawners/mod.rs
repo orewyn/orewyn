@@ -91,7 +91,8 @@ impl State {
             }
             return;
         };
-        if !self.parts.in_footprint(world, x, z) || !self.rules_of(world).bool(SPAWNER_BLOCKS_WORK)
+        if !self.activity.in_footprint(world, x, z)
+            || !self.rules_of(world).bool(SPAWNER_BLOCKS_WORK)
         {
             return;
         }
@@ -129,7 +130,7 @@ impl State {
             self.members.get(player).is_some_and(|w| w == world)
                 && mode != Some(GameMode::Spectator)
                 && !self.deaths.is_dead(*player)
-                && self.parts.positions.get(player).is_some_and(|at| {
+                && self.activity.positions.get(player).is_some_and(|at| {
                     let gap = at.block().into_iter().zip(middle).map(|(a, b)| a - b);
                     gap.map(|d| d * d).sum::<f64>() < range * range
                 })

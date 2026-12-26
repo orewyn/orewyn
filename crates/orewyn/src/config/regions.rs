@@ -1,19 +1,23 @@
-//! The `[regions]` and `[tick]` tables: how a world splits into regions and
-//! how many workers tick them
-//! ([ADR 0065](../../docs/adr/0065-region-merge-split-and-keys.md)).
+//! The `[regions]` and `[tick]` tables: how far around a player a world is active and
+//! how many workers tick it
+//! ([ADR i1583](../../docs/adr/i1583-the-kernel-keeps-active-sections-not-regions.md)).
 
 use serde::{Deserialize, Serialize};
 
 use crate::config::settings::ConfigError;
 
+const NO_REGIONS: &str = "a world has no regions any more: remove the key";
+
 /// The `[regions]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct RegionsFile {
-    /// Sections apart under which two regions merge. At least 1.
-    pub merge_buffer_sections: u32,
-    /// Ticks that a gap must last before a region splits.
-    pub split_delay_ticks: u64,
+    /// Gone with regions: only refused.
+    #[serde(skip_serializing)]
+    pub merge_buffer_sections: Option<crate::config::Gone>,
+    /// Gone with regions: only refused.
+    #[serde(skip_serializing)]
+    pub split_delay_ticks: Option<crate::config::Gone>,
     /// Chunks around a player that keep sections active.
     pub simulation_distance_chunks: u32,
 }
@@ -21,8 +25,8 @@ pub struct RegionsFile {
 impl Default for RegionsFile {
     fn default() -> Self {
         Self {
-            merge_buffer_sections: 1,
-            split_delay_ticks: 600,
+            merge_buffer_sections: None,
+            split_delay_ticks: None,
             simulation_distance_chunks: 10,
         }
     }
@@ -58,10 +62,6 @@ impl Default for TickFile {
 /// The region and tick settings, checked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RegionSettings {
-    /// See [`RegionsFile::merge_buffer_sections`].
-    pub merge_buffer_sections: u32,
-    /// See [`RegionsFile::split_delay_ticks`].
-    pub split_delay_ticks: u64,
     /// See [`RegionsFile::simulation_distance_chunks`].
     pub simulation_distance_chunks: u32,
     /// See [`TickFile::workers`].
@@ -75,8 +75,6 @@ pub struct RegionSettings {
 impl Default for RegionSettings {
     fn default() -> Self {
         Self {
-            merge_buffer_sections: 1,
-            split_delay_ticks: 600,
             simulation_distance_chunks: 10,
             workers: 0,
             generation_threads: 0,
@@ -90,14 +88,16 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
         key,
         reason: reason.to_owned(),
     };
-    if r.merge_buffer_sections == 0 {
-        return Err(bad(
+    for (key, there) in [
+        (
             "regions.merge-buffer-sections",
-            "must be at least 1: regions that touch must be one region",
-        ));
-    }
-    if r.merge_buffer_sections > 64 {
-        return Err(bad("regions.merge-buffer-sections", "must be at most 64"));
+            r.merge_buffer_sections.is_some(),
+        ),
+        ("regions.split-delay-ticks", r.split_delay_ticks.is_some()),
+    ] {
+        if there {
+            return Err(bad(key, NO_REGIONS));
+        }
     }
     if r.simulation_distance_chunks == 0 || r.simulation_distance_chunks > 64 {
         return Err(bad(
@@ -121,8 +121,6 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
         return Err(bad("tick.random-tick-speed", "must be at most 4096"));
     }
     Ok(RegionSettings {
-        merge_buffer_sections: r.merge_buffer_sections,
-        split_delay_ticks: r.split_delay_ticks,
         simulation_distance_chunks: r.simulation_distance_chunks,
         workers: t.workers,
         generation_threads: t.generation_threads,

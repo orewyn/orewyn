@@ -15,7 +15,7 @@ use super::launch::{Launch, narrow, unit};
 use super::rocket::ROCKET;
 use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::entity_acts::Intent;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, LoadedProjectile};
@@ -178,7 +178,7 @@ impl State {
             .set_held(draw.hand, draw.hotbar, Some(held));
         self.show_window(player);
 
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let Some(world) = self.members.get(&player).cloned() else {

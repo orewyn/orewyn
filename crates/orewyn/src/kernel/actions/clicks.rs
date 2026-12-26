@@ -161,7 +161,7 @@ impl State {
 
     /// Where the player's look meets the face that it digs; a dig has no point of its own.
     fn looked_at(&self, player: EntityId, dig: &Dig) -> Option<[f64; 3]> {
-        let at = self.parts.positions.get(&player)?;
+        let at = self.activity.positions.get(&player)?;
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
         let eyes = [at.x, at.y + if sneaking { 1.27 } else { 1.62 }, at.z];
         let (yaw, pitch) = (

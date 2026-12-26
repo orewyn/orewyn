@@ -165,7 +165,7 @@ impl State {
                 .player_box(world, p)
                 .is_some_and(|b| body.intersects(&b));
             hit && self
-                .parts
+                .activity
                 .positions
                 .get(&p)
                 .is_some_and(|p| close(p.block()))

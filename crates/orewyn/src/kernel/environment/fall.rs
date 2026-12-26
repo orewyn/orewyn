@@ -171,7 +171,7 @@ impl State {
         let mut hits = Vec::new();
         for (world, struck) in landed {
             for &player in self.players.values() {
-                let Some(p) = self.parts.positions.get(&player) else {
+                let Some(p) = self.activity.positions.get(&player) else {
                     continue;
                 };
                 let height = self.player_height(player);

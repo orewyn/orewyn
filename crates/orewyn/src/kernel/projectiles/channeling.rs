@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::Struck;
 use crate::kernel::lightning::Cause;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -19,7 +19,7 @@ impl State {
     pub(super) fn channel_entity(&mut self, world: &str, target: EntityId, by: Option<EntityId>) {
         let player = self.members.contains_key(&target);
         let at = if player {
-            self.parts.positions.get(&target).map(Position::block)
+            self.activity.positions.get(&target).map(Position::block)
         } else if let Some(entity) = self.entities.all.get(&target) {
             Some(entity.position)
         } else {

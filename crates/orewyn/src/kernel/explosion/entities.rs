@@ -163,7 +163,7 @@ impl State {
             let mode = self.worlds.client_of(player).map(|c| c.mode);
             let mode = mode.unwrap_or_default();
             let (Some(at), Some(chunks)) =
-                (self.parts.positions.get(&player), self.chunks.get(world))
+                (self.activity.positions.get(&player), self.chunks.get(world))
             else {
                 continue;
             };
@@ -204,7 +204,7 @@ impl State {
             .iter()
             .filter(|(e, w)| {
                 *w == world
-                    && self.parts.positions.get(e).is_some_and(|p| {
+                    && self.activity.positions.get(e).is_some_and(|p| {
                         let d = [p.x - x, p.y - y, p.z - z];
                         d.iter().map(|v| v * v).sum::<f64>() < SHOWN * SHOWN
                     })

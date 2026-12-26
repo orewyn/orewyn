@@ -39,6 +39,8 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 
 | ID | Stressor | One unit is | Sizes |
 |---|---|---|---|
+| `core:active-sections-clustered` | players in the region map, clustered | player | [16, 32, 64, 128, 256, 512] |
+| `core:active-sections-spread` | players in the region map, spread | player | [16, 32, 64, 128, 256, 512] |
 | `core:chat-fanout` | players who receive every chat line | player | [1, 8, 64, 256, 512] |
 | `core:connections` | players | player | [16, 32, 64, 128, 256, 512, 1024] |
 | `core:contract-calls` | contract calls | call | [8, 16, 32, 64, 128, 256] |
@@ -53,9 +55,6 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:login-events` | login checks | login | [2, 4, 8, 16, 32] |
 | `core:plugin-calls` | plugins | plugin | [1, 2, 4, 8, 16, 32, 64] |
 | `core:query-rows` | rows in a query | row | [16, 32, 64, 128, 256, 512, 1024] |
-| `core:region-map-clustered` | players in the region map, clustered | player | [16, 32, 64, 128, 256, 512] |
-| `core:region-map-spread` | players in the region map, spread | player | [16, 32, 64, 128, 256, 512] |
-| `core:region-merge-split` | players whose regions keep merging and splitting | player | [16, 32, 64, 128, 256] |
 | `core:status` | status requests | status ping | [8, 16, 32, 64, 128, 256, 512] |
 | `core:walkers` | players who walk | player | [50, 100, 200, 400] |
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |

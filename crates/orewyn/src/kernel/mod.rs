@@ -69,7 +69,6 @@ mod minecart;
 mod movement;
 mod npcs;
 mod pace;
-mod partition;
 pub mod path;
 mod paths;
 mod pause;
@@ -181,7 +180,7 @@ pub use chunks::{
 };
 pub use claims::{Answer, Brewed, ClaimedBlocks, Level, Offered, Question, Smelted};
 pub use commands::CommandEnv;
-pub(crate) use commands::game_commands;
+pub(crate) use commands::{Asked, game_commands};
 pub use config::KernelConfig;
 pub use entities::{EntityOp, walker};
 pub use event_settings::EventSettings;
