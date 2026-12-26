@@ -213,3 +213,19 @@ async fn a_command_names_the_players_that_it_takes() {
     );
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_command_lists_who_is_online_and_reads_the_world() {
+    let lists = Lists::new("census");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    let said = format!("{:?}", run(&mut ann, "census").await);
+    assert!(said.contains("Ann, Bob seed "), "{said}");
+    assert!(said.contains("aged true"), "{said}");
+    instance.shutdown().await;
+}

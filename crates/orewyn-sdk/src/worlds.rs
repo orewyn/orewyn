@@ -31,6 +31,25 @@ mod calls {
             Ok(read::time(world.to_wit())?)
         }
 
+        /// The ticks that a world has run, as `/time query gametime` answers. Needs
+        /// `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is not a live world handle.
+        pub fn game_time(&self, world: WorldHandle) -> Result<u64, Error> {
+            Ok(read::game_time(world.to_wit())?)
+        }
+
+        /// The seed of a world, as `/seed` answers. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is not a live world handle.
+        pub fn seed(&self, world: WorldHandle) -> Result<i64, Error> {
+            Ok(read::seed(world.to_wit())?)
+        }
+
         /// The number of players in a world. Needs `host:worlds/read`.
         ///
         /// # Errors

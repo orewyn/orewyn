@@ -15076,6 +15076,70 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// Every player who is online, in any world: each player handle as its slot and
+            /// generation, 8 little-endian bytes.
+            #[allow(async_fn_in_trait)]
+            pub fn online() -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let ptr0 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/state@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "online"]
+                        fn wit_import1(arg0: *mut u8, );
+                      }
+                    }
+                    wit_import1(ptr0);
+                    let l2 = i32::from(*ptr0.add(0).cast::<u8>());
+                    let result9 = match l2 {
+                        0 => {
+                            let e = {
+                                let l3 = *ptr0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l4 = *ptr0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len5 = l4;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l3.cast(),
+                                    len5,
+                                    len5,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// The player's name, as the player joined with it.
             #[allow(async_fn_in_trait)]
             pub fn name(player: PlayerHandle) -> ::core::result::Result<_rt::String, _rt::String> {
@@ -21327,6 +21391,114 @@ pub mod host {
                                 let l4 = *ptr1.add(8).cast::<i64>();
 
                                 l4 as u64
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr1.add(8).cast::<*mut u8>();
+                                let l6 = *ptr1
+                                    .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The ticks that a world has run, from the world's first tick on.
+            #[allow(async_fn_in_trait)]
+            pub fn game_time(target: WorldHandle) -> ::core::result::Result<u64, _rt::String> {
+                unsafe {
+                    #[repr(align(8))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 8 + 2 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            8 + 2 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:worlds/read@0.5.0")]
+                      unsafe extern "C" {
+                        #[link_name = "game-time"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result8 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1.add(8).cast::<i64>();
+
+                                l4 as u64
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr1.add(8).cast::<*mut u8>();
+                                let l6 = *ptr1
+                                    .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The seed of a world.
+            #[allow(async_fn_in_trait)]
+            pub fn seed(target: WorldHandle) -> ::core::result::Result<i64, _rt::String> {
+                unsafe {
+                    #[repr(align(8))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 8 + 2 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            8 + 2 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:worlds/read@0.5.0")]
+                      unsafe extern "C" {
+                        #[link_name = "seed"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result8 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1.add(8).cast::<i64>();
+
+                                l4
                             };
                             Ok(e)
                         }
@@ -43932,12 +44104,12 @@ macro_rules! __export_stateful_world_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:stateful-world-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25347] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf6\xc4\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25414] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb9\xc5\x01\x01A\x02\
 \x01A\xa1\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
-handle\x01B(\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\
+handle\x01B,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\x02\x01r\x02\x04ratev\x06paused\x7f\x04\0\x09clock-\
 row\x03\0\x04\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0atic\
 ks-leftx\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\
@@ -43945,45 +44117,47 @@ ks-leftx\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz
 j\x01\x03\x01s\x01@\x01\x0aworld-names\0\x0a\x04\0\x06lookup\x01\x0b\x01@\x01\x06\
 target\x03\0\x08\x04\0\x02id\x01\x0c\x04\0\x04kind\x01\x0c\x01o\x03uuu\x01j\x01\x0d\
 \x01s\x01@\x01\x06target\x03\0\x0e\x04\0\x05spawn\x01\x0f\x01j\x01w\x01s\x01@\x01\
-\x06target\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09dimension\x01\x0c\x01j\x01\x05\
-\x01s\x01@\x01\x06target\x03\0\x12\x04\0\x05clock\x01\x13\x04\0\x07weather\x01\x0c\
-\x04\0\x0adifficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\0\x04rule\
-\x01\x14\x01j\x01\x07\x01s\x01@\x01\x06target\x03\0\x15\x04\0\x06border\x01\x16\x01\
-j\x01y\x01s\x01@\x01\x06target\x03\0\x17\x04\0\x0cplayer-count\x01\x18\x01@\x01\x06\
-player\x01\0\x0a\x04\0\x08world-of\x01\x19\x03\0\x16host:worlds/read@0.5.0\x05\x03\
-\x01B$\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\
-\0\x0cworld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0a\
-world-names\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\x04\0\x06crea\
-te\x01\x07\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\
-\x06unload\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\
-\x0a\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\
-\x0b\x01@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\
-\x01@\x03\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\
-\x06target\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06\
-target\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06\
-target\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-tick\
-sy\0\x08\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01\
-zu\0\x08\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\
-\0\x0bmove-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\
-\0\x08\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\
-\0\x0akeep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/man\
-age@0.5.0\x05\x04\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
-j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1aho\
-st:players/message@0.3.0\x05\x05\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-ha\
-ndle\x03\0\0\x01r\x06\x08world-ids\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\x04\0\
-\x11respawn-point-row\x03\0\x02\x01r\x08\x06healthv\x0amax-healthv\x0aabsorption\
-v\x04foody\x0asaturationv\x05levely\x08progressv\x05totaly\x04\0\x0avitals-row\x03\
-\0\x04\x01r\x0b\x01xu\x01yu\x01zu\x02vxu\x02vyu\x02vzu\x05depthu\x09on-ground\x7f\
-\x04lurey\x04lucky\x06biting\x7f\x04\0\x06bobber\x03\0\x06\x01j\x01s\x01s\x01@\x01\
-\x06player\x01\0\x08\x04\0\x04name\x01\x09\x01k\x03\x01j\x01\x0a\x01s\x01@\x01\x06\
-player\x01\0\x0b\x04\0\x0drespawn-point\x01\x0c\x01o\x03zzz\x01k\x0d\x01j\x01\x0e\
-\x01s\x01@\x01\x06player\x01\0\x0f\x04\0\x03bed\x01\x10\x01j\x01\x05\x01s\x01@\x01\
-\x06player\x01\0\x11\x04\0\x06vitals\x01\x12\x04\0\x07effects\x01\x09\x01j\x01u\x01\
-s\x01@\x02\x06player\x01\x04names\0\x13\x04\0\x09attribute\x01\x14\x01k\x07\x01j\
-\x01\x15\x01s\x01@\x01\x06player\x01\0\x16\x04\0\x07fishing\x01\x17\x03\0\x18hos\
-t:players/state@0.3.0\x05\x06\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
-\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06\
-player\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
+\x06target\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09game-time\x01\x11\x01j\x01x\x01\
+s\x01@\x01\x06target\x03\0\x12\x04\0\x04seed\x01\x13\x04\0\x09dimension\x01\x0c\x01\
+j\x01\x05\x01s\x01@\x01\x06target\x03\0\x14\x04\0\x05clock\x01\x15\x04\0\x07weat\
+her\x01\x0c\x04\0\x0adifficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\
+\0\x04rule\x01\x16\x01j\x01\x07\x01s\x01@\x01\x06target\x03\0\x17\x04\0\x06borde\
+r\x01\x18\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x19\x04\0\x0cplayer-count\x01\x1a\
+\x01@\x01\x06player\x01\0\x0a\x04\0\x08world-of\x01\x1b\x03\0\x16host:worlds/rea\
+d@0.5.0\x05\x03\x01B$\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01\
+s\x01@\x05\x0aworld-names\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\
+\x04\0\x06create\x01\x07\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\
+\x01\x09\x04\0\x06unload\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\
+\x08set-time\x01\x0a\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0b\
+set-weather\x01\x0b\x01@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-dif\
+ficulty\x01\x0c\x01@\x03\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rul\
+e\x01\x0d\x01@\x03\x06target\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\
+\x0e\x01@\x03\x06target\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\
+\x0f\x01@\x05\x06target\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocks\
+y\x0dwarning-ticksy\0\x08\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\
+\x01xu\x01yu\x01zu\0\x08\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06ta\
+rget\x03\0\x08\x04\0\x0bmove-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\
+\x01xu\x01yu\x01zu\0\x08\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01\
+xz\x01zz\0\x08\x04\0\x0akeep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18\
+host:worlds/manage@0.5.0\x05\x04\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-ha\
+ndle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\
+\x03\x03\0\x1ahost:players/message@0.3.0\x05\x05\x01B#\x02\x03\x02\x01\x01\x04\0\
+\x0dplayer-handle\x03\0\0\x01r\x06\x08world-ids\x01xz\x01yz\x01zz\x03yawv\x06for\
+ced\x7f\x04\0\x11respawn-point-row\x03\0\x02\x01r\x08\x06healthv\x0amax-healthv\x0a\
+absorptionv\x04foody\x0asaturationv\x05levely\x08progressv\x05totaly\x04\0\x0avi\
+tals-row\x03\0\x04\x01r\x0b\x01xu\x01yu\x01zu\x02vxu\x02vyu\x02vzu\x05depthu\x09\
+on-ground\x7f\x04lurey\x04lucky\x06biting\x7f\x04\0\x06bobber\x03\0\x06\x01p}\x01\
+j\x01\x08\x01s\x01@\0\0\x09\x04\0\x06online\x01\x0a\x01j\x01s\x01s\x01@\x01\x06p\
+layer\x01\0\x0b\x04\0\x04name\x01\x0c\x01k\x03\x01j\x01\x0d\x01s\x01@\x01\x06pla\
+yer\x01\0\x0e\x04\0\x0drespawn-point\x01\x0f\x01o\x03zzz\x01k\x10\x01j\x01\x11\x01\
+s\x01@\x01\x06player\x01\0\x12\x04\0\x03bed\x01\x13\x01j\x01\x05\x01s\x01@\x01\x06\
+player\x01\0\x14\x04\0\x06vitals\x01\x15\x04\0\x07effects\x01\x0c\x01j\x01u\x01s\
+\x01@\x02\x06player\x01\x04names\0\x16\x04\0\x09attribute\x01\x17\x01k\x07\x01j\x01\
+\x18\x01s\x01@\x01\x06player\x01\0\x19\x04\0\x07fishing\x01\x1a\x03\0\x18host:pl\
+ayers/state@0.3.0\x05\x06\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06p\
+layer\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
 foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
 \x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
 set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
@@ -44537,12 +44711,12 @@ pub use __export_stateful_world_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25091] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xd6\xc2\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25158] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x99\xc3\x01\x01A\x02\
 \x01A\x9a\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
-handle\x01B(\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\
+handle\x01B,\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\x02\x01r\x02\x04ratev\x06paused\x7f\x04\0\x09clock-\
 row\x03\0\x04\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0atic\
 ks-leftx\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\
@@ -44550,45 +44724,47 @@ ks-leftx\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz
 j\x01\x03\x01s\x01@\x01\x0aworld-names\0\x0a\x04\0\x06lookup\x01\x0b\x01@\x01\x06\
 target\x03\0\x08\x04\0\x02id\x01\x0c\x04\0\x04kind\x01\x0c\x01o\x03uuu\x01j\x01\x0d\
 \x01s\x01@\x01\x06target\x03\0\x0e\x04\0\x05spawn\x01\x0f\x01j\x01w\x01s\x01@\x01\
-\x06target\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09dimension\x01\x0c\x01j\x01\x05\
-\x01s\x01@\x01\x06target\x03\0\x12\x04\0\x05clock\x01\x13\x04\0\x07weather\x01\x0c\
-\x04\0\x0adifficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\0\x04rule\
-\x01\x14\x01j\x01\x07\x01s\x01@\x01\x06target\x03\0\x15\x04\0\x06border\x01\x16\x01\
-j\x01y\x01s\x01@\x01\x06target\x03\0\x17\x04\0\x0cplayer-count\x01\x18\x01@\x01\x06\
-player\x01\0\x0a\x04\0\x08world-of\x01\x19\x03\0\x16host:worlds/read@0.5.0\x05\x03\
-\x01B$\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\
-\0\x0cworld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0a\
-world-names\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\x04\0\x06crea\
-te\x01\x07\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\
-\x06unload\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\
-\x0a\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\
-\x0b\x01@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\
-\x01@\x03\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\
-\x06target\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06\
-target\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06\
-target\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-tick\
-sy\0\x08\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01\
-zu\0\x08\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\
-\0\x0bmove-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\
-\0\x08\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\
-\0\x0akeep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/man\
-age@0.5.0\x05\x04\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
-j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1aho\
-st:players/message@0.3.0\x05\x05\x01B\x1f\x02\x03\x02\x01\x01\x04\0\x0dplayer-ha\
-ndle\x03\0\0\x01r\x06\x08world-ids\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\x04\0\
-\x11respawn-point-row\x03\0\x02\x01r\x08\x06healthv\x0amax-healthv\x0aabsorption\
-v\x04foody\x0asaturationv\x05levely\x08progressv\x05totaly\x04\0\x0avitals-row\x03\
-\0\x04\x01r\x0b\x01xu\x01yu\x01zu\x02vxu\x02vyu\x02vzu\x05depthu\x09on-ground\x7f\
-\x04lurey\x04lucky\x06biting\x7f\x04\0\x06bobber\x03\0\x06\x01j\x01s\x01s\x01@\x01\
-\x06player\x01\0\x08\x04\0\x04name\x01\x09\x01k\x03\x01j\x01\x0a\x01s\x01@\x01\x06\
-player\x01\0\x0b\x04\0\x0drespawn-point\x01\x0c\x01o\x03zzz\x01k\x0d\x01j\x01\x0e\
-\x01s\x01@\x01\x06player\x01\0\x0f\x04\0\x03bed\x01\x10\x01j\x01\x05\x01s\x01@\x01\
-\x06player\x01\0\x11\x04\0\x06vitals\x01\x12\x04\0\x07effects\x01\x09\x01j\x01u\x01\
-s\x01@\x02\x06player\x01\x04names\0\x13\x04\0\x09attribute\x01\x14\x01k\x07\x01j\
-\x01\x15\x01s\x01@\x01\x06player\x01\0\x16\x04\0\x07fishing\x01\x17\x03\0\x18hos\
-t:players/state@0.3.0\x05\x06\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
-\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06\
-player\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
+\x06target\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09game-time\x01\x11\x01j\x01x\x01\
+s\x01@\x01\x06target\x03\0\x12\x04\0\x04seed\x01\x13\x04\0\x09dimension\x01\x0c\x01\
+j\x01\x05\x01s\x01@\x01\x06target\x03\0\x14\x04\0\x05clock\x01\x15\x04\0\x07weat\
+her\x01\x0c\x04\0\x0adifficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\
+\0\x04rule\x01\x16\x01j\x01\x07\x01s\x01@\x01\x06target\x03\0\x17\x04\0\x06borde\
+r\x01\x18\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x19\x04\0\x0cplayer-count\x01\x1a\
+\x01@\x01\x06player\x01\0\x0a\x04\0\x08world-of\x01\x1b\x03\0\x16host:worlds/rea\
+d@0.5.0\x05\x03\x01B$\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\
+\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01\
+s\x01@\x05\x0aworld-names\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\
+\x04\0\x06create\x01\x07\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\
+\x01\x09\x04\0\x06unload\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\
+\x08set-time\x01\x0a\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0b\
+set-weather\x01\x0b\x01@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-dif\
+ficulty\x01\x0c\x01@\x03\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rul\
+e\x01\x0d\x01@\x03\x06target\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\
+\x0e\x01@\x03\x06target\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\
+\x0f\x01@\x05\x06target\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocks\
+y\x0dwarning-ticksy\0\x08\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\
+\x01xu\x01yu\x01zu\0\x08\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06ta\
+rget\x03\0\x08\x04\0\x0bmove-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\
+\x01xu\x01yu\x01zu\0\x08\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01\
+xz\x01zz\0\x08\x04\0\x0akeep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18\
+host:worlds/manage@0.5.0\x05\x04\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-ha\
+ndle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\
+\x03\x03\0\x1ahost:players/message@0.3.0\x05\x05\x01B#\x02\x03\x02\x01\x01\x04\0\
+\x0dplayer-handle\x03\0\0\x01r\x06\x08world-ids\x01xz\x01yz\x01zz\x03yawv\x06for\
+ced\x7f\x04\0\x11respawn-point-row\x03\0\x02\x01r\x08\x06healthv\x0amax-healthv\x0a\
+absorptionv\x04foody\x0asaturationv\x05levely\x08progressv\x05totaly\x04\0\x0avi\
+tals-row\x03\0\x04\x01r\x0b\x01xu\x01yu\x01zu\x02vxu\x02vyu\x02vzu\x05depthu\x09\
+on-ground\x7f\x04lurey\x04lucky\x06biting\x7f\x04\0\x06bobber\x03\0\x06\x01p}\x01\
+j\x01\x08\x01s\x01@\0\0\x09\x04\0\x06online\x01\x0a\x01j\x01s\x01s\x01@\x01\x06p\
+layer\x01\0\x0b\x04\0\x04name\x01\x0c\x01k\x03\x01j\x01\x0d\x01s\x01@\x01\x06pla\
+yer\x01\0\x0e\x04\0\x0drespawn-point\x01\x0f\x01o\x03zzz\x01k\x10\x01j\x01\x11\x01\
+s\x01@\x01\x06player\x01\0\x12\x04\0\x03bed\x01\x13\x01j\x01\x05\x01s\x01@\x01\x06\
+player\x01\0\x14\x04\0\x06vitals\x01\x15\x04\0\x07effects\x01\x0c\x01j\x01u\x01s\
+\x01@\x02\x06player\x01\x04names\0\x16\x04\0\x09attribute\x01\x17\x01k\x07\x01j\x01\
+\x18\x01s\x01@\x01\x06player\x01\0\x19\x04\0\x07fishing\x01\x1a\x03\0\x18host:pl\
+ayers/state@0.3.0\x05\x06\x01B)\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06p\
+layer\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
 foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
 \x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
 set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
