@@ -3,6 +3,7 @@
 // a job that spans ticks, as for the save of a template.
 
 use crate::model::world_storage::WorldStorage;
+use crate::plugin::logs::{self, Quote};
 use std::sync::Arc;
 
 use orewyn_shared::world::Preset;
@@ -31,11 +32,13 @@ impl State {
             {
                 self.worlds.drop_pending(id);
             }
-            tracing::error!(
-                minecraft.storage.operation = ?op,
-                exception.message = %why,
-                "a change of the saved worlds failed"
-            );
+            if logs::admits(&self.asked.by, Quote::Refusal) {
+                tracing::error!(
+                    minecraft.storage.operation = %logs::cut(format_args!("{op:?}")),
+                    exception.message = %logs::cut(why),
+                    "a change of the saved worlds failed"
+                );
+            }
         }
         self.worlds.set_catalog(self.templates.catalog());
     }
@@ -152,10 +155,11 @@ impl State {
         self.commands.world_values.remove(id);
         if let Some(store) = &self.templates.saved
             && let Err(why) = store.storage.close(id)
+            && logs::admits(&self.asked.by, Quote::Refusal)
         {
             tracing::error!(
-                minecraft.world.id = id,
-                exception.message = %why,
+                minecraft.world.id = %logs::cut(id),
+                exception.message = %logs::cut(why),
                 "the storage did not close"
             );
         }

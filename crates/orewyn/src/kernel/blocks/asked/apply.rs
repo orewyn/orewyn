@@ -2,6 +2,8 @@
 //! something did.
 
 use crate::kernel::item_flow::Cause;
+use crate::plugin::logs::{self, Quote};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -138,10 +140,14 @@ impl State {
             Datum::Str(s) => Some(s),
             _ => None,
         });
+        // Whose limit a refused element counts against: the plugins that decided the field.
+        let adders = adders(res, field);
         let mut out = Vec::new();
         for element in elements {
             let Some((item, count)) = element.split_once(' ') else {
-                tracing::warn!(minecraft.item.drop = %element, "a drop is not `<item> <count>`");
+                if let Some(drop) = logs::quote(&adders, Quote::Refusal, element) {
+                    tracing::warn!(minecraft.item.drop = %drop, "a drop is not `<item> <count>`");
+                }
                 continue;
             };
             let rolled = loot.iter().filter(|s| s.kind.name == item);
@@ -149,23 +155,25 @@ impl State {
             if total > 0 && drop_element(item, total) == *element {
                 out.extend(rolled.cloned());
             } else if let Ok(count) = count.parse() {
-                out.extend(self.plain_stacks(item, count));
-            } else {
-                tracing::warn!(minecraft.item.drop = %element, "a drop has no count");
+                out.extend(self.plain_stacks(&adders, item, count));
+            } else if let Some(drop) = logs::quote(&adders, Quote::Refusal, element) {
+                tracing::warn!(minecraft.item.drop = %drop, "a drop has no count");
             }
         }
         out.truncate(MOST_STACKS);
         out
     }
 
-    fn plain_stacks(&self, item: &str, count: u32) -> Vec<ItemStack> {
+    fn plain_stacks(&self, by: &str, item: &str, count: u32) -> Vec<ItemStack> {
         let data = &self.inventories.data;
         let stack = data
             .format
             .as_ref()
             .and_then(|f| f.loot_stack(&data.table, item, 1, "{}"));
         let Some(stack) = stack else {
-            tracing::warn!(minecraft.item.id = %item, "a plugin drops an item that there is not");
+            if let Some(item) = logs::quote(by, Quote::Refusal, item) {
+                tracing::warn!(minecraft.item.id = %item, "a plugin drops an item that there is not");
+            }
             return Vec::new();
         };
         let mut left = count.min(MOST_DROPPED);
@@ -192,4 +200,11 @@ pub(crate) fn decided_experience(gives: u32, res: &Resolution) -> u32 {
         Some(Datum::Int(points)) => u32::try_from(*points).unwrap_or_default(),
         _ => gives,
     }
+}
+
+/// The plugins whose decisions gave the field, joined by commas.
+fn adders(res: &Resolution, field: &str) -> String {
+    let decided = res.records.iter().filter(|r| r.field == field);
+    let plugins: BTreeSet<String> = decided.map(|r| r.origin.plugin.to_string()).collect();
+    plugins.into_iter().collect::<Vec<_>>().join(",")
 }
