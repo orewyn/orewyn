@@ -26,18 +26,7 @@ pub fn run(args: &[String]) -> Result<()> {
         // `cargo` and not `env!("CARGO")`: only the rustup proxy knows `+nightly`.
         let status = Command::new("cargo")
             .current_dir(&root)
-            .args([
-                "+nightly",
-                "fuzz",
-                "run",
-                "--fuzz-dir",
-                "test/fuzz",
-                target,
-                "--",
-            ])
-            .arg(format!("-max_total_time={seconds}"))
-            // Fails on one allocation over the limit: decoders must respect their length limits.
-            .arg("-malloc_limit_mb=128")
+            .args(cargo_args(target, seconds))
             .status()
             .context("running cargo +nightly fuzz")?;
         if !status.success() {
@@ -51,6 +40,29 @@ pub fn run(args: &[String]) -> Result<()> {
     );
     eprintln!("fuzz: {} targets passed", chosen.len());
     Ok(())
+}
+
+/// The arguments of one run of `cargo`.
+fn cargo_args(target: &str, seconds: u32) -> Vec<String> {
+    // cargo-fuzz builds with one codegen unit unless told otherwise, and the
+    // instrumented `orewyn` library then needs more than 15 GB of memory.
+    // With 16 it needs about 10 GB.
+    [
+        "+nightly",
+        "fuzz",
+        "run",
+        "--fuzz-dir",
+        "test/fuzz",
+        "--codegen-units",
+        "16",
+        target,
+        "--",
+        &format!("-max_total_time={seconds}"),
+        // Fails on one allocation over the limit: decoders must respect their length limits.
+        "-malloc_limit_mb=128",
+    ]
+    .map(String::from)
+    .to_vec()
 }
 
 /// The target names: every `.rs` file of the folder, sorted.
@@ -95,6 +107,13 @@ mod tests {
 
     fn strings(values: &[&str]) -> Vec<String> {
         values.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn a_build_splits_each_crate_so_that_it_fits_in_memory() {
+        let args = cargo_args("a", 5);
+        let cargo: Vec<_> = args.iter().take_while(|arg| *arg != "--").collect();
+        assert!(cargo.windows(2).any(|w| w == ["--codegen-units", "16"]));
     }
 
     #[test]

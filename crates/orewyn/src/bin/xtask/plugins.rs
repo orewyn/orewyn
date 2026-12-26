@@ -1,15 +1,17 @@
 //! `cargo xtask plugins`: build the test and first-party plugins for
 //! `wasm32-wasip2` and package the ones that carry a manifest.
 //!
-//! Each plugin builds alone: the bindings of two worlds cannot be compiled
-//! together, and one `cargo build` of the plugin workspace would turn the
-//! features of all of them on for all of them.
+//! Plugins with the same dependencies build together, the others apart: the
+//! bindings of two worlds cannot be compiled together, and one `cargo build` of
+//! the plugin workspace would turn the features of all of them on for all of them.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 
 use crate::cargo_orewyn::{self, deny_warnings};
 use crate::workspace_root;
@@ -27,18 +29,38 @@ pub fn run(_args: &[String]) -> Result<()> {
         .context("test/plugins/Cargo.toml has no workspace members")?;
     let out = root.join("target/packages");
     fs::create_dir_all(&out)?;
+    let mut alike: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut packages = Vec::new();
     for member in members.iter().filter_map(toml::Value::as_str) {
         let dir = root.join(member);
-        let name = package_name(&dir)?;
+        let manifest = fs::read_to_string(dir.join("Cargo.toml"))?;
+        let name = package_name(&dir, &manifest)?;
         if dir.join("wit").exists() {
             build_with_wit(&dir, &root, &name, &out)?;
         } else {
-            build(&root, &name)?;
-            package(&root, &dir, &name, &out)?;
+            let group = alike.entry(dependencies(&manifest)?).or_default();
+            group.push(name.clone());
+            packages.push((dir, name));
         }
     }
-    crate::provider_fixture::build(&workspace_root(), &out)?;
-    crate::engine_plugins::build(&workspace_root(), &out)?;
+    // These have target folders of their own, so they build beside the others.
+    cargo_orewyn::build(&workspace_root())?;
+    thread::scope(|scope| {
+        let provider = scope.spawn(|| crate::provider_fixture::build(&workspace_root(), &out));
+        let engines = scope.spawn(|| crate::engine_plugins::build(&workspace_root(), &out));
+        for names in alike.values() {
+            build(&root, names)?;
+        }
+        for (dir, name) in &packages {
+            package(&root, dir, name, &out)?;
+        }
+        for other in [provider, engines] {
+            other
+                .join()
+                .map_err(|_| anyhow!("the build of a fixture panicked"))??;
+        }
+        anyhow::Ok(())
+    })?;
     eprintln!("plugins built; packages are in {}", out.display());
     Ok(())
 }
@@ -88,8 +110,8 @@ fn missing_target_message(rustup: bool) -> String {
     }
 }
 
-fn package_name(dir: &Path) -> Result<String> {
-    let doc: toml::Table = toml::from_str(&fs::read_to_string(dir.join("Cargo.toml"))?)?;
+fn package_name(dir: &Path, manifest: &str) -> Result<String> {
+    let doc: toml::Table = toml::from_str(manifest)?;
     doc.get("package")
         .and_then(|p| p.get("name"))
         .and_then(toml::Value::as_str)
@@ -97,21 +119,29 @@ fn package_name(dir: &Path) -> Result<String> {
         .with_context(|| format!("{} has no package name", dir.display()))
 }
 
-fn build(root: &Path, name: &str) -> Result<()> {
-    eprintln!("plugin: {name}");
+/// What the manifest says beyond the name and the lints: the dependencies with
+/// their features. Two plugins that say the same give no feature to each other.
+fn dependencies(manifest: &str) -> Result<String> {
+    let mut doc: toml::Table = toml::from_str(manifest)?;
+    for own in ["package", "lib", "lints"] {
+        doc.remove(own);
+    }
+    Ok(doc.to_string())
+}
+
+fn build(root: &Path, names: &[String]) -> Result<()> {
+    let list = names.join(", ");
+    eprintln!("plugins: {list}");
     let status = deny_warnings(&mut Command::new(env!("CARGO")))
         .current_dir(root)
-        .args([
-            "build",
-            "--release",
-            "--target",
-            "wasm32-wasip2",
-            "-p",
-            name,
-        ])
+        .args(["build", "--release", "--target", TARGET])
+        .args(names.iter().flat_map(|name| ["-p", name]))
         .status()
-        .with_context(|| format!("building {name}"))?;
-    ensure!(status.success(), "plugin {name} failed to build");
+        .with_context(|| format!("building {list}"))?;
+    ensure!(
+        status.success(),
+        "one of these plugins failed to build: {list}"
+    );
     Ok(())
 }
 
@@ -167,6 +197,19 @@ fn package(root: &Path, dir: &Path, name: &str, out: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_plugins_with_the_same_dependencies_and_features_build_together() {
+        let manifest = |name: &str, feature: &str| {
+            let sdk = format!("orewyn = {{ path = \"sdk\", features = [\"{feature}\"] }}");
+            dependencies(&format!(
+                "[package]\nname = \"{name}\"\n[dependencies]\n{sdk}"
+            ))
+            .unwrap()
+        };
+        assert_eq!(manifest("a", "plugin"), manifest("b", "plugin"));
+        assert_ne!(manifest("a", "plugin"), manifest("a", "world-plugin"));
+    }
 
     #[test]
     fn missing_libdir_is_not_installed() {

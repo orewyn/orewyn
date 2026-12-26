@@ -1,42 +1,32 @@
 //! Helpers that the steps share. Unknown or unexpected data passes through unchanged.
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::FixError;
 
-/// Calls `f` for the compound at `key`, if there is one.
+/// Calls `f` for the compound at `key`, if there is one. It changes it in place: a copy
+/// for each level of nested passengers grows with the square of their depth.
 pub(crate) fn child(
     c: &mut NbtCompound,
     key: &str,
     f: impl FnOnce(&mut NbtCompound) -> Result<(), FixError>,
 ) -> Result<(), FixError> {
-    let Some(Nbt::Compound(inner)) = c.get(key) else {
-        return Ok(());
-    };
-    let mut inner = inner.clone();
-    f(&mut inner)?;
-    c.insert(key, Nbt::Compound(inner));
-    Ok(())
+    match c.get_mut(key) {
+        Some(Nbt::Compound(inner)) => f(inner),
+        _ => Ok(()),
+    }
 }
 
 /// Calls `f` for each compound in the list at `key`, if there is one.
 pub(crate) fn each(
     c: &mut NbtCompound,
     key: &str,
-    mut f: impl FnMut(&mut NbtCompound) -> Result<(), FixError>,
+    f: impl FnMut(&mut NbtCompound) -> Result<(), FixError>,
 ) -> Result<(), FixError> {
-    let Some(Nbt::List(list)) = c.get(key) else {
-        return Ok(());
-    };
-    let mut items = list.items().to_vec();
-    for item in &mut items {
-        if let Nbt::Compound(inner) = item {
-            f(inner)?;
-        }
+    match c.get_mut(key) {
+        Some(Nbt::List(list)) => list.compounds_mut().try_for_each(f),
+        _ => Ok(()),
     }
-    let list = NbtList::new(items).map_err(|e| FixError::new(key, e.to_string()))?;
-    c.insert(key, Nbt::List(list));
-    Ok(())
 }
 
 /// Replaces the string at `key` with its new name in `table`, if it has one.

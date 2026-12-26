@@ -4,6 +4,7 @@
 
 use crate::kernel::tick::State;
 use crate::kernel::{Sender, Worlds, worlds::Op};
+use crate::plugin::logs::{self, Quote};
 
 /// What a plugin says to a command.
 #[derive(Debug, Clone, PartialEq)]
@@ -56,7 +57,9 @@ impl State {
     pub(super) fn plugin_said(&mut self, plugin: &str, console: u32, said: Said) {
         match said {
             Said::Text(text) => {
-                tracing::info!(target: "orewyn::console", "{text}");
+                if let Some(line) = logs::quote(plugin, Quote::Report, &text) {
+                    tracing::info!(target: "orewyn::console", "{line}");
+                }
                 self.consoles.add(console, plugin, &text);
             }
             Said::Result(value) => self.consoles.set_result(console, plugin, value),

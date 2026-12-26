@@ -71,8 +71,10 @@ fn changed_tests(root: &Path, tests: &Tests) -> Result<()> {
     if !tests.filters.is_empty() {
         let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
         let filter = filter.join(" | ");
-        let mut args = vec!["nextest", "run", "--all-features", "--no-tests=pass"];
-        args.extend(tests.packages.iter().flat_map(|p| ["-p", p.as_str()]));
+        // The whole workspace, as in the lints, so that no crate gets other features
+        // than in an earlier run. The targets and the filter keep it small.
+        let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
+        args.push("--no-tests=pass");
         args.extend(tests.targets.iter().map(String::as_str));
         args.extend(["-E", filter.as_str()]);
         cargo(root, "tests of the changed files", &args)?;

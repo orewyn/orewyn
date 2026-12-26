@@ -10,7 +10,7 @@ use common::building::{dig, item, joined, seen_until_ack, start, state, world};
 use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 
 /// The diamonds in the player's own window, as last shown.
@@ -93,5 +93,25 @@ async fn a_loot_chest_that_nobody_opened_spills_its_loot_when_broken() {
     .await;
     let got = seen_until_ack(&mut ann.client, 1).await;
     assert!(!stacks(&got).is_empty(), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// A spectator changes nothing by a click, as by the drop key (#1828).
+#[tokio::test]
+async fn a_spectator_throws_nothing_by_a_click() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("give Ann diamond 5");
+    ann.wait(300).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+    // Takes the stack of the first hotbar slot, then clicks outside the window.
+    ann.click(0, 36, 0, ContainerInput::Pickup).await;
+    ann.click(0, -999, 0, ContainerInput::Pickup).await;
+    ann.click(0, 36, 1, ContainerInput::Throw).await;
+    let got = seen(&mut ann.client, 500).await;
+    assert_eq!(stacks(&got), [], "{got:?}");
+    ann.wait(300).await;
+    assert_eq!(ann.own.total(item("diamond")), 5);
     instance.shutdown().await;
 }

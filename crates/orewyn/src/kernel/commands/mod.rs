@@ -2,6 +2,7 @@
 //! players and for standard input
 //! ([ADR-0157](../../../../docs/adr/ADR-0157-one-command-registry.md)).
 
+mod answers;
 mod asked;
 mod backup;
 mod beside;

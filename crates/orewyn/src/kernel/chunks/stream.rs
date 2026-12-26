@@ -23,7 +23,8 @@ pub(crate) struct Stream {
     world: String,
     center: Option<ChunkPos>,
     sent: BTreeSet<ChunkPos>,
-    /// Chunks in view that are at `full` and not sent.
+    /// Chunks in view that are at `full` and that the client has not got as they are now. One
+    /// in `sent` too is held by the client, with a change that did not fit in its queue.
     waiting: BTreeSet<ChunkPos>,
 }
 
@@ -49,18 +50,7 @@ impl Stream {
             ..News::default()
         };
         if news.moved {
-            self.center = Some(here);
-            news.gone
-                .extend(self.sent.iter().filter(|p| !in_view(here, view, **p)));
-            self.waiting.clear();
-            for z in here.z - view..=here.z + view {
-                for x in here.x - view..=here.x + view {
-                    let p = ChunkPos { x, z };
-                    if !self.sent.contains(&p) && chunks.full(p).is_some() {
-                        self.waiting.insert(p);
-                    }
-                }
-            }
+            self.look(here, view, chunks, &mut news.gone);
         }
         if let Some(report) = changed {
             let ready = report.ready.iter().copied();
@@ -81,8 +71,26 @@ impl Stream {
         news
     }
 
-    /// Takes the waiting chunks nearest to `here`, at most [`PER_TICK`].
-    fn next(&mut self, here: ChunkPos) -> Vec<ChunkPos> {
+    /// Takes in a new view centre: the sent chunks that left the view go to `gone`, and the
+    /// ready ones that are new in it wait.
+    fn look(&mut self, here: ChunkPos, view: i32, chunks: &WorldChunks, gone: &mut Vec<ChunkPos>) {
+        self.center = Some(here);
+        gone.extend(self.sent.iter().filter(|p| !in_view(here, view, **p)));
+        self.waiting
+            .retain(|p| self.sent.contains(p) && in_view(here, view, *p));
+        for z in here.z - view..=here.z + view {
+            for x in here.x - view..=here.x + view {
+                let p = ChunkPos { x, z };
+                if !self.sent.contains(&p) && chunks.full(p).is_some() {
+                    self.waiting.insert(p);
+                }
+            }
+        }
+    }
+
+    /// The waiting chunks nearest to `here`, at most [`PER_TICK`]. They wait until
+    /// [`Self::delivered`].
+    fn next(&self, here: ChunkPos) -> Vec<ChunkPos> {
         if self.waiting.is_empty() {
             return Vec::new();
         }
@@ -92,11 +100,15 @@ impl Stream {
             (dx * dx + dz * dz, *p)
         });
         fresh.truncate(PER_TICK);
-        for p in &fresh {
+        fresh
+    }
+
+    /// Notes that the chunks are in the client's queue.
+    fn delivered(&mut self, chunks: &[ChunkPos]) {
+        for p in chunks {
             self.waiting.remove(p);
         }
-        self.sent.extend(&fresh);
-        fresh
+        self.sent.extend(chunks);
     }
 }
 
@@ -106,9 +118,11 @@ impl Stream {
         self.world == world && self.sent.contains(&pos)
     }
 
-    /// Forgets that the chunk was sent, so that it is sent again.
+    /// Sends a chunk that the client holds again, as it is by then.
     pub(crate) fn resend(&mut self, pos: ChunkPos) {
-        self.sent.remove(&pos);
+        if self.sent.contains(&pos) {
+            self.waiting.insert(pos);
+        }
     }
 }
 
@@ -140,9 +154,7 @@ impl State {
             }
             other => format!("command {entity:?} {other:?}"),
         });
-        self.clients
-            .get(&entity)
-            .is_some_and(|tx| tx.try_send(command).is_ok())
+        self.send_noted(entity, command)
     }
 
     /// Queues the chunks that each client has not seen and forgets the ones that left its view.
@@ -194,8 +206,10 @@ impl State {
                 let gone = news.gone.iter().map(|p| (p.x, p.z)).collect();
                 self.push(entity, PlayerCommand::Forget(gone));
             }
-            if !batch.is_empty() {
-                self.push(entity, PlayerCommand::Chunks(batch));
+            if (batch.is_empty() || self.push(entity, PlayerCommand::Chunks(batch)))
+                && let Some(stream) = self.streams.get_mut(&entity)
+            {
+                stream.delivered(&news.fresh);
             }
         }
     }
