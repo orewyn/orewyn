@@ -19,7 +19,7 @@ const ABOVE: [i32; 3] = [2, 64, 3];
 async fn start(block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
     logs::capture();
     let manifest = format!(
-        "id = \"test:crops\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"test:crops\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\"]\n\
          [blocks]\n\"minecraft:{block}\" = [{hooks}]\n"
     );

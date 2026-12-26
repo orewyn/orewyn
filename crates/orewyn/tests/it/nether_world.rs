@@ -58,10 +58,7 @@ async fn vanilla_lighting_gives_a_nether_world_block_light_and_no_sky_light() {
 /// dimension type and only the chunks of the new world.
 #[tokio::test]
 async fn a_plugin_moves_a_player_into_the_nether() {
-    let dir = stage(&[(
-        "orewyn_test_worlds",
-        &[world("test:world-mover-arena", "extension", "")],
-    )]);
+    let dir = stage(&[("orewyn_test_worlds", &[world("test:world-mover-arena", "")])]);
     let text = plugins::config_text(
         &dir,
         &format!(
@@ -92,7 +89,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
 async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
     let dir = stage(&[(
         "orewyn_test_worlds",
-        &[world("test:world-placer-arena", "extension", "")],
+        &[world("test:world-placer-arena", "")],
     )]);
     let text = plugins::config_text(
         &dir,

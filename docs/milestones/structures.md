@@ -69,7 +69,7 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (structures), `docs/design/parity.md` (the `structures` sets; Tier 1 world generation complete), `docs/guides/worlds.md` (the `structures` key), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: structure, structure start, piece, jigsaw.
-- Skills: `orewyn-extension` covers the structure lookup. No new skill.
+- Skills: `orewyn-game-logic` covers the structure lookup. No new skill.
 - An ADR for each decision. At least: all structures in this milestone, dropped structure entities, the lookup as a host service.
 
 ## Acceptance criteria

@@ -54,7 +54,7 @@ Benchmarks, on each commit:
 
 - Core, in isolation: each stressor alone (connections, packets, chunks sent, events, plugin calls).
 - Each plugin, in isolation, against its own stressors.
-- One small integrated benchmark: all first-party foundations together.
+- One small integrated benchmark: all first-party plugins together.
 - Example clusters: a survival example and a minigame example.
 - Each benchmark runs at several sizes. The result is a growth curve for each stressor.
 - Load comes from the custom benchmark tool: simulated players on the platform's own codecs. The tool also tests the codecs.

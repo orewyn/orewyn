@@ -44,7 +44,7 @@ impl State {
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());
         };
-        let console = self.consoles.open(None, by.level);
+        let console = self.consoles.open(by.level, by.rcon);
         let reaction = Reaction {
             event: COMMAND.to_owned(),
             // No other event is its child.

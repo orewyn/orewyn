@@ -18,7 +18,7 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 const BLOCK: [i32; 3] = [2, 63, 0];
 
 fn stations() -> Dir {
-    let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+    let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\"]\n\
          [blocks]\n\"minecraft:furnace\" = [\"smelt\"]\n\
          \"minecraft:brewing_stand\" = [\"brew\"]\n\

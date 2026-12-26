@@ -87,7 +87,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/plugins.md` (commands, permissions), a commands guide, `docs/guides/configure.md`, `docs/glossary.md` (operator level).
-- Skills: a new skill `orewyn-commands`; `orewyn-extension` covers chat.
+- Skills: a new skill `orewyn-commands`; `orewyn-game-logic` covers chat.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

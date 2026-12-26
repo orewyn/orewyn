@@ -65,7 +65,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md`, a new loot section in the design, `docs/glossary.md` (loot table).
-- Skills: `orewyn-extension` (loot events).
+- Skills: `orewyn-game-logic` (loot events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

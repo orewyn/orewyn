@@ -68,7 +68,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/ai.md`, `docs/guides/worlds.md` (POI files), `docs/glossary.md` (point of interest).
-- Skills: `orewyn-extension` (trade and raid events).
+- Skills: `orewyn-game-logic` (trade and raid events).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

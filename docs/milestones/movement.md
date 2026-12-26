@@ -85,7 +85,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/plugins.md` (validation behind the movement event, sending custom payloads), `docs/design/edge.md`, a new movement section in `docs/design/data-model.md` or its own design file, `docs/guides/plugins.md`, `docs/glossary.md` (collision shape).
-- Skills: `orewyn-extension` covers what validation means for the movement event, and sending custom payloads.
+- Skills: `orewyn-game-logic` covers what validation means for the movement event, and sending custom payloads.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

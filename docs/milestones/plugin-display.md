@@ -34,7 +34,7 @@ Integration tests assert what a test client sees for each call, at instance, wor
 
 ## Docs and decisions
 
-`docs/design/plugins.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-extension`), an ADR for the contract and the ownership rule.
+`docs/design/plugins.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-game-logic`), an ADR for the contract and the ownership rule.
 
 ## Acceptance criteria
 

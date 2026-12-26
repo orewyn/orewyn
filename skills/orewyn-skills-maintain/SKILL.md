@@ -20,11 +20,11 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 
 | Change | Skills |
 |---|---|
-| a manifest key, the plugin kind | `orewyn-plugin-start`, `orewyn-foundation`, the skill of the key |
-| an event or a decision | `orewyn-extension` |
+| a manifest key | `orewyn-plugin-start`, `orewyn-provider`, the skill of the key |
+| an event or a decision | `orewyn-game-logic` |
 | commands, named permissions | `orewyn-commands` |
 | mobs: `orewyn::mobs`, `templates/mob` | `orewyn-mob` |
-| an engine contract in `wit/` | `orewyn-foundation` |
+| an engine contract in `wit/` | `orewyn-provider` |
 | plugin contracts, `orewyn::contract!`, `provides` | `orewyn-contracts` |
 | state hooks | `orewyn-reload` |
 | the harness (`orewyn::test`) | `orewyn-testing` |

@@ -56,8 +56,8 @@ fn setup(root: &Path, task: &Task, dir: &Path) -> Result<()> {
     fs::create_dir_all(dir)?;
     cargo_orewyn::build(root)?;
     let template = match task.start {
-        Start::Foundation => "foundation",
-        Start::Extension => "extension",
+        Start::Provider => "provider",
+        Start::Plugin => "plugin",
     };
     let out = cargo_orewyn::run(root, dir, &["new", "plugin", "--template", template])?;
     ensure!(

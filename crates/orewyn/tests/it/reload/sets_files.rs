@@ -1,5 +1,5 @@
 //! Reload sets that add and remove packages, toggle plugins and touch native
-//! foundations ([ADR 0076](../../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
+//! native plugins ([ADR 0076](../../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -69,7 +69,7 @@ async fn a_toggle_in_the_config_removes_a_plugin_and_turning_it_on_brings_back_i
 async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
     common::logs::capture();
     let dir = stage(&[("orewyn_test_greeter_consumer", &[consumer(&requires("^1"))])]);
-    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativePlugin>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let text = plugins::config_text(&dir, reload::FAST);
     let path = dir.path.join("orewyn.toml");
@@ -84,13 +84,13 @@ async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
     );
     std::fs::write(&path, off).unwrap();
     for _ in 0..100 {
-        if common::logs::has_line(&["native foundation", "test:native-greeter", "restart"]) {
+        if common::logs::has_line(&["native plugin", "test:native-greeter", "restart"]) {
             break;
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     assert!(common::logs::has_line(&[
-        "native foundation",
+        "native plugin",
         "test:native-greeter",
         "next start"
     ]));

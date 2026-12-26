@@ -36,7 +36,7 @@ Out of scope:
 ## Design and rules
 
 - The mobs are native code, not WebAssembly, and each keeps its own ID and toggle ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)). They reach the world and the engine through a trait, never the kernel.
-- The default config runs `vanilla:mobs` in every world, as a foundation, not in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). The Nether mobs and End mobs milestones need this.
+- The default config runs `vanilla:mobs` in every world, not in the default world only. The Nether mobs and End mobs milestones need this.
 - Each mob reads and writes vanilla NBT.
 - Behaviour is checked against the vanilla classes of the current version, not against memory or wikis.
 

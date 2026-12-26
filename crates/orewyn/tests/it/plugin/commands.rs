@@ -21,7 +21,7 @@ fn package(lines: &str) -> Vec<u8> {
     wasm.extend_from_slice(&payload);
     wasm_with_manifests(
         &wasm,
-        "id = \"x:a\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"x:a\"\nversion = \"1.0.0\"\n\
          [named-permissions]\n\"x:warp\" = 2\n",
     )
 }

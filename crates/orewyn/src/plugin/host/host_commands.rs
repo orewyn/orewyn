@@ -11,7 +11,7 @@ use crate::plugin::host::host_api::{bad, failed};
 const MAX_LINE: usize = 32 * 1024;
 
 /// A UUID as text; empty means none.
-fn uuid(text: &str) -> Result<Option<Uuid>, ContractError> {
+pub(super) fn uuid(text: &str) -> Result<Option<Uuid>, ContractError> {
     if text.is_empty() {
         return Ok(None);
     }
@@ -32,6 +32,15 @@ fn place(bytes: &[u8]) -> Option<([f64; 3], [f32; 2])> {
         reason = "Java keeps angles as floats"
     )]
     finite.then_some(([x, y, z], [yaw as f32, pitch as f32]))
+}
+
+/// How much of a command is heard: 0 all, 1 no failures, and else nothing.
+pub(super) fn heard_of(heard: u8) -> Heard {
+    match heard {
+        0 => Heard::All,
+        1 => Heard::NoFailures,
+        _ => Heard::Nothing,
+    }
 }
 
 /// Answers `host:commands/run`.
@@ -62,11 +71,7 @@ pub(crate) fn call(
         return Err(failed("a command line is at most 32 KiB"));
     }
     let (position, rotation) = place(at).ok_or_else(|| bad(function))?;
-    let heard = match heard {
-        0 => Heard::All,
-        1 => Heard::NoFailures,
-        _ => Heard::Nothing,
-    };
+    let heard = heard_of(*heard);
     let ask = Asked {
         plugin: by.plugin.to_owned(),
         line: line.clone(),

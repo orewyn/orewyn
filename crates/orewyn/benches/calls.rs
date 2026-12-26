@@ -28,7 +28,7 @@ use orewyn::model::WorldSet;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle, Value};
-use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
+use orewyn::plugin::host::{Host, Idle, NativeContext, NativePlugin};
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use std::alloc::System;
 
@@ -49,9 +49,9 @@ impl GreeterApi for Greeter {
 
 struct Native;
 
-impl NativeFoundation for Native {
+impl NativePlugin for Native {
     fn manifest(&self) -> &'static str {
-        "id = \"bench:native\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        "id = \"bench:native\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
     }
 
@@ -82,7 +82,7 @@ fn empty_call(label: &str, host: &Host) {
     });
 }
 
-fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativeFoundation>>) -> Host {
+fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativePlugin>>) -> Host {
     host(
         &settings(dir, std::path::Path::new("")),
         &WorldSet::default(),
@@ -101,7 +101,7 @@ fn stage(dir: &std::path::Path, component: &str, manifest: &str) {
 /// `answer-for(world)`, which the host checks against the worlds of the provider.
 fn world_call() {
     let dir = temp("world-call");
-    let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+    let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\n\
         [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\", \"host:entities/write\", \"host:players/state\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_world_api_provider", manifest);
     let settings = settings(&dir, std::path::Path::new(""));
@@ -213,7 +213,7 @@ fn main() {
     empty_call("native provider  ", &native);
     native.shutdown();
 
-    let manifest = "id = \"bench:wasm\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+    let manifest = "id = \"bench:wasm\"\nversion = \"1.0.0\"\n\
         [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:greeter/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_greeter_provider", manifest);
     let host = start(&dir, Vec::new());

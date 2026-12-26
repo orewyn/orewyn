@@ -67,7 +67,7 @@ impl WorldGenerator for Field {
 
 fn crops(id: &str) -> String {
     format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"{id}\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\"]\n\
          [blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n"
     )

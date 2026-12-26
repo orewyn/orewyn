@@ -6,7 +6,7 @@ use crate::plugin::contracts::Handle;
 use super::{Op, Queue, Sender, Worlds, lock_err};
 
 impl Worlds {
-    pub(super) fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
+    pub(in crate::kernel) fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         Self::push_locked(&mut q, by, op);
         Ok(())

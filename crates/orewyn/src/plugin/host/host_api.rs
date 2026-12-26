@@ -1,6 +1,5 @@
 //! The host contracts: worlds and player messages among them. A plugin imports them like
 //! any contract; the host answers them itself, so each call knows which plugin made it.
-
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::{
@@ -201,10 +200,9 @@ fn player(
 
 /// Whether a call of `host:display/write` names no player first.
 fn unaddressed(function: &str) -> bool {
-    matches!(
-        function,
-        "answer-console" | "command-result" | "suggest" | "tab-header-all"
-    ) || function.contains("server-links")
+    matches!(function, "answer-console" | "suggest" | "tab-header-all")
+        || function.starts_with("command-")
+        || function.contains("server-links")
 }
 
 /// The contracts about what players see: the first argument is the player or

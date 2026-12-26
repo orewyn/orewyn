@@ -81,7 +81,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md` (ticks, world links), `docs/guides/worlds.md`, `docs/glossary.md` (scheduled tick, random tick).
-- Skills: `orewyn-extension` (events for flow, spread, growth and portal use).
+- Skills: `orewyn-game-logic` (events for flow, spread, growth and portal use).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

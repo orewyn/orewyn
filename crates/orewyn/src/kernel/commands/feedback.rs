@@ -68,10 +68,11 @@ impl State {
     /// console.
     pub(crate) fn success(&mut self, by: &Source, message: &str) {
         self.answer(by, message);
-        self.tell_operators(by, message);
+        self.tell_operators(by, message, None);
     }
 
-    fn tell_operators(&mut self, by: &Source, message: &str) {
+    /// The log names the plugin whose command it was.
+    pub(super) fn tell_operators(&mut self, by: &Source, message: &str, plugin: Option<&str>) {
         let wanted = match by.player {
             Some(_) => true,
             None if by.rcon => self.commands.broadcast_rcon,
@@ -84,7 +85,7 @@ impl State {
         let logged = by.player.is_some() || by.rcon;
         let name = self.source_name(by);
         if logged && self.rules_of(&by.world).bool(LOG_ADMIN_COMMANDS) {
-            tracing::info!(target: "orewyn::console", "[{name}: {message}]");
+            tracing::info!(target: "orewyn::console", { plugin.id = plugin }, "[{name}: {message}]");
         }
         if !self.feedback_on(by) {
             return;

@@ -6,11 +6,11 @@ Preview: this API can still change.
 
 # Write a world generator
 
-A world generator is a foundation that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on threads beside the ticks. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `test/plugins/flat`; `test/plugins/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
+A world generator is a plugin that provides `orewyn:world-gen/api`. The kernel asks for the plan, then makes each chunk one status at a time on threads beside the ticks. Guide: [docs/guides/sdk/generators.md](../../docs/guides/sdk/generators.md). The smallest example is `test/plugins/flat`; `test/plugins/islands` shows a block with properties, heightmaps from the blocks and a chest with items as a block entity.
 
 ## Steps
 
-1. Make a foundation plugin that provides `orewyn:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo orewyn build`; plain `cargo build` has no bindings for an engine contract. Set `opt-level = 3` in `[profile.release]` in place of the `"s"` of the templates: a generator that does maths runs about a fifth faster.
+1. Make a plugin that provides `orewyn:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo orewyn build`; plain `cargo build` has no bindings for an engine contract. Set `opt-level = 3` in `[profile.release]` in place of the `"s"` of the templates: a generator that does maths runs about a fifth faster.
 2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[orewyn::provides("orewyn:world-gen/api@0.2")]`. Use `orewyn::chunks` for the chunk model: decode the chunk with `orewyn::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`. Scheduled ticks that the chunk should start with go in `chunk.ticks`, with the delay counted from the time the chunk reaches `full`.
 3. Every function gets `about` (`decode_world`: ID, seed, dimension type, `structures`, preset). Make `generate` pure: the answer depends on its arguments only. No clock, no randomness that the seed does not feed.
 4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`; a name is bare or gives every property).
@@ -20,7 +20,6 @@ A world generator is a foundation that provides `orewyn:world-gen/api`. The kern
 [[plugin]]
 id = "acme:hills"
 version = "0.1.0"
-kind = "foundation"
 
 [plugin.provides]
 "orewyn:world-gen/api" = "0.2"
@@ -57,4 +56,4 @@ For a map that the plugin ships, such as a minigame arena, do not write `generat
 
 ## Does not cover
 
-Lighting and storage, which a plugin cannot provide. Reading blocks in a game plugin: `orewyn-extension`. Engine contracts in general: `orewyn-foundation`.
+Lighting and storage, which a plugin cannot provide. Reading blocks in a game plugin: `orewyn-game-logic`. Engine contracts in general: `orewyn-provider`.

@@ -9,6 +9,6 @@ sources = ["docs/guides/sdk/reload.md", "crates/orewyn-sdk/src/hooks.rs", "crate
 "docs/guides/sdk/reload.md" = "f7f5897d50ed4671"
 "skills/orewyn-reload/examples/counter/Cargo.toml" = "a18de8734e4b58f4"
 "skills/orewyn-reload/examples/counter/clippy.toml" = "ed22a16db49a56e0"
-"skills/orewyn-reload/examples/counter/orewyn.toml" = "4b9e549745c9ce77"
+"skills/orewyn-reload/examples/counter/orewyn.toml" = "e27c91496076313f"
 "skills/orewyn-reload/examples/counter/src/lib.rs" = "651d0618b4e65c18"
 "skills/orewyn-reload/examples/counter/tests/scenario.rs" = "dc7c3b9a50b4be19"

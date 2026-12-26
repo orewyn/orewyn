@@ -1,4 +1,4 @@
-//! A native foundation that provides `test:greeter/api`, for the tests that
+//! A native plugin that provides `test:greeter/api`, for the tests that
 //! check a caller cannot tell it from the WebAssembly provider.
 
 #![allow(dead_code, reason = "each test file uses some helpers")]
@@ -8,7 +8,7 @@ use std::sync::Arc;
 use orewyn::kernel::PluginInstance;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::{ContractError, Handle};
-use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
+use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
 
 struct Greeter;
 
@@ -22,18 +22,18 @@ impl GreeterApi for Greeter {
     }
 }
 
-/// The foundation, with the given plugin ID.
+/// The plugin, with the given plugin ID.
 pub struct NativeGreeter(pub &'static str);
 
-impl NativeFoundation for NativeGreeter {
+impl NativePlugin for NativeGreeter {
     fn manifest(&self) -> &'static str {
         match self.0 {
             "test:native-greeter" => {
-                "id = \"test:native-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+                "id = \"test:native-greeter\"\nversion = \"1.0.0\"\n\
                  [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
             }
             _ => {
-                "id = \"test:other\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+                "id = \"test:other\"\nversion = \"1.0.0\"\n\
                  [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n"
             }
         }

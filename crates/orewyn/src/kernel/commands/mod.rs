@@ -42,6 +42,7 @@ mod players;
 mod pregenerate;
 mod profiler;
 mod recipes;
+mod report;
 mod selector;
 mod sound;
 mod source;
@@ -70,6 +71,7 @@ pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
 pub(crate) use placing::Placements;
+pub use report::Success;
 pub(crate) use source::{Heard, Source};
 
 use crate::kernel::store::EntityId;

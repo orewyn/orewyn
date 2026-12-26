@@ -11,7 +11,7 @@ sets = ["motd"]
 ```
 
 ```rust,ignore
-// templates/extension/src/lib.rs
+// templates/plugin/src/lib.rs
 #[orewyn::on("orewyn:status/ping")]
 fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
 ```
@@ -912,6 +912,8 @@ The instance does the rest for each command:
 | `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
 | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
 | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 
 A player argument gives a handle. `ctx.player_name(player)` gives the name of a player who is online, to name the targets in the answer as vanilla does; it needs `host:players/state`.
 

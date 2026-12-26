@@ -3,7 +3,6 @@
 [[plugin]]
 id = "acme:fail"
 version = "1.0.0"
-kind = "extension"
 
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]

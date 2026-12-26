@@ -1,6 +1,6 @@
 # 0097. The foundation template
 
-Status: accepted
+Status: superseded by [i1706](i1706-one-kind-of-plugin.md)
 
 ## Context
 

@@ -33,10 +33,7 @@ async fn worlds_from_the_config_give_the_default_world_and_its_spawn() {
 /// A player moves from the lobby to the arena: the respawn sequence, and the connection stays.
 #[tokio::test]
 async fn a_plugin_moves_a_player_and_the_client_sees_the_respawn() {
-    let dir = stage(&[(
-        "orewyn_test_worlds",
-        &[world("test:world-mover-arena", "extension", "")],
-    )]);
+    let dir = stage(&[("orewyn_test_worlds", &[world("test:world-mover-arena", "")])]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut client, joined) = join(&instance, "Ann").await;
     assert_eq!(joined.dimension, "orewyn:lobby");
@@ -57,8 +54,8 @@ async fn a_plugin_that_keeps_state_for_two_worlds_keeps_each_worlds_own() {
     let dir = stage(&[(
         "orewyn_test_worlds",
         &[
-            world("test:world-counter", "extension", ""),
-            world("test:world-mover2-arena", "extension", ""),
+            world("test:world-counter", ""),
+            world("test:world-mover2-arena", ""),
         ],
     )]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
@@ -89,10 +86,9 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
         &[
             world(
                 "test:world-sampler",
-                "extension",
                 "[queries.players]\nread = [\"host:player/world\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"sample\"]",
             ),
-            world("test:world-mover2-arena", "extension", ""),
+            world("test:world-mover2-arena", ""),
         ],
     )]);
     // Without the names that the instance itself puts in the sample.
@@ -123,8 +119,8 @@ async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_b
     let dir = stage(&[(
         "orewyn_test_worlds",
         &[
-            world("test:world-matchmaker", "extension", ""),
-            world("test:world-counter", "extension", ""),
+            world("test:world-matchmaker", ""),
+            world("test:world-counter", ""),
         ],
     )]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;

@@ -65,7 +65,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/data-model.md`, `docs/glossary.md`.
-- Skills: `orewyn-extension` (custom advancements).
+- Skills: `orewyn-game-logic` (custom advancements).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

@@ -44,7 +44,7 @@ In scope:
 - The edge keeps what the client sent in configuration (the brand, the channels of `minecraft:register`, the client information packet) and updates the client information when the client sends it again in play.
 - The edge measures the round trip of each keep-alive and keeps the last one.
 - The SDK: methods on `Ctx` for each function, behind the world plugin feature, and the permissions in `cargo orewyn build`'s import check.
-- Skills: `orewyn-extension` teaches the new methods and permissions.
+- Skills: `orewyn-game-logic` teaches the new methods and permissions.
 
 Out of scope:
 

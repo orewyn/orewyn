@@ -287,7 +287,7 @@ The kernel's chunk code goes in `crates/orewyn/src/kernel/chunks/`. `orewyn` lin
 - New `docs/guides/sdk/generators.md`: write a generator, with `example:flat`. It starts with the preview line.
 - Update `docs/glossary.md`: chunk, chunk section (distinct from the region section of the parallel regions milestone), status, ticket, reference chunk.
 - Update `README.md` and `docs/README.md`. `crates/<crate>/README.md` for each new crate. `cargo xtask docs` for the config and contracts reference.
-- Skills: `orewyn-foundation` gains a section on implementing a real engine contract with `orewyn:world-gen/api`; a new skill `orewyn-generator` teaches writing a world generator, with `example:flat` as its example; `orewyn-extension` covers `orewyn::blocks`.
+- Skills: `orewyn-provider` gains a section on implementing a real engine contract with `orewyn:world-gen/api`; a new skill `orewyn-generator` teaches writing a world generator, with `example:flat` as its example; `orewyn-game-logic` covers `orewyn::blocks`.
 - An ADR for each decision. At least: the chunk model and its crate, the neutral block state ID, the three engine contracts and their routing by world, the world config keys and the new default world, pool jobs and the job share, the reference chunk recorder and its sets, the load-order exclusion, the Anvil write order, the four new crates.
 
 ## Acceptance criteria

@@ -22,6 +22,6 @@ The guest SDK for orewyn plugins written in Rust. The package is `orewyn-sdk` an
 | `particles` | Particles with options, in frames |
 | `schematic`, `structure_file` | Sponge schematics and vanilla structure files |
 
-Choose the WIT world with a feature: `extension`, `logging-extension` (default), `world-plugin` or `stateful-world-plugin`. A plugin with its own WIT contract is built with `cargo orewyn build`, which supplies the world ([ADR 0089](../../docs/adr/0089-plugin-defined-contracts-and-where-bindings-go.md)).
+Choose the WIT world with a feature: `plugin`, `logging-plugin` (default), `world-plugin` or `stateful-world-plugin`. A plugin with its own WIT contract is built with `cargo orewyn build`, which supplies the world ([ADR 0089](../../docs/adr/0089-plugin-defined-contracts-and-where-bindings-go.md)).
 
 Rules: plugin code is `no_std` (a plugin has no clock, threads or sockets); handles come from the host and cannot be built; the crate depends on `orewyn_shared::guest` and no host crate. Guides: [docs/guides/sdk/](../../docs/guides/sdk/).

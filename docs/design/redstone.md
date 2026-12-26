@@ -1,6 +1,6 @@
 # Redstone in parity mode
 
-`orewyn::vanilla::redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
+`orewyn::vanilla::redstone` is the engine of the `vanilla:redstone` plugin. It is Tier 1
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 

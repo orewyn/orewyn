@@ -14,18 +14,18 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - Parallel regions: Region scope and parallel ticks ([prompt](../milestones/parallel-regions.md)). Done.
 - Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/hot-reload.md)). Done.
 - Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/rust-sdk.md)). Done.
-- Agent skills for building plugins, kept current by a drift check. A plugin can be a foundation and an extension at once ([prompt](../milestones/agent-skills.md)). Done.
+- Agent skills for building plugins, kept current by a drift check. One plugin can provide several engine contracts and add game logic ([prompt](../milestones/agent-skills.md)). Done.
 - Player control for plugins: kick, setback teleport, game mode and abilities, client information, keep-alive latency, per-plugin settings. Raised on the critical path; runs beside the overworld milestone ([prompt](../milestones/player-control.md)). Done.
 - Plugin display: Display for plugins: styled system messages, action bar, titles, boss bars, sidebar objectives and teams, particles. Raised on the critical path for the SDK helper library `cooper`; runs beside the overworld milestone, after player control ([prompt](../milestones/plugin-display.md)). Done.
 - Client events for plugins: movement and ping, swing, dig, place, held slot, custom payloads, menus, operator levels. Raised on the critical path; runs beside the worlds milestones ([prompt](../milestones/client-events.md)).
 
 ## Worlds
 
-- Overworld: Foundation for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/overworld.md)).
+- Overworld: Basis for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/overworld.md)).
 - Nether, without portals ([prompt](../milestones/nether.md)).
 - The End, without the dragon fight ([prompt](../milestones/the-end.md)). Done.
 - Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/temporary-worlds.md)). Done.
-- World upgrades: World upgrade foundation for older Anvil data, from 1.18 on ([prompt](../milestones/world-upgrades.md)). Done.
+- World upgrades: World upgrades for older Anvil data, from 1.18 on ([prompt](../milestones/world-upgrades.md)). Done.
 - Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/structures.md)). In progress: structure starts in all three dimensions, references and terrain adaptation, and the blocks of jigsaw structures, strongholds, mineshafts, Nether fortresses and nether fossils.
 
 ### Known gaps of the worlds milestones
@@ -80,7 +80,7 @@ Result: a playable creative server, ready for minigames.
 
 - Entities: Entity framework: tracking, spatial grid, item entities, experience. Display entities, for holograms in `cooper` ([prompt](../milestones/entities.md)).
 - Combat: damage stages, health, hunger, death, respawn. Attack and interact entity events ([prompt](../milestones/combat.md)).
-- Mob AI: AI foundation: native pathfinding, goals and brains, spawning, mob caps ([prompt](../milestones/mob-ai.md)).
+- Mob AI: AI basics: native pathfinding, goals and brains, spawning, mob caps ([prompt](../milestones/mob-ai.md)).
 - Passive mobs: Passive overworld mobs, one plugin each ([prompt](../milestones/passive-mobs.md)).
 - Hostile mobs: Hostile overworld mobs ([prompt](../milestones/hostile-mobs.md)).
 - Nether mobs ([prompt](../milestones/nether-mobs.md)).
@@ -92,14 +92,14 @@ Result: a playable creative server, ready for minigames.
 - Redstone in parity mode: vanilla update order, one region ([prompt](../milestones/redstone.md)).
 - Pistons and minecarts: Pistons, observers, hoppers, droppers, rails, minecarts ([prompt](../milestones/pistons-and-minecarts.md)).
 - Redstone test suite: The technical behaviour test suite passes ([prompt](../milestones/redstone-test-suite.md)).
-- Fast redstone: Performance-mode redstone as an alternative foundation (parity Tier 2, the admin must enable it) ([prompt](../milestones/fast-redstone.md)).
+- Fast redstone: Performance-mode redstone as an alternative plugin (parity Tier 2, the admin must enable it) ([prompt](../milestones/fast-redstone.md)).
 
 ## Full survival
 
 - Loot and stations: Loot tables, enchanting, anvils, smithing, brewing ([prompt](../milestones/loot-and-stations.md)).
 - Advancements, statistics, recipe book ([prompt](../milestones/advancements.md)).
 - Weather and sleep: Weather, sleep, other mechanics ([prompt](../milestones/weather-and-sleep.md)).
-- Performance pass: stressor curves for the integrated foundations and the example clusters ([prompt](../milestones/performance-pass.md)).
+- Performance pass: stressor curves for the integrated plugins and the example clusters ([prompt](../milestones/performance-pass.md)).
 
 ## Proxy and clusters
 

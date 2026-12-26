@@ -32,7 +32,7 @@ Integration tests assert what a test client observes, at instance, world and reg
 
 ## Docs and decisions
 
-`docs/design/plugins.md`, `docs/design/events.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-extension`, `orewyn-testing`), one ADR per contract.
+`docs/design/plugins.md`, `docs/design/events.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-game-logic`, `orewyn-testing`), one ADR per contract.
 
 ## Acceptance criteria
 

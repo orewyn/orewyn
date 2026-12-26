@@ -121,7 +121,7 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
         config.display()
     );
     if s.natives {
-        eprintln!("the test used native foundations; replay it from a test that starts them");
+        eprintln!("the test used native plugins; replay it from a test that starts them");
     }
     Ok(())
 }

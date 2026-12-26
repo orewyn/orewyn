@@ -18,7 +18,6 @@ The manifest provides the contract and asks for the blocks and paths that the mi
 [[plugin]]
 id = "test:herd"
 version = "0.1.0"
-kind = "foundation"
 
 [plugin.provides]
 "orewyn:mobs/api" = "0.1"

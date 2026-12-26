@@ -1,4 +1,4 @@
-# extension template
+# plugin template
 
 Preview: this API can still change.
 
