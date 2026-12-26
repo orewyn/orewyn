@@ -24,6 +24,7 @@ view-distance = 4
 spawn = [16.5, 63.0, 40.5]
 generator = "test:flat"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 '''
 
 [[instance.plugins]]

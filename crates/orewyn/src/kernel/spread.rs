@@ -18,6 +18,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 use crate::model::tickets::TicketKind;
 
+mod split;
 #[cfg(test)]
 mod tests;
 

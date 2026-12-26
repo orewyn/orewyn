@@ -110,6 +110,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
+- A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR i1705](../adr/i1705-a-plugin-runs-the-mobs-of-a-world.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)).
 
 ```toml

@@ -1,0 +1,58 @@
+//! What the mobs of the plugin are, as the core asks.
+
+use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs, RemoteMobs};
+
+use super::WasmMobs;
+
+impl NativeMobs for WasmMobs {
+    fn plugin(&self) -> Option<&str> {
+        Some(&self.plugin)
+    }
+
+    fn remote(&self) -> Option<&dyn RemoteMobs> {
+        Some(self)
+    }
+
+    fn runs(&self, kind: &str) -> bool {
+        self.kind(kind).is_some()
+    }
+
+    fn mind(&self, _kind: &str, _seed: u64) -> Option<Box<dyn MobMind>> {
+        None
+    }
+
+    fn eats(&self, kind: &str, item: &str) -> bool {
+        self.kind(kind)
+            .is_some_and(|t| t.eats.iter().any(|food| food == item))
+    }
+
+    fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
+        let (wild, owned) = self.kind(kind)?.health?;
+        Some(if tamed { owned } else { wild })
+    }
+
+    fn bite(&self, kind: &str) -> Option<f32> {
+        self.kind(kind)?.bite
+    }
+
+    fn monster(&self, kind: &str) -> Option<Monster> {
+        self.kind(kind)?.monster
+    }
+
+    fn tamed_by(&self, kind: &str) -> Option<&str> {
+        self.kind(kind)?.tamed_by.as_deref()
+    }
+
+    fn leashes(&self, kind: &str) -> bool {
+        self.kind(kind).is_some_and(|t| t.leashes)
+    }
+
+    fn swells(&self, kind: &str) -> bool {
+        self.kind(kind).is_some_and(|t| t.swells)
+    }
+
+    fn forages(&self, kind: &str) -> Option<Vec<String>> {
+        let kind = self.kind(kind)?;
+        (!kind.forages.is_empty()).then(|| kind.forages.clone())
+    }
+}

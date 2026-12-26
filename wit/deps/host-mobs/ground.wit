@@ -1,0 +1,17 @@
+package host:mobs@0.1.0;
+
+/// The blocks and paths that the minds of mobs ask for while they choose.
+///
+/// Needs the permission `host:mobs/ground`.
+///
+/// orewyn:contract host
+interface ground {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The path for a `PathQuery`, as the bytes of a `FoundPath`; no bytes when there is none.
+  find-path: func(target: world-handle, query: list<u8>) -> result<list<u8>, string>;
+
+  /// What the block is: bit 0 solid, bit 1 water, bit 2 part of a closed wooden door,
+  /// bit 3 food for a mob that grazes.
+  block: func(target: world-handle, x: s32, y: s32, z: s32) -> result<u8, string>;
+}

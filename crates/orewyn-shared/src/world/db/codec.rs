@@ -59,7 +59,7 @@ macro_rules! numbers {
         }
     )*};
 }
-numbers!(u8, u32, u64, i64, f32, f64);
+numbers!(u8, u32, u64, i32, i64, f32, f64);
 
 impl<A: Wire, B: Wire> Wire for (A, B) {
     fn put(&self, out: &mut Vec<u8>) {

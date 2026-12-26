@@ -112,6 +112,7 @@ pub(super) fn load(
             chunk_worlds: chunked.worlds,
             templates: chunked.templates,
             generators: chunked.generators.into_values().collect(),
+            mobs: chunked.mobs,
             commands,
             players,
             loot: Some(vanilla::loot(&config.data_dir)),

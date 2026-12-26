@@ -25,8 +25,10 @@ async fn last_place(client: &mut TestClient, ms: u64) -> (f64, f64, f64) {
 
 #[tokio::test]
 async fn a_pig_falls_to_the_floor_and_walks_where_it_is_steered() {
-    let config = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let config = world("creative", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let uuid = Uuid::from_u128(206);

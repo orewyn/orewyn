@@ -25,7 +25,7 @@ pub(crate) async fn started(keys: &str, world: &str) -> (Instance, SocketAddr) {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{keys}\n\
          [worlds]\nview-distance = 6\nsave-interval = 20\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-         physics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n{world}\n{}",
+         physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\nspawn = [0.5, 63.0, 0.5]\n{world}\n{}",
         table("")
     );
     let config = Config::from_toml(&text).unwrap();
