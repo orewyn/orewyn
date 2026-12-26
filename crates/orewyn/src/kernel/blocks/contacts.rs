@@ -18,6 +18,7 @@ use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::tick::State;
 use crate::model::GameMode;
 use crate::model::item::ItemData;
+use crate::plugin::BlockHook;
 
 /// Half the width of a player.
 const PLAYER: f64 = 0.3;
@@ -84,6 +85,10 @@ impl Editor<'_> {
         let touched: Vec<Pos> = self.chunks.live.touching.keys().copied().collect();
         for pos in touched {
             if let Some(state) = self.chunks.state(pos) {
+                let claimed = &mut self.chunks.ticks.claimed;
+                if claimed.note(state, BlockHook::EntityContact, pos, None) {
+                    continue;
+                }
                 self.live(state, |live, level| live.entity_inside(level, pos));
             }
         }
@@ -113,7 +118,9 @@ impl Editor<'_> {
 
     fn touches(&self, state: u32) -> bool {
         let live = self.chunks.behaviour(state).and_then(|p| p.live());
-        live.is_some_and(|l| l.touches(state))
+        let claimed = &self.chunks.ticks.claimed;
+        claimed.owner(state, BlockHook::EntityContact).is_some()
+            || live.is_some_and(|l| l.touches(state))
     }
 }
 
@@ -186,7 +193,9 @@ impl State {
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
             // A world without blocks that act has nothing to touch.
-            if chunks.providers.blocks.iter().all(|p| p.live().is_none()) {
+            if chunks.ticks.claimed.active.is_empty()
+                && chunks.providers.blocks.iter().all(|p| p.live().is_none())
+            {
                 continue;
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();

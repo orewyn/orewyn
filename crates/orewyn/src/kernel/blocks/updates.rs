@@ -4,6 +4,7 @@ use orewyn_shared::world::behaviour::{BlockView, Flags, Pos, Side};
 
 use super::neighbors::Update;
 use super::write::Editor;
+use crate::plugin::BlockHook;
 
 impl Editor<'_> {
     pub(super) fn update(&mut self, update: Update) {
@@ -12,6 +13,10 @@ impl Editor<'_> {
                 let Some(state) = self.chunks.state(pos) else {
                     return;
                 };
+                let claimed = &mut self.chunks.ticks.claimed;
+                if claimed.note(state, BlockHook::NeighbourChange, pos, None) {
+                    return;
+                }
                 let provider = self.chunks.behaviour(state);
                 let next = provider.map_or_else(Vec::new, |b| {
                     b.neighbour_changed(&*self.chunks, pos, state, source)
@@ -40,6 +45,10 @@ impl Editor<'_> {
         else {
             return;
         };
+        let claimed = &mut self.chunks.ticks.claimed;
+        if claimed.note(state, BlockHook::Shape, pos, None) {
+            return;
+        }
         let Some(provider) = self.chunks.behaviour(state).cloned() else {
             return;
         };

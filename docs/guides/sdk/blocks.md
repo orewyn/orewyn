@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-A plugin can claim vanilla blocks and decide what they do. It claims pairs of a block and a hook, so that two plugins can hold different hooks of one block. The only hook so far is the random tick; scheduled ticks, neighbour changes, shape, placing, removing, use, block events and entity contact follow ([ADR i1532](../../adr/i1532-plugins-give-blocks-their-behaviour.md)).
+A plugin can claim vanilla blocks and decide what they do. It claims pairs of a block and a hook, so that two plugins can hold different hooks of one block. The hooks are listed below ([ADR i1532](../../adr/i1532-plugins-give-blocks-their-behaviour.md)).
 
 ## Claim
 
@@ -60,6 +60,21 @@ A block can have changed since it was picked, so read it before acting.
 Block states exist once the worlds do, not when the plugin starts: ask `ctx.block_state` in the first call that needs a state.
 
 A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the picks of that tick are lost.
+
+## The other hooks
+
+| Claim in `[plugin.blocks]` | Attribute | Arguments after `at` |
+|---|---|---|
+| `scheduled-tick` | `#[orewyn::scheduled_tick]` | |
+| `neighbour-change` | `#[orewyn::neighbour_changed]` | |
+| `shape` | `#[orewyn::shape_changed]` | |
+| `placing` | `#[orewyn::placed]` | `old: BlockState` |
+| `removing` | `#[orewyn::removed]` | `old: BlockState` |
+| `use` | `#[orewyn::use_block]`, returns `true` to take the use | `player: PlayerHandle, face: u8, item: &str` |
+| `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
+| `entity-contact` | `#[orewyn::entity_inside]` | |
+
+Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot.
 
 ## Cost
 

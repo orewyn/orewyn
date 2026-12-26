@@ -1,19 +1,24 @@
-//! Which block states of a world a plugin holds. The table is made again when the plugins
-//! that claim blocks change.
+//! Which block states of a world a plugin holds, by hook. The table is made again when the
+//! plugins that claim blocks change.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+
+use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::packed;
 
 use crate::plugin::{BlockHook, PluginId};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
+/// The plugin that holds each hook of a state, as its number, or 0.
+type Owners = [u16; BlockHook::COUNT];
+
 /// A plugin that claims blocks, as the tables were made from it.
 #[derive(Debug)]
 struct Claimant {
     id: PluginId,
-    /// The blocks whose random ticks it claims.
-    random: BTreeSet<String>,
+    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     select: crate::plugin::WorldSelect,
 }
 
@@ -23,19 +28,11 @@ fn claims(slot: &PluginSlot) -> bool {
     slot.on && slot.world.is_none() && !slot.manifest.blocks.is_empty()
 }
 
-/// The blocks whose random ticks a slot claims.
-fn random(slot: &PluginSlot) -> impl Iterator<Item = &String> {
-    let blocks = slot.manifest.blocks.iter();
-    blocks
-        .filter(|(_, hooks)| hooks.contains(&BlockHook::RandomTick))
-        .map(|(block, _)| block)
-}
-
 impl Claimant {
     fn new(slot: &PluginSlot) -> Self {
         Self {
             id: slot.manifest.id.clone(),
-            random: random(slot).cloned().collect(),
+            blocks: slot.manifest.blocks.clone(),
             select: slot.select.clone(),
         }
     }
@@ -43,7 +40,7 @@ impl Claimant {
     fn is(&self, slot: &PluginSlot) -> bool {
         self.id == slot.manifest.id
             && self.select == slot.select
-            && self.random.iter().eq(random(slot))
+            && self.blocks == slot.manifest.blocks
     }
 }
 
@@ -53,7 +50,7 @@ pub(crate) struct Claims {
     claimants: Vec<Claimant>,
     /// Rises when the claimants change, so that each world makes its table again.
     stamp: u64,
-    pub(super) held: std::collections::BTreeMap<(PluginId, String), super::level::Held>,
+    pub(super) held: BTreeMap<(PluginId, String), super::level::Held>,
 }
 
 impl Claims {
@@ -90,56 +87,101 @@ impl Claims {
             .collect();
         let owner = owners(chunks, &mine);
         let native = &chunks.ticks.randomly;
-        let any = owner.iter().any(|&o| o != 0);
-        let active = if any {
-            (0..owner.len())
-                .map(|s| owner.get(s) != Some(&0) || native.get(s) == Some(&true))
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let random = BlockHook::RandomTick as usize;
+        let claimed = |s: usize| owner.get(s).and_then(|o| o.get(random)) != Some(&0);
+        let active = (0..owner.len())
+            .map(|s| claimed(s) || native.get(s) == Some(&true))
+            .collect();
         chunks.ticks.claimed = Claimed {
             stamp: self.stamp,
-            owner: if any { owner } else { Vec::new() },
+            owner,
             active,
-            picked: Vec::new(),
+            starts: Vec::new(),
         };
     }
 }
 
-/// By state ID, the number of the plugin that holds the random ticks, or 0.
-fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<u16> {
+/// By state ID, the plugins that hold its hooks; empty when no state is claimed.
+fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
     let Some(registry) = chunks.registry() else {
         return Vec::new();
     };
     for (_, c) in claimants {
-        for block in &c.random {
+        for block in c.blocks.keys() {
             if !registry.block_names().contains(block) {
                 tracing::warn!(plugin.id = %c.id, "the plugin claims `{block}`, which is no block");
             }
         }
     }
     let count = u32::try_from(registry.state_count()).unwrap_or(u32::MAX);
-    (0..count)
+    let all: Vec<Owners> = (0..count)
         .map(|state| {
+            let mut owners = Owners::default();
             let name = registry.block_name(state);
-            let holds = |(_, c): &&(u16, &Claimant)| name.is_some_and(|n| c.random.contains(n));
-            claimants.iter().find(holds).map_or(0, |(n, _)| *n)
+            for (number, c) in claimants {
+                for &hook in name.and_then(|n| c.blocks.get(n)).into_iter().flatten() {
+                    if let Some(o) = owners.get_mut(hook as usize) {
+                        *o = *number;
+                    }
+                }
+            }
+            owners
         })
-        .collect()
+        .collect();
+    if all.iter().all(|o| *o == Owners::default()) {
+        return Vec::new();
+    }
+    all
+}
+
+/// One thing that happened to a claimed block and waits for its plugin.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Start {
+    pub(super) owner: u16,
+    pub(super) hook: BlockHook,
+    pub(super) at: u64,
+    /// The second word of the hooks that have one.
+    pub(super) data: Option<u64>,
 }
 
 /// The claims of one world.
 #[derive(Debug, Default)]
 pub(crate) struct Claimed {
     stamp: u64,
-    /// By state ID, the number of the plugin that holds its random ticks, or 0; empty when no
-    /// state is claimed.
-    pub(crate) owner: Vec<u16>,
+    /// By state ID, the plugins that hold its hooks; empty when no state is claimed.
+    owner: Vec<Owners>,
     /// By state ID, whether random ticks reach it, natively or by a claim; empty when no
     /// state is claimed.
     pub(crate) active: Vec<bool>,
-    /// The claimed blocks that random ticks picked in this tick: the plugin's number and the
-    /// packed position, in the order of the picks.
-    pub(crate) picked: Vec<(u16, u64)>,
+    /// What waits for the plugins, in the order it happened.
+    pub(super) starts: Vec<Start>,
+}
+
+impl Claimed {
+    /// The number of the plugin that holds a hook of a state.
+    pub(crate) fn owner(&self, state: u32, hook: BlockHook) -> Option<u16> {
+        let owners = self.owner.get(state as usize)?;
+        owners.get(hook as usize).copied().filter(|&o| o != 0)
+    }
+
+    /// Notes that a hook of the block of `state` at `pos` is due, if a plugin claims it.
+    pub(crate) fn note(
+        &mut self,
+        state: u32,
+        hook: BlockHook,
+        pos: Pos,
+        data: Option<u64>,
+    ) -> bool {
+        let Some(owner) = self.owner(state, hook) else {
+            return false;
+        };
+        let at = packed::block(pos);
+        self.starts.push(Start {
+            owner,
+            hook,
+            at,
+            data,
+        });
+        true
+    }
 }
