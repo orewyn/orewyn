@@ -21,6 +21,6 @@ The rule: **work that repeats each tick looks at what changed since the last tic
 
 ## Consequences
 
-With 100 idle players a tick costs 0.25 ms of CPU instead of 10 ms, and an idle instance with a world 0.1 ms instead of 1.8 ms; peak memory falls by about half. The figures are in [performance.md](../design/performance.md#cpu-and-memory-of-the-tick-010).
+With 100 idle players a tick costs 0.25 ms of CPU instead of 10 ms, and an idle instance with a world 0.1 ms instead of 1.8 ms; peak memory falls by about half. The figures are in [performance.md](../design/performance.md#cpu-and-memory-of-the-tick).
 
 Derived state (counts, queues, published chunks) can now drift from its source, which a full scan could not. A property test compares the counts and the queue with a full recomputation after random moves, and `a_settled_world_has_no_work_left` fails when an idle world leaves work queued. New kernel code that needs "all chunks" each tick must extend the report instead.

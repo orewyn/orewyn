@@ -2,7 +2,7 @@
 name: orewyn-game-logic
 description: Use when adding game logic to an orewyn plugin: event handlers, decisions, bands, queries, components, write grants, the command buffer, the database and text.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Add game logic
 

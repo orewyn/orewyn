@@ -4,7 +4,7 @@ Status: accepted. Amends [ADR 0010](0010-agent-setup.md).
 
 ## Context
 
-ADR 0010 said custom skills are added only when a task repeats three times. Building a plugin repeats for every plugin author, so 0.0.9 adds skills. The owner asked on 2026-12-21 for a top-level `skills/` folder with a symlink for each skill in `.agent/skills/` and in `.claude/skills/`.
+ADR 0010 said custom skills are added only when a task repeats three times. Building a plugin repeats for every plugin author, so the agent skills milestone adds skills. The owner asked on 2026-12-21 for a top-level `skills/` folder with a symlink for each skill in `.agent/skills/` and in `.claude/skills/`.
 
 ## Decision
 

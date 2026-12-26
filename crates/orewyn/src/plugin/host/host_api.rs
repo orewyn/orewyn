@@ -2,12 +2,11 @@
 //! any contract; the host answers them itself, so each call knows which plugin made it.
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
+use crate::plugin::host::ctx::{Caller, Ctx};
 use crate::plugin::host::{
     host_commands, host_data, host_placeholders, host_plugin_data, host_queued, host_storage,
     host_world_read, host_world_settings, host_worlds,
 };
-
-use crate::plugin::host::ctx::{Caller, Ctx};
 
 pub(crate) use crate::plugin::host_contracts::{
     CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,

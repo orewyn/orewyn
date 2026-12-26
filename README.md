@@ -76,6 +76,10 @@ To approve permissions yourself, see the [plugin guide](docs/guides/plugins.md).
 - [docs/](docs/README.md): guides and reference.
 - [SECURITY.md](SECURITY.md): how to report a security flaw.
 
-## Licence
+## Licence and contact
 
-The orewyn code has the [MIT licence](LICENSE). Data from Minecraft belongs to Mojang, and that licence does not cover it. orewyn is not an official Minecraft product. It is not associated with Mojang or Microsoft.
+The orewyn code has the [MIT licence](LICENSE).
+
+The orewyn contributors publish orewyn. Write to [hello@orewyn.com](mailto:hello@orewyn.com).
+
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.

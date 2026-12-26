@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Plugins need to set blocks (milestone 0.2.1; the milestone expected a write from 0.1.3, which is not built). One unbounded call could stall a tick and fill memory.
+Plugins need to set blocks (breaking and placing milestone; it expected a write from the temporary worlds milestone, which is not built). One unbounded call could stall a tick and fill memory.
 
 ## Decision
 

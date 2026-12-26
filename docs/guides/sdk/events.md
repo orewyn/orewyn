@@ -1,6 +1,6 @@
 # Events
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 An event is something the server raises: a server list request, a login, a join, a player entering or leaving a world, or an event that another plugin defines. A plugin subscribes in two places: the manifest and a handler method.
 

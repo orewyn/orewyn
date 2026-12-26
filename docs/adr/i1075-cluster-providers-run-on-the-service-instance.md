@@ -4,7 +4,7 @@ Status: accepted. Built.
 
 ## Context
 
-A cluster-scope contract lets game instances share the state of one plugin ([milestone 0.6.2](../milestones/0.6.2.md)). No design text said which instance runs its provider. [ADR i0274](i0274-service-instance-and-its-storage.md) keeps plugins off the service instance, and a manifest knows only the roles `game` and `proxy`.
+A cluster-scope contract lets game instances share the state of one plugin ([cluster services milestone](../milestones/cluster-services.md)). No design text said which instance runs its provider. [ADR i0274](i0274-service-instance-and-its-storage.md) keeps plugins off the service instance, and a manifest knows only the roles `game` and `proxy`.
 
 Since then a proxy has shown that the plugin host runs without worlds or players ([ADR i0269](i0269-plugins-on-a-proxy.md)), so a host on the service instance is the same work a second time, not a new runtime.
 
@@ -22,7 +22,7 @@ Since then a proxy has shown that the plugin host runs without worlds or players
 ## Alternatives
 
 - **The provider on every game instance, over shared storage in the service.** Each provider would have to handle writers that race, and "one provider" would mean something else than at instance scope. A plugin that wants this can have it today: the plugin database is shared and has transactions.
-- **The provider on one game instance that the service picks.** Its memory is lost or split when that instance leaves, and a choice of leader comes before failover exists (0.6.3).
+- **The provider on one game instance that the service picks.** Its memory is lost or split when that instance leaves, and a choice of leader comes before failover exists (failover milestone).
 - **The provider on a proxy.** A cluster runs two or more proxies, so this has the problem of the first alternative.
 
 ## Consequences

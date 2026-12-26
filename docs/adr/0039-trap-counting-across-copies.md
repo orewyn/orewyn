@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A world-scope plugin has a copy in each world. Open question 2 of the 0.0.3 prompt: count the traps of all copies together and disable the plugin everywhere, or disable only the world whose copy keeps trapping.
+A world-scope plugin has a copy in each world. Open question 2 of the world plugins prompt: count the traps of all copies together and disable the plugin everywhere, or disable only the world whose copy keeps trapping.
 
 ## Decision
 
@@ -14,4 +14,4 @@ A world-scope plugin has a copy in each world. Open question 2 of the 0.0.3 prom
 
 ## Consequences
 
-One broken match can disable a minigame plugin in all worlds. That is the safe default for 0.0.3; the other choice needs a policy for the world that stays without its copy.
+One broken match can disable a minigame plugin in all worlds. That is the safe default for the world plugins milestone; the other choice needs a policy for the world that stays without its copy.

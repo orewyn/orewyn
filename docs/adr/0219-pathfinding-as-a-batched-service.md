@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.3.2 needs vanilla's pathfinding for many mobs: the same paths, run off the tick thread, with a limit per tick, and the same result on any worker count so that a replay matches. The 0.2 physics and collision shapes, and the mobs, do not exist yet.
+The mob AI milestone needs vanilla's pathfinding for many mobs: the same paths, run off the tick thread, with a limit per tick, and the same result on any worker count so that a replay matches. The physics of the blocks and players milestones and collision shapes, and the mobs, do not exist yet.
 
 ## Decision
 

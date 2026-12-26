@@ -1,13 +1,12 @@
-# The vanilla overworld in online mode, with every key of its world written out.
+# A vanilla save in online mode, with every key of its world written out.
 config-version = 2
-motd = "A vanilla overworld on orewyn"
+motd = "A vanilla world on orewyn"
 max-players = 20
 
 [worlds]
 view-distance = 10
 
 [worlds."orewyn:world"]
-generator = "vanilla:overworld"
 storage   = "vanilla:anvil"
 lighting  = "vanilla:lighting"
 physics   = "vanilla:physics"

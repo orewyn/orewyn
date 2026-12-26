@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Track A of 0.1.0 sends chunks. The kernel knows no Java packet ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)); the edge knows no chunk loading.
+Track A of the overworld milestone sends chunks. The kernel knows no Java packet ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)); the edge knows no chunk loading.
 
 ## Decision
 
@@ -17,4 +17,4 @@ Track A of 0.1.0 sends chunks. The kernel knows no Java packet ([ADR 0006](0006-
 
 ## Consequences
 
-The wire format follows the wiki for the current version and is checked only against the test client until a vanilla client has joined an orewyn world. The vanilla client check belongs to the acceptance criteria of 0.1.0.
+The wire format follows the wiki for the current version and is checked only against the test client until a vanilla client has joined an orewyn world. The vanilla client check belongs to the acceptance criteria of the overworld milestone.

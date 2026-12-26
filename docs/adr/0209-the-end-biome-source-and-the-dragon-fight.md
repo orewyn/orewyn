@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The End picks biomes from the island density, not from a climate parameter list. The vanilla dragon fight builds the exit portal and the gateways, which `vanilla:end` must not do (milestone 0.3.6).
+The End picks biomes from the island density, not from a climate parameter list. The vanilla dragon fight builds the exit portal and the gateways, which `vanilla:end` must not do (End mobs milestone).
 
 ## Decision
 

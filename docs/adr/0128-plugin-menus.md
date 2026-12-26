@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin needs menus: a lobby's game chooser, a shop, a staff screen ([milestone 0.0.12](../milestones/0.0.12.md)). Instances have no item entities and no inventories yet (0.2.2). A client predicts what a click does to the items of an open screen.
+A plugin needs menus: a lobby's game chooser, a shop, a staff screen ([client events milestone](../milestones/client-events.md)). Instances have no item entities and no inventories yet (inventories milestone). A client predicts what a click does to the items of an open screen.
 
 ## Decision
 
@@ -17,6 +17,6 @@ A plugin needs menus: a lobby's game chooser, a shop, a staff screen ([milestone
 
 ## Consequences
 
-- A menu needs no inventory model, so it comes before 0.2.2. The inventory of 0.2.2 is a different thing and takes over container clicks that are not for a menu.
+- A menu needs no inventory model, so it comes before the inventories milestone. The inventory of that milestone is a different thing and takes over container clicks that are not for a menu.
 - Every subscriber hears every plugin's menus. `ponytail:` the host could deliver a menu event to its owner only, when events have a target.
 - Player heads, custom model data and other item components are not in the contract yet.

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The combat rules of [ADR 0220](0220-pure-combat-rules.md) had no caller. Milestone [0.3.1](../milestones/0.3.1.md) asks for vanilla hits between players, with the damage stages as event fields, and for combat as a `vanilla:combat` extension "where the event pipeline allows". No native behaviour extension exists, an apply hook cannot reach health or velocity, and event fields have no float type.
+The combat rules of [ADR 0220](0220-pure-combat-rules.md) had no caller. The [combat milestone](../milestones/combat.md) asks for vanilla hits between players, with the damage stages as event fields, and for combat as a `vanilla:combat` extension "where the event pipeline allows". No native behaviour extension exists, an apply hook cannot reach health or velocity, and event fields have no float type.
 
 ## Decision
 

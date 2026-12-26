@@ -9,7 +9,7 @@ The design allows sharing a copy between regions on one thread to save memory, a
 ## Decision
 
 - Each region has its own copy. A copy is made when the region opens and dropped when it closes or merges away.
-- Plugins get no job API in 0.0.6. A plugin never sees a thread or a lock.
+- Plugins get no job API in the parallel regions milestone. A plugin never sees a thread or a lock.
 
 `ponytail:` a copy pool with region affinity, when the memory benchmark shows the need; a job API when a first-party plugin needs intra-plugin parallelism.
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-`locate poi` is the last `locate` of [milestone 0.2.4](../milestones/0.2.4.md). Vanilla answers it from an index that it keeps for every chunk, the `poi/` files. orewyn wrote only Nether portals into them ([ADR 0622](0622-portals-travel-in-the-kernel.md)) and keeps no index in memory.
+`locate poi` is the last `locate` of the [chat and commands milestone](../milestones/chat-and-commands.md). Vanilla answers it from an index that it keeps for every chunk, the `poi/` files. orewyn wrote only Nether portals into them ([ADR 0622](0622-portals-travel-in-the-kernel.md)) and keeps no index in memory.
 
 ## Decision
 

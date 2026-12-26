@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.1.0 sends chunks to the client, loads them from Anvil and generates them. Generation, storage and lighting are separate foundations that third parties can replace, so they need one shared model of a chunk that none of them owns. The edge needs the model too, to copy chunk sections to the wire without repacking. The kernel must not reach `orewyn-protocol` ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), so the model cannot depend on it.
+The overworld milestone sends chunks to the client, loads them from Anvil and generates them. Generation, storage and lighting are separate foundations that third parties can replace, so they need one shared model of a chunk that none of them owns. The edge needs the model too, to copy chunk sections to the wire without repacking. The kernel must not reach `orewyn-protocol` ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), so the model cannot depend on it.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone [0.3.1](../milestones/0.3.1.md) needs vanilla damage, health, hunger and effects for players, and from 0.3.2 for mobs. It asks for damage stages that plugin events can change, and for numbers from the vanilla data where it has them. The player thread of 0.2.0 is not landed, so nothing can be wired yet.
+The [combat milestone](../milestones/combat.md) needs vanilla damage, health, hunger and effects for players, and from the mob AI milestone for mobs. It asks for damage stages that plugin events can change, and for numbers from the vanilla data where it has them. The player thread of the movement milestone is not landed, so nothing can be wired yet.
 
 ## Decision
 

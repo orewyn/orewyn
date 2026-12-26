@@ -16,4 +16,4 @@ An upgrade changes files that the admin cannot make again. Worlds before 26.1 al
 
 ## Consequences
 
-An upgraded world takes about twice the disk space until the backup is removed. Entity, POI and player files move with their content unchanged: their upgrade comes with entities (0.3.0).
+An upgraded world takes about twice the disk space until the backup is removed. Entity, POI and player files move with their content unchanged: their upgrade comes with entities (entities milestone).

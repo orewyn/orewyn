@@ -1,6 +1,6 @@
 # Agent instructions for orewyn
 
-orewyn is a modular Minecraft server platform in Rust. The name is written "orewyn", in lower case everywhere, also at the start of a sentence ([coding standards](docs/design/coding-standards.md#the-name)). orewyn never depends on cooper ([boundary](https://github.com/orewyn/cooper/blob/main/docs/design/boundary.md)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". Milestone 0.0.1 is in [docs/milestones/0.0.1.md](docs/milestones/0.0.1.md). This file is the single source of agent rules; other files link here.
+orewyn is a modular Minecraft server platform in Rust. The name is written "orewyn", in lower case everywhere, also at the start of a sentence ([coding standards](docs/design/coding-standards.md#the-name)). orewyn never depends on cooper ([boundary](https://github.com/orewyn/cooper/blob/main/docs/design/boundary.md)). Design: [docs/design/](docs/design/). Terms: [docs/glossary.md](docs/glossary.md); write "cluster" or "instance", not "server". This file is the single source of agent rules; other files link here.
 
 ## Start of each session
 
@@ -52,12 +52,12 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Task | Command |
 |---|---|
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR i0479](docs/adr/i0479-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook, and `--tests` leaves the lints out |
+| Lint what you changed | `cargo xtask check --changed --fast`: lints and static checks, no tests; the pre-commit hook runs it |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
 | Check the workflows | `actionlint` and `zizmor --persona pedantic .github` ([guide](docs/guides/github-actions.md#change-a-workflow)) |
 | Build | `cargo build --workspace` |
-| Run one test | `cargo nextest run -p <crate> <filter>`; never the whole workspace or a whole crate ([nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
+| Run a test you wrote | `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). Name the target, so that cargo builds no other test binary ([ADR i1762](docs/adr/i1762-threads-run-only-the-tests-they-wrote.md); [nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
@@ -114,7 +114,8 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR 0014](doc
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - The workspace has four crates ([ADR i0313](docs/adr/i0313-four-crates.md)). A new one needs a reason that a module or a feature cannot meet: another compile target or a proc-macro. Otherwise add a module, and a row in `crates/orewyn/src/bin/xtask/layering/rules.rs` if it must stay apart from its siblings.
 - Fix a bug only after a regression test that fails because of it ([ADR 0017](docs/adr/0017-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Run only the tests of the files you changed (`cargo xtask check --changed`): never the full check, the workspace or a whole crate. Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR 0621](docs/adr/0621-no-tests-before-a-push.md)). Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR i1762](docs/adr/i1762-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no checks. Never use `--no-verify`.
+- A merge conflict in generated files (`crates/orewyn-shared/src/guest/generated/`, `docs/reference/`) or in the fingerprints of a `sources.toml`: do not merge it by hand. Keep either side, then run the generator again (`cargo xtask contracts`, `cargo xtask docs`, `cargo xtask skills --accept <name>`).
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 

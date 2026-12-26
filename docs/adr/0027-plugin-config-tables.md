@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The 0.0.2 prompt shows `"example:status" = true` next to `[plugins."example:status".permissions]`. TOML refuses this: a key cannot be a boolean and a table (the `toml` crate says `cannot extend value of type boolean with a dotted key`).
+The instance plugins prompt shows `"example:status" = true` next to `[plugins."example:status".permissions]`. TOML refuses this: a key cannot be a boolean and a table (the `toml` crate says `cannot extend value of type boolean with a dotted key`).
 
 ## Decision
 

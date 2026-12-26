@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Generated structures store a loot table and seed in each chest ([milestone 0.5.0](../milestones/0.5.0.md)). The kernel owns the containers, the loot engine is in `orewyn-vanilla`, which the kernel must not depend on, and only storage reads NBT.
+Generated structures store a loot table and seed in each chest ([loot and stations milestone](../milestones/loot-and-stations.md)). The kernel owns the containers, the loot engine is in `orewyn-vanilla`, which the kernel must not depend on, and only storage reads NBT.
 
 ## Decision
 

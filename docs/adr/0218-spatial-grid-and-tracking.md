@@ -4,7 +4,7 @@ Status: accepted; [ADR 0665](0665-tracking-in-the-tick.md) wires it and gives ea
 
 ## Context
 
-Milestone [0.3.0](../milestones/0.3.0.md) needs entities that players see move, and one spatial grid and one tracking module that later milestones reuse. The store owns the entities ([data model](../design/data-model.md)); a second entity model is not wanted. Tracking must cost in proportion to what players can see, encode each update once and give the same result in every run.
+The [entities milestone](../milestones/entities.md) needs entities that players see move, and one spatial grid and one tracking module that later milestones reuse. The store owns the entities ([data model](../design/data-model.md)); a second entity model is not wanted. Tracking must cost in proportion to what players can see, encode each update once and give the same result in every run.
 
 ## Decision
 

@@ -6,7 +6,7 @@ use std::path::Path;
 use super::skill::{Skill, front_matter};
 
 /// The line that starts the body of every skill.
-pub const PREVIEW: &str = "Preview: this API changes before 0.7.3.";
+pub const PREVIEW: &str = "Preview: this API can still change.";
 const MAX_LINES: usize = 300;
 const MAX_DESCRIPTION: usize = 1024;
 /// The folders that hold one symlink for each skill.

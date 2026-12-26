@@ -2,11 +2,11 @@
 name: orewyn-provider
 description: Use when an orewyn plugin provides one or several engine contracts, alone or together with game logic, and when choosing one plugin ID or several for an engine and its logic.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Provide an engine contract
 
-An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and calls, and that a plugin provides. A plugin cannot define one. 0.0.9 has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The only real one for plugins is `orewyn:world-gen/api` (exclusive, routed by world). It carries chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements it as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config. `orewyn:mobs/api` (exclusive) runs the mobs of a world that names it in `mobs`; use `orewyn::mob_provider` ([guide](../../docs/guides/sdk/mob-providers.md), `test/plugins/herd`).
+An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and calls, and that a plugin provides. A plugin cannot define one. the agent skills milestone has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The only real one for plugins is `orewyn:world-gen/api` (exclusive, routed by world). It carries chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements it as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config. `orewyn:mobs/api` (exclusive) runs the mobs of a world that names it in `mobs`; use `orewyn::mob_provider` ([guide](../../docs/guides/sdk/mob-providers.md), `test/plugins/herd`).
 
 ## Steps
 

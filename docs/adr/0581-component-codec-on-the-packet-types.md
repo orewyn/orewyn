@@ -20,4 +20,4 @@ The input from a client is the creative slot packet. Decoding budgets it ([ADR 0
 
 ## Consequences
 
-A version update changes the schema, the cases and the recording; a field that changed shows in the compiler or the test. The components that vanilla saves and never sends (`custom_data`, `lock`, `container_loot` and others) stay in the save, but a creative client that copies such a stack sends it back without them, as with vanilla's server the client never had them. A filled box larger than 32 KiB cannot be copied by a creative client. Items on the ground are 0.3.0: until then a broken box goes to the inventory.
+A version update changes the schema, the cases and the recording; a field that changed shows in the compiler or the test. The components that vanilla saves and never sends (`custom_data`, `lock`, `container_loot` and others) stay in the save, but a creative client that copies such a stack sends it back without them, as with vanilla's server the client never had them. A filled box larger than 32 KiB cannot be copied by a creative client. Items on the ground belong to the entities milestone: until then a broken box goes to the inventory.

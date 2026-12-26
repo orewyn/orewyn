@@ -1,4 +1,4 @@
-//! Preview: this API changes before 0.7.3.
+//! Preview: this API can still change.
 //!
 //! `cargo orewyn new | build | test`: the cargo subcommand for orewyn plugins.
 //! It adds nothing that cargo does not do, and prints each cargo command

@@ -221,7 +221,7 @@ Rust hash map.
 ## Quasi-connectivity
 
 Doors read a second position, their other half. A piston is also powered by what would power the
-block above it. Droppers and dispensers (0.4.1) will use `has_quasi_signal`.
+block above it. Droppers and dispensers (pistons and minecarts milestone) will use `has_quasi_signal`.
 
 ## Note blocks, bells, copper bulbs and trapped chests
 

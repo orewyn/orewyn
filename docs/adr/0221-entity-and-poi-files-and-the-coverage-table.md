@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestones 0.3.0, 0.3.7 (step 1) and 0.3.3 (step 1) need vanilla's `entities/` and `poi/` region files, an index of points of interest and a table that gives every entity type one milestone. The entity framework does not exist yet, and later milestones add typed fields for many more entity types. Vanilla writes fields that orewyn will not understand for a long time: a mob has dozens. Nothing may be lost when a chunk is saved again.
+The entities milestone, step 1 of the villagers and raids milestone and step 1 of the passive mobs milestone need vanilla's `entities/` and `poi/` region files, an index of points of interest and a table that gives every entity type one milestone. The entity framework does not exist yet, and later milestones add typed fields for many more entity types. Vanilla writes fields that orewyn will not understand for a long time: a mob has dozens. Nothing may be lost when a chunk is saved again.
 
 ## Decision
 
@@ -14,7 +14,7 @@ Milestones 0.3.0, 0.3.7 (step 1) and 0.3.3 (step 1) need vanilla's `entities/` a
 - The POI codec is strict: a key vanilla does not write is an error, so a chunk is never rewritten with less than it had. The type is kept as its ID string; tickets and ranges come from a table in code that a test compares with the registry.
 - The index keeps whole chunks, so saving is the chunk itself, and lists the chunks that changed. Queries use vanilla's square and straight-line distances. The order within one section is orewyn's own (by position): vanilla's follows Java hash sets.
 - Entity and POI chunks with another `DataVersion` are refused, as block chunks are.
-- The coverage table is a text file, `crates/orewyn/coverage/storage/entity-types.txt`, checked by `orewyn_anvil::coverage`, which is independent of entities so the block table of 0.2.1 can use it. Assignment: the milestone that names the type or its group; otherwise mobs by vanilla's spawn category (monsters to the hostile milestone of their dimension, the rest to 0.3.3, boats with them), thrown items to 0.3.1, and what no prompt names (`command_block_minecart`, `cushion`, `eye_of_ender`, `mannequin`) to the audit of 0.5.2, with `lightning_bolt`.
+- The coverage table is a text file, `crates/orewyn/coverage/storage/entity-types.txt`, checked by `orewyn_anvil::coverage`, which is independent of entities so the block table of the breaking and placing milestone can use it. Assignment: the milestone that names the type or its group; otherwise mobs by vanilla's spawn category (monsters to the hostile milestone of their dimension, the rest to the passive mobs milestone, boats with them), thrown items to the combat milestone, and what no prompt names (`command_block_minecart`, `cushion`, `eye_of_ender`, `mannequin`) to the audit of the weather and sleep milestone, with `lightning_bolt`.
 - `cargo xtask reference-chunks --entities` records both kinds of file from the vanilla server, rewrites them with these codecs and starts vanilla on the result.
 
 ## Consequences

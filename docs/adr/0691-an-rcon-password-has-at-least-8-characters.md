@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The [security standards](../design/security.md) ask for a minimum length of the RCON password from 0.7.0. RCON took any password that was not empty. Vanilla takes any.
+The [security standards](../design/security.md) ask for a minimum length of the RCON password from the operations milestone. RCON took any password that was not empty. Vanilla takes any.
 
 ## Decision
 

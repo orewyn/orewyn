@@ -4,7 +4,7 @@ Status: accepted. The fixed limit of 1024 entities is replaced by [ADR i1530](i1
 
 ## Context
 
-Milestone 0.3.0 asks that a plugin spawns, reads, moves and removes entities, attaches components to them and hears spawn and remove events. A call of a plugin applies after the calls of the tick, so a spawn cannot answer with an ID or a handle of the new entity. A handle also has no region of its own for anything but players.
+The entities milestone asks that a plugin spawns, reads, moves and removes entities, attaches components to them and hears spawn and remove events. A call of a plugin applies after the calls of the tick, so a spawn cannot answer with an ID or a handle of the new entity. A handle also has no region of its own for anything but players.
 
 ## Decision
 
