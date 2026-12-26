@@ -44,6 +44,11 @@ async fn bind(addr: SocketAddr, what: &str) -> anyhow::Result<TcpListener> {
         .with_context(|| format!("binding {what} to {addr}"))
 }
 
+/// Whether another machine may reach `addr`.
+fn off_loopback(addr: SocketAddr) -> bool {
+    !addr.ip().to_canonical().is_loopback()
+}
+
 /// Binds what the config turns on, so that a taken port stops the start.
 pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
     let metrics = metrics::bind(config).await?;
@@ -118,6 +123,14 @@ impl Listeners {
                     server.port = addr.port(),
                     "RCON listening"
                 );
+                if off_loopback(addr) {
+                    tracing::warn!(
+                        server.address = %addr.ip(),
+                        server.port = addr.port(),
+                        "RCON is not encrypted and rcon.bind is not a loopback address: \
+                         whoever is on the path reads the password"
+                    );
+                }
             }
             crate::instance::redact::protect(&password);
             tasks.spawn(rcon::serve(
