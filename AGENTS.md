@@ -52,9 +52,10 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Task | Command |
 |---|---|
 | Set up hooks | Nothing to do: any `cargo xtask check` and each agent session install them (`cargo xtask install-hooks` by hand) |
-| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR i0479](docs/adr/i0479-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook |
+| Check what you changed | `cargo xtask check --changed`: lints, and only the tests of the files you changed ([ADR i0479](docs/adr/i0479-test-only-the-changed-files.md)); `--fast`, without tests, is run by the pre-commit hook, and `--tests` leaves the lints out |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
+| Check the workflows | `actionlint` and `zizmor --persona pedantic .github` ([guide](docs/guides/github-actions.md#change-a-workflow)) |
 | Build | `cargo build --workspace` |
 | Run one test | `cargo nextest run -p <crate> <filter>`; never the whole workspace or a whole crate ([nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |

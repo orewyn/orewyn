@@ -21,6 +21,10 @@ Rules:
 - Tier 1 tests are integration tests.
 - The SDK test harness (`orewyn::test`, since 0.0.8) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR 0090](../adr/0090-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR i1381](../adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The templates are tested by `cargo xtask templates` in the commit checks. Guide: [testing plugins](../guides/sdk/testing.md).
 
+## Where the tests run
+
+GitHub Actions runs the tests of the change and the full suite for each pull request once the repository is public ([guide](../guides/github-actions.md)).
+
 ## Tests in 0.0.1
 
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR 0282](../adr/0282-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests of its own files ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)).

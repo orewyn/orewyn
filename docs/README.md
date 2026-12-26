@@ -64,4 +64,5 @@ Guides:
 - [client-check.md](guides/client-check.md): drive the real Minecraft client on an instance and take screenshots
 - [screenshot.md](guides/screenshot.md): join a running instance with the real client and save screenshots
 - [velocity.md](guides/velocity.md): run an instance behind a Velocity proxy
+- [github-actions.md](guides/github-actions.md): the checks of a pull request on GitHub, and the settings that keep others from starting them
 - [events.md](guides/events.md): bands, ranks, conflict reports and the event inspector
