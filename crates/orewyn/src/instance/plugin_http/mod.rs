@@ -10,12 +10,12 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::instance::places::Places;
 use crate::model::EdgeLink;
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioIo, TokioTimer};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::Semaphore;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -34,6 +34,7 @@ const MAX_HEAD: usize = 16 * 1024;
 pub(crate) async fn serve(
     listener: TcpListener,
     address: SocketAddr,
+    per_address: usize,
     link: EdgeLink,
     stop: CancellationToken,
     tasks: TaskTracker,
@@ -42,17 +43,17 @@ pub(crate) async fn serve(
         link,
         local_only: address.ip().is_loopback(),
     });
-    let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
+    let places = Places::new(MAX_CONNECTIONS, per_address);
     loop {
         let accepted = tokio::select! {
             a = listener.accept() => a,
             () = stop.cancelled() => return,
         };
-        let Ok((stream, _)) = accepted else {
+        let Ok((stream, peer)) = accepted else {
             tokio::time::sleep(Duration::from_millis(100)).await;
             continue;
         };
-        let Ok(slot) = Arc::clone(&slots).try_acquire_owned() else {
+        let Some(place) = places.take(peer.ip()) else {
             continue;
         };
         let (exchange, stop) = (Arc::clone(&exchange), stop.clone());
@@ -61,7 +62,7 @@ pub(crate) async fn serve(
                 () = connection(stream, exchange) => {}
                 () = stop.cancelled() => {}
             }
-            drop(slot);
+            drop(place);
         });
     }
 }

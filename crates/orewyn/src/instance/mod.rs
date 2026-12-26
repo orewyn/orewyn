@@ -23,6 +23,7 @@ mod hardcore;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;
+mod local_host;
 pub mod logging;
 mod management;
 pub mod metrics;
@@ -38,6 +39,7 @@ mod rcon;
 pub mod redact;
 pub mod replay;
 mod running;
+mod secret_files;
 mod seed;
 mod settings;
 mod spawning;
@@ -56,5 +58,6 @@ pub use cluster::{
 };
 pub use crash::CrashReporter;
 pub use running::{Completer, Instance};
+pub use secret_files::warn_readable_secrets;
 pub use upgrade::{Upgraded, upgrade_world};
 pub use world_providers::WorldProviders;

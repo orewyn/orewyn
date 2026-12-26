@@ -3,7 +3,7 @@
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;
-use crate::storage::file::write_atomic;
+use crate::storage::file::{MAX_JSON, read_text_within, write_atomic};
 use uuid::Uuid;
 
 impl WorldFolder {
@@ -19,7 +19,7 @@ impl WorldFolder {
     /// The file exists and cannot be read.
     pub fn read_advancements(&self, uuid: Uuid) -> Result<Option<String>, AnvilError> {
         let path = self.advancements_json(uuid);
-        match std::fs::read_to_string(&path) {
+        match read_text_within(&path, MAX_JSON) {
             Ok(text) => Ok(Some(text)),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(AnvilError::io(&path, e)),

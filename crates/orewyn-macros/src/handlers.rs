@@ -14,11 +14,12 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 19] = [
+const PLAIN: [&str; 20] = [
     "tick",
     "timer",
     "database",
     "command_ran",
+    "resolved",
     "located",
     "pathed",
     "sensed",

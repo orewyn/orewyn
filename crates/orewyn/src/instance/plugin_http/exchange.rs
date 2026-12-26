@@ -1,6 +1,5 @@
 //! One request and its response.
 
-use std::net::IpAddr;
 use std::time::{Duration, Instant};
 
 use crate::model::EdgeLink;
@@ -16,6 +15,7 @@ use tracing::Instrument as _;
 use tracing::field::Empty;
 use tracing_opentelemetry::OpenTelemetrySpanExt as _;
 
+use crate::instance::local_host::is_local;
 use crate::telemetry::spans;
 
 /// Time to send the body.
@@ -97,16 +97,6 @@ impl Exchange {
     }
 }
 
-/// Whether a `Host` header names this machine.
-fn is_local(host: &str) -> bool {
-    let name = match host.strip_prefix('[') {
-        Some(v6) => v6.split(']').next().unwrap_or_default(),
-        None => host.split(':').next().unwrap_or_default(),
-    };
-    name.eq_ignore_ascii_case("localhost")
-        || name.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
-}
-
 fn written(from: http::Response) -> Response<Full<Bytes>> {
     let mut to = Response::new(Full::new(Bytes::from(from.body)));
     *to.status_mut() =
@@ -120,19 +110,4 @@ fn written(from: http::Response) -> Response<Full<Bytes>> {
         }
     }
     to
-}
-
-#[cfg(test)]
-mod tests {
-    use super::is_local;
-
-    #[test]
-    fn only_this_machine_is_a_local_host() {
-        for yes in ["localhost", "LocalHost:8765", "127.0.0.1:1", "[::1]:8765"] {
-            assert!(is_local(yes), "{yes}");
-        }
-        for no in ["evil.example", "127.0.0.1.evil.example", "10.0.0.1", ""] {
-            assert!(!is_local(no), "{no}");
-        }
-    }
 }

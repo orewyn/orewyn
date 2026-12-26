@@ -15,4 +15,12 @@ interface run {
   /// ran and `console`. A line is at most 32 KiB; a command that runs commands does so at
   /// most 32 deep and 65536 a tick, and beyond that a line is not run.
   run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32, tag: u32) -> result<_, string>;
+
+  /// Resolves words that the plugin parsed itself, as a command of the source would. `words`
+  /// is one `kind word` line for each, where kind is `entity`, `entities`, `player`,
+  /// `players`, `position`, `block_pos` or `rotation`; `sender`, `executor`, `world`, `place`,
+  /// `level` and `console` are those of `run`. The answer comes after this call, as one
+  /// message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
+  /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`.
+  resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, console: u32, tag: u32) -> result<_, string>;
 }

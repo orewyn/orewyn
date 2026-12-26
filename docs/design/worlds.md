@@ -242,7 +242,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 ## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
 
-`linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn::storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again.
+`linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn::storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again. A bucket is unpacked once, when it is first needed. The chunks of a region are at most 512 MiB together ([ADR i1418](../adr/i1418-bound-a-linear-region-as-a-whole.md)).
 
 ## Whole-world formats
 

@@ -4,15 +4,17 @@
 use std::sync::Arc;
 
 use crate::kernel::{Sender, Worlds};
-use crate::plugin::contracts::{ContractError, Value};
+use wasmtime::StoreContextMut;
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::db::Queue;
+use crate::plugin::host::host_api::failed;
 use crate::plugin::host::services::HostServices;
-use crate::plugin::host::val::{self, result_val, to_value};
 
-/// Defines `submit` for one plugin.
+/// Defines `submit` for one plugin. Its types are static: a request can be large, and as
+/// dynamic values each byte of it would be one `Val`
+/// ([ADR i1415](../../../docs/adr/i1415-a-memory-limit-holds-for-the-whole-copy.md)).
 pub(crate) fn link(
     def: &mut LinkerInstance<'_, Ctx>,
     function: &str,
@@ -21,32 +23,24 @@ pub(crate) fn link(
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
-    def.func_new(function, move |cx, _, params, results| {
-        let data = cx.data();
-        let answered = if data.deciding {
-            Err(ContractError::Failed(
-                "a decide handler cannot use the database".to_owned(),
-            ))
-        } else {
-            params
-                .first()
-                .ok_or_else(|| "no request".to_owned())
-                .and_then(to_value)
-                .map_err(ContractError::BadCall)
-                .and_then(|request| {
-                    submit(
-                        &services.database,
-                        queue.as_deref(),
-                        &worlds,
-                        data,
-                        &request,
-                    )
-                    .map_err(ContractError::Failed)
-                })
-        };
-        val::answer(results, result_val(answered));
-        Ok(())
-    })
+    def.func_wrap(
+        function,
+        move |cx: StoreContextMut<'_, Ctx>, (request,): (Vec<u8>,)| {
+            let data = cx.data();
+            let answered = if data.deciding {
+                Err("a decide handler cannot use the database".to_owned())
+            } else {
+                submit(
+                    &services.database,
+                    queue.as_deref(),
+                    &worlds,
+                    data,
+                    &request,
+                )
+            };
+            Ok((answered.map_err(|why| failed(why).to_string()),))
+        },
+    )
 }
 
 fn submit(
@@ -54,15 +48,12 @@ fn submit(
     queue: Option<&Queue>,
     worlds: &Worlds,
     data: &Ctx,
-    request: &Value,
-) -> Result<Value, String> {
-    let Value::Bytes(bytes) = request else {
-        return Err("the request is not bytes".to_owned());
-    };
+    request: &[u8],
+) -> Result<u64, String> {
     let caller = &data.caller;
     let ticket = worlds.reply_ticket(&Sender {
         plugin: &caller.plugin,
     })?;
-    database.submit(queue, caller, ticket, bytes)?;
-    Ok(Value::U64(ticket))
+    database.submit(queue, caller, ticket, request)?;
+    Ok(ticket)
 }

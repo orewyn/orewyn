@@ -45,12 +45,17 @@ const ADDRESS_MAX: usize = 64;
 pub struct ForwardingSecret(Vec<u8>);
 
 impl ForwardingSecret {
-    /// The secret of these bytes; `None` if there are none, because an empty
-    /// key would let anyone sign a payload.
+    /// The fewest bytes of a secret: what Velocity generates
+    /// ([ADR i1182](../../../docs/adr/i1182-a-forwarding-secret-has-at-least-12-bytes.md)).
+    pub const MIN_LEN: usize = 12;
+
+    /// The secret of these bytes; `None` if they are fewer than
+    /// [`MIN_LEN`](Self::MIN_LEN), because a short key can be guessed from a
+    /// signed answer.
     #[must_use]
     pub fn new(bytes: impl Into<Vec<u8>>) -> Option<Self> {
         let bytes = bytes.into();
-        (!bytes.is_empty()).then_some(Self(bytes))
+        (bytes.len() >= Self::MIN_LEN).then_some(Self(bytes))
     }
 
     fn mac(&self) -> Option<Hmac<Sha256>> {

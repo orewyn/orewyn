@@ -40,6 +40,12 @@ log-level = "warn" # this plugin only, and the IDs under it
 
 `log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn::net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
 
+## Files with secrets
+
+On Unix, the `orewyn.toml` that a start or `orewyn import` creates has mode 0600, and a new log file has mode 0640. orewyn does not change the mode of a file that exists. Files that you make yourself take your umask.
+
+A start warns when every user of the machine can read a file that holds a secret: `orewyn.toml` with a password or secret in it, `forwarding.secret-file`, `management.secret-file` and `management.tls-key`. Run `chmod 600 <file>`. A file that the group can read gives no warning.
+
 ## Metrics
 
 `metrics.enabled` serves the [metrics](../reference/metrics.md) to Prometheus, and `otlp.metrics` pushes them to an OpenTelemetry collector. Both are off by default. The [telemetry guide](telemetry.md) says how to set them up and what to watch.
@@ -85,7 +91,7 @@ password = "a long random password"
 
 Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
-The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
+The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. With `rcon.bind` on another address, the instance logs a warning at start. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). Loopback, and so an SSH tunnel, is never refused: after five wrong passwords, each further wrong one is answered later, up to 8 seconds, and the right one is answered at once. RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
 
 ## Query
 
@@ -127,6 +133,8 @@ chmod 600 management.secret management.key
 ```
 
 The secret comes from `OREWYN_MANAGEMENT_SECRET`, `management.secret` or `management.secret-file`, in that order, and the instance does not start without one. orewyn never writes it for you. To use a PKCS12 keystore of a vanilla server, export it with `openssl pkcs12 -in keystore.p12 -clcerts -nokeys -out management.crt` and `openssl pkcs12 -in keystore.p12 -nocerts -noenc -out management.key`.
+
+With `management.tls = false`, whoever is on the path reads the secret. Then keep `management.bind` on localhost, or end TLS in a proxy on the same machine. With `management.bind` on another address, the instance logs a warning at start.
 
 A client sends `Authorization: Bearer <secret>`. A browser cannot set that header, so it sends `Sec-WebSocket-Protocol: minecraft-v1,<secret>`, and its `Origin` must be in `allowed-origins`. As in vanilla, an empty list lets no browser in, and a bearer client's `Origin` is not checked.
 
@@ -195,7 +203,7 @@ Differences from vanilla:
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
 
-`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). One address has at most 8 connections at once that have not shown the secret yet, and one more is closed; all clients behind one reverse proxy share these 8. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
+`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). Loopback is never refused. One address has at most 8 connections at once that have not shown the secret yet, and one more is closed; all clients behind one reverse proxy share these 8. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 
 ## HTTP of plugins
 
