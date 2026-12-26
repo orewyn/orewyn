@@ -8,7 +8,7 @@ use crate::vanilla::worldgen::data::WorldgenData;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::region::Shared;
 
-/// Feature types not ported yet: the trees, which another track ports, and the types that only
+/// Feature types not built yet: the trees, which another track builds, and the types that only
 /// the Nether, the void and villages use (milestone 0.1.2 and later).
 const PENDING: [&str; 10] = [
     "block_pile",
@@ -56,5 +56,5 @@ fn every_placed_feature_parses() {
         .iter()
         .filter(|t| !PENDING.contains(&t.as_str()))
         .collect();
-    assert!(unknown.is_empty(), "not ported: {unknown:?}");
+    assert!(unknown.is_empty(), "not supported: {unknown:?}");
 }

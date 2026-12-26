@@ -1,5 +1,5 @@
-//! Daylight sets the undead on fire, as `Mob.isSunBurnTick` of 26.4.1. The fire is that of
-//! any mob ([`super::wounds`]).
+//! Daylight sets the undead on fire, as vanilla does. The fire is that of any mob
+//! ([`super::wounds`]).
 //!
 //! `ponytail:` a helmet keeps the fire off and does not wear out in the sun. Upgrade path:
 //! the durability of the gear of mobs.
@@ -59,7 +59,7 @@ impl State {
         )]
         let eye = [x, y + f64::from(eyes), z].map(|v| v.floor() as i32);
         let sky = chunks.light(eye)?.0;
-        // `getLightLevelDependentMagicValue` of the sky light at its eyes.
+        // The brightness of the sky light at its eyes.
         let level = f32::from(sky.saturating_sub(darken)) / 15.0;
         let bright = level / (4.0 - 3.0 * level);
         if sky < 15 || bright <= 0.5 || chunks.rains_at(eye) {

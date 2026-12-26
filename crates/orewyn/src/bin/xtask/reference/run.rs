@@ -8,7 +8,6 @@ use orewyn::storage::anvil::WorldFolder;
 use orewyn::wire::Nbt;
 
 use super::dimension::Dimension;
-use super::order;
 use super::pack;
 use super::plan::Batch;
 use super::preset::Preset;
@@ -52,8 +51,6 @@ pub struct Config {
     /// `data/vanilla/<version>/data`, for the terrain pack.
     pub vanilla_data: PathBuf,
     pub data_format: u64,
-    /// The jar of the agent that records the decoration order.
-    pub agent: PathBuf,
     /// The world preset of `--preset`; `None` records the normal world.
     pub preset: Option<&'static Preset>,
 }
@@ -81,17 +78,8 @@ impl Config {
             extra.push_str(preset.properties);
         }
         let mut command = std::process::Command::new(&self.java);
-        let mut agent = std::ffi::OsString::from("-javaagent:");
-        agent.push(&self.agent);
-        agent.push("=");
-        agent.push(self.order_file());
-        command.arg(agent).arg("-jar").arg(&self.jar).arg("nogui");
+        command.arg("-jar").arg(&self.jar).arg("nogui");
         Server::launch(command, &self.dir, self.seed, &extra)
-    }
-
-    /// Where the agent writes the decoration order of this run.
-    pub fn order_file(&self) -> PathBuf {
-        self.dir.join(order::ORDER_FILE)
     }
 
     pub fn world(&self) -> WorldFolder {

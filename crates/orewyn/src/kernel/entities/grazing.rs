@@ -1,5 +1,5 @@
-//! What a mob that eats grass does to its world and itself, as `EatBlockGoal` and
-//! `Sheep.ate` of 26.4.1. With the game rule `mob_griefing` off the blocks stay.
+//! What a mob that eats grass does to its world and itself, as vanilla does. With the game rule
+//! `mob_griefing` off the blocks stay.
 
 use std::collections::{BTreeMap, BTreeSet};
 

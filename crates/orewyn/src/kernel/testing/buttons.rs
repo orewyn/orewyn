@@ -1,4 +1,4 @@
-//! The buttons of a test instance block, as vanilla's `TestInstanceBlockEntity`.
+//! The buttons of a test instance block, as vanilla does.
 
 use orewyn_shared::world::behaviour::Pos;
 

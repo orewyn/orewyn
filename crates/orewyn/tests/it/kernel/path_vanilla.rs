@@ -1,5 +1,5 @@
 //! The paths of `orewyn::kernel::path` against those that the mobs of a vanilla
-//! server found for the cases of `tests/path` (`cargo xtask path-record`).
+//! server found for the cases of `tests/path`.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

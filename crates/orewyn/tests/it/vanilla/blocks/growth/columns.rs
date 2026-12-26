@@ -87,7 +87,7 @@ fn a_new_head_turns_the_old_one_into_the_plant() {
     }
 }
 
-/// As vanilla's `destroyBlock`: what breaks under water leaves the water.
+/// As in vanilla, what breaks under water leaves the water.
 #[test]
 fn broken_kelp_leaves_its_water() {
     for kelp in ["kelp", "kelp_plant"] {

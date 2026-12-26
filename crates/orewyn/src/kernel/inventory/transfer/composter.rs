@@ -1,5 +1,5 @@
-//! Items that hoppers and droppers put into composters, and the bone meal that a hopper takes
-//! out, as vanilla's `ComposterBlock` containers do.
+//! Items that hoppers and droppers put into composters, and the bone meal that a hopper takes out,
+//! as in vanilla.
 
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemFacts, Pos, Side, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};

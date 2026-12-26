@@ -72,7 +72,7 @@ impl State {
         self.in_blocks(player).is_some_and(|s| s.water)
     }
 
-    /// Whether a player is in water or in rain: vanilla's `isInWaterOrRain`.
+    /// Whether a player is in water or in rain, as in vanilla.
     pub(crate) fn in_water_or_rain(&self, player: EntityId) -> bool {
         self.surroundings(player).is_some_and(|s| s.water || s.rain)
     }

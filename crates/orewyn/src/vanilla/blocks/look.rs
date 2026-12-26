@@ -53,7 +53,7 @@ pub(crate) fn same_axis(a: Side, b: Side) -> bool {
     a == b || a == b.opposite()
 }
 
-/// The horizontal side a player with this yaw faces (vanilla `Direction.fromYRot`).
+/// The horizontal side a player with this yaw faces.
 pub(crate) fn horizontal(yaw: f32) -> Side {
     let quarter = (f64::from(yaw) / 90.0 + 0.5).floor().rem_euclid(4.0);
     if quarter < 0.5 {

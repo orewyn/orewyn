@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[-3,0,0,"minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"]],
  [[-2,0,0,"minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"]],

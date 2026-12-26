@@ -1,5 +1,4 @@
-//! What harms a cart and when that breaks it (`VehicleEntity.hurtServer`,
-//! `MinecartTNT.destroy`): hits, projectiles, explosions, fire and lava.
+//! What harms a cart and when that breaks it: hits, projectiles, explosions, fire and lava.
 
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
@@ -108,9 +107,9 @@ impl State {
         }
     }
 
-    /// `Containers.dropContents`: what a cart held lies where it broke, also in creative.
-    // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path:
-    // the random source of vanilla's drops.
+    /// What a cart held lies where it broke, also in creative.
+    // ponytail: whole stacks, where vanilla splits them into heaps of 10 to 30. Upgrade path: the
+    // random source of vanilla's drops.
     fn drop_contents(&mut self, world: &str, cart: u64, at: Pos) {
         self.unpack_vehicle_loot(world, Holding::Cart(cart));
         let held = self.chunks.get(world).and_then(|c| c.carts.get(cart));

@@ -97,7 +97,7 @@ fn cauldron(w: &World<'_>, tip: Pos, fill: Fill) -> Option<Pos> {
     None
 }
 
-/// `maybeTransferFluid`, on a random tick of the start of a stalactite.
+/// May move fluid down, on a random tick of the start of a stalactite.
 pub(super) fn transfer(w: &World<'_>, pos: Pos, state: State, random: &mut TickRandom) -> Reaction {
     let roll = random.next_below(1_000_000);
     let nothing = Reaction::default();

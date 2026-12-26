@@ -1,5 +1,5 @@
-//! How an empty boat floats, falls and slides (`AbstractBoat.getStatus` and `floatBoat`). The
-//! order of the operations is vanilla's, so that the floating-point results are the same.
+//! How an empty boat floats, falls and slides. The order of the operations is vanilla's, so that
+//! the floating-point results are the same.
 
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
@@ -122,7 +122,7 @@ impl Sea<'_> {
         };
     }
 
-    /// The surface of the water above a boat that just fell in (`getWaterLevelAbove`).
+    /// The surface of the water above a boat that just fell in.
     fn surface_above(&self, boat: &Boat) -> f64 {
         let body = Aabb::of_entity(boat.position, WIDTH, HEIGHT);
         let (low, high) = (floor(body.max[1]), ceil(body.max[1] - boat.water.fall));
@@ -138,7 +138,7 @@ impl Sea<'_> {
         f64::from(high) + 1.0
     }
 
-    /// One tick of the speed of an empty boat (`floatBoat`).
+    /// One tick of the speed of an empty boat.
     fn buoy(&self, boat: &mut Boat) {
         let water = boat.water;
         let fell_in = water.before == Status::InAir

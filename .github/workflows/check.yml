@@ -38,7 +38,6 @@ env:
   # Mojang's data, for the jobs that run tests.
   DATA_PATHS: |
     data/vanilla
-    .cache/slime-tool
 
 defaults:
   run:
@@ -172,9 +171,7 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: rustup toolchain install
-      - run: |
-          cargo xtask extract-data
-          cargo xtask slime-tool
+      - run: cargo xtask extract-data
       # A pull request writes only to its own cache, which main never reads.
       - uses: actions/cache/save@v6.1.0
         with:

@@ -1,4 +1,4 @@
-//! A bobber in the water: it floats, a fish comes, and it bites: `FishingHook.catchingFish`.
+//! A bobber in the water: it floats, a fish comes, and it bites.
 
 use std::sync::Arc;
 

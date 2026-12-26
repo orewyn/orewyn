@@ -1,4 +1,4 @@
-//! An in-memory [`Host`] that follows vanilla's `setBlock`, neighbour updater and scheduled
+//! An in-memory [`Host`] that follows vanilla's block writes, neighbour updates and scheduled
 //! ticks. It knows nothing about redstone: every decision about a block is the engine's.
 
 #![allow(

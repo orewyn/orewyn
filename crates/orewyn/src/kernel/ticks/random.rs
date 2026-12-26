@@ -40,8 +40,7 @@ pub(super) fn picks(
     out
 }
 
-/// The columns of a chunk that a weather tick picks: one chance in 48 for each
-/// random tick (`ServerLevel.tickChunk`).
+/// The columns of a chunk that a weather tick picks: one chance in 48 for each random tick.
 pub(super) fn columns(chunk: ChunkPos, speed: u32, random: &mut TickRandom) -> Vec<(i32, i32)> {
     let (x, z) = (chunk.x << 4, chunk.z << 4);
     let mut out = Vec::new();

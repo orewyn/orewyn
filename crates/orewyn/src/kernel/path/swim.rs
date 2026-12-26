@@ -1,4 +1,4 @@
-//! Swimming (`SwimNodeEvaluator`).
+//! Swimming.
 
 use orewyn_shared::world::BlockPos;
 
@@ -7,7 +7,7 @@ use super::nodes::NONE;
 use super::table::pack;
 use super::{PathType, PathWorld};
 
-/// Down, up, north, south, west, east: the order of `Direction.values()`.
+/// Down, up, north, south, west, east, the order in which neighbours are tried.
 const FACES: [(i32, i32, i32); 6] = [
     (0, -1, 0),
     (0, 1, 0),

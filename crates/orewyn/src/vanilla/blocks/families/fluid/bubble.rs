@@ -1,5 +1,5 @@
-//! Vanilla's `BubbleColumnBlock`: water sources above magma or soul sand turn into a column of
-//! bubbles, and back into water once the block below is gone.
+//! Water sources above magma or soul sand turn into a column of bubbles, and back into water once
+//! the block below is gone.
 
 // ponytail: the push and pull on entities is the client's; the server does not check it yet.
 // ponytail: a change next to water above soul sand also starts a column; vanilla waits for a
@@ -59,7 +59,7 @@ fn lifts(w: &World<'_>, below: State) -> Option<bool> {
         .then_some(true)
 }
 
-/// Vanilla's `getColumnState`: what the block of `state` above `below` should be.
+/// What the block of `state` above `below` should be.
 fn column(w: &World<'_>, state: State, below: State) -> State {
     if w.name(below) == "minecraft:bubble_column" {
         return below;
@@ -92,7 +92,7 @@ fn tick_after_update(w: &World<'_>, pos: Pos, state: State) -> Option<(u32, Tick
     delay.map(|d| (d, TickPriority::Normal))
 }
 
-/// Vanilla's `updateColumn` from `pos` up.
+/// Updates the bubble column from `pos` up.
 fn tick(w: &World<'_>, pos: Pos, state: State) -> Reaction {
     let mut reaction = Reaction::default();
     if !occupies(w, state) {

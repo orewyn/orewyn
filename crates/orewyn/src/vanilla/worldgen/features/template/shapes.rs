@@ -1,11 +1,11 @@
-//! The `updateShape` rules that placing a template applies to its own blocks.
+//! The shape update rules that placing a template applies to its own blocks.
 
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::region::Region;
 use crate::vanilla::worldgen::features::registry::{State, flag};
 use crate::vanilla::worldgen::features::survive::water_source;
 
-/// `PotentSulfurBlock.validBlockState`, for a block that was just placed.
+/// The state of potent sulfur, for a block that was just placed.
 pub(super) fn geyser(region: &Region, [x, y, z]: [i32; 3], state: State) -> State {
     let shared = &region.shared;
     let registry = &shared.registry;
@@ -25,8 +25,7 @@ pub(super) fn geyser(region: &Region, [x, y, z]: [i32; 3], state: State) -> Stat
     registry.with(state, "potent_sulfur_state", kind)
 }
 
-/// `SpeleothemBlock.calculateSpeleothemThickness`: how thick a spike is between its
-/// neighbours.
+/// How thick a spike is between its neighbours.
 pub(super) fn spike(region: &Region, pos: [i32; 3], state: State) -> State {
     let registry = &region.shared.registry;
     let Some(tip) = registry

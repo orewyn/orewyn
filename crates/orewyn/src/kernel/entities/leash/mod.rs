@@ -1,9 +1,9 @@
-//! Leashes, as `Leashable` of 26.4.1: a mob follows whoever holds it, a knot on a fence holds
-//! it in place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR-0394](../../../../../../docs/adr/ADR-0394-leash-knots-come-with-leashing.md)).
+//! Leashes, as in vanilla 26.4.1: a mob follows whoever holds it, a knot on a fence holds it in
+//! place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR-0394](../../../../../../docs/adr/ADR-0394-leash-knots-come-with-leashing.md)).
 //!
-//! `ponytail:` a taut leash pulls straight towards its holder, where vanilla's springs also
-//! turn the mob; the four leashes with which some entities of 26.4.1 hang are not built.
-//! Upgrade path: the springs of `Leashable.computeElasticInteraction`.
+//! `ponytail:` a taut leash pulls straight towards its holder, where vanilla's springs also turn
+//! the mob; the four leashes with which some entities of 26.4.1 hang are not built. Upgrade path:
+//! vanilla's elastic springs.
 
 mod change;
 mod tether;

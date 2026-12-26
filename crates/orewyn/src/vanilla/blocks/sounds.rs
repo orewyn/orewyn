@@ -90,7 +90,7 @@ impl Sounds {
 
     pub fn place(&self, state: State, states: &StateRegistry) -> Option<Sound> {
         let own = self.place.get(state as usize).copied().flatten()?;
-        // Only a bucket places powder snow, and vanilla's `SolidBucketItem` sounds as one.
+        // Only a bucket places powder snow, and it sounds as one, as in vanilla.
         if states.name(state) == "minecraft:powder_snow" {
             return self.named("item.bucket.empty_powder_snow", 1.0, exactly(0.8));
         }
@@ -163,7 +163,7 @@ fn switch(w: &World<'_>, state: State) -> Option<(&'static str, Class)> {
     }
 }
 
-/// The sound of a tripwire hook that a change of its line makes (`emitState`).
+/// The sound of a tripwire hook that a change of its line makes.
 ///
 /// `ponytail:` the pitch of a detaching line is spread evenly over vanilla's range, not as
 /// vanilla's division spreads it, and a hook that breaks is silent. Upgrade path: a pitch of

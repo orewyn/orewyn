@@ -24,7 +24,7 @@ fn name_is(ctx: &Ctx, [x, y, z]: [i32; 3], name: &str) -> bool {
     ctx.region.shared.registry.name(ctx.region.get(x, y, z)) == name
 }
 
-/// `safeSetBlock` with the `features_cannot_replace` tag.
+/// Sets a block unless it is in the `features_cannot_replace` tag.
 fn safe_set(ctx: &mut Ctx, [x, y, z]: [i32; 3], state: State) {
     let old = ctx.region.get(x, y, z);
     let shared = &ctx.region.shared;
@@ -51,7 +51,7 @@ struct Size {
     z: i32,
 }
 
-/// `MonsterRoomFeature.place`.
+/// Places a monster room.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let x = ctx.random.next_int_bounded(2) + 2;
     let z = ctx.random.next_int_bounded(2) + 2;

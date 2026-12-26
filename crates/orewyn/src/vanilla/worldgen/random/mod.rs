@@ -12,8 +12,6 @@ mod xoroshiro;
 
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod worldgen_tests;
 
 use crate::vanilla::worldgen::math::java;
 pub use any::{Algorithm, WorldFactory, WorldRandom};
@@ -34,26 +32,26 @@ pub trait RandomSource: Sized {
     /// The positional factory that [`fork_positional`](Self::fork_positional) makes.
     type Factory: PositionalFactory<Source = Self>;
 
-    /// `nextInt()`: 32 random bits.
+    /// 32 random bits.
     fn next_int(&mut self) -> i32;
     /// `nextInt(bound)`: a value in `0..bound`.
     fn next_int_bounded(&mut self, bound: i32) -> i32;
-    /// `nextLong()`.
+    /// The next `long`.
     fn next_long(&mut self) -> i64;
-    /// `nextBoolean()`.
+    /// The next `bool`.
     fn next_boolean(&mut self) -> bool;
-    /// `nextFloat()`: in `[0, 1)`.
+    /// In `[0, 1)`.
     fn next_float(&mut self) -> f32;
-    /// `nextDouble()`: in `[0, 1)`.
+    /// In `[0, 1)`.
     fn next_double(&mut self) -> f64;
-    /// `nextGaussian()`: the Marsaglia polar method, as vanilla does for both generators.
+    /// The Marsaglia polar method, as vanilla does for both generators.
     fn next_gaussian(&mut self) -> f64;
     /// `setSeed(seed)`.
     fn set_seed(&mut self, seed: i64);
     /// `fork()`: a new generator seeded from this one.
     #[must_use]
     fn fork(&mut self) -> Self;
-    /// `forkPositional()`: a factory seeded from this generator.
+    /// A factory seeded from this generator.
     fn fork_positional(&mut self) -> Self::Factory;
 
     /// `Util.shuffle(list, random)`: from the end, each element swaps with a drawn one below it.
@@ -87,7 +85,7 @@ pub trait RandomSource: Sized {
         center + max_deviation * (self.next_double() - self.next_double())
     }
 
-    /// `nextFloat() * (max - min) + min`, as `Mth.randomBetween` does.
+    /// `nextFloat() * (max - min) + min`, as vanilla does.
     fn next_float_between(&mut self, min: f32, max: f32) -> f32 {
         self.next_float() * (max - min) + min
     }

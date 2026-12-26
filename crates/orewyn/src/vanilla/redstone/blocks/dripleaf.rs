@@ -1,5 +1,5 @@
-//! Big dripleaves, which tilt under what stands on them and when a projectile hits them, and
-//! come back up after a while or at once with a signal (`BigDripleafBlock`).
+//! Big dripleaves, which tilt under what stands on them and when a projectile hits them, and come
+//! back up after a while or at once with a signal.
 
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
@@ -19,7 +19,7 @@ const PARTIAL: u8 = 2;
 const FULL: u8 = 3;
 
 impl Redstone {
-    /// `entityInside`: a level leaf starts to give way, unless a signal holds it.
+    /// A level leaf starts to give way, unless a signal holds it.
     pub(crate) fn dripleaf_entered<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         if self.table.info(state).tilt == NONE
             && h.entity_count(pos, LEAF_TOP, Entities::Standing) > 0
@@ -29,7 +29,7 @@ impl Redstone {
         }
     }
 
-    /// `onProjectileHit`: the leaf tilts all the way at once.
+    /// The leaf tilts all the way at once.
     pub(crate) fn dripleaf_hit<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         h.noise(pos, Noise::Tilt { up: false });
         self.tilt(h, pos, state, FULL);

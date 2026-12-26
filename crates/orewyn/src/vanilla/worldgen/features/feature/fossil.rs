@@ -72,7 +72,7 @@ impl Fossil {
         }
         let y = (surface - 15 - ctx.random.next_int_bounded(10)).max(ctx.region.min_y() + 10);
         let (near, far) = corners(rotation, base.size());
-        // `getZeroPositionWithTransform`: the origin that keeps the box at the low corner.
+        // The origin that keeps the box at the low corner.
         let at = [low[0] - near[0], y, low[1] - near[2]];
         let empty = empty_corners(ctx, at, near, far);
         if empty > self.max_empty_corners {

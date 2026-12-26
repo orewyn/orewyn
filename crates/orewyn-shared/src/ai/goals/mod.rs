@@ -1,4 +1,4 @@
-//! Goals and their selector, as `Goal`, `WrappedGoal` and `GoalSelector` of vanilla 26.4.1.
+//! Goals and their selector, as vanilla 26.4.1 has them.
 
 mod selector;
 
@@ -92,7 +92,7 @@ pub trait Goal<C: ?Sized> {
     fn tick(&mut self, _context: &mut C) {}
 }
 
-/// A delay in ticks as a goal that ticks every second tick counts it (`reducedTickDelay`).
+/// A delay in ticks as a goal that ticks every second tick counts it.
 #[must_use]
 pub const fn reduced_tick_delay(ticks: u32) -> u32 {
     ticks.div_ceil(2)

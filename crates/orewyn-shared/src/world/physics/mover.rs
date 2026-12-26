@@ -38,8 +38,8 @@ pub struct Drive {
     pub speed: f32,
     /// Jump, or swim up.
     pub jump: bool,
-    /// Its AI can float, as vanilla's `FloatGoal` sets: in a fluid a jump swims up
-    /// softly. A mob that cannot leaps up.
+    /// Its AI can float, as in vanilla: in a fluid a jump swims up softly. A mob that cannot leaps
+    /// up.
     pub floats: bool,
     /// The vertical input of a mob that flies (`yya`): no gravity pulls it, so 0 hovers.
     /// For a fish, what it adds to its speed upwards while in water. `None` for a mob that
@@ -65,8 +65,8 @@ impl Drive {
         ..Self::HOVER
     };
 
-    /// The same inputs for a mob that flies: up (`climb` 1), down (-1) or level (0) at its
-    /// speed, as vanilla's `FlyingMoveControl`. A flier never jumps.
+    /// The same inputs for a mob that flies: up (`climb` 1), down (-1) or level (0) at its speed,
+    /// as vanilla does. A flier never jumps.
     #[must_use]
     pub fn flying(self, climb: f32) -> Self {
         Self {

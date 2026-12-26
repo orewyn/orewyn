@@ -1,5 +1,5 @@
-//! The phantom spawner: every minute or two, phantoms appear over players who have not slept
-//! for three days, as vanilla's `PhantomSpawner` places them.
+//! The phantom spawner: every minute or two, phantoms appear over players who have not slept for
+//! three days, placed as vanilla does.
 //!
 //! `ponytail:` the phantoms hover where they appear, and the difficulty does not grow with
 //! the time spent in a place. Upgrade path: their flight with the mob AI, and vanilla's

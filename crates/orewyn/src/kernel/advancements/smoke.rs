@@ -1,4 +1,4 @@
-//! Whether the smoke of a campfire reaches a block, as vanilla's `isSmokeyPos`.
+//! Whether the smoke of a campfire reaches a block, as vanilla does.
 
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 

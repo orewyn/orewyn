@@ -16,7 +16,7 @@ mod cuboid;
 mod parse;
 mod scan;
 
-/// `Biome.BIOME_INFO_NOISE`.
+/// The noise of biome colours and placement.
 fn biome_info_noise() -> &'static SimplexNoise {
     static NOISE: OnceLock<SimplexNoise> = OnceLock::new();
     NOISE.get_or_init(|| SimplexNoise::new(&mut LegacyRandom::new(2345), true))

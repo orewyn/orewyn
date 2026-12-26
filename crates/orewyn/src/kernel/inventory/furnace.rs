@@ -1,4 +1,4 @@
-//! Furnaces, blast furnaces and smokers, as vanilla's `AbstractFurnaceBlockEntity` ticks them.
+//! Furnaces, blast furnaces and smokers, ticked as in vanilla.
 
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;

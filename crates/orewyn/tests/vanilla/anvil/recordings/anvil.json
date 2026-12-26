@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask anvil-record --accept-eula",
 "cases": [
  {"spec":{"name":"rename","input":{"id":"minecraft:diamond_sword","count":1},"addition":null,"typed":"Edge","creative":false},"cost":1,"result":{"id":"minecraft:diamond_sword","count":1,"components":{"minecraft:custom_name":"Edge"}},"materials":0,"only_rename":true},
  {"spec":{"name":"rename a whole stack","input":{"id":"minecraft:stone","count":64},"addition":null,"typed":"Rock","creative":false},"cost":1,"result":{"id":"minecraft:stone","count":64,"components":{"minecraft:custom_name":"Rock"}},"materials":0,"only_rename":true},

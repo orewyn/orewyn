@@ -1,4 +1,4 @@
-//! The potions of vanilla, copied from `Potions`, and how much of a thrown one reaches a
+//! The potions of vanilla, and how much of a thrown one reaches a
 //! target.
 
 use orewyn_shared::world::physics::Aabb;

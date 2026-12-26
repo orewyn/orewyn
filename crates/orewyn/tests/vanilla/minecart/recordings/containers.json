@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:rail[shape=east_west,waterlogged=false]": {"conductor":false,"sturdy":0,"instrument":0,"push":"push_pull","fixed":false,"entity":false},
  "minecraft:stone": {"conductor":true,"sturdy":262143,"instrument":1,"push":"push_pull","fixed":false,"entity":false}

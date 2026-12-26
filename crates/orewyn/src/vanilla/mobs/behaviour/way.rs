@@ -96,7 +96,7 @@ impl Mind {
     pub(super) fn walk(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive)> {
         let path = self.path.as_mut()?;
         path.age += 1;
-        // `FlyingMoveControl`: the flying speed in the air, the walking speed on the ground.
+        // The flying speed in the air, the walking speed on the ground.
         let speed = match self.flight {
             Some(flying) if !senses.on_ground => flying,
             _ => self.speed,

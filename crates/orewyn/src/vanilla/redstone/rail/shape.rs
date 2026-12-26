@@ -49,8 +49,7 @@ impl RailShape {
         }
     }
 
-    /// The two positions that a rail of this shape at `pos` leads to
-    /// (`RailState.updateConnections`).
+    /// The two positions that a rail of this shape at `pos` leads to.
     pub(crate) fn connections(self, pos: BlockPos) -> [BlockPos; 2] {
         use Direction::{East, North, South, Up, West};
         let to = |d| offset(pos, d);

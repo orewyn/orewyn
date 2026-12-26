@@ -1,4 +1,4 @@
-//! Thrown things fly and hit as in vanilla, tick by tick (`cargo xtask projectile-record`).
+//! Thrown things fly and hit as in vanilla, tick by tick.
 
 use orewyn::kernel::combat::{
     Effect, EffectAction, Living, Potion, Traits, splash_duration, splash_scale,

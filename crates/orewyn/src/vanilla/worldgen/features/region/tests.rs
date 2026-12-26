@@ -36,7 +36,7 @@ fn air_region(shared: Arc<Shared>) -> Region {
     region
 }
 
-/// `ChunkStatus.TERRAIN` and later keep the final heightmaps, not the `_WG` ones.
+/// The terrain status and later keep the final heightmaps, not the `_WG` ones.
 #[test]
 fn a_write_moves_the_final_heightmaps_and_not_the_worldgen_ones() {
     let Some(shared) = shared() else { return };

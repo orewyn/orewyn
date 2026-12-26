@@ -1,4 +1,4 @@
-//! The dragon egg jumps away from a hand that clicks or punches it (`DragonEggBlock.teleport`).
+//! The dragon egg jumps away from a hand that clicks or punches it.
 
 use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};

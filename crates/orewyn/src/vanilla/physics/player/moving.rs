@@ -1,5 +1,4 @@
-//! `Entity.move`: the blocks stop the body, hold it at edges, bounce it and
-//! slow it.
+//! The blocks stop the body, hold it at edges, bounce it and slow it.
 
 use orewyn_shared::world::physics::{Aabb, Pose};
 

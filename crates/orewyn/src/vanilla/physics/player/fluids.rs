@@ -91,7 +91,7 @@ impl Step<'_> {
         })
     }
 
-    /// `FlowingFluid.getFlow`: the way the fluid at `at` runs.
+    /// The way the fluid at `at` runs.
     fn flow(&self, at: [i32; 3], lava: bool, amount: u8, falling: bool) -> [f64; 3] {
         let [x, y, z] = at;
         let own = f32::from(amount) / 9.0;
@@ -138,7 +138,7 @@ impl Step<'_> {
         state.is_none_or(|s| self.physics.shape(s).is_empty())
     }
 
-    /// `EntityFluidInteraction.update`.
+    /// Updates how the body touches fluids.
     // complexity: 24, from before the limit (#1446)
     fn survey(&self) -> Wet {
         let feet = self.bounds().min[1];
@@ -183,7 +183,7 @@ impl Step<'_> {
     /// Looks at the fluids and lets their currents push.
     pub(super) fn soak(&mut self) {
         self.wet = self.survey();
-        // `WaterAnimal.isPushedByFluid`: no current pushes a fish or a squid.
+        // No current pushes a fish or a squid.
         if self.body.flying || self.body.swims || self.body.drifts {
             return;
         }

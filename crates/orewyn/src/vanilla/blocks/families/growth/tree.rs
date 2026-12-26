@@ -100,7 +100,7 @@ fn flowers(cx: Cx<'_>) -> bool {
     })
 }
 
-/// `TreeGrower.growTree`: nothing changes where the tree has no room.
+/// Nothing changes where the tree has no room.
 pub(super) fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     let Some(grower) = grower(cx.w.name(cx.state)) else {
         return Reaction::default();
@@ -130,7 +130,7 @@ pub(super) fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     }
 }
 
-/// `advanceTree`: the first time the sapling only gets ready.
+/// The first time the sapling only gets ready.
 pub(super) fn advance(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     if cx.w.prop(cx.state, "stage") == "0" {
         set(vec![(cx.pos, cx.w.with(cx.state, "stage", "1"))])

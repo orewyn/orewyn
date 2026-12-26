@@ -1,8 +1,8 @@
-//! What vanilla's `ServerEntity.sendChanges` decides, once for each entity:
-//! whether this tick has an update, and what is in it ([`super::update`]).
+//! What is sent of each entity, decided once for each as vanilla does: whether this tick has an
+//! update, and what is in it ([`super::update`]).
 //!
-//! The decisions follow the bytecode of 26.4.1. The state is what watchers
-//! were last told, which every later delta builds on.
+//! The decisions match vanilla 26.4.1. The state is what watchers were last told, which every later
+//! delta builds on.
 
 use super::input::{Flags, Tracked};
 use super::kind::KindInfo;
@@ -24,7 +24,7 @@ const FULL_AFTER: u32 = 400;
 #[derive(Debug, Clone, Copy)]
 pub(super) struct SyncState {
     pub(super) sent: Sent,
-    /// Vanilla's `tickCount`, which the interval is tested against.
+    /// The age of the entity in ticks, which the interval is tested against.
     ticks: u32,
     full_delay: u32,
     on_ground: bool,
@@ -171,7 +171,7 @@ impl SyncState {
         self.was_riding = false;
     }
 
-    /// Vanilla's `createMovePacket`.
+    /// The movement part of an update.
     fn movement(&mut self, input: &Tracked, kind: &KindInfo) -> Option<Movement> {
         let on_ground = input.flags.has(Flags::ON_GROUND);
         let full = Movement::Sync {

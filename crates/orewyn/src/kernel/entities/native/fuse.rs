@@ -1,5 +1,4 @@
-//! What the fuse of a creeper does, as `Creeper.tick` and `Creeper.explodeCreeper` of
-//! 26.4.1.
+//! What the fuse of a creeper does, as in vanilla 26.4.1.
 //!
 //! `ponytail:` a charged one knocks no head off the mobs that it kills. Upgrade path: the
 //! loot of `charged_creeper`.

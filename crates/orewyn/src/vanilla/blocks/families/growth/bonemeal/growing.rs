@@ -28,7 +28,7 @@ pub(super) fn growing(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
     let count = if head == "minecraft:kelp" {
         1
     } else {
-        // `NetherVines.getBlocksToGrowWhenBonemealed`.
+        // The number of vine blocks that bone meal grows.
         let (mut chance, mut count) = (1.0_f32, 0);
         while dice.chance(chance) {
             chance *= 0.826;

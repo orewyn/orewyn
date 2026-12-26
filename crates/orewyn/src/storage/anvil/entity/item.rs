@@ -1,4 +1,4 @@
-//! Dropped items (`ItemEntity`).
+//! Dropped items.
 
 use crate::wire::NbtCompound;
 

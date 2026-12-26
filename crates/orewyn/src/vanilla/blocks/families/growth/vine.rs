@@ -1,4 +1,4 @@
-//! Vines spread sideways, up and down (`VineBlock.randomTick`).
+//! Vines spread sideways, up and down.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::game_rules::SPREAD_VINES;

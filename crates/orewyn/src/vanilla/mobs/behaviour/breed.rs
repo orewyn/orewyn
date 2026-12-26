@@ -1,5 +1,5 @@
-//! Having a baby, as `BreedGoal` of 26.4.1: an animal in love walks to the nearest peer in
-//! love within 8 blocks, and after 60 ticks together they have one.
+//! Having a baby, as vanilla does: an animal in love walks to the nearest peer in love within 8
+//! blocks, and after 60 ticks together they have one.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 

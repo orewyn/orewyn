@@ -167,7 +167,7 @@ impl Patch {
     }
 }
 
-/// `WaterloggedVegetationPatchFeature`: the enclosed ground positions become water.
+/// The enclosed ground positions become water.
 fn flood(ctx: &mut Ctx, surface: &[[i32; 3]]) -> Vec<[i32; 3]> {
     let around = [Dir::North, Dir::East, Dir::South, Dir::West, Dir::Down];
     let enclosed: Vec<[i32; 3]> = surface

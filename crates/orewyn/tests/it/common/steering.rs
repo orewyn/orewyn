@@ -13,7 +13,7 @@ pub struct Steering {
     pub effects: MoveEffects,
 }
 
-/// The keys and looks of a case, tick by tick, as `MovementOracle` holds them.
+/// The keys and looks of a case, tick by tick, as the recording held them.
 #[expect(clippy::cast_possible_truncation, reason = "Java reads a float")]
 pub fn steering(parts: &Value) -> Vec<Steering> {
     let mut rot = [0.0_f32; 2];

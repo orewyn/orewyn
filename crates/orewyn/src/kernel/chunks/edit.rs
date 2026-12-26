@@ -20,9 +20,8 @@ const MAPS: [HeightmapKind; 4] = [
     HeightmapKind::MotionBlockingNoLeaves,
 ];
 
-/// Whether the block entity stays when one block turns into the other, as vanilla's
-/// `shouldChangedStateKeepBlockEntity`: a copper chest or golem statue that weathers, or is
-/// waxed or scraped, keeps what it holds.
+/// Whether the block entity stays when one block turns into the other, as vanilla does: a copper
+/// chest or golem statue that weathers, or is waxed or scraped, keeps what it holds.
 fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
     ["copper_chest", "copper_golem_statue"].iter().any(|kind| {
         [old, new]

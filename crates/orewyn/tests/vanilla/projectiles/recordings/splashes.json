@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask projectile-record --accept-eula",
 "splashes": [
  {"burst":[5.932500176192875,100.0,100.5],"flown":6,"effects":[{"id":"minecraft:speed","amplifier":0,"duration":1987}],"damage":0.0},
  {"burst":[8.5,100.0,109.7],"flown":4,"effects":[{"id":"minecraft:speed","amplifier":0,"duration":3127}],"damage":0.0},

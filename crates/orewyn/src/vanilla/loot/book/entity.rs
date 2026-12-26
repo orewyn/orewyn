@@ -1,4 +1,4 @@
-//! The roll of the table of a mob that a player or a mob killed, `LivingEntity.dropFromLootTable`.
+//! The roll of the table of a mob that a player or a mob killed.
 
 use orewyn_shared::world::loot::{EntityLoot, LootStack};
 

@@ -104,7 +104,7 @@ impl State {
         let Some(at) = self.activity.positions.get(&player) else {
             return;
         };
-        // Vanilla's `getOnPosLegacy`: the block 0.2 below the feet.
+        // The block 0.2 below the feet.
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a block coordinate; saturates"

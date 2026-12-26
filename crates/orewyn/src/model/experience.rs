@@ -38,7 +38,7 @@ impl Experience {
         }
     }
 
-    /// Loses points, as vanilla's `giveExperiencePoints` with a negative number.
+    /// Loses points, as in vanilla.
     pub fn take(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
         let needed = |level| points_for_next_level(level) as f32;

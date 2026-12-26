@@ -1,5 +1,4 @@
-//! A throw: the item leaves the hand and an entity leaves the eyes, as vanilla's
-//! `Projectile.spawnProjectileFromRotation`.
+//! A throw: the item leaves the hand and an entity leaves the eyes, as vanilla does.
 
 use crate::model::item::ItemStack;
 use orewyn_shared::world::ticks::TickRandom;

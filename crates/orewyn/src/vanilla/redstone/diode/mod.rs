@@ -1,4 +1,4 @@
-//! Repeaters and comparators: what they share (vanilla's `DiodeBlock`).
+//! Repeaters and comparators: what they share.
 
 mod comparator;
 mod repeater;

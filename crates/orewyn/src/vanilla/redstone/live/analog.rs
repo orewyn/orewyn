@@ -1,5 +1,5 @@
-//! The comparator signals that a block state gives by itself (`getAnalogOutputSignal`).
-//! Containers answer through the level, which reads their contents.
+//! The comparator signals that a block state gives by itself. Containers answer through the level,
+//! which reads their contents.
 
 use orewyn_shared::world::BlockRegistry;
 

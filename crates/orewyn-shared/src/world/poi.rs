@@ -1,4 +1,4 @@
-//! The point of interest types of vanilla 26.4.1 (`PoiTypes.bootstrap`) and their tags.
+//! The point of interest types of vanilla 26.4.1 and their tags.
 
 use crate::world::chunk::Chunk;
 use crate::world::pos::BlockPos;

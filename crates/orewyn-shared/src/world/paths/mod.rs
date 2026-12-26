@@ -56,7 +56,7 @@ pub struct PathQuery {
     pub reach: u32,
     /// The `step_height` attribute.
     pub step_height: f32,
-    /// How far it may drop: vanilla's `getMaxFallDistance`, at most 32.
+    /// How far it may drop: the maximum fall distance, at most 32.
     pub max_fall: u32,
     /// How long a path may be: the `follow_range` attribute, at most 64.
     pub follow_range: f32,

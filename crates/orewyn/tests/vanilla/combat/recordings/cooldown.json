@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask combat-record --accept-eula",
 "fights": [
  {"spec":{"name":"diamond_sword after 0 ticks","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0},{"ticks":0}]},"hits":[{"health":13.0,"absorption":0.0,"blocking":false},{"health":13.0,"absorption":0.0,"blocking":false}]},
  {"spec":{"name":"diamond_sword after 3 ticks","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0},{"ticks":3}]},"hits":[{"health":13.0,"absorption":0.0,"blocking":false},{"health":13.0,"absorption":0.0,"blocking":false}]},

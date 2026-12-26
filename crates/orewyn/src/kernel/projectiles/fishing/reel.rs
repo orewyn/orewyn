@@ -1,4 +1,4 @@
-//! Reeling in: `FishingHook.retrieve`.
+//! Reeling in.
 
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::BlockView as _;

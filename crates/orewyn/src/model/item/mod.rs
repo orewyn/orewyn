@@ -223,7 +223,7 @@ pub struct ItemData {
     pub trades: TradeBook,
 }
 
-/// What the pick key gives for one block: vanilla's `getCloneItemStack`.
+/// What the pick key gives for one block: as in vanilla.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Pick {
     /// The item, such as `minecraft:wheat_seeds` for wheat.

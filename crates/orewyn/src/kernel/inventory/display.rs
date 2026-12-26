@@ -1,8 +1,8 @@
 //! Decorated pots, chiseled bookshelves and shelves: blocks that take and give items by hand and
-//! show them, as vanilla's `DecoratedPotBlock`, `ChiseledBookShelfBlock` and `ShelfBlock` do.
+//! show them, as vanilla does.
 //!
 //! `ponytail:` a pot neither wobbles nor throws dust. Upgrade path: the block event and the
-//! particles of vanilla's `DecoratedPotBlockEntity`.
+//! particles that vanilla shows.
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Flags, Pos, Side};
 

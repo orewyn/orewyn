@@ -21,7 +21,7 @@ fn distance_of(w: &World<'_>, state: State) -> u8 {
     w.prop(state, "distance").parse().unwrap_or(UNSUPPORTED)
 }
 
-/// `ScaffoldingBlock.getDistance`.
+/// The distance to the nearest support.
 pub(crate) fn distance(w: &World<'_>, pos: Pos) -> u8 {
     let below = w.get(Side::Down.from(pos));
     let mut found = UNSUPPORTED;
@@ -39,9 +39,8 @@ pub(crate) fn distance(w: &World<'_>, pos: Pos) -> u8 {
     found
 }
 
-/// Where more scaffolding goes that is placed against scaffolding
-/// (`ScaffoldingBlockItem.updatePlacementContext`): past the end of the row or tower that
-/// starts there, at most seven blocks out.
+/// Where more scaffolding goes that is placed against scaffolding: past the end of the row or tower
+/// that starts there, at most seven blocks out.
 fn end(cx: &Place<'_>) -> Option<Pos> {
     let toward = match cx.face {
         face if cx.sneaking => face,

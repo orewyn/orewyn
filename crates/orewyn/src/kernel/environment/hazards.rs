@@ -15,8 +15,8 @@ use super::surroundings::{DEFLATE, WIDTH, cells};
 const STIRS: f64 = 0.003;
 
 impl State {
-    /// Takes away, without drops, the powder snow that a burning player is in, as
-    /// vanilla's `PowderSnowBlock` does; not where the player may not change blocks.
+    /// Takes away, without drops, the powder snow that a burning player is in, as vanilla does; not
+    /// where the player may not change blocks.
     pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
         let Some(p) = self.activity.positions.get(&player) else {
             return;

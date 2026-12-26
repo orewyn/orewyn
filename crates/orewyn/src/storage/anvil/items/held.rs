@@ -213,7 +213,7 @@ pub(super) fn enchanted(components: &[u8]) -> bool {
     !enchantments(components).is_empty()
 }
 
-/// `ItemStack.enchant` for each of `levels`, keeping the higher level.
+/// Adds each of `levels`, keeping the higher level.
 pub(super) fn enchant(
     table: &ItemTable,
     stack: &ItemStack,

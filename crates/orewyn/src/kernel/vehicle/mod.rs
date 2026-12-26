@@ -1,5 +1,5 @@
-//! What boats and minecarts share, as vanilla's `VehicleEntity` does: they live with their
-//! chunks, wobble when hit and may carry a container.
+//! What boats and minecarts share, as vanilla does: they live with their chunks, wobble when hit
+//! and may carry a container.
 
 pub(crate) mod cargo;
 mod contact;

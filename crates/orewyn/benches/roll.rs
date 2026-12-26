@@ -13,7 +13,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 use orewyn::vanilla::loot::{BlockState, ItemStack, LootContext, LootTables, id};
 use orewyn::vanilla::worldgen::random::LegacyRandom;
 
-/// The tables, as in `reference/LootReference.java bench`.
+/// The tables that are rolled.
 const TABLES: [&str; 4] = [
     "minecraft:blocks/oak_leaves",
     "minecraft:entities/zombie",

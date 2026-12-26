@@ -1,4 +1,4 @@
-//! Carts that are pushed: by other carts and by players (`AbstractMinecart.push`).
+//! Carts that are pushed: by other carts and by players.
 
 use super::{Cart, Carts, HEIGHT, WIDTH, chunk_at};
 use orewyn_shared::world::CartKind;
@@ -44,7 +44,7 @@ fn furnace(cart: &Cart) -> bool {
     matches!(cart.kind, CartKind::Furnace { .. })
 }
 
-/// `pushOtherMinecart`: two carts in line share their speed and part.
+/// Two carts in line share their speed and part.
 fn collide(first: &mut Cart, second: &mut Cart, x: f64, z: f64) {
     let (dx, dz) = (
         second.position[0] - first.position[0],
@@ -111,13 +111,12 @@ impl Carts {
         }
     }
 
-    /// Cuts `moved` short where another cart is in the way: carts are solid to a cart that
-    /// moves (`AbstractMinecart.canCollideWith`). The cart that moves is not in the store.
-    // ponytail: the carts after the blocks, where vanilla clips each axis against both at
-    // once, and players and mobs are not in the way. Upgrade path: entity boxes in
-    // `vanilla:physics`.
+    /// Cuts `moved` short where another cart is in the way: carts are solid to a cart that moves.
+    /// The cart that moves is not in the store.
+    // ponytail: the carts after the blocks, where vanilla clips each axis against both at once, and
+    // players and mobs are not in the way. Upgrade path: entity boxes in `vanilla:physics`.
     pub(super) fn stop_at(&self, mut body: Aabb, moved: [f64; 3]) -> [f64; 3] {
-        /// How far boxes may overlap and still only touch (`Shapes.EPSILON`).
+        /// How far boxes may overlap and still only touch.
         const EPSILON: f64 = 1.0e-7;
         let order = if moved[0].abs() < moved[2].abs() {
             [1, 2, 0]

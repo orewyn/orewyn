@@ -13,7 +13,7 @@ fn same_axis(a: Dir, b: Dir) -> bool {
     a == b || a == b.opposite()
 }
 
-/// `MultifaceBlock.hasFace`.
+/// Whether the state has the face.
 pub(in crate::vanilla::worldgen::features::feature) fn has_face(
     region: &Region,
     state: State,
@@ -22,8 +22,7 @@ pub(in crate::vanilla::worldgen::features::feature) fn has_face(
     region.shared.registry.get(state, face.name()) == Some("true")
 }
 
-/// `MultifaceBlock.getStateForPlacement`: `block` with the face added at `pos`, or nothing
-/// where the face is taken or cannot attach.
+/// `block` with the face added at `pos`, or nothing where the face is taken or cannot attach.
 pub(in crate::vanilla::worldgen::features::feature) fn placement_state(
     region: &Region,
     block: State,
@@ -47,7 +46,7 @@ pub(in crate::vanilla::worldgen::features::feature) fn placement_state(
 }
 
 impl Multiface {
-    /// `getStateForPlacement`: the block with the face added, or nothing where it cannot attach.
+    /// The block with the face added, or nothing where it cannot attach.
     pub(super) fn state_for(&self, ctx: &Ctx, pos: [i32; 3], face: Dir) -> Option<State> {
         placement_state(ctx.region, self.block, pos, face)
     }
@@ -61,7 +60,7 @@ impl Multiface {
         replaceable && self.state_for(ctx, pos, face).is_some()
     }
 
-    /// `spreadFromFaceTowardRandomDirection`: the first direction that takes a new face.
+    /// The first direction that takes a new face.
     pub(super) fn spread(&self, ctx: &mut Ctx, state: State, pos: [i32; 3], face: Dir) {
         let mut directions = Dir::ALL;
         shuffle(&mut directions, ctx.random);

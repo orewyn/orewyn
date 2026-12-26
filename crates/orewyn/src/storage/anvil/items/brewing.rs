@@ -15,7 +15,7 @@ const SPEED: &str = "speed_multiplier";
 pub(super) fn read(c: &NbtCompound) -> BrewingTimes {
     let stand = c.get("id").and_then(Nbt::as_str) == Some(STAND);
     let get = |key: &str| {
-        // Vanilla's `loadAdditional` has other defaults than a new stand for the wholes.
+        // A loaded stand has other defaults for the totals than a new one.
         let fallback = match key {
             TOTAL_BREW_TIME if stand => 400,
             TOTAL_FUEL if stand => 20,

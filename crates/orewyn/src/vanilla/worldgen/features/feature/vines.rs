@@ -3,7 +3,7 @@
 use super::Ctx;
 use crate::vanilla::worldgen::features::predicate::Dir;
 
-/// `VinesFeature`: one vine face against the first neighbour that holds it.
+/// One vine face against the first neighbour that holds it.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let [x, y, z] = origin;
     if !ctx.region.is_air(x, y, z) {

@@ -1,4 +1,4 @@
-//! One tick of each minecart (`OldMinecartBehavior`).
+//! One tick of each minecart.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use super::{Cart, Impact, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 
-/// Turns the cart into the way that it went (the end of `OldMinecartBehavior.tick`).
+/// Turns the cart into the way that it went.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "degrees, as vanilla rounds them"
@@ -37,7 +37,7 @@ fn face(cart: &mut Cart, [from_x, _, from_z]: [f64; 3], old_yaw: f32) {
 }
 
 impl Cart {
-    /// `Minecart.activateMinecart` on a powered activator rail: it shakes.
+    /// On a powered activator rail the cart shakes.
     fn shake(&mut self) {
         let wobble = &mut self.wobble;
         if wobble.hurt_time == 0 {

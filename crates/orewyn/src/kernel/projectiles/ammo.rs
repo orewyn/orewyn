@@ -125,7 +125,7 @@ impl State {
     }
 }
 
-/// The effect for `scale` of its time, at least a tick, as vanilla's `withScaledDuration`.
+/// The effect for `scale` of its time, at least a tick, as vanilla does.
 fn scaled(effect: &EffectInstance, scale: f32) -> EffectInstance {
     let mut given = effect.clone();
     if given.duration != INFINITE {

@@ -11,8 +11,8 @@ use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
 
 impl State {
-    /// `RandomizableContainer.unpackLootTable`: a block entity with a `LootTable` gets its
-    /// items and loses the table. On an error it keeps the table, so nothing is lost.
+    /// A block entity with a `LootTable` gets its items and loses the table. On an error it keeps
+    /// the table, so nothing is lost.
     pub(super) fn unpack_loot(&mut self, world: &str, pos: Pos, kind: Kind) -> Option<String> {
         let (_, size) = kind.entity()?;
         // The table stays on the block, so that the loot is there when the part is on again.

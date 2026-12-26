@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[-3,0,0,"minecraft:beehive[facing=north,honey_level=0]"]],
  [[-2,0,0,"minecraft:bee_nest[facing=north,honey_level=0]"]],

@@ -1,4 +1,4 @@
-//! `Heightmap.primeHeightmaps` and `Heightmap.update`.
+//! Priming and updating heightmaps.
 
 use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
@@ -9,7 +9,7 @@ use super::{Region, Shared, index};
 use crate::vanilla::worldgen::features::heightmap::Heightmap;
 use crate::vanilla::worldgen::features::registry::State;
 
-/// `Heightmap.primeHeightmaps` for one type: the first Y above the top counting block.
+/// Primes one type: the first Y above the top counting block.
 pub(super) fn prime(
     shared: &Shared,
     states: &[State],
@@ -34,7 +34,7 @@ pub(super) fn prime(
     out
 }
 
-/// `Heightmap.update`.
+/// Updates a heightmap after a block change.
 #[allow(clippy::too_many_arguments, reason = "mirrors Heightmap.update")]
 pub(super) fn update_height(
     heights: &mut [i16],
@@ -73,8 +73,8 @@ pub(super) fn update_height(
 }
 
 impl Region {
-    /// `getHeight(type, x, z)`: the Y of the first block above the highest that counts, as
-    /// `WorldGenRegion.getHeight` returns it (one more than the highest taken block).
+    /// `getHeight(type, x, z)`: the Y of the first block above the highest that counts, as vanilla
+    /// counts it (one more than the highest taken block).
     pub fn height(&mut self, map: Heightmap, x: i32, z: i32) -> i32 {
         let shared = Arc::clone(&self.shared);
         let extent = self.extent;

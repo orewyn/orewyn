@@ -11,14 +11,13 @@ use super::PathType;
     reason = "these are independent properties of a block state"
 )]
 pub struct PathBlock {
-    /// Vanilla's `getPathTypeFromState`: first the `#pathfinding_*` tags in
-    /// [`PathType`] order, then lava, burning blocks, doors, fences and walls
-    /// and closed fence gates, then `Blocked` if not land-pathfindable, then
+    /// First the `#pathfinding_*` tags in [`PathType`] order, then lava, burning blocks, doors,
+    /// fences and walls and closed fence gates, then `Blocked` if not land-pathfindable, then
     /// water, else `Open`.
     pub kind: PathType,
     /// The top of the collision shape above the block's origin; 0 if empty.
     pub top: f64,
-    /// `BlockState.isAir`.
+    /// Whether the state is air.
     pub air: bool,
     /// `isPathfindable(LAND)`: the collision shape is not a full block.
     pub land: bool,
@@ -26,7 +25,7 @@ pub struct PathBlock {
     pub water: bool,
     /// The fluid is empty.
     pub dry: bool,
-    /// `BlockState.isSolid`.
+    /// Whether the state is solid.
     pub solid: bool,
 }
 

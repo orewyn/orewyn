@@ -25,7 +25,7 @@
     reason = "independent facts of a block, as vanilla has them"
 )]
 pub struct BlockProperties {
-    /// Whether it blocks movement, as vanilla's `blocksMotion`.
+    /// Whether it blocks movement, as vanilla does.
     pub solid: bool,
     /// Whether its collision box is a whole block.
     pub full_cube: bool,

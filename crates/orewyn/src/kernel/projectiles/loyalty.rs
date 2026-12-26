@@ -1,5 +1,5 @@
-//! A thrown trident with Loyalty flies back to its thrower once it has hit something, as
-//! vanilla's `ThrownTrident.tick`.
+//! A thrown trident with Loyalty flies back to its thrower once it has hit something, as vanilla
+//! does.
 
 use super::Shot;
 use crate::kernel::store::EntityId;

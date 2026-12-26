@@ -37,12 +37,12 @@ pub(crate) struct Enchantment {
 }
 
 impl Enchantment {
-    /// `canEnchant`: the item supports the enchantment.
+    /// The item supports the enchantment.
     pub(crate) fn supports(&self, item: u64) -> bool {
         self.supported.binary_search(&item).is_ok()
     }
 
-    /// `isPrimaryItem`: the enchanting table may offer it for the item.
+    /// The enchanting table may offer it for the item.
     pub(crate) fn is_primary(&self, item: u64) -> bool {
         let primary = self.primary.as_ref();
         self.supports(item) && primary.is_none_or(|p| p.binary_search(&item).is_ok())
@@ -97,7 +97,7 @@ impl Enchantments {
         self.all.len()
     }
 
-    /// `areCompatible`, for positions.
+    /// Whether two enchantments can be on one item.
     pub(crate) fn compatible(&self, a: usize, b: usize) -> bool {
         let (Some((a_id, first)), Some((b_id, second))) = (self.get(a), self.get(b)) else {
             return false;

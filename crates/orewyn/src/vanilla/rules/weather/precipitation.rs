@@ -1,4 +1,4 @@
-//! Snow and ice: `Biome.shouldFreeze`, `shouldSnow` and the layer rule.
+//! Snow and ice: where water freezes, where snow falls and how high it piles.
 
 use crate::vanilla::worldgen::biome::BiomeTemperature;
 use crate::vanilla::worldgen::random::RandomSource;

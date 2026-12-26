@@ -1,6 +1,5 @@
-//! Walking after whoever holds the leash, as `PathfinderMob.closeRangeLeashBehaviour` of
-//! 26.4.1: up to 2 blocks, whatever the goals ask. The pull of a taut leash and its break are
-//! the kernel's, as no mind decides them.
+//! Walking after whoever holds the leash, as in vanilla 26.4.1: up to 2 blocks, whatever the goals
+//! ask. The pull of a taut leash and its break are the kernel's, as no mind decides them.
 
 use super::Wanted;
 

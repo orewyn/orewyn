@@ -46,8 +46,8 @@ fn block_of(at: [f64; 3]) -> Pos {
     at.map(|v| v.floor() as i32)
 }
 
-/// Every position that a ray of the explosion still has strength at, air included, each
-/// once. `random` is vanilla's `nextFloat`, drawn once for each ray in vanilla's order.
+/// Every position that a ray of the explosion still has strength at, air included, each once.
+/// `random` gives the next float, drawn once for each ray in vanilla's order.
 // complexity: 23, from before the limit (#1446)
 pub(crate) fn exploded(
     center: [f64; 3],

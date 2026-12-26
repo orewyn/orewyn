@@ -17,13 +17,13 @@ impl JavaRandom {
         (self.0 >> 17) as i32
     }
 
-    /// `nextFloat()`.
+    /// The next float.
     #[allow(clippy::cast_precision_loss, reason = "24 bits fit")]
     pub(crate) fn next_float(&mut self) -> f32 {
         (self.bits31() >> 7) as f32 * (1.0 / 16_777_216.0)
     }
 
-    /// `nextDouble()`.
+    /// The next double.
     #[allow(clippy::cast_precision_loss, reason = "53 bits fit")]
     pub(crate) fn next_double(&mut self) -> f64 {
         let high = i64::from(self.bits31() >> 5);

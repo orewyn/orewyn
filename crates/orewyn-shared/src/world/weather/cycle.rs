@@ -2,11 +2,11 @@
 
 use crate::world::ticks::TickRandom;
 
-/// `ServerLevel.RAIN_DELAY` and `THUNDER_DELAY`: ticks without rain or thunder.
+/// Ticks without rain or thunder, the ranges of vanilla.
 const DELAY: (i32, i32) = (12_000, 180_000);
-/// `ServerLevel.RAIN_DURATION`.
+/// Ticks of rain, the range of vanilla.
 const RAIN_DURATION: (i32, i32) = (12_000, 24_000);
-/// `ServerLevel.THUNDER_DURATION`.
+/// Ticks of thunder, the range of vanilla.
 const THUNDER_DURATION: (i32, i32) = (3_600, 15_600);
 
 fn sample(random: &mut TickRandom, (min, max): (i32, i32)) -> i32 {

@@ -1,4 +1,4 @@
-//! What two inputs of an anvil make and what it costs: vanilla's `AnvilMenu.createResult`.
+//! What two inputs of an anvil make and what it costs, as in vanilla.
 
 use orewyn_shared::world::anvil::AnvilBook;
 

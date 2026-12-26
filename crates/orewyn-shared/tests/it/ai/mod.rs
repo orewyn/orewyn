@@ -1,5 +1,5 @@
 //! The goal selector and the brain do what vanilla's do. The cases are in `tests/ai/cases.json`;
-//! `cargo xtask ai-record` plays them on vanilla's own classes into `tests/ai/recording.json`.
+//! `tests/ai/recording.json` holds what vanilla did with them.
 
 mod brain;
 mod goals;

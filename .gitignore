@@ -18,7 +18,6 @@
 # What an instance that a test starts in its crate folder writes there.
 /crates/*/logs/
 /crates/*/worlds/
-/crates/*/reference/**/logs/
 
 # Leftovers of a merge.
 *.orig
