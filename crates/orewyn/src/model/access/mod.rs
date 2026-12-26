@@ -9,6 +9,8 @@ mod bans;
 mod files;
 mod login;
 mod notices;
+#[cfg(test)]
+mod property_tests;
 mod records;
 mod shared;
 mod time;

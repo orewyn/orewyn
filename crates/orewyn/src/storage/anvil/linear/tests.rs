@@ -151,3 +151,26 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    #[test]
+    fn any_file_is_a_linear_region_or_an_error(
+        bytes in proptest::collection::vec(any::<u8>(), 0..512),
+    ) {
+        let signature = 0xc3ff_1318_3cca_9d9a_u64.to_be_bytes();
+        let wrapped = |version: u8| [&signature[..], &[version], &bytes, &signature[..]].concat();
+        let dir = tempfile::tempdir().unwrap();
+        for input in [bytes.clone(), wrapped(1), wrapped(3)] {
+            std::fs::write(path(&dir), input).unwrap();
+            if let Ok(mut file) = LinearRegion::open(&path(&dir), false)
+                && let Ok(chunks) = file.chunks()
+            {
+                for (x, z) in chunks {
+                    let _ = file.read_nbt(x, z);
+                }
+            }
+        }
+    }
+}

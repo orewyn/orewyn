@@ -76,3 +76,21 @@ fn what_is_no_header_is_refused() {
         assert_eq!(read(bytes), Err(Invalid), "{bytes:?}");
     }
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_bytes_are_a_header_or_refused(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..160),
+        command in 0x1f..0x23_u8,
+        family in proptest::sample::select(vec![0x00_u8, 0x11, 0x21, 0x31]),
+    ) {
+        for input in [
+            bytes.clone(),
+            [b"PROXY TCP4 ", bytes.as_slice(), b"\r\n"].concat(),
+            v2(command, family, &bytes),
+        ] {
+            let _ = parse(&input);
+            let _ = read(&input);
+        }
+    }
+}

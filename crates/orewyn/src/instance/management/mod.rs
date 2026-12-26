@@ -3,6 +3,8 @@
 
 mod connection;
 mod control;
+#[cfg(any(test, feature = "bench"))]
+pub(in crate::instance) mod fuzz;
 mod handshake;
 mod lists;
 #[macro_use]

@@ -7,7 +7,7 @@ use crate::plugin::common;
 use std::collections::BTreeMap;
 
 use common::{Catalog, manifest};
-use orewyn::plugin::{PluginId, Toggles, resolve};
+use orewyn::plugin::{Manifest, PluginId, Toggles, resolve};
 use proptest::prelude::*;
 
 /// IDs from a tree of three namespaces, with names nested up to three levels.
@@ -112,5 +112,22 @@ mod report {
             shuffled.rotate_left(k);
             prop_assert_eq!(conflict_report(&refs, &forward, &[]), conflict_report(&shuffled, &backward, &[]));
         }
+    }
+}
+
+proptest! {
+    #[test]
+    fn any_manifest_input_is_read_or_refused(
+        text in any::<String>(),
+        bytes in prop::collection::vec(any::<u8>(), 0..256),
+        table in "events\\.\"orewyn:status/ping\"|events\\.defines\\.\"f:z/e\"|provides|requires|commands|config",
+    ) {
+        let _ = Manifest::parse(&text);
+        let _ = Manifest::parse(&format!("id = \"f:z\"\nversion = \"1.0.0\"\n[{table}]\n{text}"));
+        let _ = orewyn::plugin::manifests_from_section(&bytes);
+        let _ = orewyn::plugin::manifests_from_section(text.as_bytes());
+        let _ = orewyn::plugin::manifests_from_wasm(&bytes);
+        let component = [&b"\0asm\x0d\0\x01\0"[..], &bytes].concat();
+        let _ = orewyn::plugin::manifests_from_wasm(&component);
     }
 }

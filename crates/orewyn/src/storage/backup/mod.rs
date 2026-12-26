@@ -225,4 +225,6 @@ pub fn prune(folder: &Path, keep: usize) -> io::Result<()> {
 }
 
 #[cfg(test)]
+mod property_tests;
+#[cfg(test)]
 mod tests;
