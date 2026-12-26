@@ -85,7 +85,7 @@ password = "a long random password"
 
 Any vanilla RCON client works, for example `mcrcon -H 127.0.0.1 -P 25575 -p <password> list`. It runs the [commands](commands.md) at operator level 4, as standard input does, those of [plugins](commands.md#commands-of-plugins) included.
 
-The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
+The password has at least 8 characters, or the instance does not start. Whoever has the password has every command, such as `op` and `stop`. RCON is not encrypted. Keep it on localhost, or reach it through an SSH tunnel. Five wrong passwords from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). Loopback, and so an SSH tunnel, is never refused: after five wrong passwords, each further wrong one is answered later, up to 8 seconds, and the right one is answered at once. RCON has 16 connections at once, and one address has at most 4 of them that have not sent the password yet; one more is closed. All clients behind one SSH tunnel or proxy share these 4. The config file holds the password: let only the instance's user read it.
 
 ## Query
 
@@ -195,7 +195,7 @@ Differences from vanilla:
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
 - Adding an entry that is already there sends no notification.
 
-`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). One address has at most 8 connections at once that have not shown the secret yet, and one more is closed; all clients behind one reverse proxy share these 8. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
+`minecraft:` may be left out, and errors are those of vanilla. A message has at most 64 KiB, a batch at most 64 requests, and at most 16 clients connect at once. A client that sends nothing for 90 seconds, not even the pong to a ping, is disconnected. Five wrong secrets from one address refuse that address for five minutes (an IPv6 `/64` counts as one address). Loopback is never refused. One address has at most 8 connections at once that have not shown the secret yet, and one more is closed; all clients behind one reverse proxy share these 8. Whoever has the secret manages the instance: keep the listener on localhost or behind a firewall.
 
 ## HTTP of plugins
 
