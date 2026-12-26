@@ -5,9 +5,23 @@ use std::collections::BTreeMap;
 
 use crate::plugin::PluginId;
 
+use crate::kernel::reload::Change;
 use crate::kernel::tick::State;
 
 impl State {
+    /// The set was checked off the tick thread: a world that loaded since may use a plugin
+    /// that the set removes.
+    pub(crate) fn still_unused(&self, changes: &[Change]) -> Result<(), String> {
+        let critical = self.worlds.critical();
+        let used = changes
+            .iter()
+            .find(|c| matches!(c, Change::Remove(id) if critical.contains_key(id)));
+        match used {
+            Some(c) => Err(format!("a world uses {} now; it is not removed", c.id())),
+            None => Ok(()),
+        }
+    }
+
     pub(crate) fn work_out_critical(&self) {
         let mut provides: BTreeMap<PluginId, String> = BTreeMap::new();
         for (world, chunks) in &self.chunks {

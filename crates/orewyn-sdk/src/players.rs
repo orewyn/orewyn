@@ -15,8 +15,10 @@
 //! ```
 
 mod effects;
+mod rest;
 
 pub use effects::StatusEffect;
+pub use rest::RespawnPoint;
 
 use crate::ctx::Ctx;
 use crate::error::Error;

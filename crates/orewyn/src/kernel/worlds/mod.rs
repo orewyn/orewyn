@@ -91,8 +91,8 @@ pub struct Worlds {
     permissions: RwLock<BTreeMap<String, u8>>,
     /// The critical plugins, each with what makes it so.
     critical: critical::Critical,
-    /// The time of day of each world.
-    day_times: RwLock<BTreeMap<String, u64>>,
+    /// The day clock and the dimension type of each world.
+    clocks: RwLock<BTreeMap<String, world_settings::WorldClock>>,
     /// The other settings of each world, published by the kernel.
     states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.

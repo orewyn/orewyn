@@ -87,7 +87,10 @@ impl State {
         };
         let mut staged = Vec::new();
         let mut parked = Vec::new();
-        if let Err(why) = self.stage(&changes, &mut staged, &mut parked, &mut clock) {
+        if let Err(why) = self
+            .still_unused(&changes)
+            .and_then(|()| self.stage(&changes, &mut staged, &mut parked, &mut clock))
+        {
             drop(staged);
             rollback();
             return Err(why);

@@ -2,8 +2,6 @@
 //! time, up to 1 minute, for as long as something wants the chunk
 //! ([ADR i1702](../../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
 
-use std::collections::BTreeSet;
-
 use orewyn_shared::world::ChunkPos;
 
 use super::world::WorldChunks;
@@ -84,17 +82,19 @@ impl WorldChunks {
         found.then(|| (plugin.to_owned(), self.stuck.len()))
     }
 
-    /// Whether the chunk cannot be made for now: it, or a chunk that its steps read, keeps
-    /// failing.
+    /// Whether the chunk cannot be made for now: it, or a chunk that its steps read at a
+    /// status that it has not reached, keeps failing.
     pub(super) fn held_up(&self, pos: ChunkPos) -> bool {
         if self.stuck.is_empty() {
             return false;
         }
-        let needed: BTreeSet<ChunkPos> = super::plan::required(&self.pipeline, [pos])
-            .into_keys()
-            .collect();
+        let needed = super::plan::required(&self.pipeline, [pos]);
         self.stuck.iter().any(|p| {
-            needed.contains(p) && self.entries.get(p).is_some_and(|e| e.failures >= REPORT_AT)
+            let Some(e) = self.entries.get(p).filter(|e| e.failures >= REPORT_AT) else {
+                return false;
+            };
+            let reached = e.chunk.as_ref().map(|c| c.status);
+            needed.get(p).is_some_and(|to| reached < Some(*to))
         })
     }
 }

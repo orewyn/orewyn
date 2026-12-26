@@ -142,3 +142,30 @@ async fn a_toggle_of_a_plugin_in_use_applies_at_the_next_start() {
     assert!(stats.plugins().contains(&"test:faulty".to_owned()));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn an_approval_taken_from_a_plugin_in_use_refuses_the_reload() {
+    logs::capture();
+    let area = tempfile::tempdir().unwrap();
+    let dir = plugins::package_of("orewyn_test_flat");
+    let file = area.path().join("orewyn.toml");
+    let mut extra = world(area.path()).replace("test:faulty", "test:flat");
+    extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
+    let approved = plugins::config_text(&dir, &extra);
+    std::fs::write(&file, &approved).unwrap();
+    let config = Config::load(&file).expect("test config is valid");
+    let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .unwrap();
+    let withheld = dir.withhold("test:flat", "host:blocks/read");
+    std::fs::write(&file, plugins::config_text(&withheld, &extra)).unwrap();
+    let refused = ["reload refused", "test:flat", "host:blocks/read"];
+    for _ in 0..600 {
+        if logs::has_line(&refused) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(logs::has_line(&refused), "{:#?}", logs::lines());
+    instance.shutdown().await;
+}

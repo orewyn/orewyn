@@ -9,6 +9,7 @@ use crate::plugin::PluginId;
 
 use super::{Context, Live};
 use crate::plugin::host::discover::Package;
+use crate::plugin::host::required::UNAPPROVED;
 
 /// The plugins that a reload does not stop: the critical ones, and every native plugin, on or
 /// off.
@@ -59,7 +60,9 @@ pub(super) fn packages(
 pub(super) fn running(ctx: &Context, live: &Live, off: &mut BTreeMap<PluginId, String>) {
     for id in kept(ctx, live) {
         let was_on = live.graph.enabled.contains(&id);
-        if was_on != off.contains_key(&id) {
+        // A lost approval refuses the whole set: nothing runs without what it was given.
+        let unapproved = off.get(&id).is_some_and(|why| why.starts_with(UNAPPROVED));
+        if was_on != off.contains_key(&id) || (was_on && unapproved) {
             continue;
         }
         tracing::warn!(
