@@ -6,7 +6,7 @@
 //! One address has a share of the connections that have not sent the password
 //! ([ADR-0405](../../../../docs/adr/ADR-0405-one-address-has-a-share-of-the-rcon-places.md)).
 
-mod protocol;
+pub(super) mod protocol;
 
 use std::io;
 use std::net::IpAddr;

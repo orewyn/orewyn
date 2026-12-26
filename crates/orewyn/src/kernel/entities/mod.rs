@@ -27,6 +27,7 @@ mod igniting;
 mod laying;
 pub(crate) mod leash;
 mod living;
+mod naming;
 mod native;
 mod noticed;
 mod op;

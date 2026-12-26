@@ -12,6 +12,12 @@ pub(crate) fn rerun(ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Erro
     cmd.run(ctx, source, line, MINE)
 }
 
+/// Runs a line as itself, and wants no answer.
+pub(crate) fn unanswered(ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+    let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
+    cmd.run(ctx, source, line, 0)
+}
+
 /// Runs a line as each of the entities, where each stands.
 pub(crate) fn each(ctx: &mut Ctx, cmd: &Command, who: &[Entity], line: &str) -> Result<(), Error> {
     let source = cmd.source().ok_or_else(|| Error::new("no source"))?;

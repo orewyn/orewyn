@@ -111,3 +111,19 @@ fn a_file_that_vanilla_saved_is_read() {
     assert!(stairs.starts_with("minecraft:oak_stairs[") && stairs.contains("facing=west"));
     assert!(got.blocks.iter().any(|b| b.entity.is_some()));
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_bytes_are_a_structure_or_an_error(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        at in proptest::prelude::any::<proptest::sample::Index>(),
+        byte in proptest::prelude::any::<u8>(),
+    ) {
+        let _ = Structure::read(&bytes);
+        let _ = Structure::from_nbt(&bytes);
+        let mut damaged = file("palette", vec![block_tag([1, 0, 0], 0, None)]);
+        let at = at.index(damaged.len());
+        damaged[at] = byte;
+        let _ = Structure::from_nbt(&damaged);
+    }
+}

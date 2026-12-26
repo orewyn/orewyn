@@ -49,6 +49,7 @@ impl State {
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());
         };
+        self.charge_call()?;
         let sender = by.player.and_then(|p| self.player_id(p));
         let owner = (self.command_plugin(name), sender);
         let console = self.consoles.open(by, owner);

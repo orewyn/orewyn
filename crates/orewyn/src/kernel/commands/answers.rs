@@ -1,11 +1,17 @@
-//! The answers of the lines that plugins run, each plugin's share of a tick of them
-//! ([ADR-0638](../../../../docs/adr/ADR-0638-command-answers-over-a-share-wait.md)).
+//! Each plugin's share of a tick of the calls that its command lines cause: the answers
+//! ([ADR-0638](../../../../docs/adr/ADR-0638-command-answers-over-a-share-wait.md)) and the
+//! plugin commands that the lines run
+//! ([ADR-0640](../../../../docs/adr/ADR-0640-plugin-commands-of-lines-have-a-share.md)).
 
 use std::collections::VecDeque;
 
 use super::asked::Asked;
 use crate::kernel::plugin::HostMessage;
 use crate::kernel::tick::State;
+
+/// The most plugin commands that the lines of a plugin run in a tick. Each is a call with a
+/// deadline of its own; one over this does not run.
+const MAX_CALLS: u32 = 64;
 
 /// The most answers that a plugin gets in a tick. Each is a call with a deadline of its own,
 /// so this bounds the time they take; the rest wait for the next ticks.
@@ -28,6 +34,33 @@ impl State {
             let waiting = self.asked.waiting.entry(ask.plugin.clone());
             waiting.or_default().push_back(message);
         }
+    }
+
+    /// Counts a plugin command that is about to run against the plugin whose line runs it.
+    /// One that no plugin's line runs counts against nobody.
+    ///
+    /// # Errors
+    ///
+    /// What the sender is told when the share is spent: the first time only, so that
+    /// thousands of lines do not each say it.
+    pub(super) fn charge_call(&mut self) -> Result<(), String> {
+        let Some(plugin) = self.asked.asker().map(str::to_owned) else {
+            return Ok(());
+        };
+        let calls = self.asked.calls.entry(plugin.clone()).or_default();
+        if *calls < MAX_CALLS {
+            *calls += 1;
+            return Ok(());
+        }
+        if *calls > MAX_CALLS {
+            return Err(String::new());
+        }
+        *calls += 1;
+        tracing::warn!(
+            plugin.id = %plugin,
+            "a plugin's lines ran too many plugin commands in a tick; more do not run"
+        );
+        Err("Too many plugin commands in one tick".to_owned())
     }
 
     fn share_left(&self, plugin: &str) -> bool {
