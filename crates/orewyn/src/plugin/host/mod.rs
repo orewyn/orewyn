@@ -100,6 +100,7 @@ mod traps;
 mod typed;
 mod val;
 mod wasm_generator;
+mod wasm_mobs;
 mod wasm_plugin;
 
 pub use boot::{Host, LoadReport};
@@ -119,3 +120,4 @@ pub use render::Renderer;
 pub use services::HostServices;
 pub use telemetry::PluginTelemetry;
 pub use wasm_generator::WasmGenerator;
+pub use wasm_mobs::WasmMobs;

@@ -33,8 +33,10 @@ async fn watch(client: &mut TestClient, mobs: &mut BTreeMap<i32, (f64, f64, f64)
 
 /// A flat stone world at midnight, where monsters spawn on the surface.
 async fn at_midnight(rules: &[&str]) -> (Instance, TestClient) {
-    let config = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+    let config = world("creative", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     for rule in rules {
         instance.command(rule);

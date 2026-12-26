@@ -1,0 +1,25 @@
+# Built by `cargo orewyn build` (see `cargo xtask plugins`), because it implements an engine contract.
+[package]
+name = "orewyn-test-herd"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+orewyn = { package = "orewyn-sdk", path = "../../../crates/orewyn-sdk", default-features = false, features = ["world-plugin"] }
+
+[workspace]
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+missing_docs = "allow"

@@ -305,6 +305,13 @@ Version 0.2.0; implemented by the host.
 - `open-station(player: Handle, station: String) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
+## `host:mobs/ground`
+
+Version 0.1.0; implemented by the host.
+
+- `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
+- `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
+
 ## `host:npcs/write`
 
 Version 0.1.0; implemented by the host.
@@ -582,6 +589,13 @@ Version 0.5.0; implemented by the host.
 - `border(target: Handle) -> border-row`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
+
+## `orewyn:mobs/api`
+
+Version 0.1.0; exclusive: one provider.
+
+- `types(target: Handle) -> Vec<u8>`
+- `think(target: Handle, mobs: Vec<u8>) -> Vec<u8>`
 
 ## `orewyn:world-gen/api`
 

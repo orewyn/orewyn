@@ -19,7 +19,7 @@ const WINDOW: Duration = Duration::from_millis(700);
 const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
     [worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
-    physics = \"vanilla:physics\"\n";
+    physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
 
 async fn start() -> (Instance, Dir, TestClient) {
     let dir = plugins::package_of("orewyn_test_vitals");

@@ -132,7 +132,7 @@ async fn a_plugin_hears_of_a_boat() {
     // A boat needs physics to be set down, and something to stand on.
     let worlds = TWO_WORLDS.replace(
         "spawn = [0.5, 64.0, 0.5]\n",
-        "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\n",
+        "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
     );
     let instance = plugins::start(&dir, &worlds).await;
     // The plugin reports to the second player who joins.

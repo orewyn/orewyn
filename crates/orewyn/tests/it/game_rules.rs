@@ -99,7 +99,7 @@ async fn jumps_far(client: &mut TestClient, x: &mut f64) -> bool {
 #[tokio::test]
 async fn the_movement_checks_can_be_turned_off() {
     let extra = format!(
-        "{}physics = \"vanilla:physics\"\n",
+        "{}physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
         world("survival", 0.5, None)
     );
     let instance = start(&extra, "stone").await;
