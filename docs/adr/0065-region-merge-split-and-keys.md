@@ -1,6 +1,6 @@
 # 0065. Regions merge at once, split after a delay, and keep deterministic keys
 
-Status: accepted
+Status: superseded by i1583
 
 ## Context
 

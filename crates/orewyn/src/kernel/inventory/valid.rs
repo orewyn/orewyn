@@ -54,7 +54,7 @@ impl State {
                 .container_at(&open.world, open.used)
                 .is_some_and(|(kind, at)| kind == open.kind && at == open.at)
             && (open.kind != Kind::Lectern || self.has_book(&open.world, open.used));
-        let near = self.parts.positions.get(&player).is_some_and(|p| {
+        let near = self.activity.positions.get(&player).is_some_and(|p| {
             let [x, y, z] = open.used.map(|v| f64::from(v) + 0.5);
             let (dx, dy, dz) = (p.x - x, p.y + 1.62 - y, p.z - z);
             dx * dx + dy * dy + dz * dz <= REACH * REACH

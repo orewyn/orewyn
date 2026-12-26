@@ -1,7 +1,7 @@
 //! Who runs a command, and as whom and where: what `execute` changes.
 
 use crate::kernel::combat::{cos, sin};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -74,7 +74,7 @@ impl State {
     /// The source of a line that a player sends, or that the console does.
     pub(super) fn source(&self, player: Option<EntityId>) -> Source {
         let at = player
-            .and_then(|p| self.parts.positions.get(&p).copied())
+            .and_then(|p| self.activity.positions.get(&p).copied())
             .unwrap_or(Position::at((0.0, 0.0, 0.0)));
         let world = player
             .and_then(|p| self.members.get(&p).cloned())

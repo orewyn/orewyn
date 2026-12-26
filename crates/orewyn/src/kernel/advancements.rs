@@ -76,7 +76,7 @@ impl State {
     }
 
     fn doer(&mut self, player: EntityId) -> Option<Doer> {
-        let at = self.parts.positions.get(&player)?.block();
+        let at = self.activity.positions.get(&player)?.block();
         let at = self.whereabouts(player, at)?;
         let held = self.inventory(player).held().map(item);
         let own = &self.inventory(player).own;

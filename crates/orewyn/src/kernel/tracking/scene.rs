@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::Body;
 use super::source::Source;
 use crate::kernel::entity_tracking::{EntityKind, Flags, Tracked, Watcher};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -77,7 +77,7 @@ impl State {
                     entity,
                     uuid: *uuid,
                     world: self.members.get(&entity)?.clone(),
-                    position: self.parts.positions.get(&entity).copied()?,
+                    position: self.activity.positions.get(&entity).copied()?,
                     mode: self
                         .worlds
                         .client_of(entity)

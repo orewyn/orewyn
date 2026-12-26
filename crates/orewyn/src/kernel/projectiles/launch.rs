@@ -174,7 +174,7 @@ impl State {
     /// Puts a projectile into the air from a player's eyes, the way the player looks.
     pub(super) fn launch(&mut self, player: EntityId, launch: Launch) -> Option<EntityId> {
         let world = self.members.get(&player)?.clone();
-        let at = self.parts.positions.get(&player)?.block();
+        let at = self.activity.positions.get(&player)?.block();
         let eyes = self.eyes_of(player);
         let below = match launch.kind {
             Thrown::WindCharge => 0.0,

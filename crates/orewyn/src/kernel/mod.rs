@@ -69,7 +69,6 @@ mod minecart;
 mod movement;
 mod npcs;
 mod pace;
-mod partition;
 pub mod path;
 mod paths;
 mod pause;

@@ -122,7 +122,7 @@ pub const ALL: &[Span] = &[
         "minecraft.tick.prepare",
         Kind::Internal,
         "minecraft.tick",
-        "What clients did, and the map of the regions.",
+        "What clients did, and the active sections of the worlds.",
     ),
     span(
         "minecraft.tick.save",

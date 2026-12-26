@@ -134,7 +134,7 @@ impl State {
         match at {
             Some(at) if self.worlds.row(world).is_some() => {
                 let look = self
-                    .parts
+                    .activity
                     .positions
                     .get(&player)
                     .map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);

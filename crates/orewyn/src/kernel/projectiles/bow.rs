@@ -39,7 +39,7 @@ impl State {
     /// The player uses a bow or a trident: the draw starts, if there is something to send.
     pub(super) fn draw(&mut self, player: EntityId, hand: Hand, hotbar: u8, look: [f32; 2]) {
         // Vanilla takes the look of the use as the look of the player.
-        if let Some(at) = self.parts.positions.get_mut(&player) {
+        if let Some(at) = self.activity.positions.get_mut(&player) {
             [at.yaw, at.pitch] = look;
         }
         let mode = self.game_mode(player);
@@ -96,7 +96,12 @@ impl State {
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };
-        let Some(look) = self.parts.positions.get(&player).map(|p| [p.yaw, p.pitch]) else {
+        let Some(look) = self
+            .activity
+            .positions
+            .get(&player)
+            .map(|p| [p.yaw, p.pitch])
+        else {
             return;
         };
         if self.deaths.is_dead(player) {

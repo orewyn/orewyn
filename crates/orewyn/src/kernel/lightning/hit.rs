@@ -90,7 +90,7 @@ impl State {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
             let sees = self.members.get(&player).is_some_and(|w| w == world)
-                && self.parts.positions.get(&player).is_some_and(|p| {
+                && self.activity.positions.get(&player).is_some_and(|p| {
                     let square: f64 = p
                         .block()
                         .iter()

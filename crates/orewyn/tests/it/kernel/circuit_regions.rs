@@ -1,4 +1,4 @@
-//! A loaded circuit keeps the sections that it spans in one region.
+//! A loaded circuit keeps the sections that it spans active.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -110,10 +110,12 @@ fn world(dust: bool) -> ChunkWorld {
     }
 }
 
-/// Two players, [`FAR`] apart; returns whether they are in one region once the chunks loaded.
-fn one_region(dust: bool) -> bool {
+/// Two players, [`FAR`] apart; returns whether the column between them, which neither footprint
+/// covers, is active once the chunks loaded.
+fn middle_is_active(dust: bool) -> bool {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
+    let name = id.clone();
     let (mut parts, link) = parts_full(Vec::new(), worlds, 3, EventSettings::default());
     parts.chunk_worlds = BTreeMap::from([(id, world(dust))]);
     let mut stepper = Stepper::new(parts, false);
@@ -142,15 +144,14 @@ fn one_region(dust: bool) -> bool {
     for _ in 0..10 {
         stepper.step().unwrap();
     }
-    let [first, second] = uuids.map(|u| stepper.region_of(u).unwrap().1);
-    first == second
+    stepper.is_active(&name, FAR / 2, 0)
 }
 
 #[test]
-fn a_loaded_circuit_keeps_the_sections_that_it_spans_in_one_region() {
+fn a_loaded_circuit_keeps_the_sections_that_it_spans_active() {
     assert!(
-        !one_region(false),
-        "without a circuit the players are apart"
+        !middle_is_active(false),
+        "without a circuit nothing runs between the players"
     );
-    assert!(one_region(true), "the dust joins them");
+    assert!(middle_is_active(true), "the dust makes the sections active");
 }

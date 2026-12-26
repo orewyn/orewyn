@@ -198,7 +198,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         players: BTreeMap::new(),
         clients: BTreeMap::new(),
         worlds: Arc::clone(&parts.worlds),
-        parts: declared::partitions(&parts.config),
+        activity: crate::kernel::region::Activity::new(parts.config.simulation_distance),
         members: BTreeMap::new(),
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,

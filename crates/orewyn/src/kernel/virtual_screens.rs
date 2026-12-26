@@ -89,7 +89,7 @@ impl State {
     /// The world of the player, the position of the sign and its block state.
     fn editor_place(&self, player: EntityId) -> Option<(String, [i32; 3], u32)> {
         let world = self.members.get(&player)?.clone();
-        let at = self.parts.positions.get(&player)?;
+        let at = self.activity.positions.get(&player)?;
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a position in a world fits an i32"
