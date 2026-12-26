@@ -24,7 +24,7 @@ async fn ranch() -> (plugins::Dir, Instance, TestClient) {
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .unwrap();
-    let mut ann = joined(&instance, "Ann").await;
+    let ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     (dir, instance, ann)
 }
