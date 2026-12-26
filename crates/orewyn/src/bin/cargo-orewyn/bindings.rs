@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::fs;
+use std::path::Path;
 
 use anyhow::{Context, Result, bail};
 use orewyn::plugin::Manifest;
@@ -131,11 +132,20 @@ pub fn environment(krate: &Crate, manifests: &[Manifest]) -> Result<Vec<(&'stati
         bindings(&spec, "orewyn::world").with_context(|| format!("the WIT of {}", krate.name))?;
     let out = krate.target.join("orewyn/bindings").join(&krate.name);
     fs::create_dir_all(&out)?;
-    fs::write(out.join("world.rs"), text)?;
+    write_changed(&out.join("world.rs"), &text)?;
     Ok(vec![
         ("OREWYN_BINDINGS", out.display().to_string()),
         ("OREWYN_BASE_WORLD", base.to_owned()),
     ])
+}
+
+/// Leaves a file that already holds `text` alone: cargo compiles the SDK and the
+/// plugin again when the file is newer than their last build.
+fn write_changed(path: &Path, text: &str) -> Result<()> {
+    if fs::read_to_string(path).is_ok_and(|old| old == text) {
+        return Ok(());
+    }
+    fs::write(path, text).with_context(|| format!("writing {}", path.display()))
 }
 
 fn is_host(contract: &str) -> bool {

@@ -132,7 +132,9 @@ mod calls {
     impl Ctx {
         /// Resolves words as a command of `source` would, after this call and before
         /// anything else goes on; `#[orewyn::resolved]` gets the values. A selector needs
-        /// a level of 2, and the level is at most that. Needs `host:commands/run`.
+        /// a level of 2, and the level is at most that. Needs `host:commands/run`. Over 128
+        /// words, or words that match over 65,536 entities and players together, the
+        /// [`Resolved::result`] is an error.
         ///
         /// # Errors
         ///
