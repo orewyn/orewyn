@@ -61,6 +61,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: code that computes as Java does converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn::vanilla::worldgen` uses its `math::java`).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
+- A crate under `vendor/` is a copy with a small patch, recorded by an ADR and a `PATCH.md` in the crate. The standards checks do not read it ([ADR-0648](../adr/ADR-0648-patched-sqlx-core-bounds-server-messages.md)).
 
 ## Types and API
 
