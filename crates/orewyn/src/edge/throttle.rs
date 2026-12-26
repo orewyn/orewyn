@@ -15,8 +15,9 @@ use std::time::Instant;
 use crate::net::address::network;
 
 /// The most addresses that are remembered. Over it, addresses whose budget
-/// is full again are forgotten; if none is, a new address is not limited,
-/// so the table never grows without a bound.
+/// is full again are forgotten; if none is, new addresses share one budget,
+/// so neither the table nor the logins it lets through grow without a bound
+/// ([ADR-0619](../../../docs/adr/ADR-0619-peers-cannot-fill-the-log-or-the-login-table.md)).
 const MAX_ADDRESSES: usize = 16_384;
 
 /// Milliseconds in the minute that the budget covers.
@@ -36,6 +37,8 @@ struct Bucket {
 pub(crate) struct LoginThrottle {
     per_minute: u64,
     buckets: Mutex<BTreeMap<u128, Bucket>>,
+    /// The one budget of every address that the full table cannot hold.
+    untracked: Mutex<Option<Bucket>>,
 }
 
 impl LoginThrottle {
@@ -44,6 +47,7 @@ impl LoginThrottle {
         Self {
             per_minute: u64::from(per_minute),
             buckets: Mutex::default(),
+            untracked: Mutex::default(),
         }
     }
 
@@ -56,14 +60,21 @@ impl LoginThrottle {
         if !buckets.contains_key(&key) && buckets.len() >= MAX_ADDRESSES {
             let rate = self.per_minute;
             buckets.retain(|_, b| refill(*b, rate, full, now).left < full);
-            if buckets.len() >= MAX_ADDRESSES {
-                return true;
-            }
         }
-        let bucket = buckets.entry(key).or_insert(Bucket {
+        let new = Bucket {
             left: full,
             refilled: now,
-        });
+        };
+        let mut untracked;
+        let bucket = if buckets.contains_key(&key) || buckets.len() < MAX_ADDRESSES {
+            buckets.entry(key).or_insert(new)
+        } else {
+            untracked = self
+                .untracked
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            untracked.get_or_insert(new)
+        };
         *bucket = refill(*bucket, self.per_minute, full, now);
         match bucket.left.checked_sub(MINUTE_MS) {
             Some(left) => {
@@ -142,5 +153,20 @@ mod tests {
         // After a minute every budget is full again, so the old entries go.
         throttle.allow(v4(1), start + Duration::from_secs(61));
         assert_eq!(len(&throttle), 1);
+    }
+
+    #[test]
+    fn a_full_table_leaves_new_addresses_one_budget_together() {
+        let throttle = LoginThrottle::new(3);
+        let start = Instant::now();
+        let at = |n: usize| IpAddr::V4(Ipv4Addr::from(u32::try_from(n).unwrap()));
+        assert!((0..MAX_ADDRESSES).all(|n| throttle.allow(at(n), start)));
+        let new = MAX_ADDRESSES..MAX_ADDRESSES + 100;
+        assert_eq!(new.filter(|&n| throttle.allow(at(n), start)).count(), 3);
+        // A tracked address keeps its own budget.
+        assert!(throttle.allow(at(0), start));
+        // Three a minute is one every 20 seconds, for the shared budget too.
+        let later = start + Duration::from_secs(19);
+        assert!(!throttle.allow(at(MAX_ADDRESSES + 200), later));
     }
 }

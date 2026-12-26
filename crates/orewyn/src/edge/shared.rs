@@ -13,6 +13,7 @@ use crate::edge::sessions::Sessions;
 use crate::edge::states::external::Target;
 use crate::edge::throttle::LoginThrottle;
 use crate::model::EdgeLink;
+use crate::model::window::Quiet;
 
 /// The players of an instance and, on a proxy, where they can go.
 #[derive(Debug)]
@@ -21,6 +22,8 @@ pub(crate) struct Shared {
     pub(crate) sessions: Sessions,
     /// The login budget of each address.
     pub(crate) logins: LoginThrottle,
+    /// The line about a login that did not come through the proxy.
+    pub(crate) unforwarded: Quiet,
     /// Players in the play state.
     online: AtomicU32,
     /// The next entity ID to give a player.
@@ -46,6 +49,7 @@ impl Shared {
         Self {
             sessions: Sessions::default(),
             logins: LoginThrottle::new(logins_per_minute),
+            unforwarded: Quiet::default(),
             online: AtomicU32::new(0),
             next_entity_id: AtomicI32::new(1),
             games: Mutex::default(),

@@ -1,4 +1,4 @@
-# ADR-0619. The session client follows no redirect
+# ADR-0620. The session client follows no redirect
 
 ## Context
 
