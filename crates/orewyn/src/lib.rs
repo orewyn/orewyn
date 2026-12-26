@@ -23,6 +23,7 @@ pub mod plugin;
 pub mod protocol;
 pub mod storage;
 pub mod telemetry;
+pub(crate) mod toml_error;
 pub mod tools;
 pub mod vanilla;
 pub mod version;

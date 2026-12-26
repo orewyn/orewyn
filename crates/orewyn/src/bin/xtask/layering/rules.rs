@@ -12,8 +12,8 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR-0005](../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 39] = [
-    ("config", &[]),
+pub(super) const MODULES: [ModuleRule; 40] = [
+    ("config", &["toml_error"]),
     (
         "edge",
         &[
@@ -83,7 +83,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     // of a listener
     // ([ADR-0145](../../../docs/adr/ADR-0145-the-link-crate.md)).
     ("net::link", &["net"]),
-    ("plugin", &["model"]),
+    ("plugin", &["model", "toml_error"]),
     ("plugin::contracts", &[]),
     (
         "plugin::host",
@@ -100,6 +100,8 @@ pub(super) const MODULES: [ModuleRule; 39] = [
         ],
     ),
     ("protocol", &["version", "wire"]),
+    // How a TOML file that does not parse is told: the config and the manifests share it.
+    ("toml_error", &[]),
     // The converter and the whole-world storage use every container format; the
     // formats and the upgrader do not know each other.
     (

@@ -9,6 +9,7 @@ use crate::plugin::band::Band;
 use crate::plugin::events::{DecisionKind, EventDef, MergeRule, host_events};
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::Manifest;
+use crate::plugin::visible::visible;
 
 /// One thing the report found.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -84,9 +85,11 @@ impl fmt::Display for Problem {
                 plugins,
             } => write!(
                 f,
-                "conflict: {} all use `{}` on `{field}` of {event} in the {band} band.\n    fix: add them to `events.rank` (the first wins), or move one to another band with `band = \"...\"` in its [plugins.\"id\"] table",
+                "conflict: {} all use `{}` on `{}` of {} in the {band} band.\n    fix: add them to `events.rank` (the first wins), or move one to another band with `band = \"...\"` in its [plugins.\"id\"] table",
                 list(plugins),
-                kind.as_str()
+                kind.as_str(),
+                visible(field),
+                visible(event)
             ),
             Self::AllowOutsideAdmin {
                 plugin,
@@ -95,9 +98,11 @@ impl fmt::Display for Problem {
                 band,
             } => write!(
                 f,
-                "{plugin} declares `allow` on `{field}` of {event}, but it is in the {band} band; only the admin band can allow.\n    fix: move it to the admin band, or remove `allow` from its manifest"
+                "{plugin} declares `allow` on `{}` of {}, but it is in the {band} band; only the admin band can allow.\n    fix: move it to the admin band, or remove `allow` from its manifest",
+                visible(field),
+                visible(event)
             ),
-            Self::Unknown { plugin, what } => write!(f, "{plugin}: {what}"),
+            Self::Unknown { plugin, what } => write!(f, "{plugin}: {}", visible(what)),
             Self::UnrankedPipeline {
                 event,
                 field,
@@ -105,8 +110,10 @@ impl fmt::Display for Problem {
                 plugins,
             } => write!(
                 f,
-                "warning: {} all transform `{field}` of {event} in the {band} band; they run in plugin-ID order.\n    fix: list them in `events.rank` to choose the order",
-                list(plugins)
+                "warning: {} all transform `{}` of {} in the {band} band; they run in plugin-ID order.\n    fix: list them in `events.rank` to choose the order",
+                list(plugins),
+                visible(field),
+                visible(event)
             ),
         }
     }
