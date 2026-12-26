@@ -78,6 +78,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`commands_typed.rs`, `model/command/tree.rs`): the command tree flags as `restricted` every node that a sender of operator level 0 may not use, so a client shows an operator the whole command and asks before a click runs it, whether a plugin, a book or a world wrote the click ([ADR i0979](../adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)). A click that runs a command every player may run is not asked about. The question is the client's: a changed client risks only its own player's rights.
 - **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - **test** (`saved_entities.rs`): a stored entity is run only with a finite position in its chunk and, for one of a plugin, only while that plugin runs with the same component versions; the rest is written back as it was. **review** ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the entity files are read by the lossless decoder within the region file limits.
+- **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR i1531](../adr/i1531-mob-bodies.md)).
 - A native foundation is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
@@ -217,6 +218,14 @@ A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plu
 - **review**: the lists are empty by default, so nothing is sent until the admin names a host. No listener is added.
 - **test**: a replay holds each answer and sends nothing.
 - **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
+
+### Station blocks of plugins
+
+Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR i1534](../adr/i1534-plugins-run-station-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
+- **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
+- **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
 
 ### The tab list
 

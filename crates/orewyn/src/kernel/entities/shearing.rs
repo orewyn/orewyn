@@ -57,12 +57,19 @@ impl State {
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
         let block = block(pos);
         let mobs = self.entities.all.of(world).filter(|(_, e)| {
-            e.owner.is_none()
-                && !e.steered
-                && !e.wounds.is_dying()
-                && body(e).is_some_and(|b| b.intersects(&block))
+            e.has_body() && !e.wounds.is_dying() && body(e).is_some_and(|b| b.intersects(&block))
         });
         mobs.map(|(&id, _)| id).collect()
+    }
+
+    /// Those of `mobs` that no plugin spawned: what a mob of a plugin gives is its
+    /// plugin's matter.
+    fn without_plugins(&self, mut mobs: Vec<EntityId>) -> Vec<EntityId> {
+        mobs.retain(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| e.owner.is_none())
+        });
+        mobs
     }
 
     /// The players in the block at `pos`, but for spectators.
@@ -95,6 +102,7 @@ impl State {
                 return true;
             }
         }
+        let mobs = self.without_plugins(mobs);
         mobs.into_iter()
             .any(|id| self.shear(world, id, SoundCategory::Block))
     }
@@ -180,7 +188,7 @@ impl State {
     /// A brush takes a scute from the first grown armadillo in the block. Returns whether
     /// there is one.
     pub(crate) fn brush_mobs(&mut self, world: &str, pos: Pos) -> bool {
-        let mobs = self.mobs_in(world, pos);
+        let mobs = self.without_plugins(self.mobs_in(world, pos));
         mobs.into_iter().any(|id| self.brush(world, id))
     }
 

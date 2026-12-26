@@ -6,7 +6,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 
 | Part | Call | Permission |
 |---|---|---|
-| Spawn and remove | `ctx.spawn_entity`, `ctx.remove_entity` ([entities](data.md#entities-of-a-plugin)) | `host:entities/write` |
+| Spawn and remove | `ctx.spawn_entity` or, with [a body](#a-body), `ctx.spawn_mob`; `ctx.remove_entity` ([entities](data.md#entities-of-a-plugin)) | `host:entities/write` |
 | Where it is | `ctx.entities`, all mobs of a world in one call | `host:entities/read` |
 | What it sees | `ctx.sense` ([sensing](data.md#sense-what-is-near)) | `host:sensors/read` |
 | How it gets there | `ctx.find_paths` ([paths](data.md#find-paths)), then `orewyn::mobs::Walk` | `host:paths/find` |
@@ -14,6 +14,30 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
 A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the bee, which also flies, and the fish (cod, salmon, tropical fish and pufferfish), which swim. Other types that fly or swim stay where they are put.
+
+## A body
+
+A mob that `ctx.spawn_entity` spawns is only seen. `ctx.spawn_mob` gives it a body that the core runs by the rules of vanilla's mobs, with no code of yours: weapons, arrows, fire, falls and potions hurt it, it dies and drops its loot table, a lead holds it, an empty hand gets on it, a dispenser dresses it, and it keeps its health, effects, gear and leash when its chunk unloads and after a restart. Fire and falls need a type that walks in a world with `physics = "vanilla:physics"`. Its mind stays yours: no vanilla behaviour acts on it, and it does not burn in the sun.
+
+```rust
+use orewyn::prelude::*;
+
+fn brute(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let loot = Some("minecraft:entities/zombie");
+    ctx.spawn_mob(world, 1, "zombie", [0.5, 64.0, 0.5], [0.0, 0.0], 60.0, loot)
+}
+```
+
+`ctx.entities` gives its health. Hear and change what happens with these events; each names the mob by your plugin and number:
+
+| What | Event |
+|---|---|
+| A hit | `orewyn:world/entity-damage`: lower, raise or cancel it |
+| Its death | `orewyn:world/entity-death`: change the drops and experience, or cancel it |
+| A lead | `orewyn:player/leash-entity` and `unleash-entity`: cancel |
+| A rider | `orewyn:player/interact-entity`: cancel it to use the click yourself; `orewyn:player/mount` and `dismount` tell of getting on and off |
+
+A rider does not steer. A mob that a `[plugin.spawns]` rule brings has no body.
 
 ## Choose
 

@@ -103,7 +103,8 @@ impl State {
             kind,
             baby: e.life.is_baby(),
             tame: rules::is_tame(kind, mount, e.tame.is_some()),
-            picks_up: e.gear.as_ref().is_some_and(|g| g.picks_up),
+            // A plugin's mob wears what is put on it.
+            picks_up: e.body.is_some() || e.gear.as_ref().is_some_and(|g| g.picks_up),
         })
     }
 }

@@ -3,6 +3,7 @@
 use crate::model::item::{ItemData, ItemStack};
 
 use super::{BOTTLES, FUEL, INGREDIENT, Stand};
+use crate::kernel::inventory::claimed::Brew;
 
 /// The ticks of one brew at the speed of vanilla's fuels.
 const BREW_TICKS: u16 = 400;
@@ -18,14 +19,16 @@ pub(super) struct Done {
     pub dropped: Vec<ItemStack>,
 }
 
-/// What each bottle becomes, `None` for a bottle that no recipe changes.
-fn mixes(stand: &Stand, data: &ItemData) -> [Option<ItemStack>; BOTTLES] {
+/// What each bottle becomes by the recipes, `None` for a bottle that none changes, and the
+/// ticks of the brew.
+pub(super) fn recipes(stand: &Stand, data: &ItemData) -> Brew {
     let potion = |stack: &ItemStack| data.format.as_ref()?.potion(&stack.components).potion;
     let reagent = stand.slots[INGREDIENT].as_ref();
-    std::array::from_fn(|i| {
+    let mixed = std::array::from_fn(|i| {
         let input = stand.slots.get(i)?.as_ref()?;
         data.recipes.brewing.mix(input, reagent?, potion).cloned()
-    })
+    });
+    (mixed, BREW_TICKS)
 }
 
 /// Uses one item of `slot`; what it leaves takes its place, or drops beside a rest.
@@ -51,7 +54,12 @@ fn use_up(stand: &mut Stand, slot: usize, data: &ItemData, done: &mut Done) {
     done.changed = true;
 }
 
-pub(super) fn step(stand: &mut Stand, data: &ItemData) -> Done {
+pub(super) fn step(
+    stand: &mut Stand,
+    data: &ItemData,
+    made: [Option<ItemStack>; BOTTLES],
+    time: u16,
+) -> Done {
     let mut done = Done::default();
     let uses = stand.slots[FUEL]
         .as_ref()
@@ -61,7 +69,6 @@ pub(super) fn step(stand: &mut Stand, data: &ItemData) -> Done {
         stand.times.total_fuel = uses;
         use_up(stand, FUEL, data, &mut done);
     }
-    let made = mixes(stand, data);
     let brewable = made.iter().any(Option::is_some);
     let ingredient = stand.slots[INGREDIENT].as_ref().map(|s| s.kind.id);
     if stand.times.brew_time > 0 {
@@ -80,8 +87,8 @@ pub(super) fn step(stand: &mut Stand, data: &ItemData) -> Done {
         }
     } else if brewable && stand.times.fuel > 0 {
         stand.times.fuel -= 1;
-        stand.times.brew_time = BREW_TICKS;
-        stand.times.total_brew_time = BREW_TICKS;
+        stand.times.brew_time = time;
+        stand.times.total_brew_time = time;
         stand.brews = ingredient;
         done.changed = true;
     }

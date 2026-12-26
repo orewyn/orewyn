@@ -46,6 +46,10 @@ impl State {
         let Some(e) = self.entities.all.get(&victim) else {
             return;
         };
+        // A plugin's mob has a mind of its own.
+        if e.owner.is_some() {
+            return;
+        }
         let (world, position, kind, tame) = (e.world().clone(), e.position, e.kind, e.tame);
         if !self.may_go_for(victim, attacker) {
             return;
@@ -64,6 +68,7 @@ impl State {
             .all
             .of(&world)
             .filter(|&(&id, e)| id != victim && e.kind == kind)
+            .filter(|(_, e)| e.owner.is_none())
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
             .filter(|_| alerts)

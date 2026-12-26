@@ -25,6 +25,8 @@ mod messages;
 mod queries;
 #[cfg(orewyn_scoped)]
 pub mod scoped;
+#[cfg(orewyn_blocks)]
+pub mod station;
 
 pub use instance::Instance;
 

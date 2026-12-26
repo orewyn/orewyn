@@ -99,6 +99,7 @@ impl State {
                         (name.to_owned(), version, row.to_vec())
                     })
                     .collect(),
+                body: e.body.as_deref().cloned(),
             }),
             values: e.values.clone(),
         }

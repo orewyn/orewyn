@@ -4,7 +4,7 @@
 use super::{Asking, Decided, Held, Intent};
 use crate::kernel::events::chain::Applied;
 use crate::kernel::events::resolve::Resolution;
-use crate::kernel::events::wire::{Datum, EntityActCall};
+use crate::kernel::events::wire::{Datum, EntityAct, EntityActCall};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -69,7 +69,11 @@ impl State {
         res: &Resolution,
     ) -> Result<(), &'static str> {
         let speed = number(res, "speed").map(|s| f64::from(s) / 1000.0);
-        let experience = number(res, "experience");
+        // Without a plugin's number, a reel brings the experience that was asked about.
+        let experience = number(res, "experience").or(match call.act {
+            EntityAct::Fish { experience, .. } => Some(experience),
+            _ => None,
+        });
         let field = match asking.intent {
             Intent::Reel { .. } => "catch",
             _ => "drops",

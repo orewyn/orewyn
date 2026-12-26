@@ -5,12 +5,11 @@
 //! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
 //! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! All are saved with their chunk (module `saving`).
-//!
-//! `ponytail:` the caller moves the others.
+//! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 
 mod anger;
 mod apply;
+mod body;
 mod breeding;
 mod bucket;
 mod clicks;

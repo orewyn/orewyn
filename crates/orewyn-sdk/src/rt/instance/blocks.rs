@@ -85,6 +85,36 @@ pub trait BlockInstance {
         face: u8,
         item: &str,
     ) -> bool;
+    /// See [`Handlers::smelt`].
+    #[cfg(orewyn_blocks)]
+    fn smelt(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        input: &crate::items::Item,
+    ) -> Option<crate::blocks::Smelted>;
+    /// See [`Handlers::brew`].
+    #[cfg(orewyn_blocks)]
+    fn brew(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        ingredient: &crate::items::Item,
+        bottles: &[Option<crate::items::Item>; 3],
+    ) -> Option<crate::blocks::Brewed>;
+    /// See [`Handlers::enchant_offers`].
+    #[cfg(orewyn_blocks)]
+    fn enchant_offers(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        player: crate::handles::PlayerHandle,
+        item: &crate::items::Item,
+        seed: u32,
+    ) -> [Option<crate::blocks::EnchantOffer>; 3];
 }
 
 impl<P: Handlers> BlockInstance for P {
@@ -175,5 +205,38 @@ impl<P: Handlers> BlockInstance for P {
         item: &str,
     ) -> bool {
         Handlers::use_block(self, ctx, level, at, player, face, item)
+    }
+    #[cfg(orewyn_blocks)]
+    fn smelt(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        input: &crate::items::Item,
+    ) -> Option<crate::blocks::Smelted> {
+        Handlers::smelt(self, ctx, level, at, input)
+    }
+    #[cfg(orewyn_blocks)]
+    fn brew(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        ingredient: &crate::items::Item,
+        bottles: &[Option<crate::items::Item>; 3],
+    ) -> Option<crate::blocks::Brewed> {
+        Handlers::brew(self, ctx, level, at, ingredient, bottles)
+    }
+    #[cfg(orewyn_blocks)]
+    fn enchant_offers(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        player: crate::handles::PlayerHandle,
+        item: &crate::items::Item,
+        seed: u32,
+    ) -> [Option<crate::blocks::EnchantOffer>; 3] {
+        Handlers::enchant_offers(self, ctx, level, at, player, item, seed)
     }
 }

@@ -13,7 +13,10 @@ use crate::plugin::host::host_hidden;
 
 pub(crate) mod describe;
 mod drive;
+mod mob;
 mod restore;
+
+pub(crate) use mob::{body, living_kind};
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
 pub(crate) fn kind(name: &str) -> Result<String, ContractError> {

@@ -190,12 +190,14 @@ impl State {
         let Some(e) = self.entities.all.get(&mob) else {
             return self.tether(mob).map(|boat| (boat.width, boat.height));
         };
-        if e.owner.is_some() || e.steered || e.wounds.is_dying() {
+        if !e.has_body() || e.wounds.is_dying() {
             return None;
         }
-        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         let kind = e.kind.info()?.name;
-        let (width, height, _) = living_size(kind).filter(|_| mobs.leashes(kind))?;
+        // A plugin's mob with a body is led whatever it looks like.
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
+        let leashes = e.body.is_some() || mobs.is_some_and(|m| m.leashes(kind));
+        let (width, height, _) = living_size(kind).filter(|_| leashes)?;
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
         Some((f64::from(width) * scale, f64::from(height) * scale))
     }

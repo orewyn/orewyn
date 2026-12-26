@@ -101,6 +101,8 @@ pub struct EntityLoot<'a> {
     pub killer: Option<&'a str>,
     /// What the player who killed it holds.
     pub tool: Option<&'a LootStack>,
+    /// The table to roll instead of the one of `entity`; an empty name rolls none.
+    pub table: Option<&'a str>,
 }
 
 /// Loot tables that plugins read, edit and roll.

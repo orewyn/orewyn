@@ -80,7 +80,7 @@ impl State {
         if bobber.pending == Some(Pending::Reel) {
             return None;
         }
-        let asked = self.ask_plugins(FISH, |st| {
+        self.ask_plugins(FISH, |st| {
             let mut bobber = st.projectiles.bobbers.get(&player)?.clone();
             let entity = st.entities.all.get(&bobber.entity)?;
             let (world, position) = (entity.world().clone(), entity.position);
@@ -99,13 +99,6 @@ impl State {
             let held = st.held_as(player, hand, hotbar);
             let intent = Intent::Reel { held };
             st.asking_fish(player, FishState::ReelIn, intent, line)
-        });
-        // The allowed reel flings what was asked about, with its experience.
-        asked.map(|mut d| {
-            if d.drops.is_some() && d.experience.is_none() {
-                d.experience = Some(0);
-            }
-            d
         })
     }
 

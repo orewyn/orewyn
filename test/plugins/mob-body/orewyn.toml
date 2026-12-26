@@ -1,0 +1,23 @@
+[[plugin]]
+id = "test:mob-body"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.events."orewyn:world/entity-damage"]
+decide = { damage = ["set"] }
+
+[plugin.events."orewyn:world/entity-death"]
+decide = { drops = ["add"] }
+
+[plugin.events."orewyn:player/leash-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/interact-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/mount"]
+react = true
+
+[plugin.permissions]
+request = ["host:display/write", "host:entities/read", "host:entities/write", "host:log/write", "host:worlds/read"]

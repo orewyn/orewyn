@@ -33,12 +33,18 @@ pub enum BlockHook {
     BlockEvent,
     /// An entity is in the block.
     EntityContact,
+    /// A furnace, blast furnace or smoker needs to know what its input becomes.
+    Smelt,
+    /// A brewing stand needs to know what its bottles become.
+    Brew,
+    /// An enchanting table needs its three offers.
+    Enchant,
 }
 
 impl BlockHook {
     /// The number of hooks.
     #[cfg(feature = "instance")]
-    pub(crate) const COUNT: usize = 9;
+    pub(crate) const COUNT: usize = 12;
 
     const fn name(self) -> &'static str {
         match self {
@@ -51,10 +57,19 @@ impl BlockHook {
             Self::Use => "use",
             Self::BlockEvent => "block-event",
             Self::EntityContact => "entity-contact",
+            Self::Smelt => "smelt",
+            Self::Brew => "brew",
+            Self::Enchant => "enchant",
         }
     }
 
-    /// The function of `orewyn:block/behaviour` for the hook.
+    /// Whether the hook is a question of a station, answered by `orewyn:block/station`.
+    #[cfg(feature = "instance")]
+    pub(crate) const fn station(self) -> bool {
+        matches!(self, Self::Smelt | Self::Brew | Self::Enchant)
+    }
+
+    /// The function of `orewyn:block/behaviour` or `orewyn:block/station` for the hook.
     #[cfg(feature = "instance")]
     pub(crate) const fn export(self) -> &'static str {
         match self {
@@ -67,6 +82,9 @@ impl BlockHook {
             Self::Use => "use-block",
             Self::BlockEvent => "block-events",
             Self::EntityContact => "entity-contacts",
+            Self::Smelt => "smelt",
+            Self::Brew => "brew",
+            Self::Enchant => "offers",
         }
     }
 }

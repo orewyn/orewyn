@@ -14,16 +14,7 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 32] = [
-    "random_tick",
-    "scheduled_tick",
-    "neighbour_changed",
-    "shape_changed",
-    "entity_inside",
-    "placed",
-    "removed",
-    "block_event",
-    "use_block",
+const PLAIN: [&str; 23] = [
     "tick",
     "timer",
     "message",
@@ -50,7 +41,7 @@ const PLAIN: [&str; 32] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 9] = [
+const BLOCKS: [&str; 12] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
@@ -60,6 +51,9 @@ const BLOCKS: [&str; 9] = [
     "removed",
     "block_event",
     "use_block",
+    "smelt",
+    "brew",
+    "enchant_offers",
 ];
 
 /// The plain methods that are hooks of the `scoped-plugin` world.

@@ -83,6 +83,8 @@ impl State {
             entity.velocity = shot.velocity();
             entity.shot = Some(shot);
         }
+        let body = saved.state.as_ref().and_then(|s| s.owner.as_ref());
+        entity.body = body.and_then(|o| o.body.clone()).map(Box::new);
         if let Some(key) = key {
             entity.owner = Some(key.clone());
             self.entities.owned.insert(key, id);
