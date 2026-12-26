@@ -1,4 +1,4 @@
-# ADR-0642. SQLite rows have at most 64 columns
+# ADR-0643. SQLite rows have at most 64 columns
 
 ## Context
 

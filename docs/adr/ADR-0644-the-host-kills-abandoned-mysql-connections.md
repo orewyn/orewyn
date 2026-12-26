@@ -1,4 +1,4 @@
-# ADR-0643. The host kills abandoned MySQL connections
+# ADR-0644. The host kills abandoned MySQL connections
 
 ## Context
 

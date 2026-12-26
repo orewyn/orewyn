@@ -9,7 +9,7 @@ OREWYN_MANIFEST = { value = "crates/orewyn-sdk/tests/ui/orewyn.toml", relative =
 # database answer. It can be set only when SQLite is compiled
 # (docs/adr/ADR-0525-sqlite-values-are-bounded-when-it-is-compiled.md).
 # The most columns of a row, so that a row of many values is bounded too
-# (docs/adr/ADR-0642-sqlite-rows-have-at-most-64-columns.md).
+# (docs/adr/ADR-0643-sqlite-rows-have-at-most-64-columns.md).
 LIBSQLITE3_FLAGS = "SQLITE_MAX_LENGTH=4194304 SQLITE_MAX_SQL_LENGTH=4194304 SQLITE_MAX_COLUMN=64"
 
 # The compiler of plugin components and the codecs run inside tests. Built
