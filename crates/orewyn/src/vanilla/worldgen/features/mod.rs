@@ -8,16 +8,12 @@
 
 mod blockset;
 mod column_scan;
-mod decorate;
 pub mod feature;
-mod flat;
-pub(crate) mod fossil_piece;
 mod heightmap;
 mod java_set;
 pub(crate) mod jigsaw;
 pub mod library;
 mod modifier;
-pub(crate) mod ocean;
 mod placed;
 pub(crate) mod plot;
 pub mod pos;
@@ -35,14 +31,11 @@ pub(crate) mod template_piece;
 mod turn;
 mod world;
 
-pub use decorate::Decorator;
-pub use heightmap::Heightmap;
 pub use library::Library;
 pub(crate) use placed::place_placed;
-pub use predicate::{Dir, fluid_name};
-pub use region::{ChunkChanges, ChunkData, PackedChunk, Region, Shared, StructureEntity};
+pub use predicate::Dir;
+pub use region::{ChunkData, Region, StructureEntity};
 pub use registry::{State, StateRegistry, flag};
 pub use survive::{Level, can_survive};
 pub use tags::Tags;
-pub use world::alone::Decoration;
-pub use world::{FeatureWorld, library_of};
+pub use world::library_of;

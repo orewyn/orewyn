@@ -11,9 +11,8 @@ use std::path::Path;
 use anyhow::{Context, Result};
 
 /// The files that need a program of their own, as `(folder, file)`.
-const OWN_BINARY: [(&str, &str); 3] = [
-    // Each counts allocations with its own global allocator.
-    ("crates/orewyn/", "memory_cost.rs"),
+const OWN_BINARY: [(&str, &str); 2] = [
+    // Counts allocations with its own global allocator.
     ("crates/orewyn/", "compression_alloc.rs"),
     // trybuild.
     ("crates/orewyn-sdk/", "compile_fail.rs"),

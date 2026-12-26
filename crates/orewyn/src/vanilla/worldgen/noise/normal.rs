@@ -40,10 +40,6 @@ impl Octave {
 pub struct NormalNoise {
     octaves: Vec<Octave>,
     pub(super) normalization_factor: f64,
-    pub(super) base_octave: i32,
-    pub(super) base_amplitude: f64,
-    /// One modifier for each octave, the absent ones included.
-    pub(super) modifiers: Vec<f64>,
 }
 
 fn amplitude_modifier(modifiers: &[f64], index: usize) -> f64 {
@@ -140,13 +136,6 @@ impl NormalNoise {
         Self {
             octaves,
             normalization_factor: factor,
-            base_octave,
-            base_amplitude,
-            modifiers: if amplitude_modifiers.is_empty() {
-                vec![1.0; octave_count]
-            } else {
-                amplitude_modifiers.to_vec()
-            },
         }
     }
 

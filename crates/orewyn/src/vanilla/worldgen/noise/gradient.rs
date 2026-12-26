@@ -65,11 +65,6 @@ impl GradientNoise {
         GRADIENT[java::index(index)]
     }
 
-    /// `permuteToGrad(x)`: the gradient vector for `x`.
-    pub(super) fn permute_to_grad(&self, x: i32) -> [f32; 3] {
-        GRADIENT[java::index(self.permute(x) & 15)]
-    }
-
     /// `gradDot(hash, x, y, z)` on floats.
     pub(super) fn grad_dot(hash: i32, x: f32, y: f32, z: f32) -> f32 {
         let g = GRADIENT[java::index(hash & 15)];

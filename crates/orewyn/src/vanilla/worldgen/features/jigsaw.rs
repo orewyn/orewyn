@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::structures::SavedPiece;
 use serde_json::Value;
 
 use super::feature::Ctx;
@@ -10,8 +9,8 @@ use super::library::Library;
 use super::placed::place_placed;
 use super::template::{PlaceRandom, Placement, Processor, Template, parse_processors, place};
 use crate::vanilla::worldgen::data::DataError;
-use crate::vanilla::worldgen::structure::piece::{Site, StructurePiece};
-use crate::vanilla::worldgen::structure::{BBox, Element, ElementKind, Piece, saved_jigsaw};
+use crate::vanilla::worldgen::structure::piece::Site;
+use crate::vanilla::worldgen::structure::{BBox, Element, ElementKind, Piece};
 
 /// The processors of one single pool element, in the order vanilla runs them.
 pub(super) struct PoolElement {
@@ -104,12 +103,12 @@ fn place_element(ctx: &mut Ctx<'_>, element: &Element, spot: &Spot) -> Result<bo
     })
 }
 
-impl StructurePiece for JigsawStructurePiece {
-    fn bounding_box(&self) -> BBox {
-        self.piece.bbox
-    }
-
-    fn post_process(&self, ctx: &mut Ctx<'_>, site: &Site) -> Result<(), DataError> {
+impl JigsawStructurePiece {
+    /// Places the part of the piece that lies in the site.
+    ///
+    /// # Errors
+    /// When data that the piece reads is missing or malformed.
+    pub(crate) fn post_process(&self, ctx: &mut Ctx<'_>, site: &Site) -> Result<(), DataError> {
         let spot = Spot {
             piece: &self.piece,
             site,
@@ -118,13 +117,5 @@ impl StructurePiece for JigsawStructurePiece {
         };
         place_element(ctx, &self.piece.element, &spot)?;
         Ok(())
-    }
-
-    fn as_jigsaw(&self) -> Option<&Piece> {
-        Some(&self.piece)
-    }
-
-    fn save(&self) -> Option<SavedPiece> {
-        Some(SavedPiece::Jigsaw(saved_jigsaw(&self.piece)))
     }
 }

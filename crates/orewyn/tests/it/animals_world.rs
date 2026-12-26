@@ -21,7 +21,7 @@ async fn a_player_finds_the_animals_of_a_new_chunk() {
     let config = plain(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
          game-mode = \"creative\"\nphysics = \"vanilla:physics\"\n\
-         generator = \"vanilla:overworld\"\nlighting = \"vanilla:lighting\"\n",
+         generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\n",
     );
     let instance = Instance::start(&config).await.expect("instance starts");
     let (mut ann, _) = join(&instance, "Ann").await;

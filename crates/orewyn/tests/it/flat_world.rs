@@ -103,15 +103,15 @@ async fn the_config_names_the_layers() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_stored_world_that_was_made_otherwise_keeps_its_generator() {
+async fn a_world_that_names_a_vanilla_generator_does_not_start() {
     let dir = tempfile::tempdir().unwrap();
-    let named = "[worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\nseed = \"1\"\n\
-                 storage = \"vanilla:anvil\"\npath = \"worlds/world\"\n";
-    // The start stores the seed and the preset.
-    start(dir.path(), named).await.shutdown().await;
-    let instance = start(dir.path(), "").await;
-    let (client, _) = visit(&instance).await;
-    assert_ne!(client.block_at(2, -30, 2), state("air"));
-    drop(client);
-    instance.shutdown().await;
+    std::env::set_current_dir(dir.path()).unwrap();
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {DATA:?}\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n"
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    let started = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await;
+    let why = format!("{:#}", started.err().expect("no start"));
+    assert!(why.contains("fallow:world-gen"), "{why}");
 }

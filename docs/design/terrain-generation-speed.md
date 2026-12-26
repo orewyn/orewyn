@@ -1,5 +1,7 @@
 # Terrain generation speed
 
+`vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.
+
 How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: steps 0 to 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat); steps 7 and 8 only in part, as each step says below. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld-010).
 
 "Terrain" means what the generator does in one step today: biomes, density, aquifers, ore veins, surface rules and carvers. It does not include features or light.

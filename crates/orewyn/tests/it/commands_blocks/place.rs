@@ -113,7 +113,7 @@ async fn a_placed_structure_is_seen_whatever_its_biome() {
     let extra = ops.toml()
         + &rcon()
         + "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
-           game-mode = \"creative\"\ngenerator = \"vanilla:overworld\"\n\
+           game-mode = \"creative\"\ngenerator = \"orewyn:flat\"\n\
            spawn = [8.5, 120.0, 8.5]\n";
     let instance = start(&extra, "stone").await;
     // Vanilla terrain takes a debug build longer than `joined` waits, on a busy machine.

@@ -31,12 +31,6 @@ impl ChunkData {
 }
 
 impl Region {
-    /// The data of the block entity at a position.
-    #[must_use]
-    pub fn block_entity(&self, x: i32, y: i32, z: i32) -> Option<&Compound> {
-        self.chunk((x >> 4, z >> 4))?.block_entities.get(&[x, y, z])
-    }
-
     /// `getBlockEntity`, to fill it. [`Self::set`] makes the block entity, so set the block
     /// first.
     pub fn block_entity_mut(&mut self, x: i32, y: i32, z: i32) -> Option<&mut Compound> {
