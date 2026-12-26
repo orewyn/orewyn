@@ -13,7 +13,7 @@ pub(super) enum Refused {
     StaleMove,
     /// An answer that nothing asked for.
     UnaskedReply,
-    /// A value that is not a finite number.
+    /// A value that is not a finite number, or a position outside the world.
     Invalid,
 }
 
