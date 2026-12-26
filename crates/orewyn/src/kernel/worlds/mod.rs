@@ -180,6 +180,7 @@ pub(crate) use rays::Target;
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
+mod ground;
 mod inventory;
 mod jobs;
 mod limits;

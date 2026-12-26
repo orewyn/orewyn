@@ -70,6 +70,25 @@ fn paths(
     Ok(Value::U64(ticket))
 }
 
+/// Answers `host:mobs/ground`.
+pub(crate) fn ground(
+    worlds: &Worlds,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    match (function, args) {
+        ("find-path", [Value::Handle(world), Value::Bytes(query)]) => worlds
+            .ground_path(*world, query)
+            .map(Value::Bytes)
+            .map_err(failed),
+        ("block", [Value::Handle(world), Value::S32(x), Value::S32(y), Value::S32(z)]) => worlds
+            .ground_block(*world, [*x, *y, *z])
+            .map(Value::U8)
+            .map_err(failed),
+        _ => Err(bad(function)),
+    }
+}
+
 /// Answers the contracts that ask about a world.
 pub(crate) fn query(
     worlds: &Worlds,

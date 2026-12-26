@@ -87,6 +87,7 @@ pub fn call(
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
+        ("host:mobs/ground", f, args) => host_queued::ground(worlds, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
