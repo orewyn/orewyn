@@ -72,11 +72,11 @@ fn effects(vitals: &Vitals) -> String {
     lines.collect::<Vec<_>>().join("\n")
 }
 
-fn effect(name: &str) -> Result<Effect, ContractError> {
+pub(super) fn effect(name: &str) -> Result<Effect, ContractError> {
     Effect::from_name(name).ok_or_else(|| failed(format!("no effect `{name}`")))
 }
 
-fn add_effect(
+pub(super) fn add_effect(
     name: &str,
     amplifier: u32,
     duration: i32,

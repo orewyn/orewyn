@@ -183,6 +183,7 @@ impl State {
                 uuid,
                 change,
             } => self.edit_placed(&world, uuid, &change),
+            EntityOp::Act { uuid, act } => self.apply_any_act(uuid, *act),
             EntityOp::Remove { uuid } => {
                 if let Some(id) = self.entities.named(uuid).map(|(id, _)| id) {
                     self.remove_entity(id);

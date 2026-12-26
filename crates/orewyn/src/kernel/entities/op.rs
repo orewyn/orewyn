@@ -3,6 +3,7 @@
 use orewyn_shared::world::physics::Drive;
 use uuid::Uuid;
 
+use crate::kernel::Act;
 use crate::kernel::placed::PlacedEdit;
 use crate::model::Metadata;
 
@@ -72,6 +73,13 @@ pub enum EntityOp {
         uuid: Uuid,
         /// What happens to it.
         change: PlacedEdit,
+    },
+    /// Act on a player or an entity, whoever spawned it.
+    Act {
+        /// Which.
+        uuid: Uuid,
+        /// What happens to it.
+        act: Box<Act>,
     },
     /// Take an entity away. Its riders get off.
     Remove {

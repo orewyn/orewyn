@@ -184,6 +184,23 @@ Version 0.1.0; implemented by the host.
 - `outline-player-for-all(player: Handle, color: String) -> ()`
 - `clear-player-outline-for-all(player: Handle) -> ()`
 
+## `host:entities/any`
+
+Version 0.1.0; implemented by the host.
+
+- `teleport(uuid: String, target: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
+- `turn(uuid: String, yaw: f32, pitch: f32) -> ()`
+- `remove(uuid: String) -> ()`
+- `kill(uuid: String) -> ()`
+- `damage(uuid: String, kind: String, amount: f32) -> ()`
+- `push(uuid: String, x: f64, y: f64, z: f64) -> ()`
+- `add-effect(uuid: String, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
+- `remove-effect(uuid: String, effect: String) -> ()`
+- `clear-effects(uuid: String) -> ()`
+- `set-attribute(uuid: String, name: String, value: f64) -> ()`
+- `reset-attribute(uuid: String, name: String) -> ()`
+- `equip(uuid: String, items: Vec<u8>) -> ()`
+
 ## `host:entities/read`
 
 Version 0.1.0; implemented by the host.

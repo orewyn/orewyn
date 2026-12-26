@@ -1,5 +1,5 @@
 //! Entities that a plugin spawns, and the placed ones that it names by UUID
-//! (`host:entities/read` and `write`).
+//! (`host:entities/read` and `write`), and any entity by UUID (`any`).
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -21,6 +21,8 @@ pub use choices::{Billboard, ItemContext, TextAlignment};
 #[cfg(orewyn_worlds)]
 pub use data::EntityData;
 
+#[cfg(orewyn_worlds)]
+mod any;
 #[cfg(orewyn_worlds)]
 mod choices;
 #[cfg(orewyn_worlds)]
