@@ -63,12 +63,14 @@ impl Templates {
     }
 
     /// For the export test: writes a stored block that no player has loaded yet, and exports
-    /// the lobby to the folder of the `export-to` setting.
+    /// the lobby to the folder of the `export-to` setting, or to the file of `export-file`.
     fn export(ctx: &mut Ctx, dir: &str) -> Result<(), Error> {
         let gold = ctx.block_state("minecraft:gold_block")?;
         let lobby = ctx.world("orewyn:lobby")?;
         ctx.set_stored_blocks(lobby, &[(AT, gold)], false)?;
-        let path = format!("{dir}/spawn.schem");
+        let path = ctx
+            .setting("export-file")
+            .unwrap_or_else(|| format!("{dir}/spawn.schem"));
         let region = Some(Self::region(ctx));
         ctx.export_world(lobby, ExportFormat::Schem, &path, region)
     }

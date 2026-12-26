@@ -1,6 +1,5 @@
-//! What rain, snow and cold do to blocks: ice on water, snow layers and
-//! filling cauldrons (vanilla's `ServerLevel.tickPrecipitation`), and whether
-//! rain falls on a block.
+//! What rain, snow and cold do to blocks: ice on water, snow layers and filling cauldrons, and
+//! whether rain falls on a block.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
@@ -46,7 +45,7 @@ impl World<'_> {
         })
     }
 
-    /// Whether rain falls on a block: vanilla's `isRainingAt`.
+    /// Whether rain falls on a block: as in vanilla.
     pub(crate) fn rains_at(&self, pos: Pos) -> bool {
         let [x, y, z] = pos;
         self.view.raining()

@@ -91,7 +91,7 @@ impl Redstone {
         h.noise(pos, Noise::Bell);
     }
 
-    /// A gust works levers, buttons, bells, doors, trapdoors and gates (`onExplosionHit`).
+    /// A gust works levers, buttons, bells, doors, trapdoors and gates.
     pub fn blown<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         let i = self.table.info(state);

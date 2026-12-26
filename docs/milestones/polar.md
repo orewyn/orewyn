@@ -33,7 +33,7 @@ Out of scope:
 
 ## Design and rules
 
-- Write from the specification and, where it is behind, from the MIT reference reader; keep its copyright notice if code is ported. Record the commit and the format version. Refuse a newer version with its number.
+- Write from the specification and, where it is behind, from the MIT reference reader; keep its copyright notice for any code taken from it. Record the commit and the format version. Refuse a newer version with its number.
 - The format has no field for entities or scheduled ticks, only opaque user data for the world and each chunk. orewyn keeps user data unchanged. The converter reports what it cannot hold, and does not drop it in silence.
 - The reader has limits and a fuzz target.
 

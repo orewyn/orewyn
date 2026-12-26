@@ -1,4 +1,4 @@
-//! `host:blocks/read.rain`: whether rain falls on a block, vanilla's `isRainingAt`.
+//! `host:blocks/read.rain`: whether rain falls on a block.
 
 use orewyn_shared::world::HeightmapKind;
 

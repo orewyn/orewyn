@@ -1,4 +1,4 @@
-//! `huge_fungus` (`HugeFungusFeature`): the huge crimson and warped fungi.
+//! `huge_fungus`: the huge crimson and warped fungi.
 //!
 //! A `planted` fungus, grown by bone meal, has no depth limit and is never huge.
 
@@ -47,7 +47,7 @@ impl Fungus {
         if ctx.random.next_int_bounded(12) == 0 {
             height *= 2;
         }
-        // `getGenDepth`: the fungus stays under the logical height of the dimension.
+        // The fungus stays under the logical height of the dimension.
         if !self.planted && y + height + 1 >= ctx.region.anchors().height {
             return false;
         }

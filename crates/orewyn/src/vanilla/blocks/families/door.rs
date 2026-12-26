@@ -9,7 +9,7 @@ use crate::vanilla::blocks::look;
 
 pub(crate) struct Door;
 
-/// Vanilla's `getHinge`: away from a second door, toward a wall, else by the click.
+/// Away from a second door, toward a wall, else by the click.
 fn hinge(cx: &Place<'_>, facing: Side) -> &'static str {
     let w = &cx.w;
     let full = |p: Pos| i32::from(w.flag(w.get(p), flag::FULL_COLLISION));

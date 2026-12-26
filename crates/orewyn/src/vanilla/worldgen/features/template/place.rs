@@ -1,4 +1,4 @@
-//! `StructureTemplate.placeInWorld` during generation.
+//! Placing a structure template during generation.
 
 use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;
@@ -74,8 +74,8 @@ pub(super) fn position_seed([x, y, z]: [i32; 3]) -> i64 {
     seed >> 16
 }
 
-/// `processBlockInfos`: every processor over every block before the first one is set, then
-/// what each does with the whole list.
+/// Every processor over every block before the first one is set, then what each does with the whole
+/// list.
 fn process(ctx: &mut Ctx, blocks: &[Block], at: [i32; 3], placement: &Placement) -> Vec<Info> {
     let whole = placement
         .processors
@@ -201,10 +201,10 @@ fn waterlog(ctx: &mut Ctx, [x, y, z]: [i32; 3]) {
 /// The neighbour-shape updates that change a block of the feature templates: potent sulfur
 /// takes its state from the blocks above and below it, and a spike its thickness.
 ///
-/// Jigsaw pieces place with `knownShape`, so vanilla updates none of their blocks.
+/// Jigsaw pieces place with their shapes known, so vanilla updates none of their blocks.
 ///
-/// ponytail: a template placed without `knownShape` (the coded template pieces) needs the
-/// `updateShape` of its other blocks added to `shapes`.
+/// ponytail: a template placed without known shapes (the coded template pieces) needs the shape
+/// updates of its other blocks added to `shapes`.
 fn update_shapes(ctx: &mut Ctx, placed: &[[i32; 3]]) {
     for &pos in placed {
         let [x, y, z] = pos;
@@ -227,7 +227,7 @@ mod tests {
 
     #[test]
     fn position_seeds_follow_javas_int_and_long_arithmetic() {
-        // Values printed by `Mth.getSeed` under Java 25.
+        // Fixed values of the position seed.
         assert_eq!(position_seed([0, 0, 0]), 0);
         assert_eq!(position_seed([1, 2, 3]), -33_674_130_277_896);
         assert_eq!(position_seed([-5199, 40, -797]), -130_231_110_148_419);

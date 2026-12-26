@@ -7,7 +7,7 @@ use super::scratch::Scratch;
 use super::table::pack;
 use super::{Mode, Mover, PathBlock, PathType, PathWorld};
 
-/// The block column or row that holds `v` (`Mth.floor`).
+/// The block column or row that holds `v`.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "saturates far outside any world"
@@ -16,7 +16,7 @@ pub(super) fn floor(v: f64) -> i32 {
     v.floor() as i32
 }
 
-/// A block position from coordinates (`BlockPos.containing`).
+/// A block position from coordinates.
 pub(super) fn containing(x: f64, y: f64, z: f64) -> BlockPos {
     BlockPos {
         x: floor(x),

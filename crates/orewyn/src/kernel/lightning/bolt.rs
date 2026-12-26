@@ -1,4 +1,4 @@
-//! One tick of a bolt, as vanilla's `LightningBolt.tick`, and what it does to blocks.
+//! One tick of a bolt, as vanilla does, and what it does to blocks.
 
 use orewyn_shared::world::behaviour::{BlockView as _, Lightning as Part, Pos};
 use orewyn_shared::world::ticks::Reaction;

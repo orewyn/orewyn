@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask movement-record --accept-eula",
 "moves": [
  [0.5,98.0,2.5,-90.0,0.0,false,false,false,false,false],
  [0.5,97.995,2.5,-90.0,0.0,false,false,false,false,false],

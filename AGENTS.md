@@ -63,25 +63,12 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
 | Lock files of the plugin crates | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
-| Check with the real client | `cargo xtask client-check --accept-eula --java <Java 25>` ([guide](docs/guides/client-check.md); needs Xvfb, a Vulkan driver and network) |
-| Screenshot a running instance with the real client | `cargo xtask screenshot --accept-eula --java <Java 25>` ([guide](docs/guides/screenshot.md)) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
-| Fetch the Slime tool | `cargo xtask slime-tool` (needs Java 25+ and network; the Slime tests against the tool, and the full check, need it) |
-| Record vanilla redstone and block cases | `cargo xtask behaviour-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/redstone/cases` or `tests/blocks/cases`) |
-| Record vanilla lightning cases | `cargo xtask lightning-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/lightning/cases`) |
-| Record vanilla item components | `cargo xtask components-record` (after `extract-data`; after a change to a case in `crates/orewyn/tests/edge/components/cases.txt`) |
-| Record vanilla melee fights | `cargo xtask combat-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/combat/cases`) |
-| Record vanilla anvil results | `cargo xtask anvil-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/anvil/cases`) |
-| Record vanilla hunger, eating and healing | `cargo xtask food-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/vanilla/food/cases`) |
-| Record vanilla falling blocks | `cargo xtask falling-record --accept-eula` (after `extract-data`; after a change to a case in `crates/orewyn/tests/falling/cases`) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla selector and `execute` answers | `cargo xtask selector-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/selectors/cases.json`) |
 | Record vanilla Query answers | `cargo xtask query-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/query/cases.json`) |
-| Record vanilla paths | `cargo xtask path-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/path/cases.json`) |
-| Record vanilla goals and brains | `cargo xtask ai-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn-shared/tests/ai/cases.json`) |
-| Record vanilla movement | `cargo xtask movement-record --accept-eula --dir <folder>` (after `extract-data`; after a change to a case in `crates/orewyn/tests/movement/cases`, or in a plugin's own cases folder) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [test/fuzz/README.md](test/fuzz/README.md)) |
 | Licences, advisories (by hand) | `cargo deny check` |

@@ -1,4 +1,4 @@
-//! The blocks, the queues and vanilla's `setBlock`.
+//! The blocks, the queues and vanilla's block write.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -137,7 +137,7 @@ impl World {
         self.carts.insert(pos);
     }
 
-    /// Vanilla's `Level.setBlock`, with the hooks of `LevelChunk.setBlockState`.
+    /// A block write as vanilla does it, with the hooks of the old and new block.
     pub(super) fn write(&mut self, pos: BlockPos, state: u32, flags: Flags) {
         let old = self.state_at(pos);
         if old == state {
@@ -177,7 +177,7 @@ impl World {
         engine.indirect_shape_updates(self, pos, state);
     }
 
-    /// `updateNeighbourForOutputSignal`: tells comparators that read `pos`.
+    /// Tells comparators that read `pos`.
     fn analog_update(&mut self, pos: BlockPos, source: BlockId) {
         for dir in Direction::HORIZONTAL {
             let mut near = offset(pos, dir);

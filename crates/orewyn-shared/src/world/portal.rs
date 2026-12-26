@@ -77,7 +77,7 @@ const fn offset([x, y, z]: Pos, [dx, dz]: [i32; 2], across: i32, up: i32) -> Pos
     ]
 }
 
-/// The shape around `pos` on one axis (`findAnyShape`). A broken frame has no width or height.
+/// The shape around `pos` on one axis. A broken frame has no width or height.
 pub fn find(cell: impl Fn(Pos) -> Cell, pos: Pos, axis_x: bool, min_y: i32) -> Shape {
     let mut shape = Shape {
         axis_x,
@@ -148,7 +148,7 @@ fn rise(cell: &impl Fn(Pos) -> Cell, from: Pos, step: [i32; 2], width: i32) -> (
     (*HEIGHT.end(), portals)
 }
 
-/// The empty frame that fire at `pos` lights (`findEmptyPortalShape`): the x axis first.
+/// The empty frame that fire at `pos` lights: the x axis first.
 pub fn find_empty(cell: impl Fn(Pos) -> Cell, pos: Pos, min_y: i32) -> Option<Shape> {
     [true, false]
         .into_iter()

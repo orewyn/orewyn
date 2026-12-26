@@ -1,4 +1,4 @@
-//! `Column.scan`: the ends of the run of blocks that holds a position.
+//! The ends of the run of blocks that holds a position.
 
 use super::region::Region;
 use super::registry::State;

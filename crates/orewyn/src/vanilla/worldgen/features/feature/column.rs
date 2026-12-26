@@ -17,7 +17,7 @@ pub struct Column {
     prioritize_tip: bool,
 }
 
-/// `BlockColumnFeature.truncate`: takes blocks off the layers from one end.
+/// Takes blocks off the layers from one end.
 fn truncate(heights: &mut [i32], total: i32, new_height: i32, prioritize_tip: bool) {
     let mut remove = total - new_height;
     let mut order: Vec<usize> = (0..heights.len()).collect();

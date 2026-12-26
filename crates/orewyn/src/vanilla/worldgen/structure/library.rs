@@ -94,7 +94,7 @@ impl Library {
         Ok(t)
     }
 
-    /// `getBoundingBox` of a non-empty element placed at `pos`.
+    /// The bounding box of a non-empty element placed at `pos`.
     ///
     /// # Errors
     /// When a template cannot be read.
@@ -123,8 +123,7 @@ impl Library {
         })
     }
 
-    /// `getShuffledJigsawBlocks`: the jigsaws of an element at `pos`, shuffled, then ordered
-    /// by selection priority.
+    /// The jigsaws of an element at `pos`, shuffled, then ordered by selection priority.
     ///
     /// # Errors
     /// When a template cannot be read.
@@ -171,7 +170,7 @@ impl Library {
         })
     }
 
-    /// `getMaxSize`: the tallest element of a pool.
+    /// The tallest element of a pool.
     ///
     /// # Errors
     /// When a pool or a template cannot be read.

@@ -1,6 +1,6 @@
-//! Vanilla's `BucketItem`: an empty bucket takes up the source that the player looks at, and a
-//! bucket of water or lava puts a source down. Vanilla's `BottleItem` fills a glass bottle
-//! from the water source that the player looks at, which stays.
+//! An empty bucket takes up the source that the player looks at, and a bucket of water or lava puts
+//! a source down. A glass bottle fills a glass bottle from the water source that the player looks
+//! at, which stays, as in vanilla.
 
 use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
 use orewyn_shared::world::ticks::{Reaction, Released};
@@ -106,7 +106,7 @@ pub(crate) fn bottle(w: &World<'_>, front: Pos) -> Used {
     }
 }
 
-/// Vanilla's `SolidBucketItem` at `pos`: powder snow goes into air only.
+/// A bucket of a solid at `pos`: powder snow goes into air only.
 fn snow(w: &World<'_>, pos: Pos) -> Option<Done> {
     if !w.flag(w.view.state(pos)?, flag::AIR) {
         return None;
@@ -157,7 +157,7 @@ pub(super) struct Done {
     pub(super) mob: Option<&'static str>,
 }
 
-/// What vanilla's `pickupBlock` leaves at `pos`, and the bucket that it fills.
+/// What picking up leaves at `pos`, and the bucket that it fills.
 fn fill(w: &World<'_>, pos: Pos) -> Option<Done> {
     let state = w.get(pos);
     let air = w.data.air;
@@ -200,7 +200,7 @@ fn fill(w: &World<'_>, pos: Pos) -> Option<Done> {
     })
 }
 
-/// Vanilla's `emptyContents` at `pos`, if the block there can take the fluid.
+/// Empties the bucket at `pos`, if the block there can take the fluid.
 fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
     let state = w.view.state(pos)?;
     let source = Fluid::source(kind);

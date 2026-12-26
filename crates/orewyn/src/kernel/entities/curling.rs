@@ -26,8 +26,8 @@ impl Entity {
 }
 
 impl State {
-    /// What is left of a hit of `amount` on `id`: a rolled up armadillo takes less, as
-    /// `Armadillo.hurtServer`.
+    /// What is left of a hit of `amount` on `id`: a rolled up armadillo takes less, as vanilla
+    /// does.
     pub(super) fn past_shell(&self, id: EntityId, amount: f32) -> f32 {
         if self.entities.all.get(&id).is_some_and(Entity::is_curled) {
             ((amount - 1.0) / 2.0).max(0.0)
@@ -72,7 +72,7 @@ impl State {
 }
 
 impl State {
-    /// An armadillo drops a scute on its own, as `Armadillo.customServerAiStep`.
+    /// An armadillo drops a scute on its own, as vanilla does.
     pub(super) fn shed_scute(&mut self, world: &str, at: [f64; 3]) {
         if !self.rules_of(world).bool(MOB_DROPS) {
             return;

@@ -1,5 +1,5 @@
-//! The search of `locate poi` (vanilla's `findClosestWithType`): the point of the blocks
-//! nearest in a straight line, at most [`REACH`] blocks away.
+//! The search of `locate poi`: the point of the blocks nearest in a straight line, at most
+//! [`REACH`] blocks away.
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::poi::{Point, poi_types};

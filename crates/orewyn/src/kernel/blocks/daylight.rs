@@ -1,4 +1,4 @@
-//! The clock of daylight detectors, as vanilla's `DaylightDetectorBlockEntity`.
+//! The clock of daylight detectors, as vanilla does.
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};

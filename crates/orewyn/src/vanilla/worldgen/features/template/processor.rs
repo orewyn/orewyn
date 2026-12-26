@@ -50,12 +50,12 @@ pub(in crate::vanilla::worldgen::features) enum Processor {
 }
 
 impl Processor {
-    /// `evaluatesEntirePieceState`: it sees the whole piece, not only the chunk's part.
+    /// It sees the whole piece, not only the chunk's part.
     pub(super) fn needs_whole_piece(&self) -> bool {
         matches!(self, Self::Capped { .. })
     }
 
-    /// `processBlock`: the block to place, or `None` to skip it.
+    /// The block to place, or `None` to skip it.
     pub(super) fn process(
         &self,
         ctx: &mut Ctx,
@@ -117,7 +117,7 @@ impl Processor {
         }
     }
 
-    /// `finalizeProcessing`: only `capped` does something with the whole list.
+    /// Only `capped` does something with the whole list.
     pub(super) fn finish(
         &self,
         ctx: &mut Ctx,

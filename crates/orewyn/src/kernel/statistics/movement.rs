@@ -1,4 +1,4 @@
-//! The distance and jump counters, by the rules of vanilla's `ServerPlayer`.
+//! The distance and jump counters, by vanilla's rules.
 
 use orewyn_shared::world::physics::BlockReader as _;
 

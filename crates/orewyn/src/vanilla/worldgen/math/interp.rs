@@ -21,7 +21,7 @@ where
     p0 + alpha * (p1 - p0)
 }
 
-/// `Mth.lerp2` on floats.
+/// Bilinear interpolation on floats.
 #[must_use]
 pub fn lerp2<T>(a1: T, a2: T, x00: T, x10: T, x01: T, x11: T) -> T
 where
@@ -30,7 +30,7 @@ where
     lerp(a2, lerp(a1, x00, x10), lerp(a1, x01, x11))
 }
 
-/// `Mth.lerp3` on floats.
+/// Trilinear interpolation on floats.
 #[must_use]
 #[allow(
     clippy::too_many_arguments,

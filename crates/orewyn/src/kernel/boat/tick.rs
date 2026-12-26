@@ -11,7 +11,7 @@ use crate::model::DismountReason;
 
 /// Ticks under water until a boat throws its riders off.
 const DROWNS_AFTER: u32 = 60;
-/// Where a rider's feet are below its seat (`Player.getVehicleAttachmentPoint`).
+/// Where a rider's feet are below its seat.
 const SEAT_DROP: f64 = 0.6;
 
 impl State {
@@ -146,7 +146,7 @@ impl State {
     }
 }
 
-/// Where the feet of the rider in `seat` of `aboard` riders are (`getPassengerAttachmentPoint`).
+/// Where the feet of the rider in `seat` of `aboard` riders are.
 fn seat_of(
     kind: orewyn_shared::world::BoatKind,
     [x, y, z]: [f64; 3],

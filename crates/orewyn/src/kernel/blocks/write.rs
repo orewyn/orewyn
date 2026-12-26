@@ -91,7 +91,7 @@ impl<'a> Editor<'a> {
         }
     }
 
-    /// Vanilla's `updateFromNeighbourShapes`, which, unlike [`Self::shaped`], may give air.
+    /// The state as its neighbours shape it, which, unlike [`Self::shaped`], may give air.
     pub(crate) fn shaped_or_air(&mut self, pos: Pos, mut state: u32) -> u32 {
         for side in Side::SHAPE_ORDER {
             let air = self.chunks.air();
@@ -110,7 +110,7 @@ impl<'a> Editor<'a> {
         state
     }
 
-    /// Vanilla's `setBlock`, with the hooks of the old and the new block.
+    /// Sets a block as vanilla does, with the hooks of the old and the new block.
     pub(crate) fn change(&mut self, pos: Pos, state: u32, flags: Flags) -> bool {
         let Some(old) = self.chunks.set_block(pos, state) else {
             return false;

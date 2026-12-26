@@ -93,9 +93,8 @@ impl State {
         }
     }
 
-    /// The source of a command that a click on the sign at `pos` runs, as vanilla's
-    /// `SignBlockEntity.createCommandSourceStack`: the player at the middle of the sign, as
-    /// an operator of level 2, with nothing said.
+    /// The source of a command that a click on the sign at `pos` runs, as vanilla does: the player
+    /// at the middle of the sign, as an operator of level 2, with nothing said.
     pub(super) fn sign_source(&self, player: EntityId, pos: [i32; 3]) -> Source {
         Source {
             level: SIGN_LEVEL,

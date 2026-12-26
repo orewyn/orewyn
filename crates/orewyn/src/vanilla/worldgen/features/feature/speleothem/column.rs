@@ -38,7 +38,7 @@ impl Cluster {
         })
     }
 
-    /// `placeColumn`: `spot` is the distance from the centre and the chance of a speleothem.
+    /// Places a column: `spot` is the distance from the centre and the chance of a speleothem.
     pub(super) fn column(&self, ctx: &mut Ctx, pos: [i32; 3], spot: (i32, f64), draw: Draw) {
         let (distance, chance) = spot;
         let Some(scanned) = self.surfaces(ctx.region, pos) else {
@@ -157,7 +157,7 @@ impl Cluster {
         }
     }
 
-    /// `getSpeleothemHeight`: longer near the centre.
+    /// Longer near the centre.
     fn length(&self, ctx: &mut Ctx, distance: i32, density: f32, max: i32) -> i32 {
         if ctx.random.next_float() > density {
             return 0;
@@ -173,7 +173,7 @@ impl Cluster {
         ))
     }
 
-    /// `canPlacePool`: stone or water on every side and below, and no water above.
+    /// Stone or water on every side and below, and no water above.
     fn can_hold_pool(&self, ctx: &Ctx, pos: [i32; 3]) -> bool {
         let [x, y, z] = pos;
         let state = ctx.region.get(x, y, z);

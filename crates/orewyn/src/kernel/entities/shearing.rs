@@ -1,6 +1,5 @@
-//! What shears and a brush take from a mob, as `Shearable` and `Armadillo.brushOffScute` of
-//! 26.4.1: by hand (`handwork`) or from a dispenser
-//! ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
+//! What shears and a brush take from a mob, as in vanilla 26.4.1: by hand (`handwork`) or from a
+//! dispenser ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 //!
 //! A shorn sheep grows its wool back when it eats (`grazing`).
 //!

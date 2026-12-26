@@ -2,14 +2,11 @@
 //! order of the `minecraft:entity_type` registry (the index is the protocol
 //! ID).
 //!
-//! The numbers come from the server jar: a program that bootstraps the
-//! registries and prints `clientTrackingRange()`, `updateInterval()` and
-//! `trackDeltas()` of each `EntityType`. A test holds the names and the order
-//! to `reports/registries.json`.
+//! The numbers are the tracking range, update interval and velocity flag of each entity type, as in
+//! vanilla. A test holds the names and the order to `reports/registries.json`.
 //!
-//! ponytail: copied by hand, so a version change means running that program
-//! again; let `cargo xtask extract-data` write the numbers as a report and
-//! load them from there.
+//! ponytail: a table in the source, so a version change means updating it; let `cargo xtask
+//! extract-data` write the numbers as a report and load them from there.
 
 use super::kind::KindInfo;
 

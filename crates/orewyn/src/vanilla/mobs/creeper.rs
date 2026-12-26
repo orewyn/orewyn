@@ -1,7 +1,7 @@
-//! `vanilla:mobs/creeper`, as `Creeper` of 26.4.1. The fuse counts in its mind; the
-//! explosion and the flint and steel are the kernel's.
+//! `vanilla:mobs/creeper`, as in vanilla 26.4.1. The fuse counts in its mind; the explosion and the
+//! flint and steel are the kernel's.
 //!
-//! `ponytail:` no `LeapAtTargetGoal`, and no cloud of its own effects after the explosion.
+//! `ponytail:` it does not leap at its target, and no cloud of its own effects after the explosion.
 //! Upgrade path: issue 1287's leap, and the clouds of lingering potions.
 
 use orewyn_shared::world::mobs::Monster;

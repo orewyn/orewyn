@@ -93,6 +93,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
             "model",
             "plugin",
             "plugin::contracts",
+            "storage::file",
             "telemetry",
             "version",
         ],

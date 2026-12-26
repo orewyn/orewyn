@@ -29,7 +29,7 @@ impl EndGateway {
 }
 
 impl EndGateway {
-    /// `EndGatewayFeature.place`.
+    /// Places an end gateway.
     pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
         if !frame(ctx, origin) {
             return false;

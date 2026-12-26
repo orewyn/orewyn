@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::model::item::ItemStack;
 use crate::model::{EntityLook, Hooked, Text};
 
-/// An angle in degrees as the protocol's byte, vanilla's `Mth.packDegrees`.
+/// An angle in degrees as the protocol's byte.
 #[allow(
     clippy::cast_possible_truncation,
     reason = "Java floors to an int and keeps the low byte"

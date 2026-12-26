@@ -1,6 +1,5 @@
-//! Pathfinding with vanilla's node types, maluses and A* (the classes
-//! `WalkNodeEvaluator`, `SwimNodeEvaluator`, `FlyNodeEvaluator` and
-//! `PathFinder` of 26.4.1), as a batched service on the pool
+//! Pathfinding with vanilla's node types, maluses and A* for walking, swimming and flying mobs, as
+//! in 26.4.1, as a batched service on the pool
 //! ([ADR-0165](../../../../docs/adr/ADR-0165-pathfinding-as-a-batched-service.md)).
 //!
 //! The world is read through [`PathWorld`]. [`find_path`] runs one search;

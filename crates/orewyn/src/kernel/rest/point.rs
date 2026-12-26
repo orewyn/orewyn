@@ -87,8 +87,8 @@ impl State {
     /// A place to stand by a bed or an anchor: the first free one around it, on its own
     /// level or one below, and else on top of it.
     ///
-    /// `ponytail:` vanilla orders the places by the bed's and the sleeper's direction and
-    /// reads collision shapes. Upgrade path: `bedStandUpOffsets` and the shapes of physics.
+    /// `ponytail:` vanilla orders the places by the bed's and the sleeper's direction and reads
+    /// collision shapes. Upgrade path: vanilla's order of places and the shapes of physics.
     pub(super) fn beside(&self, world: &str, pos: Pos, facing: Option<Side>) -> [f64; 3] {
         let foot = facing.map(|f| f.opposite().from(pos));
         let around = std::iter::once(pos).chain(foot).flat_map(|at| {

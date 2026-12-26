@@ -8,10 +8,9 @@ use super::rail::{self, Kind, Rail};
 use super::{Cart, HEIGHT, WIDTH, block_of};
 use crate::kernel::chunks::WorldChunks;
 
-/// The least motion that the physics did not allow, which counts as a collision
-/// (`Mth.equal`).
+/// The least motion that the physics did not allow, which counts as a collision.
 const BLOCKED: f64 = 1.0e-5;
-/// The square of the length below which `Entity.move` may leave a cart where it is.
+/// The square of the length below which a move may leave a cart where it is.
 const SHORT: f64 = 1.0e-7;
 /// Vanilla's `0.95f` as a double.
 const AIR_DRAG: f64 = 0.95_f32 as f64;
@@ -37,7 +36,7 @@ pub(super) struct Ride<'a> {
 }
 
 impl Ride<'_> {
-    /// `Entity.move`: collides with the blocks, and stops the speed on the axes that hit.
+    /// Collides with the blocks, and stops the speed on the axes that hit.
     fn travel(&self, cart: &mut Cart, motion: [f64; 3]) {
         let body = Aabb::of_entity(cart.position, WIDTH, HEIGHT);
         let moved = self
@@ -82,7 +81,7 @@ impl Ride<'_> {
         factor.map_or(1.0, f64::from)
     }
 
-    /// `comeOffTrack`.
+    /// A cart that is off the rails.
     pub(super) fn off_rails(&self, cart: &mut Cart) {
         let max = cart.max_speed(self.water);
         let [x, y, z] = cart.velocity;
@@ -96,7 +95,7 @@ impl Ride<'_> {
         }
     }
 
-    /// `moveAlongTrack`.
+    /// A cart that runs along a rail.
     pub(super) fn along(&self, cart: &mut Cart, pos: Pos, track: &Rail) {
         // A rail catches a cart, however far it fell onto it.
         cart.stand();

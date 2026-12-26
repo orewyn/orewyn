@@ -66,7 +66,7 @@ impl State {
         let gliding = self.body(owner).stance.gliding;
         let mut position = at.block();
         if gliding {
-            // Vanilla's `getHandHoldingItemAngle` of the main hand.
+            // The side of the main hand, as in vanilla.
             let yaw = f64::from((at.yaw + 90.0) * super::launch::RADIANS);
             position[0] += ASIDE * f64::from(cos(yaw));
             position[2] += ASIDE * f64::from(sin(yaw));

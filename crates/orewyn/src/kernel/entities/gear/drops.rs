@@ -1,4 +1,4 @@
-//! What of its gear a mob drops on death, as `Mob.dropCustomDeathLoot` of 26.4.1.
+//! What of its gear a mob drops on death, as vanilla does.
 
 use orewyn_shared::world::ticks::TickRandom;
 

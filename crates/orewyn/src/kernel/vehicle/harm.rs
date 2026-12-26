@@ -1,4 +1,4 @@
-//! One harm to a boat or a cart (`VehicleEntity.hurtServer`).
+//! One harm to a boat or a cart.
 
 use crate::kernel::store::EntityId;
 

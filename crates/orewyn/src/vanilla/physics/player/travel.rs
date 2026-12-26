@@ -7,7 +7,7 @@ use super::{FLY_SPEED, Step, size};
 /// The attributes of a player.
 pub(super) const GRAVITY: f64 = 0.08;
 
-/// `computeModifiedFriction` without a modifier: as vanilla rounds it.
+/// Friction without a modifier, rounded as vanilla does.
 fn drag(friction: f32) -> f32 {
     (1.0 - (1.0 - friction)).clamp(0.0, 1.0)
 }
@@ -26,7 +26,7 @@ impl Step<'_> {
         }
     }
 
-    /// `moveRelative`: adds the input, turned to the yaw.
+    /// Adds the input, turned to the yaw.
     pub(super) fn push(&mut self, speed: f32, [side, ahead]: [f32; 2]) {
         let flight = self.body.flight.filter(|_| !self.body.swims);
         let up = f64::from(flight.unwrap_or(0.0));

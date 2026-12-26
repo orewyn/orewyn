@@ -1,4 +1,4 @@
-//! The fields of every entity (`Entity.saveWithoutId`).
+//! The fields of every entity.
 
 use crate::wire::{Nbt, NbtCompound};
 

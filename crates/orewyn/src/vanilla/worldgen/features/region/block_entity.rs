@@ -15,7 +15,7 @@ impl ChunkData {
         self.block_entities.iter().map(|(pos, data)| (*pos, data))
     }
 
-    /// What `setBlock` does to the block entity at `pos`: a block with one gets a new one, and
+    /// What setting a block does to the block entity at `pos`: a block with one gets a new one, and
     /// any other block removes what was there.
     pub(super) fn replace_block_entity(&mut self, pos: [i32; 3], new: Option<&Compound>) {
         match new {
@@ -31,16 +31,15 @@ impl ChunkData {
 }
 
 impl Region {
-    /// `getBlockEntity`, to fill it. [`Self::set`] makes the block entity, so set the block
-    /// first.
+    /// The block entity, to fill it. [`Self::set`] makes the block entity, so set the block first.
     pub fn block_entity_mut(&mut self, x: i32, y: i32, z: i32) -> Option<&mut Compound> {
         self.chunk_mut((x >> 4, z >> 4))?
             .block_entities
             .get_mut(&[x, y, z])
     }
 
-    /// `loadWithComponents`: loads `data`, such as the NBT of a template block, into the block
-    /// entity at a position. False when the block there has none.
+    /// Loads `data`, such as the NBT of a template block, into the block entity at a position.
+    /// False when the block there has none.
     pub fn load_block_entity(&mut self, x: i32, y: i32, z: i32, data: &Compound) -> bool {
         let Some(entity) = self.block_entity_mut(x, y, z) else {
             return false;
@@ -49,7 +48,7 @@ impl Region {
         true
     }
 
-    /// `BaseSpawner.setEntityId`.
+    /// Sets the mob of a spawner.
     pub fn set_spawner_mob(&mut self, [x, y, z]: [i32; 3], mob: &str) {
         if let Some(entity) = self.block_entity_mut(x, y, z) {
             let id = Compound::from([("id".into(), Tag::String(mob.into()))]);
@@ -58,8 +57,7 @@ impl Region {
         }
     }
 
-    /// `RandomizableContainer.setBlockEntityLootTable`: the loot table that fills the
-    /// container when it is first opened, with its seed.
+    /// The loot table that fills the container when it is first opened, with its seed.
     pub fn set_loot(&mut self, [x, y, z]: [i32; 3], table: &str, seed: i64) {
         if let Some(entity) = self.block_entity_mut(x, y, z) {
             // A container with a loot table saves no items.

@@ -1,5 +1,5 @@
-//! The skeleton trap: a horse that a strike left behind springs when a player comes close,
-//! into four skeletons on four horses, as vanilla's `SkeletonTrapGoal`.
+//! The skeleton trap: a horse that a strike left behind springs when a player comes close, into
+//! four skeletons on four horses, as vanilla does.
 //!
 //! `ponytail:` the helmets and bows of the skeletons are never enchanted, and the riders
 //! stay mounted only until something moves them. Upgrade path: the difficulty's gear

@@ -1,5 +1,5 @@
-//! The scheduled tick of fire: vanilla's `FireBlock.tick`. It ages, burns out, burns its
-//! neighbours and catches in the air around them.
+//! The scheduled tick of fire, as in vanilla. It ages, burns out, burns its neighbours and catches
+//! in the air around them.
 
 use std::collections::BTreeMap;
 

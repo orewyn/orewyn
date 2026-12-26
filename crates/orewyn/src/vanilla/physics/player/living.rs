@@ -9,7 +9,7 @@ use super::fluids::Wet;
 use crate::vanilla::physics::VanillaPhysics;
 
 impl Step<'_> {
-    /// `AbstractFish.travelInWater`, after what its move control adds upwards.
+    /// The move of a fish in water, after what its move control adds upwards.
     pub(super) fn swim(&mut self, input: [f32; 2]) {
         self.body.velocity[1] += f64::from(self.body.flight.unwrap_or(0.0));
         self.push(0.01, input);
@@ -19,9 +19,8 @@ impl Step<'_> {
         self.body.fall = 0.0;
     }
 
-    /// One tick of a living entity that is no player: it has no keys to sneak,
-    /// sprint or swim with, and keeps its pose.
-    /// `Squid.travel`: it only moves; out of water gravity pulls it straight down.
+    /// One tick of a living entity that is no player: it has no keys to sneak, sprint or swim with,
+    /// and keeps its pose. A squid only moves; out of water gravity pulls it straight down.
     pub(super) fn drift(&mut self) {
         if !self.wet.in_water() {
             let y = self.body.velocity[1];

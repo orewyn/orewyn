@@ -7,9 +7,8 @@ use crate::kernel::tick::State;
 use crate::model::{Structure, StructureMode, StructureSettings};
 
 impl State {
-    /// Loads for the block at `pos`; the message key of how it went. A structure of another
-    /// size than the block shows is not placed yet: the block takes its size, as vanilla's
-    /// `placeStructureIfSameSize` does.
+    /// Loads for the block at `pos`; the message key of how it went. A structure of another size
+    /// than the block shows is not placed yet: the block takes its size, as vanilla does.
     pub(super) fn load_structure(
         &mut self,
         world: &str,

@@ -1,5 +1,5 @@
-//! The engine as the [`LiveBlocks`] of `orewyn:block-behaviour/api`: the running world calls
-//! these hooks, and the engine acts on it through [`LevelHost`].
+//! The engine as the [`LiveBlocks`] of `orewyn:block-behaviour/api`: the running world calls these
+//! hooks, and the engine acts on it through [`LevelHost`].
 
 mod analog;
 mod comparators;
@@ -63,7 +63,7 @@ impl RedstoneLive {
         self
     }
 
-    /// The strongest signal that a neighbour gives `pos` (`getBestNeighborSignal`).
+    /// The strongest signal that a neighbour gives `pos`.
     pub fn best_neighbor_signal(&self, level: &mut dyn BlockLevel, pos: Pos) -> u8 {
         self.engine
             .best_neighbor_signal(&self.host(level), block_pos(pos), Wires::Signal)

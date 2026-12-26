@@ -68,6 +68,8 @@ pub enum Setting {
 /// What plugins read of the day clock and the dimension of a world.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct WorldClock {
+    /// Ticks that the world has run.
+    pub game: u64,
     /// The time of day over all days.
     pub day: u64,
     /// Ticks of day time for each tick of the world.
@@ -149,21 +151,23 @@ impl Worlds {
         let Ok(mut all) = self.clocks.write() else {
             return;
         };
-        let (day, rate, paused) = (time.day, time.rate, time.paused);
+        let (game, day, rate, paused) = (time.game, time.day, time.rate, time.paused);
         let same = |old: &WorldClock| {
-            (old.day, old.rate.to_bits(), old.paused) == (day, rate.to_bits(), paused)
+            (old.game, old.day) == (game, day)
+                && (old.rate.to_bits(), old.paused) == (rate.to_bits(), paused)
                 && old.dimension == dimension
         };
         if all.get(id).is_some_and(same) {
             return;
         }
         if let Some(old) = all.get_mut(id) {
-            (old.day, old.rate, old.paused) = (day, rate, paused);
+            (old.game, old.day, old.rate, old.paused) = (game, day, rate, paused);
             if old.dimension != dimension {
                 dimension.clone_into(&mut old.dimension);
             }
         } else {
             let clock = WorldClock {
+                game,
                 day,
                 rate,
                 paused,

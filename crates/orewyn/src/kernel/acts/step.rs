@@ -74,15 +74,14 @@ impl Acts {
 }
 
 impl State {
-    /// A player lands after falling `fallen` blocks: farmland turns to dirt, as vanilla's
-    /// `FarmBlock.fallOn`.
+    /// A player lands after falling `fallen` blocks: farmland turns to dirt, as vanilla does.
     ///
     /// `ponytail:` players only. Upgrade path: the fall of the other entities.
     pub(crate) fn trample(&mut self, player: EntityId, at: [f64; 3], fallen: f64) {
         if fallen <= 0.5 || !self.cfg.parts.on(Part::Growth) {
             return;
         }
-        // The block 0.2 below the feet, vanilla's `getOnPos`.
+        // The block 0.2 below the feet.
         #[allow(
             clippy::cast_possible_truncation,
             reason = "a block coordinate; saturates"

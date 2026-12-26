@@ -1,5 +1,5 @@
-//! What a player looks at, as vanilla's `getPlayerPOVHitResult` finds it: the first block on the
-//! line from the eyes, or the first fluid source too.
+//! What a player looks at, as vanilla finds it: the first block on the line from the eyes, or the
+//! first fluid source too.
 
 // ponytail: the collision shapes stand for the outline shapes, which the data report does not
 // have, and a block without a collision box counts as a whole cube.

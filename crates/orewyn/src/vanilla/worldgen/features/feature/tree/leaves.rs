@@ -1,5 +1,5 @@
-//! `TreeFeature.updateLeaves` and `StructureTemplate.updateShapeAtEdge`: the distance of the
-//! leaves around the logs, then the shape updates where the tree meets what is around it.
+//! The distance of the leaves around the logs, then the shape updates where the tree meets what is
+//! around it.
 
 mod shape;
 
@@ -68,8 +68,8 @@ pub(super) fn update(p: &mut Placer) {
     update_edges(p, &shape);
 }
 
-/// `updateShapeAtEdge`: for each face of the tree, the block inside and then the block outside
-/// take the shape the other gives them.
+/// For each face of the tree, the block inside and then the block outside take the shape the other
+/// gives them.
 fn update_edges(p: &mut Placer, shape: &Shape) {
     shape.for_all_faces(|at, towards| {
         update_at(p, at, towards);

@@ -14,7 +14,7 @@ use common::building::{joined, start};
 
 use crate::mobs_hurt::{config, next, spawned};
 
-/// The metadata of `Mob`: its flags, and of `AgeableMob`: whether it is a baby.
+/// The metadata of a mob: its flags, and whether it is a baby.
 const MOB_FLAGS: u8 = 15;
 const BABY: u8 = 16;
 /// The bit of the flames in the shared flags.

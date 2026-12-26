@@ -1,4 +1,4 @@
-//! Where a walking search starts (`WalkNodeEvaluator.getStart`).
+//! Where a walking search starts.
 
 use orewyn_shared::world::BlockPos;
 
@@ -60,7 +60,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         kind != PathType::Open && self.malus(kind) >= 0.0
     }
 
-    /// `getStartNode`: the node at `pos` with its own type and cost.
+    /// The node at `pos` with its own type and cost.
     pub(super) fn start_node(&mut self, pos: BlockPos) -> u32 {
         let kind = self.kind_at(pos);
         let malus = self.malus(kind);

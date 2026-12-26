@@ -3,16 +3,13 @@
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
-mod behaviour;
 mod bench;
 mod capture;
 mod cargo_orewyn;
 mod check;
-mod client;
 mod codegen;
 mod commit_msg;
 mod compare;
-mod components;
 mod contracts;
 mod docs;
 mod engine_plugins;
@@ -32,7 +29,6 @@ pub(crate) mod reference;
 mod replay;
 mod selector;
 mod skills;
-mod slime_tool;
 mod standards;
 mod templates;
 mod upgrades;
@@ -69,12 +65,6 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
-  client-check --accept-eula [options]
-                          drive the real Minecraft client on an instance and write a report with screenshots
-                          (--java <path>, --out <dir>, --step <name>, --version <id>)
-  screenshot --accept-eula [options]
-                          join a running offline instance as orewyn_camera and save a screenshot
-                          (--address <host:port>, --out <png>, --follow, --distance <chunks>, --java, --version)
   compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
@@ -85,22 +75,6 @@ tasks:
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
-  behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
-  path-record [options]      ask the mobs of the vanilla server for the paths of tests/path
-  ray-record [options]       ask vanilla's clip what the rays of tests/rays hit
-  ai-record [options]        play the goal and brain cases on the vanilla server's classes
-  movement-record [options]  walk the movement cases in --dir with the vanilla player and write their recordings
-  combat-record [options]    fight the combat cases in the vanilla server and write their recordings
-  food-record [options]      starve, feed and heal a vanilla player and write the recordings
-  anvil-record [options]     work the anvil cases on a vanilla anvil and write the recordings
-  falling-record [options]   drop the falling block cases in the vanilla server and write their recordings
-  lightning-record [options] strike lightning in the vanilla server and write the recordings
-  projectile-record [options]  throw the projectile cases in the vanilla server and write their recordings
-      --accept-eula       accept the Minecraft EULA (required)
-      --version <id>, --java <path>  as for capture
-  slime-tool [--java <path>] fetch the Slime tool that the tests of slime:storage check against
-  components-record [options] record what vanilla saves and sends for each item component
-      --version <id>, --java <path>  as for extract-data
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
       --accept-eula       accept the Minecraft EULA (required)
       --version <id>      one old version instead of the fixed list
@@ -133,28 +107,13 @@ fn main() -> Result<()> {
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
-        "behaviour-record" => behaviour::run(rest),
-        "movement-record" => behaviour::movement(rest),
-        "path-record" => behaviour::path(rest),
-        "ray-record" => behaviour::rays(rest),
-        "ai-record" => behaviour::ai(rest),
-        "falling-record" => behaviour::falling(rest),
-        "lightning-record" => behaviour::lightning(rest),
-        "projectile-record" => behaviour::projectile(rest),
-        "combat-record" => behaviour::combat(rest),
-        "food-record" => behaviour::food(rest),
-        "anvil-record" => behaviour::anvil(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),
         "selector-record" => selector::run(rest),
-        "components-record" => components::run(rest),
-        "slime-tool" => slime_tool::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
-        "client-check" => client::run(rest),
-        "screenshot" => client::screenshot(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),

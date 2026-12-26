@@ -1,4 +1,4 @@
-//! The ten obsidian spikes of the central island, as `EndSpikeFeature` computes them.
+//! The ten obsidian spikes of the central island, computed as vanilla does.
 //!
 //! The `end_spike` feature places them; the dragon fight (milestone 0.3.6) needs the same list to
 //! reset their crystals.
@@ -11,7 +11,7 @@ use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 /// The distance of each spike from the origin, in blocks.
 const DISTANCE: f64 = 42.0;
 
-/// `EndSpikeFeature.EndSpike`.
+/// One obsidian spike.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct EndSpike {
     /// The block X of the axis.
@@ -27,7 +27,7 @@ pub struct EndSpike {
 }
 
 impl EndSpike {
-    /// `isCenterWithinChunk`: whether the axis is in the chunk of the block `(x, z)`.
+    /// Whether the axis is in the chunk of the block `(x, z)`.
     #[must_use]
     pub fn is_center_within_chunk(&self, x: i32, z: i32) -> bool {
         x >> 4 == self.center_x >> 4 && z >> 4 == self.center_z >> 4
@@ -47,8 +47,7 @@ impl EndSpike {
     }
 }
 
-/// `EndSpikeFeature.getSpikesForLevel`: the spikes of a world seed, in vanilla's order (around
-/// the circle).
+/// The spikes of a world seed, in vanilla's order (around the circle).
 #[must_use]
 pub fn spikes(seed: i64) -> [EndSpike; 10] {
     let key = LegacyRandom::new(seed).next_long() & 0xFFFF;

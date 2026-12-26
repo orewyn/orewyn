@@ -1,5 +1,4 @@
-//! A disc that a player puts into a jukebox or takes out of it by hand, as vanilla's
-//! `JukeboxBlock` does.
+//! A disc that a player puts into a jukebox or takes out of it by hand, as vanilla does.
 
 use orewyn_shared::world::behaviour::Pos;
 

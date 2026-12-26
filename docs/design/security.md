@@ -37,9 +37,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- [#1832](https://github.com/orewyn/orewyn/issues/1832): joins and leaves share a queue that one player can fill.
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
-- [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
 - [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
 - [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
 - [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
@@ -88,6 +86,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/movement_budget.rs`, [ADR-0533](../adr/ADR-0533-a-budget-for-the-collision-work-of-moves.md)): the blocks that the collision check reads for one player in one tick have a budget, whatever the number of move packets. A move over it is refused and the player held.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit.
 - **test** (`crates/orewyn/tests/it/action_share.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): at most 1,024 actions of one player wait in the action queue. What is over it is dropped, so one player's flood costs no other player an action.
+- **test** (`crates/orewyn/tests/it/action_share.rs`): what clients say of themselves in play shares a queue with joins and leaves. At most 64 such changes of one player wait in it, and those of all players take at most half of it, so a flood drops changes and no leave ([ADR-0612](../adr/ADR-0612-client-changes-have-a-share-of-the-presence-queue.md)).
 - **test** (`wire/nbt/read/tests.rs`): one NBT value from the network takes at most 2 MiB of decoded memory, counted as vanilla does.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
 
@@ -172,7 +171,7 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
-- **test** (`crates/orewyn/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0611](../adr/ADR-0611-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
+- **test** (`crates/orewyn/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
 - **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
@@ -346,6 +345,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ### Files and paths
 
+- **test** (`crates/orewyn/tests/it/templates.rs`): a plugin writes an export or a saved template only to a new path under `exports/`, so it cannot put a file where the instance reads one ([ADR-0613](../adr/ADR-0613-plugins-write-files-only-under-exports.md)). **review**: a plugin package is read up to 256 MiB and a recording that `orewyn replay` reads up to 1 GiB.
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.
@@ -478,3 +478,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | `host:commands/run.resolve`, a new host import: a plugin resolves selectors, positions and rotations for a source | It needs `host:commands/run`. The words are at most 32 KiB and are read by the readers of typed commands; a selector needs a level of 2 and the level is capped as for `run`; it counts in the same 32 levels and 65,536 a tick; the answer holds the UUID, type and position of what matches, copied into the plugin against its memory and deadline; nothing is queued past the tick or logged; no key or listener ([ADR-0598](../adr/ADR-0598-a-plugin-resolves-words-of-its-own.md)). |
 | 2026-12-26 | `host:commands/run` gives a line the level 3 or 4 of the operator who typed the plugin command | Only for the same plugin, sender and tick, capped by the level the player has when the line runs; the number of a waiting command now gives its level only to its own plugin and sender. A player below level 3 types nothing that raises a level, and a saved source loses it with the tick. A plugin with the permission could run a line of its own choosing as that operator while they use one of its commands, so approving `host:commands/run` for a plugin trusts it with what its operator users may do ([ADR-0600](../adr/ADR-0600-a-plugin-runs-a-line-at-the-sender-s-level.md)). |
 | 2026-12-26 | The findings that the review of 2026-12-22 left open ([#291](https://github.com/orewyn/orewyn/issues/291)) | Each has a limit and a test: the share of the action queue for each player, the size and rate of plugin log lines, the permissions of the plugin cache directory; the budget of network NBT was already built. Nothing new waits on a peer, no config key ([ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)). |
+| 2026-12-26 | `host:players/state.online` and `host:worlds/read.seed` and `game-time`, three new host imports | They need `host:players/state` or `host:worlds/read`; the last two take a live world handle, `online` returns 8 bytes for each player online; the seed lets a plugin work out terrain and ores, which the admin grants with the permission; no queue, listener or config key; nothing is logged ([ADR-0610](../adr/ADR-0610-a-plugin-reads-who-is-online-and-a-world-s-seed-and-age.md)). |

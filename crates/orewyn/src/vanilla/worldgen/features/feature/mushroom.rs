@@ -57,7 +57,7 @@ impl Mushroom {
         true
     }
 
-    /// `isValidPosition`.
+    /// Whether a mushroom may stand here.
     fn fits(&self, ctx: &mut Ctx, origin: [i32; 3], height: i32) -> bool {
         let [x, y, z] = origin;
         if y < ctx.region.min_y() + 1
@@ -147,7 +147,7 @@ fn with_faces(ctx: &Ctx, state: State, faces: &[(&str, bool)]) -> State {
     })
 }
 
-/// `placeMushroomBlock`: only into air or a block that mushrooms replace.
+/// Only into air or a block that mushrooms replace.
 fn grow(ctx: &mut Ctx, [x, y, z]: [i32; 3], state: State) {
     let here = ctx.region.get(x, y, z);
     let shared = &ctx.region.shared;

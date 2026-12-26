@@ -119,7 +119,6 @@ Steps 1 and 2 bring orewyn level with Java. Step 4 passes the minimum and step 6
 ### 0. Measure in the gate
 
 - A benchmark of the terrain step over a fixed set of chunks, with instructions, allocations and bytes for each chunk. Gate on instructions and allocations, which do not depend on the machine's load. Report the time.
-- Keep the Java program in `crates/orewyn/reference/`, so that the ratio can be measured again. Its counterpart is the ignored test `terrain_time`, which fills the same chunks.
 
 ### 1. Ore veins on demand
 

@@ -63,8 +63,7 @@ impl Variants {
         Ok(Self(all))
     }
 
-    /// `VariantUtils.selectVariantToSpawn`: one of the variants of the highest priority that
-    /// holds in the biome.
+    /// One of the variants of the highest priority that holds in the biome.
     pub(super) fn pick(
         &self,
         kind: &str,

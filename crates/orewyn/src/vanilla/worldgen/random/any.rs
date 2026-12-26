@@ -6,7 +6,7 @@ use super::{
     XoroshiroRandom,
 };
 
-/// `WorldgenRandom.Algorithm`.
+/// Which random algorithm a world uses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Algorithm {
     /// `java.util.Random`'s generator.

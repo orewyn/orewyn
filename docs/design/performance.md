@@ -460,13 +460,7 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
 
-**Against vanilla.** `reference/JavaBench.java` in `orewyn::vanilla::worldgen` runs the vanilla 26.4.1 classes over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. Run it with Java 25 after `cargo xtask extract-data`:
-
-```sh
-CP=".cache/versions/<version>/server-<version>.jar:$(find .cache/libraries -name '*.jar' | tr '\n' ':')"
-javac -cp "$CP" -d /tmp/jb crates/orewyn/reference/vanilla/JavaBench.java
-java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
-```
+**Against vanilla.** A Java program ran vanilla 26.4.1 over the same work (noise biomes, block biomes, carvers, density, aquifer, ore veins, surface rules, heightmaps; no features, light or scheduling), JIT warm, and the `terrain_time` test fills the same chunks (seed 1, areas of 8 by 8). Back to back on one core of the same machine: vanilla about 11 ms and 1.3 MB allocated for a chunk, orewyn about 5 ms and 2.8 MB. **`vanilla:overworld` terrain is a little over 2 times as fast as vanilla, and allocates a little over 2 times as much.** The ratio depends on the host: on a 2.3 GHz machine vanilla took about 10 ms. The [target of the overworld milestone](../milestones/overworld.md) is at least 2 times less than vanilla in both, so time meets it on this host and allocation does not. The program is not in the repository.
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
@@ -482,7 +476,7 @@ Before, a chunk took about 240 ms of one core, because each request decorated 9 
 
 ### Lighting, chunk packets and region files
 
-Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is the 26.4.1 classes on JDK 25, JIT warm, on the same bytes.
+Measured in December 2026 on one core of a 4-core container, on 36 chunks of seed 1 terrain with no features, release build. Java is vanilla 26.4.1 on JDK 25, JIT warm, on the same bytes.
 
 | Work for one chunk | orewyn | Java | orewyn before |
 |---|---|---|---|
@@ -497,7 +491,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. `OREWYN_CHUNK_DUMP=<directory>` makes `light_cost` write the terrain for `crates/orewyn/reference/vanilla/LightBench.java`, which is run as `JavaBench` above with `<directory>/<place>.bin 60 [together]`.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time.
 
 | Light for one chunk | orewyn | Vanilla, one run | Vanilla, one at a time | orewyn before ADR-0182 |
 |---|---|---|---|---|
@@ -505,7 +499,7 @@ Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-
 | Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
 | Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
 
-The chunk packet is measured on the same three places with `packet_cost` ([ADR-0183](../adr/ADR-0183-the-chunk-packet-leaves-out-the-open-sky.md)); `OREWYN_PACKET_DUMP=<directory>` writes the packets for `crates/orewyn/reference/net/DeflateBench.java` (`java DeflateBench.java <directory>/<place>.packets 200`).
+The chunk packet is measured on the same three places with `packet_cost` ([ADR-0183](../adr/ADR-0183-the-chunk-packet-leaves-out-the-open-sky.md)).
 
 | Chunk packet | Ocean | Land | Coast |
 |---|---|---|---|

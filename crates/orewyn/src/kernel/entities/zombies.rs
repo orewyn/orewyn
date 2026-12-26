@@ -1,5 +1,5 @@
-//! What the kernel does for zombies: the babies and door breakers among new ones, what
-//! `summon` says of them, and the doors that they break, as `Zombie` and `BreakDoorGoal` of 26.4.1.
+//! What the kernel does for zombies: the babies and door breakers among new ones, what `summon`
+//! says of them, and the doors that they break, as in vanilla 26.4.1.
 
 use std::collections::BTreeMap;
 

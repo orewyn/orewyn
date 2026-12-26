@@ -9,6 +9,7 @@ mod events;
 mod listing;
 mod login;
 mod meter;
+mod presence;
 mod shares;
 
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
@@ -25,7 +26,6 @@ use tokio::sync::{Notify, mpsc};
 use uuid::Uuid;
 
 use crate::model::action::Acted;
-use crate::model::client_info::ClientChange;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::world::PlayerCommand;
 use crate::telemetry::Instruments;
@@ -68,7 +68,7 @@ pub struct EdgeEvents {
 }
 
 /// The actions that the edge has queued, for a reader that waits between its ticks.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Acts {
     queued: AtomicU64,
     /// The count at the last drain that left none.
@@ -76,6 +76,8 @@ struct Acts {
     /// The player events queued and not yet taken in.
     presence: AtomicU64,
     shares: Shares,
+    /// The places of client changes in the presence queue.
+    changes: Shares,
     reader: OnceLock<Thread>,
 }
 
@@ -97,7 +99,14 @@ pub fn edge_channel(
     let said = cookies::Said::default();
     let bell = Bell::default();
     let meters = Meters::default();
-    let acts = Arc::<Acts>::default();
+    let acts = Arc::new(Acts {
+        queued: AtomicU64::new(0),
+        seen: AtomicU64::new(0),
+        presence: AtomicU64::new(0),
+        shares: Shares::actions(),
+        changes: Shares::changes(presence_capacity),
+        reader: OnceLock::new(),
+    });
     (
         EdgeLink {
             presence: presence_tx,
@@ -191,8 +200,10 @@ impl EdgeLink {
     /// Queues an action as it is: a replayed one keeps its recorded arrival.
     pub(super) fn queue_action(&self, acted: Acted) {
         if let Err(TrySendError::Full(refused)) = self.actions.try_send(acted) {
-            self.acts.shares.give_back([&refused]);
-            self.acts.shares.tell_full();
+            self.acts.shares.give_back([refused.uuid]);
+            if self.acts.shares.tell_full() {
+                tracing::warn!("the client action queue is full; actions are dropped");
+            }
         }
         self.bell.notify_one();
         self.acts.queued.fetch_add(1, Ordering::Release);
@@ -205,25 +216,5 @@ impl EdgeLink {
     #[must_use]
     pub fn meter(&self, uuid: Uuid) -> Meter {
         self.meters.open(uuid)
-    }
-
-    /// Tells the kernel that a player's client changed.
-    pub fn client(&self, uuid: Uuid, change: ClientChange) {
-        self.presence_event(EdgeEvent::Client { uuid, change });
-    }
-
-    /// Tells the kernel that a player left.
-    pub fn left(&self, uuid: Uuid) {
-        self.presence_event(EdgeEvent::Left { uuid });
-    }
-
-    fn presence_event(&self, event: EdgeEvent) {
-        // Counted first: an action sent after this event must find it counted.
-        self.acts.presence.fetch_add(1, Ordering::Release);
-        if let Err(TrySendError::Full(_)) = self.presence.try_send(event) {
-            self.acts.presence.fetch_sub(1, Ordering::Release);
-            tracing::error!("the kernel did not take a player event; the player list may be wrong");
-        }
-        self.bell.notify_one();
     }
 }

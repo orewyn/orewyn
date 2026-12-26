@@ -1,5 +1,5 @@
 # One stored component a line: its name, a space, its value as SNBT. Each component that
-# clients are sent has at least one. `cargo xtask components-record` writes recorded.txt.
+# clients are sent has at least one. recorded.txt holds what vanilla made of each.
 max_stack_size 16
 max_damage 250
 damage 3

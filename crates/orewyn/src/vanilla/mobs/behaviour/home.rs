@@ -1,5 +1,5 @@
-//! Going home, as `Bee.BeeGoToHiveGoal` and `BeeEnterHiveGoal` of 26.4.1: with nectar, at
-//! night, in rain, or after three minutes without nectar, to the nearest hive with room.
+//! Going home, as vanilla does: with nectar, at night, in rain, or after three minutes without
+//! nectar, to the nearest hive with room.
 //!
 //! `ponytail:` it remembers no hive beyond its last look, and no list of hives that it
 //! cannot reach. Upgrade path: `hive_pos` of the mob and vanilla's blacklist.

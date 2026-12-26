@@ -17,7 +17,7 @@ fn can_turn(w: &World<'_>, pos: Pos, state: State, side: Side) -> bool {
         || w.prop(next, "half") != w.prop(state, "half")
 }
 
-/// Vanilla's `getStairsShape`.
+/// The shape of stairs beside their neighbours.
 fn shape(w: &World<'_>, pos: Pos, state: State) -> &'static str {
     let facing = look::parse(w.prop(state, "facing"));
     let half = w.prop(state, "half");

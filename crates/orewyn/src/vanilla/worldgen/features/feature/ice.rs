@@ -12,7 +12,7 @@ fn is(region: &Region, [x, y, z]: [i32; 3], name: &str) -> bool {
     region.shared.registry.name(region.get(x, y, z)) == name
 }
 
-/// `BlueIceFeature`: a patch of blue ice on packed ice under water.
+/// A patch of blue ice on packed ice under water.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let below = Dir::Down.from(origin);
     if origin[1] > SEA_LEVEL - 1

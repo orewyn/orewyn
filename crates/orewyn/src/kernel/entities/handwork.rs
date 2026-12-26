@@ -1,5 +1,5 @@
-//! What a player takes from a mob with the item in hand: shears, a brush, a bucket or a bowl
-//! (the `mobInteract` of each in 26.4.1, and the shears of `Entity.interact`).
+//! What a player takes from a mob with the item in hand: shears, a brush, a bucket or a bowl (as in
+//! vanilla 26.4.1).
 //!
 //! `ponytail:` a brown mooshroom eats no flower, so its stew is never suspicious. Upgrade path:
 //! the food of a mooshroom.
@@ -154,9 +154,8 @@ impl State {
         }
     }
 
-    /// Gives `result` for one of the empty vessels in `slot`, as vanilla's
-    /// `ItemUtils.createFilledResult`. Creative mode keeps the vessel, and with `once` gets
-    /// no second `result`.
+    /// Gives `result` for one of the empty vessels in `slot`, as vanilla does. Creative mode keeps
+    /// the vessel, and with `once` gets no second `result`.
     fn fill(&mut self, player: EntityId, slot: usize, result: &str, once: bool) {
         let kind = self.inventories.data.table.get(result);
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {

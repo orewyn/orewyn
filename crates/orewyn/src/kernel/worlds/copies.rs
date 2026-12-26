@@ -22,16 +22,27 @@ pub struct Catalog {
     pub max_saved: usize,
 }
 
-/// Checks the folder that a new template is written to: a relative path inside the working
-/// folder that holds nothing yet, so that a plugin can never overwrite files.
+/// The folder of the working folder that a plugin writes files to
+/// ([ADR-0613](../../../../../docs/adr/ADR-0613-plugins-write-files-only-under-exports.md)).
+const EXPORTS: &str = "exports";
+
+/// Checks the path that a plugin writes a new template or export to: inside `exports/`, so
+/// that it cannot put a file where the instance reads one, and holding nothing yet, so that
+/// it can never overwrite files.
 ///
 /// # Errors
 ///
-/// An absolute path, a `..`, or a folder that is not empty.
+/// A path outside `exports/`, a `..`, or a folder that is not empty.
 pub fn check_template_path(path: &str) -> Result<(), String> {
     let p = Path::new(path);
-    if path.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_))) {
-        return Err(format!("`{path}` is not a relative path without `..`"));
+    let mut parts = p.components();
+    let inside = parts.next() == Some(Component::Normal(EXPORTS.as_ref()))
+        && parts.clone().next().is_some()
+        && parts.all(|c| matches!(c, Component::Normal(_)));
+    if !inside {
+        return Err(format!(
+            "`{path}` is not a path inside `{EXPORTS}/` without `..`"
+        ));
     }
     let empty = match std::fs::read_dir(p) {
         Ok(mut entries) => entries.next().is_none(),

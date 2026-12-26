@@ -1,5 +1,4 @@
-//! Copper golem statues: a click changes the pose, and an axe wakes a golem that has not
-//! weathered (`CopperGolemStatueBlock`).
+//! Copper golem statues: a click changes the pose, and an axe wakes a golem that has not weathered.
 //! Otherwise an axe scrapes or unwaxes it, and honeycomb waxes it, as any copper.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};

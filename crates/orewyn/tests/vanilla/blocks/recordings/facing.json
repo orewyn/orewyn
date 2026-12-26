@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[0,1,1,"minecraft:end_rod[facing=north]"]],
  [[-1,1,2,"minecraft:lightning_rod[facing=west,powered=false,waterlogged=false]"]],

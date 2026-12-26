@@ -83,7 +83,7 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    /// `isSignalSource`, of the blocks that the engine knows.
+    /// Whether the block gives a signal, of the blocks that the engine knows.
     ///
     /// Upgrade path: add them with their signal.
     pub(crate) fn is_signal_source(self) -> bool {

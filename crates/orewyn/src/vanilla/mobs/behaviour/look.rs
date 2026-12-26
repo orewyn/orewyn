@@ -1,4 +1,4 @@
-//! Looking, as `LookAtPlayerGoal` and `RandomLookAroundGoal` of 26.4.1.
+//! Looking, as vanilla does.
 
 use std::f64::consts::TAU;
 

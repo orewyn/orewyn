@@ -5,8 +5,8 @@ use super::holder::Holder;
 use super::hopper::{fill_from, gather};
 use crate::kernel::minecart::{HEIGHT, WIDTH, block_of};
 
-/// One tick of the hopper cart `cart` (`MinecartHopper.tryConsumeItems`): one move each tick,
-/// with no wait, unless an activator rail stopped it.
+/// One tick of the hopper cart `cart`: one move each tick, with no wait, unless an activator rail
+/// stopped it.
 pub(super) fn tick_cart<S: Store>(store: &mut S, cart: u64) {
     let Some([x, y, z]) = store.chunks().and_then(|c| c.carts.enabled_hopper(cart)) else {
         return;

@@ -1,4 +1,4 @@
-//! The boat that a dispenser puts on water (`PlaceBoatDispenseBehavior`).
+//! The boat that a dispenser puts on water.
 
 use orewyn_shared::world::BoatKind;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};

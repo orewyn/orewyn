@@ -40,7 +40,7 @@ impl Ore {
         })
     }
 
-    /// `checkAirExposure`.
+    /// Whether an ore next to air is skipped.
     fn check_air_exposure(
         &self,
         region: &Region,
@@ -63,7 +63,7 @@ impl Ore {
         })
     }
 
-    /// `ScatteredOreFeature.place`.
+    /// Places a scattered ore vein.
     pub(super) fn place_scattered(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
         let tries = ctx.random.next_int_bounded(self.size + 1);
         for i in 0..tries {
@@ -87,7 +87,7 @@ impl Ore {
         true
     }
 
-    /// `OreFeature.place`.
+    /// Places an ore vein.
     pub(super) fn place(&self, ctx: &mut Ctx, origin: [i32; 3]) -> bool {
         let random = &mut *ctx.random;
         let dir = random.next_float() * std::f32::consts::PI;

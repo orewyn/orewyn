@@ -1,4 +1,4 @@
-//! The head of an extended piston (`PistonHeadBlock`).
+//! The head of an extended piston.
 
 use orewyn_shared::world::BlockPos;
 
@@ -17,7 +17,7 @@ impl Redstone {
             && b.facing == head.facing
     }
 
-    /// `canSurvive`: behind it is its base, or the arm that still moves.
+    /// Behind it is its base, or the arm that still moves.
     fn head_survives<H: Host>(&self, h: &H, pos: BlockPos, head: &Info) -> bool {
         let base = h.state(offset(pos, head.facing.opposite()));
         let b = self.table.info(base);

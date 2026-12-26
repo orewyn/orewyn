@@ -1,4 +1,4 @@
-//! The wait for the next egg, as `Chicken.aiStep`: 5 to 10 minutes, for a grown one.
+//! The wait for the next egg, as vanilla does: 5 to 10 minutes, for a grown one.
 
 use orewyn_shared::world::ticks::TickRandom;
 

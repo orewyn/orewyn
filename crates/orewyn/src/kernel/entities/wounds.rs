@@ -1,5 +1,5 @@
-//! What hits left of a vanilla mob that acts: its health, its panic, its death and what it
-//! drops, as `LivingEntity.die` of 26.4.1. The hits are [`blow`].
+//! What hits left of a vanilla mob that acts: its health, its panic, its death and what it drops,
+//! as vanilla does. The hits are [`blow`].
 
 use crate::kernel::entities::Role;
 

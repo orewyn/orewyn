@@ -1,4 +1,4 @@
-//! The four rails: shapes, support, power and the detector (`BaseRailBlock` and its classes).
+//! The four rails: shapes, support, power and the detector.
 
 mod connect;
 mod power;
@@ -18,7 +18,7 @@ use crate::vanilla::redstone::{
 const DETECTOR_TICKS: u32 = 20;
 
 impl Redstone {
-    /// `onPlace` of a rail that was not there before.
+    /// A rail was placed where there was none.
     pub(crate) fn rail_placed<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let powered = self.has_neighbor_signal(h, pos);
         let state = self.place_rail(h, pos, powered, true);
@@ -38,7 +38,7 @@ impl Redstone {
             || shape.ascends().is_some_and(|d| !holds(offset(pos, d)))
     }
 
-    /// `neighborChanged` of a rail.
+    /// A neighbour of a rail changed.
     pub(crate) fn rail_neighbor_changed<H: Host>(
         &self,
         h: &mut H,
@@ -65,7 +65,7 @@ impl Redstone {
         }
     }
 
-    /// `affectNeighborsAfterRemoval` of a rail.
+    /// A rail was removed.
     pub(crate) fn rail_removed<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
         if i.shape.ascends().is_some() {
             h.update_neighbors(offset(pos, Direction::Up), i.block);
@@ -76,7 +76,7 @@ impl Redstone {
         }
     }
 
-    /// `checkPressed` of a detector rail.
+    /// Checks whether a cart presses a detector rail.
     fn check_detector<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         if !h.is_face_sturdy(offset(pos, Direction::Down), Direction::Up, Support::Rigid) {

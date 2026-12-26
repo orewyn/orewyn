@@ -35,7 +35,7 @@ pub(crate) fn fall_if_free(w: &World<'_>, pos: Pos) -> Reaction {
     }
 }
 
-/// Whether a block falls through the state (`FallingBlock.isFree`).
+/// Whether a block falls through the state.
 fn is_free(w: &World<'_>, state: State) -> bool {
     w.flag(state, flag::AIR | flag::LIQUID | flag::REPLACEABLE) || w.tagged(state, "fire")
 }
@@ -53,7 +53,7 @@ fn water(w: &World<'_>, state: State) -> bool {
     w.flag(state, flag::FLUID) && !w.flag(state, flag::LAVA)
 }
 
-/// The sides where water sets powder (`touchesLiquid`; vanilla looks below only from water).
+/// The sides where water sets powder (vanilla looks below only from water).
 const WET_SIDES: [Side; 5] = [Side::Up, Side::North, Side::South, Side::West, Side::East];
 
 /// Whether powder at `pos` turns into concrete, when `neighbour` gives what is on a side.
@@ -106,14 +106,14 @@ impl Family for ConcretePowder {
     }
 }
 
-/// Whether the falling block `falling` can take the place of `there`
-/// (`canBeReplaced` with an empty hand).
+/// Whether the falling block `falling` can take the place of `there` (replaceable with an empty
+/// hand).
 fn gives_way(w: &World<'_>, there: State) -> bool {
     w.flag(there, flag::REPLACEABLE)
         && (w.name(there) != "minecraft:snow" || w.prop(there, "layers") == "1")
 }
 
-/// What a falling block does after its move (`FallingBlockEntity.tick`).
+/// What a falling block does after its move.
 pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landing {
     let Fall { pos, state, .. } = *fall;
     let [x, y, z] = pos;
@@ -138,7 +138,7 @@ pub(crate) fn land(w: &World<'_>, fall: &Fall, random: &mut TickRandom) -> Landi
     let Some(mut state) = worn(w, state, fall.distance, random) else {
         return Landing::Break;
     };
-    // A suspicious block always breaks (`disableDrop`).
+    // A suspicious block always breaks.
     if w.is(state, "BrushableBlock") || !(gives_way(w, there) && held && stands) {
         return Landing::Break;
     }

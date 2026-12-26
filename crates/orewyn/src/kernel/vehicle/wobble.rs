@@ -1,4 +1,4 @@
-//! How a hit shakes a boat or a cart and when it breaks it (`VehicleEntity.hurtServer`).
+//! How a hit shakes a boat or a cart and when it breaks it.
 
 use crate::model::{Metadata, MetadataValue};
 

@@ -30,7 +30,7 @@ pub fn structures_opaque(data: &ChunkStructures) -> Vec<u8> {
     encode_to_vec(&NbtCompound::new().with("structures", Nbt::Compound(structures)))
 }
 
-/// `ChunkPos.pack`.
+/// A chunk position as one `long`.
 fn packed(x: i32, z: i32) -> i64 {
     i64::from(x.cast_unsigned()) | (i64::from(z) << 32)
 }

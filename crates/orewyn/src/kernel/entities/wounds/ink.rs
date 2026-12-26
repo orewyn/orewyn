@@ -1,8 +1,7 @@
-//! A squid that a player hurts squirts ink, and a glow squid goes dark, as
-//! `Squid.hurtServer` and `GlowSquid.hurtServer` of 26.4.1.
+//! A squid that a player hurts squirts ink, and a glow squid goes dark, as vanilla does.
 //!
-//! `ponytail:` the server keeps no tilt of a squid's body, so the ink leaves against the way
-//! that it swam. Upgrade path: `xBodyRot` of `Squid.aiStep`.
+//! `ponytail:` the server keeps no tilt of a squid's body, so the ink leaves against the way that
+//! it swam. Upgrade path: keep the tilt of the body.
 
 use orewyn_shared::world::ticks::TickRandom;
 

@@ -156,8 +156,8 @@ impl Holder {
         }
     }
 
-    /// A crafter takes an item only into the enabled slot that holds the fewest of it, so
-    /// that hoppers fill a recipe evenly (`CrafterBlockEntity.canPlaceItem`).
+    /// A crafter takes an item only into the enabled slot that holds the fewest of it, so that
+    /// hoppers fill a recipe evenly.
     fn spreads_to(&self, slot: usize, stack: &ItemStack) -> bool {
         let enabled = |i: usize| self.disabled & 1 << i == 0;
         let Some(held) = &self.slots[slot] else {

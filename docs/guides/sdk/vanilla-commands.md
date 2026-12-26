@@ -12,7 +12,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Who runs it, as whom and where | `cmd.source()`, `cmd.executor()`, `cmd.world()`, `cmd.position()`, `cmd.rotation()` | |
 | Answer and result | the return value, `cmd.reply`, `cmd.set_result`; `cmd.succeed` for a command that changed something, which the operators and the log hear | |
 | Running another command | `cmd.run`, `ctx.run_command`, `#[orewyn::command_ran]` | Levels 3 and 4 only for a sender who has them and typed the command, in the same tick |
-| Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>`; its name with `ctx.player_name` | Everyone, with no argument: [#1733](https://github.com/orewyn/orewyn/issues/1733) |
+| Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>`; its name with `ctx.player_name` | Everyone, with no argument: `ctx.online_players` |
 | Targets that are other entities | only the plugin's own (`ctx.teleport_entity`, `ctx.remove_entity`) | [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 
 ## Command by command
@@ -45,7 +45,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `kill` | `ctx.damage_player` with `generic_kill` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 | `locate` | `ctx.locate_structure` | Biomes and points of interest: [#1742](https://github.com/orewyn/orewyn/issues/1742) |
 | `loot` | `ctx.roll_loot`, `give_items`, `set_slot` | Context and drops: [#1746](https://github.com/orewyn/orewyn/issues/1746) |
-| `me`, `msg`, `say` | `ctx.tell_styled` to each player | Everyone: [#1733](https://github.com/orewyn/orewyn/issues/1733) |
+| `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
 | `particle` | `ctx.particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file | [#1743](https://github.com/orewyn/orewyn/issues/1743) |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
@@ -54,7 +54,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `ride` | none | [#1735](https://github.com/orewyn/orewyn/issues/1735) |
 | `rotate` | `ctx.teleport` for players | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 | `scoreboard`, `trigger` | only what one player sees (`ctx.sidebar`, `below_name`, `list_scores`) | [#1724](https://github.com/orewyn/orewyn/issues/1724) |
-| `seed` | none | [#1741](https://github.com/orewyn/orewyn/issues/1741) |
+| `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
 | `spectate` | none | [#1734](https://github.com/orewyn/orewyn/issues/1734) |
@@ -66,7 +66,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
 | `tick` | `ctx.tick_rate` reads the rate | [#1739](https://github.com/orewyn/orewyn/issues/1739) |
-| `time` | `ctx.world_time`, `world_clock`, `set_world_time` | `pause`, `resume`, `rate`: [#1740](https://github.com/orewyn/orewyn/issues/1740) |
+| `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time` | `pause`, `resume`, `rate`: [#1740](https://github.com/orewyn/orewyn/issues/1740) |
 | `waypoint` | none | [#1737](https://github.com/orewyn/orewyn/issues/1737) |
 | `weather` | `ctx.weather`, `set_world_weather` | |
 | `worldborder` | `ctx.world_border`, `set_border_center`, `set_border_size`, `set_border_harm` | |

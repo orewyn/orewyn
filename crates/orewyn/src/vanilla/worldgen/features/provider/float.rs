@@ -36,7 +36,7 @@ pub enum FloatProvider {
     },
 }
 
-/// `ClampedNormalFloat.sample`.
+/// A normal draw, clamped.
 pub fn clamped_normal<R: RandomSource>(
     random: &mut R,
     mean: f32,

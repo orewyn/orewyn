@@ -21,8 +21,8 @@ const BESIDE: f64 = 0.4375 + HALF;
 const EPSILON: f64 = 1.0e-7;
 
 impl State {
-    /// Vanilla's `HoneyBlock.isSlidingDown`, for a player that moved down to `at` in the air.
-    /// Tells the advancements of the slide.
+    /// Whether a player slides down honey, for a player that moved down to `at` in the air. Tells
+    /// the advancements of the slide.
     pub(super) fn slid_down(&mut self, player: EntityId, at: [f64; 3]) -> bool {
         let Some(pos) = self.honey_beside(player, at) else {
             return false;

@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:bee_nest[facing=west,honey_level=0]": {"conductor":true,"sturdy":262143,"instrument":4,"analog":0,"push":"push_pull","fixed":false,"entity":true},
  "minecraft:bee_nest[facing=west,honey_level=5]": {"conductor":true,"sturdy":262143,"instrument":4,"analog":5,"push":"push_pull","fixed":false,"entity":true},

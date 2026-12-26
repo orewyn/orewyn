@@ -3,7 +3,7 @@
 
 use crate::world::behaviour::{Side, Sound};
 
-/// Vanilla's `setBlock` flags, which say what a block change sends.
+/// The update flags of a block change, which say what a block change sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Flags(u16);
 
@@ -85,7 +85,7 @@ pub struct Pistons {
     pub blocks: [u32; 2],
 }
 
-/// The block entity of `minecraft:moving_piston` (`PistonMovingBlockEntity`).
+/// The block entity of `minecraft:moving_piston`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Moving {
     /// The state that moves.

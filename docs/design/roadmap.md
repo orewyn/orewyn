@@ -39,7 +39,6 @@ The worlds milestones closed on 2026-12-23 with these open. The owner deferred s
 | Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
 | The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
 | Ruined portals cannot be lit. | [fluids and portals](../milestones/fluids-and-portals.md). |
-| No real vanilla client has checked world generation. | [Client check](../guides/client-check.md). |
 
 The worlds milestones overlap. Each prompt has a "Can start" section; in short:
 
@@ -58,7 +57,7 @@ The worlds milestones overlap. Each prompt has a "Can start" section; in short:
 
 Every milestone up to the stable release has a prompt. Those from the nether milestone on were written before the milestones under them were built. Before you start one:
 
-1. Read what the earlier milestones built, their reports and ADRs, and the vanilla classes of the current Java version.
+1. Read what the earlier milestones built, their reports and ADRs, and how vanilla of the current Java version behaves.
 2. Correct the prompt where they differ, in the first push of the milestone.
 3. Take its "Can start" section as the order. The groups name areas, and many milestones can run in parallel.
 4. Follow its "Shared and reused code" section ([principles](principles.md#reuse-and-repeatability)).
