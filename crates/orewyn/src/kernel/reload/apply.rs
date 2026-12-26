@@ -1,5 +1,6 @@
 //! Step 4 and 5 of a reload, on the tick thread, between two ticks.
 
+use crate::plugin::logs;
 use std::time::{Duration, Instant};
 
 use crate::plugin::{Manifest, PluginId};
@@ -59,7 +60,7 @@ impl State {
             span.record("otel.status_code", "ERROR");
             tracing::error!(
                 target: "orewyn::alert",
-                { exception.message = %why },
+                { exception.message = %logs::cut(why) },
                 "the reload was rolled back and nothing changed"
             );
         }

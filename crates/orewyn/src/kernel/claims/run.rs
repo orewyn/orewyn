@@ -1,6 +1,7 @@
 //! Gives what happened to the claimed blocks of each world to their plugins, in one call for
 //! each plugin and hook, in the same tick.
 
+use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::calls;
@@ -98,7 +99,9 @@ impl State {
         match result {
             Ok(done) => Some(done),
             Err(PluginFault::Failed(why)) => {
-                tracing::warn!(plugin.id = %slot.id(), exception.message = %why, "a block hook failed");
+                if let Some(why) = logs::quote(slot.id(), Quote::Fault, why) {
+                    tracing::warn!(plugin.id = %slot.id(), exception.message = %why, "a block hook failed");
+                }
                 None
             }
             Err(_) => None,

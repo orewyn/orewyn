@@ -1,6 +1,7 @@
 //! A plugin ID's copy, renewed after a trap, behind a lock that both the
 //! kernel (ticks) and callers of its contracts (provider calls) use.
 
+use crate::plugin::logs::{self, Quote};
 use std::sync::Arc;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput};
@@ -60,11 +61,14 @@ impl Cell {
     /// ([ADR-0062](../../docs/adr/ADR-0062-periodic-saves-for-trap-recovery.md)).
     pub(crate) fn renew(&mut self, why: &str) {
         self.traps.add();
-        tracing::warn!(
-            plugin.id = %self.shared.manifest.id,
-            exception.message = %why,
-            "the plugin trapped; starting a new copy"
-        );
+        let id = &self.shared.manifest.id;
+        if let Some(why) = logs::quote(id, Quote::Fault, why) {
+            tracing::warn!(
+                plugin.id = %id,
+                exception.message = %why,
+                "the plugin trapped; starting a new copy"
+            );
+        }
         self.copy = None;
         self.retry.succeeded();
         self.start_again();
@@ -106,7 +110,7 @@ impl Cell {
             .inspect_err(|e| {
                 tracing::error!(
                     plugin.id = %self.shared.manifest.id,
-                    exception.message = %e,
+                    exception.message = %logs::cut(e),
                     "a new copy did not start"
                 );
             })
@@ -129,11 +133,13 @@ impl Cell {
             }
             Err(e) => {
                 self.traps.add();
-                tracing::warn!(
-                    plugin.id = %id,
-                    exception.message = %e,
-                    "the restore after a trap failed; the copy starts empty"
-                );
+                if let Some(why) = logs::quote(id, Quote::Fault, e) {
+                    tracing::warn!(
+                        plugin.id = %id,
+                        exception.message = %why,
+                        "the restore after a trap failed; the copy starts empty"
+                    );
+                }
                 self.start_copy()
             }
         }
@@ -161,11 +167,14 @@ impl Cell {
             Ok(Some(state)) => self.saved = Some((version, state)),
             Ok(None) => {}
             Err(e) => {
-                tracing::warn!(
-                    plugin.id = %self.shared.manifest.id,
-                    exception.message = %e,
-                    "the periodic save failed; the previous save stays"
-                );
+                let id = &self.shared.manifest.id;
+                if let Some(why) = logs::quote(id, Quote::Fault, e) {
+                    tracing::warn!(
+                        plugin.id = %id,
+                        exception.message = %why,
+                        "the periodic save failed; the previous save stays"
+                    );
+                }
             }
         }
     }

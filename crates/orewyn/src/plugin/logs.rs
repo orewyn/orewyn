@@ -2,7 +2,9 @@
 //!
 //! A line has a size limit, and each plugin a number of lines of each level in a window of
 //! 10 seconds, so that a plugin cannot fill the log
-//! ([ADR-0306](../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)).
+//! ([ADR-0306](../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)). Its text in a
+//! line of the instance, such as its error, has the same limits
+//! ([ADR-0629](../../../../docs/adr/ADR-0629-limit-plugin-text-in-instance-lines.md)).
 
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};
@@ -24,16 +26,63 @@ const MESSAGE_BYTES: usize = 4096;
 /// flood of debug lines takes no warning with it.
 const LINES: u32 = 1000;
 
+/// The lines with the error of one plugin that the instance writes in a window. One error is
+/// enough to find a fault, and a plugin can fail in every tick.
+const FAULTS: u32 = 100;
+
+/// What a plugin's text is in a line of the instance. Each kind has its own window.
+#[derive(Clone, Copy)]
+pub(crate) enum Quote {
+    /// The error of a call that failed.
+    Fault,
+    /// What a command says to the console and the operators.
+    Report,
+}
+
+impl Quote {
+    /// The window, after those of the plugin's own five levels, and its lines.
+    fn window(self) -> (u8, u32) {
+        match self {
+            Self::Fault => (5, FAULTS),
+            Self::Report => (6, LINES),
+        }
+    }
+}
+
 /// The window of each plugin and level. The log is one for the process, and so are these.
 static WINDOWS: Mutex<BTreeMap<(String, u8), Window>> = Mutex::new(BTreeMap::new());
 
-fn admit(plugin: &str, level: u8) -> Pass {
+/// Whether the plugin may write one more line in this window. The first that may not is
+/// told as a warning.
+fn admit(plugin: &str, window: u8, lines: u32) -> bool {
     // The counts stay usable after a panic elsewhere.
-    let mut windows = WINDOWS.lock().unwrap_or_else(PoisonError::into_inner);
-    let window = windows
-        .entry((plugin.to_owned(), level.min(4)))
-        .or_default();
-    window.pass(Instant::now(), LINES)
+    let pass = WINDOWS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .entry((plugin.to_owned(), window))
+        .or_default()
+        .pass(Instant::now(), lines);
+    if pass == Pass::FirstRefusal {
+        tracing::warn!(
+            plugin.id = %plugin,
+            "the plugin writes too many log lines; some are left out"
+        );
+    }
+    pass == Pass::Yes
+}
+
+/// The text of `plugin` for a line of the instance, cut; `None` when the plugin is over its
+/// lines, and the instance then leaves the line out.
+pub(crate) fn quote(plugin: impl Display, kind: Quote, text: impl Display) -> Option<String> {
+    let (window, lines) = kind.window();
+    admit(&plugin.to_string(), window, lines).then(|| cut(text))
+}
+
+/// `text` cut as a plugin's own line is, for a line that cannot repeat without limit.
+pub(crate) fn cut(text: impl Display) -> String {
+    let text = text.to_string();
+    let (kept, mark) = bounded(&text);
+    format!("{kept}{mark}")
 }
 
 /// `message`, cut at a character so that it has at most [`MESSAGE_BYTES`], and the mark
@@ -74,16 +123,8 @@ pub fn line(plugin: impl Display, level: u8, message: &str) {
 /// Writes a line with attributes.
 pub(crate) fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttributes) {
     let plugin = plugin.to_string();
-    match admit(&plugin, level) {
-        Pass::Yes => {}
-        Pass::FirstRefusal => {
-            tracing::warn!(
-                plugin.id = %plugin,
-                "the plugin writes too many log lines; some are left out"
-            );
-            return;
-        }
-        Pass::No => return,
+    if !admit(&plugin, level.min(4), LINES) {
+        return;
     }
     let (message, cut) = bounded(message);
     let own: Option<&(dyn std::error::Error + 'static)> =

@@ -24,6 +24,7 @@ mod forged_events;
 mod grid;
 mod hostile;
 mod intake;
+mod log_text;
 mod login;
 mod machine;
 mod merge;

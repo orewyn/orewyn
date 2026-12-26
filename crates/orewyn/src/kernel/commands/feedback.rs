@@ -3,7 +3,9 @@
 //! ([commands guide](../../../../docs/guides/commands.md#what-operators-hear)).
 
 use crate::model::{PlayerCommand, Span, Style, Text};
+use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::game_rules::{LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK};
+use std::borrow::Cow;
 
 use super::{Heard, Source};
 use crate::kernel::store::EntityId;
@@ -40,13 +42,18 @@ impl State {
         if let Some(p) = to.player {
             self.send_command(p, PlayerCommand::Message(Text::plain(message)));
         } else {
-            if let Some(answer) = &mut self.consoles.answer {
-                if !answer.is_empty() {
-                    answer.push('\n');
-                }
-                answer.push_str(message);
-            }
+            self.add_answer(message);
             tracing::info!(target: "orewyn::console", "{message}");
+        }
+    }
+
+    /// Adds a line to the answer that a console waits for.
+    pub(super) fn add_answer(&mut self, message: &str) {
+        if let Some(answer) = &mut self.consoles.answer {
+            if !answer.is_empty() {
+                answer.push('\n');
+            }
+            answer.push_str(message);
         }
     }
 
@@ -85,7 +92,14 @@ impl State {
         let logged = by.player.is_some() || by.rcon;
         let name = self.source_name(by);
         if logged && self.rules_of(&by.world).bool(LOG_ADMIN_COMMANDS) {
-            tracing::info!(target: "orewyn::console", { plugin.id = plugin }, "[{name}: {message}]");
+            // The text of a plugin's command is cut and limited, the built-in one is not.
+            let line = match plugin {
+                Some(plugin) => logs::quote(plugin, Quote::Report, message).map(Cow::Owned),
+                None => Some(Cow::Borrowed(message)),
+            };
+            if let Some(line) = line {
+                tracing::info!(target: "orewyn::console", { plugin.id = plugin }, "[{name}: {line}]");
+            }
         }
         if !self.feedback_on(by) {
             return;
