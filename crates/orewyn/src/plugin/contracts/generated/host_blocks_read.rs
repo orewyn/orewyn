@@ -31,6 +31,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "height",
         "collide",
         "light",
+        "has-collision",
+        "rain",
         "block-entities",
         "fetch",
     ],
@@ -93,6 +95,18 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn light(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError>;
+    /// `has-collision`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn has_collision(&self, target: Handle, state: u32) -> Result<bool, ContractError>;
+    /// `rain`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn rain(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError>;
     /// `block-entities`.
     ///
     /// # Errors
@@ -162,6 +176,18 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.light(target, positions)
+    }
+    fn has_collision(&self, target: Handle, state: u32) -> Result<bool, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.has_collision(target, state)
+    }
+    fn rain(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.rain(target, positions)
     }
     fn block_entities(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         if !self.handles.is_valid(target) {
@@ -241,6 +267,20 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.light(target, positions).map(Value::from)
             }
+            "has-collision" => {
+                let mut a = Args::new("has-collision", args);
+                let target = a.handle()?;
+                let state = a.u32()?;
+                a.done()?;
+                self.0.has_collision(target, state).map(Value::from)
+            }
+            "rain" => {
+                let mut a = Args::new("rain", args);
+                let target = a.handle()?;
+                let positions = a.bytes()?;
+                a.done()?;
+                self.0.rain(target, positions).map(Value::from)
+            }
             "block-entities" => {
                 let mut a = Args::new("block-entities", args);
                 let target = a.handle()?;
@@ -317,6 +357,18 @@ impl BlocksRead for Proxy {
         from_value(
             self.0
                 .call("light", vec![Value::from(target), Value::from(positions)])?,
+        )
+    }
+    fn has_collision(&self, target: Handle, state: u32) -> Result<bool, ContractError> {
+        from_value(self.0.call(
+            "has-collision",
+            vec![Value::from(target), Value::from(state)],
+        )?)
+    }
+    fn rain(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
+        from_value(
+            self.0
+                .call("rain", vec![Value::from(target), Value::from(positions)])?,
         )
     }
     fn block_entities(&self, target: Handle, columns: Vec<u8>) -> Result<Vec<u8>, ContractError> {

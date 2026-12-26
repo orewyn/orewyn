@@ -9,6 +9,8 @@ package host:loot@0.1.0;
 ///
 /// orewyn:contract host
 interface tables {
+  use host:types/handles@0.2.0.{world-handle};
+
   /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
   /// without any edit.
   vanilla: func(table: string) -> result<string, string>;
@@ -22,4 +24,10 @@ interface tables {
   /// The stacks of one roll of `table` with the loot seed `seed` and no context,
   /// one line for each: the item, a tab, the count, a tab, the components as JSON.
   roll: func(table: string, seed: s64) -> result<string, string>;
+
+  /// One roll of `table` for a line in a world, as vanilla rolls a catch: `tool` is the rod,
+  /// packed as for `host:inventory` with one entry or none, `luck` the luck, `open-water`
+  /// whether the bobber is in open water and `x`, `y`, `z` its position. The answer is the
+  /// stacks, packed as for `host:inventory`, with slots from 0.
+  roll-fishing: func(target: world-handle, table: string, tool: list<u8>, luck: s32, open-water: bool, x: f64, y: f64, z: f64) -> result<list<u8>, string>;
 }
