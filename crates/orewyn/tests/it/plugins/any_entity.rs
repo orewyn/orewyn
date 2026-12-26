@@ -43,8 +43,9 @@ fn moved(of: &[Other], entity: i32, to: impl Fn((f64, f64, f64), f32) -> bool) -
 
 fn helmet(of: &[Other], entity: i32) -> bool {
     let worn = (5, Some(registry_id("item", "diamond_helmet")));
-    of.iter()
-        .any(|o| matches!(o, Other::Equipped { id, slots } if *id == entity && slots.contains(&worn)))
+    of.iter().any(
+        |o| matches!(o, Other::Equipped { id, slots } if *id == entity && slots.contains(&worn)),
+    )
 }
 
 fn removed(of: &[Other], entity: i32) -> bool {
@@ -88,7 +89,10 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
         health(s, cow, 3.0) && s.contains(&Other::Damaged(cow))
     })
     .await;
-    act(&instance, &mut ann, "equip @e[type=cow]", |s| helmet(s, cow)).await;
+    act(&instance, &mut ann, "equip @e[type=cow]", |s| {
+        helmet(s, cow)
+    })
+    .await;
     act(&instance, &mut ann, "push @e[type=cow]", |s| {
         moved(s, cow, |(_, y, _), _| y > 63.5)
     })

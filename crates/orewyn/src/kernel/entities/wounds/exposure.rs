@@ -228,7 +228,13 @@ impl State {
         }
     }
 
-    pub(in crate::kernel) fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {
+    pub(in crate::kernel) fn hurt_mob(
+        &mut self,
+        data: &CombatData,
+        id: EntityId,
+        kind: &str,
+        amount: f32,
+    ) {
         if let Some((mob, kind)) = self.mob_at(id).zip(data.kind(kind)) {
             let blow = Blow::new(id, Source::environment(kind), amount);
             self.wound(data, mob, &blow);

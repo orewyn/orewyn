@@ -3,8 +3,8 @@
 use orewyn_shared::world::physics::Drive;
 use uuid::Uuid;
 
-use crate::kernel::placed::PlacedEdit;
 use crate::kernel::Act;
+use crate::kernel::placed::PlacedEdit;
 use crate::model::Metadata;
 
 /// One change of an entity, applied at the end of a tick. The caller names entities by UUID.

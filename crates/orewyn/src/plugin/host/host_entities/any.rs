@@ -40,10 +40,7 @@ pub(crate) fn call(
                 Value::Bool(particles),
             ],
         ) => Act::Body(host_players::add_effect(
-            name,
-            *amplifier,
-            *duration,
-            *particles,
+            name, *amplifier, *duration, *particles,
         )?),
         ("remove-effect", [Value::Str(name)]) => {
             Act::Body(BodyChange::RemoveEffect(host_players::effect(name)?))

@@ -53,8 +53,8 @@ mod zombies;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
-pub(crate) use grids::Grids;
 pub use act::Act;
+pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
 use orewyn_shared::world::mobs::MobMind;

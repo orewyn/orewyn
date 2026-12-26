@@ -9,8 +9,8 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::{any, body, kind, living_kind, placed};
-use crate::plugin::host::host_players;
 use crate::plugin::host::host_npcs::{npc, pose};
+use crate::plugin::host::host_players;
 
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
@@ -195,12 +195,10 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let push = Act::Body(host_players::set_velocity([x, y, z])?);
             act(call, &uuid, None, push)
         }),
-        "set-attribute" => {
-            import.answer(|call, (uuid, name, value): (String, String, f64)| {
-                let set = Act::Body(host_players::set_attribute(&name, value)?);
-                act(call, &uuid, None, set)
-            })
-        }
+        "set-attribute" => import.answer(|call, (uuid, name, value): (String, String, f64)| {
+            let set = Act::Body(host_players::set_attribute(&name, value)?);
+            act(call, &uuid, None, set)
+        }),
         _ => return None,
     })
 }
