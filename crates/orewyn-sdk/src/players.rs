@@ -14,8 +14,6 @@
 //! # let _ = refresh;
 //! ```
 
-use alloc::format;
-use core::fmt::Display;
 
 mod effects;
 
@@ -47,30 +45,6 @@ pub struct Vitals {
     pub total_experience: u32,
 }
 
-fn vitals_of(text: &str) -> Vitals {
-    let mut v = Vitals::default();
-    for (key, value) in text.lines().filter_map(|l| l.split_once('=')) {
-        let number = value.parse().unwrap_or_default();
-        match key {
-            "health" => v.health = number,
-            "max-health" => v.max_health = number,
-            "absorption" => v.absorption = number,
-            "food" => v.food = value.parse().unwrap_or_default(),
-            "saturation" => v.saturation = number,
-            "level" => v.level = value.parse().unwrap_or_default(),
-            "progress" => v.progress = number,
-            "total" => v.total_experience = value.parse().unwrap_or_default(),
-            _ => {}
-        }
-    }
-    v
-}
-
-fn set_vital(player: PlayerHandle, key: &str, value: impl Display) -> Result<(), Error> {
-    let line = format!("{key}={value}");
-    Ok(change::set_vitals(player.to_wit(), &line)?)
-}
-
 impl Ctx {
     /// A player's health, food and experience, as the last tick left them.
     ///
@@ -78,7 +52,17 @@ impl Ctx {
     ///
     /// When the handle is stale or the permission is missing.
     pub fn vitals(&self, player: PlayerHandle) -> Result<Vitals, Error> {
-        Ok(vitals_of(&state::vitals(player.to_wit())?))
+        let v = state::vitals(player.to_wit())?;
+        Ok(Vitals {
+            health: v.health,
+            max_health: v.max_health,
+            absorption: v.absorption,
+            food: v.food,
+            saturation: v.saturation,
+            level: v.level,
+            progress: v.progress,
+            total_experience: v.total,
+        })
     }
 
     /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
@@ -87,7 +71,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the value is negative.
     pub fn set_health(&mut self, player: PlayerHandle, health: f32) -> Result<(), Error> {
-        set_vital(player, "health", health)
+        Ok(change::set_health(player.to_wit(), health)?)
     }
 
     /// Sets the food, 0 to 20.
@@ -96,7 +80,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the value is out of range.
     pub fn set_food(&mut self, player: PlayerHandle, food: u32) -> Result<(), Error> {
-        set_vital(player, "food", food)
+        Ok(change::set_food(player.to_wit(), food)?)
     }
 
     /// Sets the saturation, at most the food.
@@ -105,7 +89,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the value is negative.
     pub fn set_saturation(&mut self, player: PlayerHandle, saturation: f32) -> Result<(), Error> {
-        set_vital(player, "saturation", saturation)
+        Ok(change::set_saturation(player.to_wit(), saturation)?)
     }
 
     /// Sets the experience level.
@@ -114,7 +98,7 @@ impl Ctx {
     ///
     /// When the handle is stale.
     pub fn set_level(&mut self, player: PlayerHandle, level: u32) -> Result<(), Error> {
-        set_vital(player, "level", level)
+        Ok(change::set_level(player.to_wit(), level)?)
     }
 
     /// Sets the part of the next level, 0 to below 1.
@@ -123,7 +107,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the value is out of range.
     pub fn set_progress(&mut self, player: PlayerHandle, progress: f32) -> Result<(), Error> {
-        set_vital(player, "progress", progress)
+        Ok(change::set_progress(player.to_wit(), progress)?)
     }
 
     /// Gives experience points.
@@ -141,8 +125,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the attribute is none that can be set.
     pub fn attribute(&self, player: PlayerHandle, name: &str) -> Result<f64, Error> {
-        let value = state::attribute(player.to_wit(), name)?;
-        value.parse().map_err(|_| Error::from(value))
+        Ok(state::attribute(player.to_wit(), name)?)
     }
 
     /// Sets the base value of an attribute until it is reset or the player
@@ -158,8 +141,7 @@ impl Ctx {
         name: &str,
         value: f64,
     ) -> Result<(), Error> {
-        let value = format!("{value}");
-        Ok(change::set_attribute(player.to_wit(), name, &value)?)
+        Ok(change::set_attribute(player.to_wit(), name, value)?)
     }
 
     /// Gives an attribute its vanilla base value again.
@@ -183,7 +165,7 @@ impl Ctx {
         kind: &str,
         amount: f32,
     ) -> Result<(), Error> {
-        Ok(change::damage(player.to_wit(), kind, &format!("{amount}"))?)
+        Ok(change::damage(player.to_wit(), kind, amount)?)
     }
 
     /// Launches a player with `[x, y, z]` blocks per tick, each from -3.9 to
@@ -193,7 +175,6 @@ impl Ctx {
     ///
     /// When the handle is stale or a value is out of range.
     pub fn set_velocity(&mut self, player: PlayerHandle, [x, y, z]: [f64; 3]) -> Result<(), Error> {
-        let velocity = format!("{x} {y} {z}");
-        Ok(change::set_velocity(player.to_wit(), &velocity)?)
+        Ok(change::set_velocity(player.to_wit(), x, y, z)?)
     }
 }

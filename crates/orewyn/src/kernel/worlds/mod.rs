@@ -190,6 +190,7 @@ mod owned;
 mod permissions;
 mod placeholders;
 mod plugin_data;
+mod entity_reads;
 mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;

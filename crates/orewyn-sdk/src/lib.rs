@@ -113,6 +113,8 @@ pub mod placeholders;
 #[cfg(orewyn_worlds)]
 pub mod players;
 pub mod plugin;
+#[cfg(any(orewyn_worlds, test))]
+mod position;
 pub mod profiles;
 pub mod progress;
 pub mod random;

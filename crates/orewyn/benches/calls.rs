@@ -20,11 +20,11 @@ mod common;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use common::{host, settings, temp, wasm};
-use orewyn::kernel::{PluginInstance, SharedHandles};
-use orewyn::model::WorldSet;
+use orewyn::kernel::{EntityId, PluginInstance, SharedHandles};
+use orewyn::model::{ConnectionInfo, Input, PlayerProfile, WorldSet};
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle};
@@ -104,11 +104,21 @@ fn scoped(scope: &str) {
     let dir = temp(scope);
     let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
         [scaling]\nsafe = [\"instance\", \"world\"]\n\
-        [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
+        [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\", \"host:entities/write\", \"host:players/state\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_world_api_provider", manifest);
     let mut settings = settings(&dir, std::path::Path::new(""));
     settings.scopes = BTreeMap::from([("bench:api".to_owned(), scope.to_owned())]);
-    let host = host(&settings, &common::one_world(), Vec::new());
+    let (link, events) = orewyn::model::edge_channel(8, 8, Duration::from_millis(100));
+    let host = Host::start(
+        &settings,
+        common::limits(),
+        &common::one_world(),
+        Vec::new(),
+        events,
+        Duration::from_millis(50),
+        common::pipeline(Default::default(), &Default::default()),
+    )
+    .expect("host starts");
     let api = world_api::get(&host.registry()).expect("a provider");
     // A new handle table gives the first world the handle that the host gave it.
     let world = SharedHandles::new().ensure_world("bench:w");
@@ -121,6 +131,16 @@ fn scoped(scope: &str) {
         black_box(api.answer_for(black_box(world)).expect("an answer"));
     });
     host_calls(scope, api.as_ref(), world);
+    let _player = link.feed(joined());
+    // The first player's handle follows the world's in a new table.
+    let table = SharedHandles::new();
+    table.ensure_world("bench:w");
+    let who = table.ensure(EntityId(1));
+    while api.health(who, 1).is_err() && waited.elapsed().as_secs() < 10 {
+        std::thread::yield_now();
+    }
+    argument_calls(scope, "teleport", |times| api.moves(world, times));
+    argument_calls(scope, "vitals", |times| api.health(who, times));
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -144,6 +164,54 @@ fn host_calls(scope: &str, api: &dyn world_api::WorldApiApi, world: Handle) {
     let ns = some.saturating_sub(none).as_nanos() as f64 / calls;
     let allocations = some_allocations.saturating_sub(none_allocations) as f64 / calls;
     println!("{scope:<8} host call: {ns:.0} ns, {allocations:.2} allocations per call");
+}
+
+fn joined() -> Input {
+    Input::Joined {
+        saved: None,
+        profile: PlayerProfile {
+            uuid: uuid::Uuid::from_u128(1),
+            name: "p".to_owned(),
+        },
+        connection: ConnectionInfo {
+            protocol: 0,
+            host: "bench".to_owned(),
+            port: 0,
+            remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
+            client: orewyn::model::ClientInfo::default(),
+            operator: 0,
+        },
+    }
+}
+
+/// As `host_calls`, for a host call that takes or gives numbers. The calls of one
+/// contract call stay under what one tick queues.
+fn argument_calls(
+    scope: &str,
+    label: &str,
+    call: impl Fn(u32) -> Result<u32, ContractError>,
+) {
+    const EACH: u32 = 100;
+    const RUNS: u32 = 200;
+    let measure = |times: u32| {
+        let region = Region::new(GLOBAL);
+        let mut spent = Duration::ZERO;
+        for _ in 0..RUNS {
+            let started = Instant::now();
+            black_box(call(times).expect("an answer"));
+            spent += started.elapsed();
+            // The tick takes what was queued.
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        (spent, region.change().allocations)
+    };
+    measure(EACH);
+    let (none, none_allocations) = measure(0);
+    let (some, some_allocations) = measure(EACH);
+    let calls = f64::from(RUNS * EACH);
+    let ns = some.saturating_sub(none).as_nanos() as f64 / calls;
+    let allocations = some_allocations.saturating_sub(none_allocations) as f64 / calls;
+    println!("{scope:<8} {label:<8}: {ns:.0} ns, {allocations:.2} allocations per call");
 }
 
 fn main() {

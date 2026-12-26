@@ -12,6 +12,8 @@ use orewyn_shared::guest::world_api_provider::exports::orewyn::plugin::entry::{
 use orewyn_shared::guest::world_api_provider::exports::test::world_api::api::{
     Guest as Api, PlayerHandle, WorldHandle,
 };
+use orewyn_shared::guest::world_api_provider::host::entities::write as entities;
+use orewyn_shared::guest::world_api_provider::host::players::state;
 use orewyn_shared::guest::world_api_provider::host::worlds::read;
 
 static WORLD: Single<String> = Single::new();
@@ -52,6 +54,19 @@ impl Api for Provider {
 
     fn players(target: WorldHandle, times: u32) -> Result<u32, String> {
         (0..times).try_fold(0, |_, _| read::player_count(target))
+    }
+
+    fn moves(target: WorldHandle, times: u32) -> Result<u32, String> {
+        // A second call finds the entity there.
+        let _ = entities::spawn(target, 1, "armor_stand", 0.5, 64.0, 0.5, 90.0, 0.0);
+        for i in 0..times {
+            entities::teleport(target, 1, f64::from(i % 16), 64.0, 0.5, 90.0, 0.0)?;
+        }
+        Ok(times)
+    }
+
+    fn health(who: PlayerHandle, times: u32) -> Result<u32, String> {
+        (0..times).try_fold(0, |_, _| Ok(state::vitals(who)?.health as u32))
     }
 }
 

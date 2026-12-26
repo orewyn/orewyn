@@ -16,8 +16,6 @@
 //! # let _ = back;
 //! ```
 
-use alloc::format;
-use alloc::string::String;
 
 mod info;
 mod stance;
@@ -86,53 +84,10 @@ pub struct Abilities {
     pub walk_speed: f32,
 }
 
-#[cfg_attr(
-    not(orewyn_worlds),
-    allow(dead_code, reason = "used by the world calls")
-)]
-impl Abilities {
-    // ponytail: abilities cross the contract as `key=value` lines because
-    // contract values have no records or floats yet. Upgrade path: a WIT record.
-    pub(crate) fn to_text(self) -> String {
-        format!(
-            "invulnerable={}\nflying={}\nmay-fly={}\ninstabuild={}\nfly-speed={}\nwalk-speed={}",
-            self.invulnerable,
-            self.flying,
-            self.may_fly,
-            self.instabuild,
-            self.fly_speed,
-            self.walk_speed
-        )
-    }
-
-    pub(crate) fn from_text(text: &str) -> Self {
-        let mut a = Self {
-            invulnerable: false,
-            flying: false,
-            may_fly: false,
-            instabuild: false,
-            fly_speed: 0.05,
-            walk_speed: 0.1,
-        };
-        for (k, v) in text.lines().filter_map(|l| l.split_once('=')) {
-            let flag = v == "true";
-            match k {
-                "invulnerable" => a.invulnerable = flag,
-                "flying" => a.flying = flag,
-                "may-fly" => a.may_fly = flag,
-                "instabuild" => a.instabuild = flag,
-                "fly-speed" => a.fly_speed = v.parse().unwrap_or(a.fly_speed),
-                "walk-speed" => a.walk_speed = v.parse().unwrap_or(a.walk_speed),
-                _ => {}
-            }
-        }
-        a
-    }
-}
-
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::format;
+
 
     use super::{Abilities, GameMode};
     use crate::ctx::Ctx;
@@ -163,8 +118,7 @@ mod calls {
             [x, y, z]: [f64; 3],
             [yaw, pitch]: [f32; 2],
         ) -> Result<(), Error> {
-            let at = format!("{x} {y} {z} {yaw} {pitch}");
-            Ok(manage::teleport(player.to_wit(), &at)?)
+            Ok(manage::teleport(player.to_wit(), x, y, z, yaw, pitch)?)
         }
 
         /// Sends a ping. The client answers when it has read everything sent
@@ -218,7 +172,15 @@ mod calls {
         ///
         /// When the handle is stale.
         pub fn abilities(&self, player: PlayerHandle) -> Result<Abilities, Error> {
-            Ok(Abilities::from_text(&read::abilities(player.to_wit())?))
+            let a = read::abilities(player.to_wit())?;
+            Ok(Abilities {
+                invulnerable: a.invulnerable,
+                flying: a.flying,
+                may_fly: a.may_fly,
+                instabuild: a.instabuild,
+                fly_speed: a.fly_speed,
+                walk_speed: a.walk_speed,
+            })
         }
 
         /// Sets a player's abilities.
@@ -227,7 +189,15 @@ mod calls {
         ///
         /// When the handle is stale or a speed is not finite.
         pub fn set_abilities(&mut self, player: PlayerHandle, a: Abilities) -> Result<(), Error> {
-            Ok(manage::set_abilities(player.to_wit(), &a.to_text())?)
+            Ok(manage::set_abilities(
+                player.to_wit(),
+                a.invulnerable,
+                a.flying,
+                a.may_fly,
+                a.instabuild,
+                a.fly_speed,
+                a.walk_speed,
+            )?)
         }
     }
 }

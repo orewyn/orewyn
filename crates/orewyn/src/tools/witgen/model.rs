@@ -3,9 +3,10 @@
 use std::path::Path;
 
 pub use crate::tools::witgen::ty::Ty;
+use crate::tools::witgen::ty::ty_of;
 use anyhow::{Context, Result, bail};
 use wit_parser::{
-    Function, InterfaceId, PackageId, Resolve, Type, TypeDefKind, TypeOwner, WorldId,
+    Function, InterfaceId, PackageId, Resolve, Type, TypeDefKind, WorldId,
 };
 
 /// One function of a contract.
@@ -47,6 +48,17 @@ pub struct Contract {
     pub trait_name: String,
     /// The functions.
     pub funcs: Vec<Func>,
+}
+
+impl Contract {
+    /// Whether every type is one that a dynamic call carries, so that the contract has a
+    /// trait that a provider implements.
+    pub fn is_dynamic(&self) -> bool {
+        let dynamic = |t: &Ty| !matches!(t, Ty::F32 | Ty::F64 | Ty::Host(_));
+        self.funcs
+            .iter()
+            .all(|f| dynamic(&f.ok) && f.params.iter().all(|(_, t)| dynamic(t)))
+    }
 }
 
 /// Everything the generator reads.
@@ -137,8 +149,9 @@ pub(crate) fn contract_of(
         return Ok(None);
     };
     let mut funcs = Vec::new();
+    let host = kind == Kind::Host;
     for f in iface.functions.values() {
-        funcs.push(func_of(resolve, f).with_context(|| format!("{full}.{}", f.name))?);
+        funcs.push(func_of(resolve, f, host).with_context(|| format!("{full}.{}", f.name))?);
     }
     let version = pkg_name
         .version
@@ -176,17 +189,17 @@ fn result_parts(resolve: &Resolve, f: &Function) -> Result<Option<Type>> {
     Ok(r.ok)
 }
 
-fn result_ok(resolve: &Resolve, f: &Function) -> Result<Ty> {
+fn result_ok(resolve: &Resolve, f: &Function, host: bool) -> Result<Ty> {
     match result_parts(resolve, f)? {
         None => Ok(Ty::Unit),
-        Some(t) => ty_of(resolve, t),
+        Some(t) => ty_of(resolve, t, host),
     }
 }
 
-fn func_of(resolve: &Resolve, f: &Function) -> Result<Func> {
+fn func_of(resolve: &Resolve, f: &Function, host: bool) -> Result<Func> {
     let mut params = Vec::new();
     for p in &f.params {
-        let ty = ty_of(resolve, p.ty)?;
+        let ty = ty_of(resolve, p.ty, host)?;
         let raw_id = p.name == "id" || p.name == "entity" || p.name.ends_with("-id");
         if raw_id && ty != Ty::Handle {
             bail!(
@@ -200,46 +213,6 @@ fn func_of(resolve: &Resolve, f: &Function) -> Result<Func> {
         wit_name: f.name.clone(),
         rust_name: snake(&f.name),
         params,
-        ok: result_ok(resolve, f)?,
+        ok: result_ok(resolve, f, host)?,
     })
-}
-
-fn ty_of(resolve: &Resolve, t: Type) -> Result<Ty> {
-    Ok(match t {
-        Type::Bool => Ty::Bool,
-        Type::U8 => Ty::U8,
-        Type::U16 => Ty::U16,
-        Type::U32 => Ty::U32,
-        Type::U64 => Ty::U64,
-        Type::S32 => Ty::S32,
-        Type::S64 => Ty::S64,
-        Type::String => Ty::Str,
-        Type::Id(id) => {
-            let def = &resolve.types[id];
-            match &def.kind {
-                TypeDefKind::Type(inner) => ty_of(resolve, *inner)?,
-                TypeDefKind::List(Type::U8) => Ty::Bytes,
-                TypeDefKind::Record(_) if is_handle(resolve, def) => Ty::Handle,
-                _ => bail!(
-                    "type {:?} is not supported in 0.0.2 contracts (bool, u8..u64, s32, s64, string, list<u8>, handles)",
-                    def.name
-                ),
-            }
-        }
-        other => bail!("type {other:?} is not supported in 0.0.2 contracts"),
-    })
-}
-
-/// A host handle is a record named `*-handle` in `host:types`. Any other
-/// record, and any raw ID type, is refused: arguments use host handles,
-/// never raw IDs.
-fn is_handle(resolve: &Resolve, def: &wit_parser::TypeDef) -> bool {
-    let TypeOwner::Interface(owner) = def.owner else {
-        return false;
-    };
-    let pkg = resolve.interfaces[owner]
-        .package
-        .map(|p| &resolve.packages[p].name);
-    def.name.as_deref().is_some_and(|n| n.ends_with("-handle"))
-        && pkg.is_some_and(|p| p.namespace == "host" && p.name == "types")
 }

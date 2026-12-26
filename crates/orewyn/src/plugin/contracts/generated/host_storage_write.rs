@@ -57,7 +57,7 @@ pub trait StorageWrite: Send + Sync {
     fn export_world(
         &self,
         target: Handle,
-        format: String,
+        codec: String,
         path: String,
         region: Vec<u8>,
     ) -> Result<(), ContractError>;
@@ -96,14 +96,14 @@ impl StorageWrite for Guard {
     fn export_world(
         &self,
         target: Handle,
-        format: String,
+        codec: String,
         path: String,
         region: Vec<u8>,
     ) -> Result<(), ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
         }
-        self.inner.export_world(target, format, path, region)
+        self.inner.export_world(target, codec, path, region)
     }
     fn export_status(&self, path: String) -> Result<bool, ContractError> {
         self.inner.export_status(path)
@@ -135,12 +135,12 @@ impl DynContract for Adapter {
             "export-world" => {
                 let mut a = Args::new("export-world", args);
                 let target = a.handle()?;
-                let format = a.string()?;
+                let codec = a.string()?;
                 let path = a.string()?;
                 let region = a.bytes()?;
                 a.done()?;
                 self.0
-                    .export_world(target, format, path, region)
+                    .export_world(target, codec, path, region)
                     .map(Value::from)
             }
             "export-status" => {
@@ -179,7 +179,7 @@ impl StorageWrite for Proxy {
     fn export_world(
         &self,
         target: Handle,
-        format: String,
+        codec: String,
         path: String,
         region: Vec<u8>,
     ) -> Result<(), ContractError> {
@@ -187,7 +187,7 @@ impl StorageWrite for Proxy {
             "export-world",
             vec![
                 Value::from(target),
-                Value::from(format),
+                Value::from(codec),
                 Value::from(path),
                 Value::from(region),
             ],

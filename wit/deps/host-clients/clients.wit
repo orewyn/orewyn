@@ -10,10 +10,18 @@ interface read {
   /// The game mode: `survival`, `creative`, `adventure` or `spectator`.
   game-mode: func(player: player-handle) -> result<string, string>;
 
-  /// The abilities as `key=value` lines: `invulnerable`, `flying`,
-  /// `may-fly`, `instabuild` (`true` or `false`), `fly-speed` and
-  /// `walk-speed` (numbers).
-  abilities: func(player: player-handle) -> result<string, string>;
+  /// What a player may do.
+  record abilities-row {
+    invulnerable: bool,
+    flying: bool,
+    may-fly: bool,
+    instabuild: bool,
+    fly-speed: f32,
+    walk-speed: f32,
+  }
+
+  /// The abilities.
+  abilities: func(player: player-handle) -> result<abilities-row, string>;
 
   /// What the client said about itself in configuration, with the settings
   /// it sent since, as `key=value` lines: `brand`, `channels` (the
@@ -26,11 +34,18 @@ interface read {
   /// milliseconds; -1 before the client answered one.
   latency: func(player: player-handle) -> result<s32, string>;
 
-  /// What the player's body does, as `key=value` lines: `sneaking`, `sprinting`,
-  /// `swimming`, `gliding` and `using-item` (`true` or `false`), as of the
-  /// start of this tick. `using-item` is eating, drinking, drawing a bow,
+  /// What a player's body does. `using-item` is eating, drinking, drawing a bow,
   /// crossbow or trident, or blocking with a shield.
-  stance: func(player: player-handle) -> result<string, string>;
+  record stance-row {
+    sneaking: bool,
+    sprinting: bool,
+    swimming: bool,
+    gliding: bool,
+    using-item: bool,
+  }
+
+  /// What the player's body does, as of the start of this tick.
+  stance: func(player: player-handle) -> result<stance-row, string>;
 
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
   /// an operator.
@@ -51,17 +66,15 @@ interface manage {
   /// Ends the player's connection; the client shows `reason`.
   kick: func(player: player-handle, reason: string) -> result<_, string>;
 
-  /// Moves the player within its world: a setback. `position` is
-  /// `x y z yaw pitch`. Until the client confirms the teleport, the host
+  /// Moves the player within its world: a setback. Until the client confirms the teleport, the host
   /// drops its moves, and the player's position is the target from this tick.
-  teleport: func(player: player-handle, position: string) -> result<_, string>;
+  teleport: func(player: player-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
   /// Sets the game mode and the abilities that vanilla gives it.
   set-game-mode: func(player: player-handle, mode: string) -> result<_, string>;
 
-  /// Changes abilities: `key=value` lines as `read.abilities` gives them.
-  /// A key left out keeps its value.
-  set-abilities: func(player: player-handle, abilities: string) -> result<_, string>;
+  /// Sets the abilities.
+  set-abilities: func(player: player-handle, invulnerable: bool, flying: bool, may-fly: bool, instabuild: bool, fly-speed: f32, walk-speed: f32) -> result<_, string>;
 
   /// Sends a ping. The client answers when it has read everything sent
   /// before it, and the answer raises `orewyn:player/pong` with this `number`.

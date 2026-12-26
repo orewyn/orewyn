@@ -35,6 +35,8 @@ fn accessor(t: Ty) -> &'static str {
         Ty::Str => "string",
         Ty::Bytes => "bytes",
         Ty::Handle => "handle",
+        // Not reached: a contract with these has no adapter.
+        Ty::F32 | Ty::F64 | Ty::Host(_) => "bytes",
     }
 }
 
@@ -54,6 +56,18 @@ pub fn contract(c: &Contract) -> String {
         })
         .collect::<Vec<_>>()
         .join(", ");
+    if !c.is_dynamic() {
+        let _ = write!(
+            o,
+            "{HEADER}//! The contract `{id}` version {version}. The host links each function with static types.\n\n\
+             use crate::plugin::contracts::ContractInfo;\n\n\
+             /// What the registry knows about this contract.\n\
+             pub const INFO: ContractInfo = ContractInfo {{ id: \"{id}\", version: \"{version}\", exclusive: {exclusive}, engine: {engine}, functions: &[{functions}] }};\n",
+            id = c.id,
+            version = c.version,
+        );
+        return o;
+    }
     // Clippy counts `self`, and takes 7.
     let allow = if c.funcs.iter().any(|f| f.params.len() >= 7) {
         "#[allow(clippy::too_many_arguments, reason = \"the parameters of the WIT function\")]\n"
@@ -229,7 +243,7 @@ pub fn module(contracts: &[Contract]) -> String {
          #[allow(clippy::too_many_lines, reason = \"one arm for each contract\")]\n\
          pub fn provide_dynamic(\n    reg: &Registry,\n    contract: &str,\n    plugin: &str,\n    provider: Arc<dyn DynContract>,\n) -> Result<(), RegistryError> {\n    match contract {\n",
     );
-    for c in contracts {
+    for c in contracts.iter().filter(|c| c.is_dynamic()) {
         let _ = writeln!(
             o,
             "        \"{}\" => {}::provide_dynamic(reg, plugin, provider),",

@@ -339,7 +339,7 @@ impl State {
             let players: Vec<PlayerHandle> = self.waiting.drain(..2).collect();
             let name = format!("test:match-{}", self.next_match);
             self.next_match += 1;
-            match manage::create(&name, "", "", "", "") {
+            match manage::create(&name, None, "", "", "") {
                 Ok(handle) => self.matches.push(Match {
                     world: name,
                     handle,
@@ -382,7 +382,7 @@ fn place_at(input: &TickInput, target: &str) {
         .filter(|e| e.event == ENTERED && e.other_world.is_empty())
     {
         let moved = read::lookup(&format!("orewyn:{target}"))
-            .and_then(|w| manage::move_player_to(e.player, w, "3.5 80 4.5"));
+            .and_then(|w| manage::move_player_to(e.player, w, 3.5, 80.0, 4.5));
         if let Err(err) = moved {
             log(3, &format!("move failed: {err}"));
         }

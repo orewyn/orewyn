@@ -5,7 +5,6 @@
 //! as `key=value` lines. `ponytail:` text instead of records. Upgrade path:
 //! record and float values in `orewyn-contracts`, then a record in the WIT.
 
-use std::fmt::Write as _;
 
 /// A game mode, by its vanilla name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -94,74 +93,11 @@ impl Abilities {
             walk_speed: 0.1,
         }
     }
-
-    /// The abilities as `key=value` lines.
-    #[must_use]
-    pub fn to_text(&self) -> String {
-        let mut out = String::new();
-        for (k, v) in [
-            ("invulnerable", self.invulnerable),
-            ("flying", self.flying),
-            ("may-fly", self.may_fly),
-            ("instabuild", self.instabuild),
-        ] {
-            let _ = writeln!(out, "{k}={v}");
-        }
-        let _ = writeln!(out, "fly-speed={}", self.fly_speed);
-        let _ = write!(out, "walk-speed={}", self.walk_speed);
-        out
-    }
-
-    /// Reads `key=value` lines. A key that is left out keeps its value in `base`.
-    ///
-    /// # Errors
-    ///
-    /// An unknown key, or a value that does not parse.
-    pub fn from_text(text: &str, base: Self) -> Result<Self, String> {
-        let mut a = base;
-        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
-            let (k, v) = line
-                .split_once('=')
-                .ok_or_else(|| format!("`{line}` is not `key=value`"))?;
-            let flag = || {
-                v.parse::<bool>()
-                    .map_err(|_| format!("{k}: `{v}` is not true or false"))
-            };
-            let speed = || {
-                v.parse::<f32>()
-                    .ok()
-                    .filter(|s| s.is_finite())
-                    .ok_or_else(|| format!("{k}: `{v}` is not a number"))
-            };
-            match k {
-                "invulnerable" => a.invulnerable = flag()?,
-                "flying" => a.flying = flag()?,
-                "may-fly" => a.may_fly = flag()?,
-                "instabuild" => a.instabuild = flag()?,
-                "fly-speed" => a.fly_speed = speed()?,
-                "walk-speed" => a.walk_speed = speed()?,
-                other => return Err(format!("no ability `{other}`")),
-            }
-        }
-        Ok(a)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn abilities_round_trip_as_text_and_keep_what_is_left_out() {
-        let a = Abilities::of(GameMode::Creative);
-        assert_eq!(
-            Abilities::from_text(&a.to_text(), Abilities::default()),
-            Ok(a)
-        );
-        let fast = Abilities::from_text("fly-speed=0.2", a).map(|x| x.fly_speed);
-        assert_eq!(fast, Ok(0.2));
-        assert!(Abilities::from_text("wings=true", a).is_err());
-    }
 
     #[test]
     fn game_modes_parse_by_their_vanilla_names() {

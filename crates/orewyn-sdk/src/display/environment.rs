@@ -39,7 +39,6 @@ impl Weather {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::format;
 
     use super::Weather;
     use crate::ctx::Ctx;
@@ -112,8 +111,14 @@ mod calls {
             size: f64,
             warning: u32,
         ) -> Result<(), Error> {
-            let square = format!("{} {} {size}", center.0, center.1);
-            Ok(write::player_border(player.to_wit(), &square, warning)?)
+            let (x, z) = center;
+            Ok(write::player_border(
+                player.to_wit(),
+                x,
+                z,
+                size,
+                warning,
+            )?)
         }
 
         /// Shows this player the world's own border again.

@@ -173,6 +173,27 @@ impl Worlds {
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 
+    /// Looks at the client row of a player, without copying it. `look` runs under the
+    /// lock of the directory, so it must not ask the worlds again.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub(crate) fn with_client<R>(
+        &self,
+        player: Handle,
+        look: impl FnOnce(&ClientRow) -> R,
+    ) -> Result<R, String> {
+        let entity = self.player(player)?;
+        self.dir
+            .read()
+            .map_err(|_| lock_err())?
+            .player_client
+            .get(&entity)
+            .map(look)
+            .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
     /// Asks for a change of a player's client.
     ///
     /// # Errors
