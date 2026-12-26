@@ -279,6 +279,25 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/edit-book`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `pages` | strings | value | override, set | open: the field keeps its default |
+| `title` | string | value | override, set | open: the field keeps its default |
+
+## `orewyn:player/edit-sign`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `lines` | strings | value | override, set | open: the field keeps its default |
+
 ## `orewyn:player/effect-change`
 
 Raised with a world: yes.
@@ -289,11 +308,29 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `duration` | int | value | override, set, modify | open: the field keeps its default |
 
+## `orewyn:player/enchant-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `cost` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:player/exertion`
 
 Raised with a world: yes.
 
 No field: handlers react to it.
+
+## `orewyn:player/experience`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `amount` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/game-mode`
 
@@ -307,7 +344,9 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/ignite`
 
@@ -474,6 +513,14 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/step-on-block`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/swap-hands`
 
 Raised with a world: yes.
@@ -486,7 +533,17 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/take-lectern-book`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/teleport`
 

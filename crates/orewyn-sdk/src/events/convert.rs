@@ -28,8 +28,7 @@ pub struct Reaction<'a, E> {
 }
 
 impl<E: Event> Reaction<'_, E> {
-    /// The resolved values of a field. A collection has many, a value field
-    /// has one, and a field that no decision touched has none.
+    /// The values of a field: many in a collection, one in a value, none if nothing set it.
     #[must_use]
     pub fn values(&self, field: &str) -> &[Value] {
         self.fields
@@ -166,6 +165,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Change(r) => super::change::change(r),
         t::Body::UseBucket(r) => super::use_item::use_bucket(r),
         t::Body::Ignite(r) => super::use_item::ignite(r),
+        t::Body::Act(a) => super::act_wit::act(a),
         t::Body::Custom(payload) => super::custom::custom(event, payload),
     }
 }
@@ -182,6 +182,7 @@ fn value_in(v: t::Value) -> Value {
         }),
         t::Value::Player(h) => Value::Player(PlayerHandle::from_wit(h)),
         t::Value::Flag => Value::Flag,
+        t::Value::Strings(s) => Value::Strings(s),
     }
 }
 
@@ -210,6 +211,7 @@ fn value_out(v: Value) -> t::Value {
         }),
         Value::Player(h) => t::Value::Player(h.to_wit()),
         Value::Flag => t::Value::Flag,
+        Value::Strings(s) => t::Value::Strings(s),
     }
 }
 

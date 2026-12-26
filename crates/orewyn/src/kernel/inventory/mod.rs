@@ -54,7 +54,7 @@ mod view;
 
 pub(crate) use brewing::Stands;
 pub(crate) use furnace::Furnaces;
-use layout::Open;
+pub(crate) use layout::Open;
 pub(crate) use outside::Before;
 pub(crate) use vehicle::Holding;
 

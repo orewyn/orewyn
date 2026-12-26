@@ -99,6 +99,9 @@ impl State {
                 Body::Life(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_life(call);
                 }
+                Body::Act(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_act(call);
+                }
                 Body::Item(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_item(call);
                 }
