@@ -79,6 +79,7 @@ mod placed;
 mod places;
 mod player_settings;
 mod plugin;
+mod plugin_hook;
 mod plugin_input;
 mod plugin_progress;
 mod presence;

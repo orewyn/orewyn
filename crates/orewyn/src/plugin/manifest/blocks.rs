@@ -37,6 +37,7 @@ pub enum BlockHook {
 
 impl BlockHook {
     /// The number of hooks.
+    #[cfg(feature = "instance")]
     pub(crate) const COUNT: usize = 9;
 
     const fn name(self) -> &'static str {
@@ -54,6 +55,7 @@ impl BlockHook {
     }
 
     /// The function of `orewyn:block/behaviour` for the hook.
+    #[cfg(feature = "instance")]
     pub(crate) const fn export(self) -> &'static str {
         match self {
             Self::RandomTick => "random-ticks",
