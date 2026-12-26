@@ -86,9 +86,6 @@ pub fn template_json(root: &NbtCompound) -> Value {
     out
 }
 
-/// The most decompressed bytes of a structure file of a pack: a box of 48 blocks a side with
-/// block data is well below.
-const MAX_PACKED: usize = 8 * 1024 * 1024;
 /// The most variants of the blocks, and the most jigsaws, of a structure of a pack. Vanilla's
 /// templates stay far below; one press on the tick walks every pair of jigsaws.
 const MAX_PALETTES: usize = 16;
@@ -117,7 +114,7 @@ fn read_keys(root: &NbtCompound) -> NbtCompound {
 /// They are no structure that [`super::parse_structure`] takes, or one with more variants or
 /// jigsaws than a pack may have.
 pub fn structure_file_json(bytes: &[u8], path: &Path) -> Result<String, AnvilError> {
-    let root = decode_gzip_nbt_within(bytes, path, MAX_PACKED)?;
+    let root = decode_gzip_nbt_within(bytes, path, super::MAX_UNPACKED)?;
     let structure = super::structure(&root, path)?;
     let jigsaws = structure
         .blocks

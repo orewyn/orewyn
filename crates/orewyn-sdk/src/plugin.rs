@@ -193,9 +193,11 @@ pub trait Handlers {
     /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
     fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}
 
-    /// A command line that this plugin ran with a tag gave its result
-    /// (`#[orewyn::command_ran]`).
+    /// A line that the plugin ran with a tag gave its result (`#[orewyn::command_ran]`).
     fn command_ran(&mut self, _ctx: &mut Ctx, _ran: &crate::cmd::Ran) {}
+
+    /// The values of words that [`Ctx::resolve`] asked for (`#[orewyn::resolved]`).
+    fn resolved(&mut self, _ctx: &mut Ctx, _resolved: &crate::cmd::Resolved) {}
 
     /// The database answered a request of this copy.
     fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
@@ -223,8 +225,7 @@ pub trait Handlers {
     /// A job of this copy ended (`#[orewyn::job_done]`).
     fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::jobs::Done) {}
 
-    /// The answer of a cluster call of this copy (`#[orewyn::cluster_done]`,
-    /// [`crate::cluster`]).
+    /// The answer of a cluster call (`#[orewyn::cluster_done]`, [`crate::cluster`]).
     fn cluster_done(&mut self, _ctx: &mut Ctx, _answer: &crate::cluster::Answer) {}
 
     /// The answer of a profile lookup of this copy ([`crate::profiles`]).

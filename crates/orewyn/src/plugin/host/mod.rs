@@ -76,6 +76,7 @@ mod host_worlds;
 mod jobs;
 mod later;
 mod lifecycle;
+mod limits;
 mod linker;
 mod load;
 mod locate;

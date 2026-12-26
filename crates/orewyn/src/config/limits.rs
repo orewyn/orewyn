@@ -15,7 +15,7 @@ pub struct LimitsFile {
     pub soft_deadline_ms: u64,
     /// A call over this traps.
     pub hard_deadline_ms: u64,
-    /// Memory for each plugin copy.
+    /// Memory for each plugin copy, over all its memories.
     pub memory_mib: u32,
     /// Most memory that the values of `host:cache/shared` of one plugin take; 0 keeps none.
     pub shared_cache_mib: u32,

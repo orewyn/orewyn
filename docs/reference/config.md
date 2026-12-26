@@ -101,7 +101,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-reload.state-max-mib` | `16` | Most MiB that the save hook of one plugin may return. A plugin over the limit keeps its previous save, and a reload that needs it is rolled back. |
 | `plugin-limits.soft-deadline-ms` | `5` | A plugin call over this many milliseconds logs an overrun and continues. |
 | `plugin-limits.hard-deadline-ms` | `20` | A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins."<id>"]` table. |
-| `plugin-limits.memory-mib` | `64` | Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
+| `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB, over all its linear memories. A copy that grows past it traps, and so does a call that would make the host copy more than it. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
 | `plugin-limits.shared-cache-mib` | `256` | Most memory, in MiB, that the values of `host:cache/shared` of one plugin take: what the copies of a generator plugin share, so that they compute it once. The value used longest ago goes first, and a reload empties it. 0 keeps none. The chunks do not depend on this number. 0 to 4096. |
 | `plugin-limits.view-memory-mib` | `64` | Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096. |
 | `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000. |
@@ -149,6 +149,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `http.enabled` | `false` | Serve HTTP for the plugins that have the permission `host:http/serve`, at `http://<bind>:<port>/<namespace>/<name>/`. The instance checks no password: each plugin checks its own callers. |
 | `http.bind` | `"127.0.0.1"` | IP address of the HTTP listener. On localhost, only requests whose `Host` is localhost are taken. It has no TLS: put a reverse proxy in front to reach it from other machines. |
 | `http.port` | `8765` | TCP port of the HTTP listener. |
+| `http.max-connections-per-address` | `16` | Most connections at once from one address (an IPv6 `/64` is one address), of the listener's 64. A connection over it is closed. A reverse proxy has one address for all its clients, so raise it to 64 behind one. |
 | `query.enabled` | `false` | Answer the vanilla Query protocol over UDP: the MOTD, the world, and the players online with their names. Anyone who can reach the port can ask. |
 | `query.bind` | `"127.0.0.1"` | IP address of the Query listener. `0.0.0.0` opens it to every machine that reaches the host. |
 | `query.port` | `0` | UDP port of the Query listener; 0 is the port of the game, as in vanilla. |
