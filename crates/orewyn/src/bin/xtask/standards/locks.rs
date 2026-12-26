@@ -1,5 +1,5 @@
-//! The lock files of the plugin crates outside the workspace are committed and
-//! use the workspace's versions.
+//! The lock files of the crates outside the workspace (plugins, skill examples,
+//! fuzz targets) are committed and use the workspace's versions.
 //!
 //! The check builds them all into one target folder. A crate that they lock to
 //! another version than the workspace does is compiled again, and so is all
@@ -21,8 +21,8 @@ use super::read;
 
 use super::git;
 
-/// The folders that hold the plugin crates.
-const ROOTS: [&str; 2] = ["test/plugins", "skills"];
+/// The folders that hold the crates outside the workspace.
+const ROOTS: [&str; 3] = ["test/fuzz", "test/plugins", "skills"];
 
 /// Registry package name to the versions that a lock file holds.
 type Versions = BTreeMap<String, BTreeSet<String>>;

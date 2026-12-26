@@ -2,7 +2,7 @@
 //! ([ADR-0052](../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 
 use serde::{Deserialize, Serialize};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{Semaphore, mpsc, oneshot};
 use uuid::Uuid;
 
 use crate::model::action::Acted;
@@ -124,6 +124,10 @@ impl EdgeLink {
     /// Feeds a recorded input to the kernel, as the edge did when it was
     /// recorded, and returns where the answer arrives. A replay uses this
     /// instead of a connection.
+    ///
+    /// The command queue of a player who joins here never fills, because no client sets the
+    /// pace of a replay. A command that found it full would change the ticks that follow.
+    /// The caller empties it.
     #[must_use]
     pub fn feed(&self, input: Input) -> Fed {
         match input {
@@ -131,7 +135,12 @@ impl EdgeLink {
                 profile,
                 connection,
                 saved,
-            } => Fed::Commands(self.joined_with(profile, connection, saved.map(|s| *s))),
+            } => Fed::Commands(self.join_holding(
+                Semaphore::MAX_PERMITS,
+                profile,
+                connection,
+                saved.map(|s| *s),
+            )),
             Input::Left { uuid } => {
                 self.left(uuid);
                 Fed::Nothing
