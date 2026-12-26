@@ -7,7 +7,7 @@ use tokio::sync::{Semaphore, mpsc};
 
 use super::super::super::protocol::{PlayerIdentity, ToGame, Voucher};
 use super::super::front::GameEdge;
-use super::players::{PLAYER_BUDGET, PLAYER_COMMANDS, State, Stay, hand, lock};
+use super::players::{Login, PLAYER_BUDGET, PLAYER_COMMANDS, State, Stay, hand, lock};
 use crate::model::{Acted, EdgeEvent, EdgeEvents, LoginRequest};
 
 /// The queued events as messages: logins, then who came and went, then what
@@ -41,12 +41,18 @@ pub(super) fn take(
             }
         };
         let id = state.number();
-        state.logins.insert(id, login.reply);
+        let trace = login.trace;
+        let waiting = Login {
+            reply: login.reply,
+            trace: trace.clone(),
+        };
+        state.logins.insert(id, waiting);
         out.push(ToGame::Login {
             id,
             identity,
             connection,
             cookies,
+            trace,
         });
     }
     for status in events.drain_status(usize::MAX) {
@@ -56,7 +62,7 @@ pub(super) fn take(
         out.push(ToGame::Status { id, request });
     }
     // An edge that stopped waiting leaves a closed answer behind.
-    state.logins.retain(|_, reply| !reply.is_closed());
+    state.logins.retain(|_, login| !login.reply.is_closed());
     state.statuses.retain(|_, reply| !reply.is_closed());
     out.extend(
         presence
@@ -102,6 +108,7 @@ fn came(state: &mut State, event: EdgeEvent, edge: &GameEdge) -> Option<ToGame> 
                 uuid: profile.uuid,
                 connection,
                 properties: edge.properties(profile.uuid),
+                trace: state.traces.remove(&profile.uuid),
             })
         }
         EdgeEvent::Left { uuid } => {
@@ -109,7 +116,10 @@ fn came(state: &mut State, event: EdgeEvent, edge: &GameEdge) -> Option<ToGame> 
             state.end(session);
             Some(ToGame::Left { session })
         }
-        EdgeEvent::LoginAbandoned { uuid } => Some(ToGame::LoginAbandoned { uuid }),
+        EdgeEvent::LoginAbandoned { uuid } => {
+            state.traces.remove(&uuid);
+            Some(ToGame::LoginAbandoned { uuid })
+        }
         EdgeEvent::Client { uuid, change } => {
             let session = *state.players.get(&uuid)?;
             Some(ToGame::Client { session, change })

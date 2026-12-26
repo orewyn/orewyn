@@ -4,6 +4,7 @@
 //! ([telemetry](../../../../docs/design/telemetry.md)).
 
 pub mod attributes;
+pub(crate) mod context;
 mod instruments;
 pub mod metrics;
 pub mod spans;

@@ -111,9 +111,8 @@ async fn read(
             }
             Ok(ToProxy::Closed { session }) => lock(state).end(session),
             Ok(ToProxy::Login { id, uuid, decision }) => {
-                let reply = lock(state).logins.remove(&id);
                 let allowed = decision.allows();
-                let taken = reply.is_some_and(|reply| reply.send(decision).is_ok());
+                let taken = lock(state).answered(id, uuid, decision);
                 // Nobody will join, so the game instance takes the place back.
                 if allowed && !taken && tell.try_send(Told::Abandoned(uuid)).is_err() {
                     return "too many late logins at once".to_owned();

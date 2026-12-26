@@ -14,6 +14,7 @@ use crate::instance::cluster::protocol::{CLAIMS, encode};
 use crate::instance::cluster::service::Claim;
 use crate::instance::cluster::service::messages::ToService;
 use crate::net::link::LinkSender;
+use crate::telemetry::context;
 
 /// The most claims that wait for the sender.
 pub(super) const WAITING: usize = 256;
@@ -25,6 +26,8 @@ const WAIT: Duration = Duration::from_secs(10);
 pub(super) struct Request {
     key: String,
     join: bool,
+    /// The `traceparent` of what the claim is made for.
+    trace: Option<String>,
     /// The last write that was kept before the claim.
     after: u64,
     answer: oneshot::Sender<Claim>,
@@ -64,6 +67,7 @@ impl Outbox {
         let request = Request {
             key: key.to_owned(),
             join,
+            trace: context::of(&tracing::Span::current()),
             after,
             answer,
         };
@@ -123,6 +127,7 @@ impl Claims {
                 id: self.next,
                 key: request.key.clone(),
                 join: request.join,
+                trace: request.trace.clone(),
             };
             self.sent = Some((self.next, request));
             if sender.send(encode(&claim)?).await.is_err() {

@@ -28,6 +28,8 @@ pub struct StatusEvent {
 pub struct LoginEvent {
     /// The event input.
     pub request: LoginRequest,
+    /// The `traceparent` of the login, for an instance that the event goes to.
+    pub trace: Option<String>,
     /// Where the answer goes. The edge may have stopped waiting.
     pub reply: oneshot::Sender<LoginDecision>,
 }

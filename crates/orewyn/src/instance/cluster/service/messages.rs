@@ -35,6 +35,9 @@ pub(in crate::instance::cluster) enum ToService {
         /// up.
         #[serde(default)]
         join: bool,
+        /// The `traceparent` of the player's login, if it is exported.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        trace: Option<String>,
     },
     /// A request for every shared entry, and for each one that is written from
     /// then on.

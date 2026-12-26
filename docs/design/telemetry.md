@@ -8,7 +8,7 @@ orewyn describes what it does with logs, metrics and traces in the [OpenTelemetr
 | logfmt log, attribute registry and its check | in force |
 | OpenTelemetry metrics, Prometheus and OTLP | in force |
 | Traces, and logs over OTLP | in force |
-| Trace context over the link | [#1461](https://github.com/orewyn/orewyn/issues/1461) |
+| Trace context over the link | in force ([ADR i1461](../adr/i1461-the-link-carries-the-trace-context.md)) |
 | Logger, meter and tracer of plugins | in force ([ADR i1462](../adr/i1462-plugins-record-telemetry-through-the-host.md)) |
 
 ## Which signal
@@ -129,7 +129,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 - **No span lives as long as a connection.** A trace is exported when its spans end, so a span of hours is one that nobody sees. A session is a login trace, then traces of what the player did.
 - **Work that a tick runs on its own account**, such as a command or a save, is a root span and not a child of the tick: ticks are exported only when they are slow.
 - **A tick is exported only when it was slow**, so a span inside it must end before it. What outlives a tick is a root span.
-- **Across threads and instances** the context is handed over explicitly. A span is never held over an `.await` with `enter`; use `Instrument`.
+- **Across threads and instances** the context is handed over explicitly. A span is never held over an `.await` with `enter`; use `Instrument`. A link message that asks for work carries the `traceparent` of the caller's span, and the span of the work goes on with it (`telemetry/context.rs`).
 - **The host measures plugins.** The call of a plugin has a span on the host's side, and the spans that the plugin starts lie in it and end with it.
 
 ## Plugins

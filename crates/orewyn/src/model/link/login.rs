@@ -10,6 +10,7 @@ use super::{EdgeEvent, EdgeLink, LoginEvent, StatusEvent};
 use crate::model::login::{LoginDecision, LoginRequest};
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::text::Text;
+use crate::telemetry::context;
 
 /// How much longer than a status ping a login waits for its answer. A login
 /// that gets no answer is refused, so a slow tick must not be enough.
@@ -44,7 +45,12 @@ impl EdgeLink {
     pub async fn login(&self, request: LoginRequest) -> LoginDecision {
         let busy = || LoginDecision::Refuse(Text::plain("The server is busy. Try again."));
         let (reply, mut answer) = oneshot::channel();
-        match self.login.try_send(LoginEvent { request, reply }) {
+        let trace = context::of(&tracing::Span::current());
+        match self.login.try_send(LoginEvent {
+            request,
+            trace,
+            reply,
+        }) {
             Ok(()) => {}
             Err(TrySendError::Full(_)) => {
                 tracing::warn!("the login queue is full; refusing a login");

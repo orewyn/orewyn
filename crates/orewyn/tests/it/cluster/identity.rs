@@ -91,6 +91,7 @@ impl Liar {
             identity: token.to_vec(),
             connection: connection(),
             cookies: Vec::new(),
+            trace: None,
         };
         self.send(&message).await;
         match self.answer().await {
@@ -152,6 +153,7 @@ async fn a_replayed_expired_or_altered_identity_is_refused() {
             uuid,
             connection: connection(),
             properties: Vec::new(),
+            trace: None,
         };
         proxy.send(&join(session)).await;
         if session == 9 {
