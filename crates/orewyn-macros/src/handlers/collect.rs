@@ -9,6 +9,15 @@ use super::dispatch::{Marked, Role};
 use super::suggests::{self, Suggests};
 use crate::manifest::{self, Manifest};
 
+/// The events that `#[orewyn::interact]` is made of.
+const INTERACT_EVENTS: [&str; 5] = [
+    "orewyn:player/swing",
+    "orewyn:player/dig",
+    "orewyn:player/use-on-block",
+    "orewyn:player/use-item",
+    "orewyn:player/step-on-block",
+];
+
 /// What the block holds.
 pub(super) struct Found {
     pub(super) marked: Vec<Marked>,
@@ -44,6 +53,7 @@ fn role(attr: &Attribute) -> Result<Option<Role>> {
         "on" => Some(Role::Decide(attr.parse_args()?)),
         "react" => Some(Role::React(attr.parse_args()?)),
         "on_world" => Some(Role::World(attr.parse_args()?)),
+        "interact" => Some(Role::Interact),
         other => PLAIN.iter().find(|p| **p == other).map(|p| Role::Plain(p)),
     })
 }
@@ -114,12 +124,24 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
                 }
             }
             Role::Plain(_) => None,
+            Role::Interact => {
+                for name in INTERACT_EVENTS {
+                    let event = LitStr::new(name, f.sig.ident.span());
+                    if let Err(e) = check_subscribed(manifest, id, &event) {
+                        found.fail(e);
+                    }
+                }
+                None
+            }
         };
         found.marked.push(Marked {
             name: f.sig.ident.clone(),
             role,
             event,
         });
+    }
+    if let Err(e) = one_handler_per_click(&found.marked) {
+        found.fail(e);
     }
     if let Err(e) = suggests::attach(&mut found.commands, suggests) {
         found.fail(e);
@@ -128,6 +150,24 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
         found.fail(e);
     }
     Ok(found)
+}
+
+/// An `on` handler would take its event from `interact` without a word.
+fn one_handler_per_click(marked: &[Marked]) -> Result<()> {
+    if !marked.iter().any(|m| matches!(m.role, Role::Interact)) {
+        return Ok(());
+    }
+    let taken = marked.iter().find_map(|m| match &m.role {
+        Role::Decide(e) if INTERACT_EVENTS.contains(&e.value().as_str()) => Some(e),
+        _ => None,
+    });
+    match taken {
+        Some(e) => Err(Error::new(
+            e.span(),
+            "`#[orewyn::interact]` already handles this event; use one of the two",
+        )),
+        None => Ok(()),
+    }
 }
 
 /// Reads the `#[orewyn::command]` and `#[orewyn::suggests]` attributes of a method.

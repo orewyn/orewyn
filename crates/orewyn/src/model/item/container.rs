@@ -131,6 +131,16 @@ pub trait ContainerFormat:
         components: &str,
     ) -> Option<ItemStack>;
 
+    /// A book and quill with `pages`; with a title and an author, the written book that
+    /// signing it makes. `None` if the table has no written book.
+    fn edit_book(
+        &self,
+        table: &ItemTable,
+        book: &ItemStack,
+        pages: &[String],
+        signed: Option<(&str, &str)>,
+    ) -> Option<ItemStack>;
+
     /// How many pages the written book or book and quill of these components has.
     fn pages(&self, components: &[u8]) -> usize;
 

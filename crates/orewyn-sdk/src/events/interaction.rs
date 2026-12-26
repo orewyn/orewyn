@@ -19,10 +19,12 @@ pub struct PlayerSwing {
     pub player: PlayerHandle,
     /// Orders this against other client events.
     pub seq: u64,
+    /// The ID of the item in the main hand.
+    pub item: Option<String>,
 }
 
 /// `orewyn:player/dig`: one step of digging a block.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PlayerDig {
     /// The player.
     pub player: PlayerHandle,
@@ -34,6 +36,12 @@ pub struct PlayerDig {
     pub block: [i32; 3],
     /// The face that the client hits.
     pub face: BlockFace,
+    /// The ID of the item in the main hand.
+    pub item: Option<String>,
+    /// The ID of the block.
+    pub block_id: Option<String>,
+    /// Where on the face the player looks, in the world.
+    pub point: Option<[f64; 3]>,
 }
 
 /// `orewyn:player/use-on-block`: the held item used on a block, which is how a
@@ -54,6 +62,10 @@ pub struct PlayerUseOnBlock {
     pub cursor: [f64; 3],
     /// The client says its head is inside the block.
     pub inside: bool,
+    /// The ID of the item in the clicking hand.
+    pub item: Option<String>,
+    /// The ID of the clicked block.
+    pub block_id: Option<String>,
 }
 
 /// `orewyn:player/use-item`: the held item used in the air.
@@ -67,9 +79,15 @@ pub struct PlayerUseItem {
     pub hand: Hand,
     /// Where the client looked, `[yaw, pitch]`.
     pub rotation: [f32; 2],
+    /// The ID of the item in the using hand.
+    pub item: Option<String>,
+    /// The rest of a click that raised `use-on-block` or `interact-entity`. Cancel the
+    /// click on the block to stop it: its use of the item is stopped with it.
+    pub after_click: bool,
 }
 
-/// `orewyn:player/held-slot`: the client selected a hotbar slot.
+/// `orewyn:player/held-slot`: the client selected a hotbar slot. A cancel puts it back on
+/// the old one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerHeldSlot {
     /// The player.
@@ -139,6 +157,14 @@ events!(
 );
 
 // The same one `cancel` field as a move.
+impl Cancellable for PlayerSwing {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
+impl Cancellable for PlayerHeldSlot {
+    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+}
+
 impl Cancellable for PlayerDig {
     const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
 }
