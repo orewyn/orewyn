@@ -7,5 +7,8 @@ roles = ["game"]
 [plugin.permissions]
 request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write"]
 
+[plugin.events."orewyn:block/grow"]
+sets = ["cancel"]
+
 [plugin.blocks]
 "minecraft:wheat" = ["random-tick"]

@@ -84,6 +84,8 @@ hooks! {
     Beacon = "beacon" => "beacon",
     /// An active conduit needs to know what it gives to whom.
     Conduit = "conduit" => "conduit",
+    /// Bone meal reaches the block.
+    BoneMeal = "bone-meal" => "bone-meal",
 }
 
 impl BlockHook {

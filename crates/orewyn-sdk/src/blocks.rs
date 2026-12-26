@@ -56,7 +56,7 @@ pub(crate) use claims::{CLAIMS, claimed};
 pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
-pub use level::Level;
+pub use level::{Cause, Level};
 #[cfg(orewyn_worlds)]
 pub use station::{
     Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,

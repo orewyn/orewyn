@@ -49,6 +49,9 @@ forwarded! {
         id: u8,
         param: u8,
     );
+    /// See [`Handlers::bone_meal`].
+    #[cfg(orewyn_blocks)]
+    fn bone_meal(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos) -> bool;
     /// See [`Handlers::use_block`].
     #[cfg(orewyn_blocks)]
     fn use_block(

@@ -136,6 +136,17 @@ pub trait Handlers: StationHandlers {
     ) {
     }
 
+    /// Bone meal reaches a claimed block (`#[orewyn::bone_meal]`). Return true to take it.
+    #[cfg(orewyn_blocks)]
+    fn bone_meal(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) -> bool {
+        false
+    }
+
     /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
     #[cfg(orewyn_blocks)]
     fn use_block(

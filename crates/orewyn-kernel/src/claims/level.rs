@@ -3,8 +3,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::behaviour::Flags;
+use orewyn_shared::world::behaviour::{BlockView, Flags, Pos};
 use orewyn_shared::world::palette::PalettedContainer;
+use orewyn_shared::world::ticks::Cause;
 use orewyn_shared::world::{ChunkPos, packed};
 
 use crate::kernel::blocks::write::{Changed, Editor};
@@ -110,6 +111,34 @@ impl Level {
         Ok(())
     }
 
+    fn known(&self, state: u32) -> Result<(), String> {
+        let count = self
+            .chunks
+            .registry()
+            .map_or(0, orewyn_shared::world::BlockRegistry::state_count);
+        if usize::try_from(state).map_or(true, |s| s >= count) {
+            return Err(format!("no block state has the ID {state}"));
+        }
+        Ok(())
+    }
+
+    /// Runs `write` and gives what it changed.
+    fn written<T>(&mut self, write: impl FnOnce(&mut Editor<'_>) -> T) -> (T, Vec<(Pos, u32)>) {
+        self.chunks.journal = Some(Vec::new());
+        let done = write(&mut Editor::new(&mut self.chunks, &mut self.changed));
+        (done, self.chunks.journal.take().unwrap_or_default())
+    }
+
+    /// The sections of `changes` that the plugin holds copies of.
+    fn outdated(&self, changes: impl IntoIterator<Item = (Pos, u32)>) -> Vec<u64> {
+        let sections: BTreeSet<u64> = changes
+            .into_iter()
+            .map(|(p, _)| packed::section_of(p))
+            .filter(|s| self.held.sections.contains_key(s))
+            .collect();
+        sections.into_iter().collect()
+    }
+
     /// Breaks a block, which drops its loot and tells the neighbours, and gives the sections
     /// whose copies are stale because of it.
     ///
@@ -119,15 +148,43 @@ impl Level {
     pub fn destroy(&mut self, world: Handle, at: u64) -> Result<Vec<u64>, String> {
         self.check(world)?;
         self.count()?;
-        self.chunks.journal = Some(Vec::new());
-        Editor::new(&mut self.chunks, &mut self.changed).destroy(packed::block_at(at));
-        let journal = self.chunks.journal.take().unwrap_or_default();
-        let outdated: BTreeSet<u64> = journal
-            .into_iter()
-            .map(|(p, _)| packed::section_of(p))
-            .filter(|s| self.held.sections.contains_key(s))
-            .collect();
-        Ok(outdated.into_iter().collect())
+        let ((), journal) = self.written(|editor| {
+            editor.destroy(packed::block_at(at));
+        });
+        Ok(self.outdated(journal))
+    }
+
+    /// Changes blocks for `cause`, which raises its event. Gives the stale sections, or
+    /// `None` while the change waits for the plugins that watch the event.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, no block, a state that does not exist, a block where no
+    /// chunk is loaded, or more than 32,768 blocks in one call.
+    pub fn change(
+        &mut self,
+        world: Handle,
+        from: u64,
+        cause: Cause,
+        blocks: &[(u64, u32)],
+    ) -> Result<Option<Vec<u64>>, String> {
+        self.check(world)?;
+        if blocks.is_empty() {
+            return Err("a change needs a block".to_owned());
+        }
+        let mut changes = Vec::with_capacity(blocks.len());
+        for &(at, state) in blocks {
+            self.count()?;
+            self.known(state)?;
+            let pos = packed::block_at(at);
+            if BlockView::state(&self.chunks, pos).is_none() {
+                return Err("the block is not loaded".to_owned());
+            }
+            changes.push((pos, state));
+        }
+        let from = packed::block_at(from);
+        let (applied, journal) = self.written(|editor| editor.caused(from, cause, changes));
+        Ok(applied.then(|| self.outdated(journal)))
     }
 
     /// Sets a block as vanilla does with these update flags, and gives the sections whose copies
@@ -146,13 +203,7 @@ impl Level {
     ) -> Result<Vec<u64>, String> {
         self.check(world)?;
         self.count()?;
-        let count = self
-            .chunks
-            .registry()
-            .map_or(0, orewyn_shared::world::BlockRegistry::state_count);
-        if usize::try_from(state).map_or(true, |s| s >= count) {
-            return Err(format!("no block state has the ID {state}"));
-        }
+        self.known(state)?;
         let pos = packed::block_at(at);
         let section = packed::section_of(pos);
         let current =
@@ -160,11 +211,10 @@ impl Level {
                 blocks(&self.chunks, section).is_some_and(|now| *copy == now)
             });
         let flags = Flags::new(u16::try_from(flags).map_err(|_| "no such flags")?);
-        self.chunks.journal = Some(Vec::new());
-        let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
-        editor.hear(pos, state, None);
-        let done = editor.change(pos, state, flags);
-        let journal = self.chunks.journal.take().unwrap_or_default();
+        let (done, journal) = self.written(|editor| {
+            editor.hear(pos, state, None);
+            editor.change(pos, state, flags)
+        });
         if !done {
             return Err("the block is not loaded".to_owned());
         }
@@ -173,12 +223,9 @@ impl Level {
             copy.set(packed::index(pos), state);
         }
         let mut own = Some((pos, state));
-        let outdated: BTreeSet<u64> = journal
+        let others = journal
             .into_iter()
-            .filter(|&change| own.take_if(|o| *o == change).is_none())
-            .map(|(p, _)| packed::section_of(p))
-            .filter(|s| self.held.sections.contains_key(s))
-            .collect();
-        Ok(outdated.into_iter().collect())
+            .filter(|&change| own.take_if(|o| *o == change).is_none());
+        Ok(self.outdated(others))
     }
 }

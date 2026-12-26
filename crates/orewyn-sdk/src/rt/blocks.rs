@@ -96,6 +96,17 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
     })
 }
 
+/// `bone-meal` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn bone_meal(world: WitWorld, seed: u64, at: u64) -> Result<bool, String> {
+    with_level(world, seed, |inst, ctx, level| {
+        inst.bone_meal(ctx, level, pos(at))
+    })
+}
+
 /// `use-block` of the behaviour export.
 ///
 /// # Errors

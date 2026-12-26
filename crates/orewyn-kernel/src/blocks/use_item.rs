@@ -69,6 +69,12 @@ impl State {
         let Some(item) = self.hotbar_item(player, hotbar) else {
             return Ok(false);
         };
+        if let Some((pos, ..)) = clicked
+            && item == "minecraft:bone_meal"
+            && let Some(taken) = self.meal_by_hand(player, hotbar, pos)?
+        {
+            return Ok(taken);
+        }
         // Vanilla's `block_interaction_range` without modifiers.
         let reach = match self.game_mode(player) {
             GameMode::Creative => 5.0,
@@ -106,6 +112,37 @@ impl State {
         };
         self.use_or_hold(player, using)?;
         Ok(true)
+    }
+
+    /// Bone meal on a block that a plugin claims it for: whether the block took it, or `None`
+    /// where the rule of the core stands.
+    fn meal_by_hand(
+        &mut self,
+        player: EntityId,
+        hotbar: u8,
+        pos: Pos,
+    ) -> Result<Option<bool>, String> {
+        let claimed = self.members.get(&player).cloned();
+        let Some(world) = claimed.filter(|w| self.meal_owner(w, pos).is_some()) else {
+            return Ok(None);
+        };
+        let creative = self.may_build(player, pos)?;
+        let Some(held) = self.inventory(player).hotbar(hotbar).cloned() else {
+            return Ok(None);
+        };
+        let taken = self.meal_claimed(&world, pos);
+        if taken == Some(true) {
+            let using = Using {
+                hotbar,
+                creative,
+                held,
+                source: Source::Item(Some(pos)),
+                reaction: Reaction::default(),
+                left: Held::UseOne,
+            };
+            self.finish_use(player, using)?;
+        }
+        Ok(taken)
     }
 
     /// Whether a shield in the off hand waits for a use of the main hand.

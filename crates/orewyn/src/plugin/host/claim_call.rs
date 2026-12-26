@@ -30,6 +30,7 @@ type Batch<'a> = (WitWorld, u64, &'a [u64]);
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
+type Meal = (WitWorld, u64, u64);
 
 impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
@@ -104,6 +105,21 @@ impl Cell {
         self.claim_call(|copy| {
             let params = |world| -> Batch<'_> { (world, seed, starts) };
             copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `bone-meal`; whether the block took it.
+    pub(crate) fn bone_meal(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        seed: u64,
+        at: u64,
+    ) -> Result<bool, PluginFault> {
+        self.claim_call(|copy| {
+            let params = |world| -> Meal { (world, seed, at) };
+            let name = BlockHook::BoneMeal.export();
+            copy.with_level::<_, Taken>(level, BEHAVIOURS, name, params)
                 .map(|(r,)| r)
         })
     }

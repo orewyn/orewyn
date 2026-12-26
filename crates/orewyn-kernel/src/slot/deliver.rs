@@ -92,7 +92,8 @@ fn claimed(
             item,
         } => plugin
             .block_use(level, seed, at, player, hand, &item)
-            .map(Done::Use),
+            .map(Done::Taken),
+        Ask::BoneMeal { at } => plugin.bone_meal(level, seed, at).map(Done::Taken),
         Ask::Station { at, question } => plugin
             .station(level, seed, at, &question)
             .map(Done::Station),

@@ -119,9 +119,7 @@ impl Reactor<'_> {
             return;
         };
         if !self.watched.watches(change.cause) {
-            for (pos, state) in change.blocks {
-                self.editor.apply(change.cause, pos, state);
-            }
+            self.editor.apply_all(change);
             return;
         }
         let Some(was) = self.editor.chunks.state(to) else {
@@ -129,18 +127,32 @@ impl Reactor<'_> {
         };
         self.deferred.push(Deferred {
             world: self.world.to_owned(),
-            change: BlockChange {
-                from: change.from,
-                blocks: change.blocks,
-                was,
-                cause: change.cause,
-                owner: None,
-            },
+            change: BlockChange::of(change, was),
         });
     }
 }
 
+impl BlockChange {
+    /// What plugins decide on for `change`, whose first block is `was`.
+    pub(super) fn of(change: Change, was: u32) -> Self {
+        Self {
+            from: change.from,
+            blocks: change.blocks,
+            was,
+            cause: change.cause,
+            owner: None,
+        }
+    }
+}
+
 impl Editor<'_> {
+    /// Sets each block of a change that nothing holds back.
+    pub(super) fn apply_all(&mut self, change: Change) {
+        for (pos, state) in change.blocks {
+            self.apply(change.cause, pos, state);
+        }
+    }
+
     /// Sets one block of a change. Fire that burns TNT primes it.
     fn apply(&mut self, cause: Cause, pos: Pos, state: u32) {
         let burnt = cause == Cause::Burn

@@ -2,10 +2,13 @@
 //! each plugin and hook, in the same tick.
 
 use orewyn_contracts::logs::{self, Quote};
+use orewyn_shared::world::behaviour::{BONE_MEAL, BlockView, Effect, Pos};
+use orewyn_shared::world::packed;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::level::Level;
 use super::table::Start;
+use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
 use crate::kernel::plugin::PluginFault;
@@ -122,14 +125,14 @@ impl State {
     ) -> bool {
         let found = self.members.get(&player).and_then(|world| {
             let chunks = self.chunks.get(world)?;
-            let state = orewyn_shared::world::behaviour::BlockView::state(chunks, used.block)?;
+            let state = BlockView::state(chunks, used.block)?;
             let owner = chunks.ticks.claimed.owner(state, BlockHook::Use)?;
             Some((world.clone(), owner))
         });
         let Some((world, owner)) = found else {
             return false;
         };
-        let at = orewyn_shared::world::packed::block(used.block);
+        let at = packed::block(used.block);
         let hand = (side(used.face) as u8, used.hand == Hand::Off);
         let item = held.map_or("", |h| h.kind.name.as_str());
         let player = self.handles.ensure(player);
@@ -141,7 +144,7 @@ impl State {
         };
         let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        matches!(taken, Some(Done::Use(true)))
+        matches!(taken, Some(Done::Taken(true)))
     }
 
     /// A use with the off hand, which reaches only the plugin that claims the block.
@@ -166,5 +169,33 @@ impl State {
             self.swing(player, Hand::Off);
         }
         Ok(())
+    }
+
+    /// The number of the plugin that claims bone meal on the block at `pos`.
+    pub(crate) fn meal_owner(&self, world: &str, pos: Pos) -> Option<u16> {
+        let chunks = self.chunks.get(world)?;
+        let state = BlockView::state(chunks, pos)?;
+        chunks.ticks.claimed.owner(state, BlockHook::BoneMeal)
+    }
+
+    /// Gives bone meal to the block at `pos`, if a plugin claims that of it: whether the block
+    /// took it, or `None` where the rule of the core stands.
+    pub(crate) fn meal_claimed(&mut self, world: &str, pos: Pos) -> Option<bool> {
+        let owner = self.meal_owner(world, pos)?;
+        let at = packed::block(pos);
+        let taken = matches!(
+            self.lend(world, owner, Ask::BoneMeal { at }),
+            Some(Done::Taken(true))
+        );
+        if taken {
+            let particles = Effect::Level {
+                event: BONE_MEAL,
+                data: 15,
+            };
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            changed.cues.push(Cue::new(pos, particles));
+        }
+        self.run_claimed();
+        Some(taken)
     }
 }
