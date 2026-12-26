@@ -285,3 +285,31 @@ path = "fuzz_targets/server_properties.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "frame_decode"
+path = "fuzz_targets/frame_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rcon_packet"
+path = "fuzz_targets/rcon_packet.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "session_answer"
+path = "fuzz_targets/session_answer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "template_pool"
+path = "fuzz_targets/template_pool.rs"
+test = false
+doc = false
+bench = false

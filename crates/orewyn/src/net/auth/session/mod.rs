@@ -4,6 +4,8 @@
 //! so the client first reads `discovery.session.endpoints.verify.uri` from
 //! the discovery URL, then asks that endpoint.
 
+#[cfg(any(test, feature = "bench"))]
+mod arbitrary;
 mod body;
 mod lookup;
 mod profile;
@@ -15,6 +17,8 @@ use tokio::sync::Mutex;
 
 use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
+#[cfg(any(test, feature = "bench"))]
+pub use arbitrary::read_answers;
 pub use profile::{Profile, ProfileProperty};
 use tracing::Instrument as _;
 use tracing::field::Empty;
@@ -173,16 +177,7 @@ impl SessionService {
             Some(doc) => doc,
             None => self.read_discovery().await?,
         };
-        let url = doc
-            .pointer(pointer)
-            .and_then(serde_json::Value::as_str)
-            .ok_or_else(|| unavailable(format!("the discovery document has no {pointer}")))?;
-        if !body::keeps_tls(&self.discovery_url, url) {
-            return Err(unavailable(
-                "the discovery document names an endpoint that is not https",
-            ));
-        }
-        let url = url.to_owned();
+        let url = body::endpoint_in(&self.discovery_url, &doc, pointer)?;
         *cached = Some(doc);
         Ok(url)
     }
@@ -193,6 +188,6 @@ impl SessionService {
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(failed)?;
-        serde_json::from_str(&body::text(response).await?).map_err(unavailable)
+        body::document(&body::text(response).await?)
     }
 }
