@@ -51,6 +51,8 @@ pub struct VanillaSpawning {
     data: Data,
     blocks: Arc<BlockRegistry>,
     physics: Arc<dyn Physics>,
+    /// Whether vanilla's own lists spawn, or only the rules of plugins.
+    natural: bool,
 }
 
 impl VanillaSpawning {
@@ -70,7 +72,15 @@ impl VanillaSpawning {
             data: Data::load(dir, &blocks, biomes)?,
             blocks,
             physics,
+            natural: true,
         })
+    }
+
+    /// Spawns only what the rules of plugins name, none of vanilla's biomes and structures.
+    #[must_use]
+    pub fn only_rules(mut self) -> Self {
+        self.natural = false;
+        self
     }
 
     /// The category of a type that spawns by itself, by its name without `minecraft:`.

@@ -15,7 +15,7 @@ mod bamboo;
 mod bonemeal;
 mod column;
 mod copper;
-pub(crate) use copper::{is_copper, scraped, unaged};
+pub(crate) use copper::{ages as is_ageing_copper, is_copper, scraped, unaged};
 mod crop;
 mod cx;
 mod decay;
@@ -91,7 +91,7 @@ const TABLE: &[(&str, &dyn Growth)] = &[
 
 /// The rules of the block of a state; `None` for a block that does not change by itself.
 pub(crate) fn rules(w: &World<'_>, state: State) -> Option<&'static dyn Growth> {
-    if copper::ages(w.name(state)) {
+    if is_ageing_copper(w.name(state)) {
         return Some(&copper::Copper);
     }
     TABLE

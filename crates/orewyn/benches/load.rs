@@ -1,8 +1,8 @@
 //! Benchmark: the tick under load. Players who each move once a tick, with
 //! nobody watching, with a query plugin, and with a WebAssembly plugin that
-//! reacts to or decides every move. The number is the median time of one
-//! tick, and that time for each move. Run with
-//! `cargo bench -p orewyn-host --bench load` after `cargo xtask plugins`
+//! reacts to or decides every move. The numbers are the median time of one
+//! tick, and the part of it that is spent in the plugin. Run with
+//! `cargo bench -p orewyn --bench load` after `cargo xtask plugins`
 //! ([ADR 0216](../../../docs/adr/0216-events-under-load.md)).
 
 #![allow(
@@ -18,60 +18,80 @@
 
 mod common;
 
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
-use common::{headless, step, temp, wasm};
+use common::{headless_with, package_bytes, settings, step, temp, wasm};
 use orewyn::model::{Acted, ClientAction, ConnectionInfo, Fed, Input, Movement, PlayerProfile};
 use orewyn::plugin::host::Headless;
 use uuid::Uuid;
 
-const TICKS: usize = 2_000;
+const TICKS: usize = 1_000;
 const WARM_UP: usize = 100;
 
-/// The permissions that the component of the client test plugins imports.
-const CLIENT_PERMS: &str = "[permissions]\nrequest = [\"host:clients/read\", \
-    \"host:clients/manage\", \"host:players/message\", \"host:settings/read\", \
-    \"host:display/write\", \"host:menus/write\", \"host:blocks/read\", \"host:worlds/read\", \
-    \"host:players/read\"]\n";
+/// Blocks between two players: too far to see each other, so that a tick holds what the plugins
+/// cost and not the tracking, which is quadratic in a crowd.
+const APART: f64 = 1_024.0;
 
-/// One row of the report: the package, the plugin and what it subscribes to.
+/// A pause between two ticks: long enough that every thread of the host sleeps.
+const REST: Duration = Duration::from_millis(5);
+
+/// One row of the report: the plugin of the client test package that is on.
 struct Load {
     label: &'static str,
-    plugin: Option<(&'static str, &'static str, &'static str)>,
+    plugin: Plugin,
+}
+
+enum Plugin {
+    None,
+    /// The package `orewyn_test_behaviors` with one query.
+    Query,
+    /// One plugin of `orewyn_test_clients`, by its ID.
+    Client(&'static str),
 }
 
 const LOADS: [Load; 4] = [
     Load {
         label: "nobody watches moves",
-        plugin: None,
+        plugin: Plugin::None,
     },
     Load {
         label: "a query plugin, called each tick",
-        plugin: Some((
-            "orewyn_test_behaviors",
-            "test:bench/rows-0",
-            "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
-             [queries.players]\nread = [\"host:player/profile\"]\n",
-        )),
+        plugin: Plugin::Query,
     },
     Load {
         label: "a plugin reacts to each move",
-        plugin: Some((
-            "orewyn_test_clients",
-            "test:pings",
-            "[events.\"orewyn:player/move\"]\nreact = true\n",
-        )),
+        plugin: Plugin::Client("test:pings"),
     },
     Load {
         label: "a plugin decides each move",
-        plugin: Some((
-            "orewyn_test_clients",
-            "test:moves",
-            "[events.\"orewyn:player/move\"]\nsets = [\"cancel\"]\n",
-        )),
+        plugin: Plugin::Client("test:moves"),
     },
 ];
+
+/// The manifest of the query plugin.
+const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+    [permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
+    [queries.players]\nread = [\"host:player/profile\"]\n";
+
+/// The package of a load, and the plugins of it that are off.
+fn package(plugin: &Plugin) -> Option<(Vec<u8>, BTreeMap<String, bool>)> {
+    let (bytes, on) = match plugin {
+        Plugin::None => return None,
+        Plugin::Query => (
+            orewyn::plugin::wasm_with_manifests(&wasm("orewyn_test_behaviors"), QUERY),
+            "test:bench/rows-0",
+        ),
+        Plugin::Client(id) => (package_bytes("orewyn_test_clients"), *id),
+    };
+    let toggles = orewyn::plugin::manifests_from_wasm(&bytes)
+        .expect("the manifests of the package")
+        .iter()
+        .map(|m| (m.id.to_string(), m.id.as_str() == on))
+        .collect();
+    Some((bytes, toggles))
+}
 
 fn uuid(i: usize) -> Uuid {
     Uuid::from_u128(i as u128 + 1)
@@ -79,21 +99,14 @@ fn uuid(i: usize) -> Uuid {
 
 fn host(load: &Load) -> (Headless, std::path::PathBuf) {
     let dir = temp("load");
-    if let Some((package, id, extra)) = load.plugin {
-        let perms = if package == "orewyn_test_clients" {
-            CLIENT_PERMS
-        } else {
-            ""
-        };
-        let manifest =
-            format!("id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{perms}{extra}");
-        std::fs::write(
-            dir.join("p.wasm"),
-            orewyn::plugin::wasm_with_manifests(&wasm(package), &manifest),
-        )
-        .unwrap();
+    let mut settings = settings(&dir, Path::new(""));
+    if let Some((bytes, toggles)) = package(&load.plugin) {
+        std::fs::write(dir.join("p.wasm"), bytes).unwrap();
+        settings.toggles = toggles;
     }
-    (headless(&dir, Path::new(""), 1_000_000), dir)
+    let mut host = headless_with(&settings, 1_000_000);
+    host.stepper.stop_recording();
+    (host, dir)
 }
 
 fn join(h: &Headless, players: usize) -> Vec<Fed> {
@@ -124,7 +137,7 @@ fn act(h: &Headless, queues: &mut [Fed], tick: usize) {
     let x = (tick % 1_000) as f64 * 0.01;
     for (i, queue) in queues.iter_mut().enumerate() {
         let to = Movement {
-            position: Some([x, 64.0, i as f64]),
+            position: Some([x, 64.0, i as f64 * APART]),
             rotation: None,
             on_ground: true,
             horizontal_collision: false,
@@ -137,33 +150,63 @@ fn act(h: &Headless, queues: &mut [Fed], tick: usize) {
     }
 }
 
-fn median_tick(load: &Load, players: usize) -> Duration {
+/// What one tick costs, and the calls of the plugin in it.
+struct Cost {
+    /// The median tick.
+    tick: Duration,
+    /// The mean time that the tick spends in the plugin: its input, the call and the output.
+    plugin: Duration,
+}
+
+impl Cost {
+    fn print(&self, label: &str) {
+        println!(
+            "  {label:<54} {:>8.1} us a tick, {:>8.2} us in the plugin",
+            self.tick.as_nanos() as f64 / 1e3,
+            self.plugin.as_nanos() as f64 / 1e3
+        );
+    }
+}
+
+fn in_plugins(h: &Headless) -> u64 {
+    let all = h.stepper.stats().plugin_time();
+    all.values().map(|plugin| plugin.ns).sum()
+}
+
+/// Runs the load, with `between` before each tick.
+fn cost(load: &Load, players: usize, between: impl Fn(&Headless, &mut [Fed], usize)) -> Cost {
     let (mut h, dir) = host(load);
     let mut queues = join(&h, players);
     let mut ticks = Vec::with_capacity(TICKS);
+    let mut before = 0;
     for tick in 0..WARM_UP + TICKS {
-        act(&h, &mut queues, tick);
+        if tick == WARM_UP {
+            before = in_plugins(&h);
+        }
+        between(&h, &mut queues, tick);
         let took = step(&mut h);
         if tick >= WARM_UP {
             ticks.push(took);
         }
     }
+    let plugin = Duration::from_nanos((in_plugins(&h) - before) / TICKS as u64);
     let _ = std::fs::remove_dir_all(dir);
     ticks.sort();
-    ticks[TICKS / 2]
+    Cost {
+        tick: ticks[TICKS / 2],
+        plugin,
+    }
 }
 
 fn main() {
+    println!("a tick after a pause, one player who stands still:");
+    for load in &LOADS[..2] {
+        cost(load, 1, |_, _, _| std::thread::sleep(REST)).print(load.label);
+    }
     println!("the tick under load, each player moves once a tick:");
     for load in &LOADS {
-        for players in [100_usize, 1_000] {
-            let tick = median_tick(load, players);
-            println!(
-                "  {:<34} {players:>5} players: {:>8.1} us a tick, {:>5.2} us a move",
-                load.label,
-                tick.as_nanos() as f64 / 1e3,
-                tick.as_nanos() as f64 / 1e3 / players as f64
-            );
+        for players in [10_usize, 100] {
+            cost(load, players, act).print(&format!("{}, {players} players", load.label));
         }
     }
 }

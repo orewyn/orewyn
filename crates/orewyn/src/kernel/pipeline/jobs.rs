@@ -51,7 +51,16 @@ type LaneKey = (u8, usize, Option<(String, u64)>);
 impl State {
     /// Runs the jobs of one phase and returns the results in slot order.
     pub(crate) fn run_jobs(&mut self, jobs: Vec<Job>) -> Vec<Done> {
-        let impure = self.impure_components();
+        if jobs.is_empty() {
+            return Vec::new();
+        }
+        // Only the lane of a region copy depends on them, and finding them visits every copy.
+        let regional = |job: &Job| self.slots.get(job.slot).is_some_and(|s| s.region.is_some());
+        let impure = if jobs.iter().any(regional) {
+            self.impure_components()
+        } else {
+            BTreeSet::new()
+        };
         let mut lanes = lanes(&mut self.slots, &self.components, &impure, jobs);
         let mut done = Vec::new();
         // Instance and world copies first, then region copies.
@@ -95,7 +104,7 @@ impl State {
         done.sort_by_key(|((i, _), _)| *i);
         for ((i, _), took) in &done {
             if let Some(slot) = self.slots.get(*i) {
-                self.stats.add_plugin_time(&slot.id().to_string(), *took);
+                self.stats.add_plugin_time(slot.id().as_str(), *took);
                 if let Some(profiler) = &mut self.diagnostics.profiler {
                     profiler.record(slot.id(), *took);
                 }
@@ -112,12 +121,16 @@ fn lanes<'a>(
     impure: &BTreeSet<usize>,
     jobs: Vec<Job>,
 ) -> BTreeMap<LaneKey, Vec<LaneJob<'a>>> {
-    let mut by_slot: BTreeMap<usize, Fill> = jobs.into_iter().map(|j| (j.slot, j.fill)).collect();
+    let by_slot: BTreeMap<usize, Fill> = jobs.into_iter().map(|j| (j.slot, j.fill)).collect();
     let mut lanes: BTreeMap<LaneKey, Vec<LaneJob<'_>>> = BTreeMap::new();
-    for (index, slot) in slots.iter_mut().enumerate() {
-        let Some(fill) = by_slot.remove(&index) else {
-            continue;
+    // Steps from job to job, so that a copy without one costs nothing.
+    let mut rest = slots.iter_mut();
+    let mut next = 0;
+    for (index, fill) in by_slot {
+        let Some(slot) = rest.nth(index - next) else {
+            break;
         };
+        next = index + 1;
         let component = components.get(slot.id()).copied().unwrap_or(usize::MAX);
         let world = slot.world.clone().unwrap_or_default();
         let region = slot.region.map_or(0, |r| r.0);
@@ -195,7 +208,7 @@ impl View<'_> {
         if let Some(fill) = job.fill.take() {
             fill(&mut input);
         }
-        let r = slot.instance.tick(&input);
+        let r = slot.instance.tick(input);
         log_fault(slot, &r);
         (job.index, r)
     }

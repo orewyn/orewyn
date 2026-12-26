@@ -42,9 +42,10 @@ impl<'a> Run<'a> {
     /// The list at `pos`: that of the structure there, or that of the biome, each with the
     /// entries of the plugins' rules that name it.
     pub(super) fn list(&self, category: Category, pos: [i32; 3]) -> Option<Cow<'a, [Entry]>> {
+        let natural = self.spawning.natural;
         let data = &self.spawning.data;
         let rules = self.cycle.rules;
-        if let Some((structure, over)) = self.structure_list(category, pos) {
+        if natural && let Some((structure, over)) = self.structure_list(category, pos) {
             let named = move |rule: &SpawnRule| rule.structures.iter().any(|s| s == structure);
             return Some(with(
                 &over.list,
@@ -56,6 +57,7 @@ impl<'a> Run<'a> {
         let own = biome
             .lists
             .get(category.name())
+            .filter(|_| natural)
             .map_or(&[][..], Vec::as_slice);
         // A structure without a list of its own for the category has the rules that name it
         // within its pieces.

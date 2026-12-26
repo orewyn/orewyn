@@ -35,8 +35,8 @@ pub struct Native {
 }
 
 impl PluginInstance for Native {
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
-        (self.handler)(input)
+    fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
+        (self.handler)(&input)
     }
 
     fn take_traps(&mut self) -> u32 {

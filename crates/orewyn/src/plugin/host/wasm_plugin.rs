@@ -32,7 +32,7 @@ impl Drop for WasmPlugin {
 }
 
 impl PluginInstance for WasmPlugin {
-    fn tick(&mut self, input: &TickInput) -> Result<TickOutput, PluginFault> {
+    fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
         match self.cell.lock() {
             Ok(mut c) => c.tick(input),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),

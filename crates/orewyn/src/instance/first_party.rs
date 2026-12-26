@@ -5,7 +5,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::config::Config;
-use crate::plugin::{PluginId, Toggles};
+use crate::plugin::{Part, PluginId, Toggles};
 use crate::storage::anvil::RegionFormat;
 use crate::vanilla::worldgen::provider::VanillaGenerator;
 use crate::vanilla::worldgen::stem::Stem;
@@ -61,10 +61,6 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// The parent of the vanilla generators: `[plugins] "vanilla:worldgen" = false` turns all of
-/// them off ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
-const WORLDGEN: &str = "vanilla:worldgen";
-
 /// The vanilla generators that worlds name in `generator`.
 fn worldgen(
     p: &mut WorldProviders,
@@ -106,10 +102,11 @@ fn worldgen(
     Ok(())
 }
 
-/// Whether the config leaves the vanilla generator `id` on.
+/// Whether the config leaves the vanilla generator `id` on. `vanilla:worldgen` is the parent
+/// of all of them ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
 fn enabled(toggles: &Toggles, id: &str) -> anyhow::Result<bool> {
     let id: PluginId = id.parse()?;
-    Ok(toggles.enabled_in(&id, &WORLDGEN.parse()?))
+    Ok(toggles.enabled_in(&id, &Part::Worldgen.id().parse()?))
 }
 
 /// The first-party storage providers that worlds name in `storage`.

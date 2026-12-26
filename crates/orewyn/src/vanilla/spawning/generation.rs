@@ -35,6 +35,9 @@ pub(super) fn run(
     cycle: &Cycle<'_>,
     chunk: ChunkPos,
 ) -> Vec<NewMob> {
+    if !spawning.natural {
+        return Vec::new();
+    }
     let corner = [chunk.x << 4, chunk.z << 4];
     // Vanilla reads the list and the chance at the top of the chunk's lowest corner, as an
     // environment attribute: from the noise biome there, with no jitter.

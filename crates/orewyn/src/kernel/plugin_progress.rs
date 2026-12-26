@@ -76,7 +76,7 @@ impl State {
             value.saturating_sub(statistics.lock().get(kind, key))
         };
         if amount != 0 {
-            self.count(player, kind, key, amount);
+            self.add_statistic(player, kind, key, amount);
         }
     }
 

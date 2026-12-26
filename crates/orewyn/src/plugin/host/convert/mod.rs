@@ -80,47 +80,51 @@ pub(crate) fn request_to_wit(r: &StatusRequest) -> ping::PingRequest {
     }
 }
 
-fn query_to_wit(q: &QueryInput) -> wit::QueryResult {
+fn query_to_wit(q: QueryInput) -> wit::QueryResult {
     wit::QueryResult {
-        query: q.name.clone(),
+        query: q.name,
         rows: q.rows,
         handles_unchanged: q.handles.is_none(),
-        handles: q.handles.clone().unwrap_or_default(),
+        handles: q.handles.unwrap_or_default(),
         columns: q
             .columns
-            .iter()
+            .into_iter()
             .map(|c| wit::Column {
-                component: c.component.clone(),
+                component: c.component,
                 unchanged: c.data.is_none(),
-                data: c.data.clone().unwrap_or_default(),
+                data: c.data.unwrap_or_default(),
             })
             .collect(),
     }
 }
 
-/// The input of a call as the guest reads it.
+/// The input of a call as the guest reads it. What can be large is moved, not copied.
 #[must_use]
-pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
+pub fn input_to_wit(input: TickInput) -> wit::TickInput {
     wit::TickInput {
         tick: input.tick,
-        queries: input.queries.iter().map(query_to_wit).collect(),
-        decide: input.decide.iter().map(events::batch_to_wit).collect(),
-        react: input.react.iter().map(events::reaction_to_wit).collect(),
-        apply: input.apply.as_ref().map(events::apply_to_wit),
+        queries: input.queries.into_iter().map(query_to_wit).collect(),
+        decide: input.decide.into_iter().map(events::batch_to_wit).collect(),
+        react: input
+            .react
+            .into_iter()
+            .map(events::reaction_to_wit)
+            .collect(),
+        apply: input.apply.map(events::apply_to_wit),
         events: input
             .events
-            .iter()
+            .into_iter()
             .map(|e| wit::WorldEvent {
                 event: e.event.to_owned(),
                 player: handles::PlayerHandle {
                     slot: e.player.slot,
                     generation: e.player.generation,
                 },
-                world_name: e.world.clone(),
-                other_world: e.other.clone(),
-                entity: e.entity.as_ref().map(|i| wit::EntityInfo {
-                    kind: i.kind.clone(),
-                    plugin: i.plugin.clone(),
+                world_name: e.world,
+                other_world: e.other,
+                entity: e.entity.map(|i| wit::EntityInfo {
+                    kind: i.kind,
+                    plugin: i.plugin,
                     number: i.number,
                     uuid_high: uuid::Uuid::from_u128(i.uuid).as_u64_pair().0,
                     uuid_low: uuid::Uuid::from_u128(i.uuid).as_u64_pair().1,
@@ -133,12 +137,12 @@ pub fn input_to_wit(input: &TickInput) -> wit::TickInput {
             .collect(),
         messages: input
             .messages
-            .iter()
+            .into_iter()
             .map(|m| wit::Message {
-                from_world: m.from.clone(),
+                from_world: m.from,
                 from_region: m.from_region.map_or(0, |r| r.0),
                 seq: m.seq,
-                payload: m.payload.clone(),
+                payload: m.payload,
             })
             .collect(),
     }

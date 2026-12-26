@@ -155,6 +155,7 @@ mod nether_cost;
 mod nether_vanilla_save;
 mod nether_world;
 mod operations;
+mod parts;
 mod pick_block;
 mod placed_entities;
 mod placeholders;

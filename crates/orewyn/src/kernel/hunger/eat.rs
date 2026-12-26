@@ -2,6 +2,7 @@
 
 use crate::model::statistics::StatType;
 use crate::model::{CombatCommand, EquipmentSlot, GameMode, Hand, PlayerCommand};
+use crate::plugin::Part;
 
 use crate::kernel::combat::{Food, Potion, food};
 use crate::kernel::item_events::CONSUME;
@@ -122,9 +123,12 @@ impl State {
         let potion = (eating.food.name == "potion")
             .then(|| self.held_potion(player, eating.slot))
             .flatten();
+        let feeds = self.cfg.parts.on(Part::Hunger);
         let fighter = self.fighter(player);
-        let food = &mut fighter.hunger.food;
-        food.eat(eating.food.nutrition, eating.food.saturation_modifier);
+        if feeds {
+            let food = &mut fighter.hunger.food;
+            food.eat(eating.food.nutrition, eating.food.saturation_modifier);
+        }
         if eating.food.clears_effects() {
             self.take_effects(player, None);
         } else {

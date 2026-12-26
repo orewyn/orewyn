@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use crate::plugin::Parts;
+
 /// Kernel settings.
 #[derive(Debug, Clone, Copy)]
 pub struct KernelConfig {
@@ -31,6 +33,8 @@ pub struct KernelConfig {
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
     pub save_interval: u64,
+    /// The parts of vanilla survival that are on.
+    pub parts: Parts,
 }
 
 impl Default for KernelConfig {
@@ -49,6 +53,7 @@ impl Default for KernelConfig {
             max_call_rounds: 8,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
+            parts: Parts::default(),
         }
     }
 }

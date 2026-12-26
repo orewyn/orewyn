@@ -82,11 +82,14 @@ pub(crate) fn make_engine(
 }
 
 pub(crate) fn kernel_config(
+    toggles: &BTreeMap<String, bool>,
     limits: PluginLimits,
     pipeline: &PipelineSettings<'_>,
     tick: std::time::Duration,
 ) -> KernelConfig {
     KernelConfig {
+        // The plan has parsed the keys already, so this cannot fail.
+        parts: crate::plugin::Parts::of(toggles).unwrap_or_default(),
         tick,
         status_batch: 256,
         traps_before_disable: limits.traps_before_disable,

@@ -41,7 +41,7 @@ fn written(data: &ItemData, stack: &ItemStack) -> Value {
 fn every_case_matches_vanilla() {
     let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
     let ids = crate::instance::vanilla::items(&data_dir).unwrap();
-    let data = super::load(&data_dir, &ids).unwrap();
+    let data = super::load(&data_dir, &ids, true).unwrap();
     let book = crate::instance::vanilla::loot(&data_dir);
     let book: &dyn AnvilBook = book.as_ref();
     let recordings = include_str!("../../../tests/vanilla/anvil/recordings/anvil.json");

@@ -94,8 +94,8 @@ proptest = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
-serde = { workspace = true, features = ["derive", "rc"] }
-serde_json = { workspace = true, features = ["preserve_order"] }
+serde = { workspace = true, features = ["derive", "rc", "std"] }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
 sha2 = { workspace = true }
 thiserror = { workspace = true, features = ["default"] }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
@@ -168,7 +168,7 @@ prost = { workspace = true }
 tonic = { workspace = true, features = ["codegen", "router", "server", "transport"] }
 proptest = { workspace = true }
 # Recorded positions are read back to the last bit.
-serde_json = { workspace = true, features = ["float_roundtrip"] }
+serde_json = { workspace = true, features = ["float_roundtrip", "std"] }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
 # Components written as text, to import what no generated binding would.
@@ -198,6 +198,10 @@ required-features = ["xtask"]
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "bystanders"
+harness = false
 
 [[bench]]
 name = "calls"

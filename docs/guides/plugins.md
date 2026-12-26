@@ -20,6 +20,37 @@ dir = "plugins"
 "vanilla:mobs/phantom" = true   # except this child
 ```
 
+## Turn off parts of vanilla survival
+
+orewyn still holds most of vanilla survival itself. Each part has an ID under `[plugins]`, so an instance that needs none of it, such as one for a minigame, turns it off. All are on by default ([ADR i1526](../adr/i1526-each-part-of-survival-has-a-switch.md)).
+
+```toml
+[plugins]
+"vanilla:hunger" = false
+"vanilla:daylight" = false
+```
+
+| ID | What `false` stops |
+|---|---|
+| `vanilla:worldgen` | The vanilla generators; one, such as `vanilla:nether`, turns off alone. A world that names one that is off stops the start. |
+| `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks, monster spawners and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
+| `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
+| `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching and bone meal. A plant still breaks when its support goes. |
+| `vanilla:fire` | Fire burning out and spreading, and lava setting blocks alight. A fire that is lit stays and hurts. |
+| `vanilla:copper` | Copper ageing. An axe and wax still work. |
+| `vanilla:crafting` | The vanilla recipes, so furnaces, brewing stands, stonecutters, smithing tables, grindstones, looms and campfires make nothing; anvils, enchanting tables, cartography tables and beacons do nothing. Screens still open and hold items, and recipes of plugins still work. |
+| `vanilla:hunger` | Exhaustion, starving, the healing from food and on peaceful, and the food and saturation of eating and of the saturation effect. A food that can be eaten is still used up with its effects, and plugins still hear [`orewyn:player/exertion`](sdk/events.md) and set the food. |
+| `vanilla:daylight` | The day cycle, weather that changes by itself, and beds, which set no respawn point either. `/time`, `/weather`, plugins and the game rules still set the values. |
+| `vanilla:advancements` | Vanilla's advancements. Those of plugins stay. |
+| `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
+| `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
+| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
+| `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. What a broken block or a killed mob drops stays. |
+| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. |
+| `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
+
+These are read at start: a change needs a restart.
+
 ## Approve permissions
 
 A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default.

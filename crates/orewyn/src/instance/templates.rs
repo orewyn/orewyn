@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::kernel::{SavedWorlds, Settings, Template, TemplateWorlds};
 use crate::model::values::SavedValues;
+use crate::plugin::{Part, Parts};
 use crate::storage::anvil::AnvilValues;
 use anyhow::Context as _;
 use orewyn_shared::world::DimensionType;
@@ -131,6 +132,7 @@ pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Re
         unload_delay: u64::from(worlds.unload_delay),
         save_interval: u64::from(worlds.save_interval),
         read_only: false,
+        lights_portals: Parts::of(&sh.config.plugins.toggles)?.on(Part::Portals),
         beside_ticks: true,
     })
 }

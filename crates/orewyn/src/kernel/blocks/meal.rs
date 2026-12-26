@@ -52,9 +52,14 @@ impl State {
         let Some(eaten) = food(name) else {
             return;
         };
+        let feeds = self.cfg.parts.on(crate::plugin::Part::Hunger);
         let fighter = self.fighter(player);
+        let mut food = fighter.hunger.food;
         // A bite of a block has no side effect, so there is nothing to roll.
-        eaten.consume(&mut fighter.hunger.food, &mut fighter.living, 0.0);
+        eaten.consume(&mut food, &mut fighter.living, 0.0);
+        if feeds {
+            fighter.hunger.food = food;
+        }
         self.custom(player, "minecraft:eat_cake_slice", 1);
         self.send_vitals(player);
     }

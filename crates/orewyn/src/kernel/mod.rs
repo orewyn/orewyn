@@ -175,6 +175,7 @@ pub use chunks::{
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use commands::CommandEnv;
+pub(crate) use commands::game_commands;
 pub use config::KernelConfig;
 pub use entities::{EntityOp, walker};
 pub use event_settings::EventSettings;

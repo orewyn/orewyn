@@ -16,7 +16,10 @@ impl VanillaBlocks {
         random: &mut TickRandom,
     ) -> Used {
         let w = self.world(view);
-        if let eye @ Used::Done { .. } = families::portal::use_eye(&w, used) {
+        // An eye fills no frame where portals cannot be lit.
+        if !self.left_out.portals
+            && let eye @ Used::Done { .. } = families::portal::use_eye(&w, used)
+        {
             return eye;
         }
         if let done @ Used::Done { .. } = families::hand::use_block(&w, used, random) {

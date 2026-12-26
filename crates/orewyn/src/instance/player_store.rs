@@ -9,6 +9,7 @@ use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, Maps};
 use crate::model::statistics::Statistics;
 use crate::model::{GameMode, PlayerStore, SavedPlayer};
+use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{AnvilMaps, PlayerData, WorldFolder};
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
@@ -161,7 +162,8 @@ pub(crate) fn settings(
     ids: &BTreeMap<String, i32>,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
 ) -> anyhow::Result<PlayerSettings> {
-    let items = crate::instance::item_data::load(&config.data_dir, ids)?;
+    let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
+    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
     let combat = crate::kernel::combat::CombatData::load(&version)?;
     Ok(PlayerSettings {

@@ -324,21 +324,22 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 
 ### The tick under load
 
-`cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network: every player moves once a tick, and the figure is the median time of a tick. Measured on 4 shared cores, three runs, release build. "Before" is the commit before [ADR 0216](../adr/0216-events-under-load.md).
+`cargo bench -p orewyn --bench load` (after `cargo xtask plugins`) runs the kernel and the plugin host with no network and no recording. It prints the median tick, and the mean time that a tick spends in the plugin: packing its input, the call, and reading its output. Players stand 1,024 blocks apart. Measured on 4 shared cores, the median and the range of three runs, release build without link-time optimisation. "Before" is `b51fd49`; "after" has the changes of issues [338](https://github.com/orewyn/orewyn/issues/338), [339](https://github.com/orewyn/orewyn/issues/339) and [343](https://github.com/orewyn/orewyn/issues/343).
 
-| Load | Players | Tick before | Tick after | For each move, after |
-|---|---|---|---|---|
-| Nobody watches moves | 100 | 21 to 31 µs | 18 to 23 µs | 0.2 µs |
-| Nobody watches moves | 1,000 | 0.36 ms | 0.35 ms | 0.35 µs |
-| A query plugin, called each tick | 1,000 | 0.44 to 0.46 ms | 0.41 to 0.43 ms | 0.4 µs |
-| A WebAssembly plugin reacts to each move | 100 | 158 to 176 µs | 111 to 112 µs | 1.1 µs |
-| A WebAssembly plugin reacts to each move | 1,000 | 2.0 to 2.2 ms | 1.4 to 1.5 ms | 1.5 µs |
-| A WebAssembly plugin decides each move | 100 | 165 to 227 µs | 98 to 129 µs | 1.0 µs |
-| A WebAssembly plugin decides each move | 1,000 | 1.9 to 2.3 ms | 1.3 to 1.4 ms | 1.4 µs |
+| Load | Players | In the plugin, before | In the plugin, after |
+|---|---|---|---|
+| A query plugin, called after a pause of 5 ms | 1, who stands still | 62 µs (58 to 63) | 41 µs (40 to 47) |
+| A query plugin, called each tick | 10 | 11 µs (9 to 14) | 5.5 µs (5.3 to 5.7) |
+| A query plugin, called each tick | 100 | 57 µs (55 to 66) | 36 µs (35 to 39) |
+| A WebAssembly plugin reacts to each move | 10 | 38 µs (22 to 44) | 12 µs (11 to 14) |
+| A WebAssembly plugin reacts to each move | 100 | 136 µs (130 to 139) | 103 µs (102 to 113) |
+| A WebAssembly plugin decides each move and answers it with a message | 10 | 78 µs (55 to 82) | 34 µs (32 to 81) |
+| A WebAssembly plugin decides each move and answers it with a message | 100 | 366 µs (347 to 379) | 402 µs (337 to 489), no gain that shows above the noise |
 
-- A move that no plugin watches is not an event: it costs the position write, 0.2 to 0.4 µs. The cost for each move grows with the players because the store, the positions and the players are ordered maps and sorted arrays; it is not quadratic.
-- A watched move is an event and costs about five times as much. Of that tick, a quarter is the plugin call and a third is the allocator.
-- One call of a WebAssembly plugin that has nothing to do costs 1.2 µs when it is the only plugin and the tick loop is hot, about 7 µs with 64 plugins (each has its own memory), and about 10 µs in an instance that sleeps 50 ms between ticks (`core:plugin-calls`). The time is in the call itself: entering the copy and passing the input and output. The kernel's own share is under 0.2 µs.
+- The first call after a pause no longer wakes the epoch clock, which took 17 to 25 µs of the caller's time ([ADR i0343](../adr/i0343-the-epoch-clock-dozes-between-calls.md)). With 100 players a tick of this benchmark takes about 4 ms, so there too the clock slept before each call.
+- A move that no plugin watches is not an event.
+- The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
+- `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins that do not listen have region copies. A tick with 1, 64 and 1,024 such copies took 35, 92 and 1,058 µs before and 30, 27 and 89 µs after (one run each).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
 ### A walking player with vanilla physics (0.2.0)

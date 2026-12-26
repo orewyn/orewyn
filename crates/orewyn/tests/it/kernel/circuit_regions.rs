@@ -103,6 +103,7 @@ fn world(dust: bool) -> ChunkWorld {
             unload_delay: 1000,
             save_interval: 0,
             read_only: false,
+            lights_portals: true,
             beside_ticks: false,
         },
         portals: PortalLinks::default(),

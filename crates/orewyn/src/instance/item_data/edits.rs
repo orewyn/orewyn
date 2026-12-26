@@ -46,14 +46,17 @@ struct State {
 /// [`RecipeEdits`] over the data of one instance.
 #[derive(Debug)]
 pub(super) struct Editor {
+    /// Whether vanilla's recipes are under the edits.
+    vanilla: bool,
     version: PathBuf,
     items: ItemTable,
     state: Mutex<State>,
 }
 
 impl Editor {
-    pub(super) fn new(version: PathBuf, items: ItemTable) -> Arc<Self> {
+    pub(super) fn new(vanilla: bool, version: PathBuf, items: ItemTable) -> Arc<Self> {
         Arc::new(Self {
+            vanilla,
             version,
             items,
             state: Mutex::default(),
@@ -136,13 +139,20 @@ impl RecipeEdits for Editor {
         // ponytail: reads every recipe file again, in the tick. Upgrade path: keep the parsed
         // JSON, or a rate limit, if a plugin edits recipes during play.
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
-        load::recipes(&self.version, &self.items, &self.tags(), &format, &changes)
-            .map_err(|e| {
-                tracing::error!(
+        load::recipes(
+            self.vanilla,
+            &self.version,
+            &self.items,
+            &self.tags(),
+            &format,
+            &changes,
+        )
+        .map_err(|e| {
+            tracing::error!(
                 exception.message = %format_args!("{e:#}"),
                 "the recipes were not read again");
-            })
-            .ok()
+        })
+        .ok()
     }
 }
 

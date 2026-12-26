@@ -4,6 +4,8 @@
 
 use orewyn_shared::world::game_rules::NATURAL_HEALTH_REGENERATION;
 
+use crate::plugin::Part;
+
 use crate::model::{CombatCommand, GameMode, PlayerCommand, SavedFood};
 
 use crate::kernel::combat::{Difficulty, FoodData, Travel, peaceful_regeneration};
@@ -62,7 +64,9 @@ impl State {
     pub(crate) fn exhaust(&mut self, player: EntityId, cause: Exertion, amount: f32) {
         if self.gets_hungry(player) {
             self.note_exertion(player, cause, amount);
-            self.fighter(player).hunger.food.exhaust(amount);
+            if self.cfg.parts.on(Part::Hunger) {
+                self.fighter(player).hunger.food.exhaust(amount);
+            }
         }
     }
 
@@ -121,8 +125,16 @@ impl State {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
-        let difficulty = self.difficulty_of(&world);
-        let regenerates = self.rules_of(&world).bool(NATURAL_HEALTH_REGENERATION);
+        if self.cfg.parts.on(Part::Hunger) {
+            self.nourish(player, &world);
+        }
+        self.tell_changed_vitals(player);
+    }
+
+    /// The healing, the starving and the peaceful recovery of one tick.
+    fn nourish(&mut self, player: EntityId, world: &str) {
+        let difficulty = self.difficulty_of(world);
+        let regenerates = self.rules_of(world).bool(NATURAL_HEALTH_REGENERATION);
         let fighter = self.fighter(player);
         fighter.hunger.age += 1;
         let (hunger, living) = (&mut fighter.hunger, &mut fighter.living);
@@ -133,6 +145,9 @@ impl State {
         if let Some(starve) = starve.filter(|_| self.gets_hungry(player)) {
             self.harm(player, "starve", starve.0);
         }
+    }
+
+    fn tell_changed_vitals(&mut self, player: EntityId) {
         let fighter = self.fighter(player);
         let data = fighter.hunger.food;
         let now = (

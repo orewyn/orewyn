@@ -5,8 +5,9 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::config::WorldDef;
+use crate::config::{Config, WorldDef};
 use crate::kernel::PortalLinks;
+use crate::plugin::{Part, Parts};
 use orewyn_shared::world::DimensionType;
 
 fn save(w: &WorldDef) -> Option<(&str, PathBuf)> {
@@ -30,8 +31,16 @@ fn linked<'a>(overworld: &'a WorldDef, dimension: &str, worlds: &'a [WorldDef]) 
     })
 }
 
-/// The links of `world` among `worlds`.
-pub(crate) fn of(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
+/// The links of `world` among the worlds of the config; none with `vanilla:portals` off.
+pub(crate) fn of(world: &WorldDef, config: &Config) -> PortalLinks {
+    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
+    if !parts.on(Part::Portals) {
+        return PortalLinks::default();
+    }
+    between(world, &config.worlds.worlds)
+}
+
+fn between(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
     let forward = |dimension| linked(world, dimension, worlds).map(str::to_owned);
     let back = |dimension| {
         let found = worlds.iter().find(|w| {
