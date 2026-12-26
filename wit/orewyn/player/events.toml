@@ -50,6 +50,15 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+[event."orewyn:player/vehicle-move"]
+world = true
+
+[event."orewyn:player/vehicle-move".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 # No field: handlers react to it.
 [event."orewyn:player/pong"]
 world = true
@@ -345,6 +354,12 @@ world = true
 world = true
 
 [event."orewyn:player/jump"]
+world = true
+
+[event."orewyn:player/mount"]
+world = true
+
+[event."orewyn:player/dismount"]
 world = true
 
 [event."orewyn:player/settings"]

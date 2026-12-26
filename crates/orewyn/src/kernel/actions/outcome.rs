@@ -89,6 +89,13 @@ impl State {
             self.screen_action(player, &e.action);
             return Ok(());
         }
+        if let ClientAction::VehicleMove(m) = &e.action {
+            if self.actions.ride_held.contains_key(&player) {
+                return Err("the vehicle is being put back".to_owned());
+            }
+            self.steer_boat(player, m.to);
+            return Ok(());
+        }
         if e.action == ClientAction::SwapHands {
             let slot = self.take_queued_slot(e.seq);
             self.swap_hands(player, slot);
@@ -154,6 +161,10 @@ impl State {
             e.action,
             ClientAction::ContainerOpen(_) | ClientAction::ContainerClose(_)
         ) {
+            return;
+        }
+        if matches!(e.action, ClientAction::VehicleMove(_)) {
+            self.put_vehicle_back(player);
             return;
         }
         if !matches!(e.action, ClientAction::Move(_)) {

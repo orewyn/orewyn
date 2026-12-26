@@ -83,8 +83,6 @@ pub enum ClientChange {
         /// The right paddle moves.
         right: bool,
     },
-    /// The client moved the vehicle that it steers.
-    Steering(Steering),
     /// The client opened the inventory of what it rides.
     VehicleInventory,
 }

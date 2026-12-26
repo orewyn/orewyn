@@ -3,11 +3,13 @@
 use orewyn_shared::world::physics::Aabb;
 
 use super::Hull;
+use crate::kernel::events::wire::Change;
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
 use crate::kernel::worlds::ClientOp;
+use crate::model::{DismountReason, Ride};
 
 /// The width and height of a player who gets off.
 const RIDER: [f64; 2] = [0.6, 1.8];
@@ -15,7 +17,7 @@ const RIDER: [f64; 2] = [0.6, 1.8];
 impl State {
     /// `rider` gets off and is put beside the vehicle, or on top of it where there is no
     /// floor beside it (`Boat.getDismountLocationForPassenger`).
-    pub(crate) fn get_off(&mut self, rider: EntityId) {
+    pub(crate) fn get_off(&mut self, rider: EntityId, why: DismountReason) {
         let Some(vehicle) = self.entities.riding.vehicle_of(rider) else {
             return;
         };
@@ -26,7 +28,7 @@ impl State {
             let top = hull.map(|h| [h.position[0], h.position[1] + h.height, h.position[2]]);
             return self.unseat_mob(rider, top);
         }
-        self.entities.riding.dismount(rider);
+        self.unseat_player(rider, why);
         self.forget_fall(rider);
         let (Some(hull), Some(at)) = (hull, self.parts.positions.get(&rider).copied()) else {
             return;
@@ -39,6 +41,31 @@ impl State {
                 rotation: [at.yaw, at.pitch],
             },
         );
+    }
+
+    /// What `rider` sits on.
+    pub(crate) fn ride_of(&self, rider: EntityId) -> Option<Ride> {
+        let riding = &self.entities.riding;
+        let vehicle = riding.vehicle_of(rider)?;
+        let (kind, uuid) = riding.label(vehicle)?;
+        Some(Ride {
+            kind: kind.to_owned(),
+            uuid,
+            position: riding.hull(vehicle)?.position,
+            steering: riding.riders(vehicle).first() == Some(&rider),
+        })
+    }
+
+    /// Takes a player out of its seat, and tells the plugins why.
+    pub(crate) fn unseat_player(&mut self, rider: EntityId, why: DismountReason) {
+        let ride = self.ride_of(rider);
+        if self.entities.riding.dismount(rider).is_none() {
+            return;
+        }
+        self.actions.ride_held.remove(&rider);
+        if let Some(ride) = ride {
+            self.report(rider, Change::Dismount(ride, why));
+        }
     }
 
     fn dismount_spot(&self, rider: EntityId, hull: Hull, yaw: f32) -> [f64; 3] {

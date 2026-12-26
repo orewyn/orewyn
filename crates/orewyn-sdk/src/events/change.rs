@@ -215,6 +215,8 @@ pub(super) fn change(r: pe::ChangeRequest) -> Raised {
             Raised::PlayerToggleFlight(PlayerToggleFlight { player, flying })
         }
         pe::PlayerChange::Jump => Raised::PlayerJump(PlayerJump { player }),
+        pe::PlayerChange::Mount(on) => super::ride::mount(player, on),
+        pe::PlayerChange::Dismount(d) => super::ride::dismount(player, d),
         pe::PlayerChange::Settings => Raised::PlayerSettings(PlayerSettings { player }),
         pe::PlayerChange::Push(p) => Raised::PlayerPush(PlayerPush {
             player,

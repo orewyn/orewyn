@@ -265,6 +265,12 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/dismount`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/drop-item`
 
 Raised with a world: yes.
@@ -363,6 +369,12 @@ Raised with a world: yes.
 No field: handlers react to it.
 
 ## `orewyn:player/message-click`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/mount`
 
 Raised with a world: yes.
 
@@ -529,6 +541,14 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/use-on-block`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+
+## `orewyn:player/vehicle-move`
 
 Raised with a world: yes.
 

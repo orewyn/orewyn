@@ -12,6 +12,7 @@ mod item_events;
 mod life;
 mod pack;
 mod rest;
+mod ride;
 
 use crate::plugin::host::bindings::host::types::handles;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
