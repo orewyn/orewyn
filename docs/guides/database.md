@@ -57,6 +57,6 @@ The plugin needs a world-aware plugin world (the feature `world-plugin` or `stat
 - `Statement::expect(rows)` rolls the transaction back unless that many rows change. Use it where two instances can act at once, such as taking coins only while there are enough.
 - Write SQL that your databases share, or set the `sqlite`, `mysql` or `postgres` text of a migration where they differ.
 
-The tickets of waiting requests are lost in a hot reload unless the plugin saves them. A reply can hold 10 000 rows or 4 MiB. On SQLite no text, bytes or stored row can be over 4 MiB, written or read.
+The tickets of waiting requests are lost in a hot reload unless the plugin saves them. A reply can hold 10 000 rows or 4 MiB. On SQLite no text, bytes or stored row can be over 4 MiB, written or read, and no table, result, `INSERT` or `UPDATE` can have more than 64 columns. A statement that takes longer than the timeout ends on the database too.
 
 [`test/plugins/database`](../../test/plugins/database/src/lib.rs) is a complete plugin.
