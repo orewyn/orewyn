@@ -3,7 +3,7 @@
 //! `cargo xtask contracts` reads `wit/` and writes `src/generated/`: for each
 //! contract one trait, a guard that checks handles, an adapter for callers
 //! that use dynamic values, and a proxy for providers that do
-//! ([ADR 0028](../../docs/adr/0028-contract-generator-output.md)).
+//! ([ADR-0026](../../docs/adr/ADR-0026-contract-generator-output.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

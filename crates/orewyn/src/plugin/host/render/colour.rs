@@ -1,6 +1,6 @@
 //! One colour for each block, chosen by its name. The colours are orewyn's own: no texture or
 //! colour table of Mojang's is used
-//! ([ADR 0012](../../../../docs/adr/0012-vanilla-data-not-committed.md)).
+//! ([ADR-0011](../../../../docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 
 use orewyn_shared::world::BlockRegistry;
 

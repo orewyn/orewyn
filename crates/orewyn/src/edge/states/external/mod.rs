@@ -2,9 +2,9 @@
 //! speaks the Java protocol. The proxy logs in there as the player's client
 //! would, gives the client the profile that the instance answers with, and
 //! then carries the packets both ways
-//! ([ADR i0271](../../../../../../docs/adr/i0271-external-instances.md)). A
+//! ([ADR-0296](../../../../../../docs/adr/ADR-0296-external-instances.md)). A
 //! player can move to and from it
-//! ([ADR i0273](../../../../../../docs/adr/i0273-switching-to-external-instances.md)),
+//! ([ADR-0298](../../../../../../docs/adr/ADR-0298-switching-to-external-instances.md)),
 //! and a plugin of the instance can ask for the move.
 
 mod bungee;

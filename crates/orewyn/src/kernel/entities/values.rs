@@ -1,6 +1,6 @@
 //! What plugins store on the entities of the store and of the loaded chunks
-//! ([ADR i1034](../../../../../docs/adr/i1034-data-that-plugins-store-on-entities.md),
-//! [ADR i1140](../../../../../docs/adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
+//! ([ADR-0447](../../../../../docs/adr/ADR-0447-data-that-plugins-store-on-entities.md),
+//! [ADR-0471](../../../../../docs/adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 
 use uuid::Uuid;
 

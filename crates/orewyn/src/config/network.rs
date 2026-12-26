@@ -1,6 +1,6 @@
 //! The checks of the network keys: waits that cannot be zero and a session
 //! service that is reached over TLS
-//! ([ADR 0152](../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+//! ([ADR-0116](../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 
 use std::net::{IpAddr, SocketAddr};
 

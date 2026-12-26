@@ -178,8 +178,8 @@ fn other(
 }
 
 /// Tells the kernel where the client says it is. The kernel checks it in worlds
-/// with physics ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
-/// A plugin can cancel a move ([ADR 0132](../../../../docs/adr/0132-client-events.md)).
+/// with physics ([ADR-0150](../../../../docs/adr/ADR-0150-movement-validation-behind-the-movement-event.md)).
+/// A plugin can cancel a move ([ADR-0103](../../../../docs/adr/ADR-0103-client-events.md)).
 fn moved(
     ctx: &EdgeContext,
     profile: &Profile,

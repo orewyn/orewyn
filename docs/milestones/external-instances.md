@@ -2,7 +2,7 @@
 
 This is the prompt for the external instances milestone. It follows the roadmap entry "External instances (Paper, vanilla). Velocity-compatible forwarding". The neighbouring plot is worked by someone else but shares the path.
 
-Status: in progress. Built: external instances in the proxy config, the client side of the protocol in the proxy ([ADR i0271](../adr/i0271-external-instances.md)), sending forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)) and switching between orewyn and external instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)), which a plugin of an external instance can ask for ([ADR i1192](../adr/i1192-moves-on-the-bungeecord-channel.md)). Accepting forwarding was built before ([ADR 0165](../adr/0165-one-module-for-velocity-modern-forwarding.md)). Not built: the opt-in test and benchmark of this prompt. Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: in progress. Built: external instances in the proxy config, the client side of the protocol in the proxy ([ADR-0296](../adr/ADR-0296-external-instances.md)), sending forwarding ([ADR-0297](../adr/ADR-0297-forwarding-to-external-instances.md)) and switching between orewyn and external instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)), which a plugin of an external instance can ask for ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). Accepting forwarding was built before ([ADR-0121](../adr/ADR-0121-one-module-for-velocity-modern-forwarding.md)). Not built: the opt-in test and benchmark of this prompt. Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -48,7 +48,7 @@ Reuse:
 
 Build for later:
 
-- The client side of the Java protocol as a module of `orewyn-edge`, the only product crate besides `orewyn-protocol` that may know Java packets ([ADR 0006](../adr/0006-one-protocol-variant-behind-the-edge.md)).
+- The client side of the Java protocol as a module of `orewyn-edge`, the only product crate besides `orewyn-protocol` that may know Java packets ([ADR-0005](../adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - One forwarding module that writes and checks the payload, so sending and accepting cannot differ. Its reader gets a fuzz target, which the security review milestone runs.
 - One script that downloads and starts a pinned Paper, vanilla or Velocity: extend the Paper script of the performance pass and the vanilla download of `xtask`. The API freeze (migration guides) and stable release milestones use it.
 

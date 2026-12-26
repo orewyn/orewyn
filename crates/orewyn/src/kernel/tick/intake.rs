@@ -1,5 +1,5 @@
 //! What arrives between two ticks, or between two steps of one, is applied then and not at
-//! the next tick ([ADR i1602](../../../../../docs/adr/i1602-actions-apply-when-they-arrive.md)).
+//! the next tick ([ADR-0582](../../../../../docs/adr/ADR-0582-actions-apply-when-they-arrive.md)).
 
 use std::collections::VecDeque;
 

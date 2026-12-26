@@ -1,8 +1,8 @@
 //! Blocks that grow, spread, age and decay by themselves
-//! ([ADR 0530](../../../../../../docs/adr/0530-growth-and-decay.md)).
+//! ([ADR-0213](../../../../../../docs/adr/ADR-0213-growth-and-decay.md)).
 //!
 //! Each rule is the port of a `randomTick` (and the `tick` that goes with it) of the 26.4.1 class
-//! that the table names. The chances are vanilla's; the random numbers are not (ADR 0281).
+//! that the table names. The chances are vanilla's; the random numbers are not (ADR-0188).
 
 use orewyn_shared::world::behaviour::{Effect, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;

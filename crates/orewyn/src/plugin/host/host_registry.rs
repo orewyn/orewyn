@@ -1,6 +1,6 @@
 //! The host contract `host:registry/read`: the facts of blocks, items and biomes. They do not change
 //! while the instance runs, so decide may read them
-//! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
+//! ([ADR-0371](../../../docs/adr/ADR-0371-plugins-read-block-and-item-facts.md)).
 
 use crate::kernel::Worlds;
 use crate::model::command::snbt_value;

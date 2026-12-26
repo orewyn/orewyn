@@ -147,7 +147,7 @@ A file is written as in vanilla: one command a line without `/`, `#` starts a co
 
 A file that cannot be read, or has a line that no command takes, is named in the log and left out; the others load. So is a tag with a required entry that nothing has.
 
-Where orewyn differs ([ADR i1361](../adr/i1361-functions-run-from-a-stack.md)):
+Where orewyn differs ([ADR-0515](../adr/ADR-0515-functions-run-from-a-stack.md)):
 
 - Every pack in the folder counts, whatever the world's list of enabled packs says, a later name winning over an earlier one.
 - A line cannot name a command of a plugin. Arguments that name nothing, such as an unknown item, are found when the line runs, not when the file loads.
@@ -177,7 +177,7 @@ Where orewyn differs:
 
 ## Locate
 
-`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR i0168](../adr/i0168-a-span-suggests-a-command.md)); `y` is `~` for a structure and a point of interest.
+`locate` searches as far as vanilla does: 100 placement cells for a structure, 6400 blocks for a biome and 256 blocks for a point of interest. For a structure or a biome it reads nothing of the world, so it also finds what was never generated. A player's search runs beside the tick and the answer comes when it is done; one runs at a time. The position in a player's answer is green, and a click on it puts `/tp @s x y z` into the chat field, as in vanilla ([ADR-0356](../adr/ADR-0356-rich-text-parts.md)); `y` is `~` for a structure and a point of interest.
 
 `locate poi` finds blocks that exist: a bed, a bell, a job site, a portal and the other [points of interest](../glossary.md) of vanilla. Chunks in memory are searched as their blocks are; the others are answered from the `poi/` files of the save. A chunk that an older orewyn saved has only its portals in those files, so its other points are found once it has been loaded and saved again.
 
@@ -190,9 +190,9 @@ Where orewyn differs:
 - `jigsaw` grows pieces from a template pool, as a jigsaw block's Generate button does.
 - `template` loads a structure of the vanilla data, of a data pack or one that a structure block saved, as a structure block does. `rotation` is `none`, `clockwise_90`, `180` or `counterclockwise_90`, `mirror` is `none`, `left_right` or `front_back`, `integrity` is the share of blocks placed, from 0 to 1, and `strict` leaves the blocks as saved.
 
-What differs from vanilla ([ADR i1354](../adr/i1354-the-place-command.md)):
+What differs from vanilla ([ADR-0513](../adr/ADR-0513-the-place-command.md)):
 
-- `structure` and `jigsaw` bring the entities of their templates and the item frames, chest minecarts and end crystals of their pieces, as new entities each time. Mobs that vanilla spawns from piece code and not from a template, such as the witch of a swamp hut, the drowned of an ocean ruin and the illagers of a mansion, are not spawned ([ADR i1479](../adr/i1479-placed-pieces-bring-their-entities.md)).
+- `structure` and `jigsaw` bring the entities of their templates and the item frames, chest minecarts and end crystals of their pieces, as new entities each time. Mobs that vanilla spawns from piece code and not from a template, such as the witch of a swamp hut, the drowned of an ocean ruin and the illagers of a mansion, are not spawned ([ADR-0546](../adr/ADR-0546-placed-pieces-bring-their-entities.md)).
 - `feature` sees plains as the biome, and features of data packs are not placed.
 
 ## Force loading
@@ -238,7 +238,7 @@ broadcast-rcon-to-ops = false
 
 ## Turn commands off and change levels
 
-A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR i1543.2](../adr/i1543.2-a-plugin-takes-a-vanilla-name.md)).
+A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR-0566](../adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
 
 ```toml
 [commands]
@@ -254,7 +254,7 @@ In a cluster with a service instance, operators and bans [hold on every game ins
 
 At `max-players` a login is refused with `The server is full`, also for an operator. An operator whose entry in the ops file has `"bypassesPlayerLimit": true` joins anyway, whatever the level of the entry; bans and the whitelist still apply. As in vanilla, no command sets the flag: edit the ops file while the instance is stopped, or set it over the [management protocol](operations.md#management-protocol). `deop` removes the entry, and the flag with it.
 
-`op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR i0426](../adr/i0426-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
+`op`, `ban` and `whitelist add` also take the name of a player who is away. In offline mode the name gives the ID, and any name works. In online mode the ID comes from the user cache, `usercache.json`, which holds the players seen or looked up in the last month, and else from Mojang's profile service ([ADR-0329](../adr/ADR-0329-offline-players-by-name.md)). The answer comes when the service has answered, and the instance goes on meanwhile. It can also be:
 
 - `That player does not exist`: no account has the name.
 - `Could not look up <name>: the profile service did not answer. Try again later`: nothing changed. The log says why.
@@ -266,9 +266,9 @@ The management protocol asks nobody: it knows the players who are online or on a
 
 A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). A click on a [sign](run.md) can run one, at operator level 2; what the command returns is not shown then. Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
 
-[`/execute`](#execute) and [functions](#functions) run plugin commands too, as the entity, at the place and in the world that they set, and `return run` reads their result ([ADR i1543](../adr/i1543-plugin-commands-run-where-they-stand.md)).
+[`/execute`](#execute) and [functions](#functions) run plugin commands too, as the entity, at the place and in the world that they set, and `return run` reads their result ([ADR-0565](../adr/ADR-0565-plugin-commands-run-where-they-stand.md)).
 
-A plugin with `host:commands/run` runs command lines itself and reads their results, at level 2 at most unless a command of standard input, RCON or a function with a higher level waits for them, or an operator of level 3 or 4 typed a command of the plugin in that tick ([ADR i1749](../adr/i1749-a-plugin-runs-a-line-at-the-sender-s-level.md)) ([ADR i1543.3](../adr/i1543.3-a-plugin-runs-a-command.md)).
+A plugin with `host:commands/run` runs command lines itself and reads their results, at level 2 at most unless a command of standard input, RCON or a function with a higher level waits for them, or an operator of level 3 or 4 typed a command of the plugin in that tick ([ADR-0600](../adr/ADR-0600-a-plugin-runs-a-line-at-the-sender-s-level.md)) ([ADR-0567](../adr/ADR-0567-a-plugin-runs-a-command.md)).
 
 - RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
 - The plugin gets the command.

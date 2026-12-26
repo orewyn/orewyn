@@ -4,7 +4,7 @@
 //! The kernel knows no Java packet and no Wasmtime. The edge reaches it
 //! through the bounded channels of `orewyn-model`; plugins reach it through
 //! the [`PluginInstance`] trait
-//! ([ADR 0029](../../docs/adr/0029-tick-loop-and-channels.md)).
+//! ([ADR-0027](../../docs/adr/ADR-0027-tick-loop-and-channels.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

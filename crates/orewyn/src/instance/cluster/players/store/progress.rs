@@ -1,5 +1,5 @@
 //! Statistics and advancements in the player file of the service
-//! ([ADR i1095](../../../../../../docs/adr/i1095-advancements-and-statistics-in-the-player-file.md)).
+//! ([ADR-0459](../../../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
 use uuid::Uuid;
 

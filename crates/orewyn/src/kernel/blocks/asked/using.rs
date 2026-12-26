@@ -1,5 +1,5 @@
 //! A bucket, flint and steel or a fire charge: `orewyn:player/use-bucket` and `ignite`
-//! ([ADR i0849](../../../../../docs/adr/i0849-bucket-and-ignite-events.md)).
+//! ([ADR-0426](../../../../../docs/adr/ADR-0426-bucket-and-ignite-events.md)).
 
 use orewyn_shared::world::behaviour::{BlockView, Held, Pos};
 use orewyn_shared::world::ticks::Reaction;

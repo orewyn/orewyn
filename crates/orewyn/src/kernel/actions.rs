@@ -1,6 +1,6 @@
 //! Client actions: what the edge queued since the last tick becomes events,
 //! and a cancelled move becomes a setback
-//! ([ADR 0132](../../../docs/adr/0132-client-events.md)).
+//! ([ADR-0103](../../../docs/adr/ADR-0103-client-events.md)).
 
 use std::collections::BTreeMap;
 use std::time::Instant;

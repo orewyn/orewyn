@@ -1,5 +1,5 @@
 //! Compares the rules with what the vanilla classes of 26.4.1 said
-//! (`crates/orewyn/java/WorldRulesOracle.java`, ADR 0133).
+//! (`crates/orewyn/java/WorldRulesOracle.java`, ADR-0104).
 #![allow(
     clippy::unwrap_used,
     clippy::panic,

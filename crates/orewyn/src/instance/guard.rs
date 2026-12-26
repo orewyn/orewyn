@@ -2,7 +2,7 @@
 //! here is what [`network`] counts as one, and all of loopback is one. Loopback
 //! is where the admin comes from, also through a tunnel, so it is slowed and
 //! never refused
-//! ([ADR i1429](../../../../docs/adr/i1429-loopback-is-never-locked-out.md)).
+//! ([ADR-0536](../../../../docs/adr/ADR-0536-loopback-is-never-locked-out.md)).
 
 use std::collections::BTreeMap;
 use std::net::{IpAddr, Ipv6Addr};

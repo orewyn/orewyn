@@ -2,7 +2,7 @@
 //! console: a syntax is words and typed arguments, such as
 //! `ban <player:player> <reason:text>`. The same grammar checks what was typed,
 //! builds the tree that a client gets and completes what a sender types
-//! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
+//! ([ADR-0157](../../../../docs/adr/ADR-0157-one-command-registry.md)).
 
 mod execute;
 mod fits;
@@ -24,7 +24,7 @@ pub use tree::{Node, NodeKind, Redirect, restrict, tree};
 
 /// The names of the commands that operate an instance, which no plugin may take. A
 /// plugin that takes the name of a command that changes a game replaces the built-in one
-/// ([ADR i1543.2](../../../../docs/adr/i1543.2-a-plugin-takes-a-vanilla-name.md)).
+/// ([ADR-0566](../../../../docs/adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
 pub const RESERVED: [&str; 21] = [
     "backup",
     "ban",

@@ -1,5 +1,5 @@
 //! `host:blocks/write.set-block-entities` and `wake`
-//! ([ADR 0560](../../../../docs/adr/0560-large-builds-by-plugins.md)).
+//! ([ADR-0216](../../../../docs/adr/ADR-0216-large-builds-by-plugins.md)).
 
 use crate::model::SchematicEntity;
 use crate::plugin::contracts::Handle;

@@ -1,7 +1,7 @@
 //! The game instance's part of the chat and private messages of the cluster,
 //! and what else one service link takes from the other instances
-//! ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md),
-//! [ADR i1184](../../../../docs/adr/i1184-private-messages-across-instances.md)).
+//! ([ADR-0473](../../../../docs/adr/ADR-0473-chat-goes-through-the-service-instance.md),
+//! [ADR-0483](../../../../docs/adr/ADR-0483-private-messages-across-instances.md)).
 
 use std::sync::Arc;
 

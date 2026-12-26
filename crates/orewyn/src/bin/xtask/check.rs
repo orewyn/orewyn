@@ -1,6 +1,6 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it lints what differs from main and runs
-//! only the tests of the changed files ([ADR 0360](../../docs/adr/0360-check-what-changed-and-watch-main.md)).
+//! only the tests of the changed files ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
 //! `--fast` leaves the tests out and `--tests` the static checks, so that the
 //! jobs of a pull request each run one half.
 

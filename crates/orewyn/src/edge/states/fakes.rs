@@ -1,6 +1,6 @@
 //! The fake blocks of one client: sent when they change, sent again with each chunk, and
 //! kept over the changes of the world
-//! ([ADR i0518](../../../../docs/adr/i0518-plugins-show-fake-blocks.md)).
+//! ([ADR-0365](../../../../docs/adr/ADR-0365-plugins-show-fake-blocks.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

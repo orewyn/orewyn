@@ -1,5 +1,5 @@
 //! `host:blocks/read.section`: the states of a whole chunk section, with a version that goes up
-//! when its blocks change ([ADR i1590](../../../../../../docs/adr/i1590-a-plugin-reads-a-section-in-one-call.md)).
+//! when its blocks change ([ADR-0575](../../../../../../docs/adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)).
 
 use std::collections::BTreeMap;
 

@@ -1,5 +1,5 @@
 //! Those who are unlisted from everyone are left out of the server list ping, Query and
-//! `waypoint list` (ADR i0516).
+//! `waypoint list` (ADR-0363).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

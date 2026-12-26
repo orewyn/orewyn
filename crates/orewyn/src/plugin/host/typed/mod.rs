@@ -4,7 +4,7 @@
 //! `list<u8>` is one for each byte, and a handle is a list of two named fields. With static types
 //! Wasmtime copies the values straight in and out, so a call allocates nothing for them. A
 //! signature that the table below does not name goes the dynamic way, with the same result
-//! ([ADR i0337](../../../../docs/adr/i0337-calls-have-static-types.md)).
+//! ([ADR-0313](../../../../docs/adr/ADR-0313-calls-have-static-types.md)).
 
 mod values;
 

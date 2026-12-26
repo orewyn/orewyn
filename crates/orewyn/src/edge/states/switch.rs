@@ -2,8 +2,8 @@
 //! client is asked for the cookies that a game instance wants, the new instance
 //! is asked to take the player, and then the client goes back to
 //! configuration, which makes it forget the world that it was in
-//! ([ADR i0268](../../../../docs/adr/i0268-switching-instances.md),
-//! [ADR i0273](../../../../docs/adr/i0273-switching-to-external-instances.md)).
+//! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md),
+//! [ADR-0298](../../../../docs/adr/ADR-0298-switching-to-external-instances.md)).
 
 use std::sync::Arc;
 use std::time::Instant;

@@ -1,5 +1,5 @@
 //! The entities that plugins spawn, and the events of every entity
-//! ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
+//! ([ADR-0265](../../../../docs/adr/ADR-0265-plugin-entities.md)).
 
 use orewyn_shared::world::MobBody;
 use uuid::Uuid;

@@ -1,5 +1,5 @@
 //! Splits what the kernel keeps by world, so that each world can run on its own
-//! ([ADR i1649](../../../../docs/adr/i1649-split-the-state-by-world.md)).
+//! ([ADR-0588](../../../../docs/adr/ADR-0588-split-the-state-by-world.md)).
 //!
 //! A part holds the rows of some worlds and their players. A row of a player who is in no
 //! world stays. Every implementation takes its struct apart with a pattern that names every

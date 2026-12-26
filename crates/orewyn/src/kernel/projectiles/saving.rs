@@ -1,5 +1,5 @@
 //! What is saved of a shot, and the shot that is made of it again
-//! ([ADR i1124](../../../../../docs/adr/i1124-shots-are-saved-with-their-chunk.md)).
+//! ([ADR-0464](../../../../../docs/adr/ADR-0464-shots-are-saved-with-their-chunk.md)).
 
 use orewyn_shared::world::{SavedArrow, SavedEntity, SavedShot};
 use uuid::Uuid;

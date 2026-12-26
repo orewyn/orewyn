@@ -10,7 +10,7 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - Instance plugins: Plugin support at instance scope, with the data-access design. First event: the status ping, which lets plugins set the MOTD, player counts, player sample and version text ([requirements](../milestones/instance-plugins.md)).
 - World plugins: Plugin support at world scope ([prompt](../milestones/world-plugins.md)).
 - Event pipeline: decide, resolve, apply, react. Merge rules. Conflict reports at load.
-- Benchmark tool: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate (run by hand since [ADR 0505](../adr/0505-performance-does-not-block-merges.md)). Deterministic replay ([prompt](../milestones/benchmark-tool.md)).
+- Benchmark tool: Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate (run by hand since [ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). Deterministic replay ([prompt](../milestones/benchmark-tool.md)).
 - Parallel regions: Region scope and parallel ticks ([prompt](../milestones/parallel-regions.md)). Done.
 - Hot reload: save and restore hooks, schema versions, precompiled plugin cache ([prompt](../milestones/hot-reload.md)). Done.
 - Rust SDK preview: templates, documentation, scope test harness ([prompt](../milestones/rust-sdk.md)). Done.
@@ -34,7 +34,7 @@ The worlds milestones closed on 2026-12-23 with these open. The owner deferred s
 
 | Gap | Where it goes |
 |---|---|
-| The pieces of structures spawn no mobs from code (guardians, shulkers, illagers, witches, cats). The mobs of templates appear ([ADR i1499](../adr/i1499-template-mobs-are-entities-of-the-new-chunk.md)). | With the entity framework and mobs, [entities and mobs](#entities-and-mobs). |
+| The pieces of structures spawn no mobs from code (guardians, shulkers, illagers, witches, cats). The mobs of templates appear ([ADR-0548](../adr/ADR-0548-template-mobs-are-entities-of-the-new-chunk.md)). | With the entity framework and mobs, [entities and mobs](#entities-and-mobs). |
 | Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [performance pass](../milestones/performance-pass.md). |
 | Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
 | The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
@@ -71,7 +71,7 @@ Each prompt ends with the choices that the planner made. The owner can change an
 - Movement: Player movement, collision, movement validation. The movement event, ping and pong, and custom payloads moved to [client events](../milestones/client-events.md) ([prompt](../milestones/movement.md)). In progress: players see each other, game modes, player data, collision, validation and payloads are in, and so are recorded vanilla traces, fluids, climbing, block effects, elytra and creative flight in `vanilla:physics` and the `player-walk` benchmark. A session with a vanilla client is not.
 - Breaking and placing: Block breaking and placing. Block-behaviour contract. Swing, dig, place and held slot events moved to [client events](../milestones/client-events.md). Setting blocks in bounded batches, for `cooper` ([plugin display](../milestones/plugin-display.md)) ([prompt](../milestones/breaking-and-placing.md)). In progress: breaking, placing, the behaviour contract, light updates and bounded batches are in; the [prompt](../milestones/breaking-and-placing.md) lists what is open.
 - Inventories, items, crafting, containers. Menus for `cooper` moved to [client events](../milestones/client-events.md) ([prompt](../milestones/inventories.md)). In progress: the inventory, containers, crafting and its stations, furnaces, campfires, tools and cancellable container events are in; the [prompt](../milestones/inventories.md) lists what is open.
-- Fluids and portals: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue, the random tick dispatcher, growth and decay and gravity blocks are built). Nether and End portals (built, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md)) ([prompt](../milestones/fluids-and-portals.md)).
+- Fluids and portals: Fluids, gravity blocks, fire, random ticks (the scheduled tick queue, the random tick dispatcher, growth and decay and gravity blocks are built). Nether and End portals (built, [ADR-0228](../adr/ADR-0228-portals-travel-in-the-kernel.md)) ([prompt](../milestones/fluids-and-portals.md)).
 - Chat and commands: Chat, commands, vanilla operator levels (ops.json, levels 0 to 4). The operator query for staff alerts moved to [client events](../milestones/client-events.md). The running day cycle, moved from weather and sleep because mob spawning needs it ([prompt](../milestones/chat-and-commands.md)). Partly built: chat, the commands and the day cycle; the [prompt](../milestones/chat-and-commands.md) lists what is open.
 
 Result: a playable creative server, ready for minigames.
@@ -118,10 +118,10 @@ Result: a playable creative server, ready for minigames.
 ## World formats
 
 - Polar ([prompt](../milestones/polar.md)). The storage, the converter and templates from Polar are in. Older Polar versions with upgrades, and interoperation with the reference implementation, are not proven yet.
-- Slime ([prompt](../milestones/slime.md)). Built; checked in both directions against the current tool ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). Maps of older Minecraft versions load ([ADR i0306](../adr/i0306-slime-maps-of-older-minecraft.md)). Not read: Slime versions 9 to 11 ([issue 1396](https://github.com/orewyn/orewyn/issues/1396)).
+- Slime ([prompt](../milestones/slime.md)). Built; checked in both directions against the current tool ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). Maps of older Minecraft versions load ([ADR-0310](../adr/ADR-0310-slime-maps-of-older-minecraft.md)). Not read: Slime versions 9 to 11 ([issue 1396](https://github.com/orewyn/orewyn/issues/1396)).
 - Linear ([prompt](../milestones/linear.md)). Built: `linear:storage` and the converter. The full check on main decides when it is done.
 
-These formats implement the internal trait `WorldStorage`. The API freeze does not freeze it ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)).
+These formats implement the internal trait `WorldStorage`. The API freeze does not freeze it ([ADR-0476](../adr/ADR-0476-storage-is-not-a-plugin-contract.md)).
 
 ## The stable release
 

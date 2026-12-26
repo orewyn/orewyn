@@ -1,5 +1,5 @@
 //! A replay of a session that loads chunks answers as the session did
-//! ([ADR i1505](../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+//! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;

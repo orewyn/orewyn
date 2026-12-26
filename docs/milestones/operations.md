@@ -2,7 +2,7 @@
 
 This is the prompt for the operations milestone. It follows the roadmap entry "Operations: console, RCON, metrics, plugin profiler, backups, crash reports". Every tool hangs where the gardener can reach it.
 
-Status: planned on 2026-12-21. In progress: the console, RCON, the metrics endpoint, crash reports, the management protocol ([ADR 0697](../adr/0697-the-management-protocol.md), [guide](../guides/operations.md#management-protocol)), the Query protocol ([ADR 0700](../adr/0700-the-query-listener.md)), the resource pack of the config ([ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)), the connection and access settings of vanilla ([ADR i0778](../adr/i0778-connection-and-access-settings.md)) the plugin profiler ([ADR i0285](../adr/i0285-the-plugin-profiler.md)) and the functions of data packs ([ADR i1361](../adr/i1361-functions-run-from-a-stack.md), [guide](../guides/commands.md#functions)) are built. Backups of the worlds of the config, of the saved worlds of plugins, of a SQLite plugin database and of the storage of a service instance are built ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md), [ADR i1072](../adr/i1072-backups-hold-plugin-worlds-and-the-sqlite-database.md), [ADR i1127](../adr/i1127-the-service-instance-backs-up-its-storage.md), [guide](../guides/worlds.md#back-up-and-restore)). They leave out the memory of plugins, which a restart loses too ([ADR i1165](../adr/i1165-backups-hold-only-what-a-restart-keeps.md)), and MySQL and PostgreSQL databases, which have their own tools. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. In progress: the console, RCON, the metrics endpoint, crash reports, the management protocol ([ADR-0253](../adr/ADR-0253-the-management-protocol.md), [guide](../guides/operations.md#management-protocol)), the Query protocol ([ADR-0254](../adr/ADR-0254-the-query-listener.md)), the resource pack of the config ([ADR-0305](../adr/ADR-0305-the-resource-pack-of-an-instance.md)), the connection and access settings of vanilla ([ADR-0420](../adr/ADR-0420-connection-and-access-settings.md)) the plugin profiler ([ADR-0304](../adr/ADR-0304-the-plugin-profiler.md)) and the functions of data packs ([ADR-0515](../adr/ADR-0515-functions-run-from-a-stack.md), [guide](../guides/commands.md#functions)) are built. Backups of the worlds of the config, of the saved worlds of plugins, of a SQLite plugin database and of the storage of a service instance are built ([ADR-0452](../adr/ADR-0452-backups-copy-the-world-folders.md), [ADR-0454](../adr/ADR-0454-backups-hold-plugin-worlds-and-the-sqlite-database.md), [ADR-0467](../adr/ADR-0467-the-service-instance-backs-up-its-storage.md), [guide](../guides/worlds.md#back-up-and-restore)). They leave out the memory of plugins, which a restart loses too ([ADR-0475](../adr/ADR-0475-backups-hold-only-what-a-restart-keeps.md)), and MySQL and PostgreSQL databases, which have their own tools. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -29,7 +29,7 @@ In scope:
 - Backups of worlds, with the entities, components and plugin data saved in them, at one tick boundary, of the plugin database, and of the cluster service storage, on a schedule, with restore.
 - Crash reports with version, config without secrets, plugin list and the last ticks' replay when recording is on.
 - Command blocks, which pistons and minecarts deferred to here, and functions, if the audit of weather and sleep did not build them. Functions come from a world's data pack folder; other data pack content stays out.
-- The Query protocol, off by default ([ADR 0700](../adr/0700-the-query-listener.md)), and the resource pack config keys of vanilla that are still missing.
+- The Query protocol, off by default ([ADR-0254](../adr/ADR-0254-the-query-listener.md)), and the resource pack config keys of vanilla that are still missing.
 
 Out of scope:
 
@@ -46,14 +46,14 @@ Out of scope:
 Reuse:
 
 - The command tree, completion and permissions of the chat and commands milestone: the console and RCON are two more senders, not two more parsers.
-- `orewyn/src/metrics.rs` and `KernelStats`: `--metrics-out` and the endpoint read one metrics source ([ADR 0062](../adr/0062-metrics-feature-and-counting-allocator.md)); `orewyn-bench` keeps working.
-- The replay recorder of `orewyn-kernel` for the last ticks in a crash report ([ADR 0060](../adr/0060-the-replay-file-format.md)); trap counts of the kernel for the profiler.
+- `orewyn/src/metrics.rs` and `KernelStats`: `--metrics-out` and the endpoint read one metrics source ([ADR-0055](../adr/ADR-0055-metrics-feature-and-counting-allocator.md)); `orewyn-bench` keeps working.
+- The replay recorder of `orewyn-kernel` for the last ticks in a crash report ([ADR-0053](../adr/ADR-0053-the-replay-file-format.md)); trap counts of the kernel for the profiler.
 - `WorldStorage` providers, copy-on-write chunks (the temporary worlds milestone) for the snapshot, and the save at one tick boundary.
 
 Build for later:
 
 - One redaction module for config, logs and reports; the security review milestone tests it with a planted secret.
-- Backups that copy the files of a world whatever their format, so the world formats milestones get them for free ([ADR i1052](../adr/i1052-backups-copy-the-world-folders.md)). The API freeze milestone uses restore in the update procedure.
+- Backups that copy the files of a world whatever their format, so the world formats milestones get them for free ([ADR-0452](../adr/ADR-0452-backups-copy-the-world-folders.md)). The API freeze milestone uses restore in the update procedure.
 - The metrics names as a documented list in `docs/reference/`, generated, because the API freeze milestone freezes them.
 
 ## Testing

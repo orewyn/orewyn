@@ -1,5 +1,5 @@
 //! The links of a proxy, game or service instance
-//! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)). The messages on them
+//! ([ADR-0290](../../docs/adr/ADR-0290-instance-modes.md)). The messages on them
 //! are in [`protocol`].
 
 mod calls;

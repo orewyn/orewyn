@@ -1,5 +1,5 @@
 //! The values that plugins store on entities
-//! ([ADR i1034](../../../../../../docs/adr/i1034-data-that-plugins-store-on-entities.md)).
+//! ([ADR-0447](../../../../../../docs/adr/ADR-0447-data-that-plugins-store-on-entities.md)).
 
 use orewyn_shared::world::plugin_data;
 

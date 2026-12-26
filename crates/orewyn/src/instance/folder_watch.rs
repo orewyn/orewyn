@@ -1,6 +1,6 @@
 //! Watches the plugin folders while the instance runs: it gives the kernel what
 //! an admin edited and writes the keys that plugins added
-//! ([ADR i0527](../../../../docs/adr/i0527-nested-settings-and-changes.md)).
+//! ([ADR-0373](../../../../docs/adr/ADR-0373-nested-settings-and-changes.md)).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

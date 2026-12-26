@@ -1,5 +1,5 @@
 //! The `[forwarding]` table: whether a proxy sends the players
-//! ([ADR 0166](../../docs/adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
+//! ([ADR-0122](../../docs/adr/ADR-0122-accepting-forwarding-in-a-standalone-instance.md)).
 //! The secret itself is not part of the config; the instance reads it.
 
 use std::path::PathBuf;

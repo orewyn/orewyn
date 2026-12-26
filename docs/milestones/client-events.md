@@ -2,7 +2,7 @@
 
 This is the prompt for the client events milestone. A sheepdog watches every step the flock takes: this milestone lets a plugin see each thing a client does, as it does it. The owner asked for these SDK needs on the critical path on 2026-12-21, so the parts of the blocks and players milestones and later that need no world physics, items or entities move here.
 
-Status: planned on 2026-12-21. Runs beside the worlds milestones. Built in three parallel tracks. Done so far: track A ([ADR 0132](../adr/0132-client-events.md)) and track C: menus ([ADR 0128](../adr/0128-plugin-menus.md)), operator levels ([ADR 0129](../adr/0129-operator-levels.md)) and the harness gaps.
+Status: planned on 2026-12-21. Runs beside the worlds milestones. Built in three parallel tracks. Done so far: track A ([ADR-0103](../adr/ADR-0103-client-events.md)) and track C: menus ([ADR-0099](../adr/ADR-0099-plugin-menus.md)), operator levels ([ADR-0100](../adr/ADR-0100-operator-levels.md)) and the harness gaps.
 
 ---
 
@@ -18,7 +18,7 @@ You are a senior Rust engineer. You build the client events milestone of orewyn,
 
 ## Rules
 
-- Only `orewyn-edge` knows packets; plugins see neutral events ([ADR 0006](../adr/0006-one-protocol-variant-behind-the-edge.md)).
+- Only `orewyn-edge` knows packets; plugins see neutral events ([ADR-0005](../adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - An instance with no subscriber to an event pays no plugin call for it.
 - The order of one client's events is the order of its packets.
 - Events tell what the client did. Cancelling a dig or a place changes no block, because clients cannot break or place blocks yet (the breaking and placing milestone); the event is there so a plugin can check and act. Block writes by plugins belong to the temporary worlds milestone.

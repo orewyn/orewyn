@@ -1,6 +1,6 @@
 //! What `host:display` shows a client: the action bar, titles and boss bars,
 //! and the system messages of the management protocol
-//! ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
+//! ([ADR-0094](../../../../docs/adr/ADR-0094-host-display.md)).
 
 use crate::model::{Message, PlayerCommand, Text, TitlePart};
 use crate::protocol::generated::play::clientbound::BossEvent;

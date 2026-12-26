@@ -11,7 +11,7 @@ pub const VERSION: Version = Version(18);
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
 /// compares with its tag. Raising it is optional; the encodings and gates below
 /// it then go in the same change
-/// ([ADR i1254](../../../../../../docs/adr/i1254-the-link-speaks-back-to-the-last-release.md)).
+/// ([ADR-0498](../../../../../../docs/adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)).
 pub const OLDEST: Version = Version(15);
 
 /// The first version with [`ToProxy::Draining`](super::ToProxy::Draining).

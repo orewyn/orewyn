@@ -1,6 +1,6 @@
 //! Entity tracking for one region: which entities each watcher starts to see,
 //! keeps up with, and loses
-//! ([ADR 0218](../../../docs/adr/0218-spatial-grid-and-tracking.md)).
+//! ([ADR-0164](../../../docs/adr/ADR-0164-spatial-grid-and-tracking.md)).
 //!
 //! The work is split so that each update is made once: the [`Report`] has one
 //! entry for each entity, with the list of watchers. The tracker holds only
@@ -8,7 +8,7 @@
 //!
 //! Visibility is tested every tick from current positions. One tracker serves one world, so an
 //! entity that crosses a region border is seen without a gap
-//! ([ADR 0665](../../../docs/adr/0665-tracking-in-the-tick.md)). For box, radius and nearest
+//! ([ADR-0239](../../../docs/adr/ADR-0239-tracking-in-the-tick.md)). For box, radius and nearest
 //! queries each region keeps a [`crate::kernel::grid::SpatialGrid`]; the tracker does not need one.
 //!
 //! ponytail: the trackers run on the tick thread; run one for each region on the pool, moving

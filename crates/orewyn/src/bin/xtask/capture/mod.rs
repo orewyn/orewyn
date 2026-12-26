@@ -2,7 +2,7 @@
 //! it, and record everything the server sends into
 //! `data/vanilla/<version>/captures/`. The capture tests then check that
 //! every recorded packet decodes and encodes to the same bytes. Nothing it
-//! writes is committed (ADR 0012).
+//! writes is committed (ADR-0011).
 
 use std::fs;
 use std::process::Command;

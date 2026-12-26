@@ -1,6 +1,6 @@
 //! What the edges of one proxy have in common, so that a player stays one
 //! player while their connection moves between game instances
-//! ([ADR i0268](../../../docs/adr/i0268-switching-instances.md)). A standalone
+//! ([ADR-0294](../../../docs/adr/ADR-0294-switching-instances.md)). A standalone
 //! instance has one edge, which has this to itself.
 
 use std::collections::{BTreeMap, BTreeSet};

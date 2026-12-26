@@ -1,5 +1,5 @@
 //! The host contract `host:dialogs`: vanilla's dialog screens
-//! ([ADR i0443](../../../docs/adr/i0443-plugin-dialogs.md)).
+//! ([ADR-0342](../../../docs/adr/ADR-0342-plugin-dialogs.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{DIALOG_BYTES, Dialog, MenuId, PlayerCommand};

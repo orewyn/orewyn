@@ -1,5 +1,5 @@
 //! The running world as the [`BlockLevel`] of the blocks that change it themselves, such as
-//! redstone ([ADR i0234](../../../../docs/adr/i0234-redstone-runs-inside-the-kernel-writer.md)).
+//! redstone ([ADR-0279](../../../../docs/adr/ADR-0279-redstone-runs-inside-the-kernel-writer.md)).
 
 use orewyn_shared::world::behaviour::{
     BlockLevel, BlockView, Effect, Flags, LiveBlocks, Moving, Pos, Pressing, Side, TorchToggles,

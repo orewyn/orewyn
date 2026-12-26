@@ -1,5 +1,5 @@
 //! An armour stand, item frame, painting or end crystal as chunk data holds it
-//! ([ADR i0190](../../../../docs/adr/i0190-placed-entities-live-in-their-chunk.md)).
+//! ([ADR-0262](../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 
 use crate::world::db::Wire;
 use crate::world::prelude::{Box, String, Vec};

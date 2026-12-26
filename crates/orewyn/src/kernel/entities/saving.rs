@@ -1,10 +1,10 @@
 //! Saving the entities of a world with their chunks, and taking them up again when a chunk
-//! loads ([ADR i1036](../../../../../docs/adr/i1036-entities-are-saved-with-their-chunk.md)).
+//! loads ([ADR-0448](../../../../../docs/adr/ADR-0448-entities-are-saved-with-their-chunk.md)).
 //! A chunk holds its entities only as they were loaded or as they are about to be saved: the
 //! kernel writes them into it just before a save, and removes them when it has left memory.
 //!
 //! An entity in a chunk that is not loaded stays in the store, and its chunk loads for it
-//! ([ADR i1125](../../../../../docs/adr/i1125-entities-load-the-chunk-they-are-in.md)).
+//! ([ADR-0465](../../../../../docs/adr/ADR-0465-entities-load-the-chunk-they-are-in.md)).
 //!
 //! `ponytail:` firework rockets, fishing bobbers and lightning are not saved. Upgrade path:
 //! the fields of `FireworkRocketEntity`.

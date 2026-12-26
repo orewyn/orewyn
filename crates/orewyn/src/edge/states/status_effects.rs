@@ -1,6 +1,6 @@
 //! The packets of status effects: the own player's effects, the attributes and the
 //! absorption they change, and the particles that all see
-//! ([ADR i0199](../../../../docs/adr/i0199-status-effects-are-synced-by-difference.md)).
+//! ([ADR-0269](../../../../docs/adr/ADR-0269-status-effects-are-synced-by-difference.md)).
 
 use crate::model::{
     AttributeState, Effect, EffectCommand, EffectInstance, Metadata, MetadataValue, Operation,

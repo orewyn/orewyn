@@ -1,6 +1,6 @@
 //! The resource packs that plugins sent, by player, so that a plugin that
 //! stops takes its own along, and what else plugins have a client show
-//! ([ADR i0442](../../../docs/adr/i0442-plugin-resource-packs.md)).
+//! ([ADR-0341](../../../docs/adr/ADR-0341-plugin-resource-packs.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

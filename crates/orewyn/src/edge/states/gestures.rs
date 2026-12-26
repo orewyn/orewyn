@@ -1,5 +1,5 @@
 //! The packets of what another player holds, wears, swings and mines
-//! ([ADR i0188](../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
+//! ([ADR-0256](../../../../docs/adr/ADR-0256-equipment-swings-and-cracks.md)).
 
 use crate::model::{EquipmentSlot, Equipped, Hand, pack_degrees};
 use crate::protocol::generated::play::clientbound::TakeItemEntity;

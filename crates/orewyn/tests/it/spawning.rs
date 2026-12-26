@@ -1,5 +1,5 @@
 //! Mobs spawn by themselves as vanilla's cycle has them, within its caps, and despawn far
-//! from players (ADR i0207).
+//! from players (ADR-0275).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

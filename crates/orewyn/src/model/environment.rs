@@ -1,5 +1,5 @@
 //! The time, weather and border that one player sees in place of the world's own
-//! ([ADR i0519](../../../../docs/adr/i0519-per-player-environment.md)).
+//! ([ADR-0366](../../../../docs/adr/ADR-0366-per-player-environment.md)).
 
 /// What the weather looks like to a client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

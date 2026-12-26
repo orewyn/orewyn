@@ -1,6 +1,6 @@
 //! Blocks in the air: the falling blocks and the primed TNT of each world, their flight,
-//! landing and end ([ADR 0630](../../../docs/adr/0630-falling-blocks.md),
-//! [ADR i0202](../../../docs/adr/i0202-explosions.md)). What falls and what it lands on is
+//! landing and end ([ADR-0229](../../../docs/adr/ADR-0229-falling-blocks.md),
+//! [ADR-0271](../../../docs/adr/ADR-0271-explosions.md)). What falls and what it lands on is
 //! the block provider's to say.
 //!
 //! `ponytail:` a falling block moves only down, water currents push neither falling blocks nor

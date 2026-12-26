@@ -1,5 +1,5 @@
 //! The block data that a command writes, from its text to a block entity
-//! ([ADR 0694](../../../../docs/adr/0694-block-data-in-setblock-and-fill.md)).
+//! ([ADR-0250](../../../../docs/adr/ADR-0250-block-data-in-setblock-and-fill.md)).
 
 use crate::wire::{Decode, Encode, Nbt, NbtCompound, snbt};
 

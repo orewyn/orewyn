@@ -1,5 +1,5 @@
 //! What plugins decide about deaths and respawns: `orewyn:player/death` and `respawn`
-//! ([ADR i0960](../../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)). What no
+//! ([ADR-0436](../../../../../docs/adr/ADR-0436-plugins-decide-death-and-respawn.md)). What no
 //! plugin watches happens at once; what one watches waits for the next tick.
 
 use orewyn_shared::world::game_rules::KEEP_INVENTORY;

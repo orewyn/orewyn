@@ -3,7 +3,7 @@
 //!
 //! Each is a map that stays from tick to tick, and only what changed is written to it, so an
 //! entity that stands still costs nothing
-//! ([ADR i1591](../../../../../docs/adr/i1591-publish-what-changed.md)). The entity table and
+//! ([ADR-0576](../../../../../docs/adr/ADR-0576-publish-what-changed.md)). The entity table and
 //! the store say what changed. A debug build builds each map again from nothing and compares,
 //! so a change that goes past them fails the tests.
 

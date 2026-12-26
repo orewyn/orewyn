@@ -61,7 +61,7 @@ impl Ty {
 
 /// A plugin contract carries the types that a dynamic call holds. A host contract is linked
 /// function by function, so it may also carry floats, and records, tuples and options of
-/// numbers and booleans ([ADR i1589](../../../../docs/adr/i1589-host-functions-take-numbers.md)).
+/// numbers and booleans.
 pub(super) fn ty_of(resolve: &Resolve, t: Type, host: bool) -> Result<Ty> {
     let of_host = |shown: String| Ty::Host(shown.leak());
     Ok(match t {

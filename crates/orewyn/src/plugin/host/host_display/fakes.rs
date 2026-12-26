@@ -1,5 +1,5 @@
 //! The fake block functions of `host:display`
-//! ([ADR i0518](../../../../../docs/adr/i0518-plugins-show-fake-blocks.md)).
+//! ([ADR-0365](../../../../../docs/adr/ADR-0365-plugins-show-fake-blocks.md)).
 
 use crate::kernel::{ClientOp, FakeChange, Sender, Worlds};
 use crate::model::appearance::DYES;

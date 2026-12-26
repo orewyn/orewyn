@@ -2,7 +2,7 @@
 
 This is the prompt for the security review milestone. It follows the roadmap entry "Security review". Walk the whole fence and mend each gap before the animals find it.
 
-Status: planned on 2026-12-21. The default for permission approval is done ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md), [#293](https://github.com/orewyn/orewyn/issues/293)); the findings that the review of 2026-12-22 left open are closed ([ADR i0291](../adr/i0291-limits-the-review-left-open.md), [#291](https://github.com/orewyn/orewyn/issues/291)); the threat model was checked against the code on 2026-12-26 ([#290](https://github.com/orewyn/orewyn/issues/290)); the areas were reviewed on the same day ([review record](../design/security.md#review-record), [#292](https://github.com/orewyn/orewyn/issues/292)). The [known gaps](../design/security.md#known-gaps) and the findings of the review are open. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. The default for permission approval is done ([ADR-0307](../adr/ADR-0307-approve-plugin-permissions-one-by-one.md), [#293](https://github.com/orewyn/orewyn/issues/293)); the findings that the review of 2026-12-22 left open are closed ([ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md), [#291](https://github.com/orewyn/orewyn/issues/291)); the threat model was checked against the code on 2026-12-26 ([#290](https://github.com/orewyn/orewyn/issues/290)); the areas were reviewed on the same day ([review record](../design/security.md#review-record), [#292](https://github.com/orewyn/orewyn/issues/292)). The [known gaps](../design/security.md#known-gaps) and the findings of the review are open. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -12,7 +12,7 @@ Goal of this milestone: the platform has been reviewed against its threat model 
 
 Project context:
 
-- Security rules: [security standards](../design/security.md) (the threat model, the rules and their checks, the secure defaults and the review record of 2026-12-22, [ADR 0152](../adr/0152-security-standards-and-their-guard-rails.md)), [principles](../design/principles.md), [operations](../design/operations.md). Fuzz targets exist for the readers. [SECURITY.md](../../SECURITY.md) exists.
+- Security rules: [security standards](../design/security.md) (the threat model, the rules and their checks, the secure defaults and the review record of 2026-12-22, [ADR-0116](../adr/ADR-0116-security-standards-and-their-guard-rails.md)), [principles](../design/principles.md), [operations](../design/operations.md). Fuzz targets exist for the readers. [SECURITY.md](../../SECURITY.md) exists.
 
 ## Can start
 
@@ -25,7 +25,7 @@ In scope:
 - The threat model of [security.md](../design/security.md), checked against the code as it is then and extended for the cluster link and the admin interfaces.
 - The findings that the review of 2026-12-22 left open: a share of the action queue for each player, a size and rate limit for plugin log lines, a size budget for network NBT, permissions of the plugin cache directory.
 - Review of each area, long fuzz runs, `cargo deny`, resource exhaustion tests, the plugin sandbox and permissions.
-- The defaults for production: `plugins.approve-all-permissions` becomes false, in a new ADR that replaces [ADR 0063](../adr/0063-approve-all-permissions-by-default.md). A start that refuses a plugin prints the exact config lines that approve it.
+- The defaults for production: `plugins.approve-all-permissions` becomes false, in a new ADR. A start that refuses a plugin prints the exact config lines that approve it.
 - `SECURITY.md` (it exists): the supported versions and the contact for the first release.
 - Fix every high and medium finding, each with a test.
 

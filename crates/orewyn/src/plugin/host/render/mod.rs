@@ -1,6 +1,6 @@
 //! The thread that draws the pictures of `host:images`. A picture can cost seconds, so it is
 //! never drawn in a tick
-//! ([ADR 0660](../../../../docs/adr/0660-plugins-render-pictures-beside-the-tick.md)).
+//! ([ADR-0234](../../../../docs/adr/ADR-0234-plugins-render-pictures-beside-the-tick.md)).
 
 mod camera;
 mod colour;

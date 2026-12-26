@@ -1,6 +1,6 @@
 //! Failing saves and a nearly full disk: operators are warned, the metrics count, and a stop
 //! says what was not saved
-//! ([ADR i0429](../../../../docs/adr/i0429-warn-operators-of-failing-saves-and-a-full-disk.md)).
+//! ([ADR-0332](../../../../docs/adr/ADR-0332-warn-operators-of-failing-saves-and-a-full-disk.md)).
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;

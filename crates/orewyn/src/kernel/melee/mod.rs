@@ -1,5 +1,5 @@
 //! Melee between players: the fighters, their cooldown and shields, and the hits that land
-//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
+//! ([ADR-0266](../../../../docs/adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 //! The rules themselves are the pure module [`crate::kernel::combat`].
 
 use std::collections::BTreeMap;

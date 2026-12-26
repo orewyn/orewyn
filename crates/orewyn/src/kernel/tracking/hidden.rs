@@ -1,5 +1,5 @@
 //! What plugins hide from whom: players, NPCs and plugin entities that some viewers do not
-//! see ([ADR i0516](../../../../docs/adr/i0516-plugins-hide-entities-from-viewers.md)).
+//! see ([ADR-0363](../../../../docs/adr/ADR-0363-plugins-hide-entities-from-viewers.md)).
 
 use std::collections::BTreeMap;
 

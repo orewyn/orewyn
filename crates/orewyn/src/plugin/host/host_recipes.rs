@@ -1,5 +1,5 @@
 //! The host contract `host:recipes/edit`
-//! ([ADR i0445](../../../docs/adr/i0445-plugins-edit-recipes.md)).
+//! ([ADR-0344](../../../docs/adr/ADR-0344-plugins-edit-recipes.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};

@@ -1,5 +1,5 @@
 //! What arrived from the client since the last wake of its connection: the budget, the
-//! answers, and the counts ([ADR i1195](../../../../docs/adr/i1195-connection-health.md)).
+//! answers, and the counts ([ADR-0485](../../../../docs/adr/ADR-0485-connection-health.md)).
 
 use std::time::Instant;
 

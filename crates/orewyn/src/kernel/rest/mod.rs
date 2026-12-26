@@ -1,5 +1,5 @@
 //! Beds, respawn anchors, sleeping and the phantoms that come to those who do not rest
-//! ([ADR i0257](../../../../docs/adr/i0257-sleep-beds-and-respawn-points.md)).
+//! ([ADR-0289](../../../../docs/adr/ADR-0289-sleep-beds-and-respawn-points.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

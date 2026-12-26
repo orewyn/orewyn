@@ -1,5 +1,5 @@
 //! `players/stats/<uuid>.json`: the statistics of one player
-//! ([ADR i0253](../../../docs/adr/i0253-statistics-travel-with-the-player-data.md)).
+//! ([ADR-0286](../../../docs/adr/ADR-0286-statistics-travel-with-the-player-data.md)).
 
 use crate::model::statistics::Statistics;
 use crate::storage::anvil::error::AnvilError;

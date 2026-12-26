@@ -1,5 +1,5 @@
 //! What a proxy needs to show a player of another proxy
-//! ([ADR i0653](../../../../../../docs/adr/i0653-players-of-other-proxies.md)).
+//! ([ADR-0402](../../../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

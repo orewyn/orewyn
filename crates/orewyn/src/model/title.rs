@@ -1,5 +1,5 @@
 //! One part of what `/title` sends
-//! ([ADR i1249](../../../../docs/adr/i1249-message-and-sound-commands.md)).
+//! ([ADR-0496](../../../../docs/adr/ADR-0496-message-and-sound-commands.md)).
 
 use crate::model::text::Text;
 

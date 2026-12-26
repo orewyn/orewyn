@@ -1,5 +1,5 @@
 //! Applies the client changes that plugins asked for
-//! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::{Abilities, DismountReason, PlayerCommand, SoundFrom};
 use uuid::Uuid;

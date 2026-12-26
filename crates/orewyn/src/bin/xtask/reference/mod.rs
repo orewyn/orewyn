@@ -8,7 +8,7 @@
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. A Java agent writes the order in which the first run decorated its chunks into
 //! `order.txt`, which the features parity check replays (`order.rs`). `--preset` records an
-//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
+//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR-0011). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
 mod animals;

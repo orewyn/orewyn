@@ -1,5 +1,5 @@
 //! Showing an NPC: a profile that is not in the tab list, then a player entity
-//! ([ADR 0485](../../../../docs/adr/0485-player-npcs.md)).
+//! ([ADR-0206](../../../../docs/adr/ADR-0206-player-npcs.md)).
 
 use crate::model::{Metadata, NpcLook};
 use crate::net::auth::session::Profile;

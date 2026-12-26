@@ -4,7 +4,7 @@ Preview: this API can still change.
 
 ## A plugin is a WebAssembly component
 
-`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR 0085](../../adr/0085-sdk-crate-layout.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
+`cargo orewyn build` compiles your crate to a `no_std` component for `wasm32-wasip2`. The host links no WASI: a plugin has no clock, no threads, no sockets, no files and no iteration order that changes between runs. The SDK offers no API for them, and the template's `clippy.toml` refuses `SystemTime`, `Instant`, `HashMap` and `thread::spawn` ([ADR-0068](../../adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)). Use `ctx.tick()` for time and `BTreeMap` for maps.
 
 ## What a plugin does
 
@@ -32,4 +32,4 @@ Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's m
 
 ## Preview status
 
-Names and signatures can still change. Every guide starts with a line that says so; a check in `cargo xtask check` enforces it ([ADR 0093](../../adr/0093-preview-status.md)).
+Names and signatures can still change. Every guide starts with a line that says so; a check in `cargo xtask check` enforces it ([ADR-0074](../../adr/ADR-0074-the-sdk-is-a-preview.md)).

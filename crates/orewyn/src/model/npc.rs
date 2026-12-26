@@ -1,5 +1,5 @@
 //! A player NPC: a player entity that no client controls
-//! ([ADR 0485](../../../docs/adr/0485-player-npcs.md)).
+//! ([ADR-0206](../../../docs/adr/ADR-0206-player-npcs.md)).
 
 use std::sync::Arc;
 
@@ -16,7 +16,7 @@ pub struct NpcSkin {
 }
 
 /// The entity that an NPC appears as, and how it looks
-/// ([ADR i0543](../../../docs/adr/i0543-npcs-of-any-entity-kind.md)).
+/// ([ADR-0382](../../../docs/adr/ADR-0382-npcs-of-any-entity-kind.md)).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct NpcForm {
     /// Its ID in `minecraft:entity_type`; `None` is a player.

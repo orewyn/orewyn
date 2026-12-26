@@ -1,5 +1,5 @@
 //! The plugin clicks that a client can still use
-//! ([ADR i0510](../../../../../docs/adr/i0510-message-clicks.md)). The client
+//! ([ADR-0357](../../../../../docs/adr/ADR-0357-message-clicks.md)). The client
 //! gets only a number; what it stands for stays here, for this connection.
 
 use std::collections::BTreeMap;

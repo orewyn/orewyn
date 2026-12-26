@@ -25,7 +25,7 @@ fn get(cx: &Ctx, key: &[u8]) -> Result<Option<Vec<u8>>, String> {
 
 /// Defines `function` for one plugin. Its types are static: as dynamic values each byte of a
 /// value would be one `Val`
-/// ([ADR i0337](../../../docs/adr/i0337-calls-have-static-types.md)).
+/// ([ADR-0313](../../../docs/adr/ADR-0313-calls-have-static-types.md)).
 pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtime::Result<()> {
     match function {
         "get" => def.func_wrap(

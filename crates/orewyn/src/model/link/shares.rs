@@ -1,5 +1,5 @@
 //! The share of the action queue that one player may fill, so that a player who floods it
-//! costs no other player an action ([ADR i0291](../../../../../docs/adr/i0291-limits-the-review-left-open.md)).
+//! costs no other player an action ([ADR-0306](../../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};

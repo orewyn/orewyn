@@ -1,5 +1,5 @@
 //! Scheduled ticks and random ticks of blocks, in the chunks within the simulation distance
-//! ([ADR 0281](../../../docs/adr/0281-scheduled-and-random-ticks.md)).
+//! ([ADR-0188](../../../docs/adr/ADR-0188-scheduled-and-random-ticks.md)).
 
 mod queue;
 mod random;

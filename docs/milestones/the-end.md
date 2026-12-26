@@ -2,7 +2,7 @@
 
 This is the prompt for the End milestone. It follows the roadmap entry "The End". The far field is the plot at the edge of the farm, past everything else: the End is the last world a player reaches.
 
-Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the vanilla server for three seeds in blocks, biomes and light, and the two servers open each other's saves ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). No real vanilla client has checked it: the client tests use `orewyn-testclient`.
+Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the vanilla server for three seeds in blocks, biomes and light, and the two servers open each other's saves. No real vanilla client has checked it: the client tests use `orewyn-testclient`.
 
 ---
 

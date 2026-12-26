@@ -1,4 +1,4 @@
-//! Players come back where they left ([ADR 0201](../../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
+//! Players come back where they left ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 //!
 //! `ponytail:` the file is read and written on the tick thread: it is a few
 //! hundred bytes, read at a join and written at a leave. Upgrade path: the

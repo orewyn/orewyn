@@ -1,6 +1,6 @@
 //! What a plugin says that its command changed (`host:display/write` `command-success`): the
 //! sender, the other operators and the log hear it as for a built-in command
-//! ([ADR i1748](../../../../docs/adr/i1748-a-plugin-reports-what-its-command-changed.md)).
+//! ([ADR-0599](../../../../docs/adr/ADR-0599-a-plugin-reports-what-its-command-changed.md)).
 
 use uuid::Uuid;
 

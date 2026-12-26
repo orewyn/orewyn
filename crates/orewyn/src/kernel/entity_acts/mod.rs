@@ -1,6 +1,6 @@
 //! What plugins decide about the ways a player uses an entity or a projectile: leashing,
 //! shearing, fishing, shooting, projectile hits, armour stands, frames and paintings
-//! ([ADR i1601](../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! ([ADR-0581](../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 //! What no plugin watches happens at once. What one watches changes nothing until the event is
 //! applied, which does the act again against what there is then.
 

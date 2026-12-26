@@ -1,5 +1,5 @@
 //! The click rules of every inventory screen, on a list of slots
-//! ([ADR 0246](../../../../../docs/adr/0246-the-instance-owns-every-inventory.md)).
+//! ([ADR-0175](../../../../../docs/adr/ADR-0175-the-instance-owns-every-inventory.md)).
 //!
 //! A screen is a list of slots with rules, the cursor and, for crafting, a grid. Nothing here
 //! makes an item: every click moves stacks, except a craft, which the recipe book pays for,

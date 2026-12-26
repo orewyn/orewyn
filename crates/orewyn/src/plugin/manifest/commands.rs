@@ -1,6 +1,6 @@
 //! The commands that a plugin declares in its code, and the
 //! `[named-permissions]` table of its manifest
-//! ([ADR 0280](../../../../docs/adr/0280-commands-are-declared-in-code.md)).
+//! ([ADR-0187](../../../../docs/adr/ADR-0187-commands-are-declared-in-code.md)).
 
 use crate::model::command::{Part, RESERVED, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;

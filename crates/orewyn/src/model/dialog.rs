@@ -1,6 +1,6 @@
 //! A dialog that a plugin shows a player: one of vanilla's dialog screens
-//! ([ADR i0443](../../../docs/adr/i0443-plugin-dialogs.md),
-//! [ADR i0561](../../../docs/adr/i0561-every-kind-of-dialog.md)).
+//! ([ADR-0342](../../../docs/adr/ADR-0342-plugin-dialogs.md),
+//! [ADR-0388](../../../docs/adr/ADR-0388-every-kind-of-dialog.md)).
 
 use serde::{Deserialize, Serialize};
 

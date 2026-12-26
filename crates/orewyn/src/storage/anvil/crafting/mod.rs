@@ -1,6 +1,6 @@
 //! The crafting recipes that read item components: dyeing, copying, repairing, fireworks and
 //! the other special ones of vanilla, as its recipe classes do them
-//! ([ADR 0570](../../../../../docs/adr/0570-recipes-that-read-components.md)).
+//! ([ADR-0217](../../../../../docs/adr/ADR-0217-recipes-that-read-components.md)).
 
 use std::ops::RangeInclusive;
 use std::sync::Arc;

@@ -1,5 +1,5 @@
 //! Baselines: unit costs of a run, kept on the machine
-//! ([ADR 0057](../../../docs/adr/0057-baselines-on-the-machine.md)).
+//! ([ADR-0050](../../../docs/adr/ADR-0050-baselines-on-the-machine.md)).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

@@ -1,4 +1,4 @@
-# The generator of the search test (ADR i1529): stone up to y 62, a tower that `/locate` and
+# The generator of the search test (ADR-0558): stone up to y 62, a tower that `/locate` and
 # `/place` know, in the first chunk a chest, an armour stand and a structure start, and for some
 # seeds animals or villagers.
 [[plugin]]

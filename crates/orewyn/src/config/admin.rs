@@ -1,6 +1,6 @@
 //! The `[metrics]` and `[rcon]` tables: the tools an operator reaches over the
 //! network. Both are off by default and bind to localhost
-//! ([ADR 0252](../../docs/adr/0252-rcon-runs-the-command-registry.md)).
+//! ([ADR-0179](../../docs/adr/ADR-0179-rcon-runs-the-command-registry.md)).
 
 use std::fmt;
 use std::net::{IpAddr, SocketAddr};

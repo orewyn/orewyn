@@ -1,5 +1,5 @@
 //! The first-party vanilla providers: what makes an orewyn world behave like a
-//! Java Edition world ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
+//! Java Edition world ([ADR-0312](../../../docs/adr/ADR-0312-four-crates.md)).
 //!
 //! Each module is one provider or engine and stands alone. A module may use
 //! [`worldgen`] for the Java random sources and the block state registry, and

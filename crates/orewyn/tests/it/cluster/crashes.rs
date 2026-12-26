@@ -1,5 +1,5 @@
 //! Players of a cluster when an instance is killed, restarted or new to the
-//! service ([ADR i1094](../../../../docs/adr/i1094-a-game-instance-holds-its-players.md)).
+//! service ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

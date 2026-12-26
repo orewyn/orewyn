@@ -1,6 +1,6 @@
 //! The rules of plugins: entries of the spawn lists of biomes and structures, and the
 //! conditions of a place
-//! ([ADR i1530](../../../../../docs/adr/i1530-one-plugin-runs-every-mob.md)).
+//! ([ADR-0559](../../../../../docs/adr/ADR-0559-one-plugin-runs-every-mob.md)).
 
 use orewyn_shared::world::spawning::SpawnRule;
 

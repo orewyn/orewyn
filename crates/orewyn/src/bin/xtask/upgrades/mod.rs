@@ -7,7 +7,7 @@
 //! is `input`. The current server upgrades a copy with `--forceUpgrade`
 //! (`forced`), then loads and saves the chunks (`expected`). Last it generates
 //! new chunks around that world (`blended`), which vanilla blends with it.
-//! Nothing it writes is committed (ADR 0012).
+//! Nothing it writes is committed (ADR-0011).
 
 mod blend;
 mod fixture;

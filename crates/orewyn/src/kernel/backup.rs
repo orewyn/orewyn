@@ -1,4 +1,4 @@
-//! Backups ([ADR i1052](../../../docs/adr/i1052-backups-copy-the-world-folders.md)). At the end
+//! Backups ([ADR-0452](../../../docs/adr/ADR-0452-backups-copy-the-world-folders.md)). At the end
 //! of a tick everything is saved, and the files are then copied beside the ticks. Until the
 //! copy is done no chunk of a copied world is written: changes wait in memory.
 

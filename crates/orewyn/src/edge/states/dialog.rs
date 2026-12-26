@@ -1,5 +1,5 @@
 //! The plugin dialog that a client has open (`host:dialogs`,
-//! [ADR i0443](../../../../docs/adr/i0443-plugin-dialogs.md)). The edge takes
+//! [ADR-0342](../../../../docs/adr/ADR-0342-plugin-dialogs.md)). The edge takes
 //! an answer only for the dialog it showed last or one that it leads to, only
 //! when every value fits what was asked, and once when the click closes it.
 

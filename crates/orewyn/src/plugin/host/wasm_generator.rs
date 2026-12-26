@@ -1,12 +1,12 @@
 //! A world generator that is a WebAssembly plugin: the typed [`WorldGenerator`] over the
 //! `orewyn:world-gen/api` contract and the bytes of `orewyn_shared::world::codec`.
 //!
-//! One that provides `orewyn:world-gen/structures` too is searchable ([ADR i1529](../../docs/adr/i1529-plugin-generators-answer-searches.md)).
+//! One that provides `orewyn:world-gen/structures` too is searchable ([ADR-0558](../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 //! The server makes one for each world whose `generator` is a plugin ID. The plugins load after
 //! that, so it is bound to the contract registry later; a call before then is an error.
 //!
 //! Pool jobs that generate at the same time get a spare copy each
-//! ([ADR 0400](../../docs/adr/0400-a-generator-copy-for-each-worker.md)). A call that no spare
+//! ([ADR-0201](../../docs/adr/ADR-0201-a-generator-copy-for-each-worker.md)). A call that no spare
 //! may answer finds the contract busy; the bridge waits and tries again.
 //!
 //! `ponytail:` a generator with state hooks keeps one copy, so it makes one chunk at a time.
