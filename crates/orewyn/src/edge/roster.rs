@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
 
+use super::directory::{MAX_LISTED, fits};
 use crate::net::auth::session::Profile;
 use crate::protocol::Uuid;
 
@@ -39,11 +40,16 @@ impl Roster {
     }
 
     /// Takes in a player of another proxy. The same stay keeps its entity ID, and
-    /// a card of an earlier stay that arrives late changes nothing.
+    /// a card of an earlier stay that arrives late changes nothing. The limits of
+    /// the player list hold here too: a game instance names these players.
     pub(crate) fn introduce(&self, stay: u64, member: Member) {
+        if !fits(&(&member.profile.name, &member.profile.properties)) {
+            return;
+        }
         let mut others = self.others();
         let uuid = member.profile.id;
-        if others.get(&uuid).is_none_or(|(known, _)| *known < stay) {
+        let full = others.len() >= MAX_LISTED;
+        if others.get(&uuid).map_or(!full, |(known, _)| *known < stay) {
             others.insert(uuid, (stay, member));
         }
     }
@@ -120,3 +126,6 @@ impl Roster {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
