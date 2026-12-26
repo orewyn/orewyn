@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod stations;
+
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};

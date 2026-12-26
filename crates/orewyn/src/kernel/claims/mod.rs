@@ -3,9 +3,13 @@
 //! plugin holds each block state, and the calls that give it its ticks.
 
 mod actions;
+mod calls;
 mod level;
 mod run;
+mod station;
 mod table;
 
+pub use calls::ClaimedBlocks;
 pub use level::Level;
+pub use station::{Answer, Brewed, Offered, Question, Smelted};
 pub(crate) use table::{Claimed, Claims};

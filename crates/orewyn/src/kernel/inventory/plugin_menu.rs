@@ -136,6 +136,7 @@ impl State {
             at: Vec::new(),
             vehicle: None,
             free: true,
+            claimed: false,
             choice: None,
         });
         inventory.menu = Some(PluginMenu {

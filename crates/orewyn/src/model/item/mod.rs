@@ -31,6 +31,7 @@ mod station;
 mod tool;
 mod trade;
 mod window;
+mod wire;
 
 pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
 pub use book::{
@@ -58,6 +59,7 @@ pub use window::{
     ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, SlotClick, Stonecutter, Timers,
     Window,
 };
+pub use wire::read_items;
 
 /// The slots of a campfire.
 pub const CAMPFIRE_SLOTS: usize = 4;

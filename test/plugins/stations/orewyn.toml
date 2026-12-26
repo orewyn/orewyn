@@ -1,0 +1,15 @@
+# The test plugin of claimed stations: cobblestone smelts into diamonds, water buckets brew into lava
+# buckets with a diamond, and an enchanting table offers a stick two things.
+[[plugin]]
+id = "test:stations"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:log/write"]
+
+[plugin.blocks]
+"minecraft:furnace" = ["smelt"]
+"minecraft:brewing_stand" = ["brew"]
+"minecraft:enchanting_table" = ["enchant"]

@@ -3,10 +3,10 @@
 
 use syn::{Attribute, Error, FnArg, ImplItem, ImplItemFn, ItemImpl, LitStr, Result, Type};
 
-use super::PLAIN;
 use super::command::{self, CommandMethod};
 use super::dispatch::{Marked, Role};
 use super::suggests::{self, Suggests};
+use super::{BLOCKS, PLAIN};
 use crate::manifest::{self, Manifest};
 
 /// The events that `#[orewyn::interact]` is made of.
@@ -54,7 +54,10 @@ fn role(attr: &Attribute) -> Result<Option<Role>> {
         "react" => Some(Role::React(attr.parse_args()?)),
         "on_world" => Some(Role::World(attr.parse_args()?)),
         "interact" => Some(Role::Interact),
-        other => PLAIN.iter().find(|p| **p == other).map(|p| Role::Plain(p)),
+        other => {
+            let mut plain = PLAIN.iter().chain(&BLOCKS);
+            plain.find(|p| **p == other).map(|p| Role::Plain(p))
+        }
     })
 }
 

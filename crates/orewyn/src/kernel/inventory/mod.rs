@@ -16,6 +16,7 @@ pub(crate) mod anvil;
 mod book;
 mod brewing;
 mod campfire;
+mod claimed;
 pub(crate) mod click;
 mod clicking;
 mod compass;
