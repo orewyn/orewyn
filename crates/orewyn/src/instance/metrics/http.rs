@@ -12,7 +12,7 @@ use tokio_util::task::TaskTracker;
 use super::prometheus;
 use crate::config::Config;
 use crate::instance::local_host::is_local;
-use crate::instance::places::Places;
+use crate::net::places::Places;
 
 /// Most scrapes at once.
 const MAX_CONNECTIONS: usize = 16;

@@ -18,7 +18,7 @@ pub(crate) const MAX_WORLD: u64 = 1 << 30;
 /// # Errors
 ///
 /// The file cannot be read, or it is over the limit.
-pub(crate) fn read_within(path: &Path, max: u64) -> io::Result<Vec<u8>> {
+pub fn read_within(path: &Path, max: u64) -> io::Result<Vec<u8>> {
     let file = File::open(path)?;
     let len = file.metadata()?.len();
     check_size(len, max)?;

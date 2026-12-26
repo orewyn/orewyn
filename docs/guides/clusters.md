@@ -25,7 +25,7 @@ To replace a certificate before it expires, delete that instance's two files, ru
 
 `mode` in `orewyn.toml` says what an instance is: `standalone` (the default), `proxy`, `game` or [`service`](#the-service-instance). Each instance of a cluster needs its name and its certificate folder.
 
-A game instance runs worlds and plugins, takes no player connection, and accepts links from proxies on `cluster.listen`. The default listens on this machine only; for a proxy on another machine, give an address on the private network.
+A game instance runs worlds and plugins, takes no player connection, and accepts links from proxies on `cluster.listen`. The default listens on this machine only; for a proxy on another machine, give an address on the private network. One address may have 4 connections in the handshake at once; a link over that is closed, and the dialer tries again.
 
 ```toml
 mode = "game"
