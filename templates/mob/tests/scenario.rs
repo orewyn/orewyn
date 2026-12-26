@@ -12,7 +12,6 @@ fn a_worm_smells_a_near_player_and_leaves_when_nobody_is_near_in_every_scope() {
         .at(2, "alice", Action::Command("gamemode creative".into()))
         .at(5, "alice", Action::Command("worm 3 64 0".into()))
         .at(15, "alice", Action::Command("worm 300 64 0".into()))
-        .at_every_declared_scope()
         .assert(|view| {
             let worm: Vec<_> = view
                 .messages("alice")
@@ -39,7 +38,6 @@ fn a_worm_walks_around_a_wall_to_a_player_in_every_scope() {
         .console(2, "worm 8 64 0")
         // The time the worm has.
         .steps(80)
-        .at_every_declared_scope()
         .assert(|view| {
             let way = view.entities("alice");
             assert!(

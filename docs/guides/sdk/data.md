@@ -17,7 +17,7 @@ write = ["acme:template/seen"]
 
 ## Offline mode
 
-`ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `scoped-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
+`ctx.offline_mode()` (permission `host:instance/read`, a `world-plugin` or `stateful-world-plugin` crate) is true when the instance accepts players without an account: `online-mode = false` and no proxy forwards players. Use it to offer a development tool only there.
 
 The same permission gives `ctx.running_plugin_versions()`, the ID and version of each plugin that runs (a reloaded plugin shows its new version), and `ctx.instance_name()`, the [`cluster.name`](../../reference/config.md) of the instance. Set the name on a standalone instance too when several instances share a database, so a plugin can tell their rows apart; it is empty when unset.
 
@@ -43,7 +43,7 @@ let late = ctx.tick_time().as_millis() > 40;
 
 ## Blocks and items
 
-With the permission `host:registry/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
+With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
 
 | Call | Answer |
 |---|---|
@@ -58,7 +58,7 @@ All may be called in decide. No answer changes while the instance runs, so a plu
 
 ## Vanilla data
 
-With the permission `host:vanilla-data/read` (a `world-plugin` or `scoped-plugin` crate), a plugin reads the files that `cargo xtask extract-data` wrote for the instance: tags, noise settings, structure templates, loot tables and reports ([ADR i1528](../../adr/i1528-plugins-read-the-vanilla-data.md)). A path is relative to `data/vanilla/<version>`, with `/` between names.
+With the permission `host:vanilla-data/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files that `cargo xtask extract-data` wrote for the instance: tags, noise settings, structure templates, loot tables and reports ([ADR i1528](../../adr/i1528-plugins-read-the-vanilla-data.md)). A path is relative to `data/vanilla/<version>`, with `/` between names.
 
 | Call | Answer |
 |---|---|
@@ -99,7 +99,7 @@ A package imports what all its plugins use, so each plugin of a package asks for
 
 ## World time
 
-With `host:worlds/read` (a `world-plugin` or `scoped-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
+With `host:worlds/read` (a `world-plugin` or `stateful-world-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
 
 The weather, difficulty, game rules and border are read the same way, and `host:worlds/manage` sets them ([settings of a world](../worlds.md#settings-of-a-world)).
 
@@ -167,7 +167,7 @@ fn found(ctx: &mut Ctx, reply: &Pathed) {
 
 ## Find structures
 
-`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `vanilla:overworld`, `vanilla:nether` or `vanilla:end` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
+`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -435,7 +435,7 @@ A plugin stores values where they are saved: on an item, a world, a chunk, a blo
 ```rust
 use orewyn::prelude::*;
 
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 fn claim(ctx: &mut Ctx, world: WorldHandle, at: [i32; 3]) -> Result<(), Error> {
     let owner = ctx.block_data(world, at)?.get("acme:claims/owner");
     if owner.as_ref().and_then(DataValue::as_text).is_none() {
@@ -457,12 +457,12 @@ assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 ```rust
 use orewyn::prelude::*;
 
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
     let visits = ctx.player_data(uuid)?.get("acme:greet/visits").and_then(|v| v.as_int());
     ctx.set_player_data(uuid, "acme:greet/visits", visits.unwrap_or(0) + 1)
 }
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 # let _ = visit;
 ```
 
@@ -471,7 +471,7 @@ fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 ```rust
 use orewyn::prelude::*;
 
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.spawn_entity(world, 1, "wolf", [0.5, 64.0, 0.5], [0.0, 0.0])?;
     ctx.set_entity_data(world, 1, "acme:pets/owner", "Ann")?;
@@ -480,7 +480,7 @@ fn pet(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.info(format!("{post:?}"));
     Ok(())
 }
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 # let _ = pet;
 ```
 
@@ -491,14 +491,14 @@ use orewyn::data::EntityName;
 use orewyn::events::{HitTarget, PlayerInteractEntity};
 use orewyn::prelude::*;
 
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Result<(), Error> {
     let HitTarget::Entity(entity) = &used.target else {
         return Ok(());
     };
     ctx.set_entity_data(world, EntityName::Uuid(entity.uuid), "acme:claims/owner", "Ann")
 }
-# #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 # let _ = claim;
 ```
 
@@ -508,7 +508,7 @@ Vanilla opens a world that holds values and keeps its own data. It keeps the val
 
 ## Entities of a plugin
 
-A `world-plugin` or `scoped-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them, one at a time with `ctx.entity` or all of a world with `ctx.entities`. A plugin has at most `plugin-limits.entities` of them, 1,024 unless the admin sets another number. To make such an entity walk and choose what to do, or give it [a body that can be hurt](mobs.md#a-body), see [mobs](mobs.md).
+A `world-plugin` or `stateful-world-plugin` crate spawns entities and names each by a number of its own, one set for each world. `host:entities/write` changes them and `host:entities/read` reads them, one at a time with `ctx.entity` or all of a world with `ctx.entities`. A plugin has at most `plugin-limits.entities` of them, 1,024 unless the admin sets another number. To make such an entity walk and choose what to do, or give it [a body that can be hurt](mobs.md#a-body), see [mobs](mobs.md).
 
 ```rust
 use orewyn::prelude::*;
@@ -694,7 +694,7 @@ The glowing effect, the stance and the team of the entity stay. The client takes
 
 ## Rays
 
-With the permission `host:rays/read` (a `world-plugin` or `scoped-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).
+With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR i0523](../../adr/i0523-plugins-trace-rays-in-the-call.md)).
 
 ```rust
 use orewyn::prelude::*;

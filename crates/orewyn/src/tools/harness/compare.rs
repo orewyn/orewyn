@@ -1,9 +1,8 @@
-//! The scope comparison and the reload check, and what a failure says.
+//! The reload check, and what a failure says.
 
 use std::fs;
 use std::path::PathBuf;
 
-use crate::tools::harness::config::ScopeKind;
 use crate::tools::harness::package::Staged;
 use crate::tools::harness::run::RunResult;
 
@@ -34,39 +33,6 @@ pub fn save(test: &str, label: &str, run: &RunResult, staged: &Staged) -> PathBu
     let replay = dir.join(format!("{stem}.orewynrpl"));
     let _ = fs::write(&replay, &run.replay);
     replay
-}
-
-/// The failure of a scope comparison.
-#[must_use]
-pub fn scope_failure(
-    plugin_ids: &[String],
-    scope: ScopeKind,
-    base: &RunResult,
-    other: &RunResult,
-    replays: (&PathBuf, &PathBuf),
-) -> Option<String> {
-    let diff = base.log.first_difference(&other.log)?;
-    let show = |o: &Option<crate::tools::harness::observe::Observation>| {
-        o.as_ref()
-            .map_or_else(|| "(nothing)".to_owned(), ToString::to_string)
-    };
-    Some(format!(
-        "the declaration is wrong: {} declare{} `{}` in [scaling] safe, but the scenario gives different results at {} scope than at instance scope.\n\
-         first difference:\n  at instance scope: {}\n  at {} scope:    {}\n\
-         replays:\n  instance: {}\n  {}: {}\n\
-         Different results mean that the scope declaration is wrong: fix the plugin or remove `{}` from [scaling] safe. See docs/guides/sdk/scopes.md",
-        plugin_ids.join(", "),
-        if plugin_ids.len() == 1 { "s" } else { "" },
-        scope.name(),
-        scope.name(),
-        show(&diff.left),
-        scope.name(),
-        show(&diff.right),
-        replays.0.display(),
-        scope.name(),
-        replays.1.display(),
-        scope.name(),
-    ))
 }
 
 /// The failure of the reload check.

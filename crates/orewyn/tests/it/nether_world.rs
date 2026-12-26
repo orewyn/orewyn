@@ -54,27 +54,13 @@ async fn vanilla_lighting_gives_a_nether_world_block_light_and_no_sky_light() {
     instance.shutdown().await;
 }
 
-#[tokio::test]
-async fn a_generator_that_cannot_fill_the_dimension_type_stops_the_start() {
-    let worlds = "[worlds.\"orewyn:nether\"]\ntype = \"minecraft:the_nether\"\ngenerator = \"vanilla:overworld\"\n";
-    let Err(e) = start(worlds).await else {
-        panic!("the instance must not start");
-    };
-    assert!(
-        e.contains("orewyn:nether")
-            && e.contains("vanilla:overworld")
-            && e.contains("supports only minecraft:overworld"),
-        "{e}"
-    );
-}
-
 /// A plugin moves the player from the overworld to the Nether: the client gets the other
 /// dimension type and only the chunks of the new world.
 #[tokio::test]
 async fn a_plugin_moves_a_player_into_the_nether() {
     let dir = stage(&[(
         "orewyn_test_worlds",
-        &[world("test:world-mover-arena", "extension", &[], "")],
+        &[world("test:world-mover-arena", "extension", "")],
     )]);
     let text = plugins::config_text(
         &dir,
@@ -106,7 +92,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
 async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
     let dir = stage(&[(
         "orewyn_test_worlds",
-        &[world("test:world-placer-arena", "extension", &[], "")],
+        &[world("test:world-placer-arena", "extension", "")],
     )]);
     let text = plugins::config_text(
         &dir,

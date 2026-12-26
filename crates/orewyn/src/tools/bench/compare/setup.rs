@@ -81,7 +81,8 @@ pub fn vanilla(options: &Options, dir: &Path) -> Result<Setup, BenchError> {
     writeln!(
         properties,
         "server-port={port}\nlevel-seed={SEED}\nview-distance={view}\n\
-         simulation-distance={view}\nmax-players={}",
+         simulation-distance={view}\nmax-players={}\n\
+         level-type=minecraft\\\\:flat\ngenerate-structures=false",
         options.players + 10
     )?;
     let mut command = server_command(options, &options.java);
@@ -118,7 +119,7 @@ pub fn orewyn(
             "bind = \"127.0.0.1\"\nport = {port}\nonline-mode = false\ndata-dir = {data:?}\n\
              max-connections-per-address = 100000\n\
              [worlds]\nview-distance = {}\n[worlds.\"orewyn:world\"]\nseed = \"{SEED}\"\n\
-             spawn = [{x}.5, 128.0, {z}.5]\ngenerator = \"vanilla:overworld\"\n\
+             spawn = [{x}.5, -60.0, {z}.5]\ngenerator = \"orewyn:flat\"\n\
              storage = \"vanilla:anvil\"\nlighting = \"vanilla:lighting\"\npath = {world:?}\n",
             options.view_distance
         ),

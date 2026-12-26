@@ -63,7 +63,7 @@ fn teleport(position: [f64; 3], rotation: [f32; 2]) -> Result<EntityChange, Cont
 }
 
 fn teleport_many(call: &Call<'_>, world: Id, bytes: &[u8]) -> Result<(), ContractError> {
-    let (worlds, by) = call.at([world])?;
+    let (worlds, by) = call.by();
     // Every move is checked before the first is asked for.
     let moves = list::<EntityMove>(worlds, bytes)?
         .into_iter()
@@ -81,7 +81,7 @@ fn many<T>(
     numbers: &[u8],
     read: impl FnMut(Option<&EntityView>) -> T,
 ) -> Result<Vec<T>, ContractError> {
-    let (worlds, by) = call.at([world])?;
+    let (worlds, by) = call.by();
     let numbers = list::<u32>(worlds, numbers)?;
     worlds
         .read_entities_of(&by, handle(world), &numbers, read)
@@ -95,7 +95,7 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type SpawnMob = (Id, u32, String, f64, f64, f64, f32, f32, f32, String);
     Some(match import.function {
         "entity" => import.answer(|call, (w, number): (Id, u32)| {
-            let (worlds, by) = call.at([w])?;
+            let (worlds, by) = call.by();
             worlds
                 .read_entity(&by, handle(w), number, |v| v.map(row))
                 .map_err(failed)
@@ -119,7 +119,7 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             Ok(db::encode(&data))
         }),
         "spawn" => import.answer(|call, (w, number, name, x, y, z, yaw, pitch): Spawn| {
-            let (worlds, by) = call.at([w])?;
+            let (worlds, by) = call.by();
             let (position, rotation) = pose([x, y, z], [yaw, pitch])?;
             let kind = kind(&name)?;
             let spawn = EntityChange::Spawn {
@@ -132,7 +132,7 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "spawn-mob" => import.answer(
             |call, (w, number, name, x, y, z, yaw, pitch, health, loot): SpawnMob| {
-                let (worlds, by) = call.at([w])?;
+                let (worlds, by) = call.by();
                 let (position, rotation) = pose([x, y, z], [yaw, pitch])?;
                 let spawn = EntityChange::Spawn {
                     kind: living_kind(&name)?,
@@ -144,7 +144,7 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             },
         ),
         "teleport" => import.answer(|call, (w, number, x, y, z, yaw, pitch): Pose| {
-            let (worlds, by) = call.at([w])?;
+            let (worlds, by) = call.by();
             change(worlds, &by, w, number, teleport([x, y, z], [yaw, pitch])?)
         }),
         "teleport-many" => {
@@ -160,7 +160,7 @@ pub(super) fn npcs(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "spawn" => import.answer(
             |call, (w, number, name, x, y, z, yaw, pitch, sneaking, skin, parts): Spawn| {
-                let (worlds, by) = call.at([w])?;
+                let (worlds, by) = call.by();
                 let npc = npc(&name, [x, y, z], [yaw, pitch], sneaking, &skin, parts)?;
                 worlds
                     .spawn_npc(&by, handle(w), number, npc)
@@ -169,7 +169,7 @@ pub(super) fn npcs(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         ),
         "turn" => import.answer(
             |call, (w, number, viewer, yaw, pitch): (Id, u32, Id, f32, f32)| {
-                let (worlds, by) = call.at([w, viewer])?;
+                let (worlds, by) = call.by();
                 if !yaw.is_finite() || !pitch.is_finite() {
                     return Err(failed(format!("`{yaw} {pitch}` is not `yaw pitch`")));
                 }

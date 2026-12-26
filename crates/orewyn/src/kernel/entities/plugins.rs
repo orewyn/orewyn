@@ -51,7 +51,6 @@ impl State {
                 generation: 0,
             },
             world: e.world().clone(),
-            region: None,
             other: String::new(),
             entity: event_entity(e),
             chunk: None,

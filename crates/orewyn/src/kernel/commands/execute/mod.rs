@@ -174,7 +174,7 @@ impl State {
         let (steps, run) = flatten(line)?;
         // What is wrong with the command is told once, before anything runs.
         if let Some(command) = run {
-            self.parse_inner(by, command)?;
+            self.parse_command(by, command).map(drop)?;
         }
         let forks = self.rules_of(&by.world).int(MAX_COMMAND_FORKS);
         let most = usize::try_from(forks).unwrap_or(0).min(CEILING);
@@ -201,6 +201,10 @@ impl State {
                     break;
                 }
                 // The sender is told why it did not run, unless the chain forked.
+                let source = Source {
+                    nested: true,
+                    ..source
+                };
                 let _ = self.run_part(&source, command);
                 // A `return` ends the function, and with it the sources that are left.
                 if self.returned() {

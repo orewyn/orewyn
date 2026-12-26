@@ -57,6 +57,7 @@ impl WorldHandle {
         }
     }
 
+    #[cfg(orewyn_worlds)]
     pub(crate) const fn from_wit(h: wit::WorldHandle) -> Self {
         Self {
             slot: h.slot,

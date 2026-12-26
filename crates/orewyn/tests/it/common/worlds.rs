@@ -1,4 +1,4 @@
-//! Setup for the tests of worlds and world copies.
+//! Setup for the tests of worlds.
 
 #![allow(
     dead_code,
@@ -32,7 +32,6 @@ pub const TWO_WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-m
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\n\
     [worlds.\"orewyn:arena\"]\nspawn = [0.5, 100.0, 0.5]\n";
 
-pub const WORLD_SCOPE: &str = "scope = \"world\"\nworlds = [\"orewyn:lobby\", \"orewyn:arena\"]";
 pub const BOTH_WORLDS: &str = "worlds = [\"orewyn:lobby\", \"orewyn:arena\"]";
 
 /// Logs in a player, finishes configuration and joins.

@@ -4,8 +4,7 @@ use crate::model::Text;
 use crate::model::item::{InventoryOp, SlotWrite};
 
 use super::ClientOp;
-use crate::kernel::chunks::CopyRequest;
-use crate::kernel::store::EntityId;
+use crate::kernel::{chunks::CopyRequest, store::EntityId};
 
 mod fakes;
 mod fetch;
@@ -32,6 +31,8 @@ pub enum Op {
         /// Plain text.
         text: String,
     },
+    /// The result that a plugin gives a command: its number and the value, 0 if it failed.
+    CommandResult(u32, i32),
     /// A change of an NPC, from `host:npcs/write`.
     NpcChange {
         /// Which.
@@ -105,10 +106,6 @@ pub enum Op {
     Wake {
         /// The plugin of the copy.
         plugin: String,
-        /// Its world; empty at instance scope.
-        world: String,
-        /// Its region key; 0 below region scope.
-        region: u64,
     },
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
     Fetch(Fetch),

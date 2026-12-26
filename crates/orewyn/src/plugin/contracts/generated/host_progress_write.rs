@@ -22,13 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[
-        ("grant", true),
-        ("revoke", true),
-        ("set-statistic", true),
-        ("add-statistic", true),
-        ("toast", true),
-    ],
+    functions: &["grant", "revoke", "set-statistic", "add-statistic", "toast"],
 };
 
 /// The contract `host:progress/write`.

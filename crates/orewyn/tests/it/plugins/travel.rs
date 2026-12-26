@@ -14,7 +14,7 @@ use serde_json::json;
 
 #[tokio::test]
 async fn a_cookie_goes_with_a_transferred_player_and_is_read_at_login() {
-    let dir = only("test:traveller", "");
+    let dir = only("test:traveller");
     let first = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&first, "Ann").await;
     let got = seen(&mut ann, 1000).await;

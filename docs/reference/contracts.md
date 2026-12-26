@@ -38,13 +38,6 @@ Version 0.2.0; implemented by the host.
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
-## `host:bus/send`
-
-Version 0.3.0; implemented by the host.
-
-- `send(to: Handle, payload: Vec<u8>) -> ()`
-- `send-region(to: u64, payload: Vec<u8>) -> ()`
-
 ## `host:clients/manage`
 
 Version 0.1.0; implemented by the host.
@@ -121,6 +114,7 @@ Version 0.1.0; implemented by the host.
 
 - `message(player: Handle, text: Vec<u8>) -> ()`
 - `answer-console(console: u32, text: Vec<u8>) -> ()`
+- `command-result(console: u32, value: i32) -> ()`
 - `suggest(ticket: u32, words: String) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
@@ -353,6 +347,10 @@ Version 0.3.0; implemented by the host.
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`
 - `reset-attribute(player: Handle, name: String) -> ()`
 - `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
+- `sleep(player: Handle, x: i32, y: i32, z: i32) -> ()`
+- `wake(player: Handle) -> ()`
+- `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, forced: bool) -> ()`
+- `clear-respawn-point(player: Handle) -> ()`
 
 ## `host:players/message`
 
@@ -364,6 +362,8 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `respawn-point(player: Handle) -> Option<respawn-point-row>`
+- `bed(player: Handle) -> Option<(i32, i32, i32)>`
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
@@ -445,15 +445,6 @@ Version 0.1.0; implemented by the host.
 - `after(name: String, ticks: u32) -> ()`
 - `every(name: String, ticks: u32) -> ()`
 - `cancel(name: String) -> bool`
-
-## `host:scope/region-hooks`
-
-Version 0.1.0; implemented by the host.
-
-- `merge-out() -> Vec<u8>`
-- `merge-in(source: u64, state: Vec<u8>) -> ()`
-- `split-out(target: u64, sections: Vec<u8>) -> Vec<u8>`
-- `split-in(source: u64, state: Vec<u8>) -> ()`
 
 ## `host:sensors/query`
 
@@ -545,6 +536,8 @@ Version 0.5.0; implemented by the host.
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> (f64, f64, f64)`
 - `time(target: Handle) -> u64`
+- `dimension(target: Handle) -> String`
+- `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`
 - `difficulty(target: Handle) -> String`
 - `rule(target: Handle, name: String) -> String`
@@ -590,12 +583,6 @@ Version 1.0.0; exclusive: one provider.
 
 - `greet(who: Handle, greeting: String) -> String`
 - `count() -> u32`
-
-## `test:unroutable/api`
-
-Version 1.0.0; exclusive: one provider.
-
-- `ping(n: u32) -> u32`
 
 ## `test:world-api/api`
 

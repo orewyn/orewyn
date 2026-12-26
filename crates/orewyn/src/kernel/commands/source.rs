@@ -10,15 +10,7 @@ use super::CONSOLE_LEVEL;
 /// The level of the commands of a sign.
 const SIGN_LEVEL: u8 = 2;
 
-/// How much of what a command says is heard. Each hears less than the one before.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum Heard {
-    All,
-    /// Not why it failed: `execute` runs it for each of several.
-    NoFailures,
-    /// A sign runs it.
-    Nothing,
-}
+pub(crate) use crate::kernel::events::wire::Heard;
 
 /// Who runs a command, and from where.
 #[derive(Debug, Clone)]
@@ -41,6 +33,8 @@ pub(crate) struct Source {
     pub eyes: bool,
     /// How much of what it says is heard.
     pub heard: Heard,
+    /// Whether `execute`, `return run` or a function runs it, which wait for it.
+    pub nested: bool,
 }
 
 /// The height of the eyes of a standing and of a sneaking player.
@@ -95,6 +89,7 @@ impl State {
             rotation: [at.yaw, at.pitch],
             eyes: false,
             heard: Heard::All,
+            nested: false,
         }
     }
 

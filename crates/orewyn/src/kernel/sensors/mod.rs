@@ -59,8 +59,6 @@ impl State {
             let answers = self.sense(&batch, crowd);
             let reply = HostReply {
                 plugin: batch.plugin,
-                world: batch.from,
-                region: batch.region,
                 ticket: batch.ticket,
                 bytes: db::encode(&answers),
             };

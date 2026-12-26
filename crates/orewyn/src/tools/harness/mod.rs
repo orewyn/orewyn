@@ -7,9 +7,6 @@
 //! A scenario holds inputs only: a seed, worlds, players and what they do, other
 //! plugins, a number of steps, and when to reload. A run is deterministic in what
 //! it records: an [`ObservationLog`] sorted by step.
-//! `.at_every_declared_scope()` runs the scenario at instance scope and at each
-//! scope in the manifest's `[scaling] safe` list and fails the test when the
-//! logs differ: the declaration is wrong.
 //!
 //! ```no_run
 //! use orewyn::tools::harness::prelude::*;
@@ -21,7 +18,6 @@
 //!         .player("alice")
 //!         .steps(6)
 //!         .status_at(4)
-//!         .at_every_declared_scope()
 //!         .assert(|view| {
 //!             assert!(view.statuses()[0].value.contains("Ping"));
 //!         });
@@ -42,7 +38,6 @@ mod describe;
 mod join;
 mod observe;
 mod package;
-mod regions;
 mod reports;
 mod run;
 mod scenario;
@@ -56,7 +51,6 @@ mod view;
 mod wait;
 
 pub use crate::tools::testclient::protocol::generated::types::BlockFace as Face;
-pub use config::ScopeKind;
 pub use observe::{Difference, Observation, ObservationLog};
 pub use scenario::Action;
 pub use scenario_api::Scenario;
@@ -65,7 +59,5 @@ pub use view::View;
 
 /// One import for a plugin's tests.
 pub mod prelude {
-    pub use crate::tools::harness::{
-        Action, Face, ObservationLog, Scenario, ScopeKind, Sighting, View,
-    };
+    pub use crate::tools::harness::{Action, Face, ObservationLog, Scenario, Sighting, View};
 }

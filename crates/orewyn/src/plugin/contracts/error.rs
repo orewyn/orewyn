@@ -10,7 +10,7 @@ pub enum ContractError {
     /// No enabled plugin provides the contract.
     #[error("unavailable: no plugin provides {0}")]
     Unavailable(String),
-    /// The provider runs at world scope and has no copy in the world of the call.
+    /// The provider is not enabled in the world of the call.
     #[error("unavailable in this world")]
     UnavailableInWorld,
     /// The provider is in a call already; use events for callbacks.

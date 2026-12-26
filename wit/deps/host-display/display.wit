@@ -26,6 +26,11 @@ interface write {
   /// in the tick of the command; later answers reach the log only.
   answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
 
+  /// Gives a command its result, which `return run` and a function read: `console` is
+  /// the number that the command event carries. 0 means that it failed; without this
+  /// call it is 1.
+  command-result: func(console: u32, value: s32) -> result<_, string>;
+
   /// Answers `orewyn:player/command-suggest`: `ticket` is the number that the event
   /// carries and `words` the completions, one a line. The player sees the first 100 that
   /// start with what is typed. An answer for another plugin's command, or a second one, is dropped.

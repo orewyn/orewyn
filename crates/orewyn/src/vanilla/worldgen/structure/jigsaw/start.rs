@@ -4,30 +4,16 @@ use crate::vanilla::worldgen::math::java;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use serde_json::Value;
-
 use super::alias::Aliases;
 use super::child::{Assembly, State};
 use super::space::Free;
 use super::{Ground, Piece};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
-use crate::vanilla::worldgen::structure::context::{Context, Detail};
+
 use crate::vanilla::worldgen::structure::geom::{BBox, Pos, Rotation, add, sub};
-use crate::vanilla::worldgen::structure::heights::Surface;
-use crate::vanilla::worldgen::structure::json::{full_id, int};
 use crate::vanilla::worldgen::structure::pool::ElementKind;
 use crate::vanilla::worldgen::structure::{Element, Library};
-
-/// A number, or `{key: n}`, as `max_distance_from_center` and `dimension_padding` allow.
-fn pair(v: &Value, first: &str, second: &str, default: i32) -> (i32, i32) {
-    let n = |v: &Value| v.as_i64().map_or(default, java::l2i);
-    if v.is_object() {
-        (n(&v[first]), n(&v[second]))
-    } else {
-        (n(v), n(v))
-    }
-}
 
 /// The start piece, before it has a height.
 pub(super) struct First {
@@ -94,70 +80,6 @@ impl First {
             junctions: Vec::new(),
         }
     }
-}
-
-/// The pieces of a jigsaw start at chunk `(cx, cz)`, or `None` when the start piece does not
-/// fit or its biome does not allow the structure.
-pub(crate) fn start(
-    ctx: &Context<'_>,
-    def: &Value,
-    mut random: LegacyRandom,
-    (cx, cz): (i32, i32),
-) -> Result<Option<Vec<Piece>>, DataError> {
-    let start_height = ctx.sample_height(&def["start_height"], &mut random)?;
-    let position = [cx * 16, start_height, cz * 16];
-    let aliases = Aliases::new(&def["pool_aliases"], position, ctx.terrain.seed());
-    let start_pool = full_id(def["start_pool"].as_str().unwrap_or_default());
-    let wanted = def["start_jigsaw_name"].as_str().map(full_id);
-    let pool = aliases.lookup(&start_pool);
-    let Some(first) = first(ctx.library, pool, wanted.as_deref(), position, &mut random)? else {
-        return Ok(None);
-    };
-    let [x, z] = [0, 2].map(|a| i32::midpoint(first.bbox.max[a], first.bbox.min[a]));
-    let local_y = first.local[1];
-    let bottom = match def["project_start_to_heightmap"].as_str() {
-        None => first.origin[1],
-        Some(map) => {
-            let surface = if map == "OCEAN_FLOOR_WG" {
-                Surface::OceanFloor
-            } else {
-                Surface::World
-            };
-            // The centre is `local_y` above the bottom: no biome there, no height needed.
-            if !ctx.may_allow_over_surface(x, z, position[1] + local_y) {
-                return Ok(None);
-            }
-            position[1] + ctx.heights.first_free(ctx.terrain, x, z, surface)
-        }
-    };
-    let piece = first.at_height(bottom);
-    let padding = pair(&def["dimension_padding"], "bottom", "top", 0);
-    let (lowest, highest) = ctx.level();
-    let bbox = piece.bbox;
-    if padding != (0, 0) && (bbox.min[1] < lowest + padding.0 || bbox.max[1] > highest - padding.1)
-    {
-        return Ok(None);
-    }
-    let center = [x, bottom + local_y, z];
-    if !ctx.biome_allows(center) {
-        return Ok(None);
-    }
-    if ctx.detail == Detail::Point {
-        return Ok(Some(vec![piece]));
-    }
-    let depth = int(def, "size", "jigsaw structure")?;
-    let bounds = Bounds {
-        depth,
-        reach: pair(
-            &def["max_distance_from_center"],
-            "horizontal",
-            "vertical",
-            80,
-        ),
-        padding,
-        expansion_hack: def["use_expansion_hack"].as_bool().unwrap_or(false),
-    };
-    grow(ctx, &bounds, (piece, center), aliases, random).map(Some)
 }
 
 /// How far a structure may grow.

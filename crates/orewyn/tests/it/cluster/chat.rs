@@ -106,7 +106,7 @@ async fn chat_reaches_the_players_of_every_game_instance() {
         .unwrap();
     let address = service.local_addr().to_string();
     // The plugin of the first instance formats every line, which crosses.
-    let (formats, none) = (only("test:chat", ""), only("", ""));
+    let (formats, none) = (only("test:chat"), only(""));
     let (game_1, proxy_1) = server(dir.path(), 1, &formats, &address).await;
     let (game_2, proxy_2) = server(dir.path(), 2, &none, &address).await;
     let mut ann = arrive(&proxy_1, "Ann", "[gold][Ann]").await;
@@ -180,7 +180,7 @@ async fn private_messages_reach_a_player_of_another_game_instance() {
         .await
         .unwrap();
     let address = service.local_addr().to_string();
-    let none = only("", "");
+    let none = only("");
     let (game_1, proxy_1) = server(dir.path(), 1, &none, &address).await;
     let (game_2, proxy_2) = server(dir.path(), 2, &none, &address).await;
     let mut ann = join(proxy_1.local_addr(), "Ann").await;

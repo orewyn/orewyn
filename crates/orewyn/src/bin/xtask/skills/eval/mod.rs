@@ -57,7 +57,7 @@ fn setup(root: &Path, task: &Task, dir: &Path) -> Result<()> {
     cargo_orewyn::build(root)?;
     let template = match task.start {
         Start::Foundation => "foundation",
-        Start::Extension | Start::WrongScope => "extension",
+        Start::Extension => "extension",
     };
     let out = cargo_orewyn::run(root, dir, &["new", "plugin", "--template", template])?;
     ensure!(
@@ -65,14 +65,6 @@ fn setup(root: &Path, task: &Task, dir: &Path) -> Result<()> {
         "cargo orewyn new failed:\n{}",
         cargo_orewyn::text(&out)
     );
-    if task.start == Start::WrongScope {
-        // The broken example takes the place of the template; the skills stay.
-        let plugin = dir.join("plugin");
-        for folder in ["src", "tests"] {
-            fs::remove_dir_all(plugin.join(folder))?;
-        }
-        cargo_orewyn::copy_wrong_scope(root, &plugin)?;
-    }
     fs::write(dir.join("PROMPT.md"), format!("{}\n", task.prompt))?;
     eprintln!(
         "start the agent in {0}/plugin, give it {0}/PROMPT.md, then run\n  cargo xtask skill-eval check <task> {0}",

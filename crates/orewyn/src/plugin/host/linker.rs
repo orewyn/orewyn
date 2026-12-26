@@ -85,7 +85,7 @@ pub fn build(
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
                 imports::link_host(&mut def, contract, &f, &ty, worlds)
             } else {
-                imports::link_contract(&mut def, contract, &f, &ty, registry, worlds)
+                imports::link_contract(&mut def, contract, &f, &ty, registry)
             };
             result.map_err(|e| format!("linking `{name}`: {e}"))?;
         }

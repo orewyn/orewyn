@@ -16,7 +16,7 @@ use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
     Entry, Guest as StateGuest, ScopeKey,
 };
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::stateful_plugin::orewyn::status::ping::Span;
 
@@ -28,7 +28,6 @@ static STATE: Single<State> = Single::new();
 struct State {
     count: u32,
     ballast: usize,
-    world: String,
     trapper: bool,
     poison: bool,
 }
@@ -57,8 +56,7 @@ impl Guest for Counter {
         })
     }
 
-    fn start(context: ScopeContext) -> Result<(), String> {
-        STATE.with(State::default, |s| s.world = context.world_name);
+    fn start() -> Result<(), String> {
         Ok(())
     }
 
@@ -90,13 +88,8 @@ impl Guest for Counter {
 impl StateGuest for Counter {
     fn save() -> Result<Vec<Entry>, String> {
         STATE.with(State::default, |s| {
-            let key = if s.world.is_empty() {
-                ScopeKey::Instance
-            } else {
-                ScopeKey::World(s.world.clone())
-            };
             Ok(vec![Entry {
-                key,
+                key: ScopeKey::Instance,
                 bytes: {
                     let mut b = s.count.to_le_bytes().to_vec();
                     b.resize(4 + s.ballast, 0);

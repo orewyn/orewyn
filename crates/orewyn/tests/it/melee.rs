@@ -9,7 +9,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::worlds::join;
 
 mod gear;
@@ -31,8 +31,8 @@ pub struct Duel {
 }
 
 /// Ann and Bob a step apart, each standing on the ground and seeing the other.
-pub async fn duel(on: &str, scope: &str) -> Duel {
-    let instance = common::plugins::start(&only(on, scope), SURVIVAL).await;
+pub async fn duel(on: &str) -> Duel {
+    let instance = common::plugins::start(&only(on), SURVIVAL).await;
     duel_on(instance, 64.0).await
 }
 
@@ -78,7 +78,7 @@ pub fn health(got: &[Fought]) -> Vec<f32> {
 
 #[tokio::test]
 async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     // Twice at once: the second swing finds Bob invulnerable.
     d.ann.attack(d.bob_seen).await.unwrap();
     d.ann.attack(d.bob_seen).await.unwrap();
@@ -109,7 +109,7 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
 
 #[tokio::test]
 async fn a_player_out_of_reach_is_not_hit() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     d.bob.move_to(9.0, 64.0, 0.5).await.unwrap();
     d.ann.others_for(Duration::from_millis(300)).await.unwrap();
     d.ann.attack(d.bob_seen).await.unwrap();
@@ -119,40 +119,34 @@ async fn a_player_out_of_reach_is_not_hit() {
 
 #[tokio::test]
 async fn a_plugin_cancels_an_attack() {
-    for scope in SCOPES {
-        let mut d = duel("test:pacifist", scope).await;
-        d.ann.attack(d.bob_seen).await.unwrap();
-        let got = fought(&mut d.bob).await;
-        assert_eq!(got, [], "{scope}");
-        d.instance.shutdown().await;
-    }
+    let mut d = duel("test:pacifist").await;
+    d.ann.attack(d.bob_seen).await.unwrap();
+    let got = fought(&mut d.bob).await;
+    assert_eq!(got, []);
+    d.instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_changes_the_damage_stage() {
-    for scope in SCOPES {
-        let mut d = duel("test:sturdy", scope).await;
-        d.ann.attack(d.bob_seen).await.unwrap();
-        // Five times the bare hand's 1.
-        assert_eq!(health(&fought(&mut d.bob).await), [15.0], "{scope}");
-        d.instance.shutdown().await;
-    }
+    let mut d = duel("test:sturdy").await;
+    d.ann.attack(d.bob_seen).await.unwrap();
+    // Five times the bare hand's 1.
+    assert_eq!(health(&fought(&mut d.bob).await), [15.0]);
+    d.instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_cancels_the_damage() {
-    for scope in SCOPES {
-        let dir = only("test:sturdy", scope);
-        // Its own file: by default every test would share one.
-        let ops = dir.path.join("ops.json");
-        let config = format!("ops-file = {ops:?}\n{SURVIVAL}");
-        let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
-        d.instance.command("op Bob");
-        // The operator level reaches Bob's client before the hit.
-        d.bob.others_for(Duration::from_millis(300)).await.unwrap();
-        d.ann.attack(d.bob_seen).await.unwrap();
-        // No health, hurt animation or knockback.
-        assert_eq!(fought(&mut d.bob).await, [], "{scope}");
-        d.instance.shutdown().await;
-    }
+    let dir = only("test:sturdy");
+    // Its own file: by default every test would share one.
+    let ops = dir.path.join("ops.json");
+    let config = format!("ops-file = {ops:?}\n{SURVIVAL}");
+    let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
+    d.instance.command("op Bob");
+    // The operator level reaches Bob's client before the hit.
+    d.bob.others_for(Duration::from_millis(300)).await.unwrap();
+    d.ann.attack(d.bob_seen).await.unwrap();
+    // No health, hurt animation or knockback.
+    assert_eq!(fought(&mut d.bob).await, []);
+    d.instance.shutdown().await;
 }

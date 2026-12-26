@@ -9,6 +9,8 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod call_kinds;
+mod call_values;
 mod completion;
 mod console;
 mod dialog;
@@ -29,7 +31,9 @@ mod lists;
 mod locate;
 mod lookup;
 mod message;
+mod message_selectors;
 mod moderation;
+mod nested;
 mod operations;
 mod place;
 mod placing;
@@ -148,7 +152,10 @@ impl State {
     /// Runs the command of a clicked sign.
     pub(crate) fn run_sign_command(&mut self, player: EntityId, pos: [i32; 3], line: &str) {
         let source = self.sign_source(player, pos);
-        if self.parse_inner(&source, line).is_ok() {
+        let builtin = self
+            .parse_command(&source, line)
+            .is_ok_and(|p| self.builtin(&p.spec.name).is_some());
+        if builtin {
             // Nobody is told why it failed.
             let _ = self.run_from(&source, line);
         } else if self.sign_command_call(player, pos, line).is_some() {
@@ -182,25 +189,11 @@ impl State {
         ran
     }
 
-    /// The command of a line that `execute` is to run.
-    fn parse_inner(&self, source: &Source, line: &str) -> Result<(), String> {
-        let Parsed { spec, .. } = self.parse_command(source, line)?;
-        if builtin::ALL.iter().any(|b| b.name == spec.name) {
-            Ok(())
-        } else {
-            // `ponytail:` a plugin's command is an event of the line that was typed. Upgrade
-            // path: an event that `execute` raises with its own source.
-            Err("A plugin command cannot run from execute".to_owned())
-        }
-    }
-
     /// Whether a line of a function is a command that it can run.
     fn check_line(specs: &[CommandSpec], line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = Self::parse_in(specs, line)?;
-        if !builtin::ALL.iter().any(|b| b.name == spec.name) {
-            return Err("A plugin command cannot run from a function".to_owned());
-        }
         if spec.name == "execute"
+            && invocation.args.contains_key("chain")
             && let Some(command) = execute::command_of(invocation.arg("chain"))?
         {
             return Self::check_line(specs, command);
@@ -210,8 +203,10 @@ impl State {
 
     fn try_command(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = self.parse_command(source, line)?;
-        if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
+        if let Some(b) = self.builtin(&spec.name) {
             (b.run)(self, source, &invocation);
+        } else if source.nested {
+            self.run_plugin_now(source, &spec, &invocation, line)?;
         } else if source.player.is_none() {
             self.queue_console(source, &spec, &invocation, line)?;
         } else {

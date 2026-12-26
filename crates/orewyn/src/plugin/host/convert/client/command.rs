@@ -1,7 +1,9 @@
 //! Commands and what is asked about them, as the bindings have them.
 
 use super::super::events::handle_to_wit;
-use crate::kernel::events::wire::{CommandCall, CommandEntity, CommandValue, ConsoleCommand};
+use crate::kernel::events::wire::{
+    CommandCall, CommandEntity, CommandSource, CommandValue, ConsoleCommand, Heard,
+};
 use crate::model::CommandSuggest;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 
@@ -41,8 +43,26 @@ fn command_event(
         call: call.map(|c| pe::CommandCall {
             pattern: c.pattern.clone(),
             args: c.args.iter().map(command_value).collect(),
+            source: command_source(&c.source),
         }),
         sign: sign.map(super::block),
+    }
+}
+
+fn command_source(s: &CommandSource) -> pe::CommandSource {
+    let [x, y, z] = s.position;
+    pe::CommandSource {
+        sender: s.sender.map(handle_to_wit),
+        executor: s.executor.as_ref().map(command_entity),
+        world: s.world.clone(),
+        position: (x, y, z),
+        rotation: (s.rotation[0], s.rotation[1]),
+        level: s.level,
+        heard: match s.heard {
+            Heard::All => pe::CommandHeard::All,
+            Heard::NoFailures => pe::CommandHeard::NoFailures,
+            Heard::Nothing => pe::CommandHeard::Nothing,
+        },
     }
 }
 
@@ -67,6 +87,9 @@ fn command_value(value: &CommandValue) -> pe::CommandValue {
         CommandValue::Position([x, y, z]) => pe::CommandValue::Position((*x, *y, *z)),
         CommandValue::Decimal(d) => pe::CommandValue::Decimal(*d),
         CommandValue::Duration(ticks) => pe::CommandValue::Duration(*ticks),
+        CommandValue::Rotation([yaw, pitch]) => pe::CommandValue::Rotation((*yaw, *pitch)),
+        CommandValue::Pair([x, z]) => pe::CommandValue::Pair((*x, *z)),
+        CommandValue::Range(min, max) => pe::CommandValue::Range((*min, *max)),
         CommandValue::Entities(all) => {
             pe::CommandValue::Entities(all.iter().map(command_entity).collect())
         }

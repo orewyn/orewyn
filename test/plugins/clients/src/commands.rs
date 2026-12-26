@@ -1,7 +1,7 @@
 //! The test plugin of plugin commands (milestone 0.2.4): one command for each
 //! kind of argument, and the same name at two levels.
 
-use orewyn::cmd::{Duration, Entity, Profile};
+use orewyn::cmd::{Duration, Entity, Profile, Range};
 use orewyn::prelude::*;
 
 /// Answers `warp`, `hello` and `kit`.
@@ -121,6 +121,82 @@ impl Commands {
         let said = format!("poke {:?} at {at:?}", cmd.sign);
         let _ = ctx.tell(cmd.player()?, &said);
         Ok("never heard from a sign")
+    }
+
+    /// Says what it got of the kinds that vanilla's commands take.
+    #[orewyn::command(
+        "kinds <at:block_pos> <column:column_pos> <spot:vec2> <turn:rotation> <yaw:angle> <range:int_range>"
+    )]
+    fn kinds(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        at: [i32; 3],
+        column: [i32; 2],
+        spot: [f64; 2],
+        turn: [f32; 2],
+        yaw: f64,
+        range: Range,
+    ) -> String {
+        format!("{at:?} {column:?} {spot:?} {turn:?} {yaw} {:?} {:?}", range.min, range.max)
+    }
+
+    #[orewyn::command(
+        "names <effect:resource(mob_effect)> <thing:id> <quoted:string> <tag:nbt> <said:message>"
+    )]
+    fn names(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        effect: &str,
+        thing: &str,
+        quoted: &str,
+        tag: &str,
+        said: &str,
+    ) -> String {
+        format!("{effect} {thing} [{quoted}] {tag} {said}")
+    }
+
+    /// Takes the place of the built-in `msg`, whose aliases it gets.
+    #[orewyn::command("msg <who:players> <what:message>")]
+    fn whisper(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        what: &str,
+    ) -> String {
+        format!("{} heard {what}", who.len())
+    }
+
+    /// Says who runs it and where.
+    #[orewyn::command("whoami")]
+    fn whoami(&mut self, _ctx: &mut Ctx, cmd: &Command) -> String {
+        let executor = cmd.executor().map_or("nothing", |e| e.kind.as_str());
+        let [x, y, z] = cmd.position();
+        format!("{executor} at {x:.1} {y:.1} {z:.1} in {}", cmd.world())
+    }
+
+    /// Puts stone at a point.
+    #[orewyn::command("mark <at:position>")]
+    fn mark(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
+        let world = ctx.world(cmd.world())?;
+        let stone = ctx.block_state("minecraft:stone")?;
+        // Positive in every test, so a cast is the block.
+        let pos = at.map(|v| v as i32);
+        ctx.set_blocks(world, &[(pos, stone)], false)
+    }
+
+    /// Gives its argument as its result.
+    #[orewyn::command("score <value:int>")]
+    fn score(&mut self, ctx: &mut Ctx, cmd: &Command, value: i32) -> String {
+        cmd.set_result(ctx, value);
+        format!("scored {value}")
+    }
+
+    #[orewyn::command("fail")]
+    fn fail(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> Result<(), &'static str> {
+        Err("it failed")
     }
 
     /// Says each `custom` click.

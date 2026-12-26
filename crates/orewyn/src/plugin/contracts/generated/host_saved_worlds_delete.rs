@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("delete-world", false)],
+    functions: &["delete-world"],
 };
 
 /// The contract `host:saved-worlds/delete`.

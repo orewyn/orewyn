@@ -1,10 +1,8 @@
 //! Which plugins can reach each other through contracts.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::plugin::PluginId;
-
-use crate::kernel::tick::State;
 
 fn find(parent: &BTreeMap<PluginId, PluginId>, id: &PluginId) -> PluginId {
     let mut at = id.clone();
@@ -49,34 +47,4 @@ pub(crate) fn components(manifests: &[&crate::plugin::Manifest]) -> BTreeMap<Plu
         out.insert(id, n);
     }
     out
-}
-
-impl State {
-    /// Components that hold a copy that is not at region scope, next to a
-    /// plugin that runs at region scope: their region copies run in one lane.
-    pub(super) fn impure_components(&self) -> BTreeSet<usize> {
-        let mut region = BTreeSet::new();
-        let mut other = BTreeSet::new();
-        for s in &self.slots {
-            let c = self.components.get(s.id()).copied().unwrap_or(usize::MAX);
-            if s.region.is_some() {
-                region.insert(c);
-            } else {
-                other.insert(c);
-            }
-        }
-        for wp in &self.world_plugins {
-            let c = self
-                .components
-                .get(&wp.manifest.id)
-                .copied()
-                .unwrap_or(usize::MAX);
-            if wp.scope == crate::plugin::Scope::Region {
-                region.insert(c);
-            } else {
-                other.insert(c);
-            }
-        }
-        region.intersection(&other).copied().collect()
-    }
 }

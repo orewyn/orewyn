@@ -1,18 +1,17 @@
-//! The timers of `host:schedule`: what each plugin copy runs later
+//! The timers of `host:schedule`: what each plugin runs later
 //! ([ADR i0506](../../../../../docs/adr/i0506-plugin-timers.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Sender, Worlds, lock_err};
 
-/// Most timers of one plugin in one world, or at instance scope.
+/// Most timers of one plugin.
 const MAX_TIMERS: usize = 1024;
 /// The longest name, in bytes.
 const MAX_NAME: usize = 256;
 
-/// Who owns a timer: plugin ID and world, empty at instance scope. The region copies of a
-/// world share its timers, because what a timer is about moves between regions.
-pub(crate) type Owner = (String, String);
+/// Who owns a timer: a plugin ID.
+pub(crate) type Owner = String;
 
 #[derive(Debug, Clone, Copy)]
 struct Timer {
@@ -31,37 +30,37 @@ pub(super) struct TimerBooks {
     now: u64,
     owners: BTreeMap<Owner, BTreeMap<String, Timer>>,
     due: BTreeSet<(u64, Owner, String)>,
-    /// The last call since the last commit for each owner, calling region and name: the
-    /// timer to set, or `None` to cancel.
-    pending: BTreeMap<(Owner, u64, String), Option<Timer>>,
+    /// The last call since the last commit for each owner and name: the timer to set, or
+    /// `None` to cancel.
+    pending: BTreeMap<(Owner, String), Option<Timer>>,
 }
 
 impl TimerBooks {
-    /// The timer as the calling region sees it: its own calls of this tick, then what was
-    /// committed. It does not see the calls of other regions, which run at the same time.
-    fn seen(&self, owner: &Owner, region: u64, name: &str) -> Option<Timer> {
-        match self.pending.get(&(owner.clone(), region, name.to_owned())) {
+    /// The timer as its plugin sees it: its own calls of this tick, then what was
+    /// committed.
+    fn seen(&self, owner: &str, name: &str) -> Option<Timer> {
+        match self.pending.get(&(owner.to_owned(), name.to_owned())) {
             Some(timer) => *timer,
             None => self.owners.get(owner).and_then(|t| t.get(name)).copied(),
         }
     }
 
-    /// The timers that the owner has, with those that the calling region has set since.
-    fn held(&self, owner: &Owner, region: u64) -> usize {
+    /// The timers that the owner has, with those that it has set since.
+    fn held(&self, owner: &str) -> usize {
         let committed = self.owners.get(owner);
         let new = self
             .pending
-            .range((owner.clone(), region, String::new())..)
-            .take_while(|((o, r, _), _)| o == owner && *r == region)
-            .filter(|((.., n), t)| t.is_some() && !committed.is_some_and(|c| c.contains_key(n)))
+            .range((owner.to_owned(), String::new())..)
+            .take_while(|((o, _), _)| o == owner)
+            .filter(|((_, n), t)| t.is_some() && !committed.is_some_and(|c| c.contains_key(n)))
             .count();
         committed.map_or(0, BTreeMap::len) + new
     }
 
-    /// Applies the calls in the order of owner, region and name, so that the threads of the
-    /// region copies do not decide the result.
+    /// Applies the calls in the order of owner and name, so that the threads of the plugins
+    /// do not decide the result.
     fn commit(&mut self) {
-        for ((owner, _, name), timer) in std::mem::take(&mut self.pending) {
+        for ((owner, name), timer) in std::mem::take(&mut self.pending) {
             let Some(timer) = timer else {
                 self.remove(&owner, &name);
                 continue;
@@ -73,7 +72,7 @@ impl TimerBooks {
             }
             if runs.is_none() && held.is_some_and(|t| t.len() >= MAX_TIMERS) {
                 tracing::warn!(
-                    plugin.id = %owner.0,
+                    plugin.id = %owner,
                     "a timer was dropped: {MAX_TIMERS} are pending"
                 );
                 continue;
@@ -92,7 +91,7 @@ impl TimerBooks {
         }
     }
 
-    fn remove(&mut self, owner: &Owner, name: &str) -> bool {
+    fn remove(&mut self, owner: &str, name: &str) -> bool {
         let Some(timers) = self.owners.get_mut(owner) else {
             return false;
         };
@@ -102,7 +101,8 @@ impl TimerBooks {
         if timers.is_empty() {
             self.owners.remove(owner);
         }
-        self.due.remove(&(old.due, owner.clone(), name.to_owned()));
+        self.due
+            .remove(&(old.due, owner.to_owned(), name.to_owned()));
         true
     }
 
@@ -133,15 +133,10 @@ impl TimerBooks {
     }
 }
 
-fn owner(by: &Sender<'_>) -> Owner {
-    let world = by.world.unwrap_or_default().to_owned();
-    (by.plugin.to_owned(), world)
-}
-
 impl Worlds {
-    /// Sets a timer of the calling copy, in place of one of the same name. A repeat that
-    /// already runs at this period keeps its ticks, so that the `start` of a new region copy
-    /// or of a reloaded one does not put it off.
+    /// Sets a timer of the calling plugin, in place of one of the same name. A repeat that
+    /// already runs at this period keeps its ticks, so that the `start` of a reloaded
+    /// plugin does not put it off.
     ///
     /// # Errors
     ///
@@ -160,12 +155,9 @@ impl Worlds {
             return Err(format!("a timer name is at most {MAX_NAME} bytes"));
         }
         let mut books = self.timers.lock().map_err(|_| lock_err())?;
-        let owner = owner(by);
-        let new = books.seen(&owner, by.region, name).is_none();
-        if new && books.held(&owner, by.region) >= MAX_TIMERS {
-            return Err(format!(
-                "a plugin has at most {MAX_TIMERS} timers in a world"
-            ));
+        let new = books.seen(by.plugin, name).is_none();
+        if new && books.held(by.plugin) >= MAX_TIMERS {
+            return Err(format!("a plugin has at most {MAX_TIMERS} timers"));
         }
         let timer = Timer {
             due: books.now + u64::from(ticks),
@@ -173,24 +165,23 @@ impl Worlds {
         };
         books
             .pending
-            .insert((owner, by.region, name.to_owned()), Some(timer));
+            .insert((by.plugin.to_owned(), name.to_owned()), Some(timer));
         Ok(())
     }
 
-    /// Removes a timer of the calling copy; whether there was one.
+    /// Removes a timer of the calling plugin; whether there was one.
     ///
     /// # Errors
     ///
     /// When the timers cannot be reached.
     pub(crate) fn unschedule(&self, by: &Sender<'_>, name: &str) -> Result<bool, String> {
         let mut books = self.timers.lock().map_err(|_| lock_err())?;
-        let owner = owner(by);
-        let found = books.seen(&owner, by.region, name).is_some();
+        let found = books.seen(by.plugin, name).is_some();
         // A name that is not there needs no record, so that no plugin grows the list.
         if found {
             books
                 .pending
-                .insert((owner, by.region, name.to_owned()), None);
+                .insert((by.plugin.to_owned(), name.to_owned()), None);
         }
         Ok(found)
     }
@@ -212,7 +203,7 @@ impl Worlds {
         books.fire()
     }
 
-    /// Keeps a timer that found no copy, to run in the next tick.
+    /// Keeps a timer of a plugin that is off, to run in the next tick.
     pub(crate) fn retry_timer(&self, owner: Owner, name: String) {
         if let Ok(mut books) = self.timers.lock() {
             let due = books.now + 1;
@@ -221,7 +212,7 @@ impl Worlds {
     }
 
     /// Forgets the timers of the owners that `gone` names.
-    pub(crate) fn drop_timers(&self, gone: impl Fn(&Owner) -> bool) {
+    pub(crate) fn drop_timers(&self, gone: impl Fn(&str) -> bool) {
         if let Ok(mut books) = self.timers.lock() {
             books.commit();
             let owners: Vec<Owner> = books.owners.keys().filter(|o| gone(o)).cloned().collect();

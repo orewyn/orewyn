@@ -41,6 +41,15 @@
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
+//! | `<x:block_pos>` | `[i32; 3]` | three whole numbers or `~` |
+//! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
+//! | `<x:rotation>`, `<x:angle>` | `[f32; 2]`, `f64` | yaw and pitch, or a yaw, `~` for the source's |
+//! | `<x:int_range>`, `<x:float_range>` | [`Range`] | `5`, `1..5`, `..5` or `3..` |
+//! | `<x:message>` (last) | `&str`, `String` | the rest of the line; selectors become names |
+//! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID; the client completes a registry |
+//! | `<x:string>`, `<x:uuid>`, `<x:swizzle>` | `&str`, `String` | a word or quoted text, a UUID, axes |
+//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it, checked but not parsed |
+//! | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str`, `String` | as vanilla writes them |
 //! | `[x:kind]` (last) | `Option` of the type above | nothing, or what the kind takes |
 //!
 //! To complete an argument with words that the plugin knows only when asked, such as the
@@ -53,25 +62,28 @@
 //! fn places(&mut self, ctx: &mut Ctx, at: &PlayerCommandSuggest) -> Vec<String> { .. }
 //! ```
 
-use alloc::string::{String, ToString};
-use core::fmt::Display;
-
 mod args;
+mod reply;
 
-pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, kind};
+pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};
+pub use reply::IntoReply;
 
 #[cfg(orewyn_worlds)]
 use crate::ctx::Ctx;
 use crate::error::Error;
-use crate::events::PlayerCommand;
+#[cfg(orewyn_worlds)]
+use crate::events::CommandHeard;
+use crate::events::{CommandSource, PlayerCommand};
 use crate::handles::PlayerHandle;
+#[cfg(orewyn_worlds)]
 use crate::text::Text;
 
 /// Who ran a command and what they typed: the second parameter after `ctx` of
 /// a `#[orewyn::command]` method.
 #[derive(Debug, Clone, Copy)]
 pub struct Command<'a> {
-    /// The player who typed it; `None` for standard input and RCON.
+    /// The player who sent the line; `None` for standard input, RCON and functions that
+    /// run by themselves.
     pub sender: Option<PlayerHandle>,
     /// The line without its `/`.
     pub line: &'a str,
@@ -84,18 +96,60 @@ pub struct Command<'a> {
     /// The sign whose click ran it. [`Command::reply`] then says nothing, as vanilla
     /// runs a sign's command in silence.
     pub sign: Option<[i32; 3]>,
+    /// Who runs it, as whom and where; `None` for a command that has no call.
+    source: Option<&'a CommandSource>,
 }
 
 impl<'a> Command<'a> {
-    /// The player who typed it, for a command that declares `needs_player`:
-    /// the instance refuses such a command from standard input and RCON.
+    /// The player who runs it, for a command that declares `needs_player`: the player
+    /// that `@s` means, which `execute as` changes. The instance refuses such a command
+    /// when that is no player.
     ///
     /// # Errors
     ///
-    /// Standard input or RCON ran a command that does not declare it.
+    /// The executor is no player, and the command does not declare `needs_player`.
     pub fn player(&self) -> Result<PlayerHandle, Error> {
-        self.sender
-            .ok_or_else(|| Error::new("this command needs a player"))
+        match self.source {
+            Some(source) => source.executor.as_ref().and_then(|e| e.player),
+            None => self.sender,
+        }
+        .ok_or_else(|| Error::new("this command needs a player"))
+    }
+
+    /// Who runs it: the entity or player that `@s` means; `None` for standard input,
+    /// RCON and functions that run by themselves.
+    #[must_use]
+    pub fn executor(&self) -> Option<&'a Entity> {
+        self.source.and_then(|s| s.executor.as_ref())
+    }
+
+    /// The ID of the world it runs in.
+    #[must_use]
+    pub fn world(&self) -> &'a str {
+        self.source.map_or("", |s| &s.world)
+    }
+
+    /// The point that `~` counts from, at the feet.
+    #[must_use]
+    pub fn position(&self) -> [f64; 3] {
+        self.source.map_or([0.0; 3], |s| s.position)
+    }
+
+    /// `[yaw, pitch]` of the source.
+    #[must_use]
+    pub fn rotation(&self) -> [f32; 2] {
+        self.source.map_or([0.0; 2], |s| s.rotation)
+    }
+
+    /// The operator level of the source, 0 to 4.
+    #[must_use]
+    pub fn level(&self) -> u8 {
+        self.source.map_or(0, |s| s.level)
+    }
+
+    #[cfg(orewyn_worlds)]
+    fn heard(&self) -> CommandHeard {
+        self.source.map_or(CommandHeard::All, |s| s.heard)
     }
 
     #[doc(hidden)]
@@ -106,6 +160,7 @@ impl<'a> Command<'a> {
             line: &event.line,
             console: event.console,
             sign: event.sign,
+            source: event.call.as_ref().map(|c| &c.source),
         }
     }
 }
@@ -116,7 +171,7 @@ impl Command<'_> {
     /// need this; use it to say more than one thing. Needs
     /// `host:display/write`.
     pub fn reply(&self, ctx: &mut Ctx, message: impl Into<Text>) {
-        if self.sign.is_some() {
+        if self.sign.is_some() || self.heard() == CommandHeard::Nothing {
             return;
         }
         let message = message.into();
@@ -127,50 +182,27 @@ impl Command<'_> {
             (None, None) => Ok(()),
         };
     }
-}
 
-/// What a command method may return: the message for the sender, if any. An
-/// `Err` is shown in red.
-pub trait IntoReply {
-    /// The message.
-    fn into_reply(self) -> Option<Text>;
-}
-
-impl IntoReply for () {
-    fn into_reply(self) -> Option<Text> {
-        None
+    /// Gives the command the number that `return run` reads; without this a command
+    /// that returns no error gives 1. Needs `host:display/write`.
+    pub fn set_result(&self, ctx: &mut Ctx, value: i32) {
+        if let Some(console) = self.console {
+            // Fails only without the grant.
+            let _ = ctx.command_result(console, value);
+        }
     }
-}
 
-impl IntoReply for Text {
-    fn into_reply(self) -> Option<Text> {
-        Some(self)
-    }
-}
-
-impl IntoReply for String {
-    fn into_reply(self) -> Option<Text> {
-        Some(self.into())
-    }
-}
-
-impl IntoReply for &str {
-    fn into_reply(self) -> Option<Text> {
-        Some(self.into())
-    }
-}
-
-impl<T: IntoReply> IntoReply for Option<T> {
-    fn into_reply(self) -> Option<Text> {
-        self.and_then(IntoReply::into_reply)
-    }
-}
-
-impl<T: IntoReply, E: Display> IntoReply for Result<T, E> {
-    fn into_reply(self) -> Option<Text> {
-        match self {
-            Ok(ok) => ok.into_reply(),
-            Err(e) => Some(Text::plain(e.to_string()).color("red")),
+    /// Sends what a command method returned, and tells the instance of a failure.
+    #[doc(hidden)]
+    pub fn __answer(&self, ctx: &mut Ctx, out: impl IntoReply) {
+        let failed = out.failed();
+        if failed {
+            self.set_result(ctx, 0);
+        }
+        if let Some(message) = out.into_reply()
+            && (!failed || self.heard() == CommandHeard::All)
+        {
+            self.reply(ctx, message);
         }
     }
 }

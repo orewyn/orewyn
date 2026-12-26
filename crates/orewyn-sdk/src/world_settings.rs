@@ -9,7 +9,7 @@
 //! ```
 //! use orewyn::prelude::*;
 //!
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn arena(ctx: &mut Ctx) -> Result<WorldHandle, Error> {
 //!     let world = ctx.create_world("example:match-1", "0.5 65 0.5")?;
 //!     ctx.set_world_time(world, 6000)?;
@@ -18,7 +18,7 @@
 //!     ctx.set_border_size(world, 20.0, 20 * 300)?;
 //!     Ok(world)
 //! }
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx) -> Result<WorldHandle, Error> = arena;
 //! ```
 
@@ -54,6 +54,15 @@ impl Difficulty {
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|d| d.name() == name)
     }
+}
+
+/// How the day clock of a world runs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WorldClock {
+    /// Ticks of day time for each tick of the world.
+    pub rate: f32,
+    /// Whether the clock stands still.
+    pub paused: bool,
 }
 
 /// The world border as it is now.

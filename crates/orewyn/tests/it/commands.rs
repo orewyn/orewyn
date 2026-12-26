@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::lists::{Lists, may, offline, refused, run, stops};
 use common::movement::PATIENCE;
 use common::plugins;
@@ -116,44 +116,30 @@ async fn vanilla_ban_and_whitelist_files_decide_who_joins() {
 
 #[tokio::test]
 async fn a_plugin_adds_commands_behind_a_named_permission() {
-    for scope in SCOPES {
-        let lists = Lists::new("plugin");
-        let toml = format!("{}{TWO_WORLDS}", lists.toml());
-        // Held: the instance reloads when its plugin directory goes away.
-        let dir = only("test:commands", scope);
-        let instance = plugins::start(&dir, &toml).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let (mut bob, _) = join(&instance, "Bob").await;
-        seen(&mut ann, 400).await;
-        seen(&mut bob, 400).await;
-        assert!(may(&ann, "warp <place>") && !may(&bob, "warp"), "{scope}");
-        ann.complete("/warp ").await.unwrap();
-        let found = seen(&mut ann, 800).await;
-        let places = vec!["blue".to_owned(), "red".to_owned()];
-        assert!(
-            found.contains(&Seen::Suggestions(6, 0, places)),
-            "{scope}: {found:?}"
-        );
-        assert_eq!(
-            run(&mut ann, "warp red").await,
-            [message("warp red")],
-            "{scope}"
-        );
-        assert_eq!(
-            run(&mut bob, "hello").await,
-            [message("hello false")],
-            "{scope}"
-        );
-        run(&mut ann, "op Bob").await;
-        seen(&mut bob, 400).await;
-        assert!(may(&bob, "warp"), "{scope}");
-        assert_eq!(
-            run(&mut bob, "hello").await,
-            [message("hello true")],
-            "{scope}"
-        );
-        instance.shutdown().await;
-    }
+    let lists = Lists::new("plugin");
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    // Held: the instance reloads when its plugin directory goes away.
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, &toml).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    assert!(may(&ann, "warp <place>") && !may(&bob, "warp"));
+    ann.complete("/warp ").await.unwrap();
+    let found = seen(&mut ann, 800).await;
+    let places = vec!["blue".to_owned(), "red".to_owned()];
+    assert!(
+        found.contains(&Seen::Suggestions(6, 0, places)),
+        "{found:?}"
+    );
+    assert_eq!(run(&mut ann, "warp red").await, [message("warp red")]);
+    assert_eq!(run(&mut bob, "hello").await, [message("hello false")]);
+    run(&mut ann, "op Bob").await;
+    seen(&mut bob, 400).await;
+    assert!(may(&bob, "warp"));
+    assert_eq!(run(&mut bob, "hello").await, [message("hello true")]);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
@@ -185,7 +171,7 @@ async fn an_admin_changes_the_level_of_a_named_permission() {
         "{}{TWO_WORLDS}[commands.permissions]\n\"test:warp\" = 0\n",
         lists.toml()
     );
-    let dir = only("test:commands", "");
+    let dir = only("test:commands");
     let instance = plugins::start(&dir, &toml).await;
     let (mut bob, _) = join(&instance, "Bob").await;
     seen(&mut bob, 400).await;

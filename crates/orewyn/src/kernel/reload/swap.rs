@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use crate::plugin::PluginId;
 
 use super::{Change, StateEntry};
-use crate::kernel::plugin::{PluginInstance, ScopeContext};
+use crate::kernel::plugin::PluginInstance;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
 
-/// A new copy that waits for the swap.
+/// A new instance that waits for the swap.
 pub(super) struct Staged {
     pub(super) slot: usize,
     pub(super) prepared: super::Prepared,
@@ -19,21 +19,20 @@ pub(super) struct Staged {
     pub(super) dropped: Vec<String>,
 }
 
-/// The state of a removed copy: plugin, world, region, version, entries.
-pub(super) type Parked = (PluginId, String, u64, String, Vec<StateEntry>);
+/// The state of a removed plugin: its ID, the version that saved and the entries.
+pub(super) type Parked = (PluginId, String, Vec<StateEntry>);
 
-/// The states that wait for a copy: by plugin, world and region, with their version.
-type Kept = BTreeMap<(PluginId, String, u64), (String, Vec<StateEntry>)>;
-
-/// Gives a new copy the state that an earlier run saved. A copy at instance scope has no
-/// world: `world` is empty.
-fn unpark(parked: &mut Kept, id: &PluginId, world: &str, instance: &mut dyn PluginInstance) {
-    if let Some((from, entries)) = parked.remove(&(id.clone(), world.to_owned(), 0))
+/// Gives a new instance the state that an earlier run saved.
+fn unpark(
+    parked: &mut BTreeMap<PluginId, (String, Vec<StateEntry>)>,
+    id: &PluginId,
+    instance: &mut dyn PluginInstance,
+) {
+    if let Some((from, entries)) = parked.remove(id)
         && let Err(e) = instance.restore_state(&from, entries)
     {
         tracing::warn!(
             plugin.id = %id,
-            minecraft.world.id = (!world.is_empty()).then_some(world),
             exception.message = %e,
             "the saved state of the earlier run was not restored"
         );
@@ -41,8 +40,7 @@ fn unpark(parked: &mut Kept, id: &PluginId, world: &str, instance: &mut dyn Plug
 }
 
 impl State {
-    /// Step 5: the new copies, manifests and plugins go live.
-    // complexity: 25, from before the limit (#1446)
+    /// Step 5: the new instances, manifests and plugins go live.
     pub(super) fn swap(&mut self, changes: Vec<Change>, staged: Vec<Staged>, parked: Vec<Parked>) {
         let mut manifests = BTreeMap::new();
         for c in &changes {
@@ -67,43 +65,25 @@ impl State {
                 slot.traps = 0;
             }
         }
-        for (id, world, region, from, entries) in parked {
-            self.parked.insert((id, world, region), (from, entries));
+        for (id, from, entries) in parked {
+            self.parked.insert(id, (from, entries));
         }
         self.forget_edits(&changes);
         for change in changes {
             match change {
-                Change::Replace {
-                    manifest, factory, ..
-                } => {
+                Change::Replace { manifest, .. } => {
                     self.diagnostics.trap_totals.remove(&manifest.id);
-                    if let Some(wp) = self
-                        .world_plugins
-                        .iter_mut()
-                        .find(|w| w.manifest.id == manifest.id)
-                    {
-                        wp.manifest = manifest;
-                        wp.on = true;
-                        if let Some(f) = factory {
-                            wp.factory = f;
-                        }
-                    }
                 }
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
-                    self.worlds.drop_timers(|(p, _)| p == id.as_str());
+                    self.worlds.drop_timers(|p| p == id.as_str());
                     self.drop_chunk_tickets_of(id.as_str());
                 }
-                Change::Rescope { id, slot, world } => {
-                    // The timers of the old scope have no copy. Those that the new
-                    // instance-scope copy set in its start stay.
-                    let instance = slot.is_some();
-                    self.worlds
-                        .drop_timers(|(p, w)| p == id.as_str() && w.is_empty() != instance);
-                    self.remove_plugin(&id);
-                    self.add_plugin(&id, slot, world);
+                Change::Restart(slot) => {
+                    self.remove_plugin(&slot.id().clone());
+                    self.add_plugin(slot);
                 }
-                Change::Add { id, slot, world } => self.add_plugin(&id, slot, world),
+                Change::Add(slot) => self.add_plugin(slot),
             }
         }
     }
@@ -116,7 +96,6 @@ impl State {
             }
             !gone
         });
-        self.world_plugins.retain(|w| &w.manifest.id != id);
         self.registry.remove_plugin(id.as_str());
         self.drop_npcs(id.as_str());
         self.worlds.drop_placeholders(id.as_str());
@@ -129,66 +108,12 @@ impl State {
         tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 
-    fn add_plugin(
-        &mut self,
-        id: &PluginId,
-        slot: Option<PluginSlot>,
-        world: Option<crate::kernel::world_plugin::WorldPlugin>,
-    ) {
-        if let Some(mut slot) = slot {
-            unpark(&mut self.parked, id, "", slot.instance.as_mut());
-            let at = self
-                .slots
-                .partition_point(|s| (s.id(), s.world.as_deref()) < (id, None));
-            self.slots.insert(at, slot);
-        }
-        if let Some(wp) = world {
-            self.world_plugins.push(wp);
-            for w in self.worlds.list() {
-                self.start_world_copy(id, &w);
-            }
-        }
+    fn add_plugin(&mut self, mut slot: PluginSlot) {
+        let id = slot.id().clone();
+        unpark(&mut self.parked, &id, slot.instance.as_mut());
+        let at = self.slots.partition_point(|s| s.id() < &id);
+        self.slots.insert(at, slot);
         tracing::info!(plugin.id = %id, "plugin added by a reload");
-    }
-
-    /// Starts the copy of one world-scope plugin in one loaded world.
-    fn start_world_copy(&mut self, id: &PluginId, world: &str) {
-        let Some(wp) = self
-            .world_plugins
-            .iter()
-            .find(|w| &w.manifest.id == id && w.scope == crate::plugin::Scope::World)
-        else {
-            return;
-        };
-        if !wp.select.selects(world) {
-            return;
-        }
-        let context = ScopeContext {
-            scope: crate::plugin::Scope::World,
-            world: world.to_owned(),
-            handle: self.handles.ensure_world(world),
-            region: None,
-        };
-        match wp.factory.start(&context) {
-            Ok(mut instance) => {
-                unpark(&mut self.parked, id, world, instance.as_mut());
-                let mut slot = PluginSlot::new(wp.manifest.clone(), instance);
-                slot.world = Some(world.to_owned());
-                slot.select = crate::plugin::WorldSelect::Patterns(vec![world.to_owned()]);
-                let at = self
-                    .slots
-                    .partition_point(|s| (s.id(), s.world.as_deref()) < (id, Some(world)));
-                self.slots.insert(at, slot);
-            }
-            Err(e) => {
-                tracing::error!(
-                    plugin.id = %id,
-                    minecraft.world.id = %world,
-                    exception.message = %e,
-                    "the copy did not start"
-                );
-            }
-        }
     }
 
     /// What the swap changes outside the plugins: the graph, the event
@@ -199,12 +124,8 @@ impl State {
         events: crate::kernel::EventSettings,
     ) {
         self.graph = graph;
-        let manifests: Vec<&crate::plugin::Manifest> = self
-            .slots
-            .iter()
-            .map(|s| &s.manifest)
-            .chain(self.world_plugins.iter().map(|w| &w.manifest))
-            .collect();
+        let manifests: Vec<&crate::plugin::Manifest> =
+            self.slots.iter().map(|s| &s.manifest).collect();
         self.catalog = std::sync::Arc::new(crate::kernel::events::Catalog::build(
             manifests.iter().copied(),
         ));
@@ -231,10 +152,7 @@ impl State {
         let loot = self.worlds.loot_book();
         let advancements = self.worlds.advancement_book();
         for change in changes {
-            let id = match change {
-                Change::Replace { manifest, .. } => &manifest.id,
-                Change::Remove(id) | Change::Rescope { id, .. } | Change::Add { id, .. } => id,
-            };
+            let id = change.id();
             if let Some(book) = &loot {
                 book.forget(id.as_str());
             }

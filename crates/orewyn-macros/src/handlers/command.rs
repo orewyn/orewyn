@@ -174,9 +174,7 @@ pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
         });
         let call = quote! {
             let out = self.#name(ctx, &cmd #(, #vars)*);
-            if let Some(message) = ::orewyn::cmd::IntoReply::into_reply(out) {
-                cmd.reply(ctx, message);
-            }
+            cmd.__answer(ctx, out);
         };
         if vars.is_empty() {
             quote!(#pattern => { #call })

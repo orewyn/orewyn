@@ -82,42 +82,34 @@ id = "test:flat"
 package = "orewyn-test-worlds"
 id = "test:world-spread-8"
 manifest = '''
-[scaling]
-safe = ["instance"]
 [permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message"]
 [events."orewyn:world/player-entered"]
 '''
 
-# Eight light plugins (20,000 to 27,000 steps of arithmetic a tick in each region) and two
-# heavy ones (500,000 and 501,000).
+# Eight light plugins (20,000 to 27,000 steps of arithmetic a tick for every two players) and
+# two heavy ones (500,000 and 501,000).
 [[instance.plugins]]
 package = "orewyn-test-regions"
 id = "test:region-work-2{i}"
 copies = 8
 manifest = '''
-[scaling]
-safe = ["region"]
 [permissions]
-request = ["host:log/write", "host:players/read", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:players/read", "host:players/message"]
 [queries.players]
 read = ["host:player/profile"]
 '''
-config = '''scope = "region"'''
 
 [[instance.plugins]]
 package = "orewyn-test-regions"
 id = "test:region-work-50{i}"
 copies = 2
 manifest = '''
-[scaling]
-safe = ["region"]
 [permissions]
-request = ["host:log/write", "host:players/read", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:players/read", "host:players/message"]
 [queries.players]
 read = ["host:player/profile"]
 '''
-config = '''scope = "region"'''
 
 [[group]]
 count = 16

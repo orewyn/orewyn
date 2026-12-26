@@ -11,7 +11,6 @@ use crate::tools::harness::view::View;
 /// The inputs of a test. See the [crate](crate) docs.
 pub struct Scenario {
     pub(crate) plan: Plan,
-    every_scope: bool,
 }
 
 impl Default for Scenario {
@@ -30,7 +29,6 @@ impl Scenario {
             .to_owned();
         Self {
             plan: Plan::new(&name),
-            every_scope: false,
         }
     }
 
@@ -114,7 +112,7 @@ impl Scenario {
     }
 
     /// One world of the scenario has its own generator and world seed, such as
-    /// `vanilla:overworld`. Name it in [`Scenario::worlds`] too; the players join the first
+    /// `fallow:world-gen`. Name it in [`Scenario::worlds`] too; the players join the first
     /// world, so a world that only the plugin asks about costs no chunks.
     #[must_use]
     pub fn generated_world(mut self, world: &str, generator: &str, seed: i64) -> Self {
@@ -169,15 +167,7 @@ impl Scenario {
         self
     }
 
-    /// Runs the scenario at instance scope and at each scope of `[scaling] safe`.
-    #[must_use]
-    pub const fn at_every_declared_scope(mut self) -> Self {
-        self.every_scope = true;
-        self
-    }
-
-    /// Runs the scenario and calls `check` with what the players saw at instance
-    /// scope. Panics, with a message that says what is wrong, when a check fails.
+    /// Runs the scenario and calls `check` with what the players saw. Panics, with a message that says what is wrong, when a check fails.
     ///
     /// # Panics
     ///
@@ -194,7 +184,7 @@ impl Scenario {
     ///
     /// # Errors
     ///
-    /// A wrong declaration, a broken or rolled back reload, a plugin that trapped, or an
+    /// A broken or rolled back reload, a plugin that trapped, or an
     /// instance that did not start.
     pub fn execute(self) -> Result<RunResult, String> {
         let staged = package::stage(&self.plan)?;
@@ -202,6 +192,6 @@ impl Scenario {
             .enable_all()
             .build()
             .map_err(|e| e.to_string())?;
-        rt.block_on(verdict::all_runs(&self.plan, self.every_scope, &staged))
+        rt.block_on(verdict::all_runs(&self.plan, &staged))
     }
 }

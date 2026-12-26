@@ -18,8 +18,6 @@ pub(crate) fn arm(store: &mut Store<Ctx>, shared: &Shared) -> (Running, EndSpans
     let soft = millis(shared.limits.soft_deadline);
     let data = store.data_mut();
     data.overrun = false;
-    data.queued = 0;
-    data.deadline_at = data.ticks.load(std::sync::atomic::Ordering::Relaxed) + soft;
     store.set_epoch_deadline(soft);
     let spans = EndSpans(store.data().spans.clone());
     (running, spans)

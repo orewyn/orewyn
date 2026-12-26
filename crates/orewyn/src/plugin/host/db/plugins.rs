@@ -86,8 +86,6 @@ impl PluginDb {
         };
         let mut reply = HostReply {
             plugin: caller.plugin.clone(),
-            world: caller.world.clone().unwrap_or_default(),
-            region: caller.region,
             ticket,
             bytes: Vec::new(),
         };

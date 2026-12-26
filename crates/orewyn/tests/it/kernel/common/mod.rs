@@ -20,7 +20,7 @@ use std::time::Duration;
 
 use orewyn::kernel::{
     EventSettings, Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot,
-    SharedHandles, TickInput, TickOutput, WorldLimits, WorldPlugin, Worlds,
+    SharedHandles, TickInput, TickOutput, WorldLimits, Worlds,
 };
 use orewyn::model::{EdgeLink, WorldSet, edge_channel};
 use orewyn::plugin::contracts::{HandleCheck, Registry};
@@ -94,18 +94,12 @@ pub struct Running {
 }
 
 pub fn start(slots: Vec<PluginSlot>, traps_before_disable: u32) -> Running {
-    start_in(slots, Vec::new(), WorldSet::default(), traps_before_disable)
+    start_in(slots, WorldSet::default(), traps_before_disable)
 }
 
-pub fn start_in(
-    slots: Vec<PluginSlot>,
-    world_plugins: Vec<WorldPlugin>,
-    world_set: WorldSet,
-    traps_before_disable: u32,
-) -> Running {
+pub fn start_in(slots: Vec<PluginSlot>, world_set: WorldSet, traps_before_disable: u32) -> Running {
     start_full(
         slots,
-        world_plugins,
         world_set,
         traps_before_disable,
         EventSettings::default(),
@@ -114,18 +108,11 @@ pub fn start_in(
 
 pub fn start_full(
     slots: Vec<PluginSlot>,
-    world_plugins: Vec<WorldPlugin>,
     world_set: WorldSet,
     traps_before_disable: u32,
     events_settings: EventSettings,
 ) -> Running {
-    let (parts, link) = parts_full(
-        slots,
-        world_plugins,
-        world_set,
-        traps_before_disable,
-        events_settings,
-    );
+    let (parts, link) = parts_full(slots, world_set, traps_before_disable, events_settings);
     let (handles, registry, worlds) = (
         parts.handles.clone(),
         Arc::clone(&parts.registry),
@@ -144,7 +131,6 @@ pub fn start_full(
 /// The parts of a kernel and the edge's end of its queues.
 pub fn parts_full(
     slots: Vec<PluginSlot>,
-    world_plugins: Vec<WorldPlugin>,
     world_set: WorldSet,
     traps_before_disable: u32,
     events_settings: EventSettings,
@@ -158,23 +144,16 @@ pub fn parts_full(
         world_set.default.clone(),
         WorldLimits {
             max_worlds: world_set.max,
-            bus_payload: 64 * 1024,
-            bus_per_tick: 1024,
             entities: 1024,
         },
     ));
-    let manifests: Vec<Manifest> = slots
-        .iter()
-        .map(|s| s.manifest.clone())
-        .chain(world_plugins.iter().map(|w| w.manifest.clone()))
-        .collect();
+    let manifests: Vec<Manifest> = slots.iter().map(|s| s.manifest.clone()).collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let parts = KernelParts {
         facts: Arc::default(),
         commands: orewyn::kernel::CommandEnv::default(),
         events,
         slots,
-        world_plugins,
         worlds,
         world_set,
         templates: orewyn::kernel::TemplateWorlds::default(),
@@ -187,7 +166,6 @@ pub fn parts_full(
             tick: Duration::from_millis(5),
             status_batch: 256,
             traps_before_disable,
-            max_copies: 256,
             ..KernelConfig::default()
         },
         events_settings,
@@ -212,10 +190,6 @@ pub async fn world_change(
 }
 
 /// A sender of the plugin `t:p`.
-pub fn by(world: Option<&str>) -> orewyn::kernel::Sender<'_> {
-    orewyn::kernel::Sender {
-        plugin: "t:p",
-        world,
-        region: 0,
-    }
+pub fn by() -> orewyn::kernel::Sender<'static> {
+    orewyn::kernel::Sender { plugin: "t:p" }
 }

@@ -12,7 +12,7 @@ use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
     Entry, Guest as StateGuest,
 };
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::stateful_plugin::orewyn::plugin::types::WriteColumn;
 use orewyn_shared::guest::stateful_plugin::orewyn::status::ping::Span;
@@ -29,7 +29,7 @@ impl Guest for Scores {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

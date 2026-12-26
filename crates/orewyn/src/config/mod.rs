@@ -66,7 +66,7 @@ pub use management::{
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{add_key, plugin_tree, plugin_values};
 pub use plugins::{
-    ApprovedFile, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset,
+    ApprovedFile, Gone, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile,
 };
 pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;
@@ -77,6 +77,9 @@ pub use service::{ServiceFile, ServiceSettings};
 pub use settings::{Compression, Config, ConfigError, Mode};
 pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile};
 pub use upgrade::CONFIG_VERSION;
+/// The plugin that generates the worlds of vanilla.
+pub const FALLOW_GENERATOR: &str = "fallow:world-gen";
+
 pub use world_table::{
     DIMENSION_TYPES, FALLBACK_SPAWN, FLAT_GENERATOR, OVERWORLD, WorldDef, WorldTable,
 };

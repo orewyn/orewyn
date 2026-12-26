@@ -6,7 +6,7 @@ package host:http@0.1.0;
 /// orewyn:contract host
 interface send {
   /// Sends an `orewyn_world::fetch::Outgoing`. It does not wait: it returns a ticket, and
-  /// the answer arrives in a later tick as a bus message from `host:http/send` whose
+  /// the answer arrives in a later tick as a message from `host:http/send` whose
   /// sequence number is the ticket, in the form of `orewyn_world::fetch`. A request that
   /// the instance does not send is answered too, with the reason. A plugin has at most 8
   /// requests open. A decide handler cannot call it.

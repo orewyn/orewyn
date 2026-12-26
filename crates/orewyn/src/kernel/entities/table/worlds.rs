@@ -54,11 +54,12 @@ impl Tables {
     }
 
     pub(crate) fn get(&self, id: &EntityId) -> Option<&Entity> {
-        self.slotted[*self.at.get(id)?].get(id)
+        self.slotted.get(self.holding(id)?)?.get(id)
     }
 
     pub(crate) fn get_mut(&mut self, id: &EntityId) -> Option<&mut Entity> {
-        self.slotted[*self.at.get(id)?].get_mut(id)
+        let slot = self.holding(id)?;
+        self.slotted.get_mut(slot)?.get_mut(id)
     }
 
     pub(crate) fn contains_key(&self, id: &EntityId) -> bool {
@@ -147,6 +148,15 @@ impl Tables {
             self.slotted[slot] = Table::default();
             self.free.push(slot);
         }
+    }
+
+    /// The slot to look for `id` in. With one table there is nothing to choose, so a look up
+    /// costs what it cost with one map.
+    fn holding(&self, id: &EntityId) -> Option<usize> {
+        if self.slotted.len() == 1 {
+            return Some(0);
+        }
+        self.at.get(id).copied()
     }
 
     fn slot_of(&mut self, world: &str) -> usize {

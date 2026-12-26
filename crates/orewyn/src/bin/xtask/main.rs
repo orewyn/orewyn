@@ -26,7 +26,6 @@ mod hooks;
 mod layering;
 mod locate;
 mod merge;
-mod parity;
 mod plugins;
 mod query;
 pub(crate) mod reference;
@@ -86,9 +85,6 @@ tasks:
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
-  parity [options]        compare generated chunks with the recorded reference chunks (release build)
-      --dimension <name>  overworld or nether (default: both)
-      --full              every recorded chunk, not a sample
   behaviour-record [options] run the circuit cases in the vanilla server and write their recordings
   path-record [options]      ask the mobs of the vanilla server for the paths of tests/path
   ray-record [options]       ask vanilla's clip what the rays of tests/rays hit
@@ -155,7 +151,6 @@ fn main() -> Result<()> {
         "slime-tool" => slime_tool::run(rest),
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
-        "parity" => parity::run(rest),
         "reference-upgrades" => upgrades::run(rest),
         "bench" => bench::run(rest),
         "client-check" => client::run(rest),

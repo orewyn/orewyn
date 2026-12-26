@@ -22,8 +22,6 @@ pub struct Shared {
     pub manifest: crate::plugin::Manifest,
     /// Time and memory limits.
     pub limits: PluginLimits,
-    /// Most calls to another scope in one call.
-    pub max_rounds: u32,
     /// What the copies record.
     pub telemetry: Arc<PluginTelemetry>,
     /// The clock of the engine.
@@ -45,7 +43,6 @@ impl Shared {
             linker,
             manifest: self.manifest.clone(),
             limits,
-            max_rounds: self.max_rounds,
             telemetry: Arc::clone(&self.telemetry),
             clock: Arc::clone(&self.clock),
             state_max: self.state_max,

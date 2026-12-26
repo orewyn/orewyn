@@ -30,7 +30,7 @@ use crate::error::Error;
 
 pub use orewyn_shared::world::db::{Migration, Output, Sql, Statement, Value};
 
-/// The name of the sender of a database reply among the bus messages.
+/// The name of the sender of a database reply among the host messages.
 pub(crate) const SENDER: &str = "host:database";
 
 /// The number of a request, to match it with its reply. Numbers count from 1

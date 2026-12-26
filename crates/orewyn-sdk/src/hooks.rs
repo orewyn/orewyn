@@ -1,10 +1,9 @@
-//! Hooks: how a plugin keeps its memory state across a reload, a trap, a
-//! merge of regions and a split.
+//! Hooks: how a plugin keeps its memory state across a reload and a trap.
 //!
 //! Each hook is a method of a trait with a default that does nothing. A
 //! plugin marks the methods that it writes inside its `#[orewyn::handlers]`
-//! block with `#[orewyn::save]`, `#[orewyn::restore]`, `#[orewyn::merge_out]`
-//! and so on; the macro implements the traits.
+//! block with `#[orewyn::save]` and `#[orewyn::restore]`; the macro implements
+//! the trait.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -98,52 +97,6 @@ pub trait StateHooks {
         _from_version: &str,
         _entries: Vec<StateEntry>,
     ) -> Result<(), Error> {
-        Ok(())
-    }
-}
-
-/// The hooks that the host calls on a region-scope plugin when regions merge
-/// and split. The default carries no state: the plugin keeps its state in components.
-pub trait RegionHooks {
-    /// B merges into A: called on the copy of B, which then ends.
-    ///
-    /// # Errors
-    ///
-    /// An error is logged and the state of B is lost.
-    fn merge_out(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
-        Ok(Vec::new())
-    }
-
-    /// B merged into A: called on the copy of A, with the bytes of B's `merge_out`.
-    ///
-    /// # Errors
-    ///
-    /// An error is logged.
-    fn merge_in(&mut self, _ctx: &mut Ctx, _source: u64, _state: &[u8]) -> Result<(), Error> {
-        Ok(())
-    }
-
-    /// A splits into A and C: called on the copy of A. Returns what C needs.
-    /// `sections` lists the sections that go to C as `(x, z)`.
-    ///
-    /// # Errors
-    ///
-    /// An error is logged and C starts empty.
-    fn split_out(
-        &mut self,
-        _ctx: &mut Ctx,
-        _target: u64,
-        _sections: &[(i32, i32)],
-    ) -> Result<Vec<u8>, Error> {
-        Ok(Vec::new())
-    }
-
-    /// A split into A and C: called on the new copy of C, with the bytes of A's `split_out`.
-    ///
-    /// # Errors
-    ///
-    /// An error is logged.
-    fn split_in(&mut self, _ctx: &mut Ctx, _source: u64, _state: &[u8]) -> Result<(), Error> {
         Ok(())
     }
 }

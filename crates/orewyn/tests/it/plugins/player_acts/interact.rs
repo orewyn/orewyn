@@ -12,7 +12,7 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 
 #[tokio::test]
 async fn each_click_is_told_once_for_each_hand() {
-    let (instance, _dir) = start("test:interact", "", "survival", None).await;
+    let (instance, _dir) = start("test:interact", "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann stick");
@@ -62,7 +62,7 @@ async fn each_click_is_told_once_for_each_hand() {
 #[tokio::test]
 async fn a_cancelled_interaction_leaves_the_block() {
     for (item, left) in [("stick", "air"), ("blaze_rod", "stone")] {
-        let (instance, _dir) = start("test:interact", "", "creative", None).await;
+        let (instance, _dir) = start("test:interact", "creative", None).await;
         let mut ann = Player::new(joined(&instance, "Ann").await);
         ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
         instance.command(&format!("give Ann {item}"));
@@ -82,7 +82,7 @@ async fn a_cancelled_interaction_leaves_the_block() {
 
 #[tokio::test]
 async fn a_cancelled_click_on_a_block_also_stops_the_use_that_follows_it() {
-    let (instance, _dir) = start("test:interact", "", "survival", None).await;
+    let (instance, _dir) = start("test:interact", "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann ender_pearl 4");

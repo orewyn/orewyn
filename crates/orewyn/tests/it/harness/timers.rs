@@ -7,7 +7,6 @@ use super::common::package;
 /// What each player hears: the tick after the join of each run of a timer.
 const HEARD: [&str; 5] = ["beat 15", "beat 30", "once 30", "beat 45", "stop 50 true"];
 
-/// At region scope the players' regions merge at step 10, while every timer is pending.
 fn scenario() -> Scenario {
     Scenario::new()
         .package_under_test(package("orewyn_test_timers"))
@@ -17,8 +16,8 @@ fn scenario() -> Scenario {
 }
 
 #[test]
-fn timers_run_on_their_tick_until_cancelled_at_every_scope() {
-    scenario().at_every_declared_scope().assert(|view| {
+fn timers_run_on_their_tick_until_cancelled() {
+    scenario().assert(|view| {
         assert_eq!(view.messages("alice"), HEARD);
         assert_eq!(view.messages("bob"), HEARD);
     });
@@ -27,7 +26,6 @@ fn timers_run_on_their_tick_until_cancelled_at_every_scope() {
 #[test]
 fn timers_are_still_due_after_a_hot_reload() {
     scenario()
-        .at_every_declared_scope()
         .reload_at(4)
         .assert(|view| assert_eq!(view.messages("alice"), HEARD));
 }

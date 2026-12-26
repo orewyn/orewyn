@@ -5,7 +5,7 @@ use crate::model::{Abilities, BodyChange};
 use crate::plugin::contracts::ContractError;
 use wasmtime::component::{ComponentType, Lift, Lower};
 
-use super::{Call, Id, Import, handle};
+use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
 use crate::plugin::host::host_players::{attribute, damage, set_attribute, set_velocity};
@@ -52,8 +52,8 @@ struct StanceRow {
 }
 
 /// Asks for a change of a player's client.
-fn ask(call: &Call<'_>, player: Id, op: ClientOp) -> Result<(), ContractError> {
-    let (worlds, by) = call.at([player])?;
+pub(super) fn ask(call: &Call<'_>, player: Id, op: ClientOp) -> Result<(), ContractError> {
+    let (worlds, by) = call.by();
     worlds.client_op(&by, handle(player), op).map_err(failed)
 }
 
@@ -73,7 +73,7 @@ fn count(import: Import<'_, '_>, of: fn(u32) -> Vital) -> wasmtime::Result<()> {
 pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "vitals" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let v = &row.vitals;
@@ -91,7 +91,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "attribute" => import.answer(|call, (p, name): (Id, String)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             let a = attribute(&name)?;
             worlds
                 .with_client(handle(p), |row| {
@@ -113,7 +113,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-velocity" => import.answer(|call, (p, x, y, z): (Id, f64, f64, f64)| {
             change(call, p, set_velocity([x, y, z])?)
         }),
-        _ => return None,
+        _ => return rest::players(import),
     })
 }
 
@@ -121,7 +121,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
 pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "abilities" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let a = row.abilities;
@@ -137,7 +137,7 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "stance" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let s = row.stance;
@@ -185,6 +185,6 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, p, ClientOp::Abilities(abilities))
             },
         ),
-        _ => return None,
+        _ => return rest::players(import),
     })
 }

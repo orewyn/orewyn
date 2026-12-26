@@ -1,6 +1,5 @@
-//! The host contracts: worlds, player messages and the message bus. A
-//! plugin imports them like any contract; the host answers them itself, so
-//! each call knows which copy made it.
+//! The host contracts: worlds and player messages among them. A plugin imports them like
+//! any contract; the host answers them itself, so each call knows which plugin made it.
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
@@ -10,7 +9,6 @@ use crate::plugin::host::{
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
-pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host_contracts::{
     CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,
@@ -51,8 +49,6 @@ pub(crate) fn checked(
 fn sender(caller: &Caller) -> Sender<'_> {
     Sender {
         plugin: &caller.plugin,
-        world: caller.world.as_deref(),
-        region: caller.region,
     }
 }
 
@@ -74,7 +70,6 @@ pub fn call(
         return Err(bad(function));
     }
     let by = sender(caller);
-    outside_region(worlds, caller, args)?;
     match (contract, function, args) {
         ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
         ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
@@ -99,7 +94,6 @@ pub fn call(
         (_, f, [Value::Handle(p), rest @ ..]) if of_a_player(contract) => {
             player(worlds, &by, contract, f, *p, rest)
         }
-        ("host:bus/send", f, args) => host_queued::bus(worlds, &by, f, args),
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
@@ -199,8 +193,10 @@ fn player(
 
 /// Whether a call of `host:display/write` names no player first.
 fn unaddressed(function: &str) -> bool {
-    matches!(function, "answer-console" | "suggest" | "tab-header-all")
-        || function.contains("server-links")
+    matches!(
+        function,
+        "answer-console" | "command-result" | "suggest" | "tab-header-all"
+    ) || function.contains("server-links")
 }
 
 /// The contracts about what players see: the first argument is the player or

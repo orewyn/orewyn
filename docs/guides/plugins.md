@@ -1,6 +1,6 @@
 # Plugins: install, toggle, approve, limit
 
-This guide is for admins and for people who write plugins. It describes plugins at instance scope, world scope and region scope, hot reload, and the test plugins. The design is in [plugins](../design/plugins.md).
+This guide is for admins and for people who write plugins. It describes plugins, hot reload and the test plugins. The design is in [plugins](../design/plugins.md).
 
 ## Install a plugin
 
@@ -32,7 +32,6 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 | ID | What `false` stops |
 |---|---|
-| `vanilla:worldgen` | The vanilla generators; one, such as `vanilla:nether`, turns off alone. A world that names one that is off stops the start. |
 | `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks, monster spawners and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching and bone meal. A plant still breaks when its support goes. |
@@ -40,7 +39,8 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:copper` | Copper ageing. An axe and wax still work. |
 | `vanilla:crafting` | The vanilla recipes, so furnaces, brewing stands, stonecutters, smithing tables, grindstones, looms and campfires make nothing; anvils, enchanting tables, cartography tables and beacons do nothing. Screens still open and hold items, and recipes of plugins still work. A plugin that claims a furnace, brewing stand or enchanting table runs it ([stations](sdk/blocks.md#station-blocks)). |
 | `vanilla:hunger` | Exhaustion, starving, the healing from food and on peaceful, and the food and saturation of eating and of the saturation effect. A food that can be eaten is still used up with its effects, and plugins still hear [`orewyn:player/exertion`](sdk/events.md) and set the food. |
-| `vanilla:daylight` | The day cycle, weather that changes by itself, and beds, which set no respawn point either. `/time`, `/weather`, plugins and the game rules still set the values. |
+| `vanilla:daylight` | The day cycle and weather that changes by itself. `/time`, `/weather`, plugins and the game rules still set the values. |
+| `vanilla:sleep` | Beds, which then do nothing and set no respawn point, and the night that sleepers skip. A plugin still [puts players to bed and sets respawn points](sdk/events.md#sleep-and-respawn-points). |
 | `vanilla:advancements` | Vanilla's advancements. Those of plugins stay. |
 | `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
@@ -189,38 +189,20 @@ The command builds the test plugins for `wasm32-wasip2` and writes packages to `
 
 Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 0.0.8): `cargo orewyn new`, `cargo orewyn build`, `cargo orewyn test`. The templates in `templates/` are written on it. Most test plugins in `test/plugins/*` use `orewyn_shared::guest` and a `manifest.toml` on purpose: they test the host at the level of the raw bindings (traps, deadlines, bad calls), which the SDK would hide. `cargo xtask plugins` adds the manifest of an `orewyn.toml` or `manifest.toml` to the package as the `orewyn:manifest` section ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each raw build supports one world, chosen by a feature of `orewyn_shared::guest`; the entry point is `init(id)`, `start(context)` and `tick(input)`, in `wit/plugin.wit`.
 
-## Scope and worlds
+## Worlds
 
-A plugin runs at instance scope by default: one copy. A plugin that declares itself world-safe can run at world scope: one copy in each world where it is enabled.
-
-```toml
-# the manifest
-[scaling]
-safe = ["world"]
-```
+A plugin runs once on an instance. `worlds` chooses the worlds whose events, rows and calls it gets.
 
 ```toml
 # the config
 [plugins."acme:bedwars"]
-scope = "world"                              # instance (default) or world
 worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 ```
 
-- A plugin at world scope is world-safe: it keeps no state that depends on other worlds. Each copy sees only the events, the query rows and the contract calls of its world. Copies talk through `host:bus/send`.
-- `worlds` applies at every scope. An instance-scope plugin with `worlds` gets the events and rows of the listed worlds only. A foundation with no `worlds` runs in all worlds. An extension with none runs in the default world only, and the log says so once.
-- A child ID inherits `scope` and `worlds` from its parent. A setting on the child wins.
-- Scope is fixed at start. Changing it needs a restart until hot reload (0.0.7).
-
-### Read a scope refusal
-
-The instance does not start, and the message names the plugin, when:
-
-- `scope` is not one the manifest declares: `acme:bedwars is set to scope = "world", but its manifest declares only: instance`;
-- `scope = "region"` and the manifest declares only `instance` or `world`: `declares only: world`;
-- a region-scope plugin subscribes to an event without a world, such as `orewyn:status/ping`;
-- a world-scope plugin subscribes to `orewyn:status/ping`, which has no world;
-- a world-scope plugin provides a contract with a function that has no handle, so a call cannot find its copy (the message names the function);
-- a `worlds` entry without `*` names no persistent world.
+- A foundation with no `worlds` runs in all worlds. An extension with none runs in the default world only, and the log says so once.
+- A child ID inherits `worlds` from its parent. A setting on the child wins.
+- The instance does not start when a `worlds` entry without `*` names no persistent world.
+- The config key `scope` and the manifest table `[scaling]` are gone. Delete them: the instance refuses both.
 
 ### Host contracts for worlds
 
@@ -233,7 +215,6 @@ The instance does not start, and the message names the plugin, when:
 | `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |
 | `host:storage/write` | `host:storage/write` | `save-world`, `set-stored-blocks` and `export-world` ([worlds guide](worlds.md#save-and-export-a-world-from-a-plugin)) |
 | `host:players/message` | `host:players/message` | `send` a system message (not chat) to a player |
-| `host:bus/send` | `host:bus/send` | `send` bytes to the copy of the same plugin in another world, or `send-region` to the copy in another region of the same world |
 | `host:schedule/timers` | `host:schedule/timers` | Named [timers](sdk/events.md#timers), once or repeating; the host keeps them across a reload and a trap, not across a restart; at most 1024 pending for each plugin and world; decide cannot call it |
 | `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels, client settings, the signed skin of the join), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) of a player; decide may call them |
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
@@ -291,32 +272,11 @@ The instance does not start, and the message names the plugin, when:
 | `host:progress/write` | `host:progress/write` | `grant`, `revoke`, `set-statistic`, `add-statistic` and `toast` |
 | `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `damage` (a damage type such as `starve`, above 0 and at most 1024), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
 
-Limits, under `[plugin-limits]`: `max-copies` (256), `bus-payload-bytes` (65536) and `bus-messages-per-tick` (1024).
-
-### Region scope
-
-`scope = "region"` gives a plugin one copy for each region of each world it runs in. The plugin declares `[scaling] safe = ["region"]` (region-safe includes world-safe).
-
-```toml
-[plugins."acme:lighting"]
-scope = "region"
-
-[plugins]
-preset = "performance"   # first-party region-safe foundations at region scope
-```
-
-- Each copy gets its scope context at start: `scope = "region"`, the world, and `region-key` (a `u64`, starting at 1 in each world).
-- A copy sees the rows and events of its region only. A handle of a player in another region fails with `outside-region`.
-- `host:bus/send.send-region(key, bytes)` sends to the copy of the same plugin in region `key` of the same world. It arrives at the start of the next tick, in the order of (source world, source region, sequence number). A key that merged away forwards to the region that absorbed it; a key that no longer exists drops the message and logs it.
-- State: keep what must survive in components. To keep state in memory across merges and splits, export `host:scope/region-hooks@0.1.0` (world `region-plugin`): `merge-out`, `merge-in`, `split-out` and `split-in` pass bytes that you serialise yourself ([ADR 0069](../adr/0069-merge-and-split-hooks.md)). Without the hooks the copy of a region that ends loses its memory, and the log says so once at start.
-- Calls to an instance-scope provider run in a fixed order and give the same answers on any `tick.workers`; a copy that makes more than `tick.max-call-rounds` (default 8) calls in one tick gets the error `call-rounds`.
-- Test a region-safe plugin at instance scope and at region scope: different results mean the declaration is wrong.
-
-Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores) and `max-call-rounds` (8). See the [config reference](../reference/config.md).
+Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores). See the [config reference](../reference/config.md).
 
 ## Replace a plugin while the instance runs
 
-A WebAssembly plugin reloads without a restart. Put the new `.wasm` file in the plugin folder (write it to a temporary name and rename it over the old file, so that the watcher never reads half a file), or edit `orewyn.toml`. A toggle, a permission or a scope change in the config is a reload like a changed file.
+A WebAssembly plugin reloads without a restart. Put the new `.wasm` file in the plugin folder (write it to a temporary name and rename it over the old file, so that the watcher never reads half a file), or edit `orewyn.toml`. A toggle or a permission change in the config is a reload like a changed file.
 
 ```toml
 [plugin-reload]

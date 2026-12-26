@@ -7,12 +7,10 @@
 //! Scheduling a name again replaces that timer. A repeat of the same name and period keeps
 //! its ticks, so `every` in `#[orewyn::start]` does not pile up or start over after a reload.
 //! The host keeps the timers: they need no save hook. A name is at most 256 bytes and a plugin
-//! has at most 1024 timers in a world.
+//! has at most 1024 timers.
 //!
-//! At region scope the region copies of a world share the timers, and each copy is told when
-//! one is due: act only on what the name is about when it is in the copy, a player of a query
-//! for instance. Needs the permission `host:schedule/timers` and a world-aware plugin world
-//! (`world-plugin` or `scoped-plugin`).
+//! Needs the permission `host:schedule/timers` and a world-aware plugin world
+//! (`world-plugin` or `stateful-world-plugin`).
 //!
 //! ```
 //! use orewyn::prelude::*;

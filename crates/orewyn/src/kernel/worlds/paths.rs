@@ -20,9 +20,6 @@ const MAX_BYTES: usize = 1 << 20;
 #[derive(Debug)]
 pub(crate) struct Batch {
     pub plugin: String,
-    /// The world of the copy that asked; empty at instance scope.
-    pub from: String,
-    pub region: u64,
     /// The world to search.
     pub world: String,
     pub ticket: u64,
@@ -125,8 +122,6 @@ impl Worlds {
         *books.waiting.entry(by.plugin.to_owned()).or_default() += requests.len();
         books.batches.push(Batch {
             plugin: by.plugin.to_owned(),
-            from: by.world.unwrap_or_default().to_owned(),
-            region: by.region,
             world,
             ticket,
             requests,
@@ -141,9 +136,7 @@ impl Worlds {
             return Default::default();
         };
         let mut batches = std::mem::take(&mut books.batches);
-        batches.sort_by(|a, b| {
-            (&a.plugin, &a.from, a.region, a.ticket).cmp(&(&b.plugin, &b.from, b.region, b.ticket))
-        });
+        batches.sort_by(|a, b| (&a.plugin, a.ticket).cmp(&(&b.plugin, b.ticket)));
         (batches, std::mem::take(&mut books.changed))
     }
 

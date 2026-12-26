@@ -10,41 +10,9 @@ use crate::tools::harness::scenario::{Plan, PlayerStorage, world_ids};
 /// The name of the `ops.json` of a run, beside the staged plugins.
 pub const OPS_FILE: &str = "ops.json";
 
-/// A scope that a run puts the plugins at.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ScopeKind {
-    /// One copy for the instance.
-    Instance,
-    /// One copy for each world.
-    World,
-    /// One copy for each region.
-    Region,
-}
-
-impl ScopeKind {
-    /// `instance`, `world` or `region`.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Instance => "instance",
-            Self::World => "world",
-            Self::Region => "region",
-        }
-    }
-}
-
-/// The TOML of an instance with the plugins of `dir` at `scope`. Only the
-/// 0.0.6 keys `regions.merge-buffer-sections` and `regions.split-delay-ticks`
-/// differ from an admin's defaults
-/// ([ADR 0091](../../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)).
-pub fn text(plan: &Plan, data: &Path, staged: &Staged, scope: ScopeKind) -> String {
-    let Staged {
-        dir,
-        save,
-        ids,
-        test_ids,
-        ..
-    } = staged;
+/// The TOML of an instance with the plugins of `dir`.
+pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
+    let Staged { dir, save, ids, .. } = staged;
     let data = data.display().to_string();
     let worlds = world_ids(&plan.worlds);
     let ops = dir.join(OPS_FILE).display().to_string();
@@ -66,7 +34,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged, scope: ScopeKind) -> Stri
         let generator = own.map(|(_, g, _)| g).or(plan.generator.as_ref());
         let flat = plan.arena && own.is_none();
         if flat {
-            out.push_str("generator = \"vanilla:overworld\"\npreset = \"flat\"\n");
+            out.push_str("generator = \"orewyn:flat\"\n");
         } else if let Some(g) = generator {
             let _ = writeln!(out, "generator = {g:?}");
         }
@@ -82,12 +50,10 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged, scope: ScopeKind) -> Stri
             // A table of the world, so it comes after its keys. The floor's top is at y = 63.
             let _ = writeln!(
                 out,
-                "[worlds.{w:?}.flat]\nlayers = [\"minecraft:bedrock\", \"127*minecraft:stone\"]\n\
-                 structure-sets = []"
+                "[worlds.{w:?}.flat]\nlayers = [\"minecraft:bedrock\", \"127*minecraft:stone\"]"
             );
         }
     }
-    out.push_str("[regions]\nmerge-buffer-sections = 1\nsplit-delay-ticks = 4\n");
     out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\nbudget-ms = 49\n");
     let _ = write!(
         out,
@@ -96,29 +62,11 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged, scope: ScopeKind) -> Stri
     );
     for id in ids {
         let list: Vec<String> = worlds.iter().map(|w| format!("{w:?}")).collect();
-        // Only the plugins under test change scope; the others stay at instance scope.
-        let at = if test_ids.contains(id) {
-            scope
-        } else {
-            ScopeKind::Instance
-        };
-        match at {
-            ScopeKind::Instance => {
-                let _ = writeln!(
-                    out,
-                    "[plugins.{id:?}]\nraise-limits = true\nworlds = [{}]",
-                    list.join(", ")
-                );
-            }
-            _ => {
-                let _ = writeln!(
-                    out,
-                    "[plugins.{id:?}]\nraise-limits = true\nscope = {:?}\nworlds = [{}]",
-                    at.name(),
-                    list.join(", ")
-                );
-            }
-        }
+        let _ = writeln!(
+            out,
+            "[plugins.{id:?}]\nraise-limits = true\nworlds = [{}]",
+            list.join(", ")
+        );
     }
     out
 }

@@ -16,17 +16,14 @@ use common::inventory::{Player, some};
 use common::plugins;
 use common::worlds::join;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 const FLOOR: [i32; 3] = [2, 62, 0];
 /// The block on that floor, and the one above it.
 const ON_FLOOR: [i32; 3] = [2, 63, 0];
 const ABOVE: [i32; 3] = [2, 64, 0];
 
 /// Ann in a world of `mode`, with only the plugin `id`.
-async fn ann_with(id: &str, mode: &str, scope: &str) -> (Instance, Player, plugins::Dir) {
-    let dir = only(id, scope);
+async fn ann_with(id: &str, mode: &str) -> (Instance, Player, plugins::Dir) {
+    let dir = only(id);
     let config = plugins::config(&dir, &world(mode, 0.5, None));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -68,91 +65,85 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 
 #[tokio::test]
 async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival", scope).await;
-        let mut bob = player(&instance, "Bob").await;
-        instance.command("setblock 2 63 0 torch");
-        ann.wait(500).await;
-        break_at(&mut ann, ON_FLOOR, 1).await;
-        bob.wait(300).await;
-        assert_eq!(at(&ann.client, ON_FLOOR), state("torch"), "{scope}");
-        assert_eq!(at(&bob.client, ON_FLOOR), state("torch"), "{scope}");
-        assert_eq!(ann.own.total(item("torch")), 0, "{scope}");
+    let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival").await;
+    let mut bob = player(&instance, "Bob").await;
+    instance.command("setblock 2 63 0 torch");
+    ann.wait(500).await;
+    break_at(&mut ann, ON_FLOOR, 1).await;
+    bob.wait(300).await;
+    assert_eq!(at(&ann.client, ON_FLOOR), state("torch"));
+    assert_eq!(at(&bob.client, ON_FLOOR), state("torch"));
+    assert_eq!(ann.own.total(item("torch")), 0);
 
-        instance.command("setblock 2 63 0 air");
-        give(&instance, &mut ann, "stone").await;
-        use_on_floor(&mut ann, 2).await;
-        bob.wait(300).await;
-        assert_eq!(at(&ann.client, ON_FLOOR), state("air"), "{scope}");
-        assert_eq!(at(&bob.client, ON_FLOOR), state("air"), "{scope}");
-        assert_eq!(ann.own.at(36), some("stone", 1), "{scope}");
-        instance.shutdown().await;
-    }
+    instance.command("setblock 2 63 0 air");
+    give(&instance, &mut ann, "stone").await;
+    use_on_floor(&mut ann, 2).await;
+    bob.wait(300).await;
+    assert_eq!(at(&ann.client, ON_FLOOR), state("air"));
+    assert_eq!(at(&bob.client, ON_FLOOR), state("air"));
+    assert_eq!(ann.own.at(36), some("stone", 1));
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_door_and_a_bed_are_each_one_event_with_both_blocks() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:build-see", "creative", scope).await;
-        ann.client
-            .set_creative_slot(36, item("oak_door"))
-            .await
-            .unwrap();
-        let told = use_on_floor(&mut ann, 1).await;
-        let placed = "place minecraft:oak_door 2";
-        assert_eq!(told, [placed], "{scope}");
-        assert_ne!(at(&ann.client, ON_FLOOR), state("air"), "{scope}");
-        assert_ne!(at(&ann.client, ABOVE), state("air"), "{scope}");
+    let (instance, mut ann, _dir) = ann_with("test:build-see", "creative").await;
+    ann.client
+        .set_creative_slot(36, item("oak_door"))
+        .await
+        .unwrap();
+    let told = use_on_floor(&mut ann, 1).await;
+    let placed = "place minecraft:oak_door 2";
+    assert_eq!(told, [placed]);
+    assert_ne!(at(&ann.client, ON_FLOOR), state("air"));
+    assert_ne!(at(&ann.client, ABOVE), state("air"));
 
-        let told = break_at(&mut ann, ABOVE, 2).await;
-        assert_eq!(told, ["break minecraft:oak_door 2"], "{scope}");
-        assert_eq!(at(&ann.client, ON_FLOOR), state("air"), "{scope}");
-        assert_eq!(at(&ann.client, ABOVE), state("air"), "{scope}");
+    let told = break_at(&mut ann, ABOVE, 2).await;
+    assert_eq!(told, ["break minecraft:oak_door 2"]);
+    assert_eq!(at(&ann.client, ON_FLOOR), state("air"));
+    assert_eq!(at(&ann.client, ABOVE), state("air"));
 
-        // The player faces south, so the head of the bed lies south of its foot.
-        ann.client
-            .set_creative_slot(36, item("red_bed"))
-            .await
-            .unwrap();
-        let head = [2, 63, 1];
-        let told = use_on_floor(&mut ann, 3).await;
-        assert_eq!(told, ["place minecraft:red_bed 2"], "{scope}");
-        assert_ne!(at(&ann.client, head), state("air"), "{scope}");
-        let told = break_at(&mut ann, ON_FLOOR, 4).await;
-        assert_eq!(told, ["break minecraft:red_bed 2"], "{scope}");
-        assert_eq!(at(&ann.client, head), state("air"), "{scope}");
-        instance.shutdown().await;
-    }
+    // The player faces south, so the head of the bed lies south of its foot.
+    ann.client
+        .set_creative_slot(36, item("red_bed"))
+        .await
+        .unwrap();
+    let head = [2, 63, 1];
+    let told = use_on_floor(&mut ann, 3).await;
+    assert_eq!(told, ["place minecraft:red_bed 2"]);
+    assert_ne!(at(&ann.client, head), state("air"));
+    let told = break_at(&mut ann, ON_FLOOR, 4).await;
+    assert_eq!(told, ["break minecraft:red_bed 2"]);
+    assert_eq!(at(&ann.client, head), state("air"));
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_changes_the_drops_and_the_experience() {
-    for scope in SCOPES {
-        for (id, lies, diamonds, points) in [
-            ("test:build-see", "torch", 0, 0),
-            ("test:build-change", "diamond", 2, 7),
-            ("test:build-none", "torch", 0, 0),
-        ] {
-            let (instance, mut ann, _dir) = ann_with(id, "survival", scope).await;
-            instance.command("setblock 2 63 0 torch");
-            ann.wait(500).await;
-            let told = break_at(&mut ann, ON_FLOOR, 1).await;
-            if id == "test:build-see" {
-                assert_eq!(told, ["break - 1 minecraft:torch*1"], "{scope}");
-            }
-            // Onto what the block dropped.
-            ann.client.move_to(2.5, 63.0, 0.5).await.unwrap();
-            ann.wait(1_500).await;
-            let kept = if id == "test:build-none" {
-                0
-            } else {
-                diamonds.max(1)
-            };
-            assert_eq!(ann.own.total(item(lies)), kept, "{scope} {id}");
-            assert_eq!(ann.own.total(item("diamond")), diamonds, "{scope} {id}");
-            let total = ann.experience.map_or(0, |(_, total)| total);
-            assert_eq!(total, points, "{scope} {id}");
-            instance.shutdown().await;
+    for (id, lies, diamonds, points) in [
+        ("test:build-see", "torch", 0, 0),
+        ("test:build-change", "diamond", 2, 7),
+        ("test:build-none", "torch", 0, 0),
+    ] {
+        let (instance, mut ann, _dir) = ann_with(id, "survival").await;
+        instance.command("setblock 2 63 0 torch");
+        ann.wait(500).await;
+        let told = break_at(&mut ann, ON_FLOOR, 1).await;
+        if id == "test:build-see" {
+            assert_eq!(told, ["break - 1 minecraft:torch*1"]);
         }
+        // Onto what the block dropped.
+        ann.client.move_to(2.5, 63.0, 0.5).await.unwrap();
+        ann.wait(1_500).await;
+        let kept = if id == "test:build-none" {
+            0
+        } else {
+            diamonds.max(1)
+        };
+        assert_eq!(ann.own.total(item(lies)), kept, "{id}");
+        assert_eq!(ann.own.total(item("diamond")), diamonds, "{id}");
+        let total = ann.experience.map_or(0, |(_, total)| total);
+        assert_eq!(total, points, "{id}");
+        instance.shutdown().await;
     }
 }

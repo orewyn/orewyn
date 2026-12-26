@@ -4,6 +4,7 @@ use crate::model::WorldInfo;
 
 use crate::kernel::chunks::CopyRequest;
 use crate::kernel::tick::State;
+use crate::kernel::world_events::UNLOADED;
 
 /// The event of a copy going back to its template.
 pub const RESET: &str = "orewyn:world/reset";
@@ -24,8 +25,7 @@ impl State {
         self.load_world(info, false);
     }
 
-    /// Unloads a temporary world: its players leave, its copies end, it goes. A
-    /// persistent world stays.
+    /// Unloads a temporary world: its players leave and it goes. A persistent world stays.
     pub(crate) fn unload_world(&mut self, id: &str) {
         if self.worlds.row(id).is_none_or(|r| r.persistent) {
             return;
@@ -44,25 +44,8 @@ impl State {
         for entity in self.worlds.players_in(id) {
             self.move_player(entity, &default);
         }
-        self.tell_unload(id);
-        self.slots.retain_mut(|s| {
-            let ends = s.world.as_deref() == Some(id);
-            if ends {
-                s.instance.disabled();
-            }
-            !ends
-        });
-        self.inboxes.retain(|(_, w, _), msgs| {
-            if w == id && !msgs.is_empty() {
-                tracing::warn!(
-                    minecraft.world.id = id,
-                    minecraft.operation.dropped = msgs.len(),
-                    "bus messages were dropped: the world unloaded"
-                );
-            }
-            w != id
-        });
-        self.worlds.drop_timers(|(_, w)| w == id);
+        self.pending_events
+            .push(crate::kernel::world_events::of(UNLOADED, id, None));
         self.worlds.remove_world(id);
         self.worlds.forget_values(id);
         self.npcs.unload(id);

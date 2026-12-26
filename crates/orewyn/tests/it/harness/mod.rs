@@ -12,7 +12,6 @@ mod rays;
 mod scenarios;
 mod screens;
 mod sensors;
-mod structures;
 mod timers;
 mod timing;
 mod vanilla_data;

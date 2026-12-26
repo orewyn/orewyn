@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::RegionKey;
 use crate::plugin::{DecisionKind, EventDef, Manifest, PluginId, WorldSelect};
 
 use crate::kernel::events::state::Core;
@@ -15,17 +14,13 @@ pub struct PluginSlot {
     pub manifest: Manifest,
     /// The running plugin, native or WebAssembly.
     pub instance: Box<dyn PluginInstance>,
-    /// What the copy has been sent.
+    /// What the plugin has been sent.
     pub(crate) state: QueryState,
     /// Traps so far.
     pub(crate) traps: u32,
     /// Whether the plugin still runs.
     pub(crate) on: bool,
-    /// The world of this copy; `None` at instance scope.
-    pub(crate) world: Option<String>,
-    /// The region of this copy; `None` below region scope.
-    pub(crate) region: Option<RegionKey>,
-    /// The worlds that the plugin sees. A world copy sees its own.
+    /// The worlds that the plugin sees.
     pub(crate) select: WorldSelect,
 }
 
@@ -39,24 +34,20 @@ impl PluginSlot {
             state: QueryState::default(),
             traps: 0,
             on: true,
-            world: None,
-            region: None,
             select: WorldSelect::All,
         }
     }
 
-    /// Limits an instance-scope plugin to the worlds that match.
+    /// Limits the plugin to the worlds that match.
     #[must_use]
     pub fn selecting(mut self, select: WorldSelect) -> Self {
         self.select = select;
         self
     }
 
-    /// Whether this copy sees a world: its own, or any selected world.
+    /// Whether the plugin is enabled in a world.
     pub(crate) fn sees(&self, world: &str) -> bool {
-        self.world
-            .as_deref()
-            .map_or_else(|| self.select.selects(world), |w| w == world)
+        self.select.selects(world)
     }
 
     /// The plugin ID.
@@ -95,16 +86,9 @@ impl PluginSlot {
             .is_some_and(|sub| sub.react || def.fields.is_empty())
     }
 
-    /// Whether this copy gets an event: an event with no world reaches
-    /// instance-scope copies only, an event of a world reaches the copies of
-    /// that world, and a region copy gets the events of its region only.
+    /// Whether the plugin gets an event: every event with no world, and the events of the
+    /// worlds where it is enabled.
     pub(crate) fn sees_event(&self, def: &EventDef, core: &Core) -> bool {
-        if !def.world {
-            return self.world.is_none();
-        }
-        match self.region {
-            Some(r) => self.world.as_deref() == Some(core.world.as_str()) && core.region == Some(r),
-            None => self.sees(&core.world),
-        }
+        !def.world || self.sees(&core.world)
     }
 }

@@ -28,7 +28,6 @@ fn a_scenario_keeps_its_players_across_a_reload_and_each_run_starts_without_them
         .keep_players()
         // Between `set` and the reads that follow.
         .reload_at(7)
-        .at_every_declared_scope()
         .assert(|view| {
             assert_eq!(
                 view.messages("alice"),

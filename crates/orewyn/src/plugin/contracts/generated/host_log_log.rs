@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[("write", false)],
+    functions: &["write"],
 };
 
 /// The contract `host:log/log`.

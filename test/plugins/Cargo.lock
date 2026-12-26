@@ -405,6 +405,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-napper"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-paths"
 version = "0.0.2"
 dependencies = [
@@ -451,20 +458,6 @@ name = "orewyn-test-recipes"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
-]
-
-[[package]]
-name = "orewyn-test-region-caller"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
-]
-
-[[package]]
-name = "orewyn-test-region-hooks"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
 ]
 
 [[package]]
@@ -581,13 +574,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-test-structures"
-version = "0.0.2"
-dependencies = [
- "orewyn-sdk",
-]
-
-[[package]]
 name = "orewyn-test-telemetry"
 version = "0.0.2"
 dependencies = [
@@ -613,13 +599,6 @@ name = "orewyn-test-timers-idle"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
-]
-
-[[package]]
-name = "orewyn-test-unroutable"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
 ]
 
 [[package]]

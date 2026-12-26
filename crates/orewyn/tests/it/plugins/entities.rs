@@ -9,7 +9,6 @@ use crate::structure_blocks::{press, screen};
 use std::time::Duration;
 
 use common::building::{joined, place, providers, world};
-use common::clients::SCOPES;
 use common::lists::Lists;
 use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, entity_kind, join, seen};
@@ -18,13 +17,8 @@ use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStruct
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
-fn package(scope: &str) -> Dir {
-    let dir = plugins::package_of("orewyn_test_entities");
-    if scope.is_empty() {
-        dir
-    } else {
-        dir.set("test:entities", scope)
-    }
+fn package() -> Dir {
+    plugins::package_of("orewyn_test_entities")
 }
 
 /// The messages up to and with `last`.
@@ -42,53 +36,48 @@ async fn until(client: &mut TestClient, last: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
-    for scope in SCOPES {
-        let instance = plugins::start(&package(scope), TWO_WORLDS).await;
-        let (mut watcher, _) = join(&instance, "Bob").await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let (said, seen) = tokio::join!(
-            until(&mut ann, "read nothing None"),
-            watcher.others_for(Duration::from_secs(3))
-        );
-        for line in [
-            "spawn ok",
-            "attach ok",
-            "`player` is not an entity type that a plugin can spawn",
-            "entity 1 is in this world already",
-            "no entity 9 in this world",
-            "`test:other` is not a component that this plugin defines",
-            "`test:mark` has 4 bytes, not 3",
-            "orewyn:world/entity-spawned armor_stand test:entities 1 [2.5, 64.0, 0.5]",
-            "the query has the entity",
-            "read armor_stand [2.5, 64.0, 0.5] [90.0, 0.0] Some([1, 2, 3, 4])",
-            "teleport ok",
-            "detach ok",
-            "read armor_stand [2.5, 64.0, 3.5] [180.0, 0.0] None",
-            "remove ok",
-            "orewyn:world/entity-removed armor_stand test:entities 1 [2.5, 64.0, 3.5]",
-            "read nothing None",
-        ] {
-            assert!(said.iter().any(|m| m == line), "{scope}: {line}: {said:?}");
-        }
-
-        let seen = seen.unwrap();
-        let spawned = seen.iter().find_map(|o| match o {
-            Other::Spawned { id, position, .. } if *position == (2.5, 64.0, 0.5) => Some(*id),
-            _ => None,
-        });
-        let id = spawned.unwrap();
-        assert!(
-            seen.iter()
-                .any(|o| matches!(o, Other::Moved { id: moved, position, .. }
-                    if *moved == id && *position == (2.5, 64.0, 3.5))),
-            "{scope}: {seen:?}"
-        );
-        assert!(
-            seen.contains(&Other::Removed(vec![id])),
-            "{scope}: {seen:?}"
-        );
-        instance.shutdown().await;
+    let instance = plugins::start(&package(), TWO_WORLDS).await;
+    let (mut watcher, _) = join(&instance, "Bob").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (said, seen) = tokio::join!(
+        until(&mut ann, "read nothing None"),
+        watcher.others_for(Duration::from_secs(3))
+    );
+    for line in [
+        "spawn ok",
+        "attach ok",
+        "`player` is not an entity type that a plugin can spawn",
+        "entity 1 is in this world already",
+        "no entity 9 in this world",
+        "`test:other` is not a component that this plugin defines",
+        "`test:mark` has 4 bytes, not 3",
+        "orewyn:world/entity-spawned armor_stand test:entities 1 [2.5, 64.0, 0.5]",
+        "the query has the entity",
+        "read armor_stand [2.5, 64.0, 0.5] [90.0, 0.0] Some([1, 2, 3, 4])",
+        "teleport ok",
+        "detach ok",
+        "read armor_stand [2.5, 64.0, 3.5] [180.0, 0.0] None",
+        "remove ok",
+        "orewyn:world/entity-removed armor_stand test:entities 1 [2.5, 64.0, 3.5]",
+        "read nothing None",
+    ] {
+        assert!(said.iter().any(|m| m == line), "{line}: {said:?}");
     }
+
+    let seen = seen.unwrap();
+    let spawned = seen.iter().find_map(|o| match o {
+        Other::Spawned { id, position, .. } if *position == (2.5, 64.0, 0.5) => Some(*id),
+        _ => None,
+    });
+    let id = spawned.unwrap();
+    assert!(
+        seen.iter()
+            .any(|o| matches!(o, Other::Moved { id: moved, position, .. }
+                    if *moved == id && *position == (2.5, 64.0, 3.5))),
+        "{seen:?}"
+    );
+    assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
+    instance.shutdown().await;
 }
 
 /// The line that the plugin says about the entity that it kept.
@@ -107,7 +96,7 @@ async fn kept(client: &mut TestClient) -> String {
 async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(&dir.path().join("world")));
-    let plugins_dir = package("");
+    let plugins_dir = package();
     let config = plugins::config(&plugins_dir, &extra);
     let flat = providers("stone");
     let start = || Instance::start_full(&config, Vec::new(), None, &flat);
@@ -135,7 +124,7 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
     let dir = tempfile::tempdir().unwrap();
     let lists = Lists::new("structure-plugin-entity");
     let extra = lists.toml() + &world("creative", 0.5, Some(&dir.path().join("world")));
-    let plugins_dir = package("");
+    let plugins_dir = package();
     let config = plugins::config(&plugins_dir, &extra);
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
@@ -175,7 +164,7 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
 
 #[tokio::test]
 async fn a_removed_plugin_takes_its_entities_along() {
-    let dir = package(SCOPES[1]);
+    let dir = package();
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (_ann, _) = join(&instance, "Ann").await;
@@ -200,7 +189,7 @@ async fn a_removed_plugin_takes_its_entities_along() {
 #[tokio::test]
 async fn an_entity_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
     let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
-    let instance = plugins::start(&package(SCOPES[1]), &limit).await;
+    let instance = plugins::start(&package(), &limit).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     watcher

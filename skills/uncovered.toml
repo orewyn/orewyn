@@ -2,3 +2,7 @@
 # [[uncovered]]
 # item = "name"
 # reason = "why no skill needs it"
+
+[[uncovered]]
+item = "`scaling`"
+reason = "the table is gone and only read to refuse it with a message"

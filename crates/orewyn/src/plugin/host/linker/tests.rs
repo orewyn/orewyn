@@ -17,8 +17,6 @@ use crate::plugin::host::host_api;
 fn worlds(handles: &SharedHandles) -> Arc<Worlds> {
     let limits = WorldLimits {
         max_worlds: 1,
-        bus_payload: 0,
-        bus_per_tick: 0,
         entities: 1024,
     };
     Arc::new(Worlds::new(
@@ -80,8 +78,6 @@ fn a_write_function_is_refused_under_the_read_contract() {
     let worlds = worlds(&handles);
     let caller = Caller {
         plugin: "test:reader".to_owned(),
-        world: None,
-        region: 0,
         components: std::collections::BTreeMap::default(),
     };
     let text = |s: &str| Value::Str(s.to_owned());

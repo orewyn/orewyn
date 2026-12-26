@@ -44,7 +44,7 @@ async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: &str) {
 #[tokio::test]
 async fn a_plugin_keeps_blocks_as_they_are() {
     logs::capture();
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let text = format!(
         "{}[tick]\nrandom-tick-speed = 1000\n",
         world("creative", 0.5, None)
@@ -100,7 +100,7 @@ async fn a_plugin_keeps_blocks_as_they_are() {
 #[tokio::test]
 async fn a_plugin_keeps_concrete_powder_that_falls_or_is_moved_into_water() {
     logs::capture();
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

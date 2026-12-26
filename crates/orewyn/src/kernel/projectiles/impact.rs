@@ -9,7 +9,6 @@ use crate::kernel::entity_acts::{Asking, Intent, PROJECTILE_HIT};
 use crate::kernel::events::wire::{EntityAct, Impact};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::RegionKey;
 
 /// What a hit is on.
 #[derive(Debug, Clone, Copy)]
@@ -95,15 +94,6 @@ impl State {
             intent: Intent::Impact(Box::new(impacted)),
             loot: Vec::new(),
         })
-    }
-
-    /// The region of the projectile of a waiting hit.
-    pub(crate) fn impact_region(&self, world: &str, intent: &Intent) -> Option<RegionKey> {
-        let Intent::Impact(impacted) = intent else {
-            return None;
-        };
-        let Impacted::Shot { shot, .. } = &**impacted;
-        self.region_at_point(world, shot.flight.position)
     }
 
     /// Does what the hit does, to what is still there.

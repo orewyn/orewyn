@@ -1,10 +1,14 @@
 //! What the client's entity ID stands for, as plugins learn it.
 
 use crate::kernel::boat::Boats;
+use crate::kernel::entities::{kind_size, target_size};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::{HitTarget, TargetEntity};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+/// The width and height of a standing player.
+const PLAYER_NPC: [f64; 2] = [0.6, 1.8];
 
 impl State {
     /// The player or entity that `player` hits or uses, by its kernel ID. `None` for what
@@ -34,8 +38,11 @@ impl State {
     pub(crate) fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
         let e = self.entities.all.get(&id).filter(|e| e.world() == world)?;
         let owner = e.owner.as_ref();
+        let kind = e.kind.info()?.name;
+        let (width, height) = target_size(kind, e).unwrap_or_default();
         Some(TargetEntity {
-            kind: e.kind.info()?.name.to_owned(),
+            size: [width, height],
+            kind: kind.to_owned(),
             plugin: owner.map(|k| k.plugin.clone()).unwrap_or_default(),
             number: owner.map_or(0, |k| k.number),
             uuid: e.uuid.as_u128(),
@@ -64,11 +71,14 @@ impl State {
             .keyed(world)
             .find(|(_, _, uuid, _)| self.tracking.npcs.id(*uuid) == Some(id))?;
         let kind = npc.look.form.kind.and_then(|k| EntityKind(k).info());
+        let body = vanilla(kind.map_or("player", |k| k.name), npc.position);
         Some(TargetEntity {
             plugin: plugin.to_owned(),
             number,
             uuid: uuid.as_u128(),
-            ..vanilla(kind.map_or("player", |k| k.name), npc.position)
+            // An NPC that looks like a player has the box of a standing one.
+            size: kind.map_or(PLAYER_NPC, |_| body.size),
+            ..body
         })
     }
 }
@@ -81,5 +91,6 @@ pub(super) fn vanilla(kind: &str, position: [f64; 3]) -> TargetEntity {
         number: 0,
         uuid: 0,
         position,
+        size: kind_size(kind).map_or([0.0; 2], <[f64; 2]>::from),
     }
 }

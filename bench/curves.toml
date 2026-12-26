@@ -18,9 +18,6 @@ allocation = 25.0
 time = 200.0
 memory = 200.0
 
-[scenario."core:bus-messages"]
-default = "linear"
-
 [scenario."core:chat-fanout"]
 default = "linear"
 # The players join at one spot, so each is shown to all the others (ADR 0200).
@@ -93,24 +90,6 @@ default = "linear"
 default = "linear"
 packets-out = "quadratic"
 
-[scenario."core:regions-w1"]
-default = "linear"
-
-[scenario."core:regions-w2"]
-default = "linear"
-
-[scenario."core:regions-w4"]
-default = "linear"
-
-[scenario."core:regions-w8"]
-default = "linear"
-
-[scenario."core:region-overhead-instance"]
-default = "linear"
-
-[scenario."core:region-overhead-region"]
-default = "linear"
-
 [scenario."core:region-map-clustered"]
 default = "linear"
 # Every player stands in every other's view, so each move goes to every
@@ -123,9 +102,6 @@ default = "linear"
 [scenario."core:region-merge-split"]
 default = "linear"
 
-[scenario."core:region-calls"]
-default = "linear"
-
 # Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker
 # ([ADR 0400](docs/adr/0400-a-generator-copy-for-each-worker.md)). New chunks per second grow with
 # the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
@@ -133,15 +109,7 @@ default = "linear"
 [scenario."world:explore"]
 default = "linear"
 
-# The same flight on `vanilla:overworld`. More than a few players ask for more than 4 cores make;
-# that holds back the chunks and not the ticks.
-[scenario."world:explore-vanilla"]
-default = "linear"
-
 [scenario."world:join-burst"]
-default = "linear"
-
-[scenario."world:explore-nether"]
 default = "linear"
 
 # A save writes each changed chunk once, so its cost follows the changed chunks.

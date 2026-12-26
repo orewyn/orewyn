@@ -7,7 +7,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::greeter_provider::exports::orewyn::plugin::entry::{
-    Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest as Entry, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::greeter_provider::exports::test::greeter::api::{
     Guest as Api, PlayerHandle,
@@ -26,7 +26,7 @@ impl Entry for Provider {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

@@ -10,7 +10,6 @@ use crate::kernel::combat::DamageKind;
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, Datum, LifeCall};
-use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -120,12 +119,6 @@ impl State {
             .into_iter()
             .filter_map(|(event, player, killer, text)| {
                 let world = self.members.get(&player)?.clone();
-                let at = self.parts.positions.get(&player).map(Position::block);
-                let region = at.and_then(|[x, _, z]| {
-                    #[expect(clippy::cast_possible_truncation, reason = "a block position")]
-                    let (x, z) = (x.floor() as i32, z.floor() as i32);
-                    self.parts.region_at(&world, x, z)
-                });
                 let player = self.handles.ensure(player);
                 let call = if event == DEATH {
                     let keep_inventory = self.rules_of(&world).bool(KEEP_INVENTORY);
@@ -141,7 +134,6 @@ impl State {
                 Some(New {
                     event: event.to_owned(),
                     world,
-                    region,
                     body: Body::Life(call),
                     reply: None,
                 })

@@ -23,13 +23,13 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("set", true),
-        ("give", true),
-        ("take", true),
-        ("clear", true),
-        ("select", true),
-        ("set-container", true),
-        ("clear-container", true),
+        "set",
+        "give",
+        "take",
+        "clear",
+        "select",
+        "set-container",
+        "clear-container",
     ],
 };
 
