@@ -87,6 +87,16 @@ impl State {
 
     /// The name of an entity, as chat and `name=` have it.
     pub(in crate::kernel) fn entity_name(&self, id: EntityId) -> String {
+        let named = self
+            .entities
+            .all
+            .get(&id)
+            .and_then(crate::kernel::entities::Entity::custom_name);
+        if let Some(name) = named {
+            // `ponytail:` the words of the name, without its colour and style. Upgrade path:
+            // a `Text` in the death message and the command feedback.
+            return name.to_plain();
+        }
         match self.entities.all.get(&id).and_then(|e| e.kind.info()) {
             // `ponytail:` the ID in words, not the translated name of the item or the mob.
             // Upgrade path: a translatable span.

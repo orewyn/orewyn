@@ -180,3 +180,58 @@ interface write {
   /// Ends all outlines that this plugin gave the entity.
   clear-outline-for-all: func(target: world-handle, number: u32) -> result<_, string>;
 }
+
+/// Acts on any entity, a player or not, whoever spawned it, named by its UUID as
+/// a selector gives it. Needs the permission `host:entities/any`. Each call
+/// applies after the plugin calls of this tick, in the order asked, and does
+/// nothing when no entity has the UUID by then. NPCs and the placed entities of
+/// `read.placed` are not found this way.
+///
+/// orewyn:contract host
+interface any {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`. A
+  /// player who is dead stays dead where they are.
+  teleport: func(uuid: string, target: world-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
+
+  /// Turns the entity to `yaw` and `pitch` where it is.
+  turn: func(uuid: string, yaw: f32, pitch: f32) -> result<_, string>;
+
+  /// Takes the entity away, without drops. A player stays.
+  remove: func(uuid: string) -> result<_, string>;
+
+  /// Kills a player or a mob by `generic_kill`, so that it drops what it has.
+  /// Anything else is removed.
+  kill: func(uuid: string) -> result<_, string>;
+
+  /// Hurts a player or a mob by `amount`, above 0 and at most 1024, of a damage
+  /// type such as `minecraft:magic`, as any hurt. An unknown type hurts nothing.
+  damage: func(uuid: string, kind: string, amount: f32) -> result<_, string>;
+
+  /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9.
+  push: func(uuid: string, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// Gives a player or a mob a status effect, as `host:players/change.add-effect`.
+  add-effect: func(uuid: string, effect: string, amplifier: u32, duration: s32, particles: bool) -> result<_, string>;
+
+  /// Takes a status effect away from a player or a mob.
+  remove-effect: func(uuid: string, effect: string) -> result<_, string>;
+
+  /// Takes every status effect away from a player or a mob.
+  clear-effects: func(uuid: string) -> result<_, string>;
+
+  /// Sets the base value of an attribute, with the names and ranges of
+  /// `host:players/change.set-attribute`, until it is reset or the entity
+  /// unloads. A mob heeds `max_health`, `jump_strength` and `step_height`.
+  set-attribute: func(uuid: string, name: string, value: f64) -> result<_, string>;
+
+  /// Gives an attribute its vanilla base value again.
+  reset-attribute: func(uuid: string, name: string) -> result<_, string>;
+
+  /// Sets what a player or a mob holds and wears. `items` are entries of
+  /// `orewyn_world::item_stacks`, where the slot is main hand, off hand, feet,
+  /// legs, chest or head, 0 to 5, and a count of 0 empties it. Slots without an
+  /// entry keep what they have.
+  equip: func(uuid: string, items: list<u8>) -> result<_, string>;
+}

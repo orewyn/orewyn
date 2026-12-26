@@ -1,4 +1,4 @@
-# ADR-0642. Refusals escape the strings of a manifest
+# ADR-0643. Refusals escape the strings of a manifest
 
 ## Context
 

@@ -12,8 +12,8 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR-0005](../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 40] = [
-    ("config", &["toml_error"]),
+pub(super) const MODULES: [ModuleRule; 41] = [
+    ("config", &["secret", "toml_error"]),
     (
         "edge",
         &[
@@ -78,7 +78,7 @@ pub(super) const MODULES: [ModuleRule; 40] = [
     ("model", &["telemetry", "wire"]),
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
-    ("net::auth", &["telemetry"]),
+    ("net::auth", &["secret", "telemetry"]),
     // The link knows no message meaning; from the transport it takes the places
     // of a listener
     // ([ADR-0145](../../../docs/adr/ADR-0145-the-link-crate.md)).
@@ -134,6 +134,8 @@ pub(super) const MODULES: [ModuleRule; 40] = [
             "version",
         ],
     ),
+    // Text that `Debug` never shows.
+    ("secret", &[]),
     ("storage::file", &[]),
     ("storage::json", &["wire", "storage::upgrade"]),
     ("storage::upgrade", &["model", "wire", "storage::json"]),

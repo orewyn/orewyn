@@ -53,6 +53,8 @@ pub(crate) struct Entity {
     pub living: Option<Box<Mover>>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<Natural>,
+    /// The `max_health` that a plugin set, until the entity unloads.
+    pub max_health: Option<f32>,
     /// What it holds and wears; `None` for a mob that neither does nor picks up.
     pub gear: Option<Box<Gear>>,
     /// What storage gave that the kernel does not run, to be written back.
@@ -128,6 +130,7 @@ impl Entity {
                 .and_then(|k| walker(k.name, position))
                 .map(Box::new),
             natural: None,
+            max_health: None,
             gear: None,
             kept: None,
             head: None,

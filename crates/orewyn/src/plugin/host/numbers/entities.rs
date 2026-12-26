@@ -1,15 +1,16 @@
 //! Where the entities and the NPCs of a plugin are and go.
 
-use crate::kernel::{EntityChange, EntityView, Sender, Worlds};
-use crate::plugin::contracts::ContractError;
+use crate::kernel::{Act, EntityChange, EntityView, Sender, Worlds};
+use crate::plugin::contracts::{ContractError, Handle};
 use orewyn_shared::world::db;
 use orewyn_shared::world::mobs::{EntityMove, EntityPlace};
 use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{body, kind, living_kind, placed};
+use crate::plugin::host::host_entities::{any, body, kind, living_kind, placed};
 use crate::plugin::host::host_npcs::{npc, pose};
+use crate::plugin::host::host_players;
 
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
@@ -162,6 +163,44 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }
         _ => return None,
     })
+}
+
+/// `host:entities/any`.
+pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    type Teleport = (String, Id, f64, f64, f64, f32, f32);
+    Some(match import.function {
+        "teleport" => import.answer(|call, (uuid, w, x, y, z, yaw, pitch): Teleport| {
+            let (position, rotation) = pose([x, y, z], [yaw, pitch])?;
+            let place = Act::Place {
+                world: None,
+                position,
+                rotation,
+            };
+            act(call, &uuid, Some(handle(w)), place)
+        }),
+        "turn" => import.answer(|call, (uuid, yaw, pitch): (String, f32, f32)| {
+            let (_, rotation) = pose([0.0; 3], [yaw, pitch])?;
+            act(call, &uuid, None, Act::Turn(rotation))
+        }),
+        "damage" => import.answer(|call, (uuid, kind, amount): (String, String, f32)| {
+            let hurt = Act::Body(host_players::damage(&kind, amount)?);
+            act(call, &uuid, None, hurt)
+        }),
+        "push" => import.answer(|call, (uuid, x, y, z): (String, f64, f64, f64)| {
+            let push = Act::Body(host_players::set_velocity([x, y, z])?);
+            act(call, &uuid, None, push)
+        }),
+        "set-attribute" => import.answer(|call, (uuid, name, value): (String, String, f64)| {
+            let set = Act::Body(host_players::set_attribute(&name, value)?);
+            act(call, &uuid, None, set)
+        }),
+        _ => return None,
+    })
+}
+
+fn act(call: &Call<'_>, uuid: &str, to: Option<Handle>, act: Act) -> Result<(), ContractError> {
+    let (worlds, by) = call.by();
+    any::ask(worlds, &by, uuid, to, act)
 }
 
 /// `host:npcs/write`.

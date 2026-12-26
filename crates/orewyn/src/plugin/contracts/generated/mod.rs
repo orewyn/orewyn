@@ -18,6 +18,7 @@ pub mod host_data_write;
 pub mod host_database_query;
 pub mod host_dialogs_write;
 pub mod host_display_write;
+pub mod host_entities_any;
 pub mod host_entities_read;
 pub mod host_entities_write;
 pub mod host_http_send;
@@ -83,6 +84,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_database_query::INFO,
     host_dialogs_write::INFO,
     host_display_write::INFO,
+    host_entities_any::INFO,
     host_entities_read::INFO,
     host_entities_write::INFO,
     host_http_send::INFO,

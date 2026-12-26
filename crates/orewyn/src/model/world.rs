@@ -41,11 +41,9 @@ pub enum PlayerCommand {
         /// The bytes of the plugin that sends it.
         data: Vec<u8>,
     },
-    /// Show another world: the respawn sequence
-    /// ([ADR-0032](../../docs/adr/ADR-0032-respawn-sequence-for-a-world-change.md)).
+    /// Show another world ([ADR-0032](../../docs/adr/ADR-0032-respawn-sequence-for-a-world-change.md)).
     Respawn(WorldInfo),
-    /// Bring a dead player back at a spawn point
-    /// ([ADR-0270](../../docs/adr/ADR-0270-death-and-respawn.md)).
+    /// Bring a dead player back ([ADR-0270](../../docs/adr/ADR-0270-death-and-respawn.md)).
     Revive {
         /// Where.
         world: WorldInfo,
@@ -112,6 +110,8 @@ pub enum PlayerCommand {
         /// `[yaw, pitch]`, finite.
         rotation: [f32; 2],
     },
+    /// Turn the player to `[yaw, pitch]`, finite, where it is.
+    Turn([f32; 2]),
     /// The client's vehicle is put where the instance has it, after a move that it refused.
     MoveVehicle(crate::model::Steering),
     /// A new game mode and the abilities that go with it.

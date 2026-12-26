@@ -16,7 +16,7 @@ mod container;
 #[cfg(feature = "instance")]
 mod entity;
 #[cfg(feature = "instance")]
-pub(crate) use entity::{ItemEntity, SummonData};
+pub(crate) use entity::{CustomName, ItemEntity, SummonData};
 mod food;
 mod gear;
 mod hive;
