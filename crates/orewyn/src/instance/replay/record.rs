@@ -21,10 +21,12 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
         generation_threads: 0,
         ..config.regions
     };
-    // The deadlines are wall-clock time, so they decide no output that a replay can repeat.
+    // The deadlines are wall-clock time and the shared cache only saves work, so they decide no
+    // output that a replay can repeat.
     let limits = crate::config::PluginLimits {
         hard_deadline: std::time::Duration::ZERO,
         job_deadline: std::time::Duration::ZERO,
+        shared_cache_mib: 0,
         ..config.plugin_limits
     };
     let mut worlds = config.worlds.clone();

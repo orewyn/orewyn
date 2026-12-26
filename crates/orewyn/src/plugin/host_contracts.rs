@@ -24,6 +24,8 @@ pub const CLUSTER: &str = "host:cluster/services";
 
 /// The contract that the linker answers with the profile service.
 pub(crate) const PROFILES: &str = "host:profiles/lookup";
+/// The contract of the cache that the copies of a plugin share.
+pub(crate) const CACHE: &str = "host:cache/shared";
 /// The contract that the linker answers with the extracted vanilla data.
 pub(crate) const VANILLA_DATA: &str = "host:vanilla-data/files";
 /// The contract of the old chunks that a generator blends with.
@@ -70,6 +72,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:progress/read", "host:progress/read"),
     ("host:progress/write", "host:progress/write"),
     (REGISTRY, "host:registry/read"),
+    (CACHE, "host:cache/use"),
     (VANILLA_DATA, "host:vanilla-data/read"),
     (OLD_CHUNKS, "host:old-chunks/read"),
     ("host:templates/write", "host:templates/write"),
@@ -118,6 +121,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:placeholders/read"
             | "host:rays/query"
             | REGISTRY
+            | CACHE
             | VANILLA_DATA
             | OLD_CHUNKS
             | TELEMETRY

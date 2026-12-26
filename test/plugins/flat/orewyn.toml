@@ -8,6 +8,7 @@ kind = "foundation"
 [plugin.provides]
 "orewyn:world-gen/api" = "0.2"
 
-# The generator asks the host for the IDs of the block states it places.
+# The generator asks the host for the IDs of the block states it places, and its copies share
+# what they compute.
 [plugin.permissions]
-request = ["host:blocks/read"]
+request = ["host:blocks/read", "host:cache/use"]
