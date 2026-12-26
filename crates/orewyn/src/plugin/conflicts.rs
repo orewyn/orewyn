@@ -1,46 +1,62 @@
-//! Checks across plugins: components, commands and claimed blocks.
+//! Checks across plugins: components, commands, named permissions and claimed blocks.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::plugin::error::GraphError;
 use crate::plugin::events::HOST_COMPONENTS;
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::{BlockHook, Manifest};
 
-/// Fails if two plugins add the same command or define the same component, or a query names a component that nobody defines. The
-/// result does not depend on the order of `plugins`.
+/// The first name, in plugin-ID order, that two of the `sorted` plugins hold, with both.
+fn duplicate<'a, I: Iterator<Item = &'a String>>(
+    sorted: &[&'a Manifest],
+    names: impl Fn(&'a Manifest) -> I,
+) -> Option<(String, PluginId, PluginId)> {
+    let mut owners: BTreeMap<&str, &PluginId> = BTreeMap::new();
+    sorted.iter().find_map(|&m| {
+        names(m).find_map(|name| {
+            let first = owners.insert(name, &m.id)?;
+            Some((name.clone(), first.clone(), m.id.clone()))
+        })
+    })
+}
+
+/// Fails if two plugins add the same command, declare the same named permission or define the
+/// same component, or a query names a component that nobody defines. The result does not
+/// depend on the order of `plugins`.
 ///
 /// # Errors
 ///
 /// The first conflict in plugin-ID order.
-// complexity: 23, from before the limit (#1446)
 pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     let mut sorted: Vec<&Manifest> = plugins.to_vec();
     sorted.sort_by(|a, b| a.id.cmp(&b.id));
-    let mut components: BTreeMap<&str, &PluginId> = BTreeMap::new();
-    for m in &sorted {
-        for c in m.components.keys() {
-            if let Some(first) = components.insert(c, &m.id) {
-                return Err(GraphError::ComponentConflict {
-                    component: c.clone(),
-                    first: first.clone(),
-                    second: m.id.clone(),
-                });
-            }
-        }
+    if let Some((component, first, second)) = duplicate(&sorted, |m| m.components.keys()) {
+        return Err(GraphError::ComponentConflict {
+            component,
+            first,
+            second,
+        });
     }
-    let mut commands: BTreeMap<&str, &PluginId> = BTreeMap::new();
-    for m in &sorted {
-        for name in m.commands.keys() {
-            if let Some(first) = commands.insert(name, &m.id) {
-                return Err(GraphError::CommandConflict {
-                    command: name.clone(),
-                    first: first.clone(),
-                    second: m.id.clone(),
-                });
-            }
-        }
+    if let Some((command, first, second)) = duplicate(&sorted, |m| m.commands.keys()) {
+        return Err(GraphError::CommandConflict {
+            command,
+            first,
+            second,
+        });
     }
+    // The names that commands generate are in this table too, so no plugin sets their level.
+    if let Some((permission, first, second)) = duplicate(&sorted, |m| m.named_permissions.keys()) {
+        return Err(GraphError::PermissionConflict {
+            permission,
+            first,
+            second,
+        });
+    }
+    let components: BTreeSet<&str> = sorted
+        .iter()
+        .flat_map(|m| m.components.keys().map(String::as_str))
+        .collect();
     for m in &sorted {
         for q in m.queries.values() {
             let names = q
@@ -50,8 +66,8 @@ pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
                 .chain(&q.with)
                 .chain(&q.without);
             for c in names {
-                let known = HOST_COMPONENTS.iter().any(|(h, _)| h == c)
-                    || components.contains_key(c.as_str());
+                let known =
+                    HOST_COMPONENTS.iter().any(|(h, _)| h == c) || components.contains(c.as_str());
                 if !known {
                     return Err(GraphError::UnknownComponent {
                         plugin: m.id.clone(),

@@ -65,6 +65,19 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
+    /// Two plugins declare one named permission, or one declares the name that a command of
+    /// the other generates.
+    #[error(
+        "{first} and {second} both declare the permission `{permission}`; one plugin holds a name, so disable one of them"
+    )]
+    PermissionConflict {
+        /// The name.
+        permission: String,
+        /// The first plugin in ID order.
+        first: PluginId,
+        /// The other.
+        second: PluginId,
+    },
     /// A plugin requires a contract that no plugin provides.
     #[error("{plugin} requires the contract {contract}, but no plugin provides it")]
     Missing {
