@@ -60,6 +60,20 @@ fn every_scenario_has_expected_curves_and_a_schedule_at_every_size() {
 }
 
 #[test]
+fn the_benchmark_workflow_offers_every_scenario() {
+    let lib = Library::load(&root()).unwrap();
+    let workflow = root().join(".github/workflows/benchmark.yml");
+    let workflow = std::fs::read_to_string(workflow).unwrap();
+    // A scenario is the only list item there that is quoted.
+    let offered: Vec<&str> = workflow
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("- \"")?.strip_suffix('"'))
+        .collect();
+    let scenarios: Vec<&str> = lib.scenarios.keys().map(String::as_str).collect();
+    assert_eq!(offered, scenarios);
+}
+
+#[test]
 fn the_built_in_behaviours_are_the_files() {
     let lib = Library::load(&root()).unwrap();
     assert_eq!(orewyn::tools::bench::builtin::behaviours(), lib.behaviours);
