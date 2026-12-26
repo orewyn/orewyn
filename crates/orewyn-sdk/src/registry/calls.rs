@@ -4,8 +4,8 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::str::FromStr;
 
-use super::{BlockProperties, Food, ItemProperties};
-use crate::blocks::BlockState;
+use super::{BiomeClimate, BlockProperties, Food, ItemProperties};
+use crate::blocks::{BiomeId, BlockState};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::world::host::registry::read;
@@ -45,6 +45,15 @@ fn item_of(lines: &str) -> Option<ItemProperties> {
         max_stack: value(lines, "max-stack")?,
         max_damage: value(lines, "max-damage")?,
         food,
+    })
+}
+
+fn climate_of(lines: &str) -> Option<BiomeClimate> {
+    Some(BiomeClimate {
+        temperature: value(lines, "temperature")?,
+        frozen: value(lines, "frozen")?,
+        precipitation: value(lines, "precipitation")?,
+        increased_fire_burnout: value(lines, "increased-fire-burnout")?,
     })
 }
 
@@ -132,5 +141,32 @@ impl Ctx {
         value: &str,
     ) -> Result<BlockState, Error> {
         Ok(BlockState(read::with_property(state.0, property, value)?))
+    }
+
+    /// The biome of a name such as `minecraft:plains` or `plains`, as [`Ctx::biomes`] answers it.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such biome or the permission is missing.
+    pub fn biome_id(&mut self, name: &str) -> Result<BiomeId, Error> {
+        Ok(BiomeId(read::biome_id(name)?))
+    }
+
+    /// The name of a biome, with its namespace.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such biome or the permission is missing.
+    pub fn biome_name(&mut self, biome: BiomeId) -> Result<String, Error> {
+        Ok(read::biome_name(biome.0)?)
+    }
+
+    /// The climate of a biome.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such biome or the permission is missing.
+    pub fn biome_climate(&mut self, biome: BiomeId) -> Result<BiomeClimate, Error> {
+        climate_of(&read::biome_climate(biome.0)?).ok_or_else(unreadable)
     }
 }

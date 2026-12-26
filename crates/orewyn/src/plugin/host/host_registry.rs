@@ -1,4 +1,4 @@
-//! The host contract `host:registry/read`: the facts of blocks and items. They do not change
+//! The host contract `host:registry/read`: the facts of blocks, items and biomes. They do not change
 //! while the instance runs, so decide may read them
 //! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
 
@@ -14,7 +14,9 @@ pub(crate) fn call(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     let Some(facts) = worlds.facts() else {
-        return Err(failed("this instance has no block and item facts"));
+        return Err(failed(
+            "this instance has no facts of blocks, items and biomes",
+        ));
     };
     match (function, args) {
         ("block", [Value::U32(state)]) => facts.block(*state).map(Value::Str),
@@ -31,6 +33,9 @@ pub(crate) fn call(
         ("with-property", [Value::U32(state), Value::Str(property), Value::Str(value)]) => {
             facts.with_property(*state, property, value).map(Value::U32)
         }
+        ("biome-id", [Value::Str(name)]) => facts.biome_id(name).map(Value::U32),
+        ("biome-name", [Value::U32(id)]) => facts.biome_name(*id).map(Value::Str),
+        ("biome-climate", [Value::U32(id)]) => facts.biome_climate(*id).map(Value::Str),
         _ => return Err(bad(function)),
     }
     .map_err(failed)
