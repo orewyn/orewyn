@@ -24,7 +24,10 @@ pub struct MobBatch {
 
 /// What one mob senses besides what its batch holds. The fields are those of [`MobSenses`].
 #[derive(Debug, Clone, PartialEq, Default)]
-#[allow(clippy::struct_excessive_bools, reason = "independent facts, not a state")]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub struct MobSense {
     /// The host's number for the mob, which stays while it is loaded.
     pub number: u64,

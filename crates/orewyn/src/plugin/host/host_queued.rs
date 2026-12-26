@@ -85,7 +85,15 @@ pub(crate) fn ground(
             .ground_path(*world, query)
             .map(Value::Bytes)
             .map_err(failed),
-        ("block", [Value::Handle(world), Value::S32(x), Value::S32(y), Value::S32(z)]) => worlds
+        (
+            "block",
+            [
+                Value::Handle(world),
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+            ],
+        ) => worlds
             .ground_block(*world, [*x, *y, *z])
             .map(Value::U8)
             .map_err(failed),

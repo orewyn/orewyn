@@ -79,7 +79,10 @@ impl MobWorld for Ground {
 ///
 /// They are in the plugin's memory: after a trap the new copy starts them again.
 #[derive(Debug, Default)]
-#[cfg_attr(not(orewyn_worlds), expect(dead_code, reason = "only worlds have mobs"))]
+#[cfg_attr(
+    not(orewyn_worlds),
+    expect(dead_code, reason = "only worlds have mobs")
+)]
 pub struct Minds {
     calls: u64,
     minds: BTreeMap<u64, (u64, Box<dyn MobMind>)>,

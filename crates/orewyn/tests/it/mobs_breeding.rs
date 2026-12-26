@@ -75,8 +75,10 @@ const SCREAMING: u8 = 18;
 
 #[tokio::test]
 async fn two_screaming_goats_have_a_screaming_kid() {
-    let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
+    let config = world("survival", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann wheat 8");
@@ -106,8 +108,10 @@ async fn two_screaming_goats_have_a_screaming_kid() {
 }
 
 pub(crate) async fn have_a_baby(animal: &str, food: &str) {
-    let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
+    let config = world("survival", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("give Ann {food} 8"));
@@ -148,8 +152,10 @@ pub(crate) async fn have_a_baby(animal: &str, food: &str) {
 
 #[tokio::test]
 async fn two_chickens_that_are_fed_have_a_chick() {
-    let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
+    let config = world("survival", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann wheat_seeds 8");

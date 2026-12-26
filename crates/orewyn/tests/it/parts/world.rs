@@ -54,8 +54,10 @@ async fn without_sleep_a_bed_does_nothing() {
 
 #[tokio::test]
 async fn without_mobs_the_night_brings_none() {
-    let config = format!("{}{}", world("creative", 0.5, None), off(&["vanilla:mobs"]))
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
+    let config = format!("{}{}", world("creative", 0.5, None), off(&["vanilla:mobs"])).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     let instance = start(&config, "stone").await;
     instance.command("gamerule advance_time false");
     instance.command("time set midnight");

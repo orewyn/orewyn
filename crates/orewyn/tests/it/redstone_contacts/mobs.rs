@@ -9,7 +9,8 @@ use crate::common::building::{joined, passes, start, world};
 #[tokio::test]
 async fn others_see_a_mob_press_a_plate_and_tilt_a_big_dripleaf() {
     // Mobs stand on the blocks of worlds that move by vanilla's physics.
-    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
+    let config =
+        world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
     let instance = start(&config, "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;

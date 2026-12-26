@@ -59,7 +59,11 @@ impl MobMind for Walker {
 #[allow(clippy::cast_possible_truncation)]
 fn floor(v: f64) -> i32 {
     let whole = v as i32;
-    if f64::from(whole) > v { whole - 1 } else { whole }
+    if f64::from(whole) > v {
+        whole - 1
+    } else {
+        whole
+    }
 }
 
 #[orewyn::plugin]

@@ -130,8 +130,10 @@ pub fn has(sounds: &[String], sound: &str) -> bool {
 
 /// [`farm_with`] in a world with physics, which mobs need to act.
 pub async fn acting_farm(kind: &str, data: &str, tool: &str) -> Farm {
-    let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
+    let config = world("survival", 0.5, None).replace(
+        "generator",
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+    );
     Box::pin(farm_in(kind, data, tool, &config)).await
 }
 

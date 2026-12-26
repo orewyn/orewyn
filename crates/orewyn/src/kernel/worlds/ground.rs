@@ -38,7 +38,10 @@ impl Worlds {
         let found = self.with_path_world(&world, physics.as_deref(), |blocks| {
             SCRATCH.with_borrow_mut(|scratch| query::search(blocks, &wanted, scratch).0)
         });
-        Ok(found.flatten().map(|path| db::encode(&path)).unwrap_or_default())
+        Ok(found
+            .flatten()
+            .map(|path| db::encode(&path))
+            .unwrap_or_default())
     }
 
     /// What the block at `pos` is, as the bits of `host:mobs/ground`.

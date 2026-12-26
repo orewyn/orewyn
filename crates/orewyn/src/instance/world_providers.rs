@@ -55,7 +55,9 @@ pub(crate) fn chunked(
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
     let loads = |w: &crate::config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
+        w.generator.is_some()
+            || w.storage.is_some()
+            || w.lighting.is_some()
             || w.physics.is_some()
             || w.mobs.is_some()
     };

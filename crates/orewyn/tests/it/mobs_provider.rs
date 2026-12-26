@@ -73,7 +73,11 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     walk(&mut ann, &cows).await;
     let lines = common::logs::lines();
     let alerted = |l: &String| l.contains("the mind of a mob traps");
-    assert_eq!(lines.iter().filter(|l| alerted(l)).count(), sheep.len(), "{lines:#?}");
+    assert_eq!(
+        lines.iter().filter(|l| alerted(l)).count(),
+        sheep.len(),
+        "{lines:#?}"
+    );
     let trapped = |l: &&String| l.contains("trapped") || l.contains("the sheep saw a stick");
     assert!(lines.iter().filter(trapped).count() >= 10, "{lines:#?}");
     instance.command("clear Ann");

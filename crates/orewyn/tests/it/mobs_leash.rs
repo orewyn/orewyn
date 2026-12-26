@@ -67,7 +67,10 @@ fn x_of(seen: &[Other], wanted: i32) -> Option<f64> {
 /// A world with physics, whose chunks leave soon.
 fn config(dir: Option<&Path>) -> String {
     world("survival", 0.5, dir)
-        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator")
+        .replace(
+            "generator",
+            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
+        )
         .replace(
             "view-distance = 2\n",
             "view-distance = 2\nunload-delay = 10\n",
