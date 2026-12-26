@@ -1,6 +1,6 @@
 //! Serving and sending HTTP. To serve, the instance listens and hands your plugin the requests for
 //! `/<namespace>/<name>/...`; the plugin opens no socket. Needs the permission
-//! `host:http/serve`, a world-aware plugin world, instance scope and
+//! `host:http/serve`, a world-aware plugin world and
 //! `http.enabled` in the instance config.
 //!
 //! A request arrives at `#[orewyn::http]` in a tick. Answer it with

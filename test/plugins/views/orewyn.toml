@@ -1,0 +1,17 @@
+# Writes a block and says what it reads before and after, and keeps a view while the world
+# changes, for the tests of `host:views`.
+[[plugin]]
+id = "test:views"
+version = "0.1.0"
+kind = "extension"
+
+[plugin.permissions]
+request = [
+  "host:blocks/read",
+  "host:blocks/write",
+  "host:display/write",
+  "host:schedule/timers",
+  "host:views/read",
+  "host:worlds/read",
+  "host:worlds/manage",
+]

@@ -140,7 +140,7 @@ impl State {
 
     fn stands_on_spawn(&self, player: EntityId, world: &str) -> bool {
         let spawn = self.worlds.row(world).map(|r| r.spawn);
-        let at = self.parts.positions.get(&player);
+        let at = self.activity.positions.get(&player);
         spawn.zip(at).is_some_and(|((x, _, z), p)| {
             (p.x - x).abs() < f64::EPSILON && (p.z - z).abs() < f64::EPSILON
         })

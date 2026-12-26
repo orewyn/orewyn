@@ -6,6 +6,8 @@ use crate::kernel::{BoxMove, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use orewyn_shared::world::HeightmapKind;
 
+mod rain;
+
 /// The answer for a position in a chunk that is not loaded.
 const NONE: u32 = u32::MAX;
 /// The answer for a light level that is not known.
@@ -128,6 +130,11 @@ pub(crate) fn call(
                 .map(|v| v.unwrap_or(NO_LIGHT))
                 .collect(),
         )),
+        ("has-collision", [Value::U32(state)]) => worlds
+            .has_collision(&id, *state)
+            .map(Value::Bool)
+            .map_err(failed),
+        ("rain", [Value::Bytes(b)]) => rain::answer(worlds, world, &id, &ints::<3>(b)?),
         ("block-entities", [Value::Bytes(b)]) => worlds
             .block_entities_in(&id, &ints::<2>(b)?)
             .map(Value::Bytes)

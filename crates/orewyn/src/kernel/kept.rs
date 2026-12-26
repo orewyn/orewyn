@@ -40,10 +40,10 @@ impl State {
             if std::mem::take(&mut chunks.kept.moved) {
                 let (mut block, mut random) = (BTreeSet::new(), BTreeSet::new());
                 chunks.kept.ticking(&mut block, &mut random);
-                self.parts.keep(world, block.into_iter().map(section));
+                self.activity.keep(world, block.into_iter().map(section));
             }
         }
-        self.parts.retain_kept(|w| self.chunks.contains_key(w));
+        self.activity.retain_kept(|w| self.chunks.contains_key(w));
         if save {
             self.save_tickets();
         }

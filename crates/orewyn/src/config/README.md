@@ -16,7 +16,7 @@ Public API:
 
 Must not depend on: other orewyn crates, or any Java packet type.
 
-Since 0.0.3: the `[worlds]` table (`WorldSettings`) and `worlds` in a plugin's table.
+Since 0.0.3: the `[worlds]` table (`WorldSettings`).
 
 Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.
 
@@ -24,7 +24,7 @@ Since 0.0.5: the `[replay]` table (`record`, `path`, `full-outputs`; `ReplaySett
 
 Since 0.6.0 (in part): the `mode` key and the `[cluster]` table (`InstanceMode`, `Cluster`), see [the cluster guide](../../../../docs/guides/clusters.md).
 
-Since 0.0.6: the `[regions]` table (`merge-buffer-sections`, `split-delay-ticks`, `simulation-distance-chunks`) and the `[tick]` table (`workers`; `RegionSettings`).
+Since 0.0.6: the `[regions]` table (`simulation-distance-chunks`) and the `[tick]` table (`workers`; `RegionSettings`).
 
 `max-tick-time-ms` is the watchdog's limit ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 

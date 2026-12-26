@@ -13,10 +13,6 @@ pub struct KernelConfig {
     pub status_batch: usize,
     /// Traps before a plugin is disabled.
     pub traps_before_disable: u32,
-    /// Sections under which regions merge.
-    pub merge_buffer: u32,
-    /// Ticks that a gap lasts before its region splits.
-    pub split_delay: u64,
     /// Chunks around a player that keep sections active.
     pub simulation_distance: u32,
     /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
@@ -29,6 +25,8 @@ pub struct KernelConfig {
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
     pub save_interval: u64,
+    /// The most bytes that the view which a plugin keeps may alone hold.
+    pub view_memory: usize,
     /// The parts of vanilla survival that are on.
     pub parts: Parts,
 }
@@ -39,14 +37,13 @@ impl Default for KernelConfig {
             tick: Duration::from_millis(50),
             status_batch: 256,
             traps_before_disable: 3,
-            merge_buffer: 1,
-            split_delay: 600,
             simulation_distance: 2,
             random_tick_speed: 3,
             workers: 1,
             generation_threads: 0,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
+            view_memory: 64 << 20,
             parts: Parts::default(),
         }
     }

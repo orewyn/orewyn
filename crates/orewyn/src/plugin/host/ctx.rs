@@ -89,6 +89,8 @@ pub struct Ctx {
     pub(crate) started: std::time::Instant,
     /// The spans that this call has open.
     pub spans: crate::plugin::host::telemetry::OpenSpans,
+    /// The view that this call reads.
+    pub reading: crate::kernel::Reading,
     /// The blocks of the world that a claim call is for, only while it runs.
     pub level: Option<Box<crate::kernel::Level>>,
 }

@@ -31,8 +31,6 @@ pub struct Sources<'a> {
     pub packages: &'a [Package],
     /// The native foundations, by plugin ID.
     pub natives: BTreeMap<PluginId, Box<dyn NativeFoundation>>,
-    /// Where each enabled plugin is enabled.
-    pub placements: &'a BTreeMap<PluginId, crate::plugin::WorldSelect>,
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
     /// The plugins that may have the limits that their manifest asks for.
@@ -80,30 +78,23 @@ pub fn load(
             continue;
         };
         let load = tracing::info_span!("plugin.load", plugin.id = %id).entered();
-        let started =
-            match src.origins.get(id) {
-                Some(Origin::Wasm(n)) => {
-                    let c = compiled.entry(*n).or_insert_with(|| {
-                        let package = src.packages.get(*n).ok_or("its package is gone")?;
-                        compile(engine, package)
-                    });
-                    let select = src.placements.get(id);
-                    match c {
-                        Ok(c) => crate::plugin::host::start::wasm(&env, c, m, select).map(|w| {
-                            providers.insert(id.clone(), w.provider);
-                            w.slot
-                        }),
-                        Err(e) => Err(e.clone()),
-                    }
+        let started = match src.origins.get(id) {
+            Some(Origin::Wasm(n)) => {
+                let c = compiled.entry(*n).or_insert_with(|| {
+                    let package = src.packages.get(*n).ok_or("its package is gone")?;
+                    compile(engine, package)
+                });
+                match c {
+                    Ok(c) => crate::plugin::host::start::wasm(&env, c, m).map(|w| {
+                        providers.insert(id.clone(), w.provider);
+                        w.slot
+                    }),
+                    Err(e) => Err(e.clone()),
                 }
-                Some(Origin::Native) => native(src.natives.remove(id), m, registry).map(|slot| {
-                    match src.placements.get(id) {
-                        Some(select) => slot.selecting(select.clone()),
-                        None => slot,
-                    }
-                }),
-                None => Err("no code was found".to_owned()),
-            };
+            }
+            Some(Origin::Native) => native(src.natives.remove(id), m, registry),
+            None => Err("no code was found".to_owned()),
+        };
         drop(load);
         match started {
             Ok(slot) => slots.push(slot),

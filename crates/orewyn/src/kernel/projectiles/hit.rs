@@ -31,7 +31,7 @@ impl State {
         before: [f64; 3],
         target: Option<EntityId>,
     ) {
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         let at = shot.flight.position;
@@ -133,7 +133,7 @@ impl State {
         }) else {
             return;
         };
-        let Some(at) = self.parts.positions.get(&owner).copied() else {
+        let Some(at) = self.activity.positions.get(&owner).copied() else {
             return;
         };
         if unit(random) < f64::from(0.05_f32) {

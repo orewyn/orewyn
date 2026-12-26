@@ -16,7 +16,7 @@ const SOUL_BLOCKS: [&str; 2] = ["minecraft:soul_sand", "minecraft:soul_soil"];
 impl State {
     /// One tick of the boots of a player.
     pub(super) fn tick_footing(&mut self, player: EntityId) {
-        let Some(p) = self.parts.positions.get(&player).copied() else {
+        let Some(p) = self.activity.positions.get(&player).copied() else {
             return;
         };
         let worn = self.enchantments_in(player, EquipmentSlot::Feet);
@@ -78,7 +78,7 @@ impl State {
                 if dx.mul_add(dx, dz * dz) < radius * radius
                     && open
                     && editor.state(pos) == Some(water)
-                    && !self.parts.inside(&self.members, world, pos)
+                    && !self.activity.inside(&self.members, world, pos)
                 {
                     editor.set(pos, ice, true);
                     // It starts to melt.

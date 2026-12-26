@@ -46,7 +46,7 @@ impl BoxMove {
 }
 
 /// The physics of each world that has one, by world ID.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Physics(BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>);
 
 impl Physics {
@@ -66,7 +66,7 @@ impl fmt::Debug for Physics {
 
 /// The published chunks of one world. The last chunk is kept: the next block is mostly in it.
 pub(super) struct Published<'a> {
-    chunks: Option<&'a BTreeMap<ChunkPos, Arc<Chunk>>>,
+    chunks: Option<&'a imbl::OrdMap<ChunkPos, Arc<Chunk>>>,
     last: RefCell<Option<(ChunkPos, Option<&'a Chunk>)>>,
 }
 
@@ -104,6 +104,21 @@ impl Worlds {
         if let Ok(mut p) = self.physics.write() {
             *p = Physics(physics);
         }
+    }
+
+    /// Whether a state has a collision box in the physics of a world.
+    ///
+    /// # Errors
+    ///
+    /// A world without physics.
+    pub fn has_collision(&self, world: &str, state: u32) -> Result<bool, String> {
+        let physics = self
+            .physics
+            .read()
+            .map_err(|_| super::lock_err())?
+            .of(world);
+        let physics = physics.ok_or_else(|| format!("world `{world}` has no physics"))?;
+        Ok(!physics.boxes(state).is_empty())
     }
 
     /// The motion that is left of each move when the blocks of a world have stopped it.

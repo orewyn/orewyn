@@ -12,11 +12,12 @@ const DISABLE: [u32; 6] = [0, 5, 1, 2, 3, 4];
 
 /// Puts `stack` into `slot` of the equipment of the stand whose compound is `nbt`, which is
 /// empty for a stand that the running world made. Returns the stack and the compound in
-/// network NBT, or `None` where the stand keeps the slot shut.
+/// network NBT, or `None` where the stand keeps the slot shut to a hand.
 pub(in crate::storage::anvil) fn dress_stand(
     nbt: &[u8],
     slot: usize,
     stack: Option<&NbtCompound>,
+    by_hand: bool,
 ) -> Option<(Vec<u8>, Vec<u8>)> {
     let worn = stack.map(encode_to_vec).unwrap_or_default();
     if nbt.is_empty() {
@@ -27,7 +28,7 @@ pub(in crate::storage::anvil) fn dress_stand(
         Some(Nbt::Int(bits)) => bits.cast_unsigned(),
         _ => 0,
     };
-    if disabled & 1 << DISABLE.get(slot)? != 0 {
+    if by_hand && disabled & 1 << DISABLE.get(slot)? != 0 {
         return None;
     }
     let mut equipment = entity

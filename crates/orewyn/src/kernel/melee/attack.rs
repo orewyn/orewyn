@@ -81,7 +81,7 @@ impl State {
         (target, victim): (EntityId, &Living),
         since: Option<u64>,
     ) -> Option<Blow> {
-        let at = *self.parts.positions.get(&attacker)?;
+        let at = *self.activity.positions.get(&attacker)?;
         let on_ground = self.bodies.get(&attacker).is_some_and(|b| b.on_ground);
         let sprinting = self
             .bodies

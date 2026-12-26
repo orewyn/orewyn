@@ -124,7 +124,6 @@ type Out = Vec<TokenStream>;
 fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
     let res = quote!(::core::result::Result);
     let bytes = quote!(::orewyn::__private::Vec<u8>);
-    let entries = quote!(::orewyn::__private::Vec<::orewyn::hooks::StateEntry>);
     match role {
         "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
         "random_tick" => handlers.push(quote! { fn random_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { self.#name(ctx, level, at); } }),
@@ -140,6 +139,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
         "brew" => handlers.push(quote! { fn brew(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, ingredient: &::orewyn::items::Item, bottles: &[::core::option::Option<::orewyn::items::Item>; 3]) -> ::core::option::Option<::orewyn::blocks::Brewed> { self.#name(ctx, level, at, ingredient, bottles) } }),
         "enchant_offers" => handlers.push(quote! { fn enchant_offers(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, player: ::orewyn::handles::PlayerHandle, item: &::orewyn::items::Item, seed: u32) -> [::core::option::Option<::orewyn::blocks::EnchantOffer>; 3] { self.#name(ctx, level, at, player, item, seed) } }),
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { self.#name(ctx, name); } }),
+        "command_ran" => handlers.push(quote! { fn command_ran(&mut self, ctx: &mut ::orewyn::Ctx, ran: &::orewyn::cmd::Ran) { self.#name(ctx, ran); } }),
         "database" => handlers.push(quote! { fn database(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::db::Reply) { self.#name(ctx, reply); } }),
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { self.#name(ctx, request); } }),
         "http_reply" => handlers.push(quote! { fn http_reply(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::http::Reply) { self.#name(ctx, reply); } }),
@@ -154,7 +154,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
         "sensed" => handlers.push(quote! { fn sensed(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::sensors::Sensing) { self.#name(ctx, reply); } }),
         "fetched" => handlers.push(quote! { fn fetched(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::blocks::Fetched) { self.#name(ctx, reply); } }),
         "start" => handlers.push(quote! { fn start(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<(), ::orewyn::Error> { self.#name(ctx) } }),
-        "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#entries, ::orewyn::Error> { self.#name(ctx) } }),
-        _ => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, entries: #entries) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, entries) } }),
+        "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx) } }),
+        _ => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, state: #bytes) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, state) } }),
     }
 }

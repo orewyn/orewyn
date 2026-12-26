@@ -4,6 +4,7 @@
 
 mod display;
 mod entities;
+mod loot;
 mod players;
 mod rest;
 mod worlds;
@@ -78,8 +79,9 @@ impl Import<'_, '_> {
             let answer = if data.deciding && !read {
                 Err(host_api::read_only_error(&contract, &function))
             } else {
+                let view = read.then(|| data.reading.of(&worlds, &data.caller.plugin));
                 let call = Call {
-                    worlds: &worlds,
+                    worlds: view.as_deref().unwrap_or(&worlds),
                     caller: &data.caller,
                 };
                 body(&call, params)
@@ -109,6 +111,7 @@ pub(crate) fn link(
             worlds::worlds(import)
         }
         "host:blocks/write" => worlds::blocks(import),
+        "host:loot/tables" => loot::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" | "host:entities/write" => entities::entities(import),
         "host:npcs/write" => entities::npcs(import),

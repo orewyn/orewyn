@@ -6,6 +6,7 @@
 //! Upgrade path: both as the other projectiles get them.
 
 mod answers;
+mod bait;
 mod bite;
 mod flight;
 mod plugins;
@@ -21,7 +22,7 @@ use super::launch::{narrow, unit};
 use crate::kernel::combat::Enchant;
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -77,6 +78,8 @@ pub(super) struct Bobber {
     pending: Option<plugins::Pending>,
     /// What plugins refused that it hooks.
     passed: Vec<EntityId>,
+    /// What a plugin's bite brings up.
+    baited: Option<crate::model::Baited>,
 }
 
 /// A number from `min` to `max`.
@@ -114,7 +117,7 @@ impl State {
     fn cast(&mut self, player: EntityId, rod: &ItemStack, [yaw, pitch]: [f32; 2]) {
         let (Some(world), Some(at), Some(owner)) = (
             self.members.get(&player).cloned(),
-            self.parts.positions.get(&player).map(Position::block),
+            self.activity.positions.get(&player).map(Position::block),
             self.player_uuid(player),
         ) else {
             return;
@@ -159,7 +162,9 @@ impl State {
             random,
             pending: None,
             passed: Vec::new(),
+            baited: None,
         };
+        self.show_line(player, Some(&bobber));
         self.projectiles.bobbers.insert(player, bobber);
         self.raise_entity(SPAWNED, id);
         let name = "entity.fishing_bobber.throw";
@@ -181,7 +186,7 @@ impl State {
     /// Whether the player still holds the line: alive, near, and with a rod in a hand.
     fn holds_line(&mut self, player: EntityId, world: &str, hook: [f64; 3]) -> bool {
         let there = self.members.get(&player).is_some_and(|w| w == world);
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return false;
         };
         let far: f64 = at.iter().zip(hook).map(|(a, b)| (a - b).powi(2)).sum();
@@ -205,15 +210,15 @@ impl State {
             let Some(e) = self.entities.all.get(&bobber.entity) else {
                 continue;
             };
-            let (world, position, simulated) = (e.world.clone(), e.position, self.simulates(e));
-            if !self.holds_line(player, &world, position) {
+            let (world, position, simulated) = (e.world().clone(), e.position, self.simulates(e));
+            let gone = !self.holds_line(player, &world, position)
+                || simulated && !self.step_bobber(player, &world, &mut bobber);
+            if gone {
+                self.show_line(player, None);
                 self.remove_entity(bobber.entity);
                 continue;
             }
-            if simulated && !self.step_bobber(player, &world, &mut bobber) {
-                self.remove_entity(bobber.entity);
-                continue;
-            }
+            self.show_line(player, Some(&bobber));
             self.projectiles.bobbers.insert(player, bobber);
         }
     }

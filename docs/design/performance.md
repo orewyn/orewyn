@@ -76,6 +76,10 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 
 `orewyn-bench reaction <address>` joins two players to a running creative instance in offline mode (`spawn-protection = 0`), breaks blocks with one and times until the other sees them gone. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)).
 
+## The view that plugins read
+
+Publishing a view ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once. A kept view costs the tick a count of its chunks every 20 ticks.
+
 ## Measured unit costs (0.0.5)
 
 Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
@@ -342,6 +346,18 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
+
+### Entities that plugins read
+
+After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR i1591](../adr/i1591-publish-what-changed.md)). `cargo bench -p orewyn --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
+
+| Entities | That move each tick | Publishing before | Publishing after | Tick before | Tick after |
+|---|---|---|---|---|---|
+| 100 | 0 | 88 µs | 0.3 µs | 0.23 ms | 0.08 ms |
+| 10,000 | 0 | 9.7 ms | 1.7 µs | 20.0 ms | 9.2 ms |
+| 10,000 | 100 | 10.5 ms | 0.25 ms | 20.6 ms | 9.7 ms |
+
+The rest of the tick still grows with the entities that stand still, mostly in entity tracking, which builds its input from every entity each tick.
 
 ### A plugin that follows blocks
 

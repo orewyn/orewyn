@@ -25,6 +25,16 @@ pub struct Container {
     pub slots: Vec<(u8, Item)>,
 }
 
+/// Items packed one after another, as the host takes a list of them.
+#[cfg(orewyn_worlds)]
+pub(crate) fn packed_from(items: &[Item]) -> Result<Vec<u8>, crate::error::Error> {
+    let mut out = Vec::new();
+    for item in items {
+        crate::items::pack(&mut out, 0, Some(item))?;
+    }
+    Ok(out)
+}
+
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::vec::Vec;

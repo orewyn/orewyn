@@ -47,7 +47,7 @@ For state that every game instance shares. The provider is a normal provider who
 - Handle the error as a value: `orewyn::contracts::call(...)` turns "unavailable" (provider off) and "busy" (the provider is in a call) into an `Error`; never unwrap it.
 - A plugin cannot both provide and require one contract: that is a cycle and the start stops.
 - Two contracts with the same interface name need `orewyn::contract!("...@1.0" as name)`.
-- A plugin runs once, so one copy of the provider answers for every world. A call whose first world or player handle is in a world where the provider is not enabled (`worlds`) returns unavailable.
+- A plugin runs once, so one copy of the provider answers for every world.
 - Plugin-defined contracts register as exclusive today.
 
 ## Does not cover

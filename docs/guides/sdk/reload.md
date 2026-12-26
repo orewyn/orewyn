@@ -19,15 +19,13 @@ struct Counter {
 }
 
 impl StateHooks for Counter {
-    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
-        Ok(vec![StateEntry::instance(self.total.to_le_bytes().to_vec())])
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
+        Ok(self.total.to_le_bytes().to_vec())
     }
 
-    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, entries: Vec<StateEntry>) -> Result<(), Error> {
-        for entry in entries {
-            if let Ok(bytes) = <[u8; 4]>::try_from(entry.bytes.as_slice()) {
-                self.total = u32::from_le_bytes(bytes);
-            }
+    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, state: Vec<u8>) -> Result<(), Error> {
+        if let Ok(bytes) = <[u8; 4]>::try_from(state.as_slice()) {
+            self.total = u32::from_le_bytes(bytes);
         }
         Ok(())
     }
@@ -35,7 +33,7 @@ impl StateHooks for Counter {
 # let _ = Counter::default();
 ```
 
-In a `#[orewyn::handlers]` block the same methods carry `#[orewyn::save]` and `#[orewyn::restore]`. Entries are keyed by owner: the instance, a world, or a section of a world.
+In a `#[orewyn::handlers]` block the same methods carry `#[orewyn::save]` and `#[orewyn::restore]`. `save` returns the whole state as one list of bytes, and `restore` gets the same bytes, with the version that saved them. An empty list means that there is no state: the host then does not call `restore`.
 
 State that lives in components needs no hooks. [Timers](events.md#timers) need none either: the host keeps them, so the new code must understand the names that the old code scheduled. If you change a component's layout, write a migration ([plugins design](../../design/plugins.md)).
 

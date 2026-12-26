@@ -12,6 +12,7 @@ pub mod host_cache_shared;
 pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_cluster_services;
+pub mod host_commands_run;
 pub mod host_data_read;
 pub mod host_data_write;
 pub mod host_database_query;
@@ -55,6 +56,7 @@ pub mod host_structures_query;
 pub mod host_telemetry_write;
 pub mod host_templates_write;
 pub mod host_vanilla_data_files;
+pub mod host_views_read;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod orewyn_world_gen_api;
@@ -73,6 +75,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_clients_manage::INFO,
     host_clients_read::INFO,
     host_cluster_services::INFO,
+    host_commands_run::INFO,
     host_data_read::INFO,
     host_data_write::INFO,
     host_database_query::INFO,
@@ -116,6 +119,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_telemetry_write::INFO,
     host_templates_write::INFO,
     host_vanilla_data_files::INFO,
+    host_views_read::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     orewyn_world_gen_api::INFO,
@@ -142,6 +146,7 @@ pub fn provide_dynamic(
         "host:advancements/tree" => host_advancements_tree::provide_dynamic(reg, plugin, provider),
         "host:blocks/read" => host_blocks_read::provide_dynamic(reg, plugin, provider),
         "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
+        "host:commands/run" => host_commands_run::provide_dynamic(reg, plugin, provider),
         "host:data/read" => host_data_read::provide_dynamic(reg, plugin, provider),
         "host:data/write" => host_data_write::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
@@ -154,7 +159,6 @@ pub fn provide_dynamic(
         "host:inventory/write" => host_inventory_write::provide_dynamic(reg, plugin, provider),
         "host:jobs/run" => host_jobs_run::provide_dynamic(reg, plugin, provider),
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
-        "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:old-chunks/read" => host_old_chunks_read::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
@@ -186,6 +190,7 @@ pub fn provide_dynamic(
         "host:vanilla-data/files" => {
             host_vanilla_data_files::provide_dynamic(reg, plugin, provider)
         }
+        "host:views/read" => host_views_read::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/structures" => {
             orewyn_world_gen_structures::provide_dynamic(reg, plugin, provider)

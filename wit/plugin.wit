@@ -276,7 +276,7 @@ interface types {
     decide: list<batch>,
     react: list<reaction>,
     apply: option<apply-request>,
-    /// The world events of the worlds where the plugin is enabled, in order.
+    /// The world events of all worlds, in order.
     events: list<world-event>,
     /// The messages of the host since the last tick.
     messages: list<message>,
@@ -342,6 +342,7 @@ world world-plugin {
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;
   import host:schedule/timers@0.1.0;
+  import host:commands/run@0.1.0;
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
@@ -382,6 +383,7 @@ world world-plugin {
   import host:http/serve@0.1.0;
   import host:http/send@0.1.0;
   import host:instance/read@0.1.0;
+  import host:views/read@0.1.0;
   import host:data/read@0.1.0;
   import host:data/write@0.1.0;
   import host:placeholders/read@0.1.0;

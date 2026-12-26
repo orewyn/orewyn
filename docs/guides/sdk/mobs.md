@@ -69,7 +69,7 @@ let mut goals = GoalSelector::default();
 goals.add(1, Chase);
 ```
 
-`orewyn::mobs::brain` has memories, sensors, activities and schedules, for a mob whose behaviour depends on what it remembers. Both need a seeded random source for each mob, `orewyn::mobs::TickRandom`, so that a replay and every scope agree.
+`orewyn::mobs::brain` has memories, sensors, activities and schedules, for a mob whose behaviour depends on what it remembers. Both need a seeded random source for each mob, `orewyn::mobs::TickRandom`, so that a replay gives the same result.
 
 ## Move
 

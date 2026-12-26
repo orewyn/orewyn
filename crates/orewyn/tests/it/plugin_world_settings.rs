@@ -49,12 +49,7 @@ async fn read_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool)
 #[tokio::test]
 async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_world_settings")
-        .set("test:settings", "worlds = [\"orewyn:lobby\", \"test:*\"]")
-        .set(
-            "test:settings-watch",
-            "worlds = [\"orewyn:lobby\", \"test:*\"]",
-        );
+    let dir = plugins::package_of("orewyn_test_world_settings");
     let config = plugins::config(
         &dir,
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",

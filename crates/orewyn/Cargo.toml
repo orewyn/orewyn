@@ -22,6 +22,7 @@ java = ["net"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:arc-swap",
     "dep:async-trait",
     "dep:aws-lc-rs",
     "dep:base64",
@@ -30,6 +31,7 @@ instance = [
     "dep:http-body-util",
     "dep:hyper",
     "dep:hyper-util",
+    "dep:imbl",
     "dep:libm",
     "dep:opentelemetry-http",
     "dep:opentelemetry-otlp",
@@ -107,6 +109,7 @@ xxhash-rust = { workspace = true, features = ["xxh32", "xxh64"] }
 zstd = { workspace = true }
 
 aes = { workspace = true, optional = true }
+arc-swap = { workspace = true, optional = true }
 async-trait = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 base64 = { workspace = true, optional = true }
@@ -114,6 +117,7 @@ cfb8 = { workspace = true, optional = true }
 futures-util = { workspace = true, features = ["sink", "std"], optional = true }
 hkdf = { workspace = true, optional = true }
 hmac = { workspace = true, optional = true }
+imbl = { workspace = true, optional = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
 hyper-util = { workspace = true, features = ["tokio"], optional = true }

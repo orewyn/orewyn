@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use crate::config::{PluginLimits, PluginSettings};
 use crate::kernel::{KernelConfig, Worlds};
-use crate::model::WorldSet;
 use crate::plugin::PluginId;
 
 use crate::plugin::host::engine::HostEngine;
@@ -22,7 +21,6 @@ pub(crate) fn reload_context(
     engine: &Arc<HostEngine>,
     registry: &Arc<crate::kernel::Registry>,
     worlds: Arc<Worlds>,
-    world_set: &WorldSet,
     limits: PluginLimits,
     pipeline: &PipelineSettings<'_>,
     tx: crate::kernel::reload::ReloadSender,
@@ -32,7 +30,6 @@ pub(crate) fn reload_context(
         engine: Arc::clone(engine),
         registry: Arc::clone(registry),
         worlds,
-        world_set: world_set.clone(),
         limits,
         services: Arc::clone(&pipeline.services),
         settings: pipeline.reload,
@@ -83,14 +80,13 @@ pub(crate) fn kernel_config(
         tick,
         status_batch: 256,
         traps_before_disable: limits.traps_before_disable,
-        merge_buffer: pipeline.regions.merge_buffer_sections,
-        split_delay: pipeline.regions.split_delay_ticks,
         simulation_distance: pipeline.regions.simulation_distance_chunks,
         random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,
         generation_threads: pipeline.regions.generation_threads as usize,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,
+        view_memory: (limits.view_memory_mib as usize) << 20,
     }
 }
 
@@ -98,7 +94,6 @@ pub(crate) fn kernel_config(
 pub(crate) struct Start {
     pub(crate) manifests: Vec<crate::plugin::Manifest>,
     pub(crate) graph: crate::plugin::Resolved,
-    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
     pub(crate) providers: BTreeMap<PluginId, crate::plugin::host::start::Provider>,
     pub(crate) natives: std::collections::BTreeSet<PluginId>,
 }
@@ -130,7 +125,6 @@ pub(crate) fn live_of(
         natives: start.natives,
         hashes,
         graph: start.graph,
-        placements: start.placements,
         providers: start.providers,
     }
 }

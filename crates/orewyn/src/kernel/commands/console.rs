@@ -24,6 +24,8 @@ struct Waiting {
     reply: Option<oneshot::Sender<String>>,
     /// Whether its event is over.
     done: bool,
+    /// The operator level of who ran it.
+    level: u8,
     /// What the plugin said its result is.
     result: Option<i32>,
 }
@@ -43,7 +45,7 @@ pub(crate) struct Consoles {
 
 impl Consoles {
     /// Starts to collect what a plugin says to a command, and returns its number.
-    pub(super) fn open(&mut self, reply: Option<oneshot::Sender<String>>) -> u32 {
+    pub(super) fn open(&mut self, reply: Option<oneshot::Sender<String>>, level: u8) -> u32 {
         self.next = self.next.wrapping_add(1);
         self.waiting.push(Waiting {
             console: self.next,
@@ -51,8 +53,26 @@ impl Consoles {
             reply,
             done: false,
             result: None,
+            level,
         });
         self.next
+    }
+
+    /// The level of the command `console`, if it waits.
+    pub(super) fn level(&self, console: u32) -> Option<u8> {
+        let found = self.waiting.iter().find(|w| w.console == console);
+        found.map(|w| w.level)
+    }
+
+    /// Adds text that a command which `console` asked for said; the log has it already.
+    pub(super) fn add(&mut self, console: u32, text: &str) {
+        let found = self.waiting.iter_mut().find(|w| w.console == console);
+        if let Some(waiting) = found.filter(|w| w.said.len() + text.len() < MAX_ANSWER) {
+            if !waiting.said.is_empty() {
+                waiting.said.push('\n');
+            }
+            waiting.said.push_str(text);
+        }
     }
 
     /// Ends the command `console`: what its plugin said and the result it gave.
@@ -81,18 +101,12 @@ impl State {
             .any(|s| s.needs_player && s.syntax == *syntax)
     }
 
-    /// The world of a command with no player: the default world if the plugin is enabled
-    /// there, else the first world that it is enabled in.
+    /// The world of a command with no player, the default world, if a plugin that runs has it.
     fn console_place(&self, name: &str) -> Option<String> {
-        let default = self.worlds.default_world();
-        let slot = self
-            .slots
+        self.slots
             .iter()
-            .find(|s| s.on && s.manifest.commands.contains_key(name))?;
-        if slot.sees(default) {
-            return Some(default.to_owned());
-        }
-        self.worlds.list().into_iter().find(|w| slot.sees(w))
+            .any(|s| s.on && s.manifest.commands.contains_key(name))
+            .then(|| self.worlds.default_world().to_owned())
     }
 
     /// Raises the event of a plugin's command that the console or RCON ran.
@@ -114,7 +128,7 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let call = self.call_of(by, spec, i)?;
-        let console = self.consoles.open(None);
+        let console = self.consoles.open(None, by.level);
         let command = ConsoleCommand {
             console,
             line: line.strip_prefix('/').unwrap_or(line).to_owned(),

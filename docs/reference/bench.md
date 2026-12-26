@@ -17,7 +17,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `warmup-ticks`, `ticks`, `repeats` | Ticks before the measured window, ticks in it, runs of each size |
 | `gate-warmup-ticks`, `gate-ticks`, `gate-repeats` | The same for a gate run, when shorter |
 | `[instance]` | `config` (an instance config), `inspector` (event inspector on), `worlds` (count of extra worlds `bench:w0`...), `[[instance.plugins]]` |
-| `[[instance.plugins]]` | `package` (cargo package), `id` (`{i}` is the copy's index), `copies`, `manifest` (after `id`, `version`, `kind`), `config` (lines for the plugin's config table; `{worlds}` is the list of worlds). With no `manifest`, the package's built-in manifests are used. |
+| `[[instance.plugins]]` | `package` (cargo package), `id` (`{i}` is the copy's index), `copies`, `manifest` (after `id`, `version`, `kind`), `config` (lines for the plugin's config table). With no `manifest`, the package's built-in manifests are used. |
 | `[[group]]` | `count`, `arrive`, `behaviour`, `burst` |
 | `[[console]]` | Commands typed over RCON while the players play, in the order of `at`: `at` (tick), `run` (the command; `{i}` is the index of the copy, `{col}` and `{row}` lay the copies out 32 to a row), `times` (copies, default 1). A player of group `g`, index `i`, is named `b{g}p{i}c0`. |
 
@@ -39,6 +39,8 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 
 | ID | Stressor | One unit is | Sizes |
 |---|---|---|---|
+| `core:active-sections-clustered` | players in the region map, clustered | player | [16, 32, 64, 128, 256, 512] |
+| `core:active-sections-spread` | players in the region map, spread | player | [16, 32, 64, 128, 256, 512] |
 | `core:chat-fanout` | players who receive every chat line | player | [1, 8, 64, 256, 512] |
 | `core:connections` | players | player | [16, 32, 64, 128, 256, 512, 1024] |
 | `core:contract-calls` | contract calls | call | [8, 16, 32, 64, 128, 256] |
@@ -53,9 +55,6 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:login-events` | login checks | login | [2, 4, 8, 16, 32] |
 | `core:plugin-calls` | plugins | plugin | [1, 2, 4, 8, 16, 32, 64] |
 | `core:query-rows` | rows in a query | row | [16, 32, 64, 128, 256, 512, 1024] |
-| `core:region-map-clustered` | players in the region map, clustered | player | [16, 32, 64, 128, 256, 512] |
-| `core:region-map-spread` | players in the region map, spread | player | [16, 32, 64, 128, 256, 512] |
-| `core:region-merge-split` | players whose regions keep merging and splitting | player | [16, 32, 64, 128, 256] |
 | `core:status` | status requests | status ping | [8, 16, 32, 64, 128, 256, 512] |
 | `core:walkers` | players who walk | player | [50, 100, 200, 400] |
 | `core:worlds` | worlds | world | [1, 2, 4, 8, 16, 32] |

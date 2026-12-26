@@ -30,13 +30,13 @@ impl State {
         };
         let players = self.players.values().any(|p| {
             let there = self.members.get(p).is_some_and(|w| w == world);
-            let at = self.parts.positions.get(p).map(|at| [at.x, at.y, at.z]);
+            let at = self.activity.positions.get(p).map(|at| [at.x, at.y, at.z]);
             there
                 && self.mode_of(*p) != GameMode::Spectator
                 && at.is_some_and(|at| hits(at, PLAYER))
         });
-        let mut mobs = self.entities.all.values().filter(|e| e.world == world);
-        let mob = mobs.any(|e| {
+        let mut mobs = self.entities.all.of(world);
+        let mob = mobs.any(|(_, e)| {
             let size = e.natural.map(|n| (n.width, n.height));
             size.is_some_and(|size| hits(e.position, size))
         });
@@ -57,7 +57,11 @@ impl State {
         players.sort_unstable();
         let found = players.into_iter().find_map(|p| {
             let here = self.members.get(&p).is_some_and(|w| w == world);
-            let at = self.parts.positions.get(&p).map(|at| [at.x, at.y, at.z])?;
+            let at = self
+                .activity
+                .positions
+                .get(&p)
+                .map(|at| [at.x, at.y, at.z])?;
             let (width, height) = PLAYER;
             let free = |i: &crate::kernel::inventory::Inventory| i.shown(slot).is_none();
             (here

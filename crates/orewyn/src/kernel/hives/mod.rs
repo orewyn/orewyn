@@ -113,7 +113,7 @@ impl State {
                 if let Some(chunks) = self.chunks.get_mut(&world) {
                     chunks.live.hives.remove(&pos);
                 }
-            } else if self.parts.in_footprint(&world, x, z) {
+            } else if self.activity.in_footprint(&world, x, z) {
                 self.tick_hive(&world, pos);
             }
         }

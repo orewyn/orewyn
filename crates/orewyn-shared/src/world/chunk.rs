@@ -5,7 +5,7 @@ use alloc::collections::BTreeMap;
 
 use crate::world::dimension::Dimension;
 use crate::world::heightmap::Heightmaps;
-use crate::world::light::ChunkLight;
+use crate::world::light::{ChunkLight, LIGHT_BYTES, SectionLight};
 use crate::world::palette::Strategy;
 use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::section::ChunkSection;
@@ -80,6 +80,15 @@ pub struct Chunk {
 }
 
 impl Chunk {
+    /// About how many bytes the chunk holds: two for each block and biome cell of its
+    /// sections, and its light. For limits, not for accounting.
+    #[must_use]
+    pub fn approx_bytes(&self) -> usize {
+        let data = |l: &&SectionLight| matches!(l, SectionLight::Data(_));
+        let light = self.light.sky.iter().chain(&self.light.block);
+        self.sections.len() * 8192 + light.filter(data).count() * LIGHT_BYTES
+    }
+
     /// A chunk at status `empty`: every block `air`, every biome `biome`, not lit.
     #[must_use]
     pub fn empty(

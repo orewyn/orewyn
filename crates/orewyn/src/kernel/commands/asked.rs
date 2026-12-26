@@ -1,0 +1,161 @@
+//! The command lines that plugins ask to run (`host:commands/run`): each runs as
+//! `execute` runs one, and its result goes back to who asked
+//! ([ADR i1543.3](../../../../docs/adr/i1543.3-a-plugin-runs-a-command.md)).
+
+use uuid::Uuid;
+
+use super::{Heard, Source};
+use crate::kernel::plugin::HostMessage;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+
+/// The sender of the message that answers a tag.
+const FROM: &str = "host:commands/run";
+/// How deep a command that runs commands goes.
+const MAX_DEPTH: u32 = 32;
+/// The most lines that plugins run in a tick.
+const MAX_RUNS: u32 = 1 << 16;
+/// The level of a line that no waiting command stands behind: that of a function.
+const LEVEL: u8 = 2;
+
+/// A line that a plugin asks to run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Asked {
+    /// Who asks.
+    pub plugin: String,
+    /// The command, with or without `/`.
+    pub line: String,
+    /// The player who hears it.
+    pub sender: Option<Uuid>,
+    /// What `@s` means.
+    pub executor: Option<Uuid>,
+    /// The world it runs in.
+    pub world: String,
+    /// `[x, y, z]`.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// The operator level asked for.
+    pub level: u8,
+    /// Who hears what it says.
+    pub heard: Heard,
+    /// The waiting command that this is part of, or 0.
+    pub console: u32,
+    /// The number of the answer; 0 asks for none.
+    pub tag: u32,
+}
+
+/// The bounds of the lines that plugins run.
+#[derive(Debug, Default)]
+pub(crate) struct Runs {
+    depth: u32,
+    tick: u64,
+    count: u32,
+}
+
+impl Runs {
+    /// Whether no line that a plugin asked for runs now.
+    pub(crate) fn idle(&self) -> bool {
+        self.depth == 0
+    }
+}
+
+impl State {
+    fn entity_with_id(&self, id: Uuid) -> Option<EntityId> {
+        let entity = || self.entities.all.iter().find(|(_, e)| e.uuid == id);
+        self.players
+            .get(&id)
+            .copied()
+            .or_else(|| entity().map(|(k, _)| *k))
+    }
+
+    fn asked_source(&self, ask: &Asked) -> Source {
+        let most = self.consoles.level(ask.console).unwrap_or(LEVEL);
+        let world = if self.worlds.list().contains(&ask.world) {
+            ask.world.clone()
+        } else {
+            self.worlds.default_world().to_owned()
+        };
+        Source {
+            level: ask.level.min(most),
+            executor: ask.executor.and_then(|e| self.entity_with_id(e)),
+            player: ask.sender.and_then(|p| self.players.get(&p).copied()),
+            world,
+            position: ask.position,
+            rotation: ask.rotation,
+            heard: ask.heard,
+            nested: true,
+            ..self.source(None)
+        }
+    }
+
+    /// Runs a line for its plugin and returns its result: 0 when it failed.
+    fn run_line(&mut self, by: &Source, ask: &Asked) -> i32 {
+        let before = self.functions.outcome.take();
+        // The console's own command keeps what this one says.
+        let keeps = by.player.is_none() && self.consoles.answer.is_none() && ask.console != 0;
+        if keeps {
+            self.consoles.answer = Some(String::new());
+        }
+        // Why it did not run has been said.
+        if !self.charge_function(1) || self.run_part(by, &ask.line).is_err() {
+            self.functions.outcome = Some(0);
+        }
+        self.forget_wanted_name();
+        if keeps && let Some(said) = self.consoles.answer.take() {
+            self.consoles.add(ask.console, &said);
+        }
+        let result = self.functions.outcome.take().unwrap_or(1);
+        self.functions.outcome = before;
+        result
+    }
+
+    /// Gives the plugin the answer of a tag.
+    fn answer_asked(&mut self, ask: &Asked, result: i32) {
+        let found = self
+            .slots
+            .iter()
+            .position(|s| s.on && s.id().as_str() == ask.plugin);
+        let Some(slot) = found else {
+            return;
+        };
+        let mut payload = Vec::with_capacity(12);
+        payload.extend(ask.tag.to_le_bytes());
+        payload.extend(result.to_le_bytes());
+        payload.extend(ask.console.to_le_bytes());
+        let message = HostMessage {
+            from: FROM.to_owned(),
+            seq: u64::from(ask.tag),
+            payload,
+        };
+        if let Ok(out) = self.call_with(slot, |input| input.messages = vec![message]) {
+            let raised = self.accept(slot, out);
+            self.defer_raised(raised);
+        }
+        self.apply_ops();
+    }
+
+    /// Runs one line that a plugin asked for, within the bounds.
+    pub(crate) fn run_asked(&mut self, ask: &Asked) {
+        if self.asked.tick != self.tick {
+            (self.asked.tick, self.asked.count) = (self.tick, 0);
+        }
+        if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS {
+            // Not answered, so that a plugin that asks again cannot go on for ever.
+            tracing::warn!(
+                plugin.id = %ask.plugin,
+                minecraft.command.line = %ask.line,
+                "commands that run commands passed their limit; a line was not run"
+            );
+            return;
+        }
+        self.asked.depth += 1;
+        self.asked.count += 1;
+        let by = self.asked_source(ask);
+        let result = self.run_line(&by, ask);
+        if ask.tag != 0 {
+            self.answer_asked(ask, result);
+        }
+        self.asked.depth -= 1;
+    }
+}

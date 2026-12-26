@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::kernel::reload::{Change, ReloadPlan};
-use crate::plugin::{Manifest, PluginId, WorldSelect};
+use crate::plugin::{Manifest, PluginId};
 use wasmtime::component::Component;
 
 use super::checks::Candidate;
@@ -48,22 +48,15 @@ fn replace(
     Ok((change, provider))
 }
 
-/// A plugin that starts new: an added plugin, or one whose worlds change.
+/// A plugin that starts new: an added plugin.
 fn start_new(
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    select: Option<&WorldSelect>,
-    restart: bool,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
-    let w = start::wasm(env, component, manifest, select).map_err(|e| format!("{id}: {e}"))?;
-    let change = if restart {
-        Change::Restart(w.slot)
-    } else {
-        Change::Add(w.slot)
-    };
-    Ok((change, w.provider))
+    let w = start::wasm(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
+    Ok((Change::Add(w.slot), w.provider))
 }
 
 /// What compiling and linking a set gives.
@@ -104,7 +97,7 @@ fn compile_set(
                 removed.push(id.clone());
                 providers.remove(id);
             }
-            Kind::Replace | Kind::Add | Kind::Restart => {
+            Kind::Replace | Kind::Add => {
                 let (Some(pkg), Some(manifest)) = (package_of(c, id), manifest_of(c, id)) else {
                     return Err(format!("{id} has no package"));
                 };
@@ -114,16 +107,10 @@ fn compile_set(
                 let Some(component) = compiled.get(&pkg.file) else {
                     continue;
                 };
-                if matches!(kind, Kind::Add | Kind::Restart) {
-                    let restart = matches!(kind, Kind::Restart);
-                    let select = c.placements.get(id);
-                    let (change, provider) = start_new(&env, component, manifest, select, restart)?;
-                    providers.insert(id.clone(), provider.clone());
-                    if restart {
-                        registers.push((manifest.clone(), provider));
-                    } else {
-                        added.push(id.clone());
-                    }
+                if matches!(kind, Kind::Add) {
+                    let (change, provider) = start_new(&env, component, manifest)?;
+                    providers.insert(id.clone(), provider);
+                    added.push(id.clone());
                     changes.push(change);
                 } else {
                     let (change, provider) = replace(ctx, live, &env, component, manifest)?;
@@ -174,7 +161,6 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
             .flat_map(|p| p.manifests.iter().map(|m| (m.id.clone(), hash_of(p))))
             .collect(),
         graph: c.graph.clone(),
-        placements: c.placements.clone(),
         providers,
     };
     let (registry, worlds) = (Arc::clone(&ctx.registry), Arc::clone(&ctx.worlds));
@@ -191,7 +177,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     let commit = Box::new(move || {
         commit_worlds.add_plugin_folders(folders);
         for (m, p) in registers.iter().chain(commit_added.iter()) {
-            p.register(m, &commit_registry, &commit_worlds);
+            p.register(m, &commit_registry);
         }
         for id in &removed {
             commit_registry.remove_plugin(id.as_str());

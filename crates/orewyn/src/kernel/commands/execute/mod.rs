@@ -42,9 +42,9 @@ impl State {
     /// The place of an entity: its world, position and rotation.
     pub(super) fn place_of(&self, id: EntityId) -> Option<(String, [f64; 3], [f32; 2])> {
         if let Some(e) = self.entities.all.get(&id) {
-            return Some((e.world.clone(), e.position, e.rotation));
+            return Some((e.world().clone(), e.position, e.rotation));
         }
-        let p = self.parts.positions.get(&id)?;
+        let p = self.activity.positions.get(&id)?;
         let world = self.members.get(&id)?.clone();
         Some((world, p.block(), [p.yaw, p.pitch]))
     }

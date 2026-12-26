@@ -3,17 +3,18 @@
 //! ([ADR i0523](../../../../../docs/adr/i0523-plugins-trace-rays-in-the-call.md)).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
 
 use orewyn_shared::world::db;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit};
 
 use super::collide::Published;
+use super::table::{Table, Writer};
 use super::{Worlds, lock_err};
-pub(crate) use crowd::Target;
-use crowd::{Crowd, share};
+use crowd::share;
+pub(crate) use crowd::{Crowd, Target};
 
 /// The largest list of rays of one call, in bytes.
 const MAX_BYTES: usize = 1 << 20;
@@ -69,8 +70,8 @@ fn read(bytes: &[u8]) -> Result<Vec<Ray>, String> {
 /// What rays can hit, published by the kernel while a plugin may ask.
 #[derive(Debug, Default)]
 pub(super) struct Targets {
-    wanted: AtomicBool,
-    of: RwLock<BTreeMap<String, Crowd>>,
+    pub(super) wanted: AtomicBool,
+    pub(super) of: Table<BTreeMap<String, Crowd>>,
 }
 
 impl Worlds {
@@ -83,13 +84,13 @@ impl Worlds {
         self.targets.wanted.load(Ordering::Relaxed)
     }
 
-    /// Replaces the boxes of every world.
-    pub(crate) fn publish_targets(&self, targets: BTreeMap<String, Vec<Target>>) {
+    /// Changes the boxes of the worlds.
+    pub(crate) fn update_targets(
+        &self,
+        change: impl FnOnce(&mut Writer<'_, BTreeMap<String, Crowd>>),
+    ) {
         if let Ok(mut held) = self.targets.of.write() {
-            *held = targets
-                .into_iter()
-                .map(|(world, targets)| (world, Crowd::new(targets)))
-                .collect();
+            change(&mut held);
         }
     }
 

@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::plugin::PluginId;
 
-use super::{Change, StateEntry};
+use super::Change;
 use crate::kernel::plugin::PluginInstance;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
@@ -19,17 +19,17 @@ pub(super) struct Staged {
     pub(super) dropped: Vec<String>,
 }
 
-/// The state of a removed plugin: its ID, the version that saved and the entries.
-pub(super) type Parked = (PluginId, String, Vec<StateEntry>);
+/// The state of a removed plugin: its ID, the version that saved and the state.
+pub(super) type Parked = (PluginId, String, Vec<u8>);
 
 /// Gives a new instance the state that an earlier run saved.
 fn unpark(
-    parked: &mut BTreeMap<PluginId, (String, Vec<StateEntry>)>,
+    parked: &mut BTreeMap<PluginId, (String, Vec<u8>)>,
     id: &PluginId,
     instance: &mut dyn PluginInstance,
 ) {
-    if let Some((from, entries)) = parked.remove(id)
-        && let Err(e) = instance.restore_state(&from, entries)
+    if let Some((from, state)) = parked.remove(id)
+        && let Err(e) = instance.restore_state(&from, state)
     {
         tracing::warn!(
             plugin.id = %id,
@@ -65,8 +65,8 @@ impl State {
                 slot.traps = 0;
             }
         }
-        for (id, from, entries) in parked {
-            self.parked.insert(id, (from, entries));
+        for (id, from, state) in parked {
+            self.parked.insert(id, (from, state));
         }
         self.forget_edits(&changes);
         for change in changes {
@@ -99,6 +99,7 @@ impl State {
         self.registry.remove_plugin(id.as_str());
         self.drop_npcs(id.as_str());
         self.worlds.drop_placeholders(id.as_str());
+        self.worlds.drop_views(id.as_str());
         self.tracking.drop_plugin(id.as_str());
         self.drop_links(id.as_str());
         self.drop_packs(id.as_str());

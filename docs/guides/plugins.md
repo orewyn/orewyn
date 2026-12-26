@@ -46,7 +46,7 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
 | `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
 | `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. What a broken block or a killed mob drops stays. |
-| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. |
+| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
 
 These are read at start: a change needs a restart.
@@ -72,7 +72,7 @@ Permissions in 0.0.2:
 | `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
-| `host:registry/read` | Reading tags and properties of blocks and items. |
+| `host:registry/read` | Reading tags and properties of blocks and items, and names and climates of biomes. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
@@ -90,7 +90,7 @@ enabled = true
 # port = 8765
 ```
 
-The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. Only its instance-scope copy serves. The SDK side is in [Data](sdk/data.md#serve-http).
+The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. The SDK side is in [Data](sdk/data.md#serve-http).
 
 The instance checks no password and has no TLS. The plugin checks its callers. To reach it from another machine, use a reverse proxy that sends `Host: 127.0.0.1` (nginx does by default), or set `bind`.
 
@@ -111,7 +111,7 @@ A request body and an answer body are at most 1 MiB, a plugin has at most 8 requ
 
 ## Plugin folders
 
-`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
+`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
 
 ```
 plugins/
@@ -192,18 +192,9 @@ Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 
 
 ## Worlds
 
-A plugin runs once on an instance. `worlds` chooses the worlds whose events, rows and calls it gets.
+A plugin is on for the whole instance or off. It gets the events, rows and calls of every world, temporary ones included, and its block claims hold in all of them. Events and rows say which world they are from. A plugin meant for some worlds [chooses them in its own code](sdk/scopes.md#choose-worlds-in-the-plugin).
 
-```toml
-# the config
-[plugins."acme:bedwars"]
-worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
-```
-
-- A foundation with no `worlds` runs in all worlds. An extension with none runs in the default world only, and the log says so once.
-- A child ID inherits `worlds` from its parent. A setting on the child wins.
-- The instance does not start when a `worlds` entry without `*` names no persistent world.
-- The config key `scope` and the manifest table `[scaling]` are gone. Delete them: the instance refuses both.
+The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now runs once, so delete this key`). It also refuses the manifest table `[scaling]`. Delete them.
 
 ### Host contracts for worlds
 
@@ -247,8 +238,8 @@ worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
 | `host:inventory/write` | `host:inventory/write` | `set` slots, `give` (what does not fit drops at the player's feet), `take` a count of an item, `clear`, `select` a hotbar slot, `set-container` and `clear-container`, at the end of the tick, at most 4096 calls and 4 MiB of components for each plugin and tick. A `set` leaves a slot alone that a player changed under it, so writing back what was just read never duplicates; contents kept over ticks overwrite, and a move between two places is not atomic ([ADR i0440](../adr/i0440-plugins-change-inventories.md)) |
 | `host:npcs/write` | `host:npcs/write` | `spawn` a player NPC in a world, or change the one with this number (name of 1 to 16 characters, place, signed skin, skin layers, sneaking), and `remove` it. `look` makes it any other kind of entity, with a size, a pose and the look of that kind ([NPCs of other kinds](sdk/data.md#npcs-of-other-kinds)). `hide`, `show`, `hide-from-all` and `show-to-all` decide who sees it ([ADR i0516](../adr/i0516-plugins-hide-entities-from-viewers.md)); `outline`, `clear-outline`, `outline-for-all` and `clear-outline-for-all` give it a glowing outline ([outlines](sdk/data.md#outlines)). `equip` dresses it with packed items, `name-shown` hides or shows its name tag, `viewer-skin` shows each viewer their own skin on it, `animate` swings an arm or flashes it, and `turn` turns it for one viewer ([ADR i0530](../adr/i0530-npcs-are-clicked-dressed-and-animated.md)). A hit or a use of it is the event `orewyn:player/attack` or `interact-entity` ([events](sdk/events.md#fights)). At most 256 for each plugin. It goes when its world unloads or its plugin is disabled. SDK: `ctx.spawn_npc` with `orewyn::npcs::Npc` ([guide](sdk/data.md#player-npcs)). |
-| `host:entities/read` | `host:entities/read` | `entity` (type, position and rotation) and `component` of an entity that this plugin spawned, and `entities`, all of them in a world with their velocity, health and components, as the last tick left it; decide may call them |
-| `host:entities/write` | `host:entities/write` | `spawn` an entity of any vanilla type but `player` under a number of the plugin, `teleport` and `remove` it, `describe` how a display or interaction entity looks, `attach` and `detach` components that the plugin defines, `hide`, `show`, `hide-from-all` and `show-to-all` to decide who sees it, and `outline`, `clear-outline`, `outline-for-all` and `clear-outline-for-all` for a glowing outline ([outlines](sdk/data.md#outlines)). At most 1024 for each plugin. It goes when its world unloads or its plugin is disabled, and is not saved. SDK: `ctx.spawn_entity` ([guide](sdk/data.md#entities-of-a-plugin)). |
+| `host:entities/read` | `host:entities/read` | `entity` (type, position and rotation) and `component` of an entity that this plugin spawned, and `entities`, all of them in a world with their velocity, health and components, as the last tick left it; `placed`, the armour stands, frames, paintings, end crystals, carts and boats near a point, whoever placed them ([guide](sdk/data.md#placed-entities)); decide may call them |
+| `host:entities/write` | `host:entities/write` | `spawn` an entity of any vanilla type but `player` under a number of the plugin, `teleport` and `remove` it, `describe` how a display or interaction entity looks, `attach` and `detach` components that the plugin defines, `hide`, `show`, `hide-from-all` and `show-to-all` to decide who sees it, and `outline`, `clear-outline`, `outline-for-all` and `clear-outline-for-all` for a glowing outline ([outlines](sdk/data.md#outlines)). `turn-stand`, `dress-stand` and `set-frame` change placed armour stands and frames by UUID. At most 1024 for each plugin. It goes when its world unloads or its plugin is disabled, and is not saved. SDK: `ctx.spawn_entity` ([guide](sdk/data.md#entities-of-a-plugin)). |
 | `host:data/read` | `host:data/read` | `world`, `chunk` and `block`: the values that plugins stored on a world, or on a loaded or fetched chunk and its blocks, `player`: those of a player by UUID, online or not, and `entity` and `any-entity`: those of an entity, named by its plugin and number or by its UUID, as the last tick left them; decide may call them |
 | `host:data/write` | `host:data/write` | `set-world`, `set-chunk`, `set-block`, `set-player` and `set-entity`: one key at the end of the tick, saved with its owner; the plugin's own keys, and others' only when shared. At most 32 KiB for a world, chunk, block, player or entity, 1 MiB for a chunk, and 4096 values and 4 MiB for each plugin and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md), [ADR i1010](../adr/i1010-data-that-plugins-store-on-players.md), [ADR i1034](../adr/i1034-data-that-plugins-store-on-entities.md), [guide](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities)) |
 | `host:display/write` | `host:display/write` | `message` (styled; a [plugin click](sdk/events.md#clicks-in-messages) in it raises `orewyn:player/message-click`), `action-bar`, `title` with subtitle and times, `clear-title`, `boss-bar` (show or change a numbered bar of the plugin), `remove-boss-bar`, `sidebar` (a title and at most 15 lines), `scored-sidebar` (a text of its own in place of each line's score), `clear-sidebar`, `team` (prefix, suffix, colour and members, on one client; a name is on one team, the one that listed it last), `ruled-team` (also who sees the name tags, whom members push and whether they see each other when invisible), `remove-team`, `below-name` and `list-scores` with their `clear-` forms (a number under names or in the tab list, at most 1024 a call, [ADR i0517](../adr/i0517-scores-and-team-rules.md)), `player-time`, `player-weather`, `player-border` and a `reset-` for each, what one player sees in place of the world's time of day, weather and border ([ADR i0519](../adr/i0519-per-player-environment.md)), `tab-header` and `tab-header-all` (the header and footer of the tab list, for one player or for all), `tab-entry` and `tab-entry-for` (the name, order and presence of a player in the list, as everyone or one viewer sees it), `hide-player`, `show-player`, `hide-player-from-all` and `show-player-to-all` (who sees a player, [hiding](sdk/data.md#hiding-players-npcs-and-entities)), `outline-player`, `clear-player-outline`, `outline-player-for-all` and `clear-player-outline-for-all` (a glowing outline in a team colour, [outlines](sdk/data.md#outlines)), `particle` (a particle without options, a centre, a spread and a count, for one player), `particles` (up to 2048 particles with options and velocities in one call), `sound`, `player-sound` and `npc-sound` (a vanilla or resource pack sound by name, from a place, a player or an NPC of the plugin, with category, volume, pitch and seed), `stop-sound` (by name, category, both or all); a plugin plays or stops at most 32 sounds a tick for one player; `server-links` and `server-links-for-everyone` set the links of the pause menu in place of those of the config, without a reconnect, and `clear-server-links` and `clear-server-links-for-everyone` take them away ([ADR i0539](../adr/i0539-plugins-set-server-links.md)); `fake-blocks`, `fake-sign`, `clear-fake-blocks`, `clear-all-fake-blocks` and `block-crack` show one player blocks, sign text and break cracks that the world does not have ([ADR i0518](../adr/i0518-plugins-show-fake-blocks.md), [guide](sdk/events.md#fake-blocks)) |
@@ -258,7 +249,7 @@ worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 | `host:http/send` | `host:http/send` | `send` an HTTP request; the answer comes in a later tick ([Send HTTP](#send-http)); decide cannot call it |
 | `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line; `plugin-versions`: `id version` of each, one on each line; `instance-name`: `cluster.name`, empty when unset. Decide may call all of them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
-| `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed); decide may call them |
+| `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |
 | `host:cache/shared` | `host:cache/use` | `get`, `claim`, `wait` and `put` of the values that the copies of a plugin share; works in a generator and a job; decide may call them ([generators](sdk/generators.md#share-values-between-the-copies)) |
 | `host:vanilla-data/files` | `host:vanilla-data/read` | `list`, `size` and `read` (at most 1 MiB from an offset) of the files of `data/vanilla/<version>`; works in a generator and a job; decide may call them ([Vanilla data](sdk/data.md#vanilla-data)) |
 | `host:old-chunks/read` | `host:old-chunks/read` | `old`: the stored chunk of an older version at a position, or no bytes; for a generator ([generators](sdk/generators.md#blend-with-old-chunks)) |
@@ -274,7 +265,7 @@ worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
 | `host:progress/write` | `host:progress/write` | `grant`, `revoke`, `set-statistic`, `add-statistic` and `toast` |
 | `host:players/change` | `host:players/change` | `set-vitals` (health, food, saturation, level, progress; health 0 kills), `damage` (a damage type such as `starve`, above 0 and at most 1024), `give-experience`, `add-effect`, `remove-effect`, `clear-effects`, `set-attribute` and `reset-attribute` (`max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity`, `step_height`; kept through a death, not through a rejoin) and `set-velocity` (at most 3.9 blocks per tick on each axis, which movement validation allows); the dead are left as they are |
 
-Config under `[regions]`: `merge-buffer-sections` (1), `split-delay-ticks` (600), `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores). See the [config reference](../reference/config.md).
+Config under `[regions]`: `simulation-distance-chunks` (10). Under `[tick]`: `workers` (0, the cores). See the [config reference](../reference/config.md).
 
 ## Replace a plugin while the instance runs
 
@@ -299,7 +290,7 @@ What happens:
 2. Between two ticks the host saves the state of each old copy, starts the new copy and restores the state into it. If any step fails or the total is over `budget-ms`, the old plugin keeps running and the log names the plugin, the step and the reason (`the reload was rolled back and nothing changed: ...`).
 3. On success the log has `reload applied between two ticks`. Players stay connected.
 
-[Timers](sdk/events.md#timers) stay pending through a reload, unless it disables or removes the plugin or changes its scope.
+[Timers](sdk/events.md#timers) stay pending through a reload, unless it disables or removes the plugin.
 
 Read the log:
 
@@ -312,7 +303,7 @@ Read the log:
 | `the plugin has no state hooks` | The plugin loses its memory state at a reload. |
 | `package loaded from the cache, nothing compiled` | The cache was used; the other line, `compiled and cached`, is a cold start. |
 
-Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does; a plugin that the config moves from instance to world scope while it holds instance state.
+Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does.
 
 Native foundations never reload. Changing their toggle applies at the next start, and the log says so.
 
@@ -320,6 +311,6 @@ The cache directory holds native code that the host loads without further checks
 
 ### Write a plugin that reloads
 
-- Export `orewyn:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns entries keyed by `instance`, a world or a section; `restore` receives the entries of the old version, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
+- Export `orewyn:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns the state as one list of bytes; `restore` receives those bytes and the version that saved them, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
 - A component defined by the plugin has `version` (default 1) in its manifest. To change its layout, raise the version, list the old versions in `migrates-from`, and export `orewyn:lifecycle/migrate` (world `migrating-plugin`): `migrate(component, from-version, rows, bytes)` returns the same number of rows in the new layout. A plugin that reads the component declares `read-versions` in its query, and must reload in the same set as the owner.
 - To drop a component, list it in `dropped-components`. A component that another plugin reads cannot be dropped.

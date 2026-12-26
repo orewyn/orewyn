@@ -3,6 +3,7 @@
 use orewyn_shared::world::physics::Drive;
 use uuid::Uuid;
 
+use crate::kernel::placed::PlacedEdit;
 use crate::model::Metadata;
 
 /// One change of an entity, applied at the end of a tick. The caller names entities by UUID.
@@ -61,6 +62,16 @@ pub enum EntityOp {
         rider: Uuid,
         /// What it rides.
         vehicle: Option<Uuid>,
+    },
+    /// Change a placed armour stand or item frame. Nothing happens when it is gone or of
+    /// another kind.
+    Placed {
+        /// The world ID.
+        world: String,
+        /// Which.
+        uuid: Uuid,
+        /// What happens to it.
+        change: PlacedEdit,
     },
     /// Take an entity away. Its riders get off.
     Remove {

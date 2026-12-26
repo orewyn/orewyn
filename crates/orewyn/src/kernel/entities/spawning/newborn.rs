@@ -83,7 +83,7 @@ impl State {
         let seed = chunks.seed().cast_unsigned();
         let mut vanilla = Vec::new();
         let mut taken = Vec::new();
-        let rules = self.spawn_rules(world);
+        let rules = self.spawn_rules();
         for saved in stored {
             let kind = saved.kind.strip_prefix("minecraft:").unwrap_or(&saved.kind);
             // Of two rules for one type, that of the plugin whose ID sorts first counts.

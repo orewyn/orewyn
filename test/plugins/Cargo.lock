@@ -265,6 +265,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-fishing"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-flood"
 version = "0.0.2"
 dependencies = [
@@ -603,6 +610,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-vanilla-data"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-views"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

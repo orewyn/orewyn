@@ -116,7 +116,7 @@ impl State {
 
     /// The roll of `FishingHook.retrieve`.
     pub(super) fn fishing(&mut self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
-        let name = id("minecraft:gameplay/fishing");
+        let name = id(loot.table);
         let table = self
             .tables
             .get(&name)

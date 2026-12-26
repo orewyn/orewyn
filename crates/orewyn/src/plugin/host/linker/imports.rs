@@ -30,6 +30,9 @@ pub(super) fn link_host(
     if (contract, function) == ("host:rays/query", "trace") {
         worlds.want_targets();
     }
+    if (contract, function) == ("host:entities/read", "placed") {
+        worlds.want_placed();
+    }
     if matches!(
         (contract, function),
         ("host:data/read", "any-entity") | ("host:data/write", "set-any-entity")

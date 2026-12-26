@@ -35,7 +35,7 @@ impl State {
         let straw = self.name_of_block(&asleep.world, asleep.bed) == Some(STRAW);
         self.body(player).stance.sleeping = None;
         self.resend_stance(player);
-        let at = self.parts.positions.get(&player).copied();
+        let at = self.activity.positions.get(&player).copied();
         let here = self.members.get(&player) == Some(&asleep.world)
             && at.is_some_and(|p| in_reach(p.block(), asleep.bed));
         if here && !self.deaths.is_dead(player) {

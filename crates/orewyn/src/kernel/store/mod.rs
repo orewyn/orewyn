@@ -43,6 +43,10 @@ pub struct Store {
     live: Vec<EntityId>,
     arrays: BTreeMap<String, ComponentArray>,
     layout: u64,
+    /// Those whose components changed since [`Store::take_changed`].
+    changed: Vec<EntityId>,
+    /// A whole component type changed.
+    all_changed: bool,
 }
 
 impl Store {
@@ -77,12 +81,14 @@ impl Store {
     /// Replaces the array of a component with a migrated one.
     pub(crate) fn replace_array(&mut self, name: &str, array: ComponentArray) {
         self.arrays.insert(name.to_owned(), array);
+        self.all_changed = true;
         self.layout = self.layout.wrapping_add(1);
     }
 
     /// Drops a component type and its rows.
     pub(crate) fn drop_component(&mut self, name: &str) {
         if self.arrays.remove(name).is_some() {
+            self.all_changed = true;
             self.layout = self.layout.wrapping_add(1);
         }
     }
@@ -109,6 +115,7 @@ impl Store {
             return false;
         };
         self.live.remove(at);
+        self.changed.push(id);
         for a in self.arrays.values_mut() {
             a.remove(id);
         }
@@ -136,6 +143,7 @@ impl Store {
                 got: row.len(),
             });
         }
+        self.changed.push(id);
         if array.set(id, row) {
             self.layout = self.layout.wrapping_add(1);
         }
@@ -148,8 +156,16 @@ impl Store {
             && a.get(id).is_some()
         {
             a.remove(id);
+            self.changed.push(id);
             self.layout = self.layout.wrapping_add(1);
         }
+    }
+
+    /// The entities whose components changed since the last call, perhaps more than once;
+    /// `None` when a whole component type did.
+    pub(crate) fn take_changed(&mut self) -> Option<Vec<EntityId>> {
+        let changed = std::mem::take(&mut self.changed);
+        (!std::mem::take(&mut self.all_changed)).then_some(changed)
     }
 
     /// Every component of an entity, by name.

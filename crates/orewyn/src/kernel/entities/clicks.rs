@@ -22,7 +22,7 @@ impl State {
         };
         let interaction = e.kind.info().is_some_and(|k| k.name == "interaction");
         if !interaction
-            || self.members.get(&player) != Some(&e.world)
+            || self.members.get(&player) != Some(e.world())
             || self.mode_of(player) == GameMode::Spectator
         {
             return;
@@ -47,7 +47,7 @@ impl State {
         };
         let time = self
             .chunks
-            .get(&e.world)
+            .get(e.world())
             .map_or(0, |c| c.now().cast_unsigned());
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;

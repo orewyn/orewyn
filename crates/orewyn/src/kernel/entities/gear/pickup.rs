@@ -35,7 +35,7 @@ impl State {
             .into_iter()
             .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| !e.wounds.is_dying() && self.simulates(e))
-            .map(|(id, e)| (id, e.world.clone()))
+            .map(|(id, e)| (id, e.world().clone()))
             .collect();
         let takers: Vec<EntityId> = may
             .into_iter()
@@ -51,7 +51,10 @@ impl State {
 
     /// The items that lie where the mob can take them, in the order of their IDs.
     fn items_in_reach(&mut self, id: EntityId) -> Vec<EntityId> {
-        let lying = self.entities.all.with(Role::Loose);
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
+            return Vec::new();
+        };
+        let lying = self.entities.all.with_in(&world, Role::Loose);
         let Some(mob) = self.entities.all.get(&id) else {
             return Vec::new();
         };
@@ -63,7 +66,6 @@ impl State {
         lying
             .into_iter()
             .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
-            .filter(|(_, e)| e.world == mob.world)
             .filter(|(_, e)| e.loose.as_ref().is_some_and(|l| l.delay == 0))
             .filter(|(_, e)| {
                 let [ix, iy, iz] = e.position;
@@ -119,7 +121,7 @@ impl State {
             return;
         };
         let chance = e.gear.as_ref().map_or(0.0, |g| g.chances[index_of(slot)]);
-        let (world, position) = (e.world.clone(), e.position);
+        let (world, position) = (e.world().clone(), e.position);
         let roll = TickRandom::new(&[self.tick, SALT, id.0]).next_below(1000);
         let roll = f32::from(u16::try_from(roll).unwrap_or(0)) / 1000.0;
         if let Some(old) = old.filter(|_| (roll - 0.1).max(0.0) < chance) {

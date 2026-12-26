@@ -34,6 +34,7 @@ mod portals;
 mod rest;
 mod richevents;
 mod richtext;
+mod run_commands;
 mod screen_kinds;
 mod screens;
 mod sounds;

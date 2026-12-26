@@ -42,7 +42,10 @@ impl Worlds {
 
     /// Publishes the time of day of a world.
     pub(crate) fn set_day_time(&self, id: &str, day: u64) {
-        if let Ok(mut all) = self.clocks.write() {
+        // Only a change unshares the table: a view then stays the newest.
+        if let Ok(mut all) = self.clocks.write()
+            && all.get(id).is_none_or(|c| c.day != day)
+        {
             all.entry(id.to_owned()).or_default().day = day;
         }
     }

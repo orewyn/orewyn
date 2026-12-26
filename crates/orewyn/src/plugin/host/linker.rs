@@ -74,7 +74,7 @@ pub fn build(
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
             } else if contract == host_api::IMAGES {
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::CACHE {
+            } else if contract == crate::plugin::host_contracts::CACHE {
                 crate::plugin::host::host_cache::link(&mut def, &f)
             } else if contract == host_api::JOBS {
                 crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
@@ -136,7 +136,9 @@ fn link_worldless(
             })
         }
         host_api::TELEMETRY => host_telemetry::link(def, function, ty),
-        host_api::CACHE => crate::plugin::host::host_cache::link(def, function),
+        crate::plugin::host_contracts::CACHE => {
+            crate::plugin::host::host_cache::link(def, function)
+        }
         host_api::VANILLA_DATA => host_vanilla::link(def, function, files),
         _ => return None,
     })
@@ -164,7 +166,7 @@ pub(crate) fn build_job(
         if ![
             LOG,
             host_api::TELEMETRY,
-            host_api::CACHE,
+            crate::plugin::host_contracts::CACHE,
             host_api::VANILLA_DATA,
         ]
         .contains(&contract)

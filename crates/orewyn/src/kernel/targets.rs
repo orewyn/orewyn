@@ -36,7 +36,7 @@ impl State {
     }
 
     pub(crate) fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
-        let e = self.entities.all.get(&id).filter(|e| e.world == world)?;
+        let e = self.entities.all.get(&id).filter(|e| e.world() == world)?;
         let owner = e.owner.as_ref();
         let kind = e.kind.info()?.name;
         let (width, height) = target_size(kind, e).unwrap_or_default();

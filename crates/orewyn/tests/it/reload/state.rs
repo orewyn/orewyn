@@ -1,5 +1,5 @@
 //! State across a reload, rollback, and the restore after a trap
-//! ([ADR 0077](../../../../docs/adr/0077-the-lifecycle-contract-and-state-entries.md),
+//! ([ADR i1585](../../../../docs/adr/i1585-the-state-of-a-plugin-is-one-piece.md),
 //! [ADR 0079](../../../../docs/adr/0079-periodic-saves-for-trap-recovery.md),
 //! [ADR 0083](../../../../docs/adr/0083-rollback-and-the-reload-budget.md)).
 

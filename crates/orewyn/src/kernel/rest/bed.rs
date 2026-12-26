@@ -8,7 +8,7 @@ use crate::model::{GameMode, RespawnPoint};
 
 use super::Asleep;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -88,7 +88,7 @@ impl State {
             return Ok(());
         }
         self.may_lie(player, world, head)?;
-        let yaw = self.parts.positions.get(&player).map_or(0.0, |p| p.yaw);
+        let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
         if self.name_of_block(world, head) != Some(STRAW) {
             let point = RespawnPoint {
                 dimension: world.to_owned(),
@@ -115,7 +115,7 @@ impl State {
         }
         let facing = self.facing_at(world, head).unwrap_or(Side::North);
         let foot = facing.opposite().from(head);
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return Ok(());
         };
         if ![head, foot].iter().any(|&b| in_reach(at, b)) {
@@ -175,10 +175,9 @@ impl State {
 
     fn monsters_near(&self, world: &str, bed: Pos) -> bool {
         let [x, y, z] = bed.map(f64::from);
-        self.entities.all.values().any(|e| {
+        self.entities.all.of(world).any(|(_, e)| {
             let [ex, ey, ez] = e.position;
-            e.world == world
-                && (ex - x - 0.5).abs() <= 8.0
+            (ex - x - 0.5).abs() <= 8.0
                 && (ey - y).abs() <= 5.0
                 && (ez - z - 0.5).abs() <= 8.0
                 && e.kind.info().is_some_and(|k| MONSTERS.contains(&k.name))
@@ -208,7 +207,7 @@ impl State {
         self.set_occupied(world, head, true);
         self.body(player).stance.sleeping = Some(head);
         self.resend_stance(player);
-        if let Some(old) = self.parts.positions.get(&player).copied() {
+        if let Some(old) = self.activity.positions.get(&player).copied() {
             self.set_position(player, old.moved(Some(lying(head)), None));
         }
         if let Some(statistics) = self.statistics.get(&player) {

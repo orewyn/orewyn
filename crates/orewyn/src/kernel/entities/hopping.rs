@@ -18,7 +18,7 @@ impl State {
         if let Some(body) = &mut e.living {
             body.build.jump = power;
         }
-        let (world, at) = (e.world.clone(), e.position);
+        let (world, at) = (e.world().clone(), e.position);
         self.tracking.status(world.clone(), id, HOP);
         let neutral = SoundCategory::Neutral;
         self.sound_near(&world, at, "entity.rabbit.jump", neutral, (1.0, PITCH));

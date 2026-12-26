@@ -1,4 +1,4 @@
-//! The mobs of structure templates appear with their new chunk, and one that a plugin's spawn
+//! The mobs that a generator puts into a chunk, as those of structure templates, appear with their new chunk, and one that a plugin's spawn
 //! rule looks like appears as the plugin's (ADR i0209).
 
 #![allow(
@@ -18,18 +18,19 @@ use common::building::registry_id;
 use common::plugins;
 use common::worlds::{generated_chunks, join};
 
-/// The igloo of seed 4 nearest the origin has a basement, whose template holds a villager
-/// and a zombie villager. Players join above it.
-const IGLOO: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"4\"\n\
-    game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nspawn = [-327.5, 120.0, -263.5]\n\
-    generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\n";
+/// The test generator puts a villager and a zombie villager into a chunk of a world of seed 4.
+/// Players join beside it.
+const HAMLET: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"4\"\n\
+    game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nspawn = [8.5, 63.0, 8.5]\n\
+    generator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
 
 /// The villager and the zombie villager that a client is told of once the chunks around the
-/// igloo exist. `test:mobs` has a rule for a mob that looks like a villager, and none for a
+/// spawn exist. `test:mobs` has a rule for a mob that looks like a villager, and none for a
 /// zombie villager.
-async fn basement(on: bool) -> [ShownEntity; 2] {
-    let dir = plugins::package_of("orewyn_test_mobs").toggle("test:mobs", on);
-    let instance = Instance::start(&plugins::config(&dir, IGLOO))
+async fn hamlet(on: bool) -> [ShownEntity; 2] {
+    let dir = plugins::packages_of(&["orewyn_test_landmarks", "orewyn_test_mobs"])
+        .toggle("test:mobs", on);
+    let instance = Instance::start(&plugins::config(&dir, HAMLET))
         .await
         .expect("instance starts");
     // A zombie villager that spawns in a cave nearby would be a second one.
@@ -52,28 +53,28 @@ async fn basement(on: bool) -> [ShownEntity; 2] {
     found
 }
 
-/// In the basement, which reaches into the chunk north of the igloo.
-fn assert_in_basement(mob: &ShownEntity) {
-    let (x, y, z) = mob.position;
+/// Where the generator put them; they may have walked a little.
+fn assert_in_hamlet(mob: &ShownEntity) {
+    let (x, _, z) = mob.position;
     assert!(
-        (-336.0..-320.0).contains(&x) && (-288.0..-256.0).contains(&z) && y < 90.0,
+        (0.0..48.0).contains(&x) && (-16.0..32.0).contains(&z),
         "{mob:?}"
     );
 }
 
 #[tokio::test]
-async fn the_mobs_of_an_igloo_basement_appear_with_its_new_chunk() {
-    let [villager, zombie] = basement(false).await;
-    assert_in_basement(&villager);
-    assert_in_basement(&zombie);
+async fn the_mobs_of_a_new_chunk_appear_with_it() {
+    let [villager, zombie] = hamlet(false).await;
+    assert_in_hamlet(&villager);
+    assert_in_hamlet(&zombie);
     // Vanilla's own villager shows its profession.
     assert!(!villager.metadata.is_empty(), "{villager:?}");
 }
 
 #[tokio::test]
 async fn a_mob_that_a_plugin_rule_looks_like_appears_once_as_the_plugins() {
-    let [villager, zombie] = basement(true).await;
-    assert_in_basement(&villager);
-    assert_in_basement(&zombie);
+    let [villager, zombie] = hamlet(true).await;
+    assert_in_hamlet(&villager);
+    assert_in_hamlet(&zombie);
     assert!(villager.metadata.is_empty(), "{villager:?}");
 }

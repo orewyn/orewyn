@@ -1,0 +1,20 @@
+format = 1
+id = "core:active-sections-clustered"
+stressor = "players in the region map, clustered"
+unit = "player"
+seed = 1
+sizes = [16, 32, 64, 128, 256, 512]
+gate-sizes = [16, 32, 64]
+warmup-ticks = 20
+ticks = 80
+repeats = 3
+gate-warmup-ticks = 5
+gate-ticks = 20
+
+[instance]
+config = "bench/instances/void.toml"
+
+[[group]]
+count = "size"
+arrive = { pattern = "ramp", over-ticks = 20 }
+behaviour = "walker"

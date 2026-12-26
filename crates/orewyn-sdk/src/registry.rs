@@ -1,5 +1,6 @@
-//! The fixed facts of blocks and items (`host:registry/read`): tags, properties, right tools and
-//! changing one property of a state. Needs the permission `host:registry/read`.
+//! The fixed facts of blocks, items and biomes (`host:registry/read`): tags, properties, right
+//! tools, changing one property of a state, and the names and climates of biomes. Needs the
+//! permission `host:registry/read`.
 //!
 //! No answer changes while the instance runs, so a plugin may keep one.
 //!
@@ -64,6 +65,19 @@ pub struct ItemProperties {
     pub max_damage: u32,
     /// What it gives when eaten, for food.
     pub food: Option<Food>,
+}
+
+/// The climate of a biome.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BiomeClimate {
+    /// The base temperature, before the height cools it.
+    pub temperature: f32,
+    /// Whether vanilla's temperature modifier is `frozen`, which leaves warm patches.
+    pub frozen: bool,
+    /// Whether rain or snow falls.
+    pub precipitation: bool,
+    /// Whether fire burns out faster.
+    pub increased_fire_burnout: bool,
 }
 
 #[cfg(orewyn_worlds)]

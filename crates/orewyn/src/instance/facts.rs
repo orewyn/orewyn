@@ -1,4 +1,4 @@
-//! The facts of blocks and items that `host:registry` answers with, from `data/vanilla`
+//! The facts of blocks, items and biomes that `host:registry` answers with, from `data/vanilla`
 //! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
 
 #[cfg(test)]
@@ -8,18 +8,26 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::facts::Facts;
 
+use crate::instance::world_providers::biome_registry;
+use crate::model::RegistrySync;
 use crate::model::item::{ItemData, ItemKind};
 use crate::vanilla::blocks::Data;
 use crate::vanilla::worldgen::features::{Tags, flag};
 use crate::version::VERSION_NAME;
 
 /// The facts, read on the first use.
-pub(crate) fn facts(data_dir: &Path, items: &Arc<ItemData>) -> Arc<dyn Facts> {
+pub(crate) fn facts(
+    data_dir: &Path,
+    items: &Arc<ItemData>,
+    registries: &RegistrySync,
+) -> Arc<dyn Facts> {
     Arc::new(VanillaFacts {
         dir: data_dir.join(VERSION_NAME),
         items: Arc::clone(items),
+        biomes: biome_registry(registries),
         read: OnceLock::new(),
     })
 }
@@ -27,6 +35,7 @@ pub(crate) fn facts(data_dir: &Path, items: &Arc<ItemData>) -> Arc<dyn Facts> {
 struct VanillaFacts {
     dir: PathBuf,
     items: Arc<ItemData>,
+    biomes: BiomeRegistry,
     read: OnceLock<Result<Read, String>>,
 }
 
@@ -67,6 +76,11 @@ impl VanillaFacts {
         }
     }
 
+    /// The name of a biome ID.
+    fn biome_at(&self, id: u32) -> Result<&str, String> {
+        self.biomes.name(id).ok_or_else(|| format!("no biome {id}"))
+    }
+
     fn item_kind(&self, name: &str) -> Result<&ItemKind, String> {
         let kind = self.items.table.get(name);
         kind.map(AsRef::as_ref)
@@ -87,6 +101,15 @@ impl VanillaFacts {
         } else {
             Err(format!("no {registry} tag `{tag}`"))
         }
+    }
+}
+
+/// A name with its namespace; `minecraft:` when it has none.
+fn namespaced(name: &str) -> String {
+    if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
     }
 }
 
@@ -114,6 +137,10 @@ impl Facts for VanillaFacts {
         ))
     }
 
+    fn rainy(&self, biome: &str, pos: [i32; 3]) -> bool {
+        self.read().is_ok_and(|r| r.blocks.rainy(biome, pos))
+    }
+
     fn item(&self, name: &str) -> Result<String, String> {
         let kind = self.item_kind(name)?;
         let mut out = format!(
@@ -138,11 +165,7 @@ impl Facts for VanillaFacts {
     fn tagged(&self, registry: &str, tag: &str, member: &str) -> Result<bool, String> {
         let tags = self.tags(registry, tag)?;
         let name = member.split_once('[').map_or(member, |m| m.0);
-        let name = if name.contains(':') {
-            name.to_owned()
-        } else {
-            format!("minecraft:{name}")
-        };
+        let name = namespaced(name);
         if registry == "item" {
             self.item_kind(&name)?;
         } else if self.read()?.blocks.states.default_state(&name).is_none() {
@@ -176,5 +199,31 @@ impl Facts for VanillaFacts {
             return Err(format!("`{property}` of {block} cannot be `{value}`"));
         }
         Ok(changed)
+    }
+
+    fn biome_id(&self, name: &str) -> Result<u32, String> {
+        self.biomes
+            .id(&namespaced(name))
+            .ok_or_else(|| format!("no biome `{name}`"))
+    }
+
+    fn biome_name(&self, id: u32) -> Result<String, String> {
+        self.biome_at(id).map(str::to_owned)
+    }
+
+    fn biome_climate(&self, id: u32) -> Result<String, String> {
+        let name = self.biome_at(id)?;
+        let data = &self.read()?.blocks;
+        let climate = data
+            .biome_climates
+            .get(name)
+            .ok_or_else(|| format!("no climate for biome `{name}`"))?;
+        Ok(format!(
+            "temperature={}\nfrozen={}\nprecipitation={}\nincreased-fire-burnout={}",
+            climate.temperature.base(),
+            climate.temperature.frozen(),
+            climate.has_precipitation,
+            data.humid_biomes.contains(name),
+        ))
     }
 }

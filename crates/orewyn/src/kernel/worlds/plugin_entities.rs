@@ -1,7 +1,7 @@
 //! What plugins ask about their entities, what they read of them, and how
 //! many each may have ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
 
-use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::{model::Metadata, plugin::contracts::Handle};
 use orewyn_shared::world::{mobs::MobState, physics::Drive};
@@ -70,26 +70,9 @@ pub enum EntityChange {
     },
 }
 
-/// What a plugin reads of one of its entities.
-#[derive(Debug, Clone, PartialEq)]
-pub struct EntityView {
-    /// Its type, without `minecraft:`.
-    pub kind: String,
-    /// Where it is.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
-    /// Its components.
-    pub components: BTreeMap<String, Vec<u8>>,
-    /// What plugins store on it.
-    pub values: Vec<u8>,
-    /// Its velocity, in blocks a tick.
-    pub velocity: [f64; 3],
-    /// Whether it stands on a block.
-    pub on_ground: bool,
-    /// Its health; `None` for a type that has none.
-    pub health: Option<f32>,
-}
+mod view;
+pub use view::EntityView;
+pub(crate) use view::EntityViews;
 
 impl Worlds {
     pub(super) fn entity_key(
@@ -185,7 +168,7 @@ impl Worlds {
     ) -> Result<T, String> {
         let key = self.entity_key(by, world, number)?;
         let views = self.entity_views.read().map_err(|_| lock_err())?;
-        Ok(read(views.get(&key)))
+        Ok(read(views.get(&key).map(Arc::as_ref)))
     }
 
     /// Every entity of the plugin in a world, as the last tick left it, by its number.
@@ -213,10 +196,13 @@ impl Worlds {
         Ok(states.collect())
     }
 
-    /// Replaces what plugins read of their entities.
-    pub(crate) fn publish_entities(&self, views: BTreeMap<EntityKey, EntityView>) {
-        if let Ok(mut v) = self.entity_views.write() {
-            *v = views;
+    /// Changes what plugins read of their entities.
+    pub(crate) fn update_entities(
+        &self,
+        change: impl FnOnce(&mut super::table::Writer<'_, EntityViews>),
+    ) {
+        if let Ok(mut views) = self.entity_views.write() {
+            change(&mut views);
         }
     }
 

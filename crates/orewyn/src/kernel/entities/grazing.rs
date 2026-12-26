@@ -55,7 +55,7 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let (world, pos) = (e.world.clone(), block_of(e.position));
+        let (world, pos) = (e.world().clone(), block_of(e.position));
         match step {
             Graze::Starts => self.tracking.status(world, id, EATS),
             Graze::Bites => {

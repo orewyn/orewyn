@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::{HALF_WIDTH, HEIGHT};
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 
 /// The most blocks of a portal across or up.
 const MOST: i32 = 21;

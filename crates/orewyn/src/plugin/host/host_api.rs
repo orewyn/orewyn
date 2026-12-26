@@ -4,15 +4,15 @@
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::{
-    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
-    host_world_settings, host_worlds,
+    host_commands, host_data, host_placeholders, host_plugin_data, host_queued, host_storage,
+    host_world_read, host_world_settings, host_worlds,
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
 
 pub(crate) use crate::plugin::host_contracts::{
-    CACHE, CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY,
-    STRUCTURES, TELEMETRY, VANILLA_DATA,
+    CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,
+    TELEMETRY, VANILLA_DATA, VIEWS,
 };
 pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};
 
@@ -40,9 +40,15 @@ pub(crate) fn checked(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    if data.deciding && !read_only(contract, function) {
+    let read = read_only(contract, function);
+    if data.deciding && !read {
         return Err(read_only_error(contract, function));
     }
+    if contract == VIEWS {
+        return crate::plugin::host::host_views::call(worlds, data, function, args);
+    }
+    let view = read.then(|| data.reading.of(worlds, &data.caller.plugin));
+    let worlds = view.as_deref().unwrap_or(worlds);
     call(worlds, &data.caller, contract, function, args)
 }
 
@@ -95,6 +101,7 @@ pub fn call(
             player(worlds, &by, contract, f, *p, rest)
         }
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
+        ("host:commands/run", f, args) => host_commands::call(worlds, &by, f, args),
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }

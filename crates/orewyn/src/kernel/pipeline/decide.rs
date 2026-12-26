@@ -37,12 +37,7 @@ impl State {
             if !slot.on || !slot.decides(def) {
                 continue;
             }
-            let seen: Vec<usize> = items
-                .iter()
-                .enumerate()
-                .filter(|(_, c)| slot.sees_event(def, c))
-                .map(|(k, _)| k)
-                .collect();
+            let seen: Vec<usize> = items.iter().enumerate().map(|(k, _)| k).collect();
             if seen.is_empty() {
                 continue;
             }

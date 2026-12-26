@@ -55,7 +55,7 @@ impl State {
             chunks.set_day_time(self.worlds.day_time(world));
             let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
             chunks.set_rules(rules);
-            self.claims.apply(world, chunks);
+            self.claims.apply(chunks);
             // At most what the config allows: more would stall the tick.
             let speed = rules.int(RANDOM_TICK_SPEED).clamp(0, MAX_RANDOM_TICKS);
             let mut active = BTreeSet::new();

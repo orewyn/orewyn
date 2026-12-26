@@ -52,7 +52,7 @@ impl State {
             if client.is_some_and(|c| c.mode == GameMode::Spectator) {
                 continue;
             }
-            if let Some(p) = self.parts.positions.get(entity) {
+            if let Some(p) = self.activity.positions.get(entity) {
                 players
                     .entry(world.clone())
                     .or_default()
@@ -81,7 +81,7 @@ impl State {
         let Some(spawning) = &view.providers.spawning else {
             return;
         };
-        let plugins = self.spawn_rules(world);
+        let plugins = self.spawn_rules();
         let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
         let cycle = Cycle {
             seed: view.seed(),
@@ -127,7 +127,7 @@ impl State {
                     let [bx, bz] = [x << 4, z << 4];
                     if dx * dx + dz * dz < 128.0 * 128.0
                         && chunks.full(ChunkPos { x, z }).is_some()
-                        && self.parts.in_footprint(world, bx, bz)
+                        && self.activity.in_footprint(world, bx, bz)
                     {
                         near.insert((x, z));
                     }
@@ -149,7 +149,7 @@ impl State {
             .iter()
             .map(|&p| Aabb::of_entity(p, width, height))
             .collect();
-        for e in self.entities.all.values().filter(|e| e.world == world) {
+        for (_, e) in self.entities.all.of(world) {
             let size = e.natural.map(|n| (n.width, n.height)).or_else(|| {
                 e.living
                     .as_ref()

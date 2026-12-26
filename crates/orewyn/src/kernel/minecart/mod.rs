@@ -2,7 +2,7 @@
 //! ([ADR i0633](../../../docs/adr/i0633-minecarts.md)). The physics is vanilla's old minecart
 //! behaviour; the experimental one is not built.
 //!
-//! `ponytail:` no riders (#635). Plugins see no carts; upgrade path: the entity framework with sizes and movement.
+//! `ponytail:` no riders (#635). Plugins only list carts (`host:entities/read.placed`); upgrade path: the entity framework with sizes and movement.
 
 mod damage;
 mod dispenser;
