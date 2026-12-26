@@ -1,4 +1,4 @@
-# ADR-0654. A plugin can run portal travel
+# ADR-0655. A plugin can run portal travel
 
 ## Context
 
