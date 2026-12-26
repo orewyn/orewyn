@@ -33,7 +33,8 @@ impl State {
         chosen
     }
 
-    fn batch_of(&self, herd: &Herd) -> MobBatch {
+    /// The mobs of a herd and what they sense, in the order of their IDs.
+    pub(super) fn batch_of(&self, herd: &Herd) -> MobBatch {
         let mut batch = herd.around.shared();
         batch.mobs = (herd.ids.iter())
             .filter_map(|&id| herd.around.sense(id, self.entities.all.get(&id)?))

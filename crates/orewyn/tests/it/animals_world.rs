@@ -21,7 +21,7 @@ async fn a_player_finds_the_animals_of_a_new_chunk() {
     // The test generator gives a world of seed 1 grass, in the plains, and animals.
     let dir = plugins::package_of("orewyn_test_landmarks");
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
-         game-mode = \"creative\"\nphysics = \"vanilla:physics\"\n\
+         game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n\
          generator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
     let instance = plugins::start(&dir, config).await;
     let (mut ann, _) = join(&instance, "Ann").await;

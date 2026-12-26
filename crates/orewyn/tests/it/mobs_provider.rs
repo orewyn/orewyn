@@ -60,12 +60,12 @@ async fn walk(client: &mut TestClient, mobs: &[i32]) {
 }
 
 #[tokio::test]
-async fn the_cows_walk_on_while_a_sheep_traps_and_it_comes_back() {
+async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps() {
     let (instance, mut ann) = herd().await;
     let cows = summon(&instance, &mut ann, "cow", &[-3.5, -1.5, 1.5, 3.5]).await;
     walk(&mut ann, &cows).await;
     // The sheep's mind traps while Ann holds a stick, so it is tried again and again.
-    let sheep = summon(&instance, &mut ann, "sheep", &[5.5]).await;
+    let sheep = summon(&instance, &mut ann, "sheep", &[5.5, -5.5, 6.5, -6.5]).await;
     walk(&mut ann, &sheep).await;
     instance.command("give Ann stick");
     // Long enough for the first traps and some of the retries.
@@ -73,7 +73,9 @@ async fn the_cows_walk_on_while_a_sheep_traps_and_it_comes_back() {
     walk(&mut ann, &cows).await;
     let lines = common::logs::lines();
     let alerted = |l: &String| l.contains("the mind of a mob traps");
-    assert!(lines.iter().any(alerted), "{lines:#?}");
+    assert_eq!(lines.iter().filter(|l| alerted(l)).count(), sheep.len(), "{lines:#?}");
+    let trapped = |l: &&String| l.contains("trapped") || l.contains("the sheep saw a stick");
+    assert!(lines.iter().filter(trapped).count() >= 10, "{lines:#?}");
     instance.command("clear Ann");
     ann.others_for(Duration::from_secs(1)).await.unwrap();
     walk(&mut ann, &[cows, sheep].concat()).await;

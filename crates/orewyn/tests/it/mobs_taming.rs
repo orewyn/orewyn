@@ -21,7 +21,7 @@ const SITS: i8 = 0x01;
 const TAMED: i8 = 0x04;
 
 fn config(dir: Option<&Path>) -> String {
-    world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+    world("survival", 0.5, dir).replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator")
 }
 
 /// Everything seen until `done` holds, or for 30 seconds.

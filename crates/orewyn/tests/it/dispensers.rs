@@ -88,7 +88,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
 #[tokio::test]
 async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_peace() {
     // Vanilla's mobs come to the worlds that move by vanilla's physics.
-    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\n";
+    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
     let instance = start(&config, "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;

@@ -35,7 +35,7 @@ async fn start(dir: &plugins::Dir, config: &str) -> (Instance, TestClient) {
 
 fn config(world_dir: Option<&std::path::Path>) -> String {
     world("survival", 0.5, world_dir)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator")
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator")
         .replace(
             "view-distance = 2\n",
             "view-distance = 2\nunload-delay = 10\n",

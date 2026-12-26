@@ -23,7 +23,7 @@ async fn cow_and_player(extra: &str) -> (Instance, TestClient, i32) {
 /// A creative flat world with physics, a player at the spawn point and an animal east of them.
 async fn animal_and_player(animal: &str, extra: &str) -> (Instance, TestClient, i32) {
     let config = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let instance = start(&format!("{config}{extra}"), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("summon {animal} 8.5 63 0.5"));

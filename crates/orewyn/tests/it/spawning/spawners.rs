@@ -18,7 +18,7 @@ use orewyn::tools::testclient::Seen;
 /// A flat stone world in which only spawners make mobs, at noon.
 async fn arena(mode: &str) -> (Instance, TestClient) {
     let config =
-        world(mode, 0.5, None).replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        world(mode, 0.5, None).replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let instance = start(&config, "stone").await;
     instance.command("gamerule spawn_mobs false");
     instance.command("gamerule advance_time false");

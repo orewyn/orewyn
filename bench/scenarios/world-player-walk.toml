@@ -22,6 +22,7 @@ view-distance = 2
 spawn = [0.5, 64.0, 0.5]
 generator = "test:flat"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 '''
 

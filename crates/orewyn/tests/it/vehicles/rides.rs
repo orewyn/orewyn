@@ -126,7 +126,7 @@ async fn a_plugin_hears_of_rides_and_refuses_a_move_of_a_boat() {
     ));
     let worlds = TWO_WORLDS.replace(
         "spawn = [0.5, 64.0, 0.5]\n",
-        "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\n",
+        "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
     );
     let extra = format!(
         "{worlds}\n[replay]\nrecord = true\nfull-outputs = true\npath = {:?}\n",

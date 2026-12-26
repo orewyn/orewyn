@@ -65,7 +65,7 @@ async fn a_falling_mace_smashes_and_density_adds_to_it() {
 #[tokio::test]
 async fn wind_burst_lifts_the_one_who_smashes() {
     // A burst needs the shapes of blocks, as every explosion does.
-    let shapes = "game-mode = \"survival\"\nphysics = \"vanilla:physics\"\n";
+    let shapes = "game-mode = \"survival\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
     let config = SURVIVAL.replace("game-mode = \"survival\"\n", shapes);
     let plugins = common::clients::only("");
     let instance = common::plugins::start(&plugins, &config).await;

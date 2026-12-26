@@ -49,7 +49,7 @@ async fn slay(instance: &Instance, client: &mut TestClient, target: i32, follow:
 /// A survival world in `folder`, where mobs walk.
 async fn arena(folder: &Path) -> (Instance, TestClient) {
     let config = world("survival", 0.5, Some(folder))
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();

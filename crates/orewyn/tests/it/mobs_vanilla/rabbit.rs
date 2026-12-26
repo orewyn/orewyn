@@ -20,7 +20,7 @@ const COAT: u8 = 18;
 #[tokio::test]
 async fn a_rabbit_hops_to_a_player_with_a_carrot() {
     let config = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.set_creative_slot(HOTBAR, item("carrot")).await.unwrap();

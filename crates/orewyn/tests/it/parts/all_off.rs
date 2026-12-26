@@ -26,7 +26,7 @@ const BUILT: [i32; 3] = [0, 63, 1];
 async fn start() -> Instance {
     let dir = only("test:menu");
     let extra = format!("{}{}", world("survival", 0.5, None), off(&PARTS))
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let config = plugins::config(&dir, &extra);
     let flat = Flat {
         bedrock: state("bedrock").unwrap(),

@@ -70,7 +70,7 @@ impl WorldGenerator for Built {
 /// The types of the mobs that appear in a flat world under `structure` at `time`.
 async fn spawned(structure: &'static str, time: &str) -> Vec<i32> {
     let text = world("creative", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let built = Arc::new(Built {
         flat: flat(),
         id: structure,

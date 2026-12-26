@@ -35,7 +35,7 @@ struct Pen {
 /// Shorn sheep in a fenced block of stone at 2 62 0, where they find nothing to eat yet.
 async fn pen() -> Pen {
     let config = world("survival", 0.5, None)
-        .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
+        .replace("generator", "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator");
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
