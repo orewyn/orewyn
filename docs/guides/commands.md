@@ -238,6 +238,8 @@ broadcast-rcon-to-ops = false
 
 ## Turn commands off and change levels
 
+A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR i1543.2](../adr/i1543.2-a-plugin-takes-a-vanilla-name.md)).
+
 ```toml
 [commands]
 disabled = ["seed"]

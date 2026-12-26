@@ -87,7 +87,12 @@ pub fn tree(specs: &[CommandSpec]) -> Vec<Node> {
     let mut out = Vec::new();
     for spec in specs {
         for name in std::iter::once(&spec.name).chain(&spec.aliases) {
-            if spec.name == "execute" {
+            // The chain that the built-in `execute` takes, and a plugin's that takes it too.
+            let chain = matches!(spec.syntaxes.as_slice(), [s] if matches!(
+                s.as_slice(),
+                [Part::Arg { name, kind: ArgKind::Text, .. }] if name == "chain"
+            ));
+            if spec.name == "execute" && chain {
                 out.push(super::execute::tree(name));
                 continue;
             }

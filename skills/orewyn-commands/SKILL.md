@@ -92,7 +92,7 @@ The client completes choices, players, items and blocks by itself. For words tha
 
 ## Limits
 
-A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. RCON shows only what the command says while it runs. An item takes no components, and an ID is not checked against its registry.
+A name may not be another plugin's or that of a command that operates the instance (such as `stop`, `kick` or `transfer`). The name of another built-in command, such as `give` or `teleport`, replaces it, aliases (`tp`) included. RCON shows only what the command says while it runs. An item takes no components, and an ID is not checked against its registry.
 
 ## Does not cover
 
