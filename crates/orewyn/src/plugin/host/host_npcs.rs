@@ -89,44 +89,50 @@ fn gesture(animation: &str) -> Result<NpcGesture, ContractError> {
     }
 }
 
-/// `yaw pitch`, in degrees.
-fn angles_of(text: &str) -> Result<[f32; 2], ContractError> {
-    let wrong = || failed(format!("`{text}` is not `yaw pitch`"));
-    let angles: Vec<f32> = text
-        .split_whitespace()
-        .map(str::parse)
-        .collect::<Result<_, _>>()
-        .map_err(|_| wrong())?;
-    <[f32; 2]>::try_from(angles).map_err(|_| wrong())
+/// Where an entity stands and looks: a finite position within vanilla's bounds, the yaw
+/// turned into one turn and the pitch held between straight up and down.
+pub(crate) fn pose(
+    position: [f64; 3],
+    [yaw, pitch]: [f32; 2],
+) -> Result<([f64; 3], [f32; 2]), ContractError> {
+    let [x, y, z] = position;
+    if !position
+        .iter()
+        .all(|v| v.is_finite() && v.abs() <= MAX_COORDINATE)
+        || !yaw.is_finite()
+        || !pitch.is_finite()
+    {
+        return Err(failed(format!(
+            "`{x} {y} {z} {yaw} {pitch}` is not `x y z yaw pitch`"
+        )));
+    }
+    Ok((position, [yaw.rem_euclid(360.0), pitch.clamp(-90.0, 90.0)]))
 }
 
-/// Where an NPC is, `[yaw, pitch]` and whether it sneaks.
-pub(crate) type Pose = ([f64; 3], [f32; 2], bool);
-
-/// `x y z yaw pitch`, all finite, then `sneaking` when it sneaks.
-pub(crate) fn pose(text: &str) -> Result<Pose, ContractError> {
-    let wrong = || failed(format!("`{text}` is not `x y z yaw pitch`"));
-    let (numbers, sneaking) = match text.strip_suffix(" sneaking") {
-        Some(numbers) => (numbers, true),
-        None => (text, false),
-    };
-    let n: Vec<f64> = numbers
-        .split_whitespace()
-        .map(str::parse::<f64>)
-        .collect::<Result<_, _>>()
-        .map_err(|_| wrong())?;
-    let [x, y, z, yaw, pitch] = n.as_slice() else {
-        return Err(wrong());
-    };
-    if !n.iter().all(|v| v.is_finite()) || [x, y, z].iter().any(|v| v.abs() > MAX_COORDINATE) {
-        return Err(wrong());
-    }
-    #[allow(clippy::cast_possible_truncation, reason = "an angle is an f32")]
-    let rotation = [
-        yaw.rem_euclid(360.0) as f32,
-        pitch.clamp(-90.0, 90.0) as f32,
-    ];
-    Ok(([*x, *y, *z], rotation, sneaking))
+/// The NPC that `spawn` asks for.
+pub(crate) fn npc(
+    npc_name: &str,
+    position: [f64; 3],
+    rotation: [f32; 2],
+    sneaking: bool,
+    textures: &str,
+    skin_parts: u8,
+) -> Result<Npc, ContractError> {
+    let (position, rotation) = pose(position, rotation)?;
+    Ok(Npc {
+        position,
+        rotation,
+        sneaking,
+        look: Arc::new(NpcLook {
+            name: name(npc_name)?,
+            skin: skin(textures)?,
+            skin_parts,
+            name_shown: true,
+            viewer_skin: false,
+            form: NpcForm::default(),
+        }),
+        equipment: Vec::new(),
+    })
 }
 
 /// Answers one call of `host:npcs/write`; the world handle is the first
@@ -143,33 +149,6 @@ pub(crate) fn call(
         return done;
     }
     let done = match (function, rest) {
-        (
-            "spawn",
-            [
-                Value::U32(number),
-                Value::Str(npc_name),
-                Value::Str(at),
-                Value::Str(textures),
-                Value::U8(skin_parts),
-            ],
-        ) => {
-            let (position, rotation, sneaking) = pose(at)?;
-            let npc = Npc {
-                position,
-                rotation,
-                sneaking,
-                look: Arc::new(NpcLook {
-                    name: name(npc_name)?,
-                    skin: skin(textures)?,
-                    skin_parts: *skin_parts,
-                    name_shown: true,
-                    viewer_skin: false,
-                    form: NpcForm::default(),
-                }),
-                equipment: Vec::new(),
-            };
-            worlds.spawn_npc(by, world, *number, npc)
-        }
         ("remove", [Value::U32(number)]) => worlds.remove_npc(by, world, *number),
         ("equip", [Value::U32(number), Value::Bytes(items)]) => {
             let change = NpcChange::Equip(equipment(worlds, items)?);
@@ -188,17 +167,6 @@ pub(crate) fn call(
         ("animate", [Value::U32(number), Value::Str(animation)]) => {
             let change = NpcChange::Gesture(gesture(animation)?);
             worlds.change_npc(by, world, *number, change)
-        }
-        (
-            "turn",
-            [
-                Value::U32(number),
-                Value::Handle(viewer),
-                Value::Str(angles),
-            ],
-        ) => {
-            let angles = angles_of(angles)?;
-            worlds.turn_npc(by, world, *number, *viewer, angles)
         }
         (f, _) => return Err(bad(f)),
     };
@@ -221,12 +189,14 @@ mod tests {
         assert!(skin("not base64! aGk=").is_err());
         assert!(skin(&format!("{} aGk=", "a".repeat(MAX_SKIN_VALUE + 1))).is_err());
         assert!(
-            pose("1 2 3 450 100")
-                .is_ok_and(|(_, r, s)| r.map(f32::to_bits) == [90_f32.to_bits(); 2] && !s)
+            pose([1.0, 2.0, 3.0], [450.0, 100.0])
+                .is_ok_and(|(_, r)| { r.map(f32::to_bits) == [90_f32.to_bits(); 2] })
         );
-        assert!(pose("1 2 3 0 0 sneaking").is_ok_and(|(.., s)| s));
-        for wrong in ["1 2 3 4", "1 2 3 4 nan", "4e7 2 3 0 0"] {
-            assert!(pose(wrong).is_err(), "{wrong}");
+        for (at, turn) in [
+            ([4.0e7, 2.0, 3.0], [0.0, 0.0]),
+            ([1.0, 2.0, 3.0], [f32::NAN, 0.0]),
+        ] {
+            assert!(pose(at, turn).is_err(), "{at:?} {turn:?}");
         }
     }
 }

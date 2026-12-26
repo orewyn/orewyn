@@ -1,43 +1,41 @@
-//! Health, food and experience as `key=value` lines.
+//! Setting health, food and experience, one value at a time.
 
-use crate::model::{BodyChange, Vitals};
+use crate::model::BodyChange;
 use crate::plugin::contracts::ContractError;
 
 use super::failed;
 
-pub(super) fn text(v: &Vitals) -> String {
-    format!(
-        "health={}\nmax-health={}\nabsorption={}\nfood={}\nsaturation={}\nlevel={}\nprogress={}\ntotal={}",
-        v.health, v.max_health, v.absorption, v.food, v.saturation, v.level, v.progress, v.total
-    )
+/// One value of a body to set.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Vital {
+    Health(f32),
+    Food(u32),
+    Saturation(f32),
+    Level(u32),
+    Progress(f32),
 }
 
-pub(super) fn parse(lines: &str) -> Result<BodyChange, ContractError> {
+/// The change, when the value is one that a body can have.
+pub(crate) fn set(vital: Vital) -> Result<BodyChange, ContractError> {
+    let amount = |v: f32| v.is_finite() && v >= 0.0;
+    let (fits, key, value) = match vital {
+        Vital::Health(v) => (amount(v), "health", f64::from(v)),
+        Vital::Food(v) => (v <= 20, "food", f64::from(v)),
+        Vital::Saturation(v) => (amount(v), "saturation", f64::from(v)),
+        Vital::Level(v) => (i32::try_from(v).is_ok(), "level", f64::from(v)),
+        Vital::Progress(v) => ((0.0..1.0).contains(&v), "progress", f64::from(v)),
+    };
+    if !fits {
+        return Err(failed(format!("`{key}={value}` cannot be set")));
+    }
     let (mut health, mut food, mut saturation) = (None, None, None);
     let (mut level, mut progress) = (None, None);
-    for line in lines.lines().filter(|l| !l.is_empty()) {
-        let wrong = || failed(format!("`{line}` cannot be set"));
-        let (key, value) = line.split_once('=').ok_or_else(wrong)?;
-        let number = || value.parse::<f32>().ok().filter(|v| v.is_finite());
-        match key {
-            "health" => health = Some(number().filter(|v| *v >= 0.0).ok_or_else(wrong)?),
-            "food" => {
-                let points = value.parse().ok().filter(|v| *v <= 20);
-                food = Some(points.ok_or_else(wrong)?);
-            }
-            "saturation" => {
-                saturation = Some(number().filter(|v| *v >= 0.0).ok_or_else(wrong)?);
-            }
-            "level" => {
-                let levels = value.parse().ok().filter(|v| i32::try_from(*v).is_ok());
-                level = Some(levels.ok_or_else(wrong)?);
-            }
-            "progress" => {
-                let part = number().filter(|v| (0.0..1.0).contains(v));
-                progress = Some(part.ok_or_else(wrong)?);
-            }
-            _ => return Err(wrong()),
-        }
+    match vital {
+        Vital::Health(v) => health = Some(v),
+        Vital::Food(v) => food = Some(v),
+        Vital::Saturation(v) => saturation = Some(v),
+        Vital::Level(v) => level = Some(v),
+        Vital::Progress(v) => progress = Some(v),
     }
     Ok(BodyChange::Vitals {
         health,

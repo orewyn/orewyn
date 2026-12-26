@@ -92,7 +92,12 @@ pub struct EntityView {
 }
 
 impl Worlds {
-    fn entity_key(&self, by: &Sender<'_>, world: Handle, number: u32) -> Result<EntityKey, String> {
+    pub(super) fn entity_key(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        number: u32,
+    ) -> Result<EntityKey, String> {
         let world = self
             .handles
             .resolve_world(world)

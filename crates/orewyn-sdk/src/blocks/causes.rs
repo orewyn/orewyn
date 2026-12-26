@@ -1,8 +1,6 @@
 //! What a plugin causes in a world, through `host:blocks/write`. Each happens at the end of
 //! the tick and raises the events that vanilla's own cause raises.
 
-use alloc::format;
-
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -17,10 +15,6 @@ pub struct Explosion {
     pub fire: bool,
     /// Whether it takes blocks, which drop their loot. It always hurts and pushes.
     pub breaks_blocks: bool,
-}
-
-fn point([x, y, z]: [f64; 3]) -> alloc::string::String {
-    format!("{x} {y} {z}")
 }
 
 impl Ctx {
@@ -42,9 +36,12 @@ impl Ctx {
             reason = "saturates; the host refuses what is out of range"
         )]
         let power = (explosion.power * 100.0 + 0.5) as u32;
+        let [x, y, z] = at;
         Ok(write::explode(
             world.to_wit(),
-            &point(at),
+            x,
+            y,
+            z,
             power,
             explosion.fire,
             explosion.breaks_blocks,
@@ -62,11 +59,8 @@ impl Ctx {
         at: [f64; 3],
         harmless: bool,
     ) -> Result<(), Error> {
-        Ok(write::strike_lightning(
-            world.to_wit(),
-            &point(at),
-            harmless,
-        )?)
+        let [x, y, z] = at;
+        Ok(write::strike_lightning(world.to_wit(), x, y, z, harmless)?)
     }
 
     /// Breaks a block into its drops, and drops what it holds.

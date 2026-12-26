@@ -190,6 +190,7 @@ mod inventory;
 mod jobs;
 mod limits;
 pub use limits::WorldLimits;
+mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;

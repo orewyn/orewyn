@@ -1,31 +1,30 @@
 //! The host contracts that change worlds: `host:worlds/manage`, `host:templates/write` and
 //! `host:saved-worlds`.
 
-use crate::kernel::{CopyRequest, NewWorld, Sender, Worlds};
+use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
 
-pub(crate) fn parse_spawn(text: &str) -> Result<Option<(f64, f64, f64)>, ContractError> {
-    if text.trim().is_empty() {
-        return Ok(None);
-    }
-    let n: Vec<f64> = text
-        .split_whitespace()
-        .filter_map(|p| p.parse::<f64>().ok().filter(|v| v.is_finite()))
-        .collect();
-    match n.as_slice() {
-        [x, y, z] if text.split_whitespace().count() == 3 => Ok(Some((*x, *y, *z))),
-        _ => Err(failed(format!("`{text}` is not a position `x y z`"))),
+/// A position of a world: every number finite.
+pub(super) fn point(x: f64, y: f64, z: f64) -> Result<(f64, f64, f64), ContractError> {
+    if [x, y, z].iter().all(|v| v.is_finite()) {
+        Ok((x, y, z))
+    } else {
+        Err(failed(format!("`{x} {y} {z}` is not a position `x y z`")))
     }
 }
 
-fn given(s: &str) -> Option<String> {
+pub(super) fn given(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
 
 pub(super) fn done(r: Result<(), String>) -> Result<Value, ContractError> {
-    r.map(|()| Value::Unit).map_err(failed)
+    done_unit(r).map(|()| Value::Unit)
+}
+
+pub(super) fn done_unit(r: Result<(), String>) -> Result<(), ContractError> {
+    r.map_err(failed)
 }
 
 /// Answers one call.
@@ -40,39 +39,10 @@ pub(crate) fn call(
         ("host:worlds/manage", f, [Value::Handle(w), rest @ ..]) if f.starts_with("set-") => {
             crate::plugin::host::host_world_settings::set(worlds, by, f, *w, rest)
         }
-        (
-            "host:worlds/manage",
-            "create",
-            [
-                Value::Str(id),
-                Value::Str(spawn),
-                Value::Str(template),
-                Value::Str(generator),
-                Value::Str(seed),
-            ],
-        ) => {
-            let from = CopyRequest {
-                template: given(template),
-                generator: given(generator),
-                seed: orewyn_shared::world::seed_from_text(seed),
-            };
-            worlds
-                .create(by, id, parse_spawn(spawn)?, from)
-                .map(Value::Handle)
-                .map_err(failed)
-        }
         ("host:worlds/manage", "unload", [Value::Handle(w)]) => done(worlds.unload(by, *w)),
         ("host:worlds/manage", "reset", [Value::Handle(w)]) => done(worlds.reset(by, *w)),
         ("host:worlds/manage", "move-player", [Value::Handle(p), Value::Handle(w)]) => {
             done(worlds.move_player(by, *p, *w, None))
-        }
-        (
-            "host:worlds/manage",
-            "move-player-to",
-            [Value::Handle(p), Value::Handle(w), Value::Str(position)],
-        ) => {
-            let at = parse_spawn(position)?.ok_or_else(|| failed("a position is `x y z`"))?;
-            done(worlds.move_player(by, *p, *w, Some(at)))
         }
         (
             "host:worlds/manage",
@@ -98,27 +68,6 @@ fn saved(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     match (contract, function, args) {
-        (
-            "host:saved-worlds/manage",
-            "create",
-            [
-                Value::Str(id),
-                Value::Str(spawn),
-                Value::Str(generator),
-                Value::Str(seed),
-            ],
-        ) => {
-            let new = NewWorld {
-                id: id.clone(),
-                spawn: parse_spawn(spawn)?,
-                generator: given(generator),
-                seed: orewyn_shared::world::seed_from_text(seed),
-            };
-            worlds
-                .create_saved(by, new)
-                .map(Value::Handle)
-                .map_err(failed)
-        }
         ("host:saved-worlds/manage", "load", [Value::Str(id)]) => {
             worlds.load_saved(by, id).map(Value::Handle).map_err(failed)
         }

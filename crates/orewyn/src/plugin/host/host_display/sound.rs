@@ -35,22 +35,15 @@ fn thousandths(what: &str, v: u32, max: u32) -> Result<f32, ContractError> {
     Ok(v as f32 / 1000.0)
 }
 
-fn place(at: &str) -> Result<SoundOrigin, ContractError> {
-    let bad = || failed(format!("`{at}` is not `x y z`"));
-    let n: Vec<f64> = at
-        .split_whitespace()
-        .map(str::parse::<f64>)
-        .collect::<Result<_, _>>()
-        .map_err(|_| bad())?;
-    let at: [f64; 3] = n.try_into().map_err(|_| bad())?;
+pub(in crate::plugin::host) fn place(at: [f64; 3]) -> Result<SoundOrigin, ContractError> {
     if !at.iter().all(|v| v.is_finite()) {
-        return Err(bad());
+        return Err(failed("a sound plays from a finite place"));
     }
     Ok(SoundOrigin::Place(at))
 }
 
 /// The arguments that the three calls to play share: name, category, volume, pitch, seed.
-fn named(
+pub(in crate::plugin::host) fn named(
     sound: &str,
     kind: &str,
     volume: u32,
@@ -76,18 +69,6 @@ pub(super) fn call(
 ) -> Option<Result<(), ContractError>> {
     let play = |origin, sound| worlds.play_sound(by, player, origin, sound).map_err(failed);
     Some(match (function, rest) {
-        (
-            "sound",
-            [
-                Value::Str(sound),
-                Value::Str(kind),
-                Value::Str(at),
-                Value::U32(volume),
-                Value::U32(pitch),
-                Value::S64(seed),
-            ],
-        ) => place(at)
-            .and_then(|at| named(sound, kind, *volume, *pitch, *seed).and_then(|s| play(at, s))),
         (
             "player-sound",
             [

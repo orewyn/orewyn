@@ -16,14 +16,13 @@ fn weather(name: &str) -> Result<Weather, ContractError> {
     }
 }
 
-fn border(square: &str, warning: u32) -> Result<PlayerBorder, ContractError> {
-    let numbers: Vec<f64> = square
-        .split_whitespace()
-        .filter_map(|n| n.parse().ok())
-        .collect();
-    let [x, z, size] = numbers[..] else {
-        return Err(failed(format!("a border is `x z size`, not `{square}`")));
-    };
+/// A player's own border.
+pub(in crate::plugin::host) fn border(
+    x: f64,
+    z: f64,
+    size: f64,
+    warning: u32,
+) -> Result<EnvironmentChange, ContractError> {
     // NaN and the infinities are in neither range.
     let center = -MAX_CENTER..=MAX_CENTER;
     if !center.contains(&x) || !center.contains(&z) || !(1.0..=MAX_SIZE).contains(&size) {
@@ -31,11 +30,11 @@ fn border(square: &str, warning: u32) -> Result<PlayerBorder, ContractError> {
             "a border has a centre within {MAX_CENTER} of zero and a width of 1 to {MAX_SIZE}"
         )));
     }
-    Ok(PlayerBorder {
+    Ok(EnvironmentChange::Border(Some(PlayerBorder {
         center: (x, z),
         size,
         warning_blocks: i32::try_from(warning).unwrap_or(i32::MAX),
-    })
+    })))
 }
 
 /// The change that a call asks for; `None` for a function of another kind.
@@ -51,9 +50,6 @@ fn change(function: &str, rest: &[Value]) -> Option<Result<EnvironmentChange, Co
             weather(name).map(|w| EnvironmentChange::Weather(Some(w)))
         }
         ("reset-player-weather", []) => Ok(EnvironmentChange::Weather(None)),
-        ("player-border", [Value::Str(square), Value::U32(warning)]) => {
-            border(square, *warning).map(|b| Border(Some(b)))
-        }
         ("reset-player-border", []) => Ok(Border(None)),
         _ => return None,
     })

@@ -67,7 +67,6 @@ impl BarColor {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::format;
 
     use super::{BarColor, particles};
     use crate::ctx::Ctx;
@@ -196,8 +195,17 @@ mod calls {
             [dx, dy, dz]: [f64; 3],
             count: u32,
         ) -> Result<(), Error> {
-            let at = format!("{x} {y} {z} {dx} {dy} {dz}");
-            Ok(write::particle(player.to_wit(), particle, &at, count)?)
+            Ok(write::particle(
+                player.to_wit(),
+                particle,
+                x,
+                y,
+                z,
+                dx,
+                dy,
+                dz,
+                count,
+            )?)
         }
 
         /// Shows a [`Frame`] of particles to this
