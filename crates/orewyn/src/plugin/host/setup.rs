@@ -84,6 +84,7 @@ pub(crate) fn kernel_config(
         random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,
         generation_threads: pipeline.regions.generation_threads as usize,
+        share_small_phases: pipeline.regions.share_small_phases,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,
         view_memory: (limits.view_memory_mib as usize) << 20,
