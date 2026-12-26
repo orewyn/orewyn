@@ -5,6 +5,7 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
+use crate::clients::GameMode;
 use crate::ctx::Ctx;
 use crate::display::Weather;
 use crate::error::Error;
@@ -101,6 +102,17 @@ impl Ctx {
         difficulty: Difficulty,
     ) -> Result<(), Error> {
         Ok(manage::set_difficulty(world.to_wit(), difficulty.name())?)
+    }
+
+    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does:
+    /// with `force-gamemode` the players who are online take it too. It lasts until the
+    /// instance stops. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the permission is missing.
+    pub fn set_default_game_mode(&mut self, mode: GameMode) -> Result<(), Error> {
+        Ok(manage::set_default_game_mode(mode.name())?)
     }
 
     /// The value of a game rule, such as `advance_time`: `true`, `false` or a number.

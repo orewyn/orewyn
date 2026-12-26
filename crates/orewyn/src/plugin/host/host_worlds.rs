@@ -2,6 +2,7 @@
 //! `host:saved-worlds`.
 
 use crate::kernel::{Sender, Worlds};
+use crate::model::GameMode;
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
@@ -38,6 +39,11 @@ pub(crate) fn call(
     match (contract, function, args) {
         ("host:worlds/manage", f, [Value::Handle(w), rest @ ..]) if f.starts_with("set-") => {
             crate::plugin::host::host_world_settings::set(worlds, by, f, *w, rest)
+        }
+        ("host:worlds/manage", "set-default-game-mode", [Value::Str(mode)]) => {
+            let mode = GameMode::parse(mode)
+                .ok_or_else(|| failed(format!("unknown game mode `{mode}`")))?;
+            done(worlds.set_default_game_mode(by, mode))
         }
         ("host:worlds/manage", "unload", [Value::Handle(w)]) => done(worlds.unload(by, *w)),
         ("host:worlds/manage", "reset", [Value::Handle(w)]) => done(worlds.reset(by, *w)),

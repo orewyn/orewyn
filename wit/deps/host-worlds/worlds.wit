@@ -114,6 +114,11 @@ interface manage {
   /// Sets `peaceful`, `easy`, `normal` or `hard`. A hardcore world stays hard.
   set-difficulty: func(target: world-handle, difficulty: string) -> result<_, string>;
 
+  /// Sets `survival`, `creative`, `adventure` or `spectator` as the game mode of new players
+  /// of the instance, as `/defaultgamemode` does: with `force-gamemode` the players who are
+  /// online take it too. It lasts until the instance stops.
+  set-default-game-mode: func(mode: string) -> result<_, string>;
+
   /// Sets a game rule to `true`, `false` or a number.
   set-rule: func(target: world-handle, name: string, value: string) -> result<_, string>;
 
