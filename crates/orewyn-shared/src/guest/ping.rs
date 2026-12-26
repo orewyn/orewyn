@@ -4,7 +4,7 @@
 //! conversion for the module that the plugin uses.
 
 /// Defines `PingDecision`, `ping_requests` and `ping_batch` for the world
-/// module `$m` of this crate, such as `logging_extension`.
+/// module `$m` of this crate, such as `logging_plugin`.
 ///
 /// `PingDecision` has one `Option` for each field of the ping; a field that
 /// is set becomes a `set` decision (an `add` for each line of the sample).

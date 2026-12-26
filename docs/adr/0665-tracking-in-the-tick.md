@@ -25,5 +25,5 @@ The tracker and the grid of ADR 0218 were not wired to the tick. Players, NPCs a
 
 - The trackers cost tick thread time in proportion to the entities and the pairs that see each other. Running one for each region on the pool is the upgrade path.
 - Changes asked with `EntityOp` are not part of a replay record until a plugin API records them.
-- Entities have no physics and are not saved; both come with the rest of milestone 0.3.0 (saving: [ADR i1036](i1036-entities-are-saved-with-their-chunk.md)).
+- Entities have no physics and are not saved; both come with the rest of the entities milestone (saving: [ADR i1036](i1036-entities-are-saved-with-their-chunk.md)).
 - The six questions of the [security standards](../design/security.md): no new packet from a client, host import, listener, queue or config key, and no file reader. `EntityOp` is reached only from Rust code of the instance.

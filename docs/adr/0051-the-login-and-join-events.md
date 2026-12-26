@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.0.4 needs host events that plugins can decide, and the status ping alone has no veto and no pipeline field.
+The event pipeline milestone needs host events that plugins can decide, and the status ping alone has no veto and no pipeline field.
 
 ## Decision
 

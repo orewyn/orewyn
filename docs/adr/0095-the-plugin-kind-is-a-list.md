@@ -1,6 +1,6 @@
 # 0095. The plugin kind is a list
 
-Status: accepted
+Status: superseded by [i1706](i1706-one-kind-of-plugin.md)
 
 ## Context
 
@@ -14,7 +14,7 @@ A manifest had `kind = "foundation"` or `kind = "extension"`, and the design sai
 - A plugin with `extension` in its kind is WebAssembly. A native plugin must have the kind `foundation` alone, and the host refuses another one at the start.
 - Each engine contract keeps its own exclusive or shared mark. Two providers of an exclusive engine contract stop the start, and the message names both plugins and the contract. Disabling a plugin that provides several engine contracts disables all of them, and its hard dependents with them.
 - `orewyn-plugin` keeps the list of engine contract IDs (`ENGINE_CONTRACTS`), because a manifest is parsed without the generated contract registry. A test in `orewyn-host` fails when the list and the marks in WIT differ.
-- ponytail: `test:greeter/api`, the contract of the plugin host's own tests, is also marked as an engine contract. Many test fixtures are WebAssembly or native foundations that provide it, and they would otherwise have to change their kind. Upgrade path: when 0.1.0 adds the first real engine contract, move those fixtures to the test engine contracts and remove the mark from the greeter.
+- ponytail: `test:greeter/api`, the contract of the plugin host's own tests, is also marked as an engine contract. Many test fixtures are WebAssembly or native foundations that provide it, and they would otherwise have to change their kind. Upgrade path: when the overworld milestone adds the first real engine contract, move those fixtures to the test engine contracts and remove the mark from the greeter.
 
 ## Consequences
 

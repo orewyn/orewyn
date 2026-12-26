@@ -25,10 +25,7 @@ impl ContractCatalog for Catalog {
 
 /// A manifest with the given lines after the id and version.
 pub fn manifest(id: &str, body: &str) -> Manifest {
-    Manifest::parse(&format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{body}"
-    ))
-    .unwrap()
+    Manifest::parse(&format!("id = \"{id}\"\nversion = \"1.0.0\"\n{body}")).unwrap()
 }
 
 pub fn id(s: &str) -> PluginId {

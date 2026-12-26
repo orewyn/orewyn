@@ -10,7 +10,6 @@ fn a_full_manifest_is_read() {
         r#"
 id = "test:status"
 version = "1.4"
-kind = "extension"
 roles = ["game", "proxy"]
 [requires]
 "t:b/api" = "^2.1"
@@ -47,7 +46,7 @@ fn bad_ids_are_refused() {
         "1a:b",
         "a b:c",
     ] {
-        let text = format!("id = {id:?}\nversion = \"1\"\nkind = \"extension\"");
+        let text = format!("id = {id:?}\nversion = \"1\"");
         assert!(
             matches!(Manifest::parse(&text), Err(ManifestError::BadId(_))),
             "{id}"
@@ -56,7 +55,7 @@ fn bad_ids_are_refused() {
 }
 
 fn refused(body: &str) -> String {
-    let text = format!("id = \"a:b\"\nversion = \"1\"\nkind = \"extension\"\n{body}");
+    let text = format!("id = \"a:b\"\nversion = \"1\"\n{body}");
     Manifest::parse(&text).unwrap_err().to_string()
 }
 
@@ -103,12 +102,12 @@ fn a_component_belongs_to_its_plugins_namespace() {
 
 #[test]
 fn one_section_holds_many_manifests_and_the_same_id_twice_is_refused() {
-    let two = "id = \"a:one\"\nversion = \"1\"\nkind = \"extension\"\n---\n\
-               id = \"a:one/child\"\nversion = \"1\"\nkind = \"extension\"\n";
+    let two = "id = \"a:one\"\nversion = \"1\"\n---\n\
+               id = \"a:one/child\"\nversion = \"1\"\n";
     let all = manifests_from_section(two.as_bytes()).unwrap();
     assert_eq!(all.len(), 2);
-    let dup = "id = \"a:one\"\nversion = \"1\"\nkind = \"extension\"\n---\n\
-               id = \"a:one\"\nversion = \"1\"\nkind = \"extension\"\n";
+    let dup = "id = \"a:one\"\nversion = \"1\"\n---\n\
+               id = \"a:one\"\nversion = \"1\"\n";
     assert!(matches!(
         manifests_from_section(dup.as_bytes()),
         Err(ManifestError::Duplicate(_))
@@ -130,7 +129,7 @@ fn wasm_with(name: &str, data: &[u8]) -> Vec<u8> {
 
 #[test]
 fn the_custom_section_is_found_in_a_wasm_file() {
-    let data = b"id = \"a:b\"\nversion = \"1\"\nkind = \"extension\"\n";
+    let data = b"id = \"a:b\"\nversion = \"1\"\n";
     let wasm = wasm_with("orewyn:manifest", data);
     // The helper writes a one byte size, so keep the section short.
     assert!(data.len() + 14 < 128);
@@ -150,7 +149,7 @@ fn the_custom_section_is_found_in_a_wasm_file() {
 fn a_proxy_plugin_cannot_subscribe_to_an_event_that_a_proxy_never_raises() {
     let parse = |roles: &str, event: &str| {
         Manifest::parse(&format!(
-            "id = \"t:roles\"\nversion = \"0.1.0\"\nkind = \"extension\"\nroles = {roles}\n\
+            "id = \"t:roles\"\nversion = \"0.1.0\"\nroles = {roles}\n\
              [events.\"{event}\"]\n"
         ))
     };

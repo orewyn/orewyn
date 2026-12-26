@@ -4,9 +4,9 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.0 needs `vanilla:overworld` to give the same blocks as the vanilla server for the same seed ([parity](../design/parity.md), Tier 1). Terrain is a chain of floating point maths: one different bit in a noise value can flip a block. The vanilla server is Java, so its results follow Java's rules: wrapping integers, no fused multiply-add, and `StrictMath` (fdlibm) or HotSpot intrinsics for `log`, `sin` and the like.
+The overworld milestone needs `vanilla:overworld` to give the same blocks as the vanilla server for the same seed ([parity](../design/parity.md), Tier 1). Terrain is a chain of floating point maths: one different bit in a noise value can flip a block. The vanilla server is Java, so its results follow Java's rules: wrapping integers, no fused multiply-add, and `StrictMath` (fdlibm) or HotSpot intrinsics for `log`, `sin` and the like.
 
-Track B of 0.1.0 builds the maths in a new crate. The milestone prompt names it `orewyn-vanilla-gen`. Adding a crate changes the workspace layout, which the milestone prompt already lists and approves.
+Track B of the overworld milestone builds the maths in a new crate. The milestone prompt names it `orewyn-vanilla-gen`. Adding a crate changes the workspace layout, which the milestone prompt already lists and approves.
 
 ## Decision
 

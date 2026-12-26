@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The three commands of [milestone 0.2.4](../milestones/0.2.4.md) act on blocks and on the generator. [ADR 0206](0206-one-command-registry.md) keeps vanilla commands in the kernel.
+The three commands of the [chat and commands milestone](../milestones/chat-and-commands.md) act on blocks and on the generator. [ADR 0206](0206-one-command-registry.md) keeps vanilla commands in the kernel.
 
 ## Decision
 

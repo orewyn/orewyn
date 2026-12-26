@@ -18,7 +18,7 @@ You get an answer within 7 days. A confirmed flaw gets a regression test and a f
 - A world file, plugin package, replay or config that makes the instance panic, read outside its folders or use memory without a bound.
 - A dependency with a known advisory that orewyn's use of it reaches.
 
-Not a flaw in orewyn: what an admin can do with the config or the files of the instance, what a native foundation does (it is not sandboxed), and `online-mode = false` (players are not checked).
+Not a flaw in orewyn: what an admin can do with the config or the files of the instance, what a native plugin does (it is not sandboxed), and `online-mode = false` (players are not checked).
 
 ## How orewyn is built to be safe
 

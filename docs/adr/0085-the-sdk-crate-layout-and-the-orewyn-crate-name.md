@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.0.8 adds a Rust SDK for third-party plugins. The layout of the workspace is a decision of the owner, who approved the crates and paths below on 2026-12-20 ([milestone 0.0.8](../milestones/0.0.8.md)). `orewyn-guest` holds guest bindings for orewyn's own test plugins and is not an API to write against ([ADR 0028](0028-contract-generator-output.md)).
+The Rust SDK milestone adds a Rust SDK for third-party plugins. The layout of the workspace is a decision of the owner, who approved the crates and paths below on 2026-12-20 ([the Rust SDK milestone](../milestones/rust-sdk.md)). `orewyn-guest` holds guest bindings for orewyn's own test plugins and is not an API to write against ([ADR 0028](0028-contract-generator-output.md)).
 
 ## Decision
 

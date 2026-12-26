@@ -2,13 +2,7 @@
 //!
 //! An instance that serves the recorded world shows the client the recorded blocks, biomes and
 //! the light that vanilla computes for them, which `vanilla:lighting` computes here because the
-//! copy of the world has none. An instance that generates the world from the recorded seed shows
-//! the recorded biomes and a new player stands where vanilla puts
-//! the world spawn.
-//!
-//! ponytail: a generated world's blocks and light are not compared, because features are not
-//! exact yet and the served decoration order is not vanilla's. Upgrade path: compare them here
-//! when the features sets match in strict mode.
+//! copy of the world has none. What a generator makes is checked where it lives, in fallow.
 
 #![allow(
     clippy::unwrap_used,
@@ -88,31 +82,6 @@ async fn serves_the_recorded_world(dimension_type: &'static str) {
     instance.shutdown().await;
 }
 
-async fn generates_the_recorded_world(dimension_type: &'static str) {
-    for reference in find(dimension_type, "light") {
-        generates(&reference, dimension_type).await;
-    }
-}
-
-async fn generates(reference: &Reference, dimension_type: &str) {
-    let dir = tempfile::tempdir().unwrap();
-    let (instance, client, joined) = start(reference, dimension_type, dir.path()).await;
-    if dimension_type == DimensionType::OVERWORLD {
-        // The height follows the features on the spawn column, so it is checked against the
-        // blocks of orewyn: vanilla puts the player on the top of the column, a tree included.
-        let (x, y, z) = joined.position;
-        let (want_x, _, want_z) = reference.spawn();
-        assert_eq!((x, z), (want_x, want_z));
-        let (bx, by, bz) = (x.floor() as i32, y as i32, z.floor() as i32);
-        let air = crate::common::flat::registry().state_id("minecraft:air", &[]);
-        assert_ne!(client.block_at(bx, by - 1, bz), air);
-        // The two blocks of the body may hold a plant, which vanilla stands the player in.
-        assert!((by + 2..320).all(|y| client.block_at(bx, y, bz) == air));
-    }
-    assert_eq!(compare(&client, reference).biomes, 0);
-    instance.shutdown().await;
-}
-
 #[tokio::test]
 async fn a_client_sees_a_recorded_overworld_with_vanillas_light() {
     serves_the_recorded_world(DimensionType::OVERWORLD).await;
@@ -126,19 +95,4 @@ async fn a_client_sees_a_recorded_nether_with_vanillas_light() {
 #[tokio::test]
 async fn a_client_sees_a_recorded_end_with_vanillas_light() {
     serves_the_recorded_world(DimensionType::THE_END).await;
-}
-
-#[tokio::test]
-async fn a_client_in_a_generated_overworld_spawns_as_in_vanilla() {
-    generates_the_recorded_world(DimensionType::OVERWORLD).await;
-}
-
-#[tokio::test]
-async fn a_client_sees_vanillas_biomes_in_a_generated_nether() {
-    generates_the_recorded_world(DimensionType::THE_NETHER).await;
-}
-
-#[tokio::test]
-async fn a_client_sees_vanillas_biomes_in_a_generated_end() {
-    generates_the_recorded_world(DimensionType::THE_END).await;
 }

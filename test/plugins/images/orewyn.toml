@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:images"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [

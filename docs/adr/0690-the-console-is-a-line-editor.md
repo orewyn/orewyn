@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.7.0 needs a console with history and completion. Standard input was read line by line, and the log prints to the same terminal.
+The operations milestone needs a console with history and completion. Standard input was read line by line, and the log prints to the same terminal.
 
 ## Decision
 

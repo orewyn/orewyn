@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[Milestone 0.2.0](../milestones/0.2.0.md) needs the collision shape of every block state, and physics that later moves falling blocks, items, mobs and minecarts too. Writing the shapes by hand would drift from the game, and Mojang data is never committed ([ADR 0012](0012-vanilla-data-not-committed.md)).
+The [movement milestone](../milestones/movement.md) needs the collision shape of every block state, and physics that later moves falling blocks, items, mobs and minecarts too. Writing the shapes by hand would drift from the game, and Mojang data is never committed ([ADR 0012](0012-vanilla-data-not-committed.md)).
 
 ## Decision
 

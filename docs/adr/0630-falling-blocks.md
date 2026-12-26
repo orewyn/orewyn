@@ -4,7 +4,7 @@ Status: accepted; primed TNT and pushed blocks in [ADR i0202](i0202-explosions.m
 
 ## Context
 
-Sand, gravel, concrete powder, anvils, the dragon egg, scaffolding and the suspicious blocks are entities while they fall. The entity framework is 0.3.0, and [ADR 0510](0510-block-events-and-fluid-ticks.md) lets a block say that it starts to fall.
+Sand, gravel, concrete powder, anvils, the dragon egg, scaffolding and the suspicious blocks are entities while they fall. The entity framework belongs to the entities milestone, and [ADR 0510](0510-block-events-and-fluid-ticks.md) lets a block say that it starts to fall.
 
 ## Decision
 
@@ -16,7 +16,7 @@ Sand, gravel, concrete powder, anvils, the dragon egg, scaffolding and the suspi
 
 ## Alternatives
 
-- The entity store and tracker: rejected until 0.3.0. They would have to be built for one kind of entity.
+- The entity store and tracker: rejected until the entities milestone. They would have to be built for one kind of entity.
 
 ## Consequences
 

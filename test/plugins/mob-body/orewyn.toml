@@ -1,7 +1,6 @@
 [[plugin]]
 id = "test:mob-body"
 version = "0.0.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.events."orewyn:world/entity-damage"]

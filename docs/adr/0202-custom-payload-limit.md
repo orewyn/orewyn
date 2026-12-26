@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[ADR 0127](0127-interaction-and-payload-events.md) gave plugins the payloads that clients send. [Milestone 0.2.0](../milestones/0.2.0.md) asks for the other direction with a size limit. Vanilla accepts 1048576 bytes from a server and sends at most 32767 to it.
+[ADR 0127](0127-interaction-and-payload-events.md) gave plugins the payloads that clients send. The [movement milestone](../milestones/movement.md) asks for the other direction with a size limit. Vanilla accepts 1048576 bytes from a server and sends at most 32767 to it.
 
 ## Decision
 

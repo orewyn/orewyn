@@ -2,7 +2,7 @@
 //!
 //! A package is one WebAssembly component. Its section holds one or more
 //! manifests, each a TOML document, separated by a line that holds only
-//! `---`. A native foundation passes the same text to `Manifest::parse`.
+//! `---`. A native plugin passes the same text to `Manifest::parse`.
 //!
 //! The commands of a plugin are not in the manifest: each `#[orewyn::command]`
 //! method leaves a line of JSON in the `orewyn:commands` section of the module

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The owner asked on 2026-12-22 that what orewyn builds is secure by default. Security rules were spread over [principles](../design/principles.md), [operations](../design/operations.md) and [edge](../design/edge.md), and the review itself was planned for 0.7.1, after most of the code. A review of the code as it is found these gaps:
+The owner asked on 2026-12-22 that what orewyn builds is secure by default. Security rules were spread over [principles](../design/principles.md), [operations](../design/operations.md) and [edge](../design/edge.md), and the review itself was planned for the security review milestone, after most of the code. A review of the code as it is found these gaps:
 
 - A client in play could send packets without limit. The queue of client actions and the queue of joins and leaves are shared by all players, so one client could make the kernel drop other players' actions, joins and leaves.
 - Each step before play had a timeout, but not the whole way. A client that sent an ignored packet now and then stayed in configuration, with its connection and its player's place, for as long as it liked.
@@ -17,7 +17,7 @@ The owner asked on 2026-12-22 that what orewyn builds is secure by default. Secu
 
 ## Decision
 
-1. **One document for the rules**: [docs/design/security.md](../design/security.md) holds the threat model, the rules with the check behind each, the secure defaults, the defaults that are open on purpose, and what each later milestone must keep. [SECURITY.md](../../SECURITY.md) says how to report a flaw. Every planned prompt applies the document; 0.7.1 stays the full review and no longer writes the first threat model.
+1. **One document for the rules**: [docs/design/security.md](../design/security.md) holds the threat model, the rules with the check behind each, the secure defaults, the defaults that are open on purpose, and what each later milestone must keep. [SECURITY.md](../../SECURITY.md) says how to report a flaw. Every planned prompt applies the document; the security review milestone stays the full review and no longer writes the first threat model.
 2. **A packet budget in play**: a token bucket for each connection, `max-packets-per-second` (default 500) with a burst of 7 seconds, the values of Paper's packet limiter. Over it, the edge disconnects with `disconnect.spam`. The budget lives in the edge, in front of the shared queues. The same client settings sent again are not passed to the kernel.
 3. **One deadline before play**: `pre-play-timeout-ms` (default 60000) bounds the way from connect to play. A guard (`LoginSlot`) ends the player's place on every path that does not reach play, also when the future is dropped.
 4. **One connection for each player**: the edge keeps the connection of each player in play (`Sessions`). A new login ends the earlier connection with `multiplayer.disconnect.duplicate_login`, as vanilla does; the join of the new connection and the leave of the old one are ordered under one lock, and the old one reports no leave after it was replaced. A closed command queue ends the connection.
@@ -27,9 +27,9 @@ The owner asked on 2026-12-22 that what orewyn builds is secure by default. Secu
 8. **Limits cannot be configured away**: a wait or a rate of 0 is refused; `pre-play-timeout-ms` is at least `login-timeout-ms`.
 9. **An external chunk file is read up to the chunk size limit.**
 10. **Guard rails**: `clippy::indexing_slicing` and `clippy::string_slice` are denied in `orewyn-edge`, `orewyn-auth` and `orewyn-config`, as they already were in `orewyn-protocol` and `orewyn-net`; `disallowed-methods` forbids `tokio::sync::mpsc::unbounded_channel` and reading a `reqwest` body without a limit; a test pins the security defaults; `crates/orewyn/tests/hostile.rs` holds what a hostile client observes.
-11. `plugins.approve-all-permissions` stays `true` ([ADR 0063](0063-approve-all-permissions-by-default.md)): the owner asked for it. It is listed as a default that is open on purpose, and 0.7.1 changes it.
+11. `plugins.approve-all-permissions` stays `true` ([ADR 0063](0063-approve-all-permissions-by-default.md)): the owner asked for it. It is listed as a default that is open on purpose, and the security review milestone changes it.
 
-`ponytail:` the packet budget counts packets, not their cost. Upgrade path: a weight for each packet type when a costly one appears (chat, commands, creative item sets). `ponytail:` the login budget is for each address only; many addresses together are not limited. Upgrade path: a budget for the whole instance on session service requests, with the cluster's proxy in 0.6.0.
+`ponytail:` the packet budget counts packets, not their cost. Upgrade path: a weight for each packet type when a costly one appears (chat, commands, creative item sets). `ponytail:` the login budget is for each address only; many addresses together are not limited. Upgrade path: a budget for the whole instance on session service requests, with the cluster's proxy in the proxy milestone.
 
 Added on 2026-12-22, when `Connection::set_frame_limit` reached `main`: **a frame limit for each state**. A frame's length is the client's claim, and the connection makes room for it. The edge accepts frames of at most 8 KiB in handshake, status and login, 64 KiB in configuration, and the protocol's 2 MiB only in play (`orewyn::edge::io::frame_limit`). A longer frame is refused by its length prefix, before its body arrives.
 

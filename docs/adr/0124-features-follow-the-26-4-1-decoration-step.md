@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Track E of milestone 0.1.0 places the vanilla world features (ores, vegetation, trees, lakes and the rest) with the same blocks as the vanilla server. The milestone prompt describes the 1.18 feature system. Reading the 26.4.1 classes showed what is different, and what the generator must reproduce:
+Track E of the overworld milestone places the vanilla world features (ores, vegetation, trees, lakes and the rest) with the same blocks as the vanilla server. The milestone prompt describes the 1.18 feature system. Reading the 26.4.1 classes showed what is different, and what the generator must reproduce:
 
 - `ChunkGenerator.applyBiomeDecoration` sorts all features of the biomes of the biome source into steps (`FeatureSorter`, a depth first topological order over the biomes in the order of the parameter list). For each chunk it seeds a `WorldgenRandom` with `setDecorationSeed(seed, chunkMinX, chunkMinZ)`, then for each step and each feature that a biome of the 3 by 3 chunks lists, in sorted order, calls `setFeatureSeed(decorationSeed, indexInStep, step)`. A feature missing from the pipeline therefore does not shift the random numbers of any other feature.
 - `WorldgenRandom` extends `LegacyRandomSource` and only replaces `next(bits)` with the top bits of a Xoroshiro long. `nextInt(bound)`, `nextFloat` and `nextDouble` use the legacy algorithms over those bits, not Xoroshiro's own methods.

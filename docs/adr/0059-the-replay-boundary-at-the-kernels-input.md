@@ -12,7 +12,7 @@ Network timing is not deterministic, so a replay of packets would not give the s
 - Each tick ends with a digest of the kernel's outputs to the edge: the decision of each status and login request and the commands sent to players.
 - A replay runs the kernel and the same plugin packages with no network and no tick pacing: it feeds the inputs of each tick and compares the digest of each tick.
 - Network and edge problems reproduce through the seeded schedule of the swarm, not through the replay.
-- Results of host imports that do not follow from the inputs (wall-clock reads) are recorded where they exist. At 0.0.5 the kernel and the host read no wall clock into plugin results, and clippy's `disallowed-methods` keeps it so outside one clock module.
+- Results of host imports that do not follow from the inputs (wall-clock reads) are recorded where they exist. As of the benchmark tool milestone, the kernel and the host read no wall clock into plugin results, and clippy's `disallowed-methods` keeps it so outside one clock module.
 
 ## Consequences
 

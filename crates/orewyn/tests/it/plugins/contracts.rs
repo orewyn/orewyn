@@ -22,7 +22,7 @@ const REQUIRES: &str = "[requires]\n\"test:greeter/api\" = \"^1\"\n";
 const OPTIONAL: &str = "[optional]\n\"test:greeter/api\" = \"^1\"\n";
 
 fn provider() -> String {
-    "id = \"test:wasm-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+    "id = \"test:wasm-greeter\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
         .to_owned()
 }
@@ -60,7 +60,7 @@ async fn a_caller_uses_a_webassembly_provider() {
 async fn the_same_caller_uses_a_native_provider() {
     let (c, cm) = consumer_package();
     let dir = stage(&[(c, &cm)]);
-    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativePlugin>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let instance = plugins::start_with(&dir, "", natives).await;
     caller_gets_a_greeting(&instance, "(native)").await;
@@ -77,10 +77,7 @@ async fn an_optional_provider_that_is_off_gives_the_caller_an_error_value() {
     instance.shutdown().await;
 }
 
-async fn refused(
-    dir: &Dir,
-    natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>>,
-) -> String {
+async fn refused(dir: &Dir, natives: Vec<Box<dyn orewyn::plugin::host::NativePlugin>>) -> String {
     match plugins::try_start(dir, "", natives).await {
         Ok(_) => panic!("the instance should not start"),
         Err(e) => format!("{e:#}"),
@@ -118,7 +115,7 @@ async fn a_version_conflict_names_the_contract_and_both_versions() {
 #[tokio::test]
 async fn two_providers_of_an_exclusive_contract_are_refused() {
     let dir = stage(&[("orewyn_test_greeter_provider", &[provider()])]);
-    let natives: Vec<Box<dyn orewyn::plugin::host::NativeFoundation>> =
+    let natives: Vec<Box<dyn orewyn::plugin::host::NativePlugin>> =
         vec![Box::new(NativeGreeter("test:native-greeter"))];
     let why = refused(&dir, natives).await;
     assert!(

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone [0.3.1](../milestones/0.3.1.md) asks for vanilla's damage from falls, fire, lava, drowning, suffocation, cactus, falling blocks, the void and freezing. Vanilla spreads these over the entity's tick and each block's `entityInside`. The block provider of orewyn hears of players only for the blocks that react, such as pressure plates, and it cannot hurt anyone.
+The [combat milestone](../milestones/combat.md) asks for vanilla's damage from falls, fire, lava, drowning, suffocation, cactus, falling blocks, the void and freezing. Vanilla spreads these over the entity's tick and each block's `entityInside`. The block provider of orewyn hears of players only for the blocks that react, such as pressure plates, and it cannot hurt anyone.
 
 ## Decision
 

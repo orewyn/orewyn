@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.5.2 needs game rules, weather, sleeping and a world border. Weather can start after 0.2.4, and the kernel, the edge and later plugins all need the rules. NBT, which the saved files use, is in `orewyn-protocol`, which only a few crates may depend on.
+The weather and sleep milestone needs game rules, weather, sleeping and a world border. Weather can start after the chat and commands milestone, and the kernel, the edge and later plugins all need the rules. NBT, which the saved files use, is in `orewyn-protocol`, which only a few crates may depend on.
 
 ## Decision
 

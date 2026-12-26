@@ -4,11 +4,11 @@ Status: accepted
 
 ## Context
 
-The SDK helper library `orewyn-kit` builds menus, scoreboards and announcements on calls that show a player styled text outside chat ([milestone 0.0.11](../milestones/0.0.11.md)). `host:players/message` takes a plain string, and host contract values have no records.
+The SDK helper library `orewyn-kit` builds menus, scoreboards and announcements on calls that show a player styled text outside chat ([plugin display milestone](../milestones/plugin-display.md)). `host:players/message` takes a plain string, and host contract values have no records.
 
 ## Decision
 
-- A new host contract package `host:display@0.1.0`, interface `write`, with the permission `host:display/write`: `message` (a styled system message), `action-bar`, `title` (title, subtitle and the fade in, stay and fade out ticks) and `clear-title`. The `world-plugin` world imports it. Later slices of 0.0.11 add boss bars, the sidebar, teams and particles to this interface.
+- A new host contract package `host:display@0.1.0`, interface `write`, with the permission `host:display/write`: `message` (a styled system message), `action-bar`, `title` (title, subtitle and the fade in, stay and fade out ticks) and `clear-title`. The `world-plugin` world imports it. Later slices of the plugin display milestone add boss bars, the sidebar, teams and particles to this interface.
 - Styled text crosses the contract as bytes in the text wire form: for each span its style bits, the colour's length (one byte, 0 for none) and bytes, then the text's length (four bytes, little-endian) and bytes. The SDK writes it from its `Text`; `orewyn::model::Text::from_wire` reads it. The edge sends it as a text component, with `extra` for several spans.
 - Calls are queued like every other host request and applied after the plugin calls of a tick, in the order asked. They change no state of the kernel.
 - Boss bars (`boss-bar`, `remove-boss-bar`): each plugin numbers its own bars, and the host makes the client's bar ID from the plugin ID's hash and the number, so two plugins never share a bar. The edge remembers which bars the client shows, so the first call adds a bar and later calls change its name, progress and style. `ponytail:` a bar stays when its plugin unloads, until the player leaves. Upgrade path: the kernel removes a plugin's bars when it unloads the plugin.

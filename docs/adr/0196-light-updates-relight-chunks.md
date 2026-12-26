@@ -4,7 +4,7 @@ Status: superseded by 0550
 
 ## Context
 
-Light must follow a block change (milestone 0.2.1) and equal vanilla's. `vanilla:lighting` computes the light of one chunk from its 3 by 3 neighbours, and an oracle compares it with vanilla ([0112](0112-the-vanilla-light-engine-and-its-oracle.md)). Vanilla itself updates light with increase and decrease queues, which would be a second engine to check.
+Light must follow a block change (breaking and placing milestone) and equal vanilla's. `vanilla:lighting` computes the light of one chunk from its 3 by 3 neighbours, and an oracle compares it with vanilla ([0112](0112-the-vanilla-light-engine-and-its-oracle.md)). Vanilla itself updates light with increase and decrease queues, which would be a second engine to check.
 
 ## Decision
 

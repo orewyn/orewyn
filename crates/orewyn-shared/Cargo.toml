@@ -17,8 +17,8 @@ default = ["report"]
 # Reads the vanilla block report (`BlockRegistry::from_report`). A guest plugin leaves it off.
 report = ["dep:serde", "dep:serde_json"]
 # One feature for each world in wit/. A test plugin enables the feature of its world.
-extension = ["dep:wit-bindgen"]
-logging-extension = ["dep:wit-bindgen"]
+plugin = ["dep:wit-bindgen"]
+logging-plugin = ["dep:wit-bindgen"]
 stateful-plugin = ["dep:wit-bindgen"]
 migrating-plugin = ["dep:wit-bindgen"]
 greeter-consumer = ["dep:wit-bindgen"]

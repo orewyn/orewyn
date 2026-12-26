@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-An admin must see why each decision won or lost. 0.0.5 will compare a replay with the original run decision by decision.
+An admin must see why each decision won or lost. The benchmark tool milestone will compare a replay with the original run decision by decision.
 
 ## Decision
 

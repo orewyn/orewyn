@@ -16,7 +16,7 @@ Tier 1 parity needs that no interaction crosses a region border inside a tick. R
 - A group of sections that no region owns belongs to the regions that own a section within the merge buffer of it: a player that walks to the next section stays in the region, and a player that is moved further than the buffer (a teleport, a join elsewhere) opens a new region at once. Only continuous movement away from a region produces a gap and a delayed split. A group within the buffer of two regions merges them.
 - The region key in the world is a 64-bit number. The scope context and the bus use the pair (world ID, region key).
 - The region map is a function of positions and ticks only. The positions of one tick are applied in entity-ID order and the last position of a tick wins, so the order of arrival inside one tick does not matter.
-- Why a buffer of 1 section (128 blocks) is enough for 0.0.6: the only interaction that crosses blocks in 0.0.6 is that of two players, and no contract or event reaches further than a region. Each later milestone that adds an interaction across blocks declares its radius in one tick and checks that the buffer is wider, with a test: entities in 0.3.0, combat and explosions in 0.3.1, redstone and pistons in 0.4.x.
+- Why a buffer of 1 section (128 blocks) is enough for the parallel regions milestone: the only interaction that crosses blocks in that milestone is that of two players, and no contract or event reaches further than a region. Each later milestone that adds an interaction across blocks declares its radius in one tick and checks that the buffer is wider, with a test: entities in the entities milestone, combat and explosions in the combat milestone, redstone and pistons in the redstone milestones.
 
 ## Consequences
 

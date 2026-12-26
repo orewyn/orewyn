@@ -20,7 +20,7 @@ Rules:
 
 The first user is the author's survival server. The metrics measure that server first, then the open-source project.
 
-| Metric | Target for v1 |
+| Metric | Target for the stable release |
 |---|---|
 | Tier 1 behaviour tests that pass | 100% at each release |
 | World generation chunks that match vanilla for the same seed | 100% of sampled chunks |
@@ -30,7 +30,7 @@ The first user is the author's survival server. The metrics measure that server 
 | Open Tier 1 issues reported by players | 0 at release |
 | Hot reload | No missed tick |
 | Time for a new developer to make a first plugin with the Rust SDK | Under 1 hour |
-| External contributors and published third-party plugins | Measured. No target in v1. |
+| External contributors and published third-party plugins | Measured. No target in the stable release. |
 
 ## Reference chunks
 
@@ -46,6 +46,6 @@ World generation is checked against chunks that the vanilla server wrote. `cargo
 - A missing recording. `cargo test` skips a test that compares with a recording and says so. With `OREWYN_PARITY_REQUIRE=1`, which the full `cargo xtask check` sets (not `--changed`), it fails and names the command that records it.
 - The reference is a vanilla world folder (`level.dat`, `data/`, `dimensions/minecraft/overworld/region/`), so `orewyn::storage::anvil` opens it like any world.
 
-## Java-exact maths and ground truth (0.1.0, track B)
+## Java-exact maths and ground truth
 
 `orewyn::vanilla::worldgen` copies Java's arithmetic: wrapping integers, `f32` where vanilla uses floats, fdlibm for `StrictMath`. Each ported routine is tested against values printed by the vanilla server's own classes, using the small Java programs in `crates/orewyn/reference/` ([ADR 0103](../adr/0103-the-vanilla-generator-crate-and-java-exact-maths.md)). Known gap: `Math.log` on HotSpot differs from `StrictMath.log` in the last bit for some inputs, which can touch gaussians only.

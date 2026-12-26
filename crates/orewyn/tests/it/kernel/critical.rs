@@ -15,14 +15,14 @@ use orewyn::plugin::Manifest;
 async fn only_a_plugin_that_is_in_use_stays_on_after_many_traps() {
     // A claim on blocks is in use; a generator that no world takes is not.
     let claims = Manifest::parse(
-        "id = \"a:claims\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"a:claims\"\nversion = \"1.0.0\"\n\
          [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\"]\n\
          [blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n",
     )
     .unwrap();
     let unused = Manifest::parse(
-        "id = \"b:generator\"\nversion = \"1.0.0\"\nkind = [\"foundation\", \"extension\"]\n\
+        "id = \"b:generator\"\nversion = \"1.0.0\"\n\
          [provides]\n\"orewyn:world-gen/api\" = \"0.2\"\n\
          [events.\"orewyn:status/ping\"]\nsets = [\"max\"]\n",
     )

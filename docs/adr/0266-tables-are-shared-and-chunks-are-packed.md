@@ -36,7 +36,7 @@ Region files were opened on first use and never closed: a player who flies far w
 
 ## Consequences
 
-Measured on the 4-core machine of [performance.md](../design/performance.md#memory-010), which has the full table: an idle instance with the vanilla world 112 MB to 29 MB; nine players at view distance 8, 250 MB to 92 MB, of which 31 MB is heap in use; a chunk 50 KB to 30 KB; a start on a saved world 193 ms to 85 ms.
+Measured on the 4-core machine of [performance.md](../design/performance.md#memory), which has the full table: an idle instance with the vanilla world 112 MB to 29 MB; nine players at view distance 8, 250 MB to 92 MB, of which 31 MB is heap in use; a chunk 50 KB to 30 KB; a start on a saved world 193 ms to 85 ms.
 
 A worker more costs 0.4 MB and its caches, not 6 MB and a 20 MB read.
 

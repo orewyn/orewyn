@@ -4,7 +4,7 @@ Status: accepted (version 2 is from [i1505](i1505-chunks-are-made-beside-the-tic
 
 ## Context
 
-The config refuses unknown keys, so a renamed or removed key stops an instance after an update, and a file of a newer build fails on whichever key comes first. The schema freezes in milestone 0.7.3.
+The config refuses unknown keys, so a renamed or removed key stops an instance after an update, and a file of a newer build fails on whichever key comes first. The schema freezes in the API freeze milestone.
 
 ## Decision
 

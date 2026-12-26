@@ -15,7 +15,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `warmup-ticks`, `ticks`, `repeats` | Ticks before the measured window, ticks in it, runs of each size |
 | `gate-warmup-ticks`, `gate-ticks`, `gate-repeats` | The same for a gate run, when shorter |
 | `[instance]` | `config` (an instance config), `inspector` (event inspector on), `worlds` (count of extra worlds `bench:w0`...), `[[instance.plugins]]` |
-| `[[instance.plugins]]` | `package` (cargo package), `id` (`{i}` is the copy's index), `copies`, `manifest` (after `id`, `version`, `kind`), `config` (lines for the plugin's config table). With no `manifest`, the package's built-in manifests are used. |
+| `[[instance.plugins]]` | `package` (cargo package), `id` (`{i}` is the copy's index), `copies`, `manifest` (after `id`, `version`), `config` (lines for the plugin's config table). With no `manifest`, the package's built-in manifests are used. |
 | `[[group]]` | `count`, `arrive`, `behaviour`, `burst` |
 | `[[console]]` | Commands typed over RCON while the players play, in the order of `at`: `at` (tick), `run` (the command; `{i}` is the index of the copy, `{col}` and `{row}` lay the copies out 32 to a row), `times` (copies, default 1). A player of group `g`, index `i`, is named `b{g}p{i}c0`. |
 

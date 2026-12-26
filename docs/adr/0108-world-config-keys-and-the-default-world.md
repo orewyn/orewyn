@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A world needs to say which generator, storage and lighting it uses, its seed and its storage path. 0.1.0 plans a vanilla default world (`vanilla:overworld`, `vanilla:anvil`, `vanilla:lighting`). The three providers do not exist yet when the keys land, so a default that names them would stop every start.
+A world needs to say which generator, storage and lighting it uses, its seed and its storage path. The overworld milestone plans a vanilla default world (`vanilla:overworld`, `vanilla:anvil`, `vanilla:lighting`). The three providers do not exist yet when the keys land, so a default that names them would stop every start.
 
 ## Decision
 

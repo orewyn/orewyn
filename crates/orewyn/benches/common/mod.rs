@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 
 use orewyn::config::{PluginLimits, PluginSettings};
 use orewyn::model::{WorldInfo, WorldSet};
-use orewyn::plugin::host::{Headless, Host, NativeFoundation, PipelineSettings};
+use orewyn::plugin::host::{Headless, Host, NativePlugin, PipelineSettings};
 
 pub const PERMS: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
@@ -68,7 +68,7 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
 pub fn host(
     settings: &PluginSettings,
     worlds: &WorldSet,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
 ) -> Host {
     let (_link, events) = orewyn::model::edge_channel(8, 8, Duration::from_millis(100));
     Host::start(
@@ -168,5 +168,5 @@ pub fn step(h: &mut Headless) -> Duration {
 }
 
 pub fn orewyn_plugin_manifest(id: &str, extra: &str) -> String {
-    format!("id = \"{id}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n{PERMS}{extra}")
+    format!("id = \"{id}\"\nversion = \"1.0.0\"\n{PERMS}{extra}")
 }

@@ -21,14 +21,14 @@ name = "orewyn"
 path = "src/lib.rs"
 
 [features]
-default = ["logging-extension"]
+default = ["logging-plugin"]
 # Each feature selects the WIT world that the plugin is built against
 # (ADR 0089). Enable one; when several are on (`--all-features`) the last
 # one listed wins. A plugin whose own WIT defines or consumes a contract
 # is built by `cargo orewyn build`, which sets `OREWYN_BINDINGS` and
 # `OREWYN_BASE_WORLD` and replaces the world.
-extension = ["orewyn-shared/extension"]
-logging-extension = ["orewyn-shared/logging-extension"]
+plugin = ["orewyn-shared/plugin"]
+logging-plugin = ["orewyn-shared/logging-plugin"]
 world-plugin = ["orewyn-shared/world-plugin"]
 stateful-world-plugin = ["orewyn-shared/stateful-world-plugin"]
 block-plugin = ["orewyn-shared/block-plugin"]

@@ -15,7 +15,7 @@ A plugin that edits worlds, such as a map editor, must keep what it changed, rea
 - The path follows the rule of [ADR 0225](0225-saving-a-copy-as-a-template.md): relative, no `..`, and nothing there yet.
 - A plugin polls `export-status`. A plugin runs one export at a time.
 
-Rejected: a flag on `host:blocks/write`, which would change what a permission that is already granted can do. Rejected: returning the file's bytes to the plugin, because a world does not fit in one call. A plugin that needs the bytes of a small box builds the schematic itself with `orewyn::satchel`.
+Rejected: a flag on `host:blocks/write`, which would change what a permission that is already granted can do. Rejected: returning the file's bytes to the plugin, because a world does not fit in one call. A plugin that needs the bytes of a small box builds the schematic itself with `cooper`.
 
 ## Consequences
 

@@ -99,14 +99,14 @@ mod tests {
     fn a_claim_that_an_unapproved_requirement_keeps_off_stops_the_start() {
         let parse = |text: &str| Manifest::parse(text).map_err(|e| e.to_string());
         let claim = parse(
-            "id = \"a:claim\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"a:claim\"\nversion = \"1.0.0\"\n\
              [requires]\n\"test:greeter/api\" = \"^1\"\n\
              [permissions]\nrequest = [\"host:blocks/behaviour\"]\n\
              [blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n",
         )
         .unwrap();
         let provider = parse(
-            "id = \"a:provider\"\nversion = \"1.0.0\"\nkind = [\"foundation\", \"extension\"]\n\
+            "id = \"a:provider\"\nversion = \"1.0.0\"\n\
              [provides]\n\"test:greeter/api\" = \"1\"\n",
         )
         .unwrap();

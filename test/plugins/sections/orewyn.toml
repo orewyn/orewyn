@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:sections"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = ["host:blocks/read", "host:worlds/read"]
