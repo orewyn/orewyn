@@ -4,7 +4,7 @@ use super::registry::{State, StateRegistry, flag};
 use super::tags::Tags;
 use crate::vanilla::worldgen::math::java;
 
-/// `Heightmap.Types`.
+/// The kinds of heightmap.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Heightmap {
     /// `WORLD_SURFACE_WG`.
@@ -43,7 +43,7 @@ impl Heightmap {
     }
 }
 
-/// The `isOpaque` predicate of each type, as a table over all states.
+/// What each type counts as opaque, as a table over all states.
 pub struct HeightPredicates {
     tables: [Vec<bool>; 6],
 }

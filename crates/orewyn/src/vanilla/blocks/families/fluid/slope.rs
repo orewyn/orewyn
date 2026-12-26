@@ -1,5 +1,4 @@
-//! Vanilla's `getSpread`: the sides that a fluid flows to, which are those with the shortest
-//! way to a hole.
+//! The sides that a fluid flows to, which are those with the shortest way to a hole.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
@@ -79,9 +78,9 @@ impl Flow<'_> {
         sides
     }
 
-    /// Vanilla's `getSlopeDistance`: how many blocks from `start` to the nearest hole, the
-    /// first of them not going `back`. Vanilla walks every path; the shortest one is the same
-    /// when the cells are searched ring by ring.
+    /// How many blocks from `start` to the nearest hole, the first of them not going `back`.
+    /// Vanilla walks every path; the shortest one is the same when the cells are searched ring by
+    /// ring.
     // complexity: 21, from before the limit (#1446)
     fn slope(&self, holes: &mut Holes, start: Pos, back: Side) -> u32 {
         let flowing = Fluid::flowing(self.kind, 1, false);

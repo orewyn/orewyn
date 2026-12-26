@@ -1,5 +1,5 @@
 //! The combat rules fight as vanilla did: the same health and absorption after each hit, bit
-//! for bit. Cases and recordings are in `tests/vanilla/combat`; `cargo xtask combat-record`
+//! for bit. Cases and recordings are in `tests/vanilla/combat`;
 //! writes the recordings.
 
 use std::fs;
@@ -82,9 +82,13 @@ fn every_fight_leaves_the_vanilla_health() {
         let recording = read(&dir.join("recordings").join(&name));
         let cases = cases["fights"].as_array().unwrap();
         let seen = recording["fights"].as_array().unwrap();
-        assert_eq!(cases.len(), seen.len(), "{file}: record it again");
+        assert_eq!(
+            cases.len(),
+            seen.len(),
+            "{file}: does not match its recording"
+        );
         for (case, seen) in cases.iter().zip(seen) {
-            assert_eq!(case, &seen["spec"], "{file}: record it again");
+            assert_eq!(case, &seen["spec"], "{file}: does not match its recording");
             if let Some(why) = differs(case, seen["hits"].as_array().unwrap()) {
                 wrong.push(format!("{file}, {}: {why}", case["name"]));
             }

@@ -85,7 +85,7 @@ impl Redstone {
             .all(|&s| s != Side::None)
     }
 
-    /// The state that dust takes with these sides at `pos` (`getConnectionState`).
+    /// The state that dust takes with these sides at `pos`.
     pub(crate) fn connection_state<H: Host>(&self, h: &H, state: u32, pos: BlockPos) -> u32 {
         let was_dot = self.is_dot(state);
         let free = Self::above_free(h, pos);

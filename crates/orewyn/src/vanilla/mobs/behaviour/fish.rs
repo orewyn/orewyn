@@ -1,9 +1,9 @@
-//! A fish, as `AbstractFish` of 26.4.1: it swims about, keeps away from players and darts
-//! off when it is hurt. Out of water it does nothing of its own.
+//! A fish, as in vanilla 26.4.1: it swims about, keeps away from players and darts off when it is
+//! hurt. Out of water it does nothing of its own.
 //!
-//! `ponytail:` no schools, no puffing up of a pufferfish, and it turns at once where
-//! vanilla turns by at most 90 degrees a tick. Upgrade path: `FollowFlockLeaderGoal` and
-//! `PufferfishPuffGoal`, each with what it needs of others near it.
+//! `ponytail:` no schools, no puffing up of a pufferfish, and it turns at once where vanilla turns
+//! by at most 90 degrees a tick. Upgrade path: schooling and puffing up, each with what it needs of
+//! others near it.
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, GoalSelector, is_full_tick};
@@ -20,10 +20,10 @@ use super::{Body, Wanted};
 
 /// The `movement_speed` attribute of a mob that states none.
 const SPEED: f32 = 0.7;
-/// `RandomSwimmingGoal`: one chance in this many ticks.
+/// One chance in this many ticks.
 const SWIM: u32 = 40;
 const PANIC: f32 = 1.25;
-/// `AvoidEntityGoal`: the range, and the speed far from the player and near.
+/// The range, and the speed far from the player and near.
 const AVOIDS: f64 = 8.0;
 const AWAY: [f32; 2] = [1.6, 1.4];
 const NEAR: f64 = 7.0;
@@ -139,7 +139,7 @@ impl FishMind {
         });
     }
 
-    /// `FishMoveControl`: the yaw, the drive and what it adds to its speed upwards.
+    /// The yaw, the drive and what it adds to its speed upwards.
     fn steer(&mut self, senses: &MobSenses<'_>) -> Option<(f32, Drive, f32)> {
         let path = self.path.as_mut()?;
         path.age += 1;

@@ -6,7 +6,7 @@ Status: accepted
 
 The milestone prompt describes the login of earlier releases: an RSA key pair made at start, an encrypted shared secret, a SHA-1 server hash, `sessionserver.mojang.com/session/minecraft/hasJoined`, and AES/CFB8 with the shared secret as key and IV.
 
-Java Edition 26.4.1 (protocol 779) changed this. The decompiled client and server (`net.minecraft.util.crypto`, `ServerLoginPacketListenerImpl`) and authlib 13.0.85 show:
+Java Edition 26.4.1 (protocol 779) changed this. The login exchange of the vanilla client and server, with authlib 13.0.85, is:
 
 - `key` (clientbound) carries a salt, the server name `server`, an X25519 public key in X.509 form, and whether to authenticate.
 - `key` (serverbound) carries the client's X25519 public key and a 32-byte HMAC-SHA256 integrity digest.

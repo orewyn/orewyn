@@ -38,8 +38,8 @@ impl WorldChunks {
         name.and_then(Kind::of).and_then(Kind::entity).is_some()
     }
 
-    /// The signal of the container at `pos` (`getRedstoneSignalFromContainer`): 0 when empty,
-    /// else 1 to 15 by how full its slots are. `None` for a block that holds no items.
+    /// The signal of the container at `pos`: 0 when empty, else 1 to 15 by how full its slots are.
+    /// `None` for a block that holds no items.
     ///
     /// `ponytail:` a furnace that burns answers with what it held when its contents were last
     /// written. Upgrade path: read the active furnaces with the hoppers of milestone 0.4.1.
@@ -93,8 +93,7 @@ impl WorldChunks {
         ))
     }
 
-    /// The signal of the cart with slots on the detector rail at `pos`
-    /// (`DetectorRailBlock.getAnalogOutputSignal`).
+    /// The signal of the cart with slots on the detector rail at `pos`.
     fn cart_signal(&self, pos: Pos) -> Option<u8> {
         let state = self.state(pos)?;
         let registry = self.registry()?;

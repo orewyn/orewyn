@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::BlockPos;
 
-/// A position as one word, in vanilla's `BlockPos.asLong` layout.
+/// A position as one word, in vanilla's packed layout of a block position.
 #[allow(
     clippy::cast_sign_loss,
     reason = "the bits are the point; each field is masked"

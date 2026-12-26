@@ -51,7 +51,7 @@ A container block entity with `LootTable` and `LootTableSeed` is filled when a p
 
 ## Enchanting table
 
-The table uses the enchantment data that the loot functions read, so it sits beside them: `EnchantingTable` in `orewyn_shared::world::enchanting` is a supertrait of the loot book, and the kernel reaches it through it ([ADR i0662](../adr/i0662-the-loot-book-answers-the-enchanting-table.md)). The offers and results follow vanilla's `EnchantmentMenu` for the seed of the player, saved as `XpSeed`, and the bookshelves around the table (`#enchantment_power_provider`, with `#enchantment_power_transmitter` between). A press costs one to three lapis lazuli and as many levels, and draws a new seed; a creative player pays no lapis lazuli. `reference/EnchantReference.java` records vanilla's offers in `reference/enchant.txt`. No `enchanted_item` advancement is granted yet, and no sound plays.
+The table uses the enchantment data that the loot functions read, so it sits beside them: `EnchantingTable` in `orewyn_shared::world::enchanting` is a supertrait of the loot book, and the kernel reaches it through it ([ADR i0662](../adr/i0662-the-loot-book-answers-the-enchanting-table.md)). The offers and results follow vanilla for the seed of the player, saved as `XpSeed`, and the bookshelves around the table (`#enchantment_power_provider`, with `#enchantment_power_transmitter` between). A press costs one to three lapis lazuli and as many levels, and draws a new seed; a creative player pays no lapis lazuli. No `enchanted_item` advancement is granted yet, and no sound plays.
 
 ## Blocks
 

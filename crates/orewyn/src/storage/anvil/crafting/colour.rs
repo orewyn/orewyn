@@ -52,7 +52,7 @@ pub(super) fn transmute(recipe: &Special, items: &Placed<'_>) -> Option<Made> {
     (total != 1 || !made.same_as(found)).then(|| made.into())
 }
 
-/// Vanilla's `DyedItemColor.applyDyes`: the average colour at the average brightness.
+/// The average colour at the average brightness.
 #[allow(
     clippy::cast_precision_loss,
     clippy::cast_possible_truncation,

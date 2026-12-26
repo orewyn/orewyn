@@ -11,8 +11,8 @@ Carvers call `Mth.sin` and `Mth.cos`, which read a table of 65,536 floats. The t
 ## Decision
 
 - `orewyn-vanilla-gen::carver` ports the 26.4.1 design: `Carver` (cave and canyon), `CarvingMask`, `generate_carving_mask`. The caller gives the carvers of the biome at each source chunk, so the module knows nothing of biomes or the terrain fill.
-- The sine table uses a port of fdlibm's `sin` (what `StrictMath.sin` runs) for arguments below 12, and the four exact entries. A test compares all 65,536 entries of both tables with the server through a hash, and the carvers match the server for three seeds, six chunks and four carvers.
-- Only the providers that the four vanilla carvers use are ported (constant and uniform and trapezoid floats, constant and very-biased-to-bottom ints, uniform heights). A datapack with other providers is refused with an error that names the provider.
+- The sine table uses fdlibm's `sin` (what `StrictMath.sin` runs) for arguments below 12, and the four exact entries. A test compares all 65,536 entries of both tables with the server through a hash, and the carvers match the server for three seeds, six chunks and four carvers.
+- Only the providers that the four vanilla carvers use are built (constant and uniform and trapezoid floats, constant and very-biased-to-bottom ints, uniform heights). A datapack with other providers is refused with an error that names the provider.
 
 ## Consequences
 

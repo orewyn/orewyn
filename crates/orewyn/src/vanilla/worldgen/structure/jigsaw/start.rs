@@ -1,4 +1,4 @@
-//! The start piece (`addPieces`), and the loop that grows the structure around it.
+//! The start piece, and the loop that grows the structure around it.
 
 use crate::vanilla::worldgen::math::java;
 use std::collections::BTreeMap;

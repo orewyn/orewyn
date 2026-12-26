@@ -1,4 +1,4 @@
-//! Running away when hurt, as `PanicGoal` of 26.4.1: to a random block near by.
+//! Running away when hurt, as vanilla does: to a random block near by.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 

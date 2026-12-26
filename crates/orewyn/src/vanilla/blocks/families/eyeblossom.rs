@@ -1,5 +1,4 @@
-//! Eyeblossoms, in the ground and in a flower pot, which open at night and close by day
-//! (`EyeblossomBlock` and `FlowerPotBlock`).
+//! Eyeblossoms, in the ground and in a flower pot, which open at night and close by day.
 
 use orewyn_shared::world::behaviour::{Effect, Pos, Vary};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};

@@ -1,11 +1,11 @@
-//! Vanilla's `MobBucketItem`: a bucket with a mob pours water and lets the mob out.
+//! A bucket with a mob pours water and lets the mob out.
 
 use orewyn_shared::world::behaviour::{Effect, Vary};
 
 use super::bucket::Done;
 use crate::vanilla::blocks::level::World;
 
-/// The mob in a bucket and the sound of letting it out (`MobBucketItem`).
+/// The mob in a bucket and the sound of letting it out.
 pub(super) fn mob_of(item: &str) -> Option<(&'static str, &'static str)> {
     const FISH: &str = "item.bucket.empty_fish";
     Some(

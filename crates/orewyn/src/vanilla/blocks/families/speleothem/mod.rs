@@ -1,6 +1,5 @@
-//! Pointed dripstone, icicles and sulfur spikes: vanilla's `SpeleothemBlock`. A column hangs
-//! from a ceiling or stands on a floor, narrows to its tip, falls, grows and, for dripstone,
-//! drips into cauldrons.
+//! Pointed dripstone, icicles and sulfur spikes, as in vanilla. A column hangs from a ceiling or
+//! stands on a floor, narrows to its tip, falls, grows and, for dripstone, drips into cauldrons.
 
 mod drip;
 mod fall;
@@ -94,7 +93,7 @@ fn holds(w: &World<'_>, name: &str, pos: Pos, tip: Side) -> bool {
     w.sturdy(behind, tip) || direction(w, behind) == Some(tip) && w.name(behind) == name
 }
 
-/// `calculateSpeleothemThickness`.
+/// The thickness of each segment of a column.
 fn thickness(w: &World<'_>, name: &str, pos: Pos, tip: Side, merge: bool) -> &'static str {
     let back = tip.opposite();
     let ahead = w.get(tip.from(pos));

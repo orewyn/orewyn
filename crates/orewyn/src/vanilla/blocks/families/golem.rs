@@ -1,4 +1,4 @@
-//! Golems and the wither, built of blocks (`CarvedPumpkinBlock`, `WitherSkullBlock`).
+//! Golems and the wither, built of blocks.
 //!
 //! `ponytail:` a copper golem takes no weathering from its block. Upgrade path: the metadata
 //! of copper golems.

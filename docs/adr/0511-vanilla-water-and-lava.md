@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- The rules are ported from the 26.4.1 classes into `blocks/families/fluid`, and compared with vanilla by [block cases](0520-block-cases-are-recorded-from-vanilla.md). The cases have a new step, `air`, which uses an item in the air.
+- The rules of 26.4.1 are in `blocks/families/fluid`, and are compared with vanilla by [block cases](0520-block-cases-are-recorded-from-vanilla.md). The cases have a new step, `air`, which uses an item in the air.
 - `on_place` (new) and `neighbour_changed` return a list of blocks to set at once: lava that touches water turns to stone, and a sponge takes its water with it.
 - What flowing asks of a state (does it hold fluids, can it be waterlogged) is worked out once when the data loads.
 - Vanilla walks every path to find the shortest way down. orewyn searches ring by ring, which gives the same distance and visits each block once.

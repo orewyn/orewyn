@@ -1,4 +1,4 @@
-//! What the classes of the server say about each mob type beyond its data: its spawn rule,
+//! What vanilla does with each mob type beyond its data: its spawn rule,
 //! how many appear together, and whether it goes when players are far.
 
 use super::Category;
@@ -48,7 +48,7 @@ pub(super) enum Placement {
     Anywhere,
 }
 
-/// What `checkSpawnRules` of the mob itself asks: how it likes the light and ground.
+/// What the mob itself asks: how it likes the light and ground.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Likes {
     Anything,

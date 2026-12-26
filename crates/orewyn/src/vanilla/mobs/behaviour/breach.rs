@@ -1,5 +1,5 @@
-//! Breaking down a wooden door that stands in the way, as `BreakDoorGoal` of 26.4.1. How far
-//! the door is gone is the count of the ticks; the kernel shows it and takes the door away.
+//! Breaking down a wooden door that stands in the way, as vanilla does. How far the door is gone is
+//! the count of the ticks; the kernel shows it and takes the door away.
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::world::mobs::{DOOR_BREAKS_IN, DoorStrike, MobSenses, MobWorld};

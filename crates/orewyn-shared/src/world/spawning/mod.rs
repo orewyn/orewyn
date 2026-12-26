@@ -196,9 +196,9 @@ pub trait Spawning: Send + Sync {
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
 
-    /// How a mob of type `kind` looks that is new at `pos`, as vanilla's `finalizeSpawn`
-    /// decides it; `roll` is a random number. `group` is what the mobs before it in its group
-    /// or herd have in common, which this one joins.
+    /// How a mob of type `kind` looks that is new at `pos`, decided as vanilla does; `roll` is a
+    /// random number. `group` is what the mobs before it in its group or herd have in common, which
+    /// this one joins.
     fn looks(
         &self,
         _view: &dyn SpawnView,

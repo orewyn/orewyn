@@ -217,8 +217,7 @@ impl State {
     }
 }
 
-/// What placing with `item` costs in survival mode. Powder snow leaves its bucket, as vanilla's
-/// `SolidBucketItem` does.
+/// What placing with `item` costs in survival mode. Powder snow leaves its bucket, as vanilla does.
 fn placing_costs(item: &str) -> Held {
     match item {
         "minecraft:powder_snow_bucket" => Held::Becomes("minecraft:bucket".to_owned()),

@@ -189,7 +189,7 @@ impl Library {
 }
 
 impl Library {
-    /// The placed features of a biome, by step (`BiomeGenerationSettings.features()`).
+    /// The placed features of a biome, by step.
     ///
     /// # Errors
     /// When the biome file is missing or malformed.

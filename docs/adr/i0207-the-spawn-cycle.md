@@ -10,7 +10,7 @@ The [mob AI milestone](../milestones/mob-ai.md) prompt asks for vanilla's spawn 
 
 - The cycle runs as one serial step of the tick, before mobs move, once for each world that moves by `vanilla:physics`. It counts the mobs of the whole world, so no cap is shared between regions. Its chunks are shuffled and its numbers drawn from the world seed, the tick and the chunk.
 - The kernel knows only `orewyn_shared::world::spawning`: it owns the mobs, asks a provider what appears and what despawns, and applies the answer. `orewyn::vanilla::spawning` is that provider.
-- `cargo xtask extract-data` writes `reports/spawn.json` with the server's own classes (`SpawnReport.java`): each mob type with its category and size, and for each block state the types that may stand on it and in it. The spawn predicates, cluster sizes and despawn exceptions of the classes are ported by hand in `vanilla/spawning`.
+- `cargo xtask extract-data` writes `reports/spawn.json` with the server's own classes (`SpawnReport.java`): each mob type with its category and size, and for each block state the types that may stand on it and in it. The spawn predicates, cluster sizes and despawn exceptions of the classes are written in `vanilla/spawning`.
 - Only mobs that the cycle spawned count towards the caps and despawn. A mob that a plugin or an operator spawns stays.
 - A natural mob goes when its chunk unloads, because no entity is saved with its chunk yet.
 

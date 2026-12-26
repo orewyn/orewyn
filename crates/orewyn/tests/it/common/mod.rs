@@ -61,7 +61,6 @@ pub mod reference;
 pub mod reload;
 pub mod replays;
 pub mod sets;
-pub mod slime_tool;
 pub mod status;
 pub mod steering;
 pub mod templates;

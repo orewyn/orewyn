@@ -1,5 +1,4 @@
-//! A book that a player puts on a lectern, reads there and takes back, as vanilla's
-//! `LecternBlock` and `LecternMenu` do.
+//! A book that a player puts on a lectern, reads there and takes back, as vanilla does.
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 

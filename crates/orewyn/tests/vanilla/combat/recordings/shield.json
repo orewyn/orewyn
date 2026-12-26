@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask combat-record --accept-eula",
 "fights": [
  {"spec":{"name":"a raised shield blocks","attacker":{"weapon":"diamond_sword"},"victim":{"shield":5},"hits":[{"ticks":0},{"ticks":20}]},"hits":[{"health":20.0,"absorption":0.0,"blocking":true},{"health":20.0,"absorption":0.0,"blocking":true}]},
  {"spec":{"name":"a shield just raised does not","attacker":{"weapon":"diamond_sword"},"victim":{"shield":4},"hits":[{"ticks":0},{"ticks":20}]},"hits":[{"health":13.0,"absorption":0.0,"blocking":true},{"health":13.0,"absorption":0.0,"blocking":true}]},

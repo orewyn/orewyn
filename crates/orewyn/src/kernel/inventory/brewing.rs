@@ -1,4 +1,4 @@
-//! Brewing stands, as vanilla's `BrewingStandBlockEntity` ticks them.
+//! Brewing stands, ticked as in vanilla.
 
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;

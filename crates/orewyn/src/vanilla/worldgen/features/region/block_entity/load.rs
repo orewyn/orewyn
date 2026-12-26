@@ -1,5 +1,5 @@
-//! What vanilla makes of a template's block entity NBT: `loadAdditional` reads the fields it
-//! knows and saving writes them in its own types.
+//! What vanilla makes of a template's block entity NBT: it keeps the fields it knows and saves them
+//! in its own types.
 
 use orewyn_shared::world::{Compound, Tag};
 
@@ -32,7 +32,7 @@ fn plain_text(tag: &mut Tag) {
     }
 }
 
-/// The fields of a vault's `config` that hold `VaultConfig.DEFAULT`.
+/// The fields of a vault's `config` that hold the default.
 fn drop_vault_defaults(config: &mut Compound) {
     let reward = "minecraft:chests/trial_chambers/reward";
     if matches!(config.get("loot_table"), Some(Tag::String(table)) if table == reward) {
@@ -46,7 +46,7 @@ fn drop_vault_defaults(config: &mut Compound) {
 }
 
 /// Lays `data` over `entity`, which is new, keeping the types of the fields it has, and then
-/// applies what the classes do while loading and saving.
+/// applies what vanilla does while loading and saving.
 pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
     for (key, value) in data {
         if skip.contains(&key.as_str()) {
@@ -58,14 +58,13 @@ pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
         };
         entity.insert(key.clone(), value);
     }
-    // `RandomizableContainer.trySaveLootTable`: the table replaces the items, and a seed
-    // without a table is not saved.
+    // The table replaces the items, and a seed without a table is not saved.
     if entity.contains_key("LootTable") {
         entity.remove("Items");
     } else {
         entity.remove("LootTableSeed");
     }
-    // `BrewingStandBlockEntity.loadAdditional` reads other defaults than a new stand has.
+    // A loaded brewing stand has other defaults than a new one.
     if matches!(entity.get("id"), Some(Tag::String(id)) if id == "minecraft:brewing_stand") {
         for (key, fallback) in [("total_brew_time", 400), ("total_fuel", 20)] {
             if !data.contains_key(key) {
@@ -73,11 +72,11 @@ pub(super) fn load(entity: &mut Compound, data: &Compound, skip: &[&str]) {
             }
         }
     }
-    // `BannerBlockEntity.saveAdditional` omits an empty list of patterns.
+    // An empty list of patterns is not saved.
     if matches!(entity.get("patterns"), Some(Tag::List(l)) if l.is_empty()) {
         entity.remove("patterns");
     }
-    // `VaultConfig.CODEC` omits a field that equals the default.
+    // A field of the vault config that equals the default is not saved.
     if let Some(Tag::Compound(config)) = entity.get_mut("config") {
         drop_vault_defaults(config);
     }

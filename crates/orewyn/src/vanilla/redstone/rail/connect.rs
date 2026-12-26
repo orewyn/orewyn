@@ -105,7 +105,7 @@ impl Redstone {
         .map(|p| self.rail(h, p))
     }
 
-    /// How many sides have a rail (`countPotentialConnections`).
+    /// How many sides have a rail.
     pub(crate) fn potential_connections<H: Host>(&self, h: &H, pos: BlockPos) -> usize {
         Direction::HORIZONTAL
             .iter()
@@ -155,8 +155,8 @@ impl Redstone {
             .map_or(shape, |(_, s)| s)
     }
 
-    /// Takes the shape that the rails around give, sets it and turns those rails towards this
-    /// one (`RailState.place`). Returns the state at the end.
+    /// Takes the shape that the rails around give, sets it and turns those rails towards this one.
+    /// Returns the state at the end.
     pub(crate) fn place_rail<H: Host>(
         &self,
         h: &mut H,
@@ -212,7 +212,7 @@ impl Redstone {
         }
     }
 
-    /// Gives `rail` the shape that joins what it leads to and `to` (`RailState.connectTo`).
+    /// Gives `rail` the shape that joins what it leads to and `to`.
     fn connect<H: Host>(&self, h: &mut H, mut rail: Rail, to: BlockPos) {
         rail.connections.push(to);
         let has = |d| {

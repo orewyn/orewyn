@@ -1,4 +1,4 @@
-//! `netherrack_replace_blobs` (`ReplaceBlobsFeature`): basalt and blackstone blobs.
+//! `netherrack_replace_blobs`: basalt and blackstone blobs.
 
 use serde_json::Value;
 
@@ -32,7 +32,7 @@ impl Blobs {
             let at = ctx.region.get(p[0], p[1], p[2]);
             ctx.region.shared.registry.block_index(at) == target
         };
-        // `findTarget`: down from the origin to the first target block above the floor.
+        // Down from the origin to the first target block above the floor.
         let floor = ctx.region.min_y() + 1;
         let mut start = origin;
         start[1] = start[1].clamp(floor, ctx.region.max_y());

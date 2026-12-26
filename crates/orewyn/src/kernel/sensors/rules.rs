@@ -1,5 +1,5 @@
-//! What vanilla's `TargetingConditions` and `getVisibilityPercent` of 26.4.1 say of one
-//! mob that looks at one living entity.
+//! Whether one mob that looks at one living entity can target it and how well it sees it, as in
+//! vanilla 26.4.1.
 
 use crate::model::GameMode;
 

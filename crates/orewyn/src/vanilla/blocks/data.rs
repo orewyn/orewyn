@@ -187,7 +187,7 @@ impl Data {
             };
         };
         let s = &self.states;
-        // `blocksMotion` is the legacy solid flag, but for cobweb and bamboo saplings.
+        // Blocking motion is the legacy solid flag, but for cobweb and bamboo saplings.
         let name = s.name(state);
         let blocks_motion = s.has(state, flag::SOLID)
             && name != "minecraft:cobweb"

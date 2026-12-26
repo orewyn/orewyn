@@ -69,7 +69,7 @@ fn each_item_of_a_body_or_saddle_has_the_wearers_of_vanilla() {
     }
 }
 
-/// The mobs of `canUseSlot` and `canDispenserEquipIntoSlot`.
+/// The mobs whose slots differ.
 #[test]
 fn a_mob_takes_from_a_dispenser_as_in_vanilla() {
     let mob = |kind, baby, tame| Wearer {

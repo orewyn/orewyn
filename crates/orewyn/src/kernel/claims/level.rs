@@ -129,8 +129,8 @@ impl Level {
         Ok(outdated.into_iter().collect())
     }
 
-    /// Sets a block as vanilla's `setBlock` does with these update flags, and gives the
-    /// sections whose copies are stale because of what else changed.
+    /// Sets a block as vanilla does with these update flags, and gives the sections whose copies
+    /// are stale because of what else changed.
     ///
     /// # Errors
     ///

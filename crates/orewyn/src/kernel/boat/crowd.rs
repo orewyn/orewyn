@@ -1,5 +1,4 @@
-//! Who is around a boat: players and mobs push it, and a mob that fits gets into a free seat
-//! (`AbstractBoat.tick` and `Entity.push`).
+//! Who is around a boat: players and mobs push it, and a mob that fits gets into a free seat.
 
 use orewyn_shared::world::physics::Aabb;
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Vanilla has `enforce-whitelist`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `op-permission-level`, and the management protocol changes each of them. Their behaviour was read from the classes of vanilla 26.4.1.
+Vanilla has `enforce-whitelist`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `op-permission-level`, and the management protocol changes each of them. Their behaviour matches vanilla 26.4.1.
 
 ## Decision
 

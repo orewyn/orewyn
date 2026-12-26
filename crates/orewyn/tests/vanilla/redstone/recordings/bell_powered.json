@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:bell[attachment=floor,facing=west,powered=false]": {"conductor":false,"sturdy":61440,"instrument":0,"push":"popped","fixed":false,"entity":true},
  "minecraft:bell[attachment=floor,facing=west,powered=true]": {"conductor":false,"sturdy":61440,"instrument":0,"push":"popped","fixed":false,"entity":true},

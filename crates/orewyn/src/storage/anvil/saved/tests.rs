@@ -9,7 +9,7 @@ use crate::model::tickets::{Ticket, TicketKind};
 use crate::wire::NbtList;
 use orewyn_shared::world::ChunkPos;
 
-/// What the vanilla codecs wrote for the same values (`WorldRulesOracle`).
+/// What the vanilla codecs wrote for the same values.
 const VANILLA: &str = include_str!("../../../../tests/vanilla/rules/data/saved.tsv");
 const OVERWORLD: &str = "minecraft:overworld";
 

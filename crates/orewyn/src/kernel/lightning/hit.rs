@@ -1,4 +1,4 @@
-//! What a bolt does to what stands by it, as vanilla's `thunderHit`.
+//! What a bolt does to what stands by it, as vanilla does.
 
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::physics::Aabb;

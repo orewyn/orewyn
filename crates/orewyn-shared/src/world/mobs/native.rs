@@ -139,7 +139,7 @@ pub trait MobWorld {
     fn grazeable(&self, block: [i32; 3]) -> bool;
 }
 
-/// A step of a mob that eats grass, as `EatBlockGoal` of 26.4.1.
+/// A step of a mob that eats grass, as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Graze {
     /// It lowers its head.
@@ -148,7 +148,7 @@ pub enum Graze {
     Bites,
 }
 
-/// A step of a squid's stroke, as `Squid.aiStep` of 26.4.1.
+/// A step of a squid's stroke, as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Jet {
     /// Its tentacles start a new stroke, which its clients must hear of.

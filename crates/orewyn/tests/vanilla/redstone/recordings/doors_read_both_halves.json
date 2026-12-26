@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:iron_door[facing=east,half=lower,hinge=left,open=false,powered=false]": {"conductor":false,"sturdy":66576,"push":"popped","fixed":false,"entity":false},
  "minecraft:iron_door[facing=east,half=lower,hinge=left,open=true,powered=true]": {"conductor":false,"sturdy":16644,"push":"popped","fixed":false,"entity":false},

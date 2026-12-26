@@ -19,7 +19,7 @@ Must not depend on: `orewyn::protocol` packet types, `orewyn::edge`. Only the mo
 
 `counters::snapshot()` gives packets and bytes in and out, per-thread counters summed on read. They count in every build ([ADR i1459](../../../../docs/adr/i1459-metrics-are-opentelemetry-instruments.md)).
 
-Zlib through libdeflate with one compressor for each thread, and batched writes ([ADR 0150](../../../../docs/adr/0150-libdeflate-and-batched-writes.md)). `cargo bench -p orewyn` measures framing. `reference/DeflateBench.java` compresses chunk packets as the vanilla server does, for the comparison in the [performance design](../../../../docs/design/performance.md).
+Zlib through libdeflate with one compressor for each thread, and batched writes ([ADR 0150](../../../../docs/adr/0150-libdeflate-and-batched-writes.md)). `cargo bench -p orewyn` measures framing. The [performance design](../../../../docs/design/performance.md) compares it with the vanilla server.
 
 ## `query`
 

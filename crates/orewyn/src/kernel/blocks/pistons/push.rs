@@ -1,5 +1,4 @@
-//! What moving blocks do to the entities in their way (`moveCollidedEntities`,
-//! `moveStuckEntities`).
+//! What moving blocks do to the entities in their way.
 
 use std::sync::Arc;
 

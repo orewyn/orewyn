@@ -1,6 +1,5 @@
-//! What a player does with a leash: putting it on a mob and taking it back, tying the mobs
-//! that they lead to a fence or a knot, and breaking a knot (`Entity.interact`, `LeadItem` and
-//! `LeashFenceKnotEntity.interact`).
+//! What a player does with a leash: putting it on a mob and taking it back, tying the mobs that
+//! they lead to a fence or a knot, and breaking a knot.
 
 use orewyn_shared::world::behaviour::Pos;
 use uuid::Uuid;

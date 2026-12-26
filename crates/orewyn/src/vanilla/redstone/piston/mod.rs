@@ -1,4 +1,4 @@
-//! Pistons and sticky pistons (`PistonBaseBlock`): when they move, and what a block event does.
+//! Pistons and sticky pistons: when they move, and what a block event does.
 
 mod head;
 mod moving;
@@ -20,8 +20,8 @@ const CONTRACT: u8 = 1;
 const DROP: u8 = 2;
 
 impl Redstone {
-    /// `getNeighborSignal`: any side but the face, the block itself from below, and, which is
-    /// quasi-connectivity, any side of the block above but its bottom.
+    /// Any side but the face, the block itself from below, and, which is quasi-connectivity, any
+    /// side of the block above but its bottom.
     fn piston_signal<H: Host>(&self, h: &H, pos: BlockPos, facing: Direction) -> bool {
         let gives = |at, dir| self.signal(h, at, dir, Wires::Signal) > 0;
         let beside = |from: BlockPos, but: Direction| {
@@ -34,7 +34,7 @@ impl Redstone {
             || beside(offset(pos, Direction::Up), Direction::Down)
     }
 
-    /// `checkIfExtend`: queues a block event where the signal and the arm differ.
+    /// Queues a block event where the signal and the arm differ.
     pub(crate) fn check_piston<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let i = self.table.info(h.state(pos));
         let extend = self.piston_signal(h, pos, i.facing);
@@ -97,8 +97,8 @@ impl Redstone {
         Some([reach.x, reach.y, reach.z])
     }
 
-    /// `triggerEvent`: a queued block event of the block at `pos`, which `block` queued. True
-    /// if the clients are to play it too.
+    /// A queued block event of the block at `pos`, which `block` queued. True if the clients are to
+    /// play it too.
     pub fn block_event<H: Host>(
         &self,
         h: &mut H,
@@ -176,9 +176,9 @@ impl Redstone {
         }
     }
 
-    /// `removeBlock`.
-    // ponytail: leaves air, not the water of a waterlogged block. Upgrade path: the fluid
-    // state of a state in [`Host`].
+    /// Removes the block.
+    // ponytail: leaves air, not the water of a waterlogged block. Upgrade path: the fluid state of
+    // a state in [`Host`].
     fn remove_block<H: Host>(&self, h: &mut H, pos: BlockPos) {
         h.set_state(pos, self.air, Flags::ALL);
     }
@@ -189,7 +189,7 @@ impl Redstone {
         self.table.with_sticky(state, sticky)
     }
 
-    /// `updateNeighbourShapes`.
+    /// Sends shape updates to the neighbours.
     fn update_shapes_around<H: Host>(h: &mut H, pos: BlockPos) {
         for dir in Direction::SHAPE_ORDER {
             h.shape_update(offset(pos, dir), dir.opposite(), pos);

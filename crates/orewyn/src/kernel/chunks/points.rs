@@ -27,8 +27,8 @@ pub(crate) struct Survey {
 
 impl WorldChunks {
     /// The points of the types `wanted` within `radius` blocks of `center` on x and z, at any
-    /// height (vanilla's `getInSquare`), in the chunks that are in memory. They come chunk by
-    /// chunk (z, then x), lowest first in each.
+    /// height, in the chunks that are in memory. They come chunk by chunk (z, then x), lowest first
+    /// in each.
     #[must_use]
     pub fn points_within(
         &self,

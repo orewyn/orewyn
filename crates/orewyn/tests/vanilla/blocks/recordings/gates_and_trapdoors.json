@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[0,0,1,"minecraft:oak_fence_gate[facing=south,in_wall=true,open=false,powered=false]"],[-1,0,1,"minecraft:cobblestone_wall[east=low,north=none,south=none,up=true,waterlogged=false,west=none]"]],
  [[0,0,2,"minecraft:oak_fence_gate[facing=west,in_wall=false,open=false,powered=false]"]],

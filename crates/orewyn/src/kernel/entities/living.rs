@@ -79,7 +79,7 @@ impl Walk<'_> {
         let body = &mut self.body;
         self.physics
             .live(&Loaded(Some(self.chunks)), body, self.drive);
-        // A chicken flaps as it falls, as `Chicken.aiStep`.
+        // A chicken flaps as it falls, as vanilla does.
         if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
             body.velocity[1] *= 0.6;
         }

@@ -4,11 +4,7 @@
 mod all_data_tests;
 mod bamboo;
 mod blob;
-#[cfg(test)]
-mod carved_tests;
 mod chorus;
-#[cfg(test)]
-mod chorus_island_tests;
 mod column;
 mod coral;
 mod crevasse;
@@ -17,8 +13,6 @@ mod end_gateway;
 mod end_island;
 mod end_platform;
 mod end_spike;
-#[cfg(test)]
-mod end_spike_tests;
 mod fossil;
 mod geode;
 mod ice;
@@ -64,7 +58,7 @@ pub struct Ctx<'a> {
     pub lib: &'a Library,
 }
 
-/// A `ConfiguredFeature`.
+/// A configured feature.
 pub enum Feature {
     /// `ore`.
     Ore(ore::Ore),

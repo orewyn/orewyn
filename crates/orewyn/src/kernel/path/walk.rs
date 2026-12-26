@@ -1,4 +1,4 @@
-//! The neighbours of a walking node (`WalkNodeEvaluator`).
+//! The neighbours of a walking node.
 
 use orewyn_shared::world::BlockPos;
 
@@ -99,7 +99,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         f64::from(below.y) + self.block(below).top
     }
 
-    /// `findAcceptedNode`: where a step towards `to` ends, or `NONE`.
+    /// Where a step towards `to` ends, or `NONE`.
     fn accept(&mut self, to: BlockPos, jump: i32, from: From) -> u32 {
         let jump_height = f64::from(self.mover.step_height).max(1.125);
         if self.floor_level(to) - from.floor > jump_height {
@@ -160,7 +160,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         i
     }
 
-    /// `tryJumpOn`.
+    /// A node one jump up.
     fn jump_on(&mut self, to: BlockPos, jump: i32, from: From) -> u32 {
         let up = self.accept(offset(to, 0, 1, 0), jump - 1, from);
         if up == NONE || self.mover.width >= 1.0 {
@@ -182,7 +182,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         }
     }
 
-    /// `tryFindFirstNonWaterBelow`: the lowest water cell of the column.
+    /// The lowest water cell of the column.
     fn sink(&mut self, from: BlockPos, mut best: u32) -> u32 {
         let mut pos = offset(from, 0, -1, 0);
         while pos.y > self.world.min_y() {
@@ -196,7 +196,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         best
     }
 
-    /// `tryFindFirstGroundNodeBelow`: where a drop from `from` lands.
+    /// Where a drop from `from` lands.
     fn fall(&mut self, from: BlockPos) -> u32 {
         let mut pos = offset(from, 0, -1, 0);
         while pos.y >= self.world.min_y() {
@@ -217,7 +217,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         self.blocked(from)
     }
 
-    /// `canReachWithoutCollision`: sweeps the mob's box towards the node.
+    /// Sweeps the mob's box towards the node.
     fn reaches_clear(&mut self, to: u32) -> bool {
         let pos = self.s.nodes.node(to).pos;
         let (mut min, mut max) = self.bounds();

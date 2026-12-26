@@ -1,5 +1,4 @@
-//! `Entity.collide` of vanilla: one axis after the other, y first, then the
-//! larger horizontal axis last, with step-up.
+//! One axis after the other, y first, then the larger horizontal axis last, with step-up.
 
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 

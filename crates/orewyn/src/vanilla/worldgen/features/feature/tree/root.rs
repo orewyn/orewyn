@@ -132,7 +132,7 @@ impl Root {
         true
     }
 
-    /// `placeRoots`.
+    /// Places the roots.
     pub fn place(&self, p: &mut Placer, origin: Pos, trunk_origin: Pos) -> bool {
         let mut roots = Vec::new();
         let mut column = origin;

@@ -12,7 +12,7 @@ The entities milestone asks for block, item and text display entities and intera
 - One compound, not one function for each value: a plugin sets several in one call, and a later entity family adds keys without a contract change. Text is the text wire form and an item the packed item of `host:inventory`, so no second parser of either exists.
 - Displays and interaction entities have all their values; `glowing` applies to every type. Other types have no other keys yet.
 - The SDK builds the compound with `orewyn::entities::EntityData`.
-- The indices are those of 26.4.1, read from the field order of the classes in the server jar.
+- The indices are those of 26.4.1, the same as in vanilla.
 
 ## Consequences
 

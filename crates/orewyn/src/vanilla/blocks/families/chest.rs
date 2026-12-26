@@ -68,7 +68,7 @@ impl Family for Chest {
         let facing = look::parse(w.prop(state, "facing"));
         let half = w.prop(state, "type");
         let other = w.prop(neighbour, "type");
-        // Copper chests join whatever their weathering and wax (`CopperChestBlock`).
+        // Copper chests join whatever their weathering and wax.
         let copper = |s| w.is(s, "CopperChestBlock");
         let connects = (w.same_block(state, neighbour) || copper(state) && copper(neighbour))
             && w.prop(neighbour, "facing") == w.prop(state, "facing");

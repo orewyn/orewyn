@@ -90,7 +90,7 @@ impl Multiface {
             || (!start && registry.block_index(state) == registry.block_index(self.block))
     }
 
-    /// `placeGrowthIfPossible`: a face against the first direction that has a block to hold it.
+    /// A face against the first direction that has a block to hold it.
     fn grow(&self, ctx: &mut Ctx, pos: [i32; 3], faces: &[Dir]) -> bool {
         for &face in faces {
             let [x, y, z] = face.from(pos);

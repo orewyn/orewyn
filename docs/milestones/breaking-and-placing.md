@@ -62,7 +62,7 @@ Builds for later:
 
 - A block behaviour library: one engine, one small file or data row for each family, and the coverage table. The fluids and portals milestone (fluids, fire, growth), the redstone and pistons and minecarts milestones (redstone) and the weather and sleep milestone (the remaining blocks) add families to it.
 - The neighbour update queue as its own module, for the fluids and portals milestone and the redstone milestone.
-- A block case harness: place blocks, act, run a fixed number of ticks, compare states with a table. The fluids and portals milestone uses it, the redstone milestone grows it for circuits, and the redstone test suite milestone fills its expected values with `behaviour-record`.
+- A block case harness: place blocks, act, run a fixed number of ticks, compare states with a table. The fluids and portals milestone uses it, the redstone milestone grows it for circuits, and the redstone test suite milestone fills its expected values from vanilla.
 - The batched section update in `orewyn-edge`, for fluids (the fluids and portals milestone), explosions (the combat milestone) and pistons (the pistons and minecarts milestone).
 
 ## Testing

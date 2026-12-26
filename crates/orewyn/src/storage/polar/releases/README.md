@@ -21,4 +21,4 @@ Each `vN.polar` holds format version N, written by a release of [Polar](https://
 
 The Minestom build matters: it writes the NBT, and versions up to 3 need the named form of older builds.
 
-To write one again, compile `Gen.java`, then run `java -cp <polar, Minestom and its dependencies>:. Gen vN.polar N <data version>`, with 0 as the data version before version 6, 3839 for 6 and 3953 for 7. Version 8 takes the data version of its Minestom build. The `v1.0.polar` run passes 0 as N.
+The files are committed test data. orewyn has no program that writes them again.

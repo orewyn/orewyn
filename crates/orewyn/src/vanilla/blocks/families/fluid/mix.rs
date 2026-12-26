@@ -1,5 +1,5 @@
-//! Vanilla's `LiquidBlock.shouldSpreadLiquid`: lava that touches water turns to obsidian or
-//! cobblestone, and to basalt between soul soil and blue ice.
+//! Lava that touches water turns to obsidian or cobblestone, and to basalt between soul soil and
+//! blue ice.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 

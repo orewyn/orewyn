@@ -1,5 +1,5 @@
-//! The flight of a firework rocket in one tick: vanilla's `FireworkRocketEntity.tick`. It
-//! speeds up and climbs, and slides along the blocks that it runs into.
+//! The flight of a firework rocket in one tick, as in vanilla. It speeds up and climbs, and slides
+//! along the blocks that it runs into.
 
 use orewyn_shared::world::physics::{BlockReader, Physics};
 

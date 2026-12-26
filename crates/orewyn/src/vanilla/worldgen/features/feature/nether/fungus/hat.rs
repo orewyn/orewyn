@@ -1,4 +1,4 @@
-//! `HugeFungusFeature.placeHat` and the weeping vines that hang from a crimson hat.
+//! The hat of a huge fungus and the weeping vines that hang from a crimson hat.
 
 use super::Fungus;
 use crate::vanilla::worldgen::features::feature::Ctx;
@@ -71,7 +71,7 @@ impl Fungus {
         self.roll_block(ctx, pos, chances);
     }
 
-    /// `placeHatBlock`.
+    /// Places one block of the hat.
     fn roll_block(&self, ctx: &mut Ctx, pos: [i32; 3], (decor, hat, vine): Chances) {
         let [x, y, z] = pos;
         if ctx.random.next_float() < decor {
@@ -84,7 +84,7 @@ impl Fungus {
         }
     }
 
-    /// `placeHatDropBlock`: the ragged rim that hangs under the hat.
+    /// The ragged rim that hangs under the hat.
     fn drop_block(&self, ctx: &mut Ctx, pos: [i32; 3], wart: bool) {
         let [x, y, z] = pos;
         let registry = &ctx.region.shared.registry;
@@ -100,7 +100,7 @@ impl Fungus {
     }
 }
 
-/// `tryPlaceWeepingVines`: a column of weeping vines down from under a hat block.
+/// A column of weeping vines down from under a hat block.
 fn hang_vines(ctx: &mut Ctx, [x, y, z]: [i32; 3]) {
     let empty = |ctx: &Ctx, y: i32| ctx.region.has(x, y, z, flag::AIR);
     let mut at = y - 1;

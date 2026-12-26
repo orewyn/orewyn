@@ -13,18 +13,18 @@ use crate::vanilla::worldgen::features::pos::{Pos, off};
 use crate::vanilla::worldgen::features::provider::{IntProvider, bad, type_of};
 use crate::vanilla::worldgen::random::{RandomSource, WorldgenRandom};
 
-/// `FoliagePlacer.FoliageAttachment`.
+/// Where a foliage blob attaches.
 #[derive(Clone, Copy, Debug)]
 pub struct Attachment {
     /// The position.
     pub pos: Pos,
-    /// `radiusOffsetXZ`.
+    /// The offset of the radius.
     pub radius_offset: i32,
-    /// `foliageHeightOffset`.
+    /// The offset of the foliage height.
     pub height_offset: i32,
-    /// `sizeX`.
+    /// The size of the trunk along x.
     pub size_x: i32,
-    /// `sizeZ`.
+    /// The size of the trunk along z.
     pub size_z: i32,
 }
 
@@ -48,7 +48,7 @@ impl Attachment {
         }
     }
 
-    /// `doubleTrunk()`.
+    /// Whether the trunk is two by two.
     #[must_use]
     pub fn double_trunk(&self) -> bool {
         self.size_x == 2 && self.size_z == 2
@@ -149,7 +149,7 @@ impl Foliage {
     }
 }
 
-/// `tryPlaceLeaf`.
+/// Places one leaf where it may.
 pub(super) fn try_place_leaf(p: &mut Placer, pos: Pos) -> bool {
     let persistent = {
         let reg = &p.region.shared.registry;
@@ -168,7 +168,7 @@ pub(super) fn try_place_leaf(p: &mut Placer, pos: Pos) -> bool {
     true
 }
 
-/// `placeLeavesRow` with a skip rule that sees the signed offsets.
+/// A row of leaves with a skip rule that sees the signed offsets.
 pub(super) fn leaves_row(
     p: &mut Placer,
     origin: Pos,

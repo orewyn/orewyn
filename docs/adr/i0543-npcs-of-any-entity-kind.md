@@ -14,7 +14,7 @@ Status: accepted
 - The NPC stays outside the entity store: it cannot walk, age, drop anything or take damage.
 - `scale` is the `minecraft:scale` attribute of a living entity or player. Other kinds have no size but that of their own keys, such as `size` of a slime.
 - A kind that is no player shows the name of the NPC as its custom name, ignores the skin, and hits name its kind.
-- `ponytail:` the indices and names are copied from the 26.4.1 server jar, and a test holds the names to the vanilla data. Upgrade path: a report of `cargo xtask extract-data`.
+- `ponytail:` the indices and names are those of vanilla 26.4.1, and a test holds the names to the vanilla data. Upgrade path: a report of `cargo xtask extract-data`.
 
 ## Security
 

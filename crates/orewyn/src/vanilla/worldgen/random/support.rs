@@ -1,4 +1,4 @@
-//! `Mth.getSeed`, Java's `String.hashCode` and the seed text rule.
+//! The position seed, Java's `String.hashCode` and the seed text rule.
 
 use crate::vanilla::worldgen::math::java;
 
@@ -37,7 +37,7 @@ pub fn seed_from_text(text: &str) -> Option<i64> {
     )
 }
 
-/// `Util.shuffle`: swaps from the last index down to the second.
+/// Swaps from the last index down to the second.
 pub fn shuffle<T, R: super::RandomSource>(list: &mut [T], random: &mut R) {
     for i in (2..=list.len()).rev() {
         let swap_to = java::index(random.next_int_bounded(java::count(i)));

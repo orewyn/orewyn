@@ -42,7 +42,7 @@ Reuses:
 
 - The containers, click handling and recipe code of the inventories milestone for each station. The plugin menus of [client events](client-events.md) never move items, so a station is not built on them.
 - `orewyn_vanilla_gen::random` for Java's random sources, and the predicate and number provider readers of `orewyn_vanilla_gen::features` where the formats agree; move the common part to a shared module.
-- The data that `cargo xtask extract-data` writes, and Java oracle programs as in `crates/orewyn/reference/` for the expected loot.
+- The data that `cargo xtask extract-data` writes, and expected loot from vanilla.
 - The damage stages and effects of the combat milestone, the item transfer and dispense table of pistons and minecarts.
 
 Builds for later:

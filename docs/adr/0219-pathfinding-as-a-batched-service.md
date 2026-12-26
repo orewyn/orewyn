@@ -20,4 +20,4 @@ The mob AI milestone needs vanilla's pathfinding for many mobs: the same paths, 
 - The tick can overshoot the budget by less than one search ([ADR i0204](i0204-plugins-ask-for-paths.md)).
 - Whoever owns the world must call `invalidate` for every block change.
 - The kernel calls the service for plugins ([ADR i0204](i0204-plugins-ask-for-paths.md)); the mob engine will too, and it must apply the outcomes in the order given.
-- Not ported: `AmphibiousNodeEvaluator`, striders standing on lava, mob-specific `onPathfindingStart` hooks, and path following (`trimPath`, stuck detection), which belongs to movement.
+- Not built: `AmphibiousNodeEvaluator`, striders standing on lava, mob-specific `onPathfindingStart` hooks, and path following (`trimPath`, stuck detection), which belongs to movement.

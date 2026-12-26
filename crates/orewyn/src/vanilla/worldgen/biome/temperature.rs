@@ -1,4 +1,4 @@
-//! `Biome.getTemperature` and the snow and ice questions built on it.
+//! The temperature of a biome and the snow and ice questions built on it.
 
 use crate::vanilla::worldgen::math::java;
 use std::sync::OnceLock;
@@ -9,13 +9,13 @@ use crate::vanilla::worldgen::data::{DataError, WorldgenData};
 use crate::vanilla::worldgen::noise::{Noise, NoiseStack, SimplexNoise};
 use crate::vanilla::worldgen::random::LegacyRandom;
 
-/// `Biome.TEMPERATURE_NOISE`.
+/// The noise that varies temperature with height.
 fn temperature_noise() -> &'static SimplexNoise {
     static NOISE: OnceLock<SimplexNoise> = OnceLock::new();
     NOISE.get_or_init(|| SimplexNoise::new(&mut LegacyRandom::new(1234), true))
 }
 
-/// `Biome.FROZEN_TEMPERATURE_NOISE`.
+/// The noise of the frozen temperature modifier.
 fn frozen_temperature_noise() -> &'static NoiseStack {
     static NOISE: OnceLock<NoiseStack> = OnceLock::new();
     NOISE.get_or_init(|| {
@@ -31,7 +31,7 @@ fn frozen_temperature_noise() -> &'static NoiseStack {
     })
 }
 
-/// `Biome.BIOME_INFO_NOISE`.
+/// The noise of biome colours and placement.
 fn biome_info_noise() -> &'static SimplexNoise {
     static NOISE: OnceLock<SimplexNoise> = OnceLock::new();
     NOISE.get_or_init(|| SimplexNoise::new(&mut LegacyRandom::new(2345), true))
@@ -102,7 +102,7 @@ impl BiomeTemperature {
         self.base
     }
 
-    /// `getHeightAdjustedTemperature`: the temperature at a block, cooler above the snow line.
+    /// The temperature at a block, cooler above the snow line.
     #[must_use]
     pub fn at(self, x: i32, y: i32, z: i32, sea_level: i32) -> f32 {
         let adjusted = self.modified(x, z);
@@ -118,7 +118,7 @@ impl BiomeTemperature {
         }
     }
 
-    /// `coldEnoughToSnow`.
+    /// Whether it is cold enough at the position for snow.
     #[must_use]
     #[allow(
         clippy::neg_cmp_op_on_partial_ord,

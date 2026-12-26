@@ -2,7 +2,7 @@
 
 This is the prompt for the movement milestone. It follows the roadmap entry "Player movement, collision, movement validation". A footpath is where people first walk on the ground: players stop floating through the world and start to walk in it.
 
-Status: planned on 2026-12-21, partly built on 2026-12-23. Built: collision shapes and `vanilla:physics` with fluids, climbing, block effects, elytra and creative flight, the `player-walk` benchmark, movement validation, sending custom payloads, player visibility, game modes, saved player data, and recorded vanilla movement traces (`cargo xtask movement-record`). Open: a session with a vanilla client. Written before the milestones under it were built: check it against what they built, and against the [roadmap](../design/roadmap.md), before you start.
+Status: planned on 2026-12-21, partly built on 2026-12-23. Built: collision shapes and `vanilla:physics` with fluids, climbing, block effects, elytra and creative flight, the `player-walk` benchmark, movement validation, sending custom payloads, player visibility, game modes, saved player data, and recorded vanilla movement traces. Open: a session with a vanilla client. Written before the milestones under it were built: check it against what they built, and against the [roadmap](../design/roadmap.md), before you start.
 
 ---
 
@@ -47,7 +47,7 @@ Out of scope:
 - A refused move and a cancelled move take one path: the setback of [ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md), to the last accepted position.
 - Movement runs in the region that owns the player. A move across a region border never loses or repeats an event.
 - Validation reads the blocks as they are when the move applies. A chunk that is not loaded stops nothing, and a move into it counts ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md); holding such moves set fast players back).
-- Physics copies Java arithmetic ([data model](../design/data-model.md)); it is Tier 1.
+- Physics computes as Java does ([data model](../design/data-model.md)); it is Tier 1.
 
 ## Shared and reused code
 

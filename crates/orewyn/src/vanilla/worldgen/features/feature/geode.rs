@@ -49,7 +49,7 @@ impl Geode {
         true
     }
 
-    /// `safeSetBlock`.
+    /// Sets a block unless it may not be replaced.
     fn safe_set(&self, ctx: &mut Ctx, [x, y, z]: [i32; 3], state: State) {
         let old = ctx.region.get(x, y, z);
         if !self.cannot_replace.contains(&ctx.region.shared, old) {

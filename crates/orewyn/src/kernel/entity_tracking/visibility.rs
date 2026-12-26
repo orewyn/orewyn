@@ -38,7 +38,7 @@ pub(super) fn sees(watcher: &Watcher, position: [f64; 3], reach: f64) -> bool {
     if dx * dx + dz * dz > limit * limit {
         return false;
     }
-    // `ChunkTrackingView.isWithinDistance`, with its ring of neighbours.
+    // Within the view distance, with its ring of neighbours.
     let cx = ((chunk(x) - chunk(wx)).abs() - 2.0).max(0.0);
     let cz = ((chunk(z) - chunk(wz)).abs() - 2.0).max(0.0);
     cx * cx + cz * cz < view * view

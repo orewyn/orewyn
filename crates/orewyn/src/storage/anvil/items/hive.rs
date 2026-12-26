@@ -1,4 +1,4 @@
-//! The `bees` of a hive's block entity, as `BeehiveBlockEntity` of 26.4.1 writes them.
+//! The `bees` of a hive's block entity, as vanilla does.1 writes them.
 
 use orewyn_shared::world::SavedEntity;
 

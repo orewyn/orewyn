@@ -1,6 +1,5 @@
-//! Monsters that see a player and go for them, as `NearestAttackableTargetGoal` of 26.4.1.
-//! Who they go for is kept as the anger of [`super::anger`]; a target that stays unseen is
-//! forgotten.
+//! Monsters that see a player and go for them, as vanilla does. Who they go for is kept as the
+//! anger of [`super::anger`]; a target that stays unseen is forgotten.
 //!
 //! `ponytail:` players only; villagers and golems take no damage yet.
 

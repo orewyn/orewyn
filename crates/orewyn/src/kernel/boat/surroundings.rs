@@ -1,5 +1,5 @@
-//! What the blocks around a boat do to it each tick: fire, lava and cactus hurt it, and a
-//! bubble column throws it up or pulls it down (`AbstractBoat.tickBubbleColumn`).
+//! What the blocks around a boat do to it each tick: fire, lava and cactus hurt it, and a bubble
+//! column throws it up or pulls it down.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 

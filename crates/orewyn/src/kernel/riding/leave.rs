@@ -15,8 +15,8 @@ use crate::model::{DismountReason, Ride};
 const RIDER: [f64; 2] = [0.6, 1.8];
 
 impl State {
-    /// `rider` gets off and is put beside the vehicle, or on top of it where there is no
-    /// floor beside it (`Boat.getDismountLocationForPassenger`).
+    /// `rider` gets off and is put beside the vehicle, or on top of it where there is no floor
+    /// beside it.
     pub(crate) fn get_off(&mut self, rider: EntityId, why: DismountReason) {
         let Some(vehicle) = self.entities.riding.vehicle_of(rider) else {
             return;
@@ -105,8 +105,7 @@ impl State {
     }
 }
 
-/// `Entity.getCollisionHorizontalEscapeVector`: how far along x and z a rider that looks by
-/// `yaw` must go to be clear of a vehicle `width` wide.
+/// How far along x and z a rider that looks by `yaw` must go to be clear of a vehicle `width` wide.
 fn escape(width: f64, yaw: f32) -> [f64; 2] {
     let distance = (width + RIDER[0] + 1.0e-5) / 2.0;
     let yaw = f64::from(yaw).to_radians();

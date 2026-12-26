@@ -1,5 +1,5 @@
 //! Campfires: food goes on by hand and cooks while the fire is lit, and drops when it is done,
-//! as vanilla's `CampfireBlockEntity` ticks it.
+//! ticked as in vanilla.
 
 use crate::kernel::item_flow::Cause;
 use crate::model::item::{ContainerData, CookingKind, CookingSlot, ItemStack};

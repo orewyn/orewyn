@@ -5,8 +5,7 @@ use crate::wire::error::DecodeResult;
 
 use super::BoundsError;
 
-/// A bit set sent as a VarInt-prefixed byte array, lowest bits first, as
-/// vanilla's `BitSet.toByteArray` gives it.
+/// A bit set sent as a VarInt-prefixed byte array, lowest bits first, as vanilla sends it.
 ///
 /// The type keeps the bytes as sent, so decoding and encoding give the
 /// same bytes even with trailing zero bytes.

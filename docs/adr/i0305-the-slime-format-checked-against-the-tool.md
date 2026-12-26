@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-**The library is the tool.** `cargo xtask slime-tool` fetches its pinned jars into `.cache/slime-tool/`, and `crates/orewyn/java/SlimeTool.java`, which only calls the library's public API, imports an Anvil world or loads and saves a Slime file. Nothing of ASP is committed or ported.
+**The library is the tool.** `cargo xtask slime-tool` fetches its pinned jars into `.cache/slime-tool/`, and `crates/orewyn/java/SlimeTool.java`, which only calls the library's public API, imports an Anvil world or loads and saves a Slime file. Nothing of ASP is committed.
 
 **Both directions are tests** (`tests/it/storage/slime_tool.rs`). A world that the importer wrote loads here; a file that orewyn wrote loads there and, saved again by the tool, is what orewyn saved. Without the fetched tool they pass with a note, and fail in the full `cargo xtask check`, as the reference recordings do.
 

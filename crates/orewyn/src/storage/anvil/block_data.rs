@@ -41,8 +41,8 @@ pub(super) fn block_entity(kind: &str, data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Vanilla's `NbtUtils.compareNbt` with partial lists: every key of `want` matches, every
-/// item of a list matches some item, and an empty list matches only an empty list.
+/// A comparison with partial lists, as in vanilla: every key of `want` matches, every item of a
+/// list matches some item, and an empty list matches only an empty list.
 fn holds(have: &Nbt, want: &Nbt) -> bool {
     match (have, want) {
         (Nbt::Compound(have), Nbt::Compound(want)) => compound_holds(have, want),

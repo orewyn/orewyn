@@ -41,7 +41,7 @@ Out of scope:
 
 Reuse, and build nothing new:
 
-- Every recorder and check from earlier milestones for the version update: `cargo xtask extract-data`, `capture`, `reference-chunks`, `codegen`, `reference-upgrades` (world upgrades), `behaviour-record` (redstone test suite), `movement-record` (movement), and the coverage tables of passive mobs and weather and sleep, which name each new block, entity and item.
+- Every recorder and check from earlier milestones for the version update: `cargo xtask extract-data`, `capture`, `reference-chunks`, `codegen`, `reference-upgrades` (world upgrades), and the coverage tables of passive mobs and weather and sleep, which name each new block, entity and item.
 - `cargo xtask bench` and the Paper comparison of the performance pass, the cluster failure tests of failover, the fuzz command of the security review, the release candidate package test and `cargo xtask release` of the API freeze, the storage conformance suite on all four formats.
 
 Leave for after the stable release:

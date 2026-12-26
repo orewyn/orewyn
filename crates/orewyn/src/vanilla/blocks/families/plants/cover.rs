@@ -82,8 +82,7 @@ impl Family for Petals {
     }
 }
 
-/// A lily pad placed on the water that the player looks at, which no click on a block can
-/// name (`PlaceOnWaterBlockItem`).
+/// A lily pad placed on the water that the player looks at, which no click on a block can name.
 pub(crate) fn lily_pad(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     if used.item != "minecraft:lily_pad" || used.clicked.is_some() {
         return Used::NotMine;

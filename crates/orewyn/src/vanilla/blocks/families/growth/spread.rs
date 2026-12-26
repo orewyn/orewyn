@@ -12,7 +12,7 @@ fn lit_from(cx: Cx<'_>, state: u32, above: u32) -> bool {
     cx.w.data.lets_light_in(state, above)
 }
 
-/// `canStayAlive`.
+/// Whether the block can stay alive here.
 fn stays(cx: Cx<'_>, state: u32, pos: Pos) -> bool {
     let above = cx.at(Side::Up.from(pos));
     if cx.w.name(above) == "minecraft:snow" && cx.w.prop(above, "layers") == "1" {
@@ -84,7 +84,7 @@ fn crowded(cx: Cx<'_>) -> bool {
     })
 }
 
-/// `canSpreadTo`: air, on something that carries it, in the dark unless the ground says so.
+/// Air, on something that carries it, in the dark unless the ground says so.
 fn takes(cx: Cx<'_>, pos: Pos) -> bool {
     if !cx.empty(pos) {
         return false;

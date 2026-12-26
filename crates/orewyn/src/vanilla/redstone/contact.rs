@@ -1,5 +1,5 @@
-//! What players and entities do to a block: before a player breaks it (`playerWillDestroy`),
-//! when an entity reaches into it (`entityInside`) or walks on it (`stepOn`).
+//! What players and entities do to a block: before a player breaks it, when an entity reaches into
+//! it or walks on it.
 
 use orewyn_shared::world::BlockPos;
 
@@ -21,7 +21,7 @@ impl Redstone {
         )
     }
 
-    /// `stepOn`: an entity that does not sneak is on the block at `pos`.
+    /// An entity that does not sneak is on the block at `pos`.
     pub fn step_on<H: Host>(&self, h: &mut H, pos: BlockPos) {
         if self.table.info(h.state(pos)).kind == Kind::RedstoneOre {
             self.light_ore(h, pos);
@@ -37,9 +37,9 @@ impl Redstone {
         }
     }
 
-    /// A player is about to break the block at `pos` (`playerWillDestroy`). Shears disarm a
-    /// tripwire first, so that its hooks let go without a signal. Without drops, the base of
-    /// a piston head goes before the head would break it and drop it.
+    /// A player is about to break the block at `pos`. Shears disarm a tripwire first, so that its
+    /// hooks let go without a signal. Without drops, the base of a piston head goes before the head
+    /// would break it and drop it.
     pub fn will_destroy<H: Host>(&self, h: &mut H, pos: BlockPos, shears: bool, drops: bool) {
         let state = h.state(pos);
         let info = self.table.info(state);
@@ -52,8 +52,7 @@ impl Redstone {
         }
     }
 
-    /// `entityInside`: an entity touches the plate, button, tripwire, detector rail or big
-    /// dripleaf at `pos`.
+    /// An entity touches the plate, button, tripwire, detector rail or big dripleaf at `pos`.
     pub fn entity_inside<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let state = h.state(pos);
         match self.table.info(state).kind {

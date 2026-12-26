@@ -1,5 +1,4 @@
-//! What the client of the rider who steers says about its boat
-//! (`ServerGamePacketListenerImpl.handleMoveVehicle` and `handlePaddleBoat`).
+//! What the client of the rider who steers says about its boat.
 
 use orewyn_shared::world::physics::{Aabb, Physics};
 

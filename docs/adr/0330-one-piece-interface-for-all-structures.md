@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-orewyn built jigsaw pieces and mineshaft boxes as two unrelated lists, and no structure placed a block. Six groups of structures are to be ported in parallel, each with layout, blocks and saved data.
+orewyn built jigsaw pieces and mineshaft boxes as two unrelated lists, and no structure placed a block. Six groups of structures are to be built in parallel, each with layout, blocks and saved data.
 
 ## Decision
 

@@ -1,4 +1,4 @@
-//! Whether a spawner's mob may appear at a place: the checks of `BaseSpawner.serverTick`.
+//! Whether a spawner's mob may appear at a place: the checks of a spawner.
 
 use orewyn_shared::world::spawning::{Cycle, SpawnView};
 use orewyn_shared::world::ticks::TickRandom;

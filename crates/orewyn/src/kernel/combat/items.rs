@@ -1,5 +1,4 @@
-//! Attribute values of weapons and armour, copied from `Items`,
-//! `ToolMaterial` and `ArmorMaterials`.
+//! Attribute values of weapons and armour, as in vanilla.
 
 /// What a held weapon or tool adds to its holder.
 #[derive(Debug, Clone, Copy, PartialEq)]

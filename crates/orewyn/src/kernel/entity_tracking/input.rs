@@ -13,11 +13,11 @@ impl Flags {
     pub const ON_GROUND: Self = Self(1);
     /// The entity rides another: only its rotation is sent.
     pub const RIDING: Self = Self(1 << 1);
-    /// Send an update now, whatever the interval says (vanilla `needsSync`).
+    /// Send an update now, whatever the interval says.
     pub const NEEDS_SYNC: Self = Self(1 << 2);
-    /// Jump the interval counter to its next update (vanilla `syncPosition`).
+    /// Jump the interval counter to its next update.
     pub const SYNC_POSITION: Self = Self(1 << 3);
-    /// Send the velocity now (vanilla `syncVelocity`, a knock or a push).
+    /// Send the velocity now (a knock or a push).
     pub const SYNC_VELOCITY: Self = Self(1 << 4);
     /// The metadata changed.
     pub const METADATA: Self = Self(1 << 5);

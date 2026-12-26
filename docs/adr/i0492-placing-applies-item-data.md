@@ -10,7 +10,7 @@ The pick key gives a creative client an item with the block entity's data (ADR i
 
 - `ContainerFormat::filled_by_item` applies an item's components to the block entity of any type, as the reverse of `picked`: `block_entity_data` first, only for its own type, then the components that the type reads. The others stay in the block entity's `components`, as vanilla keeps them.
 - The item's `block_state` properties are applied to the placed state.
-- The types whose `onlyOpCanSetNbt` is true (command block, lectern, signs, spawners) take `block_entity_data` only from an operator in creative mode. The list is in `kernel/blocks/game_master.rs`, beside the game master blocks, and was read from the server of 26.4.1.
+- The types whose `onlyOpCanSetNbt` is true (command block, lectern, signs, spawners) take `block_entity_data` only from an operator in creative mode. The list is in `kernel/blocks/game_master.rs`, beside the game master blocks, and matches vanilla 26.4.1.
 
 ## Consequences
 

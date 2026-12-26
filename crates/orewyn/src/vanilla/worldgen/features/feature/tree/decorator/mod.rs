@@ -38,7 +38,7 @@ pub enum Decorator {
     AttachedToLogs(attached::ToLogs),
 }
 
-/// `TreeDecorator.Context`.
+/// What a tree decorator works on.
 pub struct Context<'p, 'a> {
     /// The placement.
     pub p: &'p mut Placer<'a>,
@@ -85,7 +85,7 @@ impl Context<'_, '_> {
         s
     }
 
-    /// `TreeFeature.getLowestTrunkOrRootOfTree`.
+    /// The lowest trunk or root blocks of a tree.
     pub(super) fn lowest_trunk_or_root(&self) -> Vec<Pos> {
         if self.roots.is_empty() {
             self.logs.clone()

@@ -3,7 +3,7 @@
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
 
-/// `GradientNoise.GRADIENT`: the 16 gradient vectors.
+/// The 16 gradient vectors.
 const GRADIENT: [[f32; 3]; 16] = [
     [1.0, 1.0, 0.0],
     [-1.0, 1.0, 0.0],

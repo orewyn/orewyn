@@ -4,7 +4,7 @@ Status: superseded by [0321](0321-features-parity-allows-no-difference.md). [ADR
 
 ## Context
 
-`features_parity` asserted that no block differs from the recorded vanilla chunks. Features are not complete (trees are still being ported, and load order changes blocks that the recorder does not flag), so `cargo xtask check` failed on every machine with a features recording.
+`features_parity` asserted that no block differs from the recorded vanilla chunks. Features are not complete (trees are still being built, and load order changes blocks that the recorder does not flag), so `cargo xtask check` failed on every machine with a features recording.
 
 ## Decision
 

@@ -1,5 +1,5 @@
 //! Drawing back and letting go: what a use of a bow or a trident does, and the bow's shot, as
-//! vanilla's `BowItem`.
+//! vanilla does.
 
 use orewyn_shared::world::ticks::TickRandom;
 

@@ -1,5 +1,5 @@
-//! The age and love of an animal, as `AgeableMob` and `Animal` of 26.4.1: a baby counts up
-//! to 0, and a parent counts down to 0 from its cooldown.
+//! The age and love of an animal, as in vanilla 26.4.1: a baby counts up to 0, and a parent counts
+//! down to 0 from its cooldown.
 
 /// The age of a new baby: it is grown 20 minutes later.
 const BABY: i32 = -24_000;

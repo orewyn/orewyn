@@ -1,6 +1,6 @@
 # 0600. The client check drives the real client with a Java agent
 
-Status: accepted
+Status: superseded by i1801
 
 ## Context
 

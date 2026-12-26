@@ -1,5 +1,5 @@
-//! Flower pots, where a plant goes in and a click takes it out again (`FlowerPotBlock`), and
-//! how a decorated pot is placed.
+//! Flower pots, where a plant goes in and a click takes it out again, and how a decorated pot is
+//! placed.
 
 use orewyn_shared::world::behaviour::{BlockUse, Held, Pos, Used};
 use orewyn_shared::world::ticks::Reaction;

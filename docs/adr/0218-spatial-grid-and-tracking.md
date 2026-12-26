@@ -12,7 +12,7 @@ The [entities milestone](../milestones/entities.md) needs entities that players 
 - `orewyn::kernel::tracking::Tracker` holds, for each entity, only what its watchers were last told and who they are. The caller gives it all entities and watchers of a region each tick, in ID order.
 - The `Report` has one entry for each entity with news: the spawn state, one `Update`, and the lists of watchers that appear, see and disappear. The edge encodes each entry once.
 - Watchers are filed each tick under squares of 128 blocks, and an entity is tested only against the watchers of its square. The tracker does not use the grid: a search of the grid for each watcher cost about ten times more per entity.
-- Ranges, update intervals and the velocity flag of each entity type are one table (`tracking/table.rs`), read from the 26.4.1 jar. A test holds its names and order to the registry report.
+- Ranges, update intervals and the velocity flag of each entity type are one table (`tracking/table.rs`), as in vanilla 26.4.1. A test holds its names and order to the registry report.
 - The update rules copy `ServerEntity.sendChanges`: the interval counter, relative moves in 1/4096 of a block, the full state after 400 updates, a change of ground contact or a ride, the forced position every 60 ticks, and the full position for a blocked item.
 - Visibility copies `TrackedEntity.updatePlayer`: horizontal distance within the smaller of the type's range and the view distance, inside the player's chunk view.
 
@@ -26,4 +26,4 @@ The [entities milestone](../milestones/entities.md) needs entities that players 
 
 - A tick costs about 60 to 90 ns per entity with one watcher (`cargo bench -p orewyn-kernel --bench tracking`), and grows with the pairs that see each other.
 - A region merge or split starts new trackers, which spawn everything again, until the state moves with the entities.
-- A new Minecraft version needs the table to be read from the jar again.
+- A new Minecraft version needs the table to be updated.

@@ -21,8 +21,7 @@ pub struct Spring {
     valid: BlockSet,
 }
 
-/// `FluidState.createLegacyBlock`: a source is level 0, a flowing fluid `8 - amount`, plus 8 when
-/// falling.
+/// A source is level 0, a flowing fluid `8 - amount`, plus 8 when falling.
 fn legacy_block(lib: &Library, v: &Value) -> Result<State, DataError> {
     let id = v["id"]
         .as_str()

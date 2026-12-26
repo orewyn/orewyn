@@ -19,7 +19,7 @@ const FUELS: [&str; 2] = ["minecraft:coal", "minecraft:charcoal"];
 
 /// What vanilla keeps of the speed of an empty plain or furnace cart on a rail each tick.
 const SLOW: f64 = 0.96;
-/// The square of the push below which a furnace cart does not drive (`Vec3.lengthSqr`).
+/// The square of the push below which a furnace cart does not drive.
 const PUSHING: f64 = 1.0e-7;
 
 impl Cart {
@@ -55,7 +55,7 @@ impl Cart {
         Some(fill_signal(held.iter().map(|i| &i.1), usize::from(size)))
     }
 
-    /// `getMaxSpeed`, from that of a plain cart.
+    /// The top speed, from that of a plain cart.
     pub(super) fn max_speed(&self, water: bool) -> f64 {
         let plain: f64 = if water { 0.2 } else { 0.4 };
         match self.kind {
@@ -64,7 +64,7 @@ impl Cart {
         }
     }
 
-    /// `applyNaturalSlowdown`, on a rail.
+    /// The slowdown on a rail.
     pub(super) fn slow(&mut self, water: bool, items: Option<&ItemData>) {
         let [vx, vy, vz] = self.velocity;
         let drag = |keep: f64| {
@@ -105,7 +105,7 @@ impl Cart {
         if water { keep * 0.95 } else { keep }
     }
 
-    /// `activateMinecart` of a hopper cart: a powered activator rail stops it.
+    /// What activation does to a hopper cart: a powered activator rail stops it.
     pub(super) fn activate(&mut self, powered: bool) {
         if let CartKind::Hopper { enabled } = &mut self.kind {
             *enabled = !powered;
@@ -124,9 +124,8 @@ impl Cart {
         }
     }
 
-    /// A player at `from` uses the item on a furnace cart (`MinecartFurnace.addFuel`): fuel
-    /// drives it away from the player, and another item only turns a cart that has fuel.
-    /// Returns whether the item was taken.
+    /// A player at `from` uses the item on a furnace cart: fuel drives it away from the player, and
+    /// another item only turns a cart that has fuel. Returns whether the item was taken.
     pub(crate) fn stoke(&mut self, item: Option<&str>, [x, _, z]: [f64; 3]) -> bool {
         let CartKind::Furnace { mut fuel, mut push } = self.kind else {
             return false;
@@ -148,7 +147,7 @@ fn square(v: [f64; 3]) -> f64 {
     v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
 }
 
-/// `calculateNewPushAlong`: the push keeps its length and turns along the motion.
+/// The push keeps its length and turns along the motion.
 fn turned(push: [f64; 3], motion: [f64; 3]) -> [f64; 3] {
     let level = |v: [f64; 3]| v[0] * v[0] + v[2] * v[2];
     if level(push) <= 1.0e-4 || level(motion) <= 0.001 {
@@ -157,7 +156,7 @@ fn turned(push: [f64; 3], motion: [f64; 3]) -> [f64; 3] {
     let dot = push[0] * motion[0] + push[1] * motion[1] + push[2] * motion[2];
     let onto = motion.map(|v| v * dot * (1.0 / square(motion)));
     let length = square(onto).sqrt();
-    // `Vec3.normalize` gives no direction to what is this short.
+    // A vector this short has no direction.
     if length < f64::from(1.0e-5_f32) {
         return [0.0; 3];
     }

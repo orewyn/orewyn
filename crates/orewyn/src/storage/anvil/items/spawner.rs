@@ -1,4 +1,4 @@
-//! The settings of a spawner's block entity, as `BaseSpawner` of 26.4.1 reads and writes them.
+//! The settings of a spawner's block entity, as vanilla does.1 reads and writes them.
 //!
 //! `ponytail:` of the spawn data, `equipment` is kept and not worn. Upgrade path: with the
 //! equipment of mobs.

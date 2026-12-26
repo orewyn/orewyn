@@ -8,7 +8,7 @@ Vanilla gives the experience of an ore from the code of its block, not from a lo
 
 ## Decision
 
-- `LootBook::block_experience` answers with the range of points for a block and whether silk touch takes it. `orewyn::vanilla::loot` holds the table, read from vanilla 26.4.1's `Blocks`.
+- `LootBook::block_experience` answers with the range of points for a block and whether silk touch takes it. `orewyn::vanilla::loot` holds the table, matching vanilla 26.4.1.
 - The kernel rolls the points with its tick random source, not with vanilla's level random source, and drops them as orbs at the middle of the block.
 - `orewyn:player/break-block` carries the rolled points in `experience`; a plugin's decision replaces them.
 

@@ -1,5 +1,5 @@
-//! The cycle itself, as `NaturalSpawner` runs it: count the mobs, then try each category in
-//! each chunk that its caps allow.
+//! The cycle itself, as in vanilla: count the mobs, then try each category in each chunk that its
+//! caps allow.
 
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::spawning::{Cycle, Group, NewMob, SpawnView};

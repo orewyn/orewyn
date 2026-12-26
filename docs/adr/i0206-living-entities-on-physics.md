@@ -17,4 +17,4 @@ The [mob AI milestone](../milestones/mob-ai.md) asks for mobs that move as vanil
 ## Consequences
 
 - Goals and pathfinding only have to produce a `Drive` and a yaw (`EntityOp::Drive`).
-- `ponytail:` the tick runs on the tick thread and is in no replay; mobs do not push each other, take no fall damage and are adults. A table in the kernel holds their sizes, copied from the server jar.
+- `ponytail:` the tick runs on the tick thread and is in no replay; mobs do not push each other, take no fall damage and are adults. A table in the kernel holds their sizes, as in vanilla.

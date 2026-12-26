@@ -1,6 +1,5 @@
-//! Fishing, as vanilla's `FishingHook` and `FishingRodItem`: a cast rod throws a bobber that
-//! floats, a fish bites after a wait, and reeling in brings up loot or pulls what the bobber
-//! hangs on.
+//! Fishing, as in vanilla: a cast rod throws a bobber that floats, a fish bites after a wait, and
+//! reeling in brings up loot or pulls what the bobber hangs on.
 //!
 //! `ponytail:` the world border does not bounce the bobber, and a minecart is not hooked.
 //! Upgrade path: both as the other projectiles get them.

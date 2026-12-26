@@ -159,7 +159,7 @@ pushes it and does not harm it.
   would explode stays, or goes without a trace if it was lit
   ([ADR i0722](../adr/i0722-tnt-minecart.md)).
 
-Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
+Rides are cases in `tests/vanilla/minecart`, recorded from vanilla like
 the circuits. Sixteen cases match vanilla in position, speed and direction on every tick. Items that
 move between carts and blocks are a case in `tests/vanilla/transfer`.
 
@@ -284,9 +284,7 @@ world on one thread, so a circuit behaves the same with any number of workers.
 ## Circuit cases
 
 A case in `crates/orewyn/tests/vanilla/redstone/cases` states the blocks, the inputs of each
-tick, what to watch and how many ticks to run. `cargo xtask behaviour-record --accept-eula`
-writes what vanilla showed on each tick to `tests/vanilla/redstone/recordings`; no expected value is
-written by hand. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
+tick, what to watch and how many ticks to run. The recordings are committed; no task records new ones. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
 block writer, and fail at the first tick and watch that differ. After a change to a case, record again.
 
 The cases in `tests/vanilla/arrows` also shoot arrows and throw snowballs (`shoot`), and run only on the kernel's block writer.

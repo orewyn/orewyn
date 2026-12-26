@@ -23,8 +23,6 @@ mod diff;
 mod linear_reference;
 mod linear_storage;
 mod read_only;
-mod slime_old;
-mod slime_tool;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;
 mod upgrade_reference_entities;

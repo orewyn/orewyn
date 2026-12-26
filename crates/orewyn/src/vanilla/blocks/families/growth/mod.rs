@@ -1,8 +1,9 @@
 //! Blocks that grow, spread, age and decay by themselves
 //! ([ADR 0530](../../../../../../docs/adr/0530-growth-and-decay.md)).
 //!
-//! Each rule is the port of a `randomTick` (and the `tick` that goes with it) of the 26.4.1 class
-//! that the table names. The chances are vanilla's; the random numbers are not (ADR 0281).
+//! Each rule covers the random tick (and the scheduled tick that goes with it) of the blocks that
+//! the table names, as in vanilla 26.4.1. The chances are vanilla's; the random numbers are not
+//! (ADR 0281).
 
 use orewyn_shared::world::behaviour::{Effect, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
@@ -35,12 +36,12 @@ pub(crate) use tree::Trees;
 
 /// The rules of one kind of growing block.
 pub(crate) trait Growth: Sync {
-    /// `isRandomlyTicking`.
+    /// Whether the block takes random ticks.
     fn ticks(&self, _w: &World<'_>, _state: State) -> bool {
         true
     }
 
-    /// `randomTick`.
+    /// One random tick of the block.
     fn random(&self, _cx: Cx<'_>, _dice: &mut Dice<'_>) -> Reaction {
         Reaction::default()
     }
@@ -118,8 +119,8 @@ pub(crate) fn breaks_later(w: &World<'_>, state: State) -> bool {
     .any(|class| w.is(state, class))
 }
 
-/// The block at hand breaks by its tick: vanilla's `destroyBlock`, which players see and hear
-/// and which leaves the fluid of the block.
+/// The block at hand breaks by its tick: as vanilla breaks it, which players see and hear and which
+/// leaves the fluid of the block.
 pub(crate) fn destroyed(cx: Cx<'_>) -> Reaction {
     let left = Fluid::of(&cx.w, cx.state).map_or(cx.w.data.air, |f| f.state(&cx.w));
     let mut out = set(vec![(cx.pos, left)]);

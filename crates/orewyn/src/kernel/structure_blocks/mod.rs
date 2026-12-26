@@ -1,5 +1,4 @@
-//! Structure blocks: an operator saves, loads and measures structures with them, as
-//! vanilla's `StructureBlockEntity` does
+//! Structure blocks: an operator saves, loads and measures structures with them, as vanilla does
 //! ([ADR i1029](../../../../../docs/adr/i1029-structure-blocks.md)).
 //!
 use orewyn_shared::world::StateInfo;

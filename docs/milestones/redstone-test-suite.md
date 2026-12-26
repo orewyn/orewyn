@@ -12,7 +12,7 @@ Goal of this milestone: technical players' contraptions work: a published suite 
 
 Project context:
 
-- The redstone milestone built the harness and the first `cargo xtask behaviour-record`; it and the pistons and minecarts milestone have tests for the parts. This milestone tests the combinations that players depend on.
+- The redstone milestone built the harness and the first recordings; it and the pistons and minecarts milestone have tests for the parts. This milestone tests the combinations that players depend on.
 
 ## Can start
 
@@ -23,7 +23,7 @@ Project context:
 In scope:
 
 - A catalogue of technical behaviours (farms, sorters, flying machines, tick order tricks, chunk loading and border cases, mob farm spawning), each with a source and a test.
-- `cargo xtask behaviour-record` grows to every kind of case in the catalogue: entities, items in containers, chunk loading and spawn counts. Every expected value comes from a recording, not from memory.
+- The recordings grow to every kind of case in the catalogue: entities, items in containers, chunk loading and spawn counts. Every expected value comes from a recording, not from memory.
 - Fix every failure, each with its regression test first ([ADR 0017](../adr/0017-regression-test-before-fix.md)).
 
 Out of scope:

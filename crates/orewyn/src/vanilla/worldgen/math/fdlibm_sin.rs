@@ -1,8 +1,14 @@
 //! fdlibm's `sin`, the algorithm behind `StrictMath.sin`, for arguments below about 12.
 //!
-//! `Mth` builds its sine table with `Math.sin`. A `HotSpot` intrinsic computes that, and
-//! it agrees with fdlibm to the last bit of the double for these arguments in practice;
-//! the table test compares every entry with the vanilla server.
+//! Vanilla's sine table holds `Math.sin` values. A `HotSpot` intrinsic computes those, and it
+//! agrees with fdlibm to the last bit of the double for these arguments in practice; the table test
+//! compares every entry with the vanilla server.
+//
+// The algorithm and constants are from fdlibm, under this notice:
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use,
+// copy, modify, and distribute this software is freely granted, provided that
+// this notice is preserved.
 use crate::vanilla::worldgen::math::java;
 
 // ponytail: only the medium-size argument reduction of `__ieee754_rem_pio2` (the first

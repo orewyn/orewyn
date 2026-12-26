@@ -9,7 +9,7 @@ Built as of 2026-12-23:
 - The redstone engine, `orewyn::vanilla::redstone` ([redstone](../design/redstone.md) lists what is verified and what is not).
 - `vanilla:redstone` in a running world: dust, torches, repeaters, comparators, levers, buttons, pressure plates, tripwires, targets and receivers ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md), [ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)). Arrows hold wooden buttons down and hit targets ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)). Powered TNT is primed and explodes ([ADR i0202](../adr/i0202-explosions.md)). Not yet, because what they need is not built: sculk sensor output (vibrations).
 - One region: the sections of a loaded circuit near a player are active ([ADR i0236](../adr/i0236-circuit-sections-are-active.md)).
-- The circuit harness and its recorder ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): cases in `crates/orewyn/tests/vanilla/redstone/cases`, run against the engine on every tick by `tests/redstone/circuits.rs`, recorded by `cargo xtask behaviour-record`. It runs the engine on an in-memory host and on the kernel's block writer, not on `orewyn-sdk-test`.
+- The circuit harness and its recorder ([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): cases in `crates/orewyn/tests/vanilla/redstone/cases`, run against the engine on every tick by `tests/redstone/circuits.rs`, recorded from vanilla. It runs the engine on an in-memory host and on the kernel's block writer, not on `orewyn-sdk-test`.
 
 ---
 
@@ -32,7 +32,7 @@ In scope:
 
 - `vanilla:redstone`: dust, torches, repeaters, comparators, levers, buttons, pressure plates, tripwire, lamps, targets, doors, trapdoors, gates and TNT as receivers, container signals, the redstone output of sculk sensors.
 - The behaviour test harness: a committed test builds a circuit, gives inputs and checks the outputs on each tick.
-- `cargo xtask behaviour-record`, in its first form: run a harness case in the vanilla server and record the state on each tick, so the expected values here come from vanilla. The redstone test suite milestone extends it.
+- Recordings of the harness cases from vanilla, with the state on each tick, so the expected values here come from vanilla. The redstone test suite milestone extends them.
 - One region: a circuit's sections belong to one region while it is loaded.
 
 Out of scope:
@@ -41,7 +41,7 @@ Out of scope:
 
 ## Design and rules
 
-- Copy the current vanilla update code, including its order and the neighbour update limit. Read the classes of this version first; the redstone engine has changed between versions, and any experimental variant stays off.
+- Match the current vanilla updates, including their order and the neighbour update limit. Compare with this version first; the redstone engine has changed between versions, and any experimental variant stays off.
 - Order is never taken from a hash map. A replay gives the same circuit state.
 - `vanilla:redstone` provides `orewyn:block-behaviour/api` for its blocks, and it can be native.
 - Regions merge in the prepare phase, before the tick runs ([scopes](../design/plugins.md#parallelism)). A circuit near a border joins its regions there, never in the middle of an update chain.
@@ -62,7 +62,7 @@ Builds for later:
 - The behaviour recorder: the redstone test suite milestone, and any later milestone that needs vanilla's state on each tick.
 - Signal strength and power queries as one public module: pistons and minecarts and fast redstone.
 
-One recorder, `crates/orewyn/java/BehaviourOracle.java`, records the circuit cases and the block cases of [breaking and placing](breaking-and-placing.md). Their formats differ: a circuit case states what to watch on each tick, a block case records each changed block after each step.
+One recorder records the circuit cases and the block cases of [breaking and placing](breaking-and-placing.md). Their formats differ: a circuit case states what to watch on each tick, a block case records each changed block after each step.
 
 ## Testing
 

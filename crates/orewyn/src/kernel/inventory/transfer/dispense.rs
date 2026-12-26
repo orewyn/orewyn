@@ -1,4 +1,4 @@
-//! Droppers and dispensers, as vanilla's `DropperBlock` and `DispenserBlock` give out an item
+//! Droppers and dispensers, which give out an item as in vanilla
 //! ([redstone](../../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemEdit, Pos, Side};

@@ -136,10 +136,6 @@ In survival and creative mode, a compass used on a lodestone binds one compass o
 - Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds)). Loading saved chunks costs far less. [`pregenerate`](worlds.md#generate-a-world-ahead-of-its-players) makes the terrain before players arrive.
 - A save runs inside a tick, so a tick with many changed chunks to save is long ([measurements](../design/performance.md#saving)).
 
-## Check with a real client
-
-[`cargo xtask client-check`](client-check.md) starts the Minecraft 26.4.1 client on an instance, walks, swims, climbs, flies, builds, uses a chest, a crafting table and a furnace, chats and runs commands, and writes a screenshot and a result for each. Run it after a change to anything a player sees.
-
 It runs in offline mode with one player and a software renderer. Check these by hand before you show the instance to anyone:
 
 1. The server list shows the entry and a ping.

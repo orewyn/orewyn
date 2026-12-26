@@ -1,5 +1,5 @@
-//! Who is in a block: keeps a full block from being put there, as vanilla's
-//! `isUnobstructed`, or takes what a dispenser puts on.
+//! Who is in a block: keeps a full block from being put there, as vanilla does, or takes what a
+//! dispenser puts on.
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;

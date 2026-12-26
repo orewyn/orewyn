@@ -29,11 +29,11 @@ Numbers are those of the 26.4.1 classes.
 
 ### Parity with vanilla
 
-`cargo xtask path-record --accept-eula` builds each case of `crates/orewyn/tests/path/cases.json` in a vanilla server, spawns the mob and asks its navigation for a path (`java/PathOracle.java`). It commits `recording.json`: the blocks, what the mob is, and vanilla's answer. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
+`crates/orewyn/tests/path/recording.json` holds, for each case of `cases.json`, the blocks, what the mob is, and the path that a vanilla server found. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
 
 What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
 
-Not compared, because they are not ported: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
+Not compared, because they are not built: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
 
 ### Cost
 
@@ -80,7 +80,7 @@ Schedules of 26.4.1 are timeline data (`timeline/villager_schedule.json`), so a 
 
 ### Parity with vanilla
 
-`cargo xtask ai-record --accept-eula` plays `crates/orewyn-shared/tests/ai/cases.json` on vanilla's own `GoalSelector`, `Brain`, `Behavior`, `GateBehavior` and villager schedule (`java/AiOracle.java`) and commits `recording.json`: what started, ticked and stopped, the active activities and the memories after every step. The test `ai` of `orewyn-shared` wants the same from the engine.
+`crates/orewyn-shared/tests/ai/recording.json` holds what vanilla did with the cases of `cases.json`: what started, ticked and stopped, the active activities and the memories after every step. The test `ai` of `orewyn-shared` wants the same from the engine.
 
 Differences from vanilla, all where vanilla's answer is not fixed:
 

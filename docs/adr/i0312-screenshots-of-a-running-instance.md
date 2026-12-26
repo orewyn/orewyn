@@ -1,6 +1,6 @@
 # i0312. Screenshots of a running instance
 
-Status: accepted
+Status: superseded by i1801
 
 ## Context
 

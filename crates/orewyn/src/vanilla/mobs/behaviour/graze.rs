@@ -1,5 +1,5 @@
-//! Eating grass, as `EatBlockGoal` of 26.4.1: now and then the mob lowers its head for
-//! 40 ticks, and takes the bite 4 ticks before the end.
+//! Eating grass, as vanilla does: now and then the mob lowers its head for 40 ticks, and takes the
+//! bite 4 ticks before the end.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 use orewyn_shared::world::mobs::Graze as Step;

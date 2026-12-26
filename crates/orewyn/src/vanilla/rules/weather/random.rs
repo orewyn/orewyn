@@ -1,4 +1,4 @@
-//! `Level.getBlockRandomPos`: the cheap generator that picks blocks of a chunk.
+//! The cheap generator that picks blocks of a chunk.
 
 use crate::vanilla::rules::BlockPos;
 

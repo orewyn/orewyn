@@ -14,10 +14,10 @@ interface read {
   /// as `v`. The text is at most 32 KiB.
   snbt: func(text: string) -> result<list<u8>, string>;
 
-  /// The properties of a block state as `key=value` lines: `solid` (vanilla's `blocksMotion`),
-  /// `full-cube` (its collision box is a whole block), `replaceable`, `air`, `liquid` (holds a
-  /// fluid), `requires-tool` (drops nothing without the right tool), `hardness` (-1 for
-  /// unbreakable), `light-emission` and `light-opacity` (0 to 15).
+  /// The properties of a block state as `key=value` lines: `solid`, `full-cube` (its collision box
+  /// is a whole block), `replaceable`, `air`, `liquid` (holds a fluid), `requires-tool` (drops
+  /// nothing without the right tool), `hardness` (-1 for unbreakable), `light-emission` and
+  /// `light-opacity` (0 to 15).
   block: func(state: u32) -> result<string, string>;
 
   /// The properties of an item as `key=value` lines: `max-stack`, `max-damage` (durability; 0

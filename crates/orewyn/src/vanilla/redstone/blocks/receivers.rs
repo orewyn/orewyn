@@ -41,7 +41,7 @@ impl Redstone {
         h.set_state(pos, next, Flags::SHAPES);
     }
 
-    /// A hopper moves nothing while it has a signal (`checkPoweredState`).
+    /// A hopper moves nothing while it has a signal.
     pub(crate) fn hopper_check<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let enabled = !self.has_neighbor_signal(h, pos);
         if enabled != self.table.info(state).enabled {
@@ -162,8 +162,8 @@ impl Redstone {
         self.toggle_open(h, pos, state)
     }
 
-    /// A gust opens or closes a door, trapdoor or gate that no signal holds, as hands can
-    /// (vanilla's `onExplosionHit`). Only the lower half of a door answers.
+    /// A gust opens or closes a door, trapdoor or gate that no signal holds, as hands can. Only the
+    /// lower half of a door answers.
     pub(crate) fn blow_open<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         let answers = match i.kind {

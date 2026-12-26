@@ -7,8 +7,8 @@
 //! so the same input gives the same result.
 //!
 //! Numbers that are in `data/vanilla` (damage types, their tags, enchantment
-//! values) are read by [`CombatData::load`]. The rest are copied from the
-//! vanilla classes of 26.4.1.
+//! values) are read by [`CombatData::load`]. The rest are tables that
+//! match vanilla 26.4.1.
 
 mod attack;
 mod damage;

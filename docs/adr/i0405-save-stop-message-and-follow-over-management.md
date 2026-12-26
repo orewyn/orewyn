@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A management client saves and stops an instance, sends messages to its players and follows its life ([ADR 0697](0697-the-management-protocol.md)). Behaviour was read from the classes of the vanilla server 26.4.1.
+A management client saves and stops an instance, sends messages to its players and follows its life ([ADR 0697](0697-the-management-protocol.md)). Behaviour matches the vanilla server 26.4.1.
 
 ## Decision
 

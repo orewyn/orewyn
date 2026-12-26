@@ -23,9 +23,9 @@ fn is_water(region: &Region, state: State) -> bool {
     region.shared.registry.name(state) == "minecraft:water"
 }
 
-/// `isValidPlacement`: not water or air, and every face but the top one covered.
+/// Not water or air, and every face but the top one covered.
 // ponytail: a face counts as covered only for solid render blocks, not for blocks whose occlusion
-// shape fills one face. Upgrade path: a flag per face in `BlockReport.java`.
+// shape fills one face. Upgrade path: a flag per face in the block report.
 fn hidden(region: &Region, pos: [i32; 3]) -> bool {
     let state = region.get(pos[0], pos[1], pos[2]);
     if is_water(region, state) || region.shared.registry.has(state, flag::AIR) {

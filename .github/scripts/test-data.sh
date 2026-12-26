@@ -20,4 +20,3 @@ done
 chunks --quick --set structures --seed 12345 --preset flat
 
 cargo xtask reference-upgrades --accept-eula
-cargo xtask slime-tool

@@ -88,8 +88,8 @@ fn blocks(lib: &Library, json: &Value, palette: &Value) -> Result<Vec<Block>, Da
 }
 
 impl Template {
-    /// Reads the template `id`. A template that the jar lacks places nothing, as vanilla's
-    /// `getOrEmpty` does: its own pools name a few.
+    /// Reads the template `id`. A template that the jar lacks places nothing, as vanilla does: its
+    /// own pools name a few.
     ///
     /// # Errors
     /// When the data is malformed.

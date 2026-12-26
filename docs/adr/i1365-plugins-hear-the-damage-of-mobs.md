@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Plugins hear of a player's damage and death, not of a mob's. Porting vanilla mobs into plugins needs both.
+Plugins hear of a player's damage and death, not of a mob's. Building vanilla mobs as plugins needs both.
 
 ## Decision
 

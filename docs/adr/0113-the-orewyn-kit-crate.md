@@ -11,7 +11,7 @@ Plugin authors on Paper and Spigot use shared libraries for shapes, particle pat
 - A new crate, `crates/orewyn-kit`, holds the pure helpers. It is `no_std`, depends on no orewyn crate, and the layering check forbids it the host crates.
 - The SDK re-exports it as `orewyn::kit`. A plugin depends on `orewyn-sdk` only, as before; the plugin layering rule is unchanged.
 - The text helpers (MiniMessage tags, legacy codes, gradients) build the SDK's `Text`, so they live in `orewyn::text`, not in the kit.
-- No Java code is ported. Rust dependencies must be MIT-compatible and `no_std`.
+- There is no Java code. Rust dependencies must be MIT-compatible and `no_std`.
 - When the host gains a feature that consumes kit output, the SDK wraps the host call in its own module; the kit does not change.
 
 ## Consequences

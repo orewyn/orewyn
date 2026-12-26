@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask combat-record --accept-eula",
 "fights": [
  {"spec":{"name":"critical","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0,"falling":true}]},"hits":[{"health":9.5,"absorption":0.0,"blocking":false}]},
  {"spec":{"name":"no critical while sprinting","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0,"falling":true,"sprinting":true}]},"hits":[{"health":13.0,"absorption":0.0,"blocking":false}]},

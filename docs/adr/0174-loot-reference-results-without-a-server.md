@@ -10,7 +10,7 @@ Expected drops must come from vanilla. Running the server needs the EULA accepte
 
 - `crates/orewyn/reference/vanilla/LootReference.java` loads the vanilla data pack with the server's loaders and calls its loot classes directly, with a `ServerLevel` that holds only the registries.
 - Its output, the drops of every table for fixed seeds, named sequences and chest filling, is committed ([ADR 0133](0133-recorded-vanilla-results-as-test-data.md)).
-- Conditions on entities and the world are tested in Rust against the behaviour read from the classes.
+- Conditions on entities and the world are tested in Rust against vanilla's behaviour.
 
 ## Consequences
 

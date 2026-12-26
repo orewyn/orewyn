@@ -3,7 +3,7 @@
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::noise::{NormalNoise, Normalization};
 
-/// `VerticalAnchor.Context`: the height range that vertical anchors resolve against.
+/// The height range that vertical anchors resolve against.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Anchors {
     /// The lowest block Y.
@@ -24,7 +24,7 @@ impl Anchors {
     };
 }
 
-/// Reads `NormalNoise.Parameters` from a noise JSON file.
+/// Reads the parameters of a noise from a noise JSON file.
 pub(crate) fn noise_parameters(
     json: &serde_json::Value,
     id: &str,

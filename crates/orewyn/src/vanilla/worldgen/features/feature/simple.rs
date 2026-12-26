@@ -22,7 +22,7 @@ pub struct SimpleBlock {
     to_place: StateProvider,
 }
 
-/// `DoublePlantBlock.copyWaterloggedFrom`.
+/// Keeps a double plant waterlogged where it stands in water.
 fn copy_waterlogged(region: &Region, pos: [i32; 3], state: State) -> State {
     let reg = &region.shared.registry;
     if !reg.has_property(state, "waterlogged") {
@@ -33,7 +33,7 @@ fn copy_waterlogged(region: &Region, pos: [i32; 3], state: State) -> State {
     reg.with(state, "waterlogged", if water { "true" } else { "false" })
 }
 
-/// `DoublePlantBlock.placeAt`.
+/// Places both halves of a double plant.
 pub fn place_double_plant(region: &mut Region, state: State, pos: [i32; 3]) {
     let upper = [pos[0], pos[1] + 1, pos[2]];
     let lower_state = region.shared.registry.with(state, "half", "lower");

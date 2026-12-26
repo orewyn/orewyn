@@ -8,7 +8,7 @@ Status: accepted
 
 ## Decision
 
-- The potions are a table in `orewyn::kernel::combat`, copied from vanilla's `Potions`, as the foods are copied from `Foods`.
+- The potions are a table in `orewyn::kernel::combat`, like the table of the foods.
 - The kernel reads `potion_contents` and `potion_duration_scale` when the potion is thrown, and the shot keeps what it does.
 - A cloud is an entity with a part that the kernel keeps in `Projectiles`. Tracking shows it, and its radius and colour are its entity data.
 - A splash adds effects and damages or heals through the same paths as food and hits. Instant damage is `indirect_magic`, so plugins cancel it as any damage.

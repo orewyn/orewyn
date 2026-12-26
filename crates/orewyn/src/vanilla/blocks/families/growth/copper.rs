@@ -1,4 +1,4 @@
-//! Copper ages (`ChangeOverTimeBlock`): faster among older copper, not at all next to younger.
+//! Copper ages: faster among older copper, not at all next to younger.
 
 use orewyn_shared::world::ticks::Reaction;
 

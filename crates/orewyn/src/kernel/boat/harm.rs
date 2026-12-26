@@ -1,4 +1,4 @@
-//! What harms a boat and what a broken one leaves (`VehicleEntity.hurtServer`).
+//! What harms a boat and what a broken one leaves.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::ENTITY_DROPS;

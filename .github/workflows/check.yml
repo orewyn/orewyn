@@ -24,7 +24,6 @@ env:
   # What the vanilla data job keeps for the jobs that run tests.
   DATA_PATHS: |
     data/vanilla
-    .cache/slime-tool
 
 defaults:
   run:
@@ -122,7 +121,7 @@ jobs:
       - name: Name the data after what makes it
         id: key
         env:
-          SOURCES: ${{ hashFiles('.github/scripts/test-data.sh', 'crates/orewyn/java/**', 'crates/orewyn/src/version.rs', 'crates/orewyn/src/bin/xtask/files.rs', 'crates/orewyn/src/bin/xtask/slime_tool.rs', 'crates/orewyn/src/bin/xtask/vanilla.rs', 'crates/orewyn/src/bin/xtask/capture/**', 'crates/orewyn/src/bin/xtask/extract_data/**', 'crates/orewyn/src/bin/xtask/reference/**', 'crates/orewyn/src/bin/xtask/upgrades/**') }}
+          SOURCES: ${{ hashFiles('.github/scripts/test-data.sh', 'crates/orewyn/java/**', 'crates/orewyn/src/version.rs', 'crates/orewyn/src/bin/xtask/files.rs', 'crates/orewyn/src/bin/xtask/vanilla.rs', 'crates/orewyn/src/bin/xtask/capture/**', 'crates/orewyn/src/bin/xtask/extract_data/**', 'crates/orewyn/src/bin/xtask/reference/**', 'crates/orewyn/src/bin/xtask/upgrades/**') }}
         run: echo "key=vanilla-$SOURCES" >> "$GITHUB_OUTPUT"
       - name: Look for the data
         id: cache

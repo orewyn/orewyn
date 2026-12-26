@@ -11,12 +11,12 @@ Track B of the overworld milestone builds the maths in a new crate. The mileston
 ## Decision
 
 - New crate `crates/orewyn/src/vanilla`, native, with no dependency on `orewyn-protocol`, `orewyn-edge`, the kernel or Wasmtime. The layering check enforces that.
-- The crate copies Java's behaviour and does not use platform maths. Integer narrowing casts that mirror Java are allowed crate-wide with a comment saying why. Where Java calls `StrictMath`, the crate ports fdlibm (`math::log` is `__ieee754_log`).
+- The crate matches Java's behaviour and does not use platform maths. Integer narrowing casts that mirror Java are allowed crate-wide with a comment saying why. Where Java calls `StrictMath`, the crate computes as fdlibm (`math::log` is `__ieee754_log`).
 - Every step is tested against values that the vanilla server's own classes print. `crates/orewyn/reference/` holds the small Java programs that produce them and their output (numbers only, no Mojang data). They run on the unobfuscated server jar that `cargo xtask extract-data` caches in `.cache/`, with Java 25.
 - `java.util.Random` is implemented here (`random::JavaRandom`). The copy in `orewyn-auth` stays, because `orewyn-auth` should not depend on the generator crate. Extract a shared crate at the third copy.
 
 ## Consequences
 
-- A port of a Java routine is accepted when it matches the reference output bit for bit on recorded inputs.
-- Known gap: vanilla's Marsaglia gaussian calls `Math.log`, which HotSpot on x86-64 runs as an Intel libm routine. It differs from `StrictMath.log` in the last bit for about 7 in 100 inputs. Terrain does not draw gaussians. If a feature step that does shows a parity difference, port the Intel routine.
+- A routine is accepted when it matches the reference output bit for bit on recorded inputs.
+- Known gap: vanilla's Marsaglia gaussian calls `Math.log`, which HotSpot on x86-64 runs as an Intel libm routine. It differs from `StrictMath.log` in the last bit for about 7 in 100 inputs. Terrain does not draw gaussians. If a feature step that does shows a parity difference, match the Intel routine.
 - `orewyn-auth` keeps its own small `java.util.Random` until a third user exists.

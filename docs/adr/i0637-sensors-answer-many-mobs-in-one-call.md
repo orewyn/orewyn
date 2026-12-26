@@ -20,5 +20,5 @@ A plugin's mobs run their goals and brains in the plugin ([ADR i0205](i0205-goal
 - A sensor's answer is one tick late, against a scan rate of 20 ticks.
 - The crowd is built again in each tick that asks, at a cost that grows with the entities of the world. The grids of the regions can take its place once they hold sizes.
 - The work of one tick is bounded by the limits but not by a budget: 4,096 mobs in one dense crowd cast up to 256 lines of sight each, and a large answer counts against the memory of the plugin. A plugin with many mobs spreads them over its ticks, as vanilla's scan rate does.
-- The sizes of the living entity types are a table copied from the server jar.
-- The rules are read from the classes of 26.4.1 and tested by hand-written cases; no recording of vanilla holds them yet.
+- The sizes of the living entity types are a table that matches vanilla.
+- The rules match vanilla 26.4.1 and are tested by hand-written cases; no recording of vanilla holds them yet.

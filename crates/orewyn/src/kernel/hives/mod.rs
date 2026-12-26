@@ -1,5 +1,5 @@
-//! Beehives and bee nests: the bees that are in them, as vanilla's `BeehiveBlockEntity`
-//! ([ADR i1236](../../../../../docs/adr/i1236-bees-live-in-hives.md)).
+//! Beehives and bee nests: the bees that are in them, as in vanilla ([ADR
+//! i1236](../../../../../docs/adr/i1236-bees-live-in-hives.md)).
 //!
 //! A world keeps the places of its hives (`LiveState::hives`), taken up when a block is set
 //! or a chunk is loaded. The bees themselves are only in the block entity, so they are saved

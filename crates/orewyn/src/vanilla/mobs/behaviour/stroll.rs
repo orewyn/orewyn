@@ -1,5 +1,5 @@
-//! Walking about, as `WaterAvoidingRandomStrollGoal` of 26.4.1: now and then to a random
-//! block that it can stand on and that holds no water.
+//! Walking about, as vanilla does: now and then to a random block that it can stand on and that
+//! holds no water.
 //!
 //! `ponytail:` the first block that will do, where vanilla takes the one that the mob likes
 //! best (grass and light). Upgrade path: the walk target values, with the block tags.

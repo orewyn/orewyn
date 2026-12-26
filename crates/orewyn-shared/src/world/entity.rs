@@ -86,7 +86,7 @@ pub struct SavedShot {
     reason = "the flags that vanilla saves"
 )]
 pub struct SavedArrow {
-    /// It sticks in a block, as `inGround`.
+    /// It sticks in a block, as vanilla does.
     pub in_ground: bool,
     /// Ticks that it has stuck, as `life`.
     pub life: u16,
@@ -98,7 +98,7 @@ pub struct SavedArrow {
     pub damage: f64,
     /// Shot with a bow drawn to the end, as `crit`.
     pub critical: bool,
-    /// The entities that it flies through, as `PierceLevel`.
+    /// The entities that it flies through, as vanilla does.
     pub pierce: u8,
     /// It has done its damage, as `DealtDamage`.
     pub spent: bool,

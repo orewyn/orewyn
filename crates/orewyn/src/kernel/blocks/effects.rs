@@ -15,7 +15,7 @@ use crate::kernel::tick::State;
 const EVENT_RANGE: f64 = 64.0;
 /// How far a sound of volume 1 or less carries; a louder one carries this many times its volume.
 const SOUND_RANGE: f64 = 16.0;
-/// How far a particle is shown, as by vanilla's `sendParticles`.
+/// How far a particle is shown, as in vanilla.
 const PARTICLE_RANGE: f64 = 32.0;
 
 /// One effect that waits for the end of the tick.
