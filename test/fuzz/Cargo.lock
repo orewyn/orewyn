@@ -2007,6 +2007,7 @@ dependencies = [
  "libfuzzer-sys",
  "orewyn",
  "orewyn-shared",
+ "serde_json",
  "uuid",
  "xxhash-rust",
 ]
