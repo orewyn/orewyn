@@ -170,6 +170,7 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub(crate) use worlds::Reading;
+pub(crate) use worlds::Seen;
 pub use worlds::{Job, Scene, Searchable};
 
 pub use crate::plugin::contracts::Registry;
@@ -188,6 +189,7 @@ pub use handles::{SharedHandles, Target};
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use pace::Pace;
+pub use placed::PlacedEdit;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
     ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,

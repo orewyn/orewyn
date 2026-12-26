@@ -43,6 +43,7 @@ impl Worlds {
             paths: Arc::default(),
             senses: Arc::default(),
             targets: rays::Targets::default(),
+            placed: super::placed::Placements::default(),
             timers: Arc::default(),
             tickets: Arc::default(),
             permissions: Table::default(),

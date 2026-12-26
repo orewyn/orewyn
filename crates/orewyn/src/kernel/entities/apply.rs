@@ -171,6 +171,11 @@ impl State {
                 }
             }
             EntityOp::Ride { rider, vehicle } => self.entities.ride(rider, vehicle),
+            EntityOp::Placed {
+                world,
+                uuid,
+                change,
+            } => self.edit_placed(&world, uuid, &change),
             EntityOp::Remove { uuid } => {
                 if let Some(id) = self.entities.named(uuid).map(|(id, _)| id) {
                     self.remove_entity(id);

@@ -59,8 +59,9 @@ impl ContainerFormat for VanillaContainers {
         nbt: &[u8],
         slot: usize,
         stack: Option<&ItemStack>,
+        by_hand: bool,
     ) -> Option<(Vec<u8>, Vec<u8>)> {
-        dress_stand(nbt, slot, stack.map(ItemStack::to_nbt).as_ref())
+        dress_stand(nbt, slot, stack.map(ItemStack::to_nbt).as_ref(), by_hand)
     }
 
     fn fill_frame(

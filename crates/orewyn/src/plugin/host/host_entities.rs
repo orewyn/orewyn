@@ -14,6 +14,7 @@ use crate::plugin::host::host_hidden;
 pub(crate) mod describe;
 mod drive;
 mod mob;
+pub(crate) mod placed;
 mod restore;
 
 pub(crate) use mob::{body, living_kind};
@@ -87,6 +88,9 @@ pub(crate) fn call(
     };
     let subject = |number| Hide::Entity(world, number);
     if let Some(done) = host_hidden::numbered(worlds, &by, function, rest, subject) {
+        return done;
+    }
+    if let Some(done) = placed::call(worlds, &by, world, function, rest) {
         return done;
     }
     match (function, rest) {
