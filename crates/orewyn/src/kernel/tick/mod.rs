@@ -147,6 +147,8 @@ pub(crate) struct State {
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
+    /// The command tables made of the built-in and plugin commands.
+    pub(crate) spec_tables: crate::kernel::commands::SpecTables,
     /// The plugin commands of the console and RCON that are not answered yet.
     pub consoles: crate::kernel::commands::Consoles,
     pub asked: crate::kernel::commands::Runs,

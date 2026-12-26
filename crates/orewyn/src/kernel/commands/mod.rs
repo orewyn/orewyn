@@ -73,6 +73,7 @@ pub(crate) use moderation::REASON;
 pub(crate) use placing::Placements;
 pub use report::Success;
 pub(crate) use source::{Heard, Source};
+pub(crate) use specs::SpecTables;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

@@ -1,10 +1,9 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-skills-maintain`.
-sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn/src/plugin/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**", "AGENTS.md"]
+sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn/src/plugin/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**"]
 
 [fingerprint]
-"AGENTS.md" = "4d7dd6d26dd4be49"
 "crates/orewyn-sdk/src/lib.rs" = "078da5db87390a25"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "7ea74318deed1217"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "dca0168790367e25"
@@ -27,13 +26,13 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "crates/orewyn/src/bin/xtask/skills/eval/tasks.rs" = "f72409c7a7c275e5"
 "crates/orewyn/src/bin/xtask/skills/eval/tests.rs" = "8003941a49bf553c"
 "crates/orewyn/src/bin/xtask/skills/examples.rs" = "b9963c97add7fc9d"
-"crates/orewyn/src/bin/xtask/skills/fingerprint.rs" = "5859b0f43416f60d"
+"crates/orewyn/src/bin/xtask/skills/fingerprint.rs" = "16aa98b58759b35a"
 "crates/orewyn/src/bin/xtask/skills/glob.rs" = "42025e453185d7cf"
 "crates/orewyn/src/bin/xtask/skills/layout.rs" = "d2fe3419bc2eed11"
 "crates/orewyn/src/bin/xtask/skills/mod.rs" = "4514168899619637"
 "crates/orewyn/src/bin/xtask/skills/names.rs" = "3a2d860d9553e233"
 "crates/orewyn/src/bin/xtask/skills/skill.rs" = "8ecdc9067792fa24"
-"crates/orewyn/src/bin/xtask/skills/tests.rs" = "8e12dfdd01882a97"
+"crates/orewyn/src/bin/xtask/skills/tests.rs" = "81136384b952d458"
 "crates/orewyn/src/plugin/manifest.rs" = "2e754435be95de92"
 "docs/guides/sdk/blocks.md" = "96720a62dd2ca07b"
 "docs/guides/sdk/concepts.md" = "e7fdf72df8daa3c2"

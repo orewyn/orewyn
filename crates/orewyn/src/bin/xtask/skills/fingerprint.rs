@@ -22,8 +22,19 @@ pub struct Sources {
 pub fn read(skill: &Skill) -> Result<Sources> {
     let path = skill.dir.join("sources.toml");
     let text = fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
-    let doc: toml::Table =
-        toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?;
+    parse(&text).with_context(|| format!("parsing {}", path.display()))
+}
+
+/// What stands above `[fingerprint]`: the patterns and the comments.
+fn head(text: &str) -> &str {
+    text.split("\n[fingerprint]")
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+}
+
+fn parse(text: &str) -> Result<Sources> {
+    let doc: toml::Table = toml::from_str(text)?;
     let patterns = doc
         .get("sources")
         .and_then(toml::Value::as_array)
@@ -103,15 +114,12 @@ pub fn check(root: &Path, skill: &Skill, problems: &mut Vec<String>) {
 
 /// Writes the current hashes into `sources.toml`; the patterns and the comments stay.
 pub fn accept(root: &Path, skill: &Skill) -> Result<()> {
-    let sources = read(skill)?;
-    let now = current(root, &sources.patterns);
     let path: PathBuf = skill.dir.join("sources.toml");
     let text = fs::read_to_string(&path)?;
-    let head = text
-        .split("\n[fingerprint]")
-        .next()
-        .unwrap_or_default()
-        .trim_end();
+    // The hashes are written anew, so a merge conflict among them does no harm.
+    let head = head(&text);
+    let sources = parse(head).with_context(|| format!("parsing {}", path.display()))?;
+    let now = current(root, &sources.patterns);
     let mut out = format!("{head}\n\n[fingerprint]\n");
     for (file, hash) in &now {
         let _ = writeln!(out, "{file:?} = \"{hash}\"");

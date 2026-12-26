@@ -11,19 +11,28 @@ use crate::protocol::generated::types::GameType;
 const COST: u32 = 20;
 /// The count at which vanilla disconnects a player.
 const LIMIT: u32 = 200;
+/// What a request for completions adds, and the count at which it disconnects. A client
+/// sends one with each key typed, so 20 a second never add up and a burst of 500 fits
+/// ([ADR i1422](../../../../docs/adr/i1422-throttle-command-suggestions.md)).
+const SUGGESTION_COST: u32 = 1;
+const SUGGESTION_LIMIT: u32 = 500;
 /// The count falls by one in each tick.
 const TICK_MS: u128 = 50;
 
 /// Vanilla's spam counter.
 #[derive(Debug, Clone, Copy)]
 struct Throttle {
+    cost: u32,
+    limit: u32,
     count: u32,
     since: Instant,
 }
 
 impl Throttle {
-    fn new(now: Instant) -> Self {
+    fn new(cost: u32, limit: u32, now: Instant) -> Self {
         Self {
+            cost,
+            limit,
             count: 0,
             since: now,
         }
@@ -37,8 +46,8 @@ impl Throttle {
             self.count = self.count.saturating_sub(ticks);
             self.since = now;
         }
-        self.count = self.count.saturating_add(COST);
-        self.count < LIMIT
+        self.count = self.count.saturating_add(self.cost);
+        self.count < self.limit
     }
 }
 
@@ -51,11 +60,13 @@ pub(crate) enum Screened {
     Kick(&'static str),
 }
 
-/// The checks of one connection. Chat and commands count apart, as in vanilla.
+/// The checks of one connection. Chat and commands count apart, as in vanilla, and
+/// so do requests for completions.
 #[derive(Debug)]
 pub(crate) struct ChatGate {
     chat: Throttle,
     commands: Throttle,
+    suggestions: Throttle,
 }
 
 /// A section sign or a control character, which vanilla refuses.
@@ -68,8 +79,9 @@ impl ChatGate {
     pub(crate) fn new() -> Self {
         let now = Instant::now();
         Self {
-            chat: Throttle::new(now),
-            commands: Throttle::new(now),
+            chat: Throttle::new(COST, LIMIT, now),
+            commands: Throttle::new(COST, LIMIT, now),
+            suggestions: Throttle::new(SUGGESTION_COST, SUGGESTION_LIMIT, now),
         }
     }
 
@@ -119,8 +131,11 @@ impl ChatGate {
             }
             Serverbound::CommandSuggestion(c) => {
                 let line = c.command.as_str().to_owned();
-                let action = ClientAction::Suggest { id: c.id.0, line };
-                return Some(Screened::Act(action));
+                (
+                    &mut self.suggestions,
+                    c.command.as_str(),
+                    ClientAction::Suggest { id: c.id.0, line },
+                )
             }
             _ => return None,
         };
@@ -152,7 +167,7 @@ mod tests {
     #[test]
     fn the_tenth_message_at_once_is_spam_and_time_forgives() {
         let start = Instant::now();
-        let mut t = Throttle::new(start);
+        let mut t = Throttle::new(COST, LIMIT, start);
         assert!((0..9).all(|_| t.add(start)));
         assert!(!t.add(start));
         assert!(t.add(start + Duration::from_secs(10)));
