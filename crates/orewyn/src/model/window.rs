@@ -1,5 +1,6 @@
 //! A limit on how often something happens, counted in windows of time.
 
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// How long one window is.
@@ -41,6 +42,19 @@ impl Window {
             n if n == limit.saturating_add(1) => Pass::FirstRefusal,
             _ => Pass::No,
         }
+    }
+}
+
+/// A log line that a peer can cause without limit: it is told once a window
+/// ([ADR-0619](../../../docs/adr/ADR-0619-peers-cannot-fill-the-log-or-the-login-table.md)).
+#[derive(Debug, Default)]
+pub(crate) struct Quiet(Mutex<Window>);
+
+impl Quiet {
+    /// Whether to write the line now.
+    pub(crate) fn tell(&self) -> bool {
+        let mut window = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        window.pass(Instant::now(), 1) == Pass::Yes
     }
 }
 

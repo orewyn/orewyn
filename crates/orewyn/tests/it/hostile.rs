@@ -6,6 +6,8 @@
 
 use crate::common;
 
+mod log_flood;
+
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::configuration::serverbound::CustomPayload;

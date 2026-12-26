@@ -3,11 +3,10 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::Instant;
 
 use uuid::Uuid;
 
-use crate::model::window::{Pass, Window};
+use crate::model::window::Quiet;
 
 /// The most actions of one player that wait in the queue. A client sends a few each tick,
 /// so these are some seconds of a kernel that lags, and a sixteenth of the queue of an
@@ -24,13 +23,13 @@ struct Counts {
     waiting: BTreeMap<Uuid, usize>,
     /// What waits of all players together.
     total: usize,
-    /// How often a full queue was logged.
-    full: Window,
 }
 
 #[derive(Debug)]
 pub(super) struct Shares {
     counts: Mutex<Counts>,
+    /// The line about a full queue.
+    full: Quiet,
     /// The most places of one player.
     each: usize,
     /// The most places of all players together.
@@ -52,6 +51,7 @@ impl Shares {
     fn new(each: usize, all: usize) -> Self {
         Self {
             counts: Mutex::default(),
+            full: Quiet::default(),
             each,
             all,
         }
@@ -90,6 +90,6 @@ impl Shares {
 
     /// Whether to log that the queue is full now: at most once in a window.
     pub(super) fn tell_full(&self) -> bool {
-        self.counts().full.pass(Instant::now(), 1) == Pass::Yes
+        self.full.tell()
     }
 }
