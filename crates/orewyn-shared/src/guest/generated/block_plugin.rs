@@ -8926,6 +8926,90 @@ pub mod host {
                     result11
                 }
             }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The armour stands, item frames, paintings, end crystals, minecarts and boats of the loaded
+            /// chunks of a world within `radius` blocks of `x y z`, whoever placed them, nearest first,
+            /// as the last tick left them. The bytes are the SDK's list of `PlacedEntity`. A plugin that
+            /// imports it gets them from the next tick.
+            #[allow(async_fn_in_trait)]
+            pub fn placed(
+                target: WorldHandle,
+                x: f64,
+                y: f64,
+                z: f64,
+                radius: f64,
+            ) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/read@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "placed"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: f64, arg3: f64, arg4: f64, arg5: f64, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_f64(&x),
+                        _rt::as_f64(&y),
+                        _rt::as_f64(&z),
+                        _rt::as_f64(&radius),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l4.cast(),
+                                    len6,
+                                    len6,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
         }
 
         /// Spawns, moves and removes entities. Needs the permission
@@ -9332,6 +9416,226 @@ pub mod host {
                         _ => _rt::invalid_enum_discriminant(),
                     };
                     result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Turns the armour stand with `uuid` in a world to `yaw` and `pitch`. Like the two below it
+            /// applies at the end of the tick and does nothing when the stand is gone or `uuid` names
+            /// something else by then. `uuid` is one that `read.placed` answered.
+            #[allow(async_fn_in_trait)]
+            pub fn turn_stand(
+                target: WorldHandle,
+                uuid: &str,
+                yaw: f32,
+                pitch: f32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = uuid;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "turn-stand"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: f32, arg5: f32, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        _rt::as_f32(&yaw),
+                        _rt::as_f32(&pitch),
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Sets what the armour stand with `uuid` holds and wears, also in slots that vanilla shuts
+            /// to players. `items` are entries of `orewyn_world::item_stacks`, where the slot is main
+            /// hand, off hand, feet, legs, chest or head, 0 to 5, and a count of 0 empties it. Slots
+            /// without an entry keep what they have.
+            #[allow(async_fn_in_trait)]
+            pub fn dress_stand(
+                target: WorldHandle,
+                uuid: &str,
+                items: &[u8],
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = uuid;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let vec2 = items;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "dress-stand"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, arg5: usize, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2.cast_mut(),
+                        len2,
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Puts an item into the item frame with `uuid`, or empties it, turned by `turn` eighths,
+            /// 0 to 7. `item` is one entry of `orewyn_world::item_stacks` in slot 0; a count of 0 empties
+            /// the frame; a stack of more than one fails. A replaced item is not dropped.
+            #[allow(async_fn_in_trait)]
+            pub fn set_frame(
+                target: WorldHandle,
+                uuid: &str,
+                item: &[u8],
+                turn: u8,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let vec1 = uuid;
+                    let ptr1 = vec1.as_ptr().cast::<u8>();
+                    let len1 = vec1.len();
+                    let vec2 = item;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    let ptr3 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:entities/write@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "set-frame"]
+                        fn wit_import4(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, arg5: usize, arg6: i32, arg7: *mut u8, );
+                      }
+                    }
+                    wit_import4(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        ptr1.cast_mut(),
+                        len1,
+                        ptr2.cast_mut(),
+                        len2,
+                        _rt::as_i32(&turn),
+                        ptr3,
+                    );
+                    let l5 = i32::from(*ptr3.add(0).cast::<u8>());
+                    let result9 = match l5 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -44313,8 +44617,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25570] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xde\xc6\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 25744] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x8c\xc8\x01\x01A\x02\
 \x01A\x9f\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -44514,14 +44818,15 @@ ry\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x0
 target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\
 \0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\
 \0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15ho\
-st:npcs/write@0.1.0\x05\x15\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
+st:npcs/write@0.1.0\x05\x15\x01B\x14\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
 \0\0\x01r\x06\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\x04\0\x0aentity-row\x03\
 \0\x02\x01k\x03\x01j\x01\x04\x01s\x01@\x02\x06target\x01\x06numbery\0\x05\x04\0\x06\
 entity\x01\x06\x01p}\x01j\x01\x07\x01s\x01@\x02\x06target\x01\x07numbers\x07\0\x08\
 \x04\0\x06places\x01\x09\x01@\x03\x06target\x01\x07numbers\x07\x09components\0\x08\
 \x04\0\x0acomponents\x01\x0a\x01@\x01\x06target\x01\0\x08\x04\0\x08entities\x01\x0b\
 \x01@\x03\x06target\x01\x06numbery\x09components\0\x08\x04\0\x09component\x01\x0c\
-\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B)\x02\x03\x02\x01\x03\x04\0\x0dpl\
+\x01@\x05\x06target\x01\x01xu\x01yu\x01zu\x06radiusu\0\x08\x04\0\x06placed\x01\x0d\
+\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B/\x02\x03\x02\x01\x03\x04\0\x0dpl\
 ayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01\
 s\x01@\x08\x06target\x03\x06numbery\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\
 \0\x04\x04\0\x05spawn\x01\x05\x01@\x0a\x06target\x03\x06numbery\x04kinds\x01xu\x01\
@@ -44529,19 +44834,22 @@ yu\x01zu\x03yawv\x05pitchv\x06healthv\x04loots\0\x04\x04\0\x09spawn-mob\x01\x06\
 p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08entities\x07\0\x04\x04\0\x07resto\
 re\x01\x08\x01@\x06\x06target\x03\x01xz\x01yz\x01zz\x08entities\x07\x03tagy\0\x04\
 \x04\0\x0erestore-tagged\x01\x09\x01@\x02\x06target\x03\x03tagy\0\x04\x04\0\x0fr\
-emove-restored\x01\x0a\x01@\x07\x06target\x03\x06numbery\x01xu\x01yu\x01zu\x03ya\
-wv\x05pitchv\0\x04\x04\0\x08teleport\x01\x0b\x01@\x02\x06target\x03\x05moves\x07\
-\0\x04\x04\0\x0dteleport-many\x01\x0c\x01@\x03\x06target\x03\x06numbery\x04data\x07\
-\0\x04\x04\0\x08describe\x01\x0d\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\
-\x05drive\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0f\
+emove-restored\x01\x0a\x01@\x04\x06target\x03\x04uuids\x03yawv\x05pitchv\0\x04\x04\
+\0\x0aturn-stand\x01\x0b\x01@\x03\x06target\x03\x04uuids\x05items\x07\0\x04\x04\0\
+\x0bdress-stand\x01\x0c\x01@\x04\x06target\x03\x04uuids\x04item\x07\x04turn}\0\x04\
+\x04\0\x09set-frame\x01\x0d\x01@\x07\x06target\x03\x06numbery\x01xu\x01yu\x01zu\x03\
+yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x0e\x01@\x02\x06target\x03\x05moves\x07\
+\0\x04\x04\0\x0dteleport-many\x01\x0f\x01@\x03\x06target\x03\x06numbery\x04data\x07\
+\0\x04\x04\0\x08describe\x01\x10\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\
+\x05drive\x01\x11\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x12\
 \x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06atta\
-ch\x01\x10\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\
-\x01\x11\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\
-\x12\x04\0\x04show\x01\x12\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\
-\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07ou\
-tline\x01\x13\x04\0\x0dclear-outline\x01\x12\x01@\x03\x06target\x03\x06numbery\x05\
-colors\0\x04\x04\0\x0foutline-for-all\x01\x14\x04\0\x15clear-outline-for-all\x01\
-\x0f\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x1d\x02\x03\x02\x01\x01\x04\
+ch\x01\x13\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\
+\x01\x14\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\
+\x15\x04\0\x04show\x01\x15\x04\0\x0dhide-from-all\x01\x12\x04\0\x0bshow-to-all\x01\
+\x12\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07ou\
+tline\x01\x16\x04\0\x0dclear-outline\x01\x15\x01@\x03\x06target\x03\x06numbery\x05\
+colors\0\x04\x04\0\x0foutline-for-all\x01\x17\x04\0\x15clear-outline-for-all\x01\
+\x12\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x1d\x02\x03\x02\x01\x01\x04\
 \0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08stat\
 e-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\
 \x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06\
@@ -44924,8 +45232,8 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24690] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xce\xbf\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24864] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xfc\xc0\x01\x01A\x02\
 \x01A\x96\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -45125,14 +45433,15 @@ ry\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x0
 target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\
 \0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\
 \0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15ho\
-st:npcs/write@0.1.0\x05\x15\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
+st:npcs/write@0.1.0\x05\x15\x01B\x14\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
 \0\0\x01r\x06\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\x04\0\x0aentity-row\x03\
 \0\x02\x01k\x03\x01j\x01\x04\x01s\x01@\x02\x06target\x01\x06numbery\0\x05\x04\0\x06\
 entity\x01\x06\x01p}\x01j\x01\x07\x01s\x01@\x02\x06target\x01\x07numbers\x07\0\x08\
 \x04\0\x06places\x01\x09\x01@\x03\x06target\x01\x07numbers\x07\x09components\0\x08\
 \x04\0\x0acomponents\x01\x0a\x01@\x01\x06target\x01\0\x08\x04\0\x08entities\x01\x0b\
 \x01@\x03\x06target\x01\x06numbery\x09components\0\x08\x04\0\x09component\x01\x0c\
-\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B)\x02\x03\x02\x01\x03\x04\0\x0dpl\
+\x01@\x05\x06target\x01\x01xu\x01yu\x01zu\x06radiusu\0\x08\x04\0\x06placed\x01\x0d\
+\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B/\x02\x03\x02\x01\x03\x04\0\x0dpl\
 ayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01\
 s\x01@\x08\x06target\x03\x06numbery\x04kinds\x01xu\x01yu\x01zu\x03yawv\x05pitchv\
 \0\x04\x04\0\x05spawn\x01\x05\x01@\x0a\x06target\x03\x06numbery\x04kinds\x01xu\x01\
@@ -45140,19 +45449,22 @@ yu\x01zu\x03yawv\x05pitchv\x06healthv\x04loots\0\x04\x04\0\x09spawn-mob\x01\x06\
 p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08entities\x07\0\x04\x04\0\x07resto\
 re\x01\x08\x01@\x06\x06target\x03\x01xz\x01yz\x01zz\x08entities\x07\x03tagy\0\x04\
 \x04\0\x0erestore-tagged\x01\x09\x01@\x02\x06target\x03\x03tagy\0\x04\x04\0\x0fr\
-emove-restored\x01\x0a\x01@\x07\x06target\x03\x06numbery\x01xu\x01yu\x01zu\x03ya\
-wv\x05pitchv\0\x04\x04\0\x08teleport\x01\x0b\x01@\x02\x06target\x03\x05moves\x07\
-\0\x04\x04\0\x0dteleport-many\x01\x0c\x01@\x03\x06target\x03\x06numbery\x04data\x07\
-\0\x04\x04\0\x08describe\x01\x0d\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\
-\x05drive\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0f\
+emove-restored\x01\x0a\x01@\x04\x06target\x03\x04uuids\x03yawv\x05pitchv\0\x04\x04\
+\0\x0aturn-stand\x01\x0b\x01@\x03\x06target\x03\x04uuids\x05items\x07\0\x04\x04\0\
+\x0bdress-stand\x01\x0c\x01@\x04\x06target\x03\x04uuids\x04item\x07\x04turn}\0\x04\
+\x04\0\x09set-frame\x01\x0d\x01@\x07\x06target\x03\x06numbery\x01xu\x01yu\x01zu\x03\
+yawv\x05pitchv\0\x04\x04\0\x08teleport\x01\x0e\x01@\x02\x06target\x03\x05moves\x07\
+\0\x04\x04\0\x0dteleport-many\x01\x0f\x01@\x03\x06target\x03\x06numbery\x04data\x07\
+\0\x04\x04\0\x08describe\x01\x10\x01@\x02\x06target\x03\x06drives\x07\0\x04\x04\0\
+\x05drive\x01\x11\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06remove\x01\x12\
 \x01@\x04\x06target\x03\x06numbery\x09components\x04data\x07\0\x04\x04\0\x06atta\
-ch\x01\x10\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\
-\x01\x11\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\
-\x12\x04\0\x04show\x01\x12\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\
-\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07ou\
-tline\x01\x13\x04\0\x0dclear-outline\x01\x12\x01@\x03\x06target\x03\x06numbery\x05\
-colors\0\x04\x04\0\x0foutline-for-all\x01\x14\x04\0\x15clear-outline-for-all\x01\
-\x0f\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x1d\x02\x03\x02\x01\x01\x04\
+ch\x01\x13\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\x06detach\
+\x01\x14\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\
+\x15\x04\0\x04show\x01\x15\x04\0\x0dhide-from-all\x01\x12\x04\0\x0bshow-to-all\x01\
+\x12\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07ou\
+tline\x01\x16\x04\0\x0dclear-outline\x01\x15\x01@\x03\x06target\x03\x06numbery\x05\
+colors\0\x04\x04\0\x0foutline-for-all\x01\x17\x04\0\x15clear-outline-for-all\x01\
+\x12\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x1d\x02\x03\x02\x01\x01\x04\
 \0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08stat\
 e-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\
 \x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06\

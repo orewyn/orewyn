@@ -51,6 +51,7 @@ mod napping;
 mod npc_acts;
 mod npc_forms;
 mod npcs;
+mod placed;
 mod player_acts;
 mod portals;
 mod progress;

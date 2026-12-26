@@ -8,7 +8,7 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{body, kind, living_kind};
+use crate::plugin::host::host_entities::{body, kind, living_kind, placed};
 use crate::plugin::host::host_npcs::{npc, pose};
 
 #[derive(ComponentType, Lift, Lower)]
@@ -92,6 +92,8 @@ fn many<T>(
 pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Pose = (Id, u32, f64, f64, f64, f32, f32);
     type Spawn = (Id, u32, String, f64, f64, f64, f32, f32);
+    type Around = (Id, f64, f64, f64, f64);
+    type Turn = (Id, String, f32, f32);
     type SpawnMob = (Id, u32, String, f64, f64, f64, f32, f32, f32, String);
     Some(match import.function {
         "entity" => import.answer(|call, (w, number): (Id, u32)| {
@@ -99,6 +101,14 @@ pub(super) fn entities(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             worlds
                 .read_entity(&by, handle(w), number, |v| v.map(row))
                 .map_err(failed)
+        }),
+        "placed" => import.answer(|call, (w, x, y, z, radius): Around| {
+            let (worlds, _) = call.by();
+            placed::placed(worlds, handle(w), [x, y, z], radius)
+        }),
+        "turn-stand" => import.answer(|call, (w, uuid, yaw, pitch): Turn| {
+            let (worlds, by) = call.by();
+            placed::turn(worlds, &by, handle(w), &uuid, [yaw, pitch])
         }),
         "places" => import.answer(|call, (w, numbers): (Id, Vec<u8>)| {
             let places = many(call, w, &numbers, |v| {
