@@ -13,19 +13,11 @@ use crate::kernel::tick::State;
 const COMMAND: &str = "orewyn:player/command";
 
 impl State {
-    /// The copy that runs the command `name` in a world at a point: of the copies of a
-    /// region plugin the one of the point's region, else the first of the world.
-    fn command_slot(&self, name: &str, world: &str, at: [f64; 3]) -> Option<usize> {
-        let region = self.region_at_point(world, at);
-        let owns = |i: &usize| {
-            self.slots
-                .get(*i)
-                .is_some_and(|s| s.on && s.manifest.commands.contains_key(name) && s.sees(world))
-        };
-        let mut all = (0..self.slots.len()).filter(owns).peekable();
-        let first = all.peek().copied();
-        all.find(|i| self.slots.get(*i).is_some_and(|s| s.region == region))
-            .or(first)
+    /// The plugin that runs the command `name` in a world.
+    fn command_slot(&self, name: &str, world: &str) -> Option<usize> {
+        self.slots
+            .iter()
+            .position(|s| s.on && s.manifest.commands.contains_key(name) && s.sees(world))
     }
 
     /// Runs a plugin's command now and keeps its result for `return run`.
@@ -47,7 +39,7 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let gone = || format!("The plugin of {name} does not run now");
-        let slot = self.command_slot(name, &by.world, by.position);
+        let slot = self.command_slot(name, &by.world);
         let slot = slot.ok_or_else(gone)?;
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());
@@ -72,7 +64,6 @@ impl State {
             self.deferred.extend(raised.into_iter().map(|r| New {
                 event: r.event,
                 world: r.world,
-                region: r.region,
                 body: Body::Custom(r.payload),
                 reply: None,
             }));

@@ -95,7 +95,6 @@ impl State {
                 };
                 New {
                     event: STRIKE.to_owned(),
-                    region: self.parts.region_at(&a.world, position[0], position[2]),
                     body: Body::Lightning(LightningCall {
                         position,
                         cause,

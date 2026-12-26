@@ -17,7 +17,7 @@ interface render {
   ///
   /// The call takes the loaded chunks as the phase began and loads none; what is not loaded
   /// shows as sky. The render runs beside the tick. The call returns a ticket, and the
-  /// picture arrives in a later tick as a bus message from `host:images` whose sequence
+  /// picture arrives in a later tick as a message from `host:images` whose sequence
   /// number is the ticket. A plugin has at most 2 renders open. A decide handler cannot
   /// call it.
   render: func(target: world-handle, view: list<u8>) -> result<u64, string>;

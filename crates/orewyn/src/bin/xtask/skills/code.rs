@@ -190,7 +190,7 @@ fn write_project(root: &Path, dir: &Path, source: &str) -> Result<()> {
         dir.join("Cargo.toml"),
         format!(
             "[package]\nname = \"{}\"\nversion = \"0.0.0\"\nedition = \"2024\"\npublish = false\n\n\
-             [workspace]\n\n[dependencies]\norewyn = {{ package = \"orewyn-sdk\", path = \"{}\", default-features = false, features = [\"scoped-plugin\", \"test\"] }}\n",
+             [workspace]\n\n[dependencies]\norewyn = {{ package = \"orewyn-sdk\", path = \"{}\", default-features = false, features = [\"stateful-world-plugin\", \"test\"] }}\n",
             package_name(dir),
             root.join("crates/orewyn-sdk").display()
         ),

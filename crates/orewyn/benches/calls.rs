@@ -1,10 +1,8 @@
 //! Benchmark: one empty contract call through the registry, to a native
-//! provider and to a WebAssembly provider, and one call to the same
-//! WebAssembly provider at instance scope and at world scope, where the
-//! registry routes it by handle; then what one host call of the plugin adds,
-//! in time and in allocations; and 4,096 block reads of one section through
-//! the SDK. Run with `cargo bench -p orewyn --bench calls` after
-//! `cargo xtask plugins`.
+//! provider and to a WebAssembly provider, and one call that names a world;
+//! then what one host call of the plugin adds, in time and in allocations. Run with `cargo bench -p orewyn --bench calls`
+//! and 4,096 block reads of one section through the SDK. Run with
+//! `cargo bench -p orewyn --bench calls` after `cargo xtask plugins`.
 
 #![allow(
     clippy::disallowed_methods,
@@ -19,7 +17,6 @@
 mod arguments;
 mod common;
 
-use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -101,16 +98,14 @@ fn stage(dir: &std::path::Path, component: &str, manifest: &str) {
     .unwrap();
 }
 
-/// `answer-for(world)` to the same component at instance scope (one copy) and
-/// at world scope (the registry routes the call to the copy of the world).
-fn scoped(scope: &str) {
-    let dir = temp(scope);
+/// `answer-for(world)`, which the host checks against the worlds of the provider.
+fn world_call() {
+    let dir = temp("world-call");
     let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
-        [scaling]\nsafe = [\"instance\", \"world\"]\n\
         [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\", \"host:entities/write\", \"host:players/state\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_world_api_provider", manifest);
-    let mut settings = settings(&dir, std::path::Path::new(""));
-    settings.scopes = BTreeMap::from([("bench:api".to_owned(), scope.to_owned())]);
+    let settings = settings(&dir, std::path::Path::new(""));
+    // Its own queues, to join a player that the argument calls ask about.
     let (link, events) = orewyn::model::edge_channel(8, 8, Duration::from_millis(100));
     let host = Host::start(
         &settings,
@@ -128,32 +123,28 @@ fn scoped(scope: &str) {
     let api = world_api::get(&host.registry()).expect("a provider");
     // A new handle table gives the first world the handle that the host gave it.
     let world = SharedHandles::new().ensure_world("bench:w");
-    // The kernel thread makes the world copies at its start.
-    let waited = Instant::now();
-    while api.answer_for(world).is_err() && waited.elapsed().as_secs() < 5 {
-        std::thread::yield_now();
-    }
-    time(&format!("{scope:<8} scope    "), || {
+    time("names a world    ", || {
         black_box(api.answer_for(black_box(world)).expect("an answer"));
     });
-    host_calls(scope, api.as_ref(), world);
+    host_calls(api.as_ref(), world);
     let _player = link.feed(joined());
     // The first player's handle follows the world's in a new table.
     let table = SharedHandles::new();
     let _ = table.ensure_world("bench:w");
     let who = table.ensure(EntityId(1));
+    let waited = Instant::now();
     while api.health(who, 1).is_err() && waited.elapsed().as_secs() < 10 {
         std::thread::yield_now();
     }
-    argument_calls(scope, "teleport", |times| api.moves(world, times));
-    argument_calls(scope, "vitals", |times| api.health(who, times));
+    argument_calls("teleport", |times| api.moves(world, times));
+    argument_calls("vitals", |times| api.health(who, times));
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
 }
 
 /// What one `host:worlds/read.player-count` adds to a contract call: the time,
 /// and the allocations of the host, from calls that make 0 and 1,000 of them.
-fn host_calls(scope: &str, api: &dyn world_api::WorldApiApi, world: Handle) {
+fn host_calls(api: &dyn world_api::WorldApiApi, world: Handle) {
     const EACH: u32 = 1_000;
     let measure = |times: u32| {
         let region = Region::new(GLOBAL);
@@ -169,7 +160,7 @@ fn host_calls(scope: &str, api: &dyn world_api::WorldApiApi, world: Handle) {
     let calls = f64::from(200 * EACH);
     let ns = some.saturating_sub(none).as_nanos() as f64 / calls;
     let allocations = some_allocations.saturating_sub(none_allocations) as f64 / calls;
-    println!("{scope:<8} host call: {ns:.0} ns, {allocations:.2} allocations per call");
+    println!("host call: {ns:.0} ns, {allocations:.2} allocations per call");
 }
 
 /// 4,096 reads of the blocks of one section by a plugin on the SDK: with `block`,
@@ -229,7 +220,5 @@ fn main() {
     empty_call("WebAssembly      ", &host);
     host.shutdown();
     let _ = std::fs::remove_dir_all(&dir);
-    for scope in ["instance", "world"] {
-        scoped(scope);
-    }
+    world_call();
 }

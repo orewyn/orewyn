@@ -1,27 +1,10 @@
-//! The host contracts whose calls queue something for a later tick: `host:bus/send` and
-//! `host:schedule/timers`, and those that ask about a world: paths, sensors and rays.
+//! The host contract whose calls queue something for a later tick, `host:schedule/timers`,
+//! and those that ask about a world: paths, sensors and rays.
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
-
-/// Answers `host:bus/send`.
-pub(crate) fn bus(
-    worlds: &Worlds,
-    by: &Sender<'_>,
-    function: &str,
-    args: &[Value],
-) -> Result<Value, ContractError> {
-    let sent = match (function, args) {
-        ("send", [Value::Handle(to), Value::Bytes(payload)]) => worlds.bus_send(by, *to, payload),
-        ("send-region", [Value::U64(to), Value::Bytes(payload)]) => {
-            worlds.bus_send_region(by, *to, payload)
-        }
-        (f, _) => return Err(bad(f)),
-    };
-    sent.map(|()| Value::Unit).map_err(failed)
-}
 
 /// Answers `host:schedule/timers`.
 pub(crate) fn timers(

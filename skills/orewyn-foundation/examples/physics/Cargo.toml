@@ -11,7 +11,7 @@ publish = false
 [workspace.dependencies]
 # Preview: git or path dependencies only. `cargo orewyn new` points the paths at
 # your checkout of orewyn.
-orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["scoped-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["stateful-world-plugin"] }
 
 [profile.release]
 opt-level = "s"

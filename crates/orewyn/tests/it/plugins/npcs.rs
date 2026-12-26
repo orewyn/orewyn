@@ -7,7 +7,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, next_seen, others_until};
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, Pose};
@@ -52,60 +52,55 @@ fn sneaks(seen: &[Other], npc: i32) -> bool {
 
 #[tokio::test]
 async fn a_plugin_spawns_moves_renames_and_removes_an_npc() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:npc", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message(
-                "an NPC name has 1 to 16 characters, none of them a control character".into()
-            )
-        );
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("1256: a plugin has at most 256 NPCs".into())
-        );
-        // Until the script of the plugin has taken both NPCs away again.
-        let seen = others_until(&mut ann, |seen| {
-            let gone = |o: &&Other| matches!(o, Other::Removed(_) | Other::Unlisted(_));
-            seen.iter().filter(gone).count() >= 4
-        })
-        .await;
-        assert_eq!(
-            profiles(&seen),
-            [("Guide", Some(false), true), ("Keeper", Some(false), true)],
-            "{scope}: {seen:?}"
-        );
-        let [(first, at), (second, again)] = spawns(&seen)[..] else {
-            panic!("{scope}: not two spawns: {seen:?}");
-        };
-        assert_eq!((at, again), ((2.5, 64.0, 0.5), (2.5, 64.0, 3.5)));
-        assert!(seen.contains(&Other::Moved {
-            id: first,
-            position: (2.5, 64.0, 3.5),
-            rotation: (90.0, 0.0),
-        }));
-        assert!(sneaks(&seen, first), "{scope}: {seen:?}");
-        // The rename takes the first entity away, the removal the second.
-        for id in [first, second] {
-            assert!(
-                seen.contains(&Other::Removed(vec![id])),
-                "{scope}: {seen:?}"
-            );
-        }
-        assert_eq!(
-            seen.iter()
-                .filter(|o| matches!(o, Other::Unlisted(_)))
-                .count(),
-            2
-        );
-        instance.shutdown().await;
+    let instance = plugins::start(&only("test:npc"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message(
+            "an NPC name has 1 to 16 characters, none of them a control character".into()
+        )
+    );
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message("1256: a plugin has at most 256 NPCs".into())
+    );
+    // Until the script of the plugin has taken both NPCs away again.
+    let seen = others_until(&mut ann, |seen| {
+        let gone = |o: &&Other| matches!(o, Other::Removed(_) | Other::Unlisted(_));
+        seen.iter().filter(gone).count() >= 4
+    })
+    .await;
+    assert_eq!(
+        profiles(&seen),
+        [("Guide", Some(false), true), ("Keeper", Some(false), true)],
+        "{seen:?}"
+    );
+    let [(first, at), (second, again)] = spawns(&seen)[..] else {
+        panic!("not two spawns: {seen:?}");
+    };
+    assert_eq!((at, again), ((2.5, 64.0, 0.5), (2.5, 64.0, 3.5)));
+    assert!(seen.contains(&Other::Moved {
+        id: first,
+        position: (2.5, 64.0, 3.5),
+        rotation: (90.0, 0.0),
+    }));
+    assert!(sneaks(&seen, first), "{seen:?}");
+    // The rename takes the first entity away, the removal the second.
+    for id in [first, second] {
+        assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
     }
+    assert_eq!(
+        seen.iter()
+            .filter(|o| matches!(o, Other::Unlisted(_)))
+            .count(),
+        2
+    );
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_player_who_joins_later_sees_the_npc() {
-    let instance = plugins::start(&only("test:npc", SCOPES[1]), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:npc"), TWO_WORLDS).await;
     let (_ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let seen = bob.others_for(Duration::from_millis(400)).await.unwrap();
@@ -116,7 +111,7 @@ async fn a_player_who_joins_later_sees_the_npc() {
 #[tokio::test]
 async fn a_removed_plugin_takes_its_npcs_along() {
     const STAYS: (f64, f64, f64) = (2.5, 64.0, 5.5);
-    let dir = only("test:npc", SCOPES[1]);
+    let dir = only("test:npc");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // The script of the plugin removes its own NPC, but never this one.
@@ -136,7 +131,7 @@ async fn a_removed_plugin_takes_its_npcs_along() {
 #[tokio::test]
 async fn an_npc_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
     let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
-    let instance = plugins::start(&only("test:npc", ""), &limit).await;
+    let instance = plugins::start(&only("test:npc"), &limit).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.others_for(Duration::from_millis(400)).await.unwrap();
     ann.command("npc boom").await.unwrap();

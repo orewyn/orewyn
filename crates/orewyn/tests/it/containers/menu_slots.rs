@@ -25,7 +25,7 @@ async fn start(dir: &plugins::Dir, world: &str) -> Instance {
 /// An instance with `test:station`, and Ann with five stone and the menu open.
 async fn ann_at_the_menu(world: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:station", "");
+    let dir = only("test:station");
     let instance = start(&dir, world).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann stone 5");

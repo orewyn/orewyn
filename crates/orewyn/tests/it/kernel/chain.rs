@@ -70,7 +70,7 @@ async fn chain(max_depth: u32) -> (u32, Vec<String>) {
         max_child_depth: max_depth,
         ..EventSettings::default()
     };
-    let run = start_full(vec![slot], Vec::new(), WorldSet::default(), 3, settings);
+    let run = start_full(vec![slot], WorldSet::default(), 3, settings);
     until(|| applies.load(Ordering::Relaxed) >= max_depth).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     let notes = texts(&run, "max-child-depth");
@@ -140,13 +140,7 @@ async fn a_take_that_fails_its_check_at_apply_is_dropped() {
             Ok(TickOutput::default())
         },
     );
-    let run = start_full(
-        vec![slot],
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| stock.load(Ordering::Relaxed) == 0).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     let dropped = run
@@ -184,13 +178,7 @@ async fn events_raised_in_react_without_end_defer_to_the_next_tick() {
             Ok(TickOutput::default())
         },
     );
-    let run = start_full(
-        vec![slot],
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| reacts.load(Ordering::Relaxed) >= 40).await;
     assert!(!texts(&run, "deferred to the next tick").is_empty());
     assert!(
@@ -226,13 +214,7 @@ async fn a_decide_call_cannot_raise_events() {
             Ok(TickOutput::default())
         },
     );
-    let run = start_full(
-        vec![slot],
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| applies.load(Ordering::Relaxed) >= 1).await;
     tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     assert_eq!(

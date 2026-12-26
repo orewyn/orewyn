@@ -1,4 +1,4 @@
-//! The hooks of the `scoped-plugin` world: region merge and split, and save and restore.
+//! The hooks of the `stateful-world-plugin` world: save and restore.
 
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -14,51 +14,6 @@ fn run<R>(
         let (inst, ctx) = s.parts()?;
         f(inst, ctx).map_err(|e| e.to_string())
     })
-}
-
-/// `merge-out` of the region hooks.
-///
-/// # Errors
-///
-/// The plugin's own error.
-pub fn merge_out() -> Result<Vec<u8>, String> {
-    run(Instance::merge_out)
-}
-
-/// `merge-in` of the region hooks.
-///
-/// # Errors
-///
-/// The plugin's own error.
-pub fn merge_in(source: u64, state: &[u8]) -> Result<(), String> {
-    run(|p, c| p.merge_in(c, source, state))
-}
-
-/// `split-out` of the region hooks.
-///
-/// # Errors
-///
-/// The plugin's own error.
-pub fn split_out(target: u64, sections: &[u8]) -> Result<Vec<u8>, String> {
-    let list: Vec<(i32, i32)> = sections
-        .as_chunks::<8>()
-        .0
-        .iter()
-        .map(|c| {
-            let word = |b: &[u8]| b.try_into().map_or(0, i32::from_le_bytes);
-            (word(&c[..4]), word(&c[4..]))
-        })
-        .collect();
-    run(|p, c| p.split_out(c, target, &list))
-}
-
-/// `split-in` of the region hooks.
-///
-/// # Errors
-///
-/// The plugin's own error.
-pub fn split_in(source: u64, state: &[u8]) -> Result<(), String> {
-    run(|p, c| p.split_in(c, source, state))
 }
 
 /// `save` of the lifecycle hooks.

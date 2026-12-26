@@ -22,7 +22,7 @@ const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"adventure\"\n";
 
 async fn start() -> (Instance, TestClient) {
-    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let instance = common::plugins::start(&only(""), WORLDS).await;
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
 }

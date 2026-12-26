@@ -15,9 +15,6 @@ use common::plugins;
 use common::portals::{Arrival, becomes, build_frame, click, light, start, worlds};
 use common::worlds::seen;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 /// In the portal block at x = 1 of the frame.
 const STAND: (f64, f64, f64) = (2.0, 64.0, 3.5);
 /// In the portal block at x = 2.
@@ -55,54 +52,50 @@ fn assert_stayed(got: &[Seen]) {
 
 #[tokio::test]
 async fn a_cancelled_travel_leaves_the_player_in_the_portals_world() {
-    for scope in SCOPES {
-        let save = tempfile::tempdir().unwrap();
-        let dir = only("test:portal-stop", scope);
-        let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
-        let instance = start(&config).await;
-        let mut ann = joined(&instance, "Ann").await;
-        build_frame(&mut ann).await;
-        light(&mut ann).await;
-        enter(&mut ann, STAND).await;
-        assert_stayed(&seen(&mut ann, 1500).await);
-        // A travel is asked again, and cancelled again, after a step out and back.
-        enter(&mut ann, (2.0, 64.0, 5.0)).await;
-        seen(&mut ann, 1200).await;
-        enter(&mut ann, STAND).await;
-        assert_stayed(&seen(&mut ann, 1500).await);
-        instance.shutdown().await;
-    }
+    let save = tempfile::tempdir().unwrap();
+    let dir = only("test:portal-stop");
+    let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+    build_frame(&mut ann).await;
+    light(&mut ann).await;
+    enter(&mut ann, STAND).await;
+    assert_stayed(&seen(&mut ann, 1500).await);
+    // A travel is asked again, and cancelled again, after a step out and back.
+    enter(&mut ann, (2.0, 64.0, 5.0)).await;
+    seen(&mut ann, 1200).await;
+    enter(&mut ann, STAND).await;
+    assert_stayed(&seen(&mut ann, 1500).await);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_sends_the_player_to_another_world() {
-    for scope in SCOPES {
-        let save = tempfile::tempdir().unwrap();
-        let dir = only("test:portal-send", scope);
-        let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
-        let instance = start(&config).await;
-        let mut ann = joined(&instance, "Ann").await;
-        build_frame(&mut ann).await;
-        light(&mut ann).await;
-        enter(&mut ann, STAND).await;
-        let got = seen(&mut ann, 5000).await;
-        let went = got.iter().find_map(|s| match s {
-            Seen::Respawn { dimension, .. } => Some(dimension.as_str()),
-            _ => None,
-        });
-        assert_eq!(went, Some("orewyn:end"), "{got:?}");
-        assert!(
-            got.contains(&Seen::Message("Nether portal to orewyn:end".into())),
-            "{got:?}"
-        );
-        instance.shutdown().await;
-    }
+    let save = tempfile::tempdir().unwrap();
+    let dir = only("test:portal-send");
+    let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
+    let instance = start(&config).await;
+    let mut ann = joined(&instance, "Ann").await;
+    build_frame(&mut ann).await;
+    light(&mut ann).await;
+    enter(&mut ann, STAND).await;
+    let got = seen(&mut ann, 5000).await;
+    let went = got.iter().find_map(|s| match s {
+        Seen::Respawn { dimension, .. } => Some(dimension.as_str()),
+        _ => None,
+    });
+    assert_eq!(went, Some("orewyn:end"), "{got:?}");
+    assert!(
+        got.contains(&Seen::Message("Nether portal to orewyn:end".into())),
+        "{got:?}"
+    );
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_target_that_does_not_exist_refuses_the_travel() {
     let save = tempfile::tempdir().unwrap();
-    let dir = only("test:portal-send", "");
+    let dir = only("test:portal-send");
     let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -116,7 +109,7 @@ async fn a_target_that_does_not_exist_refuses_the_travel() {
 #[tokio::test]
 async fn an_end_portal_sent_elsewhere_leads_to_that_worlds_spawn() {
     let save = tempfile::tempdir().unwrap();
-    let dir = only("test:portal-send", "");
+    let dir = only("test:portal-send");
     let config = plugins::config(&dir, &worlds(&save.path().join("world"), "creative"));
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;

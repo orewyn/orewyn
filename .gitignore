@@ -18,3 +18,7 @@ cache/
 /crates/*/logs/
 /crates/*/worlds/
 /crates/*/reference/**/logs/
+
+# Leftovers of a merge.
+*.orig
+*.rej

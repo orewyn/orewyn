@@ -20,7 +20,6 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::events::convert::RawReaction;
 use crate::events::{Decision, Raised, WorldEvent};
-use crate::messages::Message;
 
 mod id;
 pub use id::Plugin;
@@ -32,7 +31,7 @@ pub use id::Plugin;
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
 pub trait Handlers {
-    /// Called once for each copy, after the scope is known.
+    /// Called once for each copy, before any other call.
     ///
     /// # Errors
     ///
@@ -190,9 +189,6 @@ pub trait Handlers {
     ) -> bool {
         false
     }
-
-    /// A message from another copy arrived.
-    fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 
     /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
     fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}

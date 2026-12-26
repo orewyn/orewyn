@@ -11,7 +11,7 @@
 //! runs longer than `plugin-limits.job-deadline-ms` is stopped, and the result is an error.
 //!
 //! ```
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # mod example {
 //! use orewyn::jobs::Done;
 //! use orewyn::prelude::*;

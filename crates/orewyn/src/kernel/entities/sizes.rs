@@ -126,14 +126,23 @@ pub(crate) fn target_size(kind: &str, entity: &Entity) -> Option<(f64, f64)> {
         let side = crate::kernel::drops::size_of(loose);
         return Some((side, side));
     }
+    if kind == "interaction" {
+        let value = |index| match entity.metadata.iter().find(|(i, _)| *i == index) {
+            Some((_, MetadataValue::Float(v))) => f64::from(*v),
+            _ => 1.0,
+        };
+        return Some((value(8), value(9)));
+    }
+    kind_size(kind)
+}
+
+/// The width and height that a ray hits of a grown entity of `kind` that is no player and
+/// has no state that changes them. An interaction entity and a loose one have one.
+pub(crate) fn kind_size(kind: &str) -> Option<(f64, f64)> {
+    if let Some((width, height, _)) = living_size(kind) {
+        return Some((f64::from(width), f64::from(height)));
+    }
     let size = match kind {
-        "interaction" => {
-            let value = |index| match entity.metadata.iter().find(|(i, _)| *i == index) {
-                Some((_, MetadataValue::Float(v))) => f64::from(*v),
-                _ => 1.0,
-            };
-            (value(8), value(9))
-        }
         "end_crystal" => (2.0, 2.0),
         "tnt" | "falling_block" => (0.98, 0.98),
         "fireball" => (1.0, 1.0),

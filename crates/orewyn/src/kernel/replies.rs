@@ -1,6 +1,6 @@
-//! The answers of the host services, on their way to the copy that asked.
+//! The answers of the host services, on their way to the plugin that asked.
 
-use crate::kernel::plugin::BusMessage;
+use crate::kernel::plugin::HostMessage;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::Job;
 use crate::model::{HostReply, Input};
@@ -19,28 +19,25 @@ impl State {
         self.host_reply(sender, *reply);
     }
 
-    /// Puts the answer of a host service into the inbox of the copy that asked,
+    /// Puts the answer of a host service into the inbox of the plugin that asked,
     /// as a message from `sender`.
     pub(crate) fn host_reply(&mut self, sender: &str, reply: HostReply) {
-        let region = self.absorbed_into(&reply.world, reply.region);
-        let live = self.slots.iter().any(|s| {
-            s.on && s.id().as_str() == reply.plugin
-                && s.world.as_deref().unwrap_or_default() == reply.world
-                && s.region.map_or(0, |r| r.0) == region
-        });
+        let live = self
+            .slots
+            .iter()
+            .any(|s| s.on && s.id().as_str() == reply.plugin);
         if !live {
             tracing::warn!(
                 plugin.id = %reply.plugin,
-                "a reply of {sender} was dropped: the copy that asked is gone"
+                "a reply of {sender} was dropped: the plugin that asked is off"
             );
             return;
         }
         self.inboxes
-            .entry((reply.plugin, reply.world, region))
+            .entry(reply.plugin)
             .or_default()
-            .push(BusMessage {
+            .push(HostMessage {
                 from: sender.to_owned(),
-                from_region: None,
                 seq: reply.ticket,
                 payload: reply.bytes,
             });

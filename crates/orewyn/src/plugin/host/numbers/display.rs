@@ -9,7 +9,7 @@ use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_display::{environment, particles, sound};
 
 fn show(call: &Call<'_>, player: Id, command: PlayerCommand) -> Result<(), ContractError> {
-    let (worlds, by): (&Worlds, Sender<'_>) = call.at([player])?;
+    let (worlds, by): (&Worlds, Sender<'_>) = call.by();
     worlds
         .client_op(&by, handle(player), ClientOp::Show(command))
         .map_err(failed)
@@ -25,7 +25,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "sound" => import.answer(
             |call, (p, name, category, x, y, z, volume, pitch, seed): Sound| {
-                let (worlds, by) = call.at([p])?;
+                let (worlds, by) = call.by();
                 let at = sound::place([x, y, z])?;
                 let named = sound::named(&name, &category, volume, pitch, seed)?;
                 worlds.play_sound(&by, handle(p), at, named).map_err(failed)

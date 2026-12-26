@@ -66,7 +66,7 @@ pub use management::{
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{add_key, plugin_tree, plugin_values};
 pub use plugins::{
-    ApprovedFile, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile, Preset,
+    ApprovedFile, Gone, Hosts, PluginEntry, PluginSettings, PluginTable, PluginsFile,
 };
 pub use preset::{FlatTable, PRESETS};
 pub use query::QueryFile;

@@ -73,31 +73,3 @@ pub fn text(out: &Output) -> String {
         String::from_utf8_lossy(&out.stderr)
     )
 }
-
-/// Copies the broken example of `templates/tests/wrong-scope` to `to`, with its paths
-/// to the SDK pointing at this checkout.
-pub fn copy_wrong_scope(root: &Path, to: &Path) -> Result<()> {
-    copy_dir(&root.join("templates/tests/wrong-scope"), to)?;
-    let manifest = to.join("Cargo.toml");
-    let text = fs::read_to_string(&manifest)?;
-    let crates = format!("{}/crates/", root.display());
-    fs::write(&manifest, text.replace("../../../crates/", &crates))
-        .with_context(|| manifest.display().to_string())
-}
-
-fn copy_dir(from: &Path, to: &Path) -> Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from).with_context(|| from.display().to_string())? {
-        let entry = entry?;
-        if matches!(entry.file_name().to_str(), Some("target" | "Cargo.lock")) {
-            continue;
-        }
-        let target = to.join(entry.file_name());
-        if entry.path().is_dir() {
-            copy_dir(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), &target)?;
-        }
-    }
-    Ok(())
-}

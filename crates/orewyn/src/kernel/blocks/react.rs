@@ -195,10 +195,9 @@ impl State {
         std::mem::take(&mut self.blocks.deferred)
             .into_iter()
             .filter_map(|d| {
-                let &([x, _, z], _) = d.change.blocks.first()?;
+                d.change.blocks.first()?;
                 Some(New {
                     event: EVENTS[index(d.change.cause)].1.to_owned(),
-                    region: self.parts.region_at(&d.world, x, z),
                     world: d.world,
                     body: Body::Block(d.change),
                     reply: None,

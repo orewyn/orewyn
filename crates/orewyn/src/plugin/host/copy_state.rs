@@ -8,13 +8,6 @@ use crate::plugin::host::deadline::arm;
 use crate::plugin::host::lifecycle::{MIGRATE, STATE, WitEntry};
 
 impl Copy {
-    /// Whether the plugin exports an interface.
-    pub fn exports(&mut self, interface: &str, version: &str) -> bool {
-        self.instance
-            .get_export_index(&mut self.store, None, &format!("{interface}@{version}"))
-            .is_some()
-    }
-
     /// Whether the plugin exports the state hooks.
     pub fn has_state(&mut self) -> bool {
         self.instance

@@ -27,7 +27,7 @@ Design topics:
 - [plugins.md](design/plugins.md): plugins, contracts, hot reload, SDKs
 - [database.md](design/database.md): the shared database of the plugins, namespaces and migrations
 - [cooper design](https://github.com/orewyn/cooper/blob/main/docs/design/cooper.md), in orewyn/cooper: the SDK helpers (shapes, particles, text to blocks, formatting, cooldowns, schematics): survey, licences, plan
-- [scopes.md](design/scopes.md): scopes, parallelism, regions (built in 0.0.6)
+- [scopes.md](design/scopes.md): parallelism and regions
 - [events.md](design/events.md): the event pipeline
 - [riding.md](design/riding.md): riding, and boats: who moves them and what is not built
 - [redstone.md](design/redstone.md): the parity redstone engine, its host and what is verified

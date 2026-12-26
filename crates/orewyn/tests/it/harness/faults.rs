@@ -25,13 +25,6 @@ fn failure(s: Scenario) -> String {
 }
 
 #[test]
-fn a_region_safe_plugin_with_memory_state_and_no_merge_hooks_fails_at_region_scope() {
-    let message = failure(scenario(&["alice", "bob"]).at_every_declared_scope());
-    assert!(message.contains("the declaration is wrong"), "{message}");
-    assert!(message.contains("at region scope"), "{message}");
-}
-
-#[test]
 fn reload_at_passes_when_restore_keeps_the_state() {
     let run = scenario(&["alice"]).reload_at(9).execute();
     let log = run.unwrap_or_else(|e| panic!("{e}")).log;

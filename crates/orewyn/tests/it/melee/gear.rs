@@ -10,7 +10,6 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 
 use crate::common::building::{start, world};
-use crate::common::clients::SCOPES;
 use crate::common::inventory::Player;
 use crate::common::worlds::join;
 use crate::melee::{Duel, duel, duel_on, fought, health};
@@ -67,7 +66,7 @@ async fn a_hit_that_counts_wears_the_weapon_once() {
         ("iron_pickaxe", 2),
         ("trident", 1),
     ] {
-        let mut d = duel("", "").await;
+        let mut d = duel("").await;
         equip(&mut d, "Ann", HELD, weapon, SHARPNESS, 0).await;
         fought(&mut d.ann).await;
         assert_eq!(wear_of_ann(d).await, Some(wear), "{weapon}");
@@ -76,7 +75,7 @@ async fn a_hit_that_counts_wears_the_weapon_once() {
 
 #[tokio::test]
 async fn a_stab_that_hits_wears_the_spear() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     d.bob.move_to(3.5, 64.0, 0.5).await.unwrap();
     equip(&mut d, "Ann", HELD, "diamond_spear", SHARPNESS, 0).await;
     d.ann.look(-90.0, 0.0).await.unwrap();
@@ -94,7 +93,7 @@ async fn a_stab_that_hits_wears_the_spear() {
 
 #[tokio::test]
 async fn unbreaking_spares_the_weapon() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     // At this level a point of wear is taken once in 256 times.
     equip(&mut d, "Ann", HELD, "iron_axe", UNBREAKING, 255).await;
     fought(&mut d.ann).await;
@@ -104,18 +103,16 @@ async fn unbreaking_spares_the_weapon() {
 #[tokio::test]
 async fn a_plugin_decides_whether_the_weapon_wears() {
     for (plugin, wear) in [("test:items-stop", 0), ("test:items-see", 1)] {
-        for scope in SCOPES {
-            let mut d = duel(plugin, scope).await;
-            equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
-            fought(&mut d.ann).await;
-            assert_eq!(wear_of_ann(d).await, Some(wear), "{plugin} {scope}");
-        }
+        let mut d = duel(plugin).await;
+        equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
+        fought(&mut d.ann).await;
+        assert_eq!(wear_of_ann(d).await, Some(wear), "{plugin}");
     }
 }
 
 #[tokio::test]
 async fn a_blocked_hit_costs_the_shield_durability() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
     equip(&mut d, "Bob", OFF_HAND, "shield", SHARPNESS, 0).await;
     // Towards Ann.
@@ -131,7 +128,7 @@ async fn a_blocked_hit_costs_the_shield_durability() {
 
 #[tokio::test]
 async fn a_hit_wears_the_armour_by_a_quarter_of_it() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 5).await;
     equip(&mut d, "Bob", CHEST, "iron_chestplate", SHARPNESS, 0).await;
     fought(&mut d.ann).await;
@@ -141,7 +138,7 @@ async fn a_hit_wears_the_armour_by_a_quarter_of_it() {
 
 #[tokio::test]
 async fn thorns_costs_the_piece_that_hurts_back() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     // A level that returns every hit, on a piece that is no armour.
     equip(&mut d, "Bob", CHEST, "elytra", THORNS, 10).await;
     assert_eq!(wear_of_bob(d, 6).await, Some(2));

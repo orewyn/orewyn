@@ -63,7 +63,6 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Footprint | The sections that a player keeps active around its position. |
 | Merge buffer | The distance, in sections, under which two regions merge. |
 | Split delay | The ticks that a gap lasts before a region splits. |
-| Region copy | The copy of a region-scope plugin for one region. |
 | Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
 | Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
@@ -77,7 +76,6 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Engine contract | A contract that the core defines, marked `orewyn:contract engine` in WIT, and that a foundation implements. A plugin cannot define one. |
 | Extension | A plugin that adds game logic. Always WebAssembly, also when it is a foundation too. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
-| Scope | How the host splits a plugin into copies: instance, world or region. |
 | Telemetry | The logs, metrics and traces that an instance produces, in the OpenTelemetry model ([telemetry](design/telemetry.md)). |
 | Attribute | A named value on a log line, metric or span. Its name is in the registry. |
 | Span | One timed operation; the spans of one cause form a trace. |
@@ -119,9 +117,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Default world | The world that players join. The config names it; with no `[worlds]` table it is `orewyn:world`, a flat world of `orewyn:flat`. |
 | Persistent world | A world from the config. It lives as long as the instance. |
 | Temporary world | A void world that a plugin with `host:worlds/manage` creates and unloads at run time. |
-| World copy | One copy of a world-scope plugin, in one world. It starts and ends with the world. |
-| Routable function | A contract function with a host handle that belongs to a world, so a call can go to the copy of that world. |
-| Message bus | The host channel between copies of one plugin. A message sent in one tick arrives at the next, in a fixed order. |
 | Swarm | The simulated players of the benchmark tool, one async task each, driving an instance over the protocol. |
 | Scenario | One stressor run at several sizes, with the instance it needs and the groups of players ([reference](reference/bench.md)). |
 | Behaviour | A script of steps (join, leave, ping, send, move) on a simulated player's clock. |
@@ -132,7 +127,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | RCON | The vanilla remote console protocol: a password, then command lines ([guide](guides/operations.md)). |
 | Recording | The inputs of every tick and a digest of its outputs, written by `[replay] record = true`; a replay runs it again with no network ([guide](guides/replay.md)). |
 | Baseline | The unit costs of one machine, kept in `target/orewyn-bench/baselines/`; only `cargo xtask bench --accept` writes it. |
-| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract`, `scoped` and `foundation`. The commit checks build and test each one. |
+| Template | A starting crate for a plugin in `templates/`, copied by `cargo orewyn new`: `extension`, `contract` and `foundation`. The commit checks build and test each one. |
 | Skill | A folder in `skills/` with a `SKILL.md` that teaches an agent one part of building a plugin, an example that builds, and a `sources.toml` with fingerprints. `cargo xtask skills` checks it ([guide](guides/sdk/skills.md)). |
 | Anvil | The world format of Java Edition: region files of chunk NBT, `level.dat` and `session.lock`. The module is `orewyn::storage::anvil`. |
 | Linear | A region format that compresses the chunks of a region together. The storage `linear:storage`. |
@@ -140,7 +135,6 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
 | Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
-| Scope comparison | The harness check that runs a scenario at instance scope and at each declared safe scope and fails when the observation logs differ: the scope declaration is wrong. |
 | Structure | A built thing that the generator places across chunks, such as a village or a stronghold. |
 | Structure set | Vanilla's group of structures that share one placement: the chunks that may hold a start, and how one structure is drawn. |
 | Structure start | One structure at one chunk, with its pieces. A chunk that a start reaches holds a reference to it. |

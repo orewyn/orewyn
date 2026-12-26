@@ -10,7 +10,7 @@ A method with `#[orewyn::command("...")]` in the handlers block is a command. Th
 
 ## Steps
 
-1. In `Cargo.toml` set `features = ["world-plugin"]` (or `scoped-plugin`) on `orewyn`.
+1. In `Cargo.toml` set `features = ["world-plugin"]` (or `stateful-world-plugin`) on `orewyn`.
 2. In `orewyn.toml` request `host:display/write` for replies, and what your command's body calls.
 3. Write the method. Return the message for the sender.
 4. Test with `orewyn-testing`.

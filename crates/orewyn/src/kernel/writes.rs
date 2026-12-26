@@ -45,7 +45,6 @@ fn refusal(
 /// Checks the writes of one plugin. A refused write is logged and dropped.
 pub fn check(
     manifest: &Manifest,
-    world: Option<&str>,
     store: &Store,
     rows: &BTreeMap<String, &[EntityId]>,
     writes: Vec<WriteColumn>,
@@ -55,7 +54,6 @@ pub fn check(
         if let Some(why) = refusal(manifest, store, rows, &w) {
             tracing::warn!(
                 plugin.id = %manifest.id,
-                minecraft.world.id = %world.unwrap_or(""),
                 exception.message = %why,
                 "write refused"
             );

@@ -74,7 +74,7 @@ async fn a_generator_that_cannot_fill_the_dimension_type_stops_the_start() {
 async fn a_plugin_moves_a_player_into_the_nether() {
     let dir = stage(&[(
         "orewyn_test_worlds",
-        &[world("test:world-mover-arena", "extension", &[], "")],
+        &[world("test:world-mover-arena", "extension", "")],
     )]);
     let text = plugins::config_text(
         &dir,
@@ -106,7 +106,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
 async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
     let dir = stage(&[(
         "orewyn_test_worlds",
-        &[world("test:world-placer-arena", "extension", &[], "")],
+        &[world("test:world-placer-arena", "extension", "")],
     )]);
     let text = plugins::config_text(
         &dir,

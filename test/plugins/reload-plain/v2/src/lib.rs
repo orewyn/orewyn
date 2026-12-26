@@ -9,7 +9,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::logging_extension::orewyn::status::ping::Span;
 use orewyn_shared::guest::state::Single;
@@ -28,7 +28,7 @@ impl Guest for Plain {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

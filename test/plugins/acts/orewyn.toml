@@ -4,9 +4,6 @@ version = "1.0.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:players/message", "host:players/change"]
 
@@ -39,9 +36,6 @@ id = "test:acts-stop"
 version = "1.0.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:players/message", "host:players/change"]
@@ -79,9 +73,6 @@ version = "1.0.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:players/message", "host:players/change"]
 
@@ -102,9 +93,6 @@ id = "test:interact"
 version = "1.0.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:players/message", "host:players/read", "host:players/change"]

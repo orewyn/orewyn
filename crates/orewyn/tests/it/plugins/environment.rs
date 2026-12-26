@@ -7,7 +7,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only, only_in};
+use common::clients::{only, only_in};
 use common::packages::packages_of;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join};
@@ -50,41 +50,39 @@ const YOUNG: i64 = 3000;
 
 #[tokio::test]
 async fn two_players_see_their_own_time_weather_and_border_until_a_reset() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:environment", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let (mut bob, _) = join(&instance, "Bob").await;
-        weather(&mut ann, 300).await;
-        weather(&mut bob, 100).await;
+    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    weather(&mut ann, 300).await;
+    weather(&mut bob, 100).await;
 
-        ann.say("night").await.unwrap();
-        bob.say("noon").await.unwrap();
-        // Longer than a second, so that the world's time comes again.
-        assert_eq!(weather(&mut ann, 1500).await, THUNDER, "{scope}");
-        assert_eq!(weather(&mut bob, 200).await, RAIN, "{scope}");
-        assert_eq!(day(&ann), 18_000, "it stands still, {scope}");
-        assert!(
-            (6000..6000 + YOUNG).contains(&day(&bob)),
-            "it goes on: {} {scope}",
-            day(&bob)
-        );
-        assert_eq!(border(&ann), (8.0, -8.0, 40.0, 10), "{scope}");
-        assert_eq!(border(&bob), (0.0, 0.0, 100.0, 3), "{scope}");
+    ann.say("night").await.unwrap();
+    bob.say("noon").await.unwrap();
+    // Longer than a second, so that the world's time comes again.
+    assert_eq!(weather(&mut ann, 1500).await, THUNDER);
+    assert_eq!(weather(&mut bob, 200).await, RAIN);
+    assert_eq!(day(&ann), 18_000, "it stands still");
+    assert!(
+        (6000..6000 + YOUNG).contains(&day(&bob)),
+        "it goes on: {}",
+        day(&bob)
+    );
+    assert_eq!(border(&ann), (8.0, -8.0, 40.0, 10));
+    assert_eq!(border(&bob), (0.0, 0.0, 100.0, 3));
 
-        ann.say("reset").await.unwrap();
-        bob.say("reset").await.unwrap();
-        for client in [&mut ann, &mut bob] {
-            assert_eq!(weather(client, 1200).await, CLEAR, "{scope}");
-            assert!(day(client) < YOUNG, "{} {scope}", day(client));
-            assert_eq!(border(client), WORLD_BORDER, "{scope}");
-        }
-        instance.shutdown().await;
+    ann.say("reset").await.unwrap();
+    bob.say("reset").await.unwrap();
+    for client in [&mut ann, &mut bob] {
+        assert_eq!(weather(client, 1200).await, CLEAR);
+        assert!(day(client) < YOUNG, "{}", day(client));
+        assert_eq!(border(client), WORLD_BORDER);
     }
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn what_a_player_sees_stays_in_another_world() {
-    let instance = plugins::start(&only("test:environment", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     weather(&mut ann, 300).await;
     ann.say("night").await.unwrap();
@@ -112,7 +110,7 @@ async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it()
         "[worlds.\"orewyn:lobby\"]\n",
         "[worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\n",
     );
-    let instance = plugins::start(&only_in(packages, "test:environment", ""), &config).await;
+    let instance = plugins::start(&only_in(packages, "test:environment"), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     weather(&mut ann, 300).await;
     ann.say("night").await.unwrap();
@@ -133,7 +131,7 @@ async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it()
 
 #[tokio::test]
 async fn a_border_without_a_width_is_refused() {
-    let instance = plugins::start(&only("test:environment", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.seen_for(Duration::from_millis(300)).await.unwrap();
     ann.say("wrong").await.unwrap();

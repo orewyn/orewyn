@@ -19,13 +19,8 @@ struct Rig {
 }
 
 fn rig(split_delay: u64) -> Rig {
-    let (mut parts, link) = parts_full(
-        Vec::new(),
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let (mut parts, link) =
+        parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
     parts.config.split_delay = split_delay;
     Rig {
         stepper: Stepper::new(parts, true),

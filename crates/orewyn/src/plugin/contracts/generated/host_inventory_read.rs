@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("player", true), ("selected", true), ("container", true)],
+    functions: &["player", "selected", "container"],
 };
 
 /// The contract `host:inventory/read`.

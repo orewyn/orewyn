@@ -1,4 +1,4 @@
-//! World scope: contract routing, refusals and world selection.
+//! Contract calls by world, refusals and world selection.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -12,16 +12,11 @@ const ARENA: (f64, f64, f64) = (0.5, 100.0, 0.5);
 const API: &str = "\"test:world-api/api\" = ";
 
 fn provider(id: &str) -> String {
-    world(
-        id,
-        "extension",
-        &["world"],
-        &format!("[provides]\n{API}\"1.0.0\""),
-    )
+    world(id, "extension", &format!("[provides]\n{API}\"1.0.0\""))
 }
 
 fn caller(id: &str) -> String {
-    world(id, "extension", &[], &format!("[requires]\n{API}\"^1\""))
+    world(id, "extension", &format!("[requires]\n{API}\"^1\""))
 }
 
 fn api_dir(provider_worlds: &str) -> plugins::Dir {
@@ -33,13 +28,10 @@ fn api_dir(provider_worlds: &str) -> plugins::Dir {
         ("orewyn_test_world_api_caller", &[caller("test:api-caller")]),
         (
             "orewyn_test_worlds",
-            &[world("test:world-mover2-arena", "extension", &[], "")],
+            &[world("test:world-mover2-arena", "extension", "")],
         ),
     ])
-    .set(
-        "test:api-provider",
-        &format!("scope = \"world\"\nworlds = {provider_worlds}"),
-    )
+    .set("test:api-provider", &format!("worlds = {provider_worlds}"))
     .set("test:api-caller", BOTH_WORLDS)
 }
 
@@ -49,7 +41,6 @@ async fn a_decide_call_cannot_call_a_function_that_is_not_read_only() {
     let decider = world(
         "test:api-caller",
         "extension",
-        &[],
         &format!("{ping}[requires]\n{API}\"^1\""),
     );
     let dir = stage(&[
@@ -71,7 +62,7 @@ async fn a_decide_call_cannot_call_a_function_that_is_not_read_only() {
 }
 
 #[tokio::test]
-async fn a_call_to_a_world_scope_provider_goes_to_the_copy_of_the_players_world() {
+async fn a_call_to_the_one_copy_of_a_provider_is_answered_for_each_world() {
     let dir = api_dir("[\"orewyn:lobby\", \"orewyn:arena\"]");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -124,55 +115,9 @@ async fn refusal(manifests: &[String], set: &[(&str, &str)]) -> String {
 }
 
 #[tokio::test]
-async fn an_unroutable_provider_cannot_run_at_world_scope() {
-    let dir = stage(&[(
-        "orewyn_test_unroutable",
-        &[world(
-            "test:unroutable",
-            "extension",
-            &["world"],
-            "[provides]\n\"test:unroutable/api\" = \"1.0.0\"",
-        )],
-    )])
-    .set("test:unroutable", "scope = \"world\"");
-    let why = match plugins::try_start(&dir, TWO_WORLDS, Vec::new()).await {
-        Ok(_) => panic!("the start should have been refused"),
-        Err(e) => format!("{e:#}"),
-    };
-    assert!(
-        why.contains("test:unroutable") && why.contains("ping"),
-        "{why}"
-    );
-}
-
-#[tokio::test]
-async fn scope_refusals_name_the_plugin_and_the_reason() {
-    let ext =
-        |safe: &[&str], extra: &str| vec![world("test:world-counter", "extension", safe, extra)];
-    let undeclared = refusal(
-        &ext(&["instance"], ""),
-        &[("test:world-counter", "scope = \"world\"")],
-    )
-    .await;
-    assert!(
-        undeclared.contains("test:world-counter") && undeclared.contains("declares only: instance"),
-        "{undeclared}"
-    );
-    let region = refusal(
-        &ext(&["world"], ""),
-        &[("test:world-counter", "scope = \"region\"")],
-    )
-    .await;
-    assert!(region.contains("declares only: world"), "{region}");
-    let ping = "[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]";
-    let status = refusal(
-        &ext(&["world"], ping),
-        &[("test:world-counter", "scope = \"world\"")],
-    )
-    .await;
-    assert!(status.contains("orewyn:status/ping"), "{status}");
+async fn a_worlds_entry_that_matches_no_world_stops_the_start() {
     let nothing = refusal(
-        &ext(&["world"], ""),
+        &[world("test:world-counter", "extension", "")],
         &[("test:world-counter", "worlds = [\"orewyn:nowhere\"]")],
     )
     .await;
@@ -188,10 +133,10 @@ async fn an_extension_acts_where_the_admin_lists_and_in_the_default_world_otherw
         let mut dir = stage(&[(
             "orewyn_test_worlds",
             &[
-                world("test:world-counter", "extension", &["world"], "")
+                world("test:world-counter", "extension", "")
                     .replace("test:world-counter", id)
                     .replace("extension", kind),
-                world("test:world-mover2-arena", "extension", &[], ""),
+                world("test:world-mover2-arena", "extension", ""),
             ],
         )]);
         if !set.is_empty() {

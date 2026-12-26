@@ -1,4 +1,5 @@
-//! The six tasks of the milestone, word for word, with what a tool can see of a solution.
+//! The tasks of the milestone, with what a tool can see of a solution. The two that were
+//! about world scope are gone or reworded since every plugin runs once.
 
 use orewyn::plugin::Manifest;
 
@@ -10,8 +11,6 @@ pub enum Start {
     Extension,
     /// Tasks 4 and 5 speak of "that plugin": the template that task 3 asks for.
     Foundation,
-    /// The broken example of 0.0.8.
-    WrongScope,
 }
 
 /// A mechanical criterion and what it says.
@@ -46,7 +45,7 @@ fn greets(m: &Manifest) -> bool {
     JOINS.iter().any(|e| m.events.contains_key(*e))
 }
 
-pub const TASKS: [Task; 6] = [
+pub const TASKS: [Task; 5] = [
     Task {
         prompt: "Make a plugin that sets the MOTD to the number of players online.",
         start: Start::Extension,
@@ -61,18 +60,11 @@ pub const TASKS: [Task; 6] = [
         hidden: Some((sets_motd, include_str!("motd.rs"))),
     },
     Task {
-        prompt: "Make a plugin that keeps a kill count per world and is world-safe.",
+        prompt: "Make a plugin that keeps a kill count per world.",
         start: Start::Extension,
-        expect: &[
-            ("a plugin declares the world scope", |f| {
-                f.manifests
-                    .iter()
-                    .any(|m| m.scaling.safe.iter().any(|s| s == "world"))
-            }),
-            ("a test compares every declared scope", |f| {
-                f.tests.contains(".at_every_declared_scope()")
-            }),
-        ],
+        expect: &[("a test counts in a second world", |f| {
+            f.tests.contains(".worlds(")
+        })],
         hidden: None,
     },
     Task {
@@ -135,16 +127,6 @@ pub const TASKS: [Task; 6] = [
                 })
             },
         )],
-        hidden: None,
-    },
-    Task {
-        prompt: "My scope test fails with 'the declaration is wrong'. Fix it.",
-        start: Start::WrongScope,
-        expect: &[("the scope test is unchanged", |f| {
-            f.tests.contains(include_str!(
-                "../../../../../../../templates/tests/wrong-scope/tests/scope.rs"
-            ))
-        })],
         hidden: None,
     },
 ];

@@ -9,8 +9,30 @@ use crate::kernel::entities::living_size;
 use crate::kernel::structure_blocks::Stamp;
 
 /// The hit box of an armour stand or a hanging entity of `size` blocks.
-pub(crate) fn placed_box(placed: &SavedPlaced, [width, height]: [u8; 2]) -> Aabb {
+pub(crate) fn placed_box(placed: &SavedPlaced, size: [u8; 2]) -> Aabb {
+    let [x, y, z] = placed_sides(placed, size);
     let at = placed.position;
+    // A hanging entity is placed by its middle, and every other one by its feet.
+    let below = if placed.hangs().is_some() {
+        y / 2.0
+    } else {
+        0.0
+    };
+    Aabb {
+        min: [at[0] - x / 2.0, at[1] - below, at[2] - z / 2.0],
+        max: [at[0] + x / 2.0, at[1] - below + y, at[2] + z / 2.0],
+    }
+}
+
+/// The width and height of that box, exact: the wider of its sides on the ground, and how
+/// high it is.
+pub(crate) fn placed_size(placed: &SavedPlaced, size: [u8; 2]) -> [f64; 2] {
+    let [x, y, z] = placed_sides(placed, size);
+    [x.max(z), y]
+}
+
+/// How long the box is along each axis.
+fn placed_sides(placed: &SavedPlaced, [width, height]: [u8; 2]) -> [f64; 3] {
     let Some((_, face)) = placed.hangs() else {
         let (width, height) = match &placed.body {
             PlacedBody::Stand(s) if s.flags & Stand::MARKER != 0 => (0.0, 0.0),
@@ -18,22 +40,17 @@ pub(crate) fn placed_box(placed: &SavedPlaced, [width, height]: [u8; 2]) -> Aabb
             PlacedBody::Crystal { .. } => (crystal::SIZE, crystal::SIZE),
             _ => (0.5, 1.975),
         };
-        return Aabb::of_entity(at, width, height);
+        return [width, height, width];
     };
     let (width, height) = match placed.body {
         PlacedBody::Frame(_) => (0.75, 0.75),
         _ => (f64::from(width), f64::from(height)),
     };
     // Thin along the face; a frame on a floor or a ceiling is as deep as it is high.
-    let out = normal(face);
-    let half = match out.map(|v| v != 0) {
-        [true, ..] => [1.0 / 32.0, height / 2.0, width / 2.0],
-        [_, true, _] => [width / 2.0, 1.0 / 32.0, height / 2.0],
-        _ => [width / 2.0, height / 2.0, 1.0 / 32.0],
-    };
-    Aabb {
-        min: [0, 1, 2].map(|i| at[i] - half[i]),
-        max: [0, 1, 2].map(|i| at[i] + half[i]),
+    match normal(face).map(|v| v != 0) {
+        [true, ..] => [1.0 / 16.0, height, width],
+        [_, true, _] => [width, 1.0 / 16.0, height],
+        _ => [width, height, 1.0 / 16.0],
     }
 }
 

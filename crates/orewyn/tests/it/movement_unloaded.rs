@@ -54,7 +54,7 @@ const WORLD: &str = "[worlds]\ndefault = \"orewyn:frontier\"\nview-distance = 2\
 async fn flying_into_chunks_that_are_still_loading_does_not_set_back() {
     let providers =
         WorldProviders::default().generator("test:frontier", Arc::new(Frontier(flat())));
-    let dir = only("", "");
+    let dir = only("");
     let config = common::plugins::config(&dir, WORLD);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

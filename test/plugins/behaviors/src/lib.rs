@@ -11,7 +11,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str};
 use orewyn_shared::guest::logging_extension::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::logging_extension::host::log::log as host_log;
 use orewyn_shared::guest::logging_extension::orewyn::plugin::types::{
@@ -94,7 +94,7 @@ impl Guest for Behaviors {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

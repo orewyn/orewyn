@@ -23,7 +23,7 @@ use alloc::vec::Vec;
 
 pub use orewyn_shared::world::config::{ConfigNode, ConfigValue};
 
-/// The name of the sender of a settings change among the bus messages.
+/// The name of the sender of a settings change among the host messages.
 pub(crate) const SENDER: &str = "host:settings";
 
 /// Files of the plugin's folder, or of a parent's, that changed.
