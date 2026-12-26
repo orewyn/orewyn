@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use serde::Serialize;
 use tokio::sync::watch;
 use uuid::Uuid;
 
@@ -11,7 +12,16 @@ use crate::model::ListedPlayer;
 
 /// The most entries kept for one game instance: more players than one can hold,
 /// and a limit on what a link that names made-up ones costs the proxy.
-const MAX_LISTED: usize = 10_000;
+pub(super) const MAX_LISTED: usize = 10_000;
+
+/// The most bytes of one player's entry. An honest one, with a signed skin, is
+/// under 4 KiB ([ADR-0634](../../../../docs/adr/ADR-0634-a-proxy-bounds-its-player-entries.md)).
+pub(super) const MAX_ENTRY_BYTES: usize = 16 * 1024;
+
+/// Whether a proxy keeps an entry of this size, as written on the link.
+pub(super) fn fits(entry: &impl Serialize) -> bool {
+    rmp_serde::to_vec_named(entry).is_ok_and(|bytes| bytes.len() <= MAX_ENTRY_BYTES)
+}
 
 type Games = BTreeMap<String, BTreeMap<Uuid, ListedPlayer>>;
 
@@ -31,7 +41,11 @@ impl Directory {
         self.changed.subscribe()
     }
 
+    /// Takes in an entry. One over [`MAX_ENTRY_BYTES`], or past [`MAX_LISTED`], is left out.
     pub(crate) fn list(&self, game: &str, player: ListedPlayer) {
+        if !fits(&player) {
+            return;
+        }
         let mut games = self.games();
         let listed = games.entry(game.to_owned()).or_default();
         if listed.len() >= MAX_LISTED && !listed.contains_key(&player.entry.uuid) {
