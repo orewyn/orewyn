@@ -200,6 +200,10 @@ required-features = ["xtask"]
 workspace = true
 
 [[bench]]
+name = "bystanders"
+harness = false
+
+[[bench]]
 name = "calls"
 harness = false
 
