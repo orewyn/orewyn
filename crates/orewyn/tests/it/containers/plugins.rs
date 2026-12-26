@@ -21,7 +21,7 @@ async fn survivor(instance: &Instance, name: &str) -> Player {
 async fn a_plugin_cancels_a_click_in_a_chest() {
     common::logs::capture();
     // `test:hands` cancels clicks in containers west of x = 0.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -59,7 +59,7 @@ async fn a_plugin_cancels_a_click_in_a_chest() {
 
 #[tokio::test]
 async fn no_click_on_a_menu_moves_an_item_of_the_player() {
-    let dir = only("test:menu", "");
+    let dir = only("test:menu");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     // The worlds here have no chunks to wait for.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
@@ -89,7 +89,7 @@ async fn no_click_on_a_menu_moves_an_item_of_the_player() {
 #[tokio::test]
 async fn a_cancelled_placement_gives_the_client_its_item_back() {
     // `test:hands` cancels uses of blocks past x = 50.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("survival", 50.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

@@ -6,11 +6,6 @@ id = "test:mobs"
 version = "0.1.0"
 kind = "extension"
 
-# `safe` is a promise: this plugin gives the same results when the host runs one copy
-# per world. `cargo orewyn test` checks it. A mob is kept by the copy of its world.
-[plugin.scaling]
-safe = ["world"]
-
 # Spawn and move the worms, read where they are, ask what they see and how to get there.
 [plugin.permissions]
 request = [

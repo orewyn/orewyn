@@ -24,21 +24,13 @@ const SEE: &str = "test:acts-see";
 const STOP: &str = "test:acts-stop";
 const CHANGE: &str = "test:acts-change";
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 /// Every plugin of the package of these tests.
 const ALL: [&str; 4] = [SEE, STOP, CHANGE, "test:interact"];
 
-/// The package with only `on` turned on, at `scope`.
-fn only(on: &str, scope: &str) -> plugins::Dir {
+/// The package with only `on` turned on.
+fn only(on: &str) -> plugins::Dir {
     let packages = plugins::package_of("orewyn_test_acts");
-    let dir = ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on));
-    if scope.is_empty() {
-        dir
-    } else {
-        dir.set(on, scope)
-    }
+    ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on))
 }
 
 const PLATE: [i32; 3] = [3, 63, 2];
@@ -46,8 +38,8 @@ const FARMLAND: [i32; 3] = [0, 62, 0];
 const FLOOR: [i32; 3] = [2, 62, 0];
 
 /// An instance with only the plugin `id`.
-async fn start(id: &str, scope: &str, mode: &str, save: Option<&Path>) -> (Instance, plugins::Dir) {
-    let dir = only(id, scope);
+async fn start(id: &str, mode: &str, save: Option<&Path>) -> (Instance, plugins::Dir) {
+    let dir = only(id);
     let config = plugins::config(&dir, &world(mode, 0.5, save));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -56,8 +48,8 @@ async fn start(id: &str, scope: &str, mode: &str, save: Option<&Path>) -> (Insta
     (instance, dir)
 }
 
-async fn ann_with(id: &str, scope: &str) -> (Instance, Player, plugins::Dir) {
-    let (instance, dir) = start(id, scope, "survival", None).await;
+async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
+    let (instance, dir) = start(id, "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     ann.wait(500).await;
@@ -76,17 +68,17 @@ fn shows(player: &Player, [x, y, z]: [i32; 3], state: &str) -> bool {
 #[tokio::test]
 async fn a_plate_waits_for_the_answer() {
     const DOWN: &str = "stone_pressure_plate[powered=true]";
-    for (id, scope) in SCOPES.iter().flat_map(|s| [(SEE, *s), (STOP, *s)]) {
-        let (instance, mut ann, _dir) = ann_with(id, scope).await;
+    for id in [SEE, STOP] {
+        let (instance, mut ann, _dir) = ann_with(id).await;
         instance.command("setblock 3 63 2 stone_pressure_plate");
         ann.until(|p| shows(p, PLATE, "stone_pressure_plate")).await;
         ann.client.move_to(3.5, 63.0, 2.5).await.unwrap();
         let got = told(&mut ann).await;
         if id == SEE {
             assert_eq!(got, ["step minecraft:stone_pressure_plate"]);
-            assert!(shows(&ann, PLATE, DOWN), "allowed at {scope:?}");
+            assert!(shows(&ann, PLATE, DOWN), "allowed");
         } else {
-            assert!(shows(&ann, PLATE, "stone_pressure_plate"), "at {scope:?}");
+            assert!(shows(&ann, PLATE, "stone_pressure_plate"));
         }
         instance.shutdown().await;
     }
@@ -105,7 +97,7 @@ async fn trample(instance: &Instance, ann: &mut Player) -> Vec<String> {
 #[tokio::test]
 async fn farmland_is_trampled_unless_a_plugin_refuses() {
     for (id, left) in [(SEE, "dirt"), (STOP, "farmland")] {
-        let (instance, mut ann, _dir) = ann_with(id, "").await;
+        let (instance, mut ann, _dir) = ann_with(id).await;
         let got = trample(&instance, &mut ann).await;
         assert_eq!(
             got.contains(&"step minecraft:farmland".to_owned()),
@@ -120,7 +112,7 @@ async fn farmland_is_trampled_unless_a_plugin_refuses() {
 #[tokio::test]
 async fn a_sign_takes_the_text_that_the_answer_leaves() {
     for (id, want) in [(SEE, "typed"), (CHANGE, "ours"), (STOP, "")] {
-        let (instance, mut ann, _dir) = ann_with(id, "").await;
+        let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = Player::new(joined(&instance, "Bob").await);
         instance.command("give Ann oak_sign");
         ann.until(|p| p.own.at(36) == some("oak_sign", 1)).await;
@@ -139,17 +131,15 @@ async fn a_sign_takes_the_text_that_the_answer_leaves() {
 
 #[tokio::test]
 async fn experience_is_gained_as_the_answer_says() {
-    for scope in SCOPES {
-        for (id, total) in [(SEE, 10), (CHANGE, 3), (STOP, 0)] {
-            let (instance, mut ann, _dir) = ann_with(id, scope).await;
-            ann.client.say("experience").await.unwrap();
-            let got = told(&mut ann).await;
-            let has = ann.experience.map_or(0, |(_, total)| total);
-            assert_eq!(has, total, "{id} at {scope:?} {got:?}");
-            let heard = got.contains(&"experience 10 ExperienceCause::Plugin".to_owned());
-            assert_eq!(heard, id == SEE, "{got:?}");
-            instance.shutdown().await;
-        }
+    for (id, total) in [(SEE, 10), (CHANGE, 3), (STOP, 0)] {
+        let (instance, mut ann, _dir) = ann_with(id).await;
+        ann.client.say("experience").await.unwrap();
+        let got = told(&mut ann).await;
+        let has = ann.experience.map_or(0, |(_, total)| total);
+        assert_eq!(has, total, "{id} {got:?}");
+        let heard = got.contains(&"experience 10 ExperienceCause::Plugin".to_owned());
+        assert_eq!(heard, id == SEE, "{got:?}");
+        instance.shutdown().await;
     }
 }
 
@@ -170,21 +160,19 @@ async fn switch(client: &mut TestClient) -> (Vec<i32>, Vec<String>) {
 
 #[tokio::test]
 async fn a_refused_switch_puts_the_client_back_on_the_old_slot() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with(SEE, scope).await;
-        let got = switch(&mut ann.client).await;
-        assert_eq!(got, (vec![], vec!["slot 1".to_owned()]), "{scope:?}");
-        instance.shutdown().await;
-        let (instance, mut ann, _dir) = ann_with(STOP, scope).await;
-        assert_eq!(switch(&mut ann.client).await.0, [0], "{scope:?}");
-        instance.shutdown().await;
-    }
+    let (instance, mut ann, _dir) = ann_with(SEE).await;
+    let got = switch(&mut ann.client).await;
+    assert_eq!(got, (vec![], vec!["slot 1".to_owned()]));
+    instance.shutdown().await;
+    let (instance, mut ann, _dir) = ann_with(STOP).await;
+    assert_eq!(switch(&mut ann.client).await.0, [0]);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn others_see_no_swing_that_a_plugin_refuses() {
     for (id, swings) in [(SEE, true), (STOP, false)] {
-        let (instance, mut ann, _dir) = ann_with(id, "").await;
+        let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = joined(&instance, "Bob").await;
         bob.others_for(Duration::from_millis(500)).await.unwrap();
         ann.client.swing().await.unwrap();

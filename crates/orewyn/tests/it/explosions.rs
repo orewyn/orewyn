@@ -107,7 +107,7 @@ async fn tnt_that_may_not_explode_stays() {
 async fn a_plugin_keeps_blocks_from_an_explosion() {
     logs::capture();
     // `test:hands` cancels explosions of blocks at x < 0.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("dirt"))
         .await

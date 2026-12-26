@@ -37,8 +37,9 @@ pub struct TickFile {
     pub workers: u32,
     /// Threads beside the tick that generate and light chunks. 0 is as many as the workers.
     pub generation_threads: u32,
-    /// Most rounds of queued contract calls in one tick.
-    pub max_call_rounds: u32,
+    /// Gone with region scope: only refused.
+    #[serde(skip_serializing)]
+    pub max_call_rounds: Option<crate::config::Gone>,
     /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
     pub random_tick_speed: u32,
 }
@@ -48,7 +49,7 @@ impl Default for TickFile {
         Self {
             workers: 0,
             generation_threads: 0,
-            max_call_rounds: 8,
+            max_call_rounds: None,
             random_tick_speed: 3,
         }
     }
@@ -67,8 +68,6 @@ pub struct RegionSettings {
     pub workers: u32,
     /// See [`TickFile::generation_threads`].
     pub generation_threads: u32,
-    /// See [`TickFile::max_call_rounds`].
-    pub max_call_rounds: u32,
     /// See [`TickFile::random_tick_speed`].
     pub random_tick_speed: u32,
 }
@@ -81,7 +80,6 @@ impl Default for RegionSettings {
             simulation_distance_chunks: 10,
             workers: 0,
             generation_threads: 0,
-            max_call_rounds: 8,
             random_tick_speed: 3,
         }
     }
@@ -113,8 +111,11 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
     if t.generation_threads > 256 {
         return Err(bad("tick.generation-threads", "must be at most 256"));
     }
-    if t.max_call_rounds == 0 {
-        return Err(bad("tick.max-call-rounds", "must be at least 1"));
+    if t.max_call_rounds.is_some() {
+        return Err(bad(
+            "tick.max-call-rounds",
+            crate::config::plugins::RUNS_ONCE,
+        ));
     }
     if t.random_tick_speed > 4096 {
         return Err(bad("tick.random-tick-speed", "must be at most 4096"));
@@ -125,7 +126,6 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
         simulation_distance_chunks: r.simulation_distance_chunks,
         workers: t.workers,
         generation_threads: t.generation_threads,
-        max_call_rounds: t.max_call_rounds,
         random_tick_speed: t.random_tick_speed,
     })
 }

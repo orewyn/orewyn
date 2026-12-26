@@ -1,13 +1,9 @@
-# The plugin of the host:entities tests, safe at every scope; the test runs it
-# at all three.
+# The plugin of the host:entities tests.
 [[plugin]]
 id = "test:entities"
 version = "0.0.1"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:display/write", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:worlds/read", "host:blocks/read"]

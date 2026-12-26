@@ -119,7 +119,6 @@ impl<D: Driver> Chain<'_, D> {
             let n = super::New {
                 event: r.event,
                 world: r.world,
-                region: r.region,
                 body: crate::kernel::events::wire::Body::Custom(r.payload),
                 reply: None,
             };

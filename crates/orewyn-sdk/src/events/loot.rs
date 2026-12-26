@@ -3,7 +3,7 @@
 use super::{Event, Raised};
 
 /// `orewyn:loot/load`: the loot tables are ready for edits, in the first tick and
-/// after each reload. Instance-scope plugins get it; react to it with
+/// after each reload. React to it with
 /// `#[orewyn::react("orewyn:loot/load")]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LootLoad;

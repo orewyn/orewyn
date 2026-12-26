@@ -3,7 +3,7 @@
 use super::{Event, Raised};
 
 /// `orewyn:recipe/load`: the recipes are ready for edits, in the first tick and after each
-/// reload. Instance-scope plugins get it; react to it with
+/// reload. React to it with
 /// `#[orewyn::react("orewyn:recipe/load")]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RecipeLoad;

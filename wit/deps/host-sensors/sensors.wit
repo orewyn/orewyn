@@ -10,7 +10,7 @@ interface query {
   /// Asks about many mobs in a world at once. `queries` is the bytes of a list of
   /// `orewyn_world::sensors::SenseQuery`; each names an entity that the plugin spawned.
   ///
-  /// The call returns a ticket. The answers arrive in the next tick as one bus message
+  /// The call returns a ticket. The answers arrive in the next tick as one message
   /// from `host:sensors` whose sequence number is the ticket and whose bytes are a list of
   /// `orewyn_world::sensors::SenseAnswer`. A plugin asks about at most 4096 mobs in a
   /// tick: a call that would pass it takes none and fails with an error that starts with

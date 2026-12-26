@@ -12,7 +12,7 @@ use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use crate::melee::duel;
 use common::building::{joined, providers, world};
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins::{self, Dir};
 use common::worlds::{join, seen};
 
@@ -48,23 +48,18 @@ async fn standing(instance: &Instance) -> TestClient {
 
 #[tokio::test]
 async fn knockback_of_a_hit_replaces_the_velocity() {
-    for scope in SCOPES {
-        let mut d = duel("test:changes-see", scope).await;
-        said(&mut d.bob, 500).await;
-        d.ann.attack(d.bob_seen).await.unwrap();
-        let got = said(&mut d.bob, 700).await;
-        assert!(
-            got.iter().any(|l| l.starts_with("push set ")),
-            "{scope} {got:?}"
-        );
-        d.instance.shutdown().await;
-    }
+    let mut d = duel("test:changes-see").await;
+    said(&mut d.bob, 500).await;
+    d.ann.attack(d.bob_seen).await.unwrap();
+    let got = said(&mut d.bob, 700).await;
+    assert!(got.iter().any(|l| l.starts_with("push set ")), "{got:?}");
+    d.instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_wind_burst_adds_to_the_velocity() {
     // The directory lives as long as the instance, which reloads what changes in it.
-    let dir = only("test:changes-see", "");
+    let dir = only("test:changes-see");
     let instance = started(&dir, "survival").await;
     let mut ann = standing(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
@@ -82,7 +77,7 @@ async fn a_wind_burst_adds_to_the_velocity() {
 
 #[tokio::test]
 async fn the_pull_of_a_fishing_rod_adds_to_the_velocity() {
-    let dir = only("test:changes-see", "");
+    let dir = only("test:changes-see");
     let instance = started(&dir, "survival").await;
     let (instance, mut ann, mut bob) = pool_on(instance).await;
     bob.move_to(4.5, 63.0, 0.5).await.unwrap();

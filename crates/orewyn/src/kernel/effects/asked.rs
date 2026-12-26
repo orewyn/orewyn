@@ -90,7 +90,6 @@ impl State {
             events.push(New {
                 event: CHANGE.to_owned(),
                 world,
-                region: self.parts.region_of(player).map(|(_, k)| *k),
                 body: Body::Effect(EffectCall {
                     player: self.handles.ensure(player),
                     change: change.clone(),

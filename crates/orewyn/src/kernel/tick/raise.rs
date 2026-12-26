@@ -56,23 +56,10 @@ impl State {
     /// What happened in the worlds, each with its region.
     fn world_events(&mut self) -> Vec<New> {
         let mut events = Vec::new();
-        for mut w in std::mem::take(&mut self.pending_events) {
-            // A player that left has its region from the raise; one that
-            // entered gets the region that this tick's map gave it.
-            if w.region.is_none() {
-                w.region = match (&w.entity, w.chunk) {
-                    (Some(e), _) => self.region_at_point(&w.world, e.position),
-                    (None, Some([x, z])) => {
-                        let middle = |c: i32| f64::from(c) * 16.0 + 8.0;
-                        self.region_at_point(&w.world, [middle(x), 0.0, middle(z)])
-                    }
-                    (None, None) => self.region_of_handle(w.player),
-                };
-            }
+        for w in std::mem::take(&mut self.pending_events) {
             events.push(New {
                 event: w.event.to_owned(),
                 world: w.world.clone(),
-                region: w.region,
                 body: Body::World(w),
                 reply: None,
             });
@@ -88,7 +75,6 @@ impl State {
             first.extend([LOOT_LOAD, RECIPE_LOAD, ADVANCEMENT_LOAD].map(|event| New {
                 event: event.to_owned(),
                 world: String::new(),
-                region: None,
                 body: Body::Custom(Vec::new()),
                 reply: None,
             }));
@@ -102,13 +88,9 @@ impl State {
                 .and_then(|e| self.members.get(&e))
                 .cloned()
                 .unwrap_or_default();
-            let region = entity
-                .and_then(|e| self.parts.region_of(e))
-                .map(|(_, k)| *k);
             first.push(New {
                 event: JOIN.to_owned(),
                 world,
-                region,
                 body: Body::Join(j),
                 reply: None,
             });
@@ -128,7 +110,6 @@ impl State {
             first.push(New {
                 event: LOGIN.to_owned(),
                 world: String::new(),
-                region: None,
                 body: Body::Login(info),
                 reply: Some(Reply::Login(l.reply)),
             });
@@ -138,7 +119,6 @@ impl State {
             first.push(New {
                 event: PING.to_owned(),
                 world: String::new(),
-                region: None,
                 body: Body::Ping(p.request),
                 reply: Some(Reply::Ping(p.reply)),
             });

@@ -17,8 +17,5 @@ version = "0.0.2"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world"]
-
 [plugin.permissions]
 request = ["host:instance/read", "host:schedule/timers"]

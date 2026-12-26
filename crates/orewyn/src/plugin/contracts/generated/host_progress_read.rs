@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("advancement", true), ("statistic", true)],
+    functions: &["advancement", "statistic"],
 };
 
 /// The contract `host:progress/read`.

@@ -454,20 +454,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-test-region-caller"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
-]
-
-[[package]]
-name = "orewyn-test-region-hooks"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
-]
-
-[[package]]
 name = "orewyn-test-regions"
 version = "0.0.2"
 dependencies = [
@@ -613,13 +599,6 @@ name = "orewyn-test-timers-idle"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
-]
-
-[[package]]
-name = "orewyn-test-unroutable"
-version = "0.0.2"
-dependencies = [
- "orewyn-shared",
 ]
 
 [[package]]

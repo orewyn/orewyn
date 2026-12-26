@@ -50,17 +50,17 @@ async fn a_run_leaves_a_log_without_the_info_lines_of_a_plugin_at_warn() {
     let plugins = stage(&[(
         "orewyn_test_worlds",
         &[
-            world("test:world-bus", "extension", &[], ""),
-            world("test:world-mover-arena", "extension", &[], ""),
+            world("test:world-counter", "extension", ""),
+            world("test:world-mover-arena", "extension", ""),
         ],
     )])
-    .set("test:world-bus", "log-level = \"warn\"");
+    .set("test:world-counter", "log-level = \"warn\"");
     let toml = config_text(&plugins, TWO_WORLDS);
     let printed = run(dir.path(), &toml, "").await;
     let file = std::fs::read_to_string(dir.path().join("logs/latest.log")).unwrap();
     for log in [&printed, &file] {
         assert!(log.contains("test:world-mover-arena started"), "{log}");
-        assert!(!log.contains("test:world-bus started"), "{log}");
+        assert!(!log.contains("test:world-counter started"), "{log}");
     }
     assert!(!file.contains('\u{1b}'), "no colour codes: {file}");
     for line in file.lines() {

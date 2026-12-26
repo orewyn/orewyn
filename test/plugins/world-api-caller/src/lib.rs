@@ -10,7 +10,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::world_api_caller::exports::orewyn::plugin::entry::{
-    Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest as Entry, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::world_api_caller::host::players::message;
 use orewyn_shared::guest::world_api_caller::host::types::handles::PlayerHandle;
@@ -51,7 +51,7 @@ impl Entry for Caller {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

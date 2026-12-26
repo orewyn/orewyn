@@ -10,7 +10,7 @@ mod worlds;
 use std::sync::Arc;
 
 use crate::kernel::{Sender, Worlds};
-use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::contracts::{ContractError, Handle};
 use wasmtime::component::{ComponentNamedList, ComponentType, Lift, LinkerInstance, Lower};
 
 use crate::plugin::host::bindings::host::types::handles::WorldHandle;
@@ -34,27 +34,19 @@ pub(super) fn id(h: Handle) -> Id {
     }
 }
 
-/// Who calls, and what the call may reach.
+/// Who calls, and what it calls on.
 pub(super) struct Call<'a> {
     worlds: &'a Worlds,
     caller: &'a Caller,
 }
 
 impl<'a> Call<'a> {
-    /// The worlds and the sender, when the handles of the call are in the caller's reach.
-    /// Every function asks here first.
-    pub(super) fn at<const N: usize>(
-        &self,
-        handles: [Id; N],
-    ) -> Result<(&'a Worlds, Sender<'a>), ContractError> {
-        let values = handles.map(|h| Value::Handle(handle(h)));
-        host_api::outside_region(self.worlds, self.caller, &values)?;
+    /// The worlds and the sender.
+    pub(super) fn by(&self) -> (&'a Worlds, Sender<'a>) {
         let by = Sender {
             plugin: &self.caller.plugin,
-            world: self.caller.world.as_deref(),
-            region: self.caller.region,
         };
-        Ok((self.worlds, by))
+        (self.worlds, by)
     }
 }
 

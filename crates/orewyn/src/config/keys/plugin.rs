@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "plugin-reload.enabled",
-        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and scopes in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
+        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and `worlds` lists in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
     },
     Key {
         name: "plugin-reload.poll-ms",
@@ -21,11 +21,11 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-reload.save-interval-ticks",
-        doc: "Ticks between two saves of each plugin copy that has a save hook. After a trap the new copy restores the last good save. At least 1.",
+        doc: "Ticks between two saves of each plugin that has a save hook. After a trap the new copy restores the last good save. At least 1.",
     },
     Key {
         name: "plugin-reload.state-max-mib",
-        doc: "Most MiB that the save hook of one plugin copy may return. A copy over the limit keeps its previous save, and a reload that needs it is rolled back.",
+        doc: "Most MiB that the save hook of one plugin may return. A plugin over the limit keeps its previous save, and a reload that needs it is rolled back.",
     },
     Key {
         name: "plugin-limits.soft-deadline-ms",
@@ -37,7 +37,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-limits.memory-mib",
-        doc: "Memory for each plugin copy, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
+        doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
         name: "plugin-limits.job-deadline-ms",
@@ -46,18 +46,6 @@ pub(super) const KEYS: &[Key] = &[
     Key {
         name: "plugin-limits.traps-before-disable",
         doc: "Traps before the host disables the plugin and the plugins that need it.",
-    },
-    Key {
-        name: "plugin-limits.max-copies",
-        doc: "Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit.",
-    },
-    Key {
-        name: "plugin-limits.bus-payload-bytes",
-        doc: "Largest payload of one message on the message bus, in bytes.",
-    },
-    Key {
-        name: "plugin-limits.bus-messages-per-tick",
-        doc: "Most bus messages that one plugin copy sends in one tick.",
     },
     Key {
         name: "plugin-limits.entities",

@@ -8,17 +8,16 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::columns::{Cache, Column, handles, padded_str};
+use orewyn_shared::guest::columns::{Cache, handles};
 use orewyn_shared::guest::state::Single;
 use orewyn_shared::guest::world_plugin::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
-use orewyn_shared::guest::world_plugin::host::bus::send as bus;
 use orewyn_shared::guest::world_plugin::host::log::log as host_log;
 use orewyn_shared::guest::world_plugin::host::players::message;
 use orewyn_shared::guest::world_plugin::host::types::handles::{PlayerHandle, WorldHandle};
 use orewyn_shared::guest::world_plugin::host::worlds::{manage, read};
-use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_shared::guest::world_plugin::orewyn::plugin::types::{Command, LogLine};
 use orewyn_shared::guest::world_plugin::orewyn::status::ping::SampleEntry;
 
 const ENTERED: &str = "orewyn:world/player-entered";
@@ -28,14 +27,11 @@ static STATE: Single<State> = Single::new();
 
 struct State {
     id: String,
-    world: String,
     counts: Vec<(String, u32)>,
     global: u32,
-    here: Vec<(PlayerHandle, String)>,
     waiting: Vec<PlayerHandle>,
     matches: Vec<Match>,
     next_match: u32,
-    traps: u32,
     cache: Cache,
 }
 
@@ -56,7 +52,6 @@ fn log(level: u8, text: &str) {
 impl Guest for Worlds {
     fn init(id: String) -> Result<Requirements, String> {
         let reads = match id.as_str() {
-            "test:world-profiles" | "test:world-rogue" => vec!["host:player/profile".to_string()],
             "test:world-sampler" => vec!["host:player/world".to_string()],
             _ => Vec::new(),
         };
@@ -67,17 +62,8 @@ impl Guest for Worlds {
         })
     }
 
-    fn start(context: ScopeContext) -> Result<(), String> {
-        STATE.with(new, |s| {
-            s.world = context.world_name.clone();
-            log(
-                2,
-                &format!(
-                    "{} started at {} scope in `{}`",
-                    s.id, context.scope, context.world_name
-                ),
-            );
-        });
+    fn start() -> Result<(), String> {
+        STATE.with(new, |s| log(2, &format!("{} started", s.id)));
         Ok(())
     }
 
@@ -89,14 +75,11 @@ impl Guest for Worlds {
 fn new() -> State {
     State {
         id: String::new(),
-        world: String::new(),
         counts: Vec::new(),
         global: 0,
-        here: Vec::new(),
         waiting: Vec::new(),
         matches: Vec::new(),
         next_match: 1,
-        traps: 0,
         cache: Cache::default(),
     }
 }
@@ -131,13 +114,8 @@ impl State {
         };
         let id = self.id.clone();
         match id.as_str() {
-            "test:world-counter" => self.counter(input, false),
-            "test:world-leaky" => self.counter(input, true),
-            "test:world-profiles" => self.profiles(input),
-            "test:world-rogue" => self.rogue(input, &mut out),
+            "test:world-counter" => self.counter(input),
             "test:world-sampler" => self.sampler(input, &mut out),
-            "test:world-bus" => self.bus(input),
-            "test:world-trapper" => self.trapper(input),
             "test:world-matchmaker" => self.matchmaker(input),
             other => {
                 if let Some(target) = other.strip_prefix("test:world-mover-") {
@@ -158,66 +136,21 @@ impl State {
         Ok(out)
     }
 
-    /// "N players have entered W" for each player that enters. Keyed by the
-    /// world of the event, so it gives the same answer at instance scope and
-    /// at world scope. The leaky one keeps a single counter.
-    fn counter(&mut self, input: &TickInput, leaky: bool) {
+    /// "N players have entered W" for each player that enters. One copy serves every
+    /// world, so it keeps a count for each.
+    fn counter(&mut self, input: &TickInput) {
         for e in input.events.iter().filter(|e| e.event == ENTERED) {
-            let n = if leaky {
-                self.global += 1;
-                self.global
-            } else {
-                let at = self.counts.iter().position(|(w, _)| *w == e.world_name);
-                let at = at.unwrap_or_else(|| {
-                    self.counts.push((e.world_name.clone(), 0));
-                    self.counts.len() - 1
-                });
-                self.counts[at].1 += 1;
-                self.counts[at].1
-            };
+            let at = self.counts.iter().position(|(w, _)| *w == e.world_name);
+            let at = at.unwrap_or_else(|| {
+                self.counts.push((e.world_name.clone(), 0));
+                self.counts.len() - 1
+            });
+            self.counts[at].1 += 1;
             tell(
                 e.player,
-                &format!("{n} players have entered {}", e.world_name),
+                &format!("{} players have entered {}", self.counts[at].1, e.world_name),
             );
         }
-    }
-
-    fn names(&mut self, input: &TickInput) -> Vec<String> {
-        let Some(q) = input.queries.first() else {
-            return Vec::new();
-        };
-        let col = &q.columns[0];
-        let data = self
-            .cache
-            .column(q.query.as_bytes(), col.data.clone(), col.unchanged)
-            .to_vec();
-        Column::new(&data, 32)
-            .rows()
-            .map(|row| padded_str(&row[16..]).to_string())
-            .collect()
-    }
-
-    /// Tells an entering player who is in the world, from the query rows.
-    fn profiles(&mut self, input: &TickInput) {
-        let names = self.names(input);
-        for e in input.events.iter().filter(|e| e.event == ENTERED) {
-            tell(e.player, &format!("here: {}", names.join(", ")));
-        }
-    }
-
-    /// Writes two rows when it got one, in the arena. The host must refuse it.
-    fn rogue(&mut self, input: &TickInput, out: &mut TickOutput) {
-        let rows = input.queries.first().map_or(0, |q| q.rows as usize);
-        let n = if self.world == "orewyn:arena" {
-            rows + 1
-        } else {
-            rows
-        };
-        out.writes.push(WriteColumn {
-            query: "players".to_string(),
-            component: "test:world-mark".to_string(),
-            data: vec![1u8; n * 4],
-        });
     }
 
     /// Puts "world: players" lines in the status sample, from `host:player/world`.
@@ -254,54 +187,6 @@ impl State {
             sample: Some(sample.clone()),
             ..nothing()
         });
-    }
-
-    /// On a join, sends a bus message to the copy in every other world. A
-    /// copy that receives messages tells its players what came.
-    // complexity: 25, from before the limit (#1446)
-    fn bus(&mut self, input: &TickInput) {
-        for e in &input.events {
-            if e.event == ENTERED {
-                self.here.push((e.player, e.world_name.clone()));
-                if e.other_world.is_empty() {
-                    let all = read::all().unwrap_or_default();
-                    for other in all.lines().filter(|w| *w != self.world) {
-                        if let Ok(h) = read::lookup(other) {
-                            let payload = format!("join in {}", self.world);
-                            if let Err(err) = bus::send(h, payload.as_bytes()) {
-                                log(3, &format!("bus send failed: {err}"));
-                            }
-                        }
-                    }
-                }
-            } else if e.event == LEFT {
-                self.here.retain(|(p, _)| {
-                    (p.slot, p.generation) != (e.player.slot, e.player.generation)
-                });
-            }
-        }
-        for m in &input.messages {
-            let text = format!(
-                "bus from {} seq {}: {}",
-                m.from_world,
-                m.seq,
-                core::str::from_utf8(&m.payload).unwrap_or("?")
-            );
-            for (p, _) in &self.here {
-                tell(*p, &text);
-            }
-        }
-    }
-
-    /// Traps in the arena when a player enters; the lobby copy tells the player it is alive.
-    fn trapper(&mut self, input: &TickInput) {
-        for e in input.events.iter().filter(|e| e.event == ENTERED) {
-            if self.world == "orewyn:arena" {
-                self.traps += 1;
-                core::arch::wasm32::unreachable();
-            }
-            tell(e.player, &format!("alive in {}", self.world));
-        }
     }
 
     /// Moves a player who joins to `orewyn:<target>`; with `second`, only the second to join.

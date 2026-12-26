@@ -22,12 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[
-        ("log", false),
-        ("measure", false),
-        ("open-span", false),
-        ("close-span", false),
-    ],
+    functions: &["log", "measure", "open-span", "close-span"],
 };
 
 /// The contract `host:telemetry/write`.

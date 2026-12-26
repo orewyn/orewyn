@@ -86,7 +86,7 @@ fn assert_health(got: &[Fought], expected: f32) {
 
 #[tokio::test]
 async fn sharpness_adds_damage() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 5).await;
     let (_, bob) = hit(&mut d).await;
     // 7 of the sword and 3 of Sharpness V.
@@ -96,7 +96,7 @@ async fn sharpness_adds_damage() {
 
 #[tokio::test]
 async fn protection_takes_damage_away() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
     // An elytra has no armour points, so only the enchantment counts: 10 of 25 parts.
     equip(&mut d, "Bob", CHEST, "elytra", PROTECTION, 10).await;

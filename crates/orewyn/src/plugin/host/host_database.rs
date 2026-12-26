@@ -62,8 +62,6 @@ fn submit(
     let caller = &data.caller;
     let ticket = worlds.reply_ticket(&Sender {
         plugin: &caller.plugin,
-        world: caller.world.as_deref(),
-        region: caller.region,
     })?;
     database.submit(queue, caller, ticket, bytes)?;
     Ok(Value::U64(ticket))

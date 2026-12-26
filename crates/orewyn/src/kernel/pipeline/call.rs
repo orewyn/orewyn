@@ -35,21 +35,13 @@ impl State {
             return Vec::new();
         };
         let id = slot.manifest.id.clone();
-        let world = slot.world.clone().unwrap_or_default();
-        let region = slot.region;
         let rows: BTreeMap<String, &[EntityId]> = slot
             .manifest
             .queries
             .keys()
             .map(|q| (q.clone(), slot.state.rows(q)))
             .collect();
-        let checked: Vec<Checked> = writes::check(
-            &slot.manifest,
-            slot.world.as_deref(),
-            &self.store,
-            &rows,
-            out.writes,
-        );
+        let checked: Vec<Checked> = writes::check(&slot.manifest, &self.store, &rows, out.writes);
         writes::apply(&mut self.store, &[checked]);
         let mut raised = Vec::new();
         for c in out.commands {
@@ -57,8 +49,7 @@ impl State {
                 Command::Log { level, message } => logs::line(&id, level, &message),
                 Command::Raise { event, payload } => raised.push(Raise {
                     event,
-                    world: world.clone(),
-                    region,
+                    world: String::new(),
                     payload,
                 }),
             }

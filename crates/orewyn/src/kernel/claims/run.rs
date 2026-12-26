@@ -63,10 +63,7 @@ impl State {
     ) -> Option<T> {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
-        let slot = self
-            .slots
-            .iter_mut()
-            .find(|s| s.on && s.world.is_none() && *s.id() == id);
+        let slot = self.slots.iter_mut().find(|s| s.on && *s.id() == id);
         let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
             return None;
         };

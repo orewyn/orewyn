@@ -34,7 +34,7 @@ A plugin call may take 250 ms in a test, where an instance stops it after `plugi
 
 ## Keep the players
 
-The worlds of a run are not saved, so the instance keeps no players, and `ctx.player_data`, `ctx.set_player_data` and `ctx.remove_player_data` answer `players are not kept`, as on such an instance. `.keep_players()` saves the default world (the first of `worlds`) with `vanilla:anvil` in a temporary folder, so the instance keeps its players ([ADR i1381](../../adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)). Values stay across `reload_at`. Each run of the scenario (without the reload, with it, and at each scope) starts with players who were never there.
+The worlds of a run are not saved, so the instance keeps no players, and `ctx.player_data`, `ctx.set_player_data` and `ctx.remove_player_data` answer `players are not kept`, as on such an instance. `.keep_players()` saves the default world (the first of `worlds`) with `vanilla:anvil` in a temporary folder, so the instance keeps its players ([ADR i1381](../../adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)). Values stay across `reload_at`. Each run of the scenario (without the reload and with it) starts with players who were never there.
 
 ```rust,ignore
 // crates/orewyn/tests/it/harness/players.rs
@@ -42,7 +42,6 @@ visits()
     .keep_players()
     // Between `set` and the reads that follow.
     .reload_at(7)
-    .at_every_declared_scope()
 ```
 
 ## Test a mob in the arena
@@ -62,7 +61,6 @@ Scenario::new()
     .console(2, "worm 8 64 0")
     // The time the worm has.
     .steps(80)
-    .at_every_declared_scope()
     .assert(|view| {
         let way = view.entities("alice");
         assert!(
@@ -74,17 +72,7 @@ Scenario::new()
 
 `view.reached(player, kind, target, distance)` is the first step at which the player saw an entity of that type (without `minecraft:`) within that many blocks of the target, or `None`: the time limit of the mob is the number of `steps`. `view.entities(player)` is every sighting, with its `step`, `kind` and position `at` (to a tenth of a block), for what a mob must never do, such as stand in a wall. A vanilla mob that goes to what a player holds needs the item first: `console(2, "give alice minecraft:carrot")`.
 
-A plugin mob that draws its randomness from the tick or its own number, as the worm does, walks the same way in every run. A vanilla mob does not: its choices differ from run to run, so assert where it gets to, and do not compare its way with `at_every_declared_scope` or `reload_at`. At region scope the harness moves the players apart and together, so a mob that goes to a player takes another way than at instance scope.
-
-## Scope comparison
-
-`.at_every_declared_scope()` runs the scenario at instance scope, then at each scope in the manifest's `[scaling] safe`, with regions forced to merge and split ([ADR 0091](../../adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). If the logs differ, the test fails, names both values and writes two replay files to `target/replays/`. Play one again with:
-
-```sh
-cargo orewyn test --replay target/replays/<test>-region.orewynrpl
-```
-
-The scope applies to every plugin of the package under test: put plugins that declare different scopes in separate packages. At region scope the harness places the players with client moves, thousands of blocks apart, so a plugin that checks how far a player moves sees those moves too.
+A plugin mob that draws its randomness from the tick or its own number, as the worm does, walks the same way in every run. A vanilla mob does not: its choices differ from run to run, so assert where it gets to, and do not compare its way with `reload_at`.
 
 ## Reload
 

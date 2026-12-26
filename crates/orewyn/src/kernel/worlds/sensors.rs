@@ -16,9 +16,6 @@ const MAX_BYTES: usize = 1 << 18;
 #[derive(Debug)]
 pub(crate) struct SenseBatch {
     pub plugin: String,
-    /// The world of the copy that asked; empty at instance scope.
-    pub from: String,
-    pub region: u64,
     /// The world of the mobs.
     pub world: String,
     pub ticket: u64,
@@ -77,8 +74,6 @@ impl Worlds {
         *books.asked.entry(by.plugin.to_owned()).or_default() += queries.len();
         books.batches.push(SenseBatch {
             plugin: by.plugin.to_owned(),
-            from: by.world.unwrap_or_default().to_owned(),
-            region: by.region,
             world,
             ticket,
             queries,
@@ -94,9 +89,7 @@ impl Worlds {
         };
         books.asked.clear();
         let mut batches = std::mem::take(&mut books.batches);
-        batches.sort_by(|a, b| {
-            (&a.plugin, &a.from, a.region, a.ticket).cmp(&(&b.plugin, &b.from, b.region, b.ticket))
-        });
+        batches.sort_by(|a, b| (&a.plugin, a.ticket).cmp(&(&b.plugin, b.ticket)));
         batches
     }
 }

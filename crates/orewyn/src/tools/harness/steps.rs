@@ -5,7 +5,6 @@ use tokio::sync::mpsc;
 
 use crate::tools::harness::client::{Command, Seen2, push, status};
 use crate::tools::harness::clock::Grid;
-use crate::tools::harness::config::ScopeKind;
 use crate::tools::harness::package::{self, Staged};
 use crate::tools::harness::scenario::{Action, Plan, Scripted};
 use crate::tools::harness::wait;
@@ -37,7 +36,6 @@ fn rewrite(staged: &Staged, step: u64) -> Result<(), String> {
 pub struct Steps<'a> {
     pub plan: &'a Plan,
     pub staged: &'a Staged,
-    pub scope: ScopeKind,
     pub senders: &'a [(String, mpsc::UnboundedSender<Command>)],
     pub log: &'a Seen2,
     pub grid: Grid,
@@ -66,9 +64,6 @@ impl Steps<'_> {
                         status(instance.local_addr()).await?,
                     ),
                 }
-            }
-            for (who, action) in crate::tools::harness::regions::moves(self.plan, self.scope, s) {
-                script_step(self.senders, s, &who, &[action]);
             }
             if self.plan.reload_at == Some(s) {
                 self.reload(instance, s).await?;

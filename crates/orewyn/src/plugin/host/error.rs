@@ -49,9 +49,9 @@ pub enum BootError {
     /// Plugins could fight over an event field.
     #[error("{0}plugins conflict; the conflict report above lists every one")]
     Conflicts(crate::plugin::Report),
-    /// The scope or the worlds of a plugin are not allowed.
+    /// The worlds of a plugin are not allowed.
     #[error("{0}")]
-    Scope(String),
+    Worlds(String),
     /// Wasmtime refused the engine configuration.
     #[error("the plugin engine: {0}")]
     Engine(String),

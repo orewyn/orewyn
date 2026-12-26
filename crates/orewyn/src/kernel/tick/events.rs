@@ -35,7 +35,6 @@ impl State {
                 New {
                     event: core.event,
                     world: core.world,
-                    region: core.region,
                     body: core.body,
                     reply: None,
                 }

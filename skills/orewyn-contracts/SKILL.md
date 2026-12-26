@@ -1,6 +1,6 @@
 ---
 name: orewyn-contracts
-description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, routable functions at world scope, and contracts that a whole cluster shares.
+description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, calls that name a world, and contracts that a whole cluster shares.
 ---
 Preview: this API changes before 0.7.3.
 
@@ -39,7 +39,7 @@ kind = "extension"
 
 ## Cluster scope
 
-For state that every game instance shares. The provider is a normal provider whose manifest has `roles = ["service"]`; it runs on the service instance. The caller does not use `orewyn::contract!` or `requires`: it lists `cluster-services = ["acme:greetings/greeter"]` under `[plugin.permissions]`, needs a `world-plugin` or `scoped-plugin` crate, calls `ctx.cluster_call(contract, function, &[Plain::..])` outside decide, and reads `&orewyn::cluster::Answer` in `#[orewyn::cluster_done]` in a later tick. No handles cross: name players by UUID. `ClusterError::Unavailable` did not run; `Lost` may have run, so repeat only what is safe twice. At most 256 KiB, 16 calls open.
+For state that every game instance shares. The provider is a normal provider whose manifest has `roles = ["service"]`; it runs on the service instance. The caller does not use `orewyn::contract!` or `requires`: it lists `cluster-services = ["acme:greetings/greeter"]` under `[plugin.permissions]`, needs a `world-plugin` or `stateful-world-plugin` crate, calls `ctx.cluster_call(contract, function, &[Plain::..])` outside decide, and reads `&orewyn::cluster::Answer` in `#[orewyn::cluster_done]` in a later tick. No handles cross: name players by UUID. `ClusterError::Unavailable` did not run; `Lost` may have run, so repeat only what is safe twice. At most 256 KiB, 16 calls open.
 
 ## Rules
 
@@ -47,7 +47,7 @@ For state that every game instance shares. The provider is a normal provider who
 - Handle the error as a value: `orewyn::contracts::call(...)` turns "unavailable" (provider off) and "busy" (the provider is in a call) into an `Error`; never unwrap it.
 - A plugin cannot both provide and require one contract: that is a cycle and the start stops.
 - Two contracts with the same interface name need `orewyn::contract!("...@1.0" as name)`.
-- At world scope a provider needs every function routable: a parameter that is a host handle of a world (`player-handle`, `world-handle`), so the call reaches the copy of that world. See `orewyn-scopes`.
+- A plugin runs once, so one copy of the provider answers for every world. A call whose first world or player handle is in a world where the provider is not enabled (`worlds`) returns unavailable.
 - Plugin-defined contracts register as exclusive today.
 
 ## Does not cover

@@ -1,17 +1,14 @@
-//! The life of worlds, copies and players in worlds: loading and unloading
-//! worlds, starting their copies, moving players, applying the changes that
-//! plugins asked for.
+//! The life of worlds and players in worlds: loading and unloading worlds,
+//! moving players, applying the changes that plugins asked for.
 
 mod fetch;
 mod requests;
 
 use crate::model::{PlayerCommand, WorldInfo};
 use crate::plugin::contracts::Handle;
-use crate::plugin::{Scope, WorldSelect};
 
 use crate::kernel::changes::pushed;
-use crate::kernel::plugin::{ScopeContext, WorldEvent};
-use crate::kernel::slot::PluginSlot;
+use crate::kernel::plugin::WorldEvent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::world_events;
@@ -23,74 +20,21 @@ pub const LEFT: &str = "orewyn:world/player-left";
 
 impl State {
     pub(crate) fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
-        // A player that leaves is still in the partition of the last tick.
-        let region = if event == LEFT {
-            self.region_of_handle(player)
-        } else {
-            None
-        };
         self.pending_events.push(WorldEvent {
             event,
             player,
             world: world.to_owned(),
-            region,
             other: other.to_owned(),
             entity: None,
             chunk: None,
         });
     }
 
-    /// Loads a world, then starts the copies of the plugins enabled in it.
+    /// Loads a world.
     pub(crate) fn load_world(&mut self, info: &WorldInfo, persistent: bool) {
         self.worlds.add_world(&info.id, info.spawn, persistent);
         self.load_values(&info.id);
         self.store.touch_layout();
-        let handle = self.handles.ensure_world(&info.id);
-        let context = ScopeContext {
-            scope: Scope::World,
-            world: info.id.clone(),
-            handle,
-            region: None,
-        };
-        let mut skipped = Vec::new();
-        for wp in self
-            .world_plugins
-            .iter()
-            .filter(|w| w.on && w.scope == Scope::World && w.select.selects(&info.id))
-        {
-            let copies = self.slots.iter().filter(|s| s.world.is_some()).count();
-            if copies >= self.cfg.max_copies {
-                skipped.push(wp.manifest.id.to_string());
-                continue;
-            }
-            match wp.factory.start(&context) {
-                Ok(instance) => {
-                    let mut slot = PluginSlot::new(wp.manifest.clone(), instance);
-                    slot.world = Some(info.id.clone());
-                    slot.select = WorldSelect::Patterns(vec![info.id.clone()]);
-                    let at = self.slots.partition_point(|s| {
-                        (s.id(), s.world.as_deref()) < (&wp.manifest.id, Some(info.id.as_str()))
-                    });
-                    self.slots.insert(at, slot);
-                }
-                Err(e) => {
-                    tracing::error!(
-                        plugin.id = %wp.manifest.id,
-                        minecraft.world.id = %info.id,
-                        exception.message = %e,
-                        "the copy did not start"
-                    );
-                }
-            }
-        }
-        if !skipped.is_empty() {
-            tracing::warn!(
-                minecraft.world.id = %info.id,
-                "`plugin-limits.max-copies` is {}; the world runs without a copy of {}",
-                self.cfg.max_copies,
-                skipped.join(", ")
-            );
-        }
         tracing::info!(
             minecraft.world.id = %info.id,
             minecraft.world.persistent = persistent,
@@ -124,18 +68,6 @@ impl State {
         self.set_world_component(entity, &world);
         let player = self.handles.ensure(entity);
         self.raise(ENTERED, player, &world, "");
-    }
-
-    /// The region that a message to `(world, key)` reaches, after this tick's merges.
-    pub(crate) fn absorbed_into(&self, world: &str, key: u64) -> u64 {
-        let mut at = key;
-        while let Some(next) = self.absorbed.get(&(world.to_owned(), at)) {
-            if *next == at {
-                break;
-            }
-            at = *next;
-        }
-        at
     }
 
     /// Puts a player at the spawn point of its world.

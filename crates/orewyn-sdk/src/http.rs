@@ -44,7 +44,7 @@
 pub use orewyn_shared::world::fetch::{MAX_ANSWER_BODY, MAX_SENT_BODY, Outgoing};
 pub use orewyn_shared::world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Request, Response};
 
-/// The name of the sender of an answer to a sent request among the bus messages.
+/// The name of the sender of an answer to a sent request among the host messages.
 pub(crate) const REPLY_SENDER: &str = "host:http/send";
 
 /// The number of a sent request, to match it with its answer.
@@ -68,7 +68,7 @@ pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
     }
 }
 
-/// The name of the sender of an HTTP request among the bus messages.
+/// The name of the sender of an HTTP request among the host messages.
 pub(crate) const SENDER: &str = "host:http";
 
 /// The number of a request, to answer it with.

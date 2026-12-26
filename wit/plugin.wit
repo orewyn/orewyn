@@ -49,17 +49,6 @@ interface types {
     raise(raise-event),
   }
 
-  /// What a copy learns once, when it starts. `scope` is `instance`, `world`
-  /// or `region`. At instance scope `world-name` is empty and `world-handle`
-  /// is not valid. `region-key` is the key of the region of a region copy,
-  /// and 0 at the other scopes. A copy that starts after a trap gets it again.
-  record scope-context {
-    scope: string,
-    world-name: string,
-    world-handle: world-handle,
-    region-key: u64,
-  }
-
   /// The entity of an entity event. `plugin` is the ID of the plugin that
   /// spawned it, or empty; `number` is that plugin's number for it.
   record entity-info {
@@ -120,11 +109,11 @@ interface types {
     experience: u32,
   }
 
-  /// A message from another copy of the same plugin.
+  /// An answer or a notice of the host: a due timer, or the reply to a
+  /// request that the plugin made.
   record message {
-    from-world: string,
-    /// The region key of the sending copy; 0 below region scope.
-    from-region: u64,
+    /// The host contract that sends it, such as `host:schedule/timers`.
+    sender: string,
     seq: u64,
     payload: list<u8>,
   }
@@ -287,9 +276,9 @@ interface types {
     decide: list<batch>,
     react: list<reaction>,
     apply: option<apply-request>,
-    /// The world events of the worlds the copy sees, in order.
+    /// The world events of the worlds where the plugin is enabled, in order.
     events: list<world-event>,
-    /// Bus messages sent in the last tick, sorted by source world, source region, then sequence.
+    /// The messages of the host since the last tick.
     messages: list<message>,
   }
 
@@ -311,15 +300,15 @@ interface types {
 
 /// The entry point of every plugin.
 interface entry {
-  use types.{requirements, scope-context, tick-input, tick-output};
+  use types.{requirements, tick-input, tick-output};
 
   /// Called once for each plugin copy. `id` is the plugin ID, so one package
   /// can supply many plugins.
   init: func(id: string) -> result<requirements, string>;
 
-  /// Called once for each copy, after `init`, with the scope context. A
-  /// copy started after a trap gets it again.
-  start: func(context: scope-context) -> result<_, string>;
+  /// Called once for each copy, after `init`. A copy started after a trap
+  /// gets it again.
+  start: func() -> result<_, string>;
 
   /// Called at most once each tick.
   tick: func(input: tick-input) -> result<tick-output, string>;
@@ -352,7 +341,6 @@ world world-plugin {
   import host:players/message@0.3.0;
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;
-  import host:bus/send@0.3.0;
   import host:schedule/timers@0.1.0;
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
@@ -411,20 +399,6 @@ world migrating-plugin {
   export orewyn:lifecycle/migrate@0.1.0;
 }
 
-/// A region-scope plugin that keeps state across merges and splits of
-/// regions. A plugin that does not export the hooks loses the in-memory
-/// state of a copy that is dropped.
-world region-plugin {
-  include world-plugin;
-  export host:scope/region-hooks@0.1.0;
-}
-
-/// A region-scope plugin that calls an instance-scope contract: a queued call.
-world region-caller {
-  include world-plugin;
-  import test:greeter/api@1.0.0;
-}
-
 world world-api-provider {
   include world-plugin;
   import host:entities/write@0.1.0;
@@ -437,16 +411,10 @@ world world-api-caller {
   import test:world-api/api@1.0.0;
 }
 
-world unroutable-provider {
+/// The world of the SDK's plugins that keep state for each world or section of
+/// chunks: they save and restore it across a hot reload or a trap.
+world stateful-world-plugin {
   include world-plugin;
-  export test:unroutable/api@1.0.0;
-}
-
-/// The world of the SDK's scoped plugins: a region-scope plugin that keeps
-/// its memory state across merges and splits (region hooks) and across a hot
-/// reload or a trap (save and restore).
-world scoped-plugin {
-  include region-plugin;
   export orewyn:lifecycle/state@0.1.0;
 }
 

@@ -349,7 +349,7 @@ A `Schem` file also holds the entities that are saved with their chunks and are 
 
 ## Run a plugin in each world
 
-See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
+See [plugins](plugins.md#worlds): `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
 
 ## Add a Nether world
 
