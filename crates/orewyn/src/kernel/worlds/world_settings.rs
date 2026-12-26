@@ -2,6 +2,7 @@
 //! rules, border and spawn point
 //! ([ADR-0367](../../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
+use crate::kernel::ticking::TickChange;
 use crate::model::Difficulty;
 use crate::model::time::WorldTime;
 use crate::plugin::contracts::Handle;
@@ -132,6 +133,15 @@ impl Worlds {
         mode: crate::model::GameMode,
     ) -> Result<(), String> {
         self.push(by, Op::DefaultGameMode(mode))
+    }
+
+    /// Asks to change the ticks of the instance, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub(crate) fn change_ticks(&self, by: &Sender<'_>, change: TickChange) -> Result<(), String> {
+        self.push(by, Op::Ticks(change))
     }
 
     /// Publishes the settings of a world.

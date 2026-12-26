@@ -106,7 +106,9 @@ impl State {
             let seed = self.chunks.get(&world).map_or(0, WorldChunks::seed);
             // With `vanilla:daylight` off, weather only fades to what was set.
             let natural = self.cfg.parts.on(crate::plugin::Part::Daylight);
-            let change = if ticked.insert(id.clone()) && natural {
+            let change = if self.ticking.stands() {
+                WeatherChange::default()
+            } else if ticked.insert(id.clone()) && natural {
                 let mut random = TickRandom::new(&[seed.cast_unsigned(), SALT, index, self.tick]);
                 let change = tick(&mut weather, &mut levels, &rules, &mut random);
                 self.weather.saved.insert(id, weather);

@@ -26,8 +26,7 @@ pub(in crate::plugin::manifest) fn visible(
         Some(name) => Err(ManifestError::Invalid {
             plugin: id.to_string(),
             reason: format!(
-                "the permission name `{}` has a character that is not visible ASCII",
-                name.escape_default()
+                "the permission name `{name}` has a character that is not visible ASCII"
             ),
         }),
     }

@@ -385,6 +385,7 @@ world world-plugin {
   import host:http/serve@0.1.0;
   import host:http/send@0.1.0;
   import host:instance/read@0.1.0;
+  import host:instance/manage@0.1.0;
   import host:views/read@0.1.0;
   import host:data/read@0.1.0;
   import host:data/write@0.1.0;

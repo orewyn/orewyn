@@ -38,8 +38,9 @@ impl State {
     /// Runs the ticks of the chunks that are within the simulation distance of a player, or
     /// that a ticket keeps ticking.
     pub(crate) fn tick_blocks(&mut self) {
-        // Frozen by a test: the clock of blocks stands still (`Pace::freeze_block_ticks`).
-        if !self.stats.pace().take_block_tick() {
+        // Frozen by a plugin or a test (`Pace::freeze_block_ticks`): the clock of blocks stands
+        // still. `ponytail:` a minecart that a player rides stands still too; vanilla moves it.
+        if self.ticking.stands() || !self.stats.pace().take_block_tick() {
             // After the chunks counted this tick, so what the actions of the tick scheduled is
             // due as many steps later as its delay says.
             self.chunks.values_mut().for_each(|c| c.ticks.skip());

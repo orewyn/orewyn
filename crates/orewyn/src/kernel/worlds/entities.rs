@@ -145,12 +145,9 @@ impl Worlds {
         let waits = q
             .ops
             .iter()
-            .any(|(_, op)| matches!(op, Op::Wake { plugin } if plugin == by.plugin));
+            .any(|(_, op)| matches!(op, Op::Wake(plugin) if plugin == by.plugin));
         if !waits {
-            let wake = Op::Wake {
-                plugin: by.plugin.to_owned(),
-            };
-            Self::push_locked(&mut q, by, wake);
+            Self::push_locked(&mut q, by, Op::Wake(by.plugin.to_owned()));
         }
         Ok(())
     }
