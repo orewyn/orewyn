@@ -14,4 +14,4 @@ A compass bound to a lodestone keeps its target in the `lodestone_tracker` compo
 
 ## Consequences
 
-A join packet waits for the kernel's next tick. A new kind of command before this one in the kernel's join ends the connection with a clear error.
+A join packet waits for the kernel's next tick, at most five seconds: the kernel may take a player much later, such as after a failover while a lease runs out, and a client gives up on a silent connection. A client that joined without the location learns it with its next respawn. A new kind of command before this one in the kernel's join ends the connection with a clear error.
