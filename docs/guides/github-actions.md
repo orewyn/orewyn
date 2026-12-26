@@ -21,7 +21,7 @@ The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-th
 
 A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs, so the build for the pull requests stays fresh while a full suite runs. `Result` runs in pull requests only.
 
-Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. A build that has grown past 16 GB is dropped, and main starts from nothing.
+Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state of the build before the last, which nothing reads: GitHub deletes the oldest caches of a repository past 10 GB. A build that has grown past 16 GB is dropped, and main starts from nothing.
 
 ## Before the repository is public
 
