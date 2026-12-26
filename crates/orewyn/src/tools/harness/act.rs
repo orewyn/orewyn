@@ -1,7 +1,9 @@
 //! What a simulated player does when the script says so.
 
 use crate::tools::testclient::TestClient;
-use crate::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use crate::tools::testclient::protocol::generated::types::{
+    BlockFace, InteractionHand, PlayerActionKind,
+};
 
 use crate::tools::harness::client::Pending;
 use crate::tools::harness::scenario::Action;
@@ -36,6 +38,10 @@ pub async fn act(
             Err(e) => Err(e),
         },
         Action::TypeSign(lines) => client.type_sign(&lines).await,
+        Action::UseItem(yaw, pitch) => {
+            let hand = InteractionHand::MainHand;
+            client.use_item(hand, (yaw, pitch), sequence).await
+        }
         Action::Swing => client.swing().await,
         Action::StartDig(x, y, z) => client.dig(dig, [x, y, z], BlockFace::Up, sequence).await,
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,
