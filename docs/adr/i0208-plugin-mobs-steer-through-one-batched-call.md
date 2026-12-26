@@ -4,7 +4,7 @@ Status: accepted. Reading mobs one call each is replaced by [ADR i1530](i1530-on
 
 ## Context
 
-[Milestone 0.3.2](../milestones/0.3.2.md) asks for `orewyn::mobs` and an example mob ([issue 208](https://github.com/orewyn/orewyn/issues/208)). A plugin already had goals and brains ([ADR i0205](i0205-goals-and-brains-run-in-the-mob-s-own-code.md)), paths and sensors, but no way to move a mob on physics ([ADR i0206](i0206-living-entities-on-physics.md)): it could only teleport it. The SDK gives capabilities, and cooper turns them into features.
+The [mob AI milestone](../milestones/mob-ai.md) asks for `orewyn::mobs` and an example mob ([issue 208](https://github.com/orewyn/orewyn/issues/208)). A plugin already had goals and brains ([ADR i0205](i0205-goals-and-brains-run-in-the-mob-s-own-code.md)), paths and sensors, but no way to move a mob on physics ([ADR i0206](i0206-living-entities-on-physics.md)): it could only teleport it. The SDK gives capabilities, and cooper turns them into features.
 
 ## Decision
 

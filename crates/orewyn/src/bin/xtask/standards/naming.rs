@@ -1,5 +1,4 @@
-//! The project's name is orewyn, in lower case everywhere
-//! ([ADR 0490](../../../docs/adr/0490-rename-the-project-to-orewyn.md)).
+//! The project's name is orewyn, in lower case everywhere.
 
 use std::fs;
 use std::path::Path;
@@ -7,11 +6,8 @@ use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
-/// The record of the rename and this check, which have to spell what is refused.
-const EXEMPT: [&str; 2] = [
-    "docs/adr/0490-rename-the-project-to-orewyn.md",
-    "crates/orewyn/src/bin/xtask/standards/naming.rs",
-];
+/// This check, which has to spell what is refused.
+const EXEMPT: [&str; 1] = ["crates/orewyn/src/bin/xtask/standards/naming.rs"];
 
 /// Reports each tracked file or path that holds the old name, or "orewyn"
 /// with a capital outside an identifier.

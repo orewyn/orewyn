@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[ADR i1169](i1169-storage-is-not-a-plugin-contract.md) takes `orewyn:world-storage/api` out of the WIT, because no plugin can use it. Three more engine contracts have the same gap, and the contracts freeze at 1.0 in [#298](https://github.com/orewyn/orewyn/issues/298). [#1175](https://github.com/orewyn/orewyn/issues/1175) asks what happens to them.
+[ADR i1169](i1169-storage-is-not-a-plugin-contract.md) takes `orewyn:world-storage/api` out of the WIT, because no plugin can use it. Three more engine contracts have the same gap, and the contracts freeze at the stable release in [#298](https://github.com/orewyn/orewyn/issues/298). [#1175](https://github.com/orewyn/orewyn/issues/1175) asks what happens to them.
 
 - `orewyn:lighting/api`: the instance binds only the lightings that are linked into it, and refuses to start when a world names another. The contract also no longer fits. It has one function, `light`, for a whole chunk. The kernel also calls `update` in the tick after block changes ([ADR 0550](0550-block-changes-update-light-with-queues.md)), and asks which changes matter to light and how much light a block takes. The contract has none of these.
 - `orewyn:world-upgrade/api`: the built-in storages call the built-in fixers through a typed trait. Nothing looks for another provider, and no config key names one.
@@ -12,8 +12,8 @@ Status: accepted
 
 ## Decision
 
-- All three contracts leave the WIT before the freeze ([#1178](https://github.com/orewyn/orewyn/issues/1178)). `orewyn:world-gen/api` is then the only engine contract that orewyn 1.0 promises to plugin authors.
-- The typed traits `Lighting`, `WorldUpgrader` and `ServiceStorage` stay as internal interfaces of the built-in providers. The SDK does not offer them, and they may change after 1.0.
+- All three contracts leave the WIT before the freeze ([#1178](https://github.com/orewyn/orewyn/issues/1178)). `orewyn:world-gen/api` is then the only engine contract that the stable release of orewyn promises to plugin authors.
+- The typed traits `Lighting`, `WorldUpgrader` and `ServiceStorage` stay as internal interfaces of the built-in providers. The SDK does not offer them, and they may change after the stable release.
 - A contract can come back in a minor version, together with the code that binds a plugin to it and a test plugin that provides it. A new engine contract follows the same rule.
 
 ## Alternatives

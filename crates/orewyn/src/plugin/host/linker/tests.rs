@@ -35,7 +35,7 @@ fn link(contract: &str, function: &str) -> Result<(), String> {
     let engine = HostEngine::new(1, Path::new("")).expect("an engine");
     let component = Component::new(engine.engine(), text).expect("compiles");
     let manifest = Manifest::parse(&format!(
-        "id = \"test:reader\"\nversion = \"1.0.0\"\nkind = \"extension\"\n[permissions]\nrequest = [\"{contract}\"]\n"
+        "id = \"test:reader\"\nversion = \"1.0.0\"\n[permissions]\nrequest = [\"{contract}\"]\n"
     ))
     .expect("a manifest");
     let handles = SharedHandles::new();

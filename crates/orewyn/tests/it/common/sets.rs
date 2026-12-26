@@ -27,7 +27,7 @@ pub fn requires(version: &str) -> String {
 
 pub fn provider(version: &str) -> String {
     format!(
-        "id = \"test:wasm-greeter\"\nversion = \"{version}\"\nkind = \"foundation\"\n\
+        "id = \"test:wasm-greeter\"\nversion = \"{version}\"\n\
          [permissions]\nrequest = [\"host:log/write\"]\n[provides]\n\"test:greeter/api\" = \"{version}\"\n"
     )
 }

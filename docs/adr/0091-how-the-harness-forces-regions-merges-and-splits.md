@@ -9,7 +9,7 @@ A region-safe declaration is true only if a plugin survives regions that merge a
 ## Decision
 
 - At region scope the harness places the scenario's players in sections far enough apart that the world has at least two regions, then moves them (with the neutral teleport of `orewyn-testclient`'s scripted behaviours) so that one merge and one split happen during the run.
-- It sets the 0.0.6 keys `regions.merge-buffer-sections` and a short `regions.split-delay-ticks` in the instance config, and nothing else.
+- It sets the parallel regions keys `regions.merge-buffer-sections` and a short `regions.split-delay-ticks` in the instance config, and nothing else.
 - The comparison runs on the observations of the scenario's own players, so the placement is the same at every scope.
 
 ## Consequences

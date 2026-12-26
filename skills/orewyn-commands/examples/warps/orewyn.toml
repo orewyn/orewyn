@@ -4,7 +4,6 @@
 [[plugin]]
 id = "acme:warps"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 # `host:display/write` answers the player, `host:clients/manage` moves them.

@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:placeholders"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [

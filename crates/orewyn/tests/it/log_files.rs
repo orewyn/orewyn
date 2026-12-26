@@ -50,8 +50,8 @@ async fn a_run_leaves_a_log_without_the_info_lines_of_a_plugin_at_warn() {
     let plugins = stage(&[(
         "orewyn_test_worlds",
         &[
-            world("test:world-counter", "extension", ""),
-            world("test:world-mover-arena", "extension", ""),
+            world("test:world-counter", ""),
+            world("test:world-mover-arena", ""),
         ],
     )])
     .set("test:world-counter", "log-level = \"warn\"");

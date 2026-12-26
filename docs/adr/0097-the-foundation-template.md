@@ -1,10 +1,10 @@
 # 0097. The foundation template
 
-Status: accepted
+Status: superseded by [i1706](i1706-one-kind-of-plugin.md)
 
 ## Context
 
-0.0.9 teaches a plugin that is a foundation and an extension ([ADR 0095](0095-the-plugin-kind-is-a-list.md)). The skills need a template that does it, and the commit checks need a plugin that exercises the kind rules in the integration tests.
+The agent skills milestone teaches a plugin that is a foundation and an extension ([ADR 0095](0095-the-plugin-kind-is-a-list.md)). The skills need a template that does it, and the commit checks need a plugin that exercises the kind rules in the integration tests.
 
 ## Decision
 

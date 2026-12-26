@@ -1,6 +1,6 @@
 # Redstone in parity mode
 
-`orewyn::vanilla::redstone` is the engine of the `vanilla:redstone` foundation. It is Tier 1
+`orewyn::vanilla::redstone` is the engine of the `vanilla:redstone` plugin. It is Tier 1
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
@@ -221,7 +221,7 @@ Rust hash map.
 ## Quasi-connectivity
 
 Doors read a second position, their other half. A piston is also powered by what would power the
-block above it. Droppers and dispensers (0.4.1) will use `has_quasi_signal`.
+block above it. Droppers and dispensers (pistons and minecarts milestone) will use `has_quasi_signal`.
 
 ## Note blocks, bells, copper bulbs and trapped chests
 

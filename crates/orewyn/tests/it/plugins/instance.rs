@@ -66,7 +66,7 @@ async fn a_plugin_reads_the_tick_time_and_facts_about_the_instance() {
 /// The manifest of `test:instance` at `version`.
 fn instance_manifest(version: &str) -> String {
     format!(
-        "id = \"test:instance\"\nversion = \"{version}\"\nkind = \"extension\"\n\
+        "id = \"test:instance\"\nversion = \"{version}\"\n\
          [permissions]\nrequest = [\"host:log/write\", \"host:instance/read\", \
          \"host:schedule/timers\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n"
     )

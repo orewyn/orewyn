@@ -1,6 +1,6 @@
 # Loot
 
-The module `orewyn::vanilla::loot` is the vanilla loot table engine (0.5.0). It has no plugin or kernel dependency, so block drops, chests, mobs, fishing, rewards and the `loot` command can all use it.
+The module `orewyn::vanilla::loot` is the vanilla loot table engine. It has no plugin or kernel dependency, so block drops, chests, mobs, fishing, rewards and the `loot` command can all use it.
 
 ## Data
 

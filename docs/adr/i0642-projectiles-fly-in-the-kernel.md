@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[Milestone 0.3.1](../milestones/0.3.1.md) asks for one projectile engine with a small definition for each kind, which mobs of later milestones use too ([issue 642](https://github.com/orewyn/orewyn/issues/642)). The prompt names `vanilla:physics` for the movement. A thrown thing does not move as a body that collides does: vanilla takes a line from where it is to where it would be and ends the flight at the first block or entity on it.
+The [combat milestone](../milestones/combat.md) asks for one projectile engine with a small definition for each kind, which mobs of later milestones use too ([issue 642](https://github.com/orewyn/orewyn/issues/642)). The prompt names `vanilla:physics` for the movement. A thrown thing does not move as a body that collides does: vanilla takes a line from where it is to where it would be and ends the flight at the first block or entity on it.
 
 ## Decision
 

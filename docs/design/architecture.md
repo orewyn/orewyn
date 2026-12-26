@@ -17,8 +17,8 @@ The core holds only what every game needs. [What the core is](core.md) says wher
 
 | Area | Core responsibility |
 |---|---|
-| Network | TCP listener (Java), framing, compression, encryption. After v1: UDP RakNet listener (Bedrock). |
-| Auth | Java: encrypted login and Mojang session check. Bedrock (after v1): Xbox Live login chain. Offline mode for development only. |
+| Network | TCP listener (Java), framing, compression, encryption. After the stable release: UDP RakNet listener (Bedrock). |
+| Auth | Java: encrypted login and Mojang session check. Bedrock (after the stable release): Xbox Live login chain. Offline mode for development only. |
 | Identity | One cluster identity for each player. A core contract links a Java account and a Bedrock account. |
 | Edge | Adapters, client view (entity IDs, sent chunks, keep-alives), routing. |
 | Registries | Block states, items, biomes, dimension types. Data comes from the vanilla data generator. |
@@ -36,9 +36,9 @@ Rules:
 
 The workspace has four crates: `orewyn` (the instance and the tools), `orewyn-sdk`, `orewyn-shared` and `orewyn-macros` ([ADR i0313](../adr/i0313-four-crates.md)). The names below with `::` are modules of `orewyn`.
 
-## Modules in 0.0.1
+## Modules of the protocol and status milestone
 
-In 0.0.1 there is one game instance with the edge inside it, one variant (Java 26.4.1) and no plugins.
+In that milestone there is one game instance with the edge inside it, one variant (Java 26.4.1) and no plugins.
 
 ```
 orewyn ──> orewyn::config
@@ -56,7 +56,7 @@ xtask (a binary of orewyn) ──> orewyn::config, orewyn::protocol (docs); sche
 - `orewyn::config` parses the TOML config into typed values.
 - `orewyn` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 
-## Modules added in 0.0.2
+## Modules added for instance plugins
 
 ```
 orewyn ──> orewyn::plugin::host ──> orewyn::kernel ──> orewyn::plugin::contracts
@@ -85,6 +85,6 @@ The edge queues what a client does and unparks the kernel thread, which applies 
 
 There is no global mutable state. The instance builds one read-only `Arc` context at start: settings, the session service client, status data, registry data, and the online player counter (an atomic). Each online login makes its own X25519 key pair ([ADR 0018](../adr/0018-login-key-exchange.md)).
 
-## The link between instances (0.6.0)
+## The link between instances
 
 `orewyn::net::link` carries opaque messages between two instances of a cluster: mTLS, version handshake, framing, limits and backpressure, plus the cluster certificates and the signed identity tokens. It knows no message meaning and depends on no other orewyn crate ([ADR 0193](../adr/0193-the-link-crate.md)). The internal protocol of the proxy (`orewyn::instance::protocol`, [ADR i0265](../adr/i0265-messages-on-the-link.md)) carries what the edge and the kernel exchange; the cluster services and the proxy pair put their messages on it. `orewyn` uses it for the `certs` command and for the links of the [instance modes](../adr/i0264-instance-modes.md): a proxy dials each game instance of its config, a game instance accepts links from proxies only, and a [service instance](../adr/i0274-service-instance-and-its-storage.md) accepts links from the game instances that dial it. A proxy runs the same edge as a standalone instance over the link, so the client view lives in the proxy ([ADR i0267](../adr/i0267-the-client-view-in-the-proxy.md)), one edge for each game instance, between which a connection [can move](../adr/i0268-switching-instances.md).

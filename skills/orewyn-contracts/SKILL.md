@@ -2,7 +2,7 @@
 name: orewyn-contracts
 description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, calls that name a world, and contracts that a whole cluster shares.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Define, provide and call a contract
 
@@ -31,7 +31,6 @@ orewyn::contract!("acme:greetings/greeter@1.0");
 [[plugin]]
 id = "acme:greetings-consumer"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.optional]
 "acme:greetings/greeter" = "^1"
@@ -52,4 +51,4 @@ For state that every game instance shares. The provider is a normal provider who
 
 ## Does not cover
 
-Engine contracts: `orewyn-foundation`. Tests: `orewyn-testing` (load the provider with `.sibling`). Docs: [contracts guide](../../docs/guides/sdk/contracts.md), [plugins design](../../docs/design/plugins.md).
+Engine contracts: `orewyn-provider`. Tests: `orewyn-testing` (load the provider with `.sibling`). Docs: [contracts guide](../../docs/guides/sdk/contracts.md), [plugins design](../../docs/design/plugins.md).

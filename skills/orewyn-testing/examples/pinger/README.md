@@ -1,6 +1,6 @@
-# extension template
+# plugin template
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 The smallest useful plugin. It shows one event handler with a Set decision (the MOTD), one shared component and one query.
 

@@ -11,7 +11,7 @@ The 1.18 surface rules were Java code (`SurfaceRuleData`). In 26.4.1 they are JS
 - `terrain::material::Loader` reads rules and conditions from the extracted JSON, with a hook for rule types owned by other modules (`ore_vein`). A datapack that adds a rule or condition type fails to load with a message that names the type.
 - The conditions (`biome`, `noise_threshold`, `vertical_gradient`, `y_above`, `water`, `temperature`, `steep`, `not`, `hole`, `above_preliminary_surface`, `stone_depth`) and `bandlands` implement the framework traits. Per-column and per-block caching follows vanilla's `LazyXZCondition` and `LazyYCondition` through the context counters.
 - The context reaches the world through one `SurfaceEnv`: the random state, the `MaterialSystem`, a biome lookup and a preliminary surface lookup. The chunk filling code supplies the two lookups, so this module knows nothing about chunks. `set_preliminary_surface` gives the context the chunk's prefilled values, as vanilla's `getMinSurfaceLevel` reads them.
-- `SimplexNoise` and `BiomeTemperature` (height adjusted temperature, the frozen modifier) are ported because `temperature` and the frozen ocean icebergs need them. Simplex noise for the End (0.1.2) is the same class.
+- `SimplexNoise` and `BiomeTemperature` (height adjusted temperature, the frozen modifier) are ported because `temperature` and the frozen ocean icebergs need them. Simplex noise for the End (the End milestone) is the same class.
 - The conditions' `possibleBiomes` shortcut (always true or always false when the chunk's biomes decide it) is not ported: it never changes a result.
 
 ## Consequences

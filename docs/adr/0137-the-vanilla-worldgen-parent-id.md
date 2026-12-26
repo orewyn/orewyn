@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.1.1 adds `vanilla:nether` beside `vanilla:overworld`, and 0.1.2 adds the End. Both milestones want one crate that generates every dimension, and an admin who can turn one generator off and keep the others. A plugin ID gets its parent from the text before its last `/`, and `vanilla:overworld` has none, while renaming it would break every config that names it.
+The Nether milestone adds `vanilla:nether` beside `vanilla:overworld`, and the End milestone adds the End. Both milestones want one crate that generates every dimension, and an admin who can turn one generator off and keep the others. A plugin ID gets its parent from the text before its last `/`, and `vanilla:overworld` has none, while renaming it would break every config that names it.
 
 ## Decision
 

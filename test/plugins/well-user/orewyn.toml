@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:well-user"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 # The commands of the SDK reply through it.

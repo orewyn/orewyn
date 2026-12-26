@@ -1,6 +1,6 @@
 # Run orewyn
 
-This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not version 1.0.0: a client walks around a flat world, or a vanilla overworld, with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, and only a few animals act yet.
+This guide takes a fresh clone to a running instance that a Minecraft client can join. What you get is an **early preview**, not the stable release: a client walks around a flat world, or a vanilla overworld, with other players, breaks and places blocks, uses an inventory, chests, crafting and furnaces, chats and runs commands, and plugins run. Mobs spawn, and only a few animals act yet.
 
 ## What you need
 
@@ -57,7 +57,7 @@ An instance with one vanilla overworld uses about 30 MB before a player joins, a
 MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/orewyn
 ```
 
-to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory-010)).
+to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory)).
 
 ## Plugins
 
@@ -133,8 +133,8 @@ In survival and creative mode, a compass used on a lodestone binds one compass o
 - Every vanilla structure places its blocks, and the mobs of its templates, such as villagers, iron golems and the animals of a village, appear with their new chunk; most of them stand still, as [other vanilla mobs](../design/ai.md#vanilla-mobs) do. The mobs that vanilla spawns from code, such as evokers, witches and elder guardians, do not appear, and there is no dragon fight.
 - Block entities are sent with their data, but nothing runs a trial spawner or a gateway yet, a structure's chest, barrel or dispenser is filled from its loot table when it is first opened or broken (treasure maps stay blank), and a block that a player or plugin places gets no block entity until something is written to it (a hopper, beacon, conduit, spawner, beehive, bee nest, test block and test instance block do).
 - A thunderstorm strikes lightning and lets monsters spawn by day ([weather](../design/world-rules.md#weather)). A strike harms players, and changes or removes mobs and things as vanilla does.
-- Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds-010)). Loading saved chunks costs far less. [`pregenerate`](worlds.md#generate-a-world-ahead-of-its-players) makes the terrain before players arrive.
-- A save runs inside a tick, so a tick with many changed chunks to save is long ([measurements](../design/performance.md#saving-010)).
+- Generating new terrain is slower than vanilla. While many players enter new terrain at once, chunks arrive late and ticks can pass 50 ms ([measurements](../design/performance.md#worlds)). Loading saved chunks costs far less. [`pregenerate`](worlds.md#generate-a-world-ahead-of-its-players) makes the terrain before players arrive.
+- A save runs inside a tick, so a tick with many changed chunks to save is long ([measurements](../design/performance.md#saving)).
 
 ## Check with a real client
 

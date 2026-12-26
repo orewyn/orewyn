@@ -4,7 +4,7 @@ Status: superseded by i1583
 
 ## Context
 
-[ADR 0034](0034-worlds-as-store-partitions.md) made each world a logical partition of one store: membership maps, not separate stores. 0.0.6 splits a world into regions.
+[ADR 0034](0034-worlds-as-store-partitions.md) made each world a logical partition of one store: membership maps, not separate stores. The parallel regions milestone splits a world into regions.
 
 ## Decision
 

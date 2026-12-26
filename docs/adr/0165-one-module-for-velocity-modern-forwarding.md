@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-orewyn accepts players from a Velocity proxy, and the orewyn proxy of 0.6 will send players to Paper the same way. The payload layout is not in the Velocity documentation. Velocity is GPL-3.0 and orewyn is MIT.
+orewyn accepts players from a Velocity proxy, and the orewyn proxy of the proxy and clusters milestones will send players to Paper the same way. The payload layout is not in the Velocity documentation. Velocity is GPL-3.0 and orewyn is MIT.
 
 ## Decision
 

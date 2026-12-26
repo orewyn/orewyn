@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Plugins must add and change loot tables ([milestone 0.5.0](../milestones/0.5.0.md)). There are over a thousand tables, a change must survive a plugin's hot reload without piling up, and two plugins often add to one table. A decision of an event names fields with fixed merge rules; a table is a tree, and none of those rules fits it.
+Plugins must add and change loot tables ([loot and stations milestone](../milestones/loot-and-stations.md)). There are over a thousand tables, a change must survive a plugin's hot reload without piling up, and two plugins often add to one table. A decision of an event names fields with fixed merge rules; a table is a tree, and none of those rules fits it.
 
 ## Decision
 

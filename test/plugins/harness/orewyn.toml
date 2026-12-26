@@ -4,7 +4,6 @@
 [[plugin]]
 id = "test:harness"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

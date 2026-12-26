@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Decide must have no side effects, but plugins may need to read through a contract, and the 0.0.2 test plugin calls `test:greeter/api` from its status handler.
+Decide must have no side effects, but plugins may need to read through a contract, and the test plugin of the instance plugins milestone calls `test:greeter/api` from its status handler.
 
 ## Decision
 
@@ -12,4 +12,4 @@ In a decide call, host imports that write state or raise events return an error.
 
 ## Consequences
 
-Side effects in Decide are not possible, so Decide can run in parallel in 0.0.6. A contract author must mark functions, and a wrong mark is a bug in the contract.
+Side effects in Decide are not possible, so Decide can run in parallel in the parallel regions milestone. A contract author must mark functions, and a wrong mark is a bug in the contract.

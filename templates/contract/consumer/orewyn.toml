@@ -1,7 +1,6 @@
 [[plugin]]
 id = "acme:template-consumer"
 version = "0.1.0"
-kind = "extension"
 
 # `optional`: the plugin loads when the provider is missing or off, and
 # every call then returns an error. Use `requires` when it cannot work without it.

@@ -167,7 +167,7 @@ cargo xtask behaviour-record --accept-eula
 
 ## `loot`
 
-Purpose: the vanilla loot table engine of milestone 0.5.0 ([loot](../../../../docs/design/loot.md)): it reads the loot tables of `data/vanilla/<version>/` and produces the stacks the Java server produces for the same seed.
+Purpose: the vanilla loot table engine of the [loot and stations milestone](../../../../docs/milestones/loot-and-stations.md) ([loot](../../../../docs/design/loot.md)): it reads the loot tables of `data/vanilla/<version>/` and produces the stacks the Java server produces for the same seed.
 
 Public API:
 
@@ -214,8 +214,8 @@ The target of twice Java is met only by one of the four. A roll allocates only f
 
 Not built yet; each waits for a milestone that is not finished:
 
-- Entity drops (0.3.x mobs), and moving the fixed drop, barter and trade lists to tables.
-- Fishing (0.3.0), with `in_open_water` and luck.
+- Entity drops (entities and mobs milestones), and moving the fixed drop, barter and trade lists to tables.
+- Fishing (entities milestone), with `in_open_water` and luck.
 - Saving the random sequences in the world.
 - A `loot` scenario in `bench/`.
 - Conditions and functions that no vanilla 26.4.1 table uses (time and weather checks, lore, attributes and so on) are load errors; datapacks are out of scope.
@@ -236,7 +236,7 @@ Public API:
 
 Randomness comes from an `orewyn::vanilla::worldgen::random::RandomSource` that the caller seeds. The temperature of a biome is `orewyn::vanilla::worldgen::biome::BiomeTemperature`.
 
-Not here: the day cycle and the `time` command (0.2.4), commands, and applying any decision to blocks, entities or players.
+Not here: the day cycle and the `time` command (chat and commands milestone), commands, and applying any decision to blocks, entities or players.
 
 Tests: unit tests for each rule, and `tests/vanilla_reference.rs`, which compares the game rule table, the sleeper count and a border trace with what the vanilla classes said. `crates/orewyn/java/WorldRulesOracle.java` records `tests/rules/data/`; its header has the command ([ADR 0133](../../../../docs/adr/0133-recorded-vanilla-results-as-test-data.md)).
 

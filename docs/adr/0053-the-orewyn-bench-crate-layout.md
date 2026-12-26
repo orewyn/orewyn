@@ -4,7 +4,7 @@ Status: accepted (the owner approved the layout on 2026-12-20)
 
 ## Context
 
-Milestone 0.0.5 adds a benchmark tool: simulated players that drive a real instance over the real protocol, scripted behaviours, growth-curve fits and a regression gate. The tool must not learn Java packet types, so that [ADR 0006](0006-one-protocol-variant-behind-the-edge.md) holds.
+The benchmark tool milestone adds a benchmark tool: simulated players that drive a real instance over the real protocol, scripted behaviours, growth-curve fits and a regression gate. The tool must not learn Java packet types, so that [ADR 0006](0006-one-protocol-variant-behind-the-edge.md) holds.
 
 ## Decision
 

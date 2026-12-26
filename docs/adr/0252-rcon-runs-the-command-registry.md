@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.7.0 needs RCON with the vanilla protocol. The command registry ([ADR 0206](0206-one-command-registry.md)) runs on the kernel thread and already takes the lines of standard input.
+The operations milestone needs RCON with the vanilla protocol. The command registry ([ADR 0206](0206-one-command-registry.md)) runs on the kernel thread and already takes the lines of standard input.
 
 ## Decision
 

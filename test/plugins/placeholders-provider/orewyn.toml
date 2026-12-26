@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:economy"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [

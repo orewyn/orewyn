@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.8.2 stores large worlds in [Linear](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) region files: the chunk NBT of a region in one zstd-compressed file. The author's `linearv2` branch (checked on 2026-12-23) has two layouts. Version 1 (and 2, read the same way) is one stream for the whole region. The second layout, which its `LINEARv2.md` calls version 2 and its code numbers 3, splits the region into a grid of buckets, each compressed and hashed on its own.
+The Linear milestone stores large worlds in [Linear](https://github.com/xymb-endcrystalme/LinearRegionFileFormatTools) region files: the chunk NBT of a region in one zstd-compressed file. The author's `linearv2` branch (checked on 2026-12-23) has two layouts. Version 1 (and 2, read the same way) is one stream for the whole region. The second layout, which its `LINEARv2.md` calls version 2 and its code numbers 3, splits the region into a grid of buckets, each compressed and hashed on its own.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.2.3 grows crops and trees, spreads grass and vines, decays leaves, melts ice and ages copper. [ADR 0281](0281-scheduled-and-random-ticks.md) gives the ticks; no block used them.
+The fluids and portals milestone grows crops and trees, spreads grass and vines, decays leaves, melts ice and ages copper. [ADR 0281](0281-scheduled-and-random-ticks.md) gives the ticks; no block used them.
 
 ## Decision
 

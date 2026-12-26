@@ -23,7 +23,7 @@ fn skill_in(root: &std::path::Path, name: &str, text: &str) -> Skill {
 }
 
 const GOOD: &str =
-    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API changes before 0.7.3.\n";
+    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API can still change.\n";
 
 #[test]
 fn a_name_that_differs_from_the_folder_and_a_long_description_fail() {
@@ -203,7 +203,7 @@ fn an_orewyn_path_that_does_not_exist_fails() {
 #[test]
 fn a_manifest_block_with_an_unknown_key_fails() {
     let block = "```toml manifest\n[[plugin]]\nid = \"acme:demo\"\nversion = \"0.1.0\"\n\
-                 kind = \"extension\"\ncolour = \"red\"\n```";
+                 version = \"1\"\ncolour = \"red\"\n```";
     let problems = compile_problems("key", block);
     assert!(
         problems

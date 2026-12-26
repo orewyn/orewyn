@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn a_plugin_of_two_packages_has_one_config_table() {
-        let manifest = "id = \"test:twice\"\nversion = \"0.1.0\"\nkind = \"extension\"\n";
+        let manifest = "id = \"test:twice\"\nversion = \"0.1.0\"\n";
         let wasm = crate::plugin::wasm_with_manifests(b"\0asm\x01\0\0\0", manifest);
         let path = std::env::temp_dir().join(format!("orewyn-twice-{}.wasm", std::process::id()));
         fs::write(&path, wasm).unwrap();

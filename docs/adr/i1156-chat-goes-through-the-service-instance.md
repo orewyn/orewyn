@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Chat has to reach the whole cluster ([milestone 0.6.2](../milestones/0.6.2.md)). The prompt puts it in a plugin with the `proxy` role. A proxy plugin does not see chat: `orewyn:player/chat` is an event of the game instance, and a proxy has no way to say a line to the players of other proxies.
+Chat has to reach the whole cluster ([cluster services milestone](../milestones/cluster-services.md)). The prompt puts it in a plugin with the `proxy` role. A proxy plugin does not see chat: `orewyn:player/chat` is an event of the game instance, and a proxy has no way to say a line to the players of other proxies.
 
 ## Decision
 

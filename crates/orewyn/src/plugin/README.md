@@ -13,10 +13,10 @@ Notes: fuzz targets for the manifest and the section are in `fuzz/` (`cargo +nig
 
 Must not depend on: `orewyn::protocol`, Wasmtime.
 
-Since 0.0.3: `WorldSelect` and the world pattern rules, and the events `orewyn:world/player-entered` and `orewyn:world/player-left`.
+`WorldSelect` and the world pattern rules, and the events `orewyn:world/player-entered` and `orewyn:world/player-left`.
 
-Since 0.0.4: `Band`, the sidecar event definitions (`EventDef`, `parse_sidecar`, `host_events`), `EventSub` with decision kinds, `[events.defines]` for plugin-defined events, and `conflict_report` (`Report`, `Problem`). `field_conflicts` no longer checks events; the report does.
+`Band`, the sidecar event definitions (`EventDef`, `parse_sidecar`, `host_events`), `EventSub` with decision kinds, `[events.defines]` for plugin-defined events, and `conflict_report` (`Report`, `Problem`). `field_conflicts` no longer checks events; the report does.
 
-Since 0.0.6: the host component `host:player/position`.
+The host component `host:player/position`.
 
-Since 0.0.7: component schema versions in the manifest (`components.<id>.version`, `migrates-from`), `read-versions` on a query and `dropped-components` ([ADR 0080](../../../../docs/adr/0080-component-versions-and-the-reader-rule.md)).
+Component schema versions in the manifest (`components.<id>.version`, `migrates-from`), `read-versions` on a query and `dropped-components` ([ADR 0080](../../../../docs/adr/0080-component-versions-and-the-reader-rule.md)).

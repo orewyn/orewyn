@@ -1,6 +1,6 @@
 # AI
 
-Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (milestone 0.3.2, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits, sheep and zombies run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
+Status: pathfinding with its host service for plugins, the movement of mobs that walk ([ADR i0206](../adr/i0206-living-entities-on-physics.md)), the goal selector and brain, the spawn cycle, with plugins' spawn rules, and the animals of newly generated chunks are built (the mob AI milestone, in part). The sensors of living entities and players have their host service. `orewyn::mobs` and the mob template are built ([ADR i0208](../adr/i0208-plugin-mobs-steer-through-one-batched-call.md)). Cows, mooshrooms, pigs, rabbits, sheep and zombies run goals ([vanilla mobs](#vanilla-mobs)); no vanilla mob runs a brain yet.
 
 ## Pathfinding
 
@@ -87,7 +87,7 @@ Differences from vanilla, all where vanilla's answer is not fixed:
 - Behaviours of one priority in different activities start in the order the activities were added. Vanilla walks a hash map there.
 - Random numbers come from the mob's seeded source, not from the world's. A shuffled gate has vanilla's odds, not its draws.
 
-Sensors that look at the world, and the memories of vanilla's mobs, come with the mobs (0.3.3 and later).
+Sensors that look at the world, and the memories of vanilla's mobs, come with the mobs (passive mobs milestone and later).
 
 ### Cost
 
@@ -335,4 +335,4 @@ Decided in [ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md) and [
 | Movement, sensors of the world, paths, spawning | The kernel side; third-party mobs reach it through `orewyn::mobs` of the SDK |
 | Behaviours that vanilla mobs share: breeding, growth, taming, following, panic, leashing, anger | The module `mobs::behaviour` of the vanilla module, native; it names no mob |
 | One vanilla mob | A module of `mobs` in the vanilla module, native, with its own ID `vanilla:mobs/<name>` |
-| A third-party mob | A WebAssembly extension |
+| A third-party mob | A WebAssembly plugin |

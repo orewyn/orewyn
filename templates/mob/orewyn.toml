@@ -4,7 +4,6 @@
 [[plugin]]
 id = "acme:template"
 version = "0.1.0"
-kind = "extension"
 
 # Spawn and move the worms, tell their owners about them, read where they are, ask what they see and how to get there.
 [plugin.permissions]

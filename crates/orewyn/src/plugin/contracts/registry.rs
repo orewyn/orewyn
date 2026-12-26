@@ -18,7 +18,7 @@ pub struct ContractInfo {
     pub version: &'static str,
     /// One provider (`true`) or all providers (`false`).
     pub exclusive: bool,
-    /// Marked `orewyn:contract engine`: the core defines it and a foundation implements it.
+    /// Marked `orewyn:contract engine`: the core defines it and a plugin implements it.
     pub engine: bool,
     /// The functions of the contract.
     pub functions: &'static [&'static str],

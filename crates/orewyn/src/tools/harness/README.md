@@ -5,7 +5,7 @@
 
 # orewyn::test
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 The test harness for orewyn plugins. A test starts a real core with real plugins in one process, connects simulated players on the real protocol, and asserts on what they saw. It is not a mock of the host.
 

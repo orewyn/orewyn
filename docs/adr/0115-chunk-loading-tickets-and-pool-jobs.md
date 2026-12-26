@@ -4,7 +4,7 @@ Status: accepted (how the kernel finds the work of a tick is changed by [0160](0
 
 ## Context
 
-0.1.0 track A loads chunks around players. [ADR 0107](0107-the-world-engine-contracts.md) gives the three providers; this decides how the kernel drives them. Pool jobs were deferred by 0.0.6 until a real job existed ([ADR 0074](0074-no-copy-sharing-and-no-job-api.md)).
+Track A of the overworld milestone loads chunks around players. [ADR 0107](0107-the-world-engine-contracts.md) gives the three providers; this decides how the kernel drives them. Pool jobs were deferred by the parallel regions milestone until a real job existed ([ADR 0074](0074-no-copy-sharing-and-no-job-api.md)).
 
 ## Decision
 

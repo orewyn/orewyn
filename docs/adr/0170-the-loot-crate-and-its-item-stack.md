@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.5.0 asks for a loot crate with no plugin or kernel dependency, which block drops, chests, mobs, fishing and later rewards use. The item stack type of the inventories (0.2.2) is being built at the same time.
+The loot and stations milestone asks for a loot crate with no plugin or kernel dependency, which block drops, chests, mobs, fishing and later rewards use. The item stack type of the inventories (inventories milestone) is being built at the same time.
 
 ## Decision
 

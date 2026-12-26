@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:facts"
 version = "0.0.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
