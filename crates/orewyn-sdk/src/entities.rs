@@ -25,6 +25,8 @@ mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
 #[cfg(orewyn_worlds)]
+mod mob;
+#[cfg(orewyn_worlds)]
 mod transform;
 
 #[cfg(orewyn_worlds)]
@@ -50,7 +52,7 @@ mod calls {
         pub rotation: [f32; 2],
     }
 
-    fn pose([x, y, z]: [f64; 3], [yaw, pitch]: [f32; 2]) -> String {
+    pub(super) fn pose([x, y, z]: [f64; 3], [yaw, pitch]: [f32; 2]) -> String {
         format!("{x} {y} {z} {yaw} {pitch}")
     }
 

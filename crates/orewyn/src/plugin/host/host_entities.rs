@@ -2,6 +2,7 @@
 //! plugin spawns ([ADR i0194](../../../docs/adr/i0194-plugin-entities.md)).
 //! What a plugin gives is checked here, before it reaches the kernel.
 
+use crate::kernel::entities::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::{EntityChange, EntityView, Hide, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
@@ -14,6 +15,7 @@ use crate::plugin::host::host_npcs::{Pose, pose};
 
 pub(crate) mod describe;
 mod drive;
+mod mob;
 mod restore;
 
 /// The type of an entity that a plugin may spawn, without `minecraft:`.
@@ -25,6 +27,15 @@ fn kind(name: &str) -> Result<String, ContractError> {
         )));
     }
     Ok(name.to_owned())
+}
+
+/// The type of a mob with a body: one that lives.
+fn living_kind(name: &str) -> Result<String, ContractError> {
+    let name = kind(name)?;
+    if living_size(&name).is_none() {
+        return Err(failed(format!("`{name}` is not a mob")));
+    }
+    Ok(name)
 }
 
 fn place(text: &str) -> Result<Pose, ContractError> {
@@ -68,6 +79,29 @@ fn change(
                     kind,
                     position,
                     rotation,
+                    body: None,
+                },
+            )
+        }
+        (
+            "spawn-mob",
+            [
+                Value::U32(number),
+                Value::Str(name),
+                Value::Str(at),
+                Value::Str(body),
+            ],
+        ) => {
+            let (position, rotation, _) = place(at)?;
+            let kind = living_kind(name)?;
+            let body = Some(mob::body(body)?);
+            (
+                *number,
+                EntityChange::Spawn {
+                    kind,
+                    position,
+                    rotation,
+                    body,
                 },
             )
         }

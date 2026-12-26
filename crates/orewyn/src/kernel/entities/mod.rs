@@ -11,6 +11,7 @@
 
 mod anger;
 mod apply;
+mod body;
 mod breeding;
 mod bucket;
 mod clicks;
@@ -58,6 +59,7 @@ use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
+use orewyn_shared::world::MobBody;
 use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
 pub(crate) use parts::{Kept, Natural};
@@ -102,6 +104,8 @@ pub(crate) struct Entity {
     pub loose: Option<Loose>,
     /// The plugin's name for it, when a plugin spawned it.
     pub owner: Option<EntityKey>,
+    /// The health and loot that its plugin gave it, for a plugin's mob with a body.
+    pub body: Option<Box<MobBody>>,
     /// What plugins store on it, as `host:data` answers it.
     pub values: Vec<u8>,
     /// What flies, when it was thrown.
@@ -166,6 +170,7 @@ impl Entity {
             loose: None,
             shot: None,
             owner: None,
+            body: None,
             values: Vec::new(),
             living: kind
                 .info()

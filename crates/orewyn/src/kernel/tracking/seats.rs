@@ -26,10 +26,12 @@ impl State {
             if !scene.sources.contains_key(&vehicle) {
                 continue;
             }
-            let riders = match self.entities.all.get(&vehicle) {
-                Some(e) => e.riders.as_slice(),
-                None => self.entities.riding.riders(vehicle),
-            };
+            // A mob carries entities, and players by their seats.
+            let entities = self.entities.all.get(&vehicle);
+            let entities = entities.map_or(&[][..], |e| e.riders.as_slice());
+            let mut riders = entities.to_vec();
+            let seated = self.entities.riding.riders(vehicle);
+            riders.extend(seated.iter().filter(|r| !entities.contains(r)));
             for client in tracker.watchers(vehicle) {
                 let due = changed.contains(&vehicle)
                     || reseat.get(&vehicle).is_some_and(|c| c.contains(client));

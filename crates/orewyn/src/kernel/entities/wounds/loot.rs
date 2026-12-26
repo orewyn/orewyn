@@ -57,6 +57,7 @@ impl State {
             on_fire: e.wounds.exposure.burning(),
             killer: slayer.as_deref(),
             tool: held.as_ref(),
+            table: e.body.as_ref().map(|b| b.loot.as_str()),
         };
         let stacks = book.entity_drops(loot).unwrap_or_else(|why| {
             tracing::warn!(

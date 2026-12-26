@@ -24,6 +24,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         ("spawn", true),
+        ("spawn-mob", true),
         ("restore", true),
         ("restore-tagged", true),
         ("remove-restored", true),
@@ -57,6 +58,19 @@ pub trait EntitiesWrite: Send + Sync {
         number: u32,
         kind: String,
         pose: String,
+    ) -> Result<(), ContractError>;
+    /// `spawn-mob`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn spawn_mob(
+        &self,
+        target: Handle,
+        number: u32,
+        kind: String,
+        pose: String,
+        body: String,
     ) -> Result<(), ContractError>;
     /// `restore`.
     ///
@@ -217,6 +231,19 @@ impl EntitiesWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.spawn(target, number, kind, pose)
+    }
+    fn spawn_mob(
+        &self,
+        target: Handle,
+        number: u32,
+        kind: String,
+        pose: String,
+        body: String,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.spawn_mob(target, number, kind, pose, body)
     }
     fn restore(
         &self,
@@ -385,6 +412,18 @@ impl DynContract for Adapter {
                 let pose = a.string()?;
                 a.done()?;
                 self.0.spawn(target, number, kind, pose).map(Value::from)
+            }
+            "spawn-mob" => {
+                let mut a = Args::new("spawn-mob", args);
+                let target = a.handle()?;
+                let number = a.u32()?;
+                let kind = a.string()?;
+                let pose = a.string()?;
+                let body = a.string()?;
+                a.done()?;
+                self.0
+                    .spawn_mob(target, number, kind, pose, body)
+                    .map(Value::from)
             }
             "restore" => {
                 let mut a = Args::new("restore", args);
@@ -558,6 +597,25 @@ impl EntitiesWrite for Proxy {
                 Value::from(number),
                 Value::from(kind),
                 Value::from(pose),
+            ],
+        )?)
+    }
+    fn spawn_mob(
+        &self,
+        target: Handle,
+        number: u32,
+        kind: String,
+        pose: String,
+        body: String,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "spawn-mob",
+            vec![
+                Value::from(target),
+                Value::from(number),
+                Value::from(kind),
+                Value::from(pose),
+                Value::from(body),
             ],
         )?)
     }

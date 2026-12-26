@@ -32,6 +32,8 @@ pub enum EntityChange {
         position: [f64; 3],
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
+        /// What can be hurt of it, for a mob.
+        body: Option<orewyn_shared::world::MobBody>,
     },
     /// It is somewhere else.
     Teleport {
