@@ -85,7 +85,7 @@ manifest = '''
 [scaling]
 safe = ["instance"]
 [permissions]
-request = ["host:log/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:log/write", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
 [events."orewyn:world/player-entered"]
 '''
 

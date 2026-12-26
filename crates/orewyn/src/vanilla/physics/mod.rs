@@ -181,9 +181,12 @@ impl Physics for VanillaPhysics {
         // as the feet find them before the move.
         let who = Some(sinking(from));
         let (from, to) = (from.shrunk(1.0e-5), to.shrunk(1.0e-5));
-        self.around(blocks, to, who).iter().any(|(_, block)| {
-            block.iter().any(|b| b.intersects(&to)) && !block.iter().any(|b| b.intersects(&from))
-        })
+        let mut entered = false;
+        self.around(blocks, to, who, |_, shape, origin| {
+            let meets = |area| shape.iter().any(|b| b.moved(origin).intersects(area));
+            entered = entered || (meets(&to) && !meets(&from));
+        });
+        entered
     }
 
     fn tick(&self, blocks: &dyn BlockReader, body: &mut Mover, keys: Keys) {

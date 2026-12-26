@@ -108,18 +108,22 @@ impl Step<'_> {
             let d = [0, 1, 2].map(|a| f64::from(p[a]) + 0.5 - self.body.pos[a]);
             length_squared(d)
         };
-        let found = self.physics.around(self.blocks, area, Some(self.who()));
+        // A tie goes to the larger position: by y, then z, then x.
+        let order = |p: [i32; 3]| (p[1], p[2], p[0]);
+        let nearer = |a: [i32; 3], b: [i32; 3]| {
+            let by_distance = from_centre(a).total_cmp(&from_centre(b));
+            by_distance.then_with(|| order(b).cmp(&order(a))).is_lt()
+        };
+        let mut found: Option<[i32; 3]> = None;
+        self.physics
+            .around(self.blocks, area, Some(self.who()), |at, shape, origin| {
+                if shape.iter().any(|b| b.moved(origin).intersects(&area))
+                    && found.is_none_or(|best| nearer(at, best))
+                {
+                    found = Some(at);
+                }
+            });
         found
-            .into_iter()
-            .filter(|(_, boxes)| boxes.iter().any(|b| b.intersects(&area)))
-            .map(|(at, _)| at)
-            .min_by(|&a, &b| {
-                // A tie goes to the larger position: by y, then z, then x.
-                let order = |p: [i32; 3]| (p[1], p[2], p[0]);
-                from_centre(a)
-                    .total_cmp(&from_centre(b))
-                    .then_with(|| order(b).cmp(&order(a)))
-            })
     }
 
     fn find_support(&mut self, moved: [f64; 3]) {

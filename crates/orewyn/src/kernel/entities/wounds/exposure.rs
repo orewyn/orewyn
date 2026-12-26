@@ -66,6 +66,9 @@ fn show_exposure(e: &mut Entity) {
 
 impl State {
     /// One tick of what the surroundings do to each mob that a player keeps active.
+    ///
+    /// `ponytail:` on the tick thread: reading the blocks is a small part of the step, and
+    /// sharing it gave no speedup. Upgrade path: split what is applied from what is read.
     pub(crate) fn expose_mobs(&mut self) {
         let Some(data) = self.player_settings.combat.clone() else {
             return;

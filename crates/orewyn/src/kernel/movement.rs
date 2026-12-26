@@ -42,7 +42,7 @@ pub(crate) struct Loaded<'a>(pub Option<&'a WorldChunks>);
 
 impl BlockReader for Loaded<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0?.full(ChunkPos::of_block(x, z))?.block(x, y, z)
+        self.0?.full_entry(ChunkPos::of_block(x, z))?.block(x, y, z)
     }
 }
 

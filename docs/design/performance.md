@@ -405,21 +405,20 @@ CPU for each tick, whole instance:
 | Plugins | at least 3 times as fast as on 1 |
 | The simulation of several worlds | at least 2.5 times as fast as on 1 |
 
-Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients on the same machine, bench profile with the `metrics` feature, median of 3 runs:
+Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients on the same machine, bench profile without the counting allocator, median of 3 runs, with the mobs on the workers ([ADR i1516](../adr/i1516-mobs-compute-on-the-workers.md)):
 
 | Step | ms a tick on 1 worker | Speedup on 2 | Speedup on 4 |
 |---|---|---|---|
-| whole tick | 12.64 | 1.02 | 1.15 |
-| `living` (mob physics) | 3.04 | 1.00 | 1.13 |
-| `native_mobs` (goals and paths) | 2.59 | 1.01 | 1.12 |
-| `send` | 1.86 | 0.92 | 1.03 |
-| `systems` (plugin ticks) | 1.79 | 1.22 | 1.45 |
-| `environment` | 1.04 | 1.01 | 1.12 |
-| `find_touching` | 0.60 | 1.01 | 1.21 |
-| `blocks` | 0.43 | 0.99 | 1.10 |
-| `contacts` | 0.35 | 1.00 | 1.12 |
+| whole tick | 12.38 | 1.05 | 1.14 |
+| `living` (mob physics) | 2.38 | 1.25 | 1.74 |
+| `native_mobs` (goals and paths) | 2.33 | 1.09 | 1.30 |
+| `systems` (plugin ticks) | 1.66 | 1.32 | 1.35 |
+| `blocks` | 1.35 | 0.98 | 0.96 |
+| `send` | 1.21 | 0.86 | 0.85 |
+| `environment` | 1.04 | 0.95 | 0.95 |
+| `find_touching` | 0.79 | 0.96 | 0.94 |
 
-The simulation runs on one thread, so its speedup of 1.0 to 1.2 is the noise of the measurement: the other threads of the instance get more room with more workers. The plugins reach 1.45.
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
 
 ### Temporary worlds from templates (0.1.3)
 

@@ -189,6 +189,9 @@ impl State {
 
     /// Notes which entities are in the blocks that they matter to, for the block ticks that
     /// ask.
+    ///
+    /// `ponytail:` on the tick thread: a world's boxes are too few to share, and gathering
+    /// them is most of the step. Upgrade path: the boxes of all worlds in one batch.
     pub(crate) fn find_touching(&mut self) {
         let watched = self.watched(STEP);
         let mut found: BTreeMap<String, Vec<(Toucher, Option<EntityId>)>> = self
