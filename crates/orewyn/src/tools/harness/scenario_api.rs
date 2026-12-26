@@ -111,6 +111,14 @@ impl Scenario {
         self
     }
 
+    /// Turns a part of vanilla survival off, such as `vanilla:fishing`, as `"vanilla:fishing" =
+    /// false` in `[plugins]` does, for a plugin that takes its place.
+    #[must_use]
+    pub fn without(mut self, part: &str) -> Self {
+        self.plan.without.push(part.to_owned());
+        self
+    }
+
     /// One world of the scenario has its own generator and world seed, such as
     /// `fallow:world-gen`. Name it in [`Scenario::worlds`] too; the players join the first
     /// world, so a world that only the plugin asks about costs no chunks.
