@@ -58,6 +58,11 @@ enum Started {
 /// The memory that one NBT value from the network may take, as vanilla counts it.
 pub(super) const NETWORK_BUDGET: usize = 2 * 1024 * 1024;
 
+/// The memory that one NBT value from a file or from bytes the instance holds may take,
+/// counted the same way. It is the quota of vanilla's `level.dat` reader
+/// ([ADR i1417](../../../../../docs/adr/i1417-stored-nbt-has-a-memory-budget.md)).
+const STORED_BUDGET: usize = 100 * 1024 * 1024;
+
 /// What is left of a budget. The costs are those of vanilla's `NbtAccounter`:
 /// an estimate of the memory that a value takes once it is decoded.
 struct Budget(usize);
@@ -93,9 +98,10 @@ pub(super) fn network(id: u8, input: &mut &[u8]) -> DecodeResult<Nbt> {
     read_payload(id, input, Budget(NETWORK_BUDGET))
 }
 
-/// Reads the payload of a tag from a file that the instance trusts.
-pub(super) fn trusted(id: u8, input: &mut &[u8]) -> DecodeResult<Nbt> {
-    read_payload(id, input, Budget(usize::MAX))
+/// Reads the payload of a stored tag, within its memory budget: the admin installs files
+/// that others made.
+pub(super) fn stored(id: u8, input: &mut &[u8]) -> DecodeResult<Nbt> {
+    read_payload(id, input, Budget(STORED_BUDGET))
 }
 
 fn read_payload(id: u8, input: &mut &[u8], mut budget: Budget) -> DecodeResult<Nbt> {
@@ -225,26 +231,4 @@ fn read_array_len(input: &mut &[u8], element_size: usize) -> DecodeResult<usize>
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A compound of one list of `count` empty compounds: one input byte for each.
-    fn many(count: i32) -> Vec<u8> {
-        let mut out = vec![tag::COMPOUND, tag::LIST, 0, 1, b'l', tag::COMPOUND];
-        out.extend_from_slice(&count.to_be_bytes());
-        out.resize(
-            out.len() + usize::try_from(count).unwrap_or(0) + 1,
-            tag::END,
-        );
-        out
-    }
-
-    #[test]
-    fn network_nbt_over_two_mebibytes_of_memory_is_refused() {
-        assert!(NbtCompound::decode(&mut many(1_000).as_slice()).is_ok());
-        let big = many(100_000);
-        let refused = NbtCompound::decode(&mut big.as_slice()).map_err(|e| e.kind().clone());
-        assert_eq!(refused.err(), Some(DecodeErrorKind::NbtTooBig));
-        assert!(NbtCompound::decode_stored(&mut big.as_slice()).is_ok());
-    }
-}
+mod tests;
