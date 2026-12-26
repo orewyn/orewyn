@@ -1,6 +1,6 @@
 # foundation template
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 One plugin that is a foundation and an extension at once (`kind = ["foundation", "extension"]`). As a foundation it provides the two test engine contracts, `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared). As an extension it sets the MOTD of the server list.
 

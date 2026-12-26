@@ -6,7 +6,7 @@ Supersedes [0070](0070-positions-without-validation.md).
 
 ## Context
 
-[Milestone 0.2.0](../milestones/0.2.0.md): the instance has to refuse impossible moves and set the player back when vanilla would, and plugins have to keep seeing every move ([ADR 0132](0132-client-events.md)).
+[Movement milestone](../milestones/movement.md): the instance has to refuse impossible moves and set the player back when vanilla would, and plugins have to keep seeing every move ([ADR 0132](0132-client-events.md)).
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.0.2 adds plugins, a kernel and neutral types. [ADR 0002](0002-workspace-layout.md) says a new crate needs an ADR, and [ADR 0006](0006-one-protocol-variant-behind-the-edge.md) says only the edge and the protocol crate know Java packets. The owner approved the layout of the 0.0.2 prompt.
+The instance plugins milestone adds plugins, a kernel and neutral types. [ADR 0002](0002-workspace-layout.md) says a new crate needs an ADR, and [ADR 0006](0006-one-protocol-variant-behind-the-edge.md) says only the edge and the protocol crate know Java packets. The owner approved the layout of the instance plugins prompt.
 
 ## Decision
 

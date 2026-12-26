@@ -8,8 +8,8 @@ The helpers of `orewyn-kit` ([ADR 0113](0113-the-orewyn-kit-crate.md)) depend on
 
 ## Decision
 
-- The helpers are the crate `cooper` (first named `orewyn-satchel`) in [orewyn/cooper](https://github.com/orewyn/cooper), made from orewyn/template. Their guides, design and decisions moved with them.
-- `orewyn-sdk` depends on it by git, pinned to one commit, and re-exports it as `orewyn::satchel`. Nothing else in this repository depends on it directly.
+- The helpers are the crate `cooper` in [orewyn/cooper](https://github.com/orewyn/cooper), made from orewyn/template. Their guides, design and decisions moved with them.
+- `orewyn-sdk` depends on it by git, pinned to one commit, and re-exports it as `orewyn::cooper`. Nothing else in this repository depends on it directly.
 - The repository is private, so `.cargo/config.toml` makes Cargo fetch with the git program, which has the user's credentials, and `deny.toml` allows this one git source.
 - The skill `orewyn-cooper` stays here: it teaches the SDK.
 - orewyn/cooper is a SHA-256 repository. Until a released Cargo fetches those, `tools/sha256-cargo.sh` builds Cargo from [rust-lang/cargo#16939](https://github.com/rust-lang/cargo/pull/16939), stacked on [#17963](https://github.com/rust-lang/cargo/pull/17963), into a toolchain that this checkout uses (the owner chose the Cargo of #17963, which alone does not fetch).

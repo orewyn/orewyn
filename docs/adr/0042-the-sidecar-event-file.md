@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-WIT has no annotations for merge rules, timeout results or decision kinds. The milestone prompt 0.0.4 needs all three for each event field, and the contract generator and the host must read the same facts.
+WIT has no annotations for merge rules, timeout results or decision kinds. The event pipeline milestone prompt needs all three for each event field, and the contract generator and the host must read the same facts.
 
 ## Decision
 

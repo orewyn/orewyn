@@ -1,6 +1,6 @@
 # Contracts
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A contract is a typed interface between plugins, written in WIT. One plugin provides it, others call it, and a call returns a `Result` because the provider can be off, can trap, or can refuse ([contracts design](../../design/plugins.md)).
 

@@ -1,6 +1,6 @@
 # Principles and engineering rules
 
-These rules apply to every change. The milestone prompt [0.0.1](../milestones/0.0.1.md) is their source.
+These rules apply to every change. The milestone prompt [protocol and status](../milestones/protocol-and-status.md) is their source.
 
 ## Principles
 
@@ -55,7 +55,7 @@ orewyn is complete on its own; plugins and the SDK are additions to it ([ADR i15
 
 ## Reuse and repeatability
 
-The owner asked on 2026-12-21 for repeatable and reusable code. These rules make that concrete; each milestone prompt from 0.2.0 on lists what it reuses and what it adds for later ones, under "Shared and reused code".
+The owner asked on 2026-12-21 for repeatable and reusable code. These rules make that concrete; each milestone prompt from the movement milestone on lists what it reuses and what it adds for later ones, under "Shared and reused code".
 
 - Before new code, search for code that does the job and extend it. `cargo xtask check` refuses a copied block and an item that nothing uses ([ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)). A second copy of a mechanism needs an ADR that says why.
 - A mechanism that later milestones need (a behaviour library, a test harness, a recorder, a codec) lives in its own module or crate with a documented public API, not inside its first user.

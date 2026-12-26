@@ -2,7 +2,7 @@
 name: orewyn-generator
 description: Use when writing an orewyn world generator as a plugin: implementing orewyn:world-gen/api with orewyn::chunks, the status plan, block state IDs, heightmaps, spawn, structures that are found and placed, old chunks to blend with, the config that picks it, and how it is tested.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Write a world generator
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.6.0 links a proxy instance to game instances; 0.6.2 (cluster services) and 0.6.3 (proxy pair) link instances too. The design asks for TCP with mutual TLS.
+The proxy milestone links a proxy instance to game instances; the cluster services milestone and the failover milestone (proxy pair) link instances too. The design asks for TCP with mutual TLS.
 
 ## Decision
 

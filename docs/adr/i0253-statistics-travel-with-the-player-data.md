@@ -14,4 +14,4 @@ The counter store is `orewyn::model::statistics`, neutral data keyed by full ide
 
 ## Consequences
 
-Scoreboard criteria (0.5.2) read the kernel's counters. Counting costs one map lookup for each counted thing and five for each player and tick. Plugins cannot read the counters yet.
+Scoreboard criteria (weather and sleep milestone) read the kernel's counters. Counting costs one map lookup for each counted thing and five for each player and tick. Plugins cannot read the counters yet.

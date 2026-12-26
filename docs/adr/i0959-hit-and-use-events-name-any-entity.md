@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-`orewyn:player/attack` named a player. Plugins also need hits and uses of armour stands, item frames, interaction entities and other entities (milestone 0.3.1).
+`orewyn:player/attack` named a player. Plugins also need hits and uses of armour stands, item frames, interaction entities and other entities (combat milestone).
 
 ## Decision
 

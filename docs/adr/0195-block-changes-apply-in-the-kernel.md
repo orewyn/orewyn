@@ -4,7 +4,7 @@ Status: accepted. Changes the acknowledgement of [0127](0127-interaction-and-pay
 
 ## Context
 
-Since 0.0.12 the edge acknowledged each dig and use-on-block packet at once. Once these packets change blocks, the client must receive the changed blocks before the acknowledgement, or it first restores its old view and then changes again.
+Since the client events milestone the edge acknowledged each dig and use-on-block packet at once. Once these packets change blocks, the client must receive the changed blocks before the acknowledgement, or it first restores its old view and then changes again.
 
 ## Decision
 
@@ -17,4 +17,4 @@ Since 0.0.12 the edge acknowledged each dig and use-on-block packet at once. Onc
 
 ## Consequences
 
-A plugin still decides before the world changes. Survival placing uses what the creative hotbar holds and takes nothing, until inventories (0.2.2). Because `use-item` is acknowledged at once, its number can overtake a block change of the same tick, and the client may then show the old block for one tick. A survival player with a tool breaks faster than the empty hand, so the kernel refuses that break until then. Block entities are not created on placement.
+A plugin still decides before the world changes. Survival placing uses what the creative hotbar holds and takes nothing, until inventories (inventories milestone). Because `use-item` is acknowledged at once, its number can overtake a block change of the same tick, and the client may then show the old block for one tick. A survival player with a tool breaks faster than the empty hand, so the kernel refuses that break until then. Block entities are not created on placement.

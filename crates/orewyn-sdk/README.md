@@ -5,7 +5,7 @@
 
 # orewyn-sdk
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 The guest SDK for orewyn plugins written in Rust. The package is `orewyn-sdk` and the library is `orewyn`, so plugin code reads `use orewyn::prelude::*;`. It is a thin, typed layer over the generated guest bindings in `orewyn_shared::guest` and adds no behaviour that the host does not have.
 

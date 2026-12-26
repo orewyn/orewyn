@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Plugins want characters that stand in a world: a greeter in a lobby, a shop keeper. On other platforms a library (Citizens, FancyNpcs) makes them by sending player packets. An orewyn plugin has no packets ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), and the kit computes and never calls the host ([ADR 0113](0113-the-orewyn-kit-crate.md)). Entity tracking is 0.3.0.
+Plugins want characters that stand in a world: a greeter in a lobby, a shop keeper. On other platforms a library (Citizens, FancyNpcs) makes them by sending player packets. An orewyn plugin has no packets ([ADR 0006](0006-one-protocol-variant-behind-the-edge.md)), and the kit computes and never calls the host ([ADR 0113](0113-the-orewyn-kit-crate.md)). Entity tracking belongs to the entities milestone.
 
 ## Decision
 
@@ -14,7 +14,7 @@ Plugins want characters that stand in a world: a greeter in a lobby, a shop keep
 - On the wire an NPC is a player entity with a profile that is not listed in the tab list. Its UUID is version 2, which no player has, made from the plugin, world and number, so it is the same on every instance and in every replay.
 - An NPC is not stored. It goes when the plugin removes it, its world unloads, or its plugin is disabled or removed by a reload.
 - A skin is the signed `textures` property that the plugin gives. The instance fetches nothing. A client shows a skin only with Mojang's signature, and loads textures only from Mojang's hosts.
-- `ponytail:` every viewer checks every NPC of its world each tick, players do not collide with NPCs on the instance, and a click on one reaches no plugin. Upgrade path: the entity tracking of 0.3.0, and an event for a click.
+- `ponytail:` every viewer checks every NPC of its world each tick, players do not collide with NPCs on the instance, and a click on one reaches no plugin. Upgrade path: the entity tracking of the entities milestone, and an event for a click.
 
 ## Security
 

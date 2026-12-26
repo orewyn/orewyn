@@ -1,8 +1,8 @@
 # Plugins
 
-## What exists in 0.0.2
+## What exists for instance plugins
 
-Milestone 0.0.2 builds the plugin host. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
+The [instance plugins milestone](../milestones/instance-plugins.md) builds the plugin host. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
 - `orewyn::plugin::host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that moves only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md), [ADR i0343](../adr/i0343-the-epoch-clock-dozes-between-calls.md)), NaN canonicalisation off ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)), relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
@@ -12,17 +12,17 @@ Milestone 0.0.2 builds the plugin host. It works for one event, the server list 
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
-- Not yet (as of 0.0.2): hot reload, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+- Not yet (at that milestone): hot reload, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
-## What exists in 0.0.3
+## What exists for world plugins
 
-Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds and plugins](#worlds-and-plugins)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
+The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plugin runs once and serves all of them ([Worlds and plugins](#worlds-and-plugins)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
 
 - New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage` and `host:players/message`, each with a permission of the same name.
-- 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml`, its files and their nested values ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR i0527](../adr/i0527-nested-settings-and-changes.md)).
-- 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
-- 0.2.0 checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
-- 0.2.0 also adds `collide` to `host:blocks/read` (how far boxes get in a world with physics) and `stance` to `host:clients/read` (sneaking, sprinting, swimming, gliding); both may run in decide, so a plugin can judge a move before it happens. `start gliding` counts only for a player who wears a glider.
+- The player control milestone adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml`, its files and their nested values ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR i0527](../adr/i0527-nested-settings-and-changes.md)).
+- The client events milestone raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
+- The movement milestone checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
+- The movement milestone also adds `collide` to `host:blocks/read` (how far boxes get in a world with physics) and `stance` to `host:clients/read` (sneaking, sprinting, swimming, gliding); both may run in decide, so a plugin can judge a move before it happens. `start gliding` counts only for a player who wears a glider.
 - `orewyn:player/connection` tells a plugin how healthy each player's connection was in a tick: packets by neutral kind, bytes, the largest burst, dropped packets and why, the used share of the packet budget and keep-alive timing ([ADR i1195](../adr/i1195-connection-health.md)).
 - A click that a plugin puts in a message is the `message-click` event: the client gets a number, and what it stands for stays with the connection ([ADR i0510](../adr/i0510-message-clicks.md)).
 - A `custom` click event of a sign, or of a dialog or text that is none of the instance's own, is the `custom-click` event, and a plugin command that a sign runs is the `command` event with the sign ([ADR i1129](../adr/i1129-signs-reach-plugins.md)).
@@ -32,7 +32,7 @@ Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds 
 - A generator plugin may also provide `orewyn:world-gen/structures` to be searched and to place structures, and reads old chunks with `host:old-chunks/read` ([ADR i1529](../adr/i1529-plugin-generators-answer-searches.md)).
 - `host:dialogs/write` also opens a written book and a sign editor with nothing in the world; what is typed is the `sign-answer` event ([ADR i0532](../adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR i0442](../adr/i0442-plugin-resource-packs.md)).
-- 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
+- The client events milestone adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
 - `host:menus/write` also shows menus on other vanilla screens, raises `menu-text` for the anvil's field and opens stations with no block ([ADR i1013](../adr/i1013-menu-screens-and-stations.md)).
 - A menu can have slots that the player fills and empties; the kernel holds them and gives them back when the menu closes ([ADR i1014](../adr/i1014-open-menu-slots.md)).
 - `orewyn:world/item-flow` tells plugins where items come from and where they go ([ADR i1197](../adr/i1197-item-flow-is-a-count-of-the-owners.md)); items inside items are counted and every source is named ([ADR i1400](../adr/i1400-every-source-of-an-item-is-named.md)).
@@ -40,16 +40,16 @@ Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds 
 - `host:entities/read` and `write` spawn, read, move and remove entities of a plugin and attach its components to them; `orewyn:world/entity-spawned` and `entity-removed` tell of every entity that is no player, NPC or falling block ([ADR i0194](../adr/i0194-plugin-entities.md)). `placed`, `turn-stand`, `dress-stand` and `set-frame` reach the placed entities, carts and boats by UUID ([ADR i1367](../adr/i1367-plugins-name-placed-entities-by-uuid.md)).
 - `host:entities/write.describe` sets the entity data of display and interaction entities as named values that the host checks against the type ([ADR i0189](../adr/i0189-display-entity-data.md)).
 - `host:npcs/write` spawns NPCs: entities that no client controls, players ([ADR 0485](../adr/0485-player-npcs.md)) or any other kind ([ADR i0543](../adr/i0543-npcs-of-any-entity-kind.md)).
-- 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
+- The overworld milestone adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
 - `host:views/read` says which view a plugin reads, moves it to the newest and keeps one across calls; `host:schedule/timers.after-applied` waits for a write to show ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)).
-- 0.2.1 adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
-- 0.2.1 adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
-- 0.2.1 adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
-- 0.0.12 adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
-- 0.2.2 adds `orewyn:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `container-open`, `container-craft` and `container-drag` are cancellable and `container-close` is react only ([ADR 0571](../adr/0571-screen-events-of-the-kernel.md)).
-- 0.2.4 adds chat and commands: the events `orewyn:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
-- 0.2.4 adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)).
-- 0.0.11 adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
+- The breaking and placing milestone adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
+- The breaking and placing milestone adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
+- The breaking and placing milestone adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).
+- The client events milestone adds the interaction and payload events of a client ([ADR 0127](../adr/0127-interaction-and-payload-events.md), [events](events.md#interaction-and-payload-events)).
+- The inventories milestone adds `orewyn:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `container-open`, `container-craft` and `container-drag` are cancellable and `container-close` is react only ([ADR 0571](../adr/0571-screen-events-of-the-kernel.md)).
+- The chat and commands milestone adds the events `orewyn:player/chat` ([ADR 0204](../adr/0204-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR 0280](../adr/0280-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR 0206](../adr/0206-one-command-registry.md)).
+- The chat and commands milestone adds `time` to `host:worlds/read`: the time of day of a world ([ADR 0590](../adr/0590-world-time-in-vanillas-files.md)).
+- The plugin display milestone adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR 0118](../adr/0118-host-display.md)).
 - `host:display/write.server-links` and its siblings set the links of the pause menu for one player or everyone ([ADR i0539](../adr/i0539-plugins-set-server-links.md)).
 - `host:display/write.particles` shows a batch of particles with options and velocities, for effects built from `orewyn::particles` ([ADR 0480](../adr/0480-particle-batches.md)).
 - `host:http/serve` lets a plugin answer HTTP requests that the instance takes for it ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
@@ -58,7 +58,7 @@ Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds 
 - `host:http/send` lets a plugin send HTTP requests to the hosts that the admin lists for it ([ADR i0528](../adr/i0528-plugins-send-http-requests.md)).
 - `host:schedule/timers` runs a plugin's code later or on a repeat: named timers that the host keeps and delivers like bus messages ([ADR i0506](../adr/i0506-plugin-timers.md)).
 
-Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
+Before the instance plugins milestone, the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
 A plugin is a foundation, an extension, or both. All kinds use the same manifest, ID format and toggles. `kind` takes a string or a list: `kind = "extension"` or `kind = ["foundation", "extension"]` ([ADR 0095](../adr/0095-the-plugin-kind-is-a-list.md)).
 
@@ -79,7 +79,7 @@ An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contr
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
 - One ID with both kinds fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
 
-`templates/foundation` shows the one-ID layout ([ADR 0097](../adr/0097-the-foundation-template.md)). 0.0.9 has test engine contracts only (`test:engine-motion/api`, `test:engine-collision/api`); the first real one comes in 0.1.0.
+`templates/foundation` shows the one-ID layout ([ADR 0097](../adr/0097-the-foundation-template.md)). The agent skills milestone has test engine contracts only (`test:engine-motion/api`, `test:engine-collision/api`); the first real one comes in the overworld milestone.
 
 ## Worlds and plugins
 
@@ -146,8 +146,8 @@ cluster-services = ["acme:bank/api"]
 ```
 
 - roles: game, proxy, service, or more than one. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster needs none of them ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). The role `service` is for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
-- permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default in 0.0.x) approves them all; set it to false on a server that runs plugins you do not trust.
-- A plugin repository and signing come after v1.
+- permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default until the [security review](../milestones/security-review.md)) approves them all; set it to false on a server that runs plugins you do not trust.
+- A plugin repository and signing come after the stable release.
 
 ## Plugin folders
 
@@ -224,7 +224,7 @@ interface api {
 
 ## Hot reload
 
-Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
+Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
 
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
@@ -239,7 +239,7 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
 - Native foundations update only with a restart; a toggle of one applies at the next start and the log says so. A toggle or a removed package of a critical plugin waits for the next start too; new code of it still reloads.
 - A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
-- One serialisation system does three tasks: save, shard migration and hot reload. 0.0.7 builds it for save and hot reload.
+- One serialisation system does three tasks: save, shard migration and hot reload. The hot reload milestone builds it for save and hot reload.
 - Known limits: the pause grows with the size of the state (see [performance](performance.md)); a plugin that the traps disabled is not turned on again by a reload of the same code.
 
 ## Contract code generator
@@ -253,11 +253,11 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: a preview exists since 0.0.8 (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before 0.7.3 ([ADR 0093](../adr/0093-preview-status.md)).
-- Java SDK: in v1 if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after v1. The Java plugin converter uses the same toolchain later.
+- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR 0093](../adr/0093-preview-status.md)).
+- Java SDK: in the stable release if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after it. The Java plugin converter uses the same toolchain later.
 - The contract generator (`orewyn::tools::witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-orewyn-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
 
-## Java plugin conversion (after v1)
+## Java plugin conversion (after the stable release)
 
 An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The runtime has no compatibility layer. It sees only normal extensions.
 

@@ -1,6 +1,6 @@
 # Limits
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 ## What a plugin cannot do
 

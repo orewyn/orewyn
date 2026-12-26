@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The prompt of [0.3.2](../milestones/0.3.2.md) asks for vanilla's spawn cycle: categories, caps, rules by biome, light and block, and despawning. Mob caps are for a world, but regions tick in parallel, and a replay must give the same mobs on any worker count. Much of what vanilla asks of a block or a mob type is in its classes, not in its data.
+The [mob AI milestone](../milestones/mob-ai.md) prompt asks for vanilla's spawn cycle: categories, caps, rules by biome, light and block, and despawning. Mob caps are for a world, but regions tick in parallel, and a replay must give the same mobs on any worker count. Much of what vanilla asks of a block or a mob type is in its classes, not in its data.
 
 ## Decision
 

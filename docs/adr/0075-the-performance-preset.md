@@ -14,4 +14,4 @@ Status: accepted
 
 ## Consequences
 
-There is no signature or origin check for first-party yet; the kind decides. 0.1.x may tie the meaning to packages that ship with the server.
+There is no signature or origin check for first-party yet; the kind decides. The worlds milestones may tie the meaning to packages that ship with the server.

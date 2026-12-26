@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A player who walks expects to come back where they left ([milestone 0.2.0](../milestones/0.2.0.md)). 0.2.2 adds the inventory, and 0.6.2 moves player data to a cluster service.
+A player who walks expects to come back where they left ([movement milestone](../milestones/movement.md)). The inventories milestone adds the inventory, and the cluster services milestone moves player data to a cluster service.
 
 ## Decision
 
@@ -12,7 +12,7 @@ A player who walks expects to come back where they left ([milestone 0.2.0](../mi
 - `Dimension` holds the orewyn world ID, because several orewyn worlds may share one dimension type.
 - The kernel saves a player on leave, at shutdown and every 6000 ticks, through the `PlayerStore` trait of `orewyn-model`. A player whose saved world is gone joins at the spawn point of the default world.
 - The recording keeps what was loaded at a join, so a replay does not read the files.
-- `ponytail:` the file is read and written on the tick thread. Upgrade path: the cluster player service of 0.6.2.
+- `ponytail:` the file is read and written on the tick thread. Upgrade path: the cluster player service of the cluster services milestone.
 
 ## Consequences
 

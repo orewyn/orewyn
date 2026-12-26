@@ -5,7 +5,7 @@
 
 # cargo-orewyn
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do and prints each cargo command it runs ([ADR 0087](../../../../../docs/adr/0087-cargo-orewyn-and-its-three-commands.md)).
 

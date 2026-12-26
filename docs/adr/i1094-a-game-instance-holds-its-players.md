@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A player keeps their inventory and position when they switch instance, a killed instance loses or doubles nothing that was saved, and a join during an outage is refused ([milestone 0.6.2](../milestones/0.6.2.md)). The service hands a key to one instance at a time ([ADR i1093](i1093-the-service-hands-a-key-to-one-instance.md)). The kernel reads and writes players through `PlayerStore`, without waiting.
+A player keeps their inventory and position when they switch instance, a killed instance loses or doubles nothing that was saved, and a join during an outage is refused ([cluster services milestone](../milestones/cluster-services.md)). The service hands a key to one instance at a time ([ADR i1093](i1093-the-service-hands-a-key-to-one-instance.md)). The kernel reads and writes players through `PlayerStore`, without waiting.
 
 ## Decision
 

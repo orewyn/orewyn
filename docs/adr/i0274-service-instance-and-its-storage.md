@@ -4,7 +4,7 @@ Status: accepted. "No plugin" is superseded by [ADR i1075](i1075-cluster-provide
 
 ## Context
 
-Player data, chat, ops and bans must be the same on every instance of a cluster ([milestone 0.6.2](../milestones/0.6.2.md)). One instance has to keep them, and lose nothing when it is killed.
+Player data, chat, ops and bans must be the same on every instance of a cluster ([cluster services milestone](../milestones/cluster-services.md)). One instance has to keep them, and lose nothing when it is killed.
 
 ## Decision
 

@@ -13,7 +13,7 @@ Status: accepted
 - **One quirk is copied.** Vanilla skips a chunk section that holds only air and resets the block above to air, so a shape at the bottom of a section above an all-air section does not close the column. orewyn does the same, because parity wants vanilla's levels, not the physically right ones.
 - **The work area is 3 by 3 chunks.** Light travels at most 14 blocks, so a chunk is fully determined by itself and its eight neighbours. Missing neighbours count as walls.
 - **An oracle checks the engine.** `crates/orewyn/java/LightOracle.java` builds random worlds of 3 by 3 chunks (terrain, caves, overhangs, water, and states picked from every block with emission, partial dampening or a shape that counts), lights them with the vanilla `LevelLightEngine` in two orders (all chunks together, and one at a time with the middle chunk last) and writes blocks and light to `data/vanilla/<version>/light-oracle/`. `cargo test -p orewyn-light` lights the same blocks with orewyn and compares every block of the middle chunk. It runs in `cargo xtask check`, and says how to create the data when it is missing.
-- `ponytail:` no updates after a block change. Upgrade path: 0.2.1 adds an update queue on the same grid and spreading code.
+- `ponytail:` no updates after a block change. Upgrade path: the breaking and placing milestone adds an update queue on the same grid and spreading code.
 - `ponytail:` a grid of 50 by 50 cells by every row of 3 by 3 chunks, filled for each chunk, about 1 million cells. Upgrade path: light only the chunk sections that have light work and skip the all-air ones, when the benchmark shows the cost.
 
 ## Consequences

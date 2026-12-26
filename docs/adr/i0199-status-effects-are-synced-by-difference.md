@@ -19,4 +19,4 @@ Effects change from several places: the `effect` command, food and milk, later p
 - A new source of effects needs no packet code.
 - A change shows at the end of the tick it happens in, and an instant effect is shown and ended in the same tick.
 - Movement validation does not know the speed that jump boost and levitation add, so an amplifier that moves a player over 10 blocks a tick is set back.
-- Mobs have no effects until they have health (0.3.2).
+- Mobs have no effects until they have health (mob AI milestone).

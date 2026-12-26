@@ -10,7 +10,7 @@ use anyhow::{Result, bail};
 
 use crate::workspace_root;
 
-const PREVIEW: &str = "Preview: this API changes before 0.7.3.";
+const PREVIEW: &str = "Preview: this API can still change.";
 const GUIDES: [&str; 12] = [
     "getting-started",
     "concepts",

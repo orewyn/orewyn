@@ -4,7 +4,7 @@ Status: superseded by [ADR i1707](i1707-plugins-run-on-the-whole-instance.md)
 
 ## Context
 
-The design says that a foundation is enabled in all worlds and an extension only in the worlds that the admin selects. A config of 0.0.2 has no `worlds` key, and its extensions must keep working. Open question 1 of the 0.0.3 prompt offers the other choice: refuse to start until each extension names its worlds.
+The design says that a foundation is enabled in all worlds and an extension only in the worlds that the admin selects. A config of the instance plugins milestone has no `worlds` key, and its extensions must keep working. Open question 1 of the world plugins prompt offers the other choice: refuse to start until each extension names its worlds.
 
 ## Decision
 
@@ -15,4 +15,4 @@ The design says that a foundation is enabled in all worlds and an extension only
 
 ## Consequences
 
-0.0.2 configs keep their behaviour. An admin who adds worlds must list them for each extension, and the log line tells them why a plugin is quiet in another world.
+Configs from the instance plugins milestone keep their behaviour. An admin who adds worlds must list them for each extension, and the log line tells them why a plugin is quiet in another world.

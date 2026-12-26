@@ -18,4 +18,4 @@ The design says the host holds state and plugins hold code. For plugin memory th
 
 ## Consequences
 
-One serialisation path serves save, reload and, after v1, shard migration. A plugin author writes `save` and `restore` once. The SDK side (derive macros, versioned formats) waits for 0.0.8.
+One serialisation path serves save, reload and, after the stable release, shard migration. A plugin author writes `save` and `restore` once. The SDK side (derive macros, versioned formats) waits for the Rust SDK milestone.

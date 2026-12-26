@@ -28,4 +28,4 @@ The owner decided on 2026-12-25 that orewyn is only the core, that whatever a mi
 - The SDK has to grow before most parts can move, which helps every plugin author.
 - A part may run slower as WebAssembly than natively. Generation has not been measured; that comes before any of it moves.
 - An existing survival instance has to install a plugin when it upgrades past a removal, so each removal is a breaking change.
-- Chunk generation, mobs, redstone and commands each need contracts that [ADR i1175](i1175-only-generation-is-a-plugin-engine-contract.md) left out of version 1.0, so the freeze ([#298](https://github.com/orewyn/orewyn/issues/298)) has to wait for them.
+- Chunk generation, mobs, redstone and commands each need contracts that [ADR i1175](i1175-only-generation-is-a-plugin-engine-contract.md) left out of the stable release, so the freeze ([#298](https://github.com/orewyn/orewyn/issues/298)) has to wait for them.

@@ -1,6 +1,6 @@
 # Concepts
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 ## A plugin is a WebAssembly component
 
@@ -32,4 +32,4 @@ Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's m
 
 ## Preview status
 
-Names and signatures change before 0.7.3. Every guide starts with that line; a check in `cargo xtask check` enforces it ([ADR 0093](../../adr/0093-preview-status.md)).
+Names and signatures can still change. Every guide starts with a line that says so; a check in `cargo xtask check` enforces it ([ADR 0093](../../adr/0093-preview-status.md)).

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.0 asks for a `world:save` benchmark over 1,000 to 10,000 changed chunks. Until plugins could write blocks ([0197](0197-plugin-block-writes-are-bounded-batches.md)) nothing could change a chunk on purpose.
+The overworld milestone asks for a `world:save` benchmark over 1,000 to 10,000 changed chunks. Until plugins could write blocks ([0197](0197-plugin-block-writes-are-bounded-batches.md)) nothing could change a chunk on purpose.
 
 ## Decision
 

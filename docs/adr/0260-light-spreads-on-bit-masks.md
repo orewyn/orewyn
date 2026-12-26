@@ -19,4 +19,4 @@ Date: 2026-12-22
 ## Consequences
 
 - About 0.15 ms for a chunk of the same terrain, on one core; the vanilla engine takes about 0.34 ms. The vanilla oracle scenes and the random worlds give the same light, level by level.
-- The update queue of 0.2.1 works on the same masks, or keeps a levels array of its own if single changes are cheaper that way.
+- The update queue of the breaking and placing milestone works on the same masks, or keeps a levels array of its own if single changes are cheaper that way.

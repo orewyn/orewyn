@@ -2,7 +2,7 @@
 name: orewyn-skills-maintain
 description: Use when changing the orewyn SDK, cargo-orewyn, the templates, the WIT contracts, the manifest or the SDK guides: which skills the change touches and how to pass cargo xtask skills.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Keep the skills current
 
@@ -41,7 +41,7 @@ The check cannot tell whether a skill leads an agent to a working plugin. After 
 
 ## Add a skill
 
-Make `skills/orewyn-<name>/` with `SKILL.md` (front matter, then "Preview: this API changes before 0.7.3." as the first line, at most 300 lines), `sources.toml` and `examples/`. Link it: `ln -s ../../skills/orewyn-<name> .claude/skills/orewyn-<name>` and the same in `.agent/skills/`. Run `cargo xtask skills --accept orewyn-<name>`.
+Make `skills/orewyn-<name>/` with `SKILL.md` (front matter, then "Preview: this API can still change." as the first line, at most 300 lines), `sources.toml` and `examples/`. Link it: `ln -s ../../skills/orewyn-<name> .claude/skills/orewyn-<name>` and the same in `.agent/skills/`. Run `cargo xtask skills --accept orewyn-<name>`.
 
 ## Does not cover
 

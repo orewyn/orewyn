@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The contract generator lived in `xtask` since 0.0.2 ([ADR 0028](0028-contract-generator-output.md)). `cargo orewyn build` needs it as a library to generate the bindings of a plugin's own WIT.
+The contract generator lived in `xtask` since the instance plugins milestone ([ADR 0028](0028-contract-generator-output.md)). `cargo orewyn build` needs it as a library to generate the bindings of a plugin's own WIT.
 
 ## Decision
 
@@ -14,4 +14,4 @@ The contract generator lived in `xtask` since 0.0.2 ([ADR 0028](0028-contract-ge
 
 ## Consequences
 
-The rules of 0.0.2 (every function returns a `result`, arguments use host handles, plugins export no resources) apply to a plugin's WIT without a second implementation.
+The rules of the instance plugins milestone (every function returns a `result`, arguments use host handles, plugins export no resources) apply to a plugin's WIT without a second implementation.

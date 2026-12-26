@@ -1,6 +1,6 @@
 # Agent skills
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 orewyn ships skills that teach a coding agent to build a plugin: which kind, which template, handlers, contracts, state for each world, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
 
@@ -36,7 +36,7 @@ Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT co
 
 ## Evaluate the skills
 
-The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
+The milestone [agent skills](../../milestones/agent-skills.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
 
 ```sh
 cargo xtask skill-eval list                      # the five tasks

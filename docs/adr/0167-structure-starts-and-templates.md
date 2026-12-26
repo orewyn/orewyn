@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.5 needs the structures of every chunk before the features step can place them. A structure start depends on the structure set's placement, on the biome at its generation point, on terrain heights and, for jigsaw structures, on the size and jigsaw blocks of structure templates. The templates are gzip NBT files inside the server jar, which the data generator does not write, and `orewyn-vanilla-gen` must not depend on `orewyn-protocol`, which holds the NBT codec.
+The structures milestone needs the structures of every chunk before the features step can place them. A structure start depends on the structure set's placement, on the biome at its generation point, on terrain heights and, for jigsaw structures, on the size and jigsaw blocks of structure templates. The templates are gzip NBT files inside the server jar, which the data generator does not write, and `orewyn-vanilla-gen` must not depend on `orewyn-protocol`, which holds the NBT codec.
 
 ## Decision
 
