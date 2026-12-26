@@ -9,7 +9,7 @@ use tokio::runtime::Handle;
 use tokio::sync::{OnceCell, mpsc};
 
 use crate::kernel::replay::clock;
-use crate::plugin::host::db::backend::Pool;
+use crate::plugin::host::db::backend::{Pool, unverified_host};
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::migrate::migrate;
 use crate::plugin::host::db::namespace::Namespace;
@@ -114,6 +114,13 @@ impl Database {
         instruments: Instruments,
     ) -> Result<Arc<Self>, Error> {
         let kind = Kind::of(&url)?;
+        if let Some(host) = unverified_host(&url, kind) {
+            tracing::warn!(
+                db.system.name = kind.system(),
+                server.address = %host,
+                "the database connection does not verify the server"
+            );
+        }
         Ok(Arc::new(Self {
             url,
             kind,
