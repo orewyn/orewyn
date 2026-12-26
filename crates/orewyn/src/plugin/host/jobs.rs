@@ -2,6 +2,7 @@
 //! of its code, which sees no world
 //! ([ADR-0355](../../../docs/adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
+use crate::plugin::logs::{self, Quote};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
@@ -89,7 +90,9 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
             .recv();
         let Ok(job) = next else { return };
         let answer = run(&job).map_err(|why| capped(why, MAX_ERROR_BYTES));
-        if let Err(why) = &answer {
+        if let Err(why) = &answer
+            && let Some(why) = logs::quote(&job.reply.plugin, Quote::Fault, why)
+        {
             tracing::warn!(
                 plugin.id = %job.reply.plugin,
                 exception.message = %why,

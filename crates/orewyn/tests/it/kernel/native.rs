@@ -11,7 +11,7 @@ use orewyn::kernel::TickOutput;
 use orewyn::kernel::players::{PROFILE_SIZE, profile_row};
 use orewyn::model::PlayerProfile;
 
-const PLAYERS: &str = "[permissions]\nrequest = [\"host:players/read\"]\n\
+pub(crate) const PLAYERS: &str = "[permissions]\nrequest = [\"host:players/read\"]\n\
                        [queries.players]\nread = [\"host:player/profile\"]\n";
 
 #[tokio::test]

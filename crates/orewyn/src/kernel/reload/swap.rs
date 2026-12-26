@@ -1,5 +1,6 @@
 //! Step 5 of a reload: the swap.
 
+use crate::plugin::logs;
 use std::collections::BTreeMap;
 
 use crate::plugin::PluginId;
@@ -33,7 +34,7 @@ fn unpark(
     {
         tracing::warn!(
             plugin.id = %id,
-            exception.message = %e,
+            exception.message = %logs::cut(e),
             "the saved state of the earlier run was not restored"
         );
     }

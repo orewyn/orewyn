@@ -1,6 +1,7 @@
 //! Step 1 of a reload: look for changes once per `poll-ms`, and close a
 //! reload set after `debounce-ms` without a new change.
 
+use crate::plugin::logs;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -100,7 +101,7 @@ fn reload(ctx: &Context, live: &mut Live, stop: &AtomicBool) {
             let why = why.split_whitespace().collect::<Vec<_>>().join(" ");
             tracing::error!(
                 target: "orewyn::alert",
-                { exception.message = %why },
+                { exception.message = %logs::cut(why) },
                 "reload refused, nothing changed"
             );
             return;
