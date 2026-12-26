@@ -1,8 +1,7 @@
 //! The plugin type, its handlers and the dispatch table.
 //!
-//! `#[orewyn::plugin]` marks a struct as a plugin and `#[orewyn::handlers]`
-//! marks the impl block that holds its handlers. The macros write the
-//! traits of this module for the plugin; plugin code rarely names them.
+//! `#[orewyn::plugin]` marks a struct as a plugin and `#[orewyn::handlers]` marks the impl
+//! block of its handlers. The macros write these traits; plugin code rarely names them.
 //!
 //! ```
 //! # use orewyn::prelude::Plugin;
@@ -40,8 +39,7 @@ pub trait Handlers {
         Ok(())
     }
 
-    /// Decides on one event. `None` means that no handler of this plugin is
-    /// for that event.
+    /// Decides on one event. `None`: no handler of this plugin is for that event.
     fn decide(&mut self, _ctx: &mut Ctx, _event: &Raised) -> Option<Vec<Decision>> {
         None
     }
@@ -52,8 +50,7 @@ pub trait Handlers {
     /// A player entered a world or left it.
     fn world_event(&mut self, _ctx: &mut Ctx, _event: &WorldEvent) {}
 
-    /// A random tick picked a block whose random ticks the plugin claims
-    /// (`[plugin.blocks]`, `#[orewyn::random_tick]`). Needs the `block-plugin` world.
+    /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
     #[cfg(orewyn_blocks)]
     fn random_tick(
         &mut self,
@@ -183,8 +180,7 @@ pub trait Handlers {
         _ctx: &mut Ctx,
         _level: &mut crate::blocks::Level<'_>,
         _at: crate::BlockPos,
-        _player: crate::handles::PlayerHandle,
-        _face: u8,
+        _used: crate::blocks::BlockUse,
         _item: &str,
     ) -> bool {
         false
@@ -243,8 +239,10 @@ pub trait Handlers {
     /// The chunks of [`crate::Ctx::fetch_chunks`] can be read, during this tick only.
     fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Fetched) {}
 
-    /// Runs once for each tick that has no decide work: the place for systems
-    /// that read queries and write columns. The host ticks a copy only if its
-    /// manifest has a query, or a message or a due timer waits for it.
+    /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
+    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Points) {}
+
+    /// Runs once a tick without decide work, for systems on queries and columns. The host
+    /// ticks a copy only if it has a query, or a message or a due timer waits for it.
     fn tick(&mut self, _ctx: &mut Ctx) {}
 }

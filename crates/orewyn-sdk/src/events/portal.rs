@@ -27,7 +27,8 @@ pub struct PlayerPortal {
     pub portal: PortalKind,
     /// The portal block that they stand in.
     pub block: [i32; 3],
-    /// The ID of the linked world, where they go unless a plugin sets another.
+    /// The ID of the linked world, where they go unless a plugin sets another. Empty when
+    /// no world is linked.
     pub to: String,
 }
 
