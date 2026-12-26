@@ -10,7 +10,7 @@ use crate::plugin::BlockHook;
 
 /// What one button does.
 #[derive(Debug, Clone)]
-pub(super) struct Button {
+pub(in crate::kernel::inventory) struct Button {
     /// The level that the player needs.
     pub needs: i32,
     /// The levels and the lapis lazuli that a press takes.

@@ -148,7 +148,7 @@ impl State {
             }
             let burned = furnace.times.lit > 0;
             let had = self.flowing().then(|| furnace.slots.clone());
-            let changed = self.burn(&mut furnace, recipe);
+            let changed = self.burn(&mut furnace, recipe.as_ref());
             if let Some(had) = had {
                 self.smelted(&world, pos, &had, &furnace.slots);
             }

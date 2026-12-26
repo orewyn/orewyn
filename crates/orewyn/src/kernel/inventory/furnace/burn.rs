@@ -10,19 +10,16 @@ use orewyn_shared::world::behaviour::Pos;
 
 impl State {
     /// One tick of one furnace. Returns whether its items changed.
-    pub(super) fn burn(&self, f: &mut Active, recipe: Option<Cooking>) -> bool {
+    pub(super) fn burn(&self, f: &mut Active, recipe: Option<&Cooking>) -> bool {
         f.times.lit = f.times.lit.saturating_sub(1);
-        let made =
-            recipe
-                .as_ref()
-                .map(|r| r.result.clone())
-                .filter(|made| match &f.slots[OUTPUT] {
-                    Some(out) => {
-                        out.same_as(made)
-                            && out.count.saturating_add(made.count) <= out.kind.max_stack
-                    }
-                    None => true,
-                });
+        let made = recipe
+            .map(|r| r.result.clone())
+            .filter(|made| match &f.slots[OUTPUT] {
+                Some(out) => {
+                    out.same_as(made) && out.count.saturating_add(made.count) <= out.kind.max_stack
+                }
+                None => true,
+            });
         let Some(made) = made else {
             f.times.cooked = if f.times.lit > 0 {
                 0
@@ -33,7 +30,7 @@ impl State {
         };
         // The input got a recipe while it lay here: a plugin added one.
         if f.times.cook_total == 0 {
-            f.times.cook_total = recipe.as_ref().map_or(0, |r| r.time);
+            f.times.cook_total = recipe.map_or(0, |r| r.time);
         }
         let mut changed = false;
         if f.times.lit == 0 {
@@ -49,7 +46,7 @@ impl State {
             let count = f.slots[OUTPUT].as_ref().map_or(0, |o| o.count);
             f.slots[OUTPUT] = made.with_count(count.saturating_add(made.count));
             // Counted until a player takes the output.
-            if let Some(recipe) = &recipe {
+            if let Some(recipe) = recipe {
                 let times = f.used.entry(recipe.recipe.to_string()).or_default();
                 *times = times.saturating_add(1);
             }

@@ -159,10 +159,10 @@ impl State {
             return Default::default();
         };
         let mut offers = offers.into_iter();
-        std::array::from_fn(|_| self.button(offers.next().flatten()?))
+        std::array::from_fn(|_| self.button(&offers.next().flatten()?))
     }
 
-    fn button(&self, offer: Offered) -> Option<Button> {
+    fn button(&self, offer: &Offered) -> Option<Button> {
         let needs = i32::try_from(offer.needs).ok().filter(|&n| n > 0)?;
         let result = self.read_one(&offer.becomes)?;
         Some(Button {

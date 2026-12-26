@@ -27,9 +27,7 @@ fn stack(data: &ItemData, sent: Stack<'_>, most: Option<u8>) -> Result<ItemStack
         ));
     }
     if let Some(format) = &data.format {
-        format
-            .check_components(sent.components)
-            .map_err(|e| e.to_string())?;
+        format.check_components(sent.components)?;
     }
     Ok(ItemStack {
         kind: Arc::clone(kind),

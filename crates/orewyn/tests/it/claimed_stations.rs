@@ -36,7 +36,7 @@ async fn start_in(dir: &Dir, save: &Path) -> Instance {
 /// Ann places `block` on the floor, takes `items` in the first slots of the hotbar and opens
 /// the block with the empty hand.
 async fn open(instance: &Instance, ann: &mut Player, block: &str, items: &[&str]) {
-    for item in [block].iter().chain(items) {
+    for item in std::iter::once(&block).chain(items) {
         instance.command(&format!("give Ann {item}"));
         ann.wait(300).await;
     }

@@ -88,17 +88,19 @@ impl Cell {
                 };
                 let name = BlockHook::Enchant.export();
                 copy.with_level::<_, Answered<Vec<Option<WitOffer>>>>(level, STATIONS, name, params)
-                    .map(|(r,)| r.map(|o| Answer::Offers(o.into_iter().map(offered).collect())))
+                    .map(|(r,)| {
+                        r.map(|o| Answer::Offers(o.into_iter().map(|o| o.map(offered)).collect()))
+                    })
             }),
         }
     }
 }
 
-fn offered(offer: Option<WitOffer>) -> Option<Offered> {
-    offer.map(|o| Offered {
-        needs: o.needs,
-        levels: o.levels,
-        lapis: o.lapis,
-        becomes: o.becomes,
-    })
+fn offered(offer: WitOffer) -> Offered {
+    Offered {
+        needs: offer.needs,
+        levels: offer.levels,
+        lapis: offer.lapis,
+        becomes: offer.becomes,
+    }
 }
