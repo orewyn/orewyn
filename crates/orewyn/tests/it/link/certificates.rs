@@ -7,7 +7,8 @@ use crate::link::common;
 use std::sync::Arc;
 
 use common::{Cluster, listener, open, speaking};
-use orewyn::net::link::{InstanceName, Limits, LinkError, Listener, Role, certs};
+use orewyn::net::link::{Identity, InstanceName, Limits, LinkError, Listener, Role, certs};
+use rcgen::{BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair};
 use rustls::pki_types::pem::PemObject as _;
 use rustls::pki_types::{CertificateDer, ServerName};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
@@ -70,6 +71,59 @@ async fn a_client_without_a_certificate_and_plain_tcp_are_refused() {
     };
     let ((), refusal) = tokio::join!(plain, refuses(&listener));
     assert!(matches!(refusal, LinkError::Io(_)), "{refusal}");
+}
+
+/// An identity of `cluster`'s kind, under a CA of its own in `ca`, whose
+/// certificate ends with the year `until`.
+fn valid_until(ca: &Ca, name: &str, role: Role, until: i32) -> Identity {
+    let san = format!("{name}.{}.orewyn", role.as_str());
+    let mut leaf = CertificateParams::new(vec![san]).unwrap();
+    leaf.not_before = rcgen::date_time_ymd(2000, 1, 1);
+    leaf.not_after = rcgen::date_time_ymd(until, 1, 1);
+    leaf.extended_key_usages = vec![
+        ExtendedKeyUsagePurpose::ServerAuth,
+        ExtendedKeyUsagePurpose::ClientAuth,
+    ];
+    let key = KeyPair::generate_for(&rcgen::PKCS_ED25519).unwrap();
+    let cert = leaf.signed_by(&key, &ca.issuer).unwrap();
+    Identity::from_pem(
+        ca.pem.as_bytes(),
+        cert.pem().as_bytes(),
+        key.serialize_pem().as_bytes(),
+    )
+    .unwrap()
+}
+
+struct Ca {
+    pem: String,
+    issuer: Issuer<'static, KeyPair>,
+}
+
+fn ca() -> Ca {
+    let mut params = CertificateParams::new(Vec::new()).unwrap();
+    params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
+    let key = KeyPair::generate_for(&rcgen::PKCS_ED25519).unwrap();
+    let pem = params.self_signed(&key).unwrap().pem();
+    Ca {
+        pem,
+        issuer: Issuer::new(params, key),
+    }
+}
+
+#[tokio::test]
+async fn an_expired_certificate_is_refused_on_either_side() {
+    let ca = ca();
+    // 2001 is past; 2999 shows that nothing else about these refuses a link.
+    for (game_until, proxy_until) in [(2999, 2999), (2999, 2001), (2001, 2999)] {
+        let game = valid_until(&ca, "game-1", Role::Game, game_until);
+        let proxy = valid_until(&ca, "proxy-1", Role::Proxy, proxy_until);
+        let listener = listener(&game, speaking(1), Limits::default()).await;
+        let (dialed, accepted) =
+            open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
+        let valid = game_until == 2999 && proxy_until == 2999;
+        assert_eq!(dialed.is_ok(), valid, "{game_until} {proxy_until}");
+        assert_eq!(accepted.is_ok(), valid, "{game_until} {proxy_until}");
+    }
 }
 
 #[tokio::test]
