@@ -2,6 +2,7 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
@@ -37,10 +38,11 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
 fn ticks(state: &mut State, stop: &AtomicBool) {
     let interval = state.cfg.tick;
     let mut next = clock::now() + interval;
+    state.events.wake_this_thread();
     while !stop.load(Ordering::Relaxed) {
         state.stats.liveness.beat();
         if state.held() {
-            std::thread::sleep(std::time::Duration::from_millis(1));
+            std::thread::sleep(Duration::from_millis(1));
             next = clock::now() + interval;
             continue;
         }
@@ -58,10 +60,34 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         }
         let now = clock::now();
         if next > now {
-            std::thread::sleep(next - now);
+            take_in_until(state, stop, next);
             next += interval;
         } else {
+            state.actions.opens = Some(now);
             next = now + interval;
         }
     }
+}
+
+/// No batch is taken in this close to the next tick, so that the tick starts in time.
+const MARGIN: Duration = Duration::from_millis(5);
+
+/// Waits for the next tick, taking in what arrives meanwhile. With nothing to do this is
+/// one sleep.
+fn take_in_until(state: &mut State, stop: &AtomicBool, next: Instant) {
+    state.intake.point = 0;
+    while !stop.load(Ordering::Relaxed) {
+        let left = next.saturating_duration_since(clock::now());
+        if left.is_zero() {
+            break;
+        }
+        if left > MARGIN && state.can_take_now() {
+            let started = clock::now();
+            state.intake();
+            state.stats.add_busy(started.elapsed());
+        } else {
+            std::thread::park_timeout(left);
+        }
+    }
+    state.actions.opens = next.checked_sub(MARGIN);
 }

@@ -32,13 +32,21 @@ pub(super) struct Stay {
     pub(super) loaded: Loaded,
 }
 
+/// A login that waits for the game instance's answer.
+pub(super) struct Login {
+    pub(super) reply: oneshot::Sender<LoginDecision>,
+    pub(super) trace: Option<String>,
+}
+
 /// What the writing and the reading half share.
 #[derive(Default)]
 pub(super) struct State {
     pub(super) next: u64,
     pub(super) players: BTreeMap<Uuid, u64>,
     pub(super) stays: BTreeMap<u64, Stay>,
-    pub(super) logins: BTreeMap<u64, oneshot::Sender<LoginDecision>>,
+    pub(super) logins: BTreeMap<u64, Login>,
+    /// The `traceparent` of each accepted login, until its player joins.
+    pub(super) traces: BTreeMap<Uuid, String>,
     pub(super) statuses: BTreeMap<u64, oneshot::Sender<StatusDecision>>,
     /// The tasks that hand each player their commands.
     pub(super) handing: JoinSet<()>,
@@ -46,6 +54,24 @@ pub(super) struct State {
 }
 
 impl State {
+    /// Passes the answer to the login `id` on, and says whether the edge still
+    /// waited for it.
+    pub(super) fn answered(&mut self, id: u64, uuid: Uuid, decision: LoginDecision) -> bool {
+        let Some(Login { reply, trace }) = self.logins.remove(&id) else {
+            return false;
+        };
+        let allowed = decision.allows();
+        let taken = reply.send(decision).is_ok();
+        if allowed && taken {
+            // Without a trace, what an earlier login left goes too.
+            match trace {
+                Some(trace) => self.traces.insert(uuid, trace),
+                None => self.traces.remove(&uuid),
+            };
+        }
+        taken
+    }
+
     pub(super) fn number(&mut self) -> u64 {
         self.next += 1;
         self.next

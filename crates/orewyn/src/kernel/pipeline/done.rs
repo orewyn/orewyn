@@ -96,6 +96,9 @@ impl State {
                 Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.drop_damage(call);
                 }
+                Body::MobDeath(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_mob_death(call);
+                }
                 Body::Life(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_life(call);
                 }

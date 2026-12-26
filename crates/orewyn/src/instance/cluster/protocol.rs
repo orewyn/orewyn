@@ -58,6 +58,9 @@ pub enum ToGame {
         /// players of other proxies are shown.
         #[serde(default)]
         properties: Vec<ProfileProperty>,
+        /// The `traceparent` of the player's login, if the proxy exports it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        trace: Option<String>,
     },
     /// A player left.
     Left {
@@ -88,6 +91,9 @@ pub enum ToGame {
         connection: ConnectionInfo,
         /// The client's cookies, by name: no proof of anything.
         cookies: Vec<(String, Vec<u8>)>,
+        /// The `traceparent` of the player's login, if the proxy exports it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        trace: Option<String>,
     },
     /// An accepted login ended before play.
     LoginAbandoned {

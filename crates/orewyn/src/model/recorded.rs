@@ -18,6 +18,14 @@ use crate::model::world::PlayerCommand;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", rename_all_fields = "kebab-case")]
 pub enum Input {
+    /// Client actions that were taken between two ticks, at `point` 0, or between two steps
+    /// of a tick.
+    Taken {
+        /// The place in the tick.
+        point: u32,
+        /// The actions, in order.
+        acts: Vec<Acted>,
+    },
     /// A player entered play.
     Joined {
         /// Who.
@@ -153,6 +161,8 @@ impl EdgeLink {
                 self.placed(ticket);
                 Fed::Nothing
             }
+            // The kernel of a replay takes these at the point they name.
+            Input::Taken { .. } => Fed::Nothing,
             Input::Acted(acted) => {
                 self.queue_action(acted);
                 Fed::Nothing
@@ -210,7 +220,15 @@ impl EdgeLink {
 
     pub(crate) fn feed_login(&self, request: LoginRequest) -> Fed {
         let (reply, answer) = oneshot::channel();
-        if self.login.try_send(LoginEvent { request, reply }).is_err() {
+        if self
+            .login
+            .try_send(LoginEvent {
+                request,
+                reply,
+                trace: None,
+            })
+            .is_err()
+        {
             tracing::warn!("a replayed login found the queue full");
         }
         Fed::Login(answer)

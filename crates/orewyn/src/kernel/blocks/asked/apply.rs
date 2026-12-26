@@ -183,7 +183,7 @@ impl State {
 }
 
 /// The `experience` field: what the block gives, unless a plugin decided otherwise.
-fn decided_experience(gives: u32, res: &Resolution) -> u32 {
+pub(crate) fn decided_experience(gives: u32, res: &Resolution) -> u32 {
     if !res.winners.contains_key("experience") {
         return gives;
     }

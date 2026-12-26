@@ -67,3 +67,94 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# A mob is about to be hurt. The fields are those of `orewyn:player/damage`.
+[event."orewyn:world/entity-damage"]
+world = true
+
+[event."orewyn:world/entity-damage".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:world/entity-damage".field.damage]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 1000000000
+
+[event."orewyn:world/entity-damage".field.armor]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 30000
+
+[event."orewyn:world/entity-damage".field.toughness]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 20000
+
+[event."orewyn:world/entity-damage".field.armor-effectiveness]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = -1000
+max     = 1000
+
+[event."orewyn:world/entity-damage".field.resistance]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 256
+
+[event."orewyn:world/entity-damage".field.protection]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 20000
+
+[event."orewyn:world/entity-damage".field.absorption]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 2048000
+
+# A mob has no health left. A cancel leaves it alive with full health. `drops` starts as
+# what it leaves, each element as `<item> <count>`, and `experience` as its points.
+[event."orewyn:world/entity-death"]
+world = true
+
+[event."orewyn:world/entity-death".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:world/entity-death".field.drops]
+type    = "string"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+[event."orewyn:world/entity-death".field.experience]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 100000

@@ -8,8 +8,8 @@ use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::tick::State;
 
+use super::ask::decide;
 use super::blow::{Blow, Push};
-use super::hurt::decide;
 
 /// A velocity of gravity alone, which a client that stands has.
 const RESTING: f64 = -0.078_4;

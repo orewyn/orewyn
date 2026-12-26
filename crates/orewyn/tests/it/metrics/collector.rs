@@ -1,5 +1,6 @@
 //! An OpenTelemetry collector that keeps what it gets.
 
+use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 
@@ -16,6 +17,7 @@ use opentelemetry_proto::tonic::collector::trace::v1::trace_service_server::{
 use opentelemetry_proto::tonic::collector::trace::v1::{
     ExportTraceServiceRequest, ExportTraceServiceResponse,
 };
+use opentelemetry_proto::tonic::common::v1::any_value::Value;
 use opentelemetry_proto::tonic::logs::v1::LogRecord;
 use opentelemetry_proto::tonic::trace::v1::Span;
 use prost::Message;
@@ -32,6 +34,8 @@ pub(super) struct Got {
     /// The names of the metrics.
     pub(super) metrics: Vec<String>,
     pub(super) spans: Vec<Span>,
+    /// The `service.instance.id` of each span's sender, by span ID.
+    pub(super) senders: BTreeMap<Vec<u8>, String>,
     pub(super) logs: Vec<LogRecord>,
 }
 
@@ -73,12 +77,21 @@ impl Collector {
     }
 
     fn keep_spans(&self, request: ExportTraceServiceRequest) {
-        let scopes = request
-            .resource_spans
-            .into_iter()
-            .flat_map(|r| r.scope_spans);
-        let spans = scopes.flat_map(|s| s.spans);
-        self.0.lock().unwrap().spans.extend(spans);
+        let mut got = self.0.lock().unwrap();
+        for of in request.resource_spans {
+            let resource = of.resource.into_iter().flat_map(|r| r.attributes);
+            let sender = resource
+                .filter(|a| a.key == "service.instance.id")
+                .find_map(|a| match a.value?.value? {
+                    Value::StringValue(id) => Some(id),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            for span in of.scope_spans.into_iter().flat_map(|s| s.spans) {
+                got.senders.insert(span.span_id.clone(), sender.clone());
+                got.spans.push(span);
+            }
+        }
     }
 
     fn keep_logs(&self, request: ExportLogsServiceRequest) {

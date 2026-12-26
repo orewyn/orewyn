@@ -117,6 +117,8 @@ macro_rules! build_event {
     };
 }
 
+pub(super) use build_event;
+
 build_event!(PlayerBreakBlock, "orewyn:player/break-block", BREAK_FIELDS);
 build_event!(PlayerPlaceBlock, "orewyn:player/place-block", PLACE_FIELDS);
 

@@ -318,6 +318,16 @@ Run two or more proxies with the same `cluster.games` [behind a load balancer](#
 
 A player has one connection to the cluster: a second login ends the first with "You logged in from another location", as on a vanilla server ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). Proxies that send a player to different game instances need the [service instance](#the-service-instance) for this. Without it, each game instance knows its own players only.
 
+## Traces
+
+To follow a login through a cluster, [switch traces on](telemetry.md#traces) on each instance:
+
+1. Set `otlp.endpoint` and `otlp.traces = true` on each instance.
+2. Give each instance the same `otlp.traces-sample-ratio`. Each one applies its own ratio to the trace, so different values give traces with parts missing.
+3. Search your collector for `player.login`.
+
+A move to another game instance does not start a trace.
+
 ## The link
 
 Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever its proxy signs for, so give a proxy certificate only to a proxy that you run. A proxy drops a player whose connection falls 32 MiB behind. Keep the link port on a private network. Instances of one release and of the release before can talk to each other, so [upgrade one instance at a time](#upgrade-a-cluster).

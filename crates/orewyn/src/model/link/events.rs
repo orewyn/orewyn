@@ -1,5 +1,6 @@
 //! The events on the queues, and the kernel's end of them.
 
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use tokio::sync::{mpsc, oneshot};
@@ -28,6 +29,8 @@ pub struct StatusEvent {
 pub struct LoginEvent {
     /// The event input.
     pub request: LoginRequest,
+    /// The `traceparent` of the login, for an instance that the event goes to.
+    pub trace: Option<String>,
     /// Where the answer goes. The edge may have stopped waiting.
     pub reply: oneshot::Sender<LoginDecision>,
 }
@@ -48,13 +51,49 @@ impl EdgeEvents {
     /// Every player event queued since the last call, in order.
     #[must_use]
     pub fn drain_presence(&self) -> Vec<EdgeEvent> {
-        drain(&self.presence, usize::MAX)
+        let events = drain(&self.presence, usize::MAX);
+        let taken = u64::try_from(events.len()).unwrap_or(u64::MAX);
+        self.acts.presence.fetch_sub(taken, Ordering::Release);
+        events
     }
 
     /// Every client action queued since the last call, in order.
     #[must_use]
     pub fn drain_actions(&self) -> Vec<Acted> {
-        drain(&self.actions, usize::MAX)
+        self.drain_some_actions(usize::MAX)
+    }
+
+    /// Up to `max` client actions, in order. The rest wait, and still count as waiting.
+    #[must_use]
+    pub(crate) fn drain_some_actions(&self, max: usize) -> Vec<Acted> {
+        // Read before the drain: what arrives during it is fresh again.
+        let queued = self.acts.queued.load(Ordering::Acquire);
+        let taken = drain(&self.actions, max);
+        if taken.len() < max {
+            self.acts.seen.store(queued, Ordering::Relaxed);
+        }
+        taken
+    }
+
+    #[cfg(feature = "instance")]
+    /// Whether actions wait that no drain has seen: one read of a counter.
+    #[must_use]
+    pub(crate) fn has_actions(&self) -> bool {
+        self.acts.queued.load(Ordering::Acquire) != self.acts.seen.load(Ordering::Relaxed)
+    }
+
+    #[cfg(feature = "instance")]
+    /// Whether player events wait, which only a tick takes in.
+    #[must_use]
+    pub(crate) fn has_presence(&self) -> bool {
+        self.acts.presence.load(Ordering::Acquire) != 0
+    }
+
+    #[cfg(feature = "instance")]
+    /// Makes each queued action from now on unpark this thread.
+    pub(crate) fn wake_this_thread(&self) {
+        // The kernel has one thread.
+        let _ = self.acts.reader.set(std::thread::current());
     }
 
     /// The connection figures of every player who sent something since the last call.

@@ -152,6 +152,15 @@ There is a trace for each of these ([all spans](../reference/telemetry.md#spans)
 
 From a metric to its trace: take the time at which the p99 of the tick went up, and search for `minecraft.tick` with a duration above 50 ms around it. From a trace to the log: a line that belongs to a trace has its `trace_id` and `span_id` after `msg`, so `grep trace_id=<id>` finds them.
 
+In a [cluster](clusters.md#traces), the trace of a login through a proxy goes on in the other instances. It has these spans:
+
+| Span | Instance | Covers |
+|---|---|---|
+| `player.login` | Proxy | The login |
+| `player.login.decide` | Game | The answer of its plugins to the login |
+| `player.join` | Game | The join, with the wait for the player's data |
+| `cluster.claim` | Service | The claim of that data |
+
 The HTTP listener of the plugins goes on with the trace of a caller that sends a [`traceparent`](https://www.w3.org/TR/trace-context/) header.
 
 ## Logs over OTLP

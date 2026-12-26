@@ -7,12 +7,14 @@ use std::collections::BTreeMap;
 use crate::model::full_health;
 use crate::model::{EffectChange, EquipmentSlot, Hand};
 
-use crate::kernel::combat::{Effect, Exposure, Living, Traits, fall_damage};
+use crate::kernel::combat::{DamageKind, Effect, Exposure, Living, Traits, fall_damage};
 use crate::kernel::effects::Shown;
+use crate::kernel::entities::Fallen;
 use crate::kernel::hunger::Hunger;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod ask;
 mod attack;
 mod blow;
 mod enchanted;
@@ -26,7 +28,9 @@ mod strength;
 mod using;
 mod wear;
 
+pub(crate) use ask::decide;
 pub(crate) use blow::{Blow, Projectile};
+pub(crate) use hurt::MOB_DAMAGE;
 pub(super) use land::{Struck, velocity_of};
 
 const PLAYER_HEALTH: f32 = 20.0;
@@ -87,10 +91,14 @@ impl Default for Fighter {
 pub(crate) struct Melee {
     pub(crate) fighters: BTreeMap<EntityId, Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
-    asked: Vec<Blow>,
+    pub(crate) asked: Vec<Blow>,
+    /// Deaths of mobs that a plugin watches, raised in the next tick: who, by whom and how.
+    pub(crate) dying: Vec<(EntityId, Option<EntityId>, DamageKind)>,
+    /// What each death that was asked about leaves, by number.
+    pub(crate) fallen: BTreeMap<u64, Fallen>,
     /// Hits that were asked about, by number.
     waiting: BTreeMap<u64, Blow>,
-    numbered: u64,
+    pub(crate) numbered: u64,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,
     /// Changes of effects that a plugin watches, raised in the next tick.

@@ -14,7 +14,7 @@ use orewyn::tools::bench::baseline::{Baseline, fingerprint};
 use orewyn::tools::bench::curves_file::Curves;
 use orewyn::tools::bench::library::{Library, find_root};
 use orewyn::tools::bench::runner::{Build, Runner};
-use orewyn::tools::bench::{analysis, gate_run, report, speedup, suite};
+use orewyn::tools::bench::{analysis, gate_run, reaction, report, speedup, suite};
 
 const USAGE: &str = "usage: orewyn-bench <command>
 
@@ -26,6 +26,8 @@ const USAGE: &str = "usage: orewyn-bench <command>
       --sizes 8,16,32            these sizes instead of the scenario's
       --repeats <n>              runs of each size
       --verify-codecs            check that each packet encodes again unchanged
+  reaction <address> [--digs n]  how long a second player waits to see a broken block, on a
+                                 running creative instance in offline mode
   compare --jar <file> --template <dir> [options]
                                  orewyn and the vanilla server side by side (`cargo xtask compare`)
       --java <cmd> --heap 2G --rounds 3 --view-distance 8 --players 8 --flight-ticks 128
@@ -45,11 +47,28 @@ async fn main() -> anyhow::Result<()> {
             Ok(())
         }
         Some("run") => run(&root, &lib, &args[1..]).await,
+        Some("reaction") => reaction(&args[1..]).await,
         Some("compare") => cli::run(&root, &args[1..]).await,
         Some("gate") => gate(&root, &lib).await,
         Some("full") => full(&root, &lib, args.iter().any(|a| a == "--accept")).await,
         _ => bail!("{USAGE}"),
     }
+}
+
+async fn reaction(args: &[String]) -> anyhow::Result<()> {
+    let addr = args.first().context("reaction needs an address")?.parse()?;
+    let digs = match args.iter().position(|a| a == "--digs") {
+        Some(i) => args.get(i + 1).context("--digs needs a number")?.parse()?,
+        None => 100,
+    };
+    let times = reaction::measure(addr, digs).await?;
+    let at = |percent: usize| times.get(times.len().saturating_sub(1) * percent / 100);
+    let (median, high) = (at(50).context("no digs")?, at(95).context("no digs")?);
+    println!(
+        "{} blocks broken: median {median:.1?}, 95th percentile {high:.1?}",
+        times.len()
+    );
+    Ok(())
 }
 
 async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::Result<()> {
@@ -67,9 +86,15 @@ async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::
     let gate = args.iter().any(|a| a == "--gate");
     let build = if gate { Build::Gate } else { Build::Shipped };
     let verify = args.iter().any(|a| a == "--verify-codecs");
-    let runner = Runner::new(root.to_owned(), build, verify)?;
     for id in ids {
         let mut scenario = lib.scenario(id)?.clone();
+        // A second build with the same features does nothing.
+        let build = if scenario.speedup {
+            Build::Uncounted
+        } else {
+            build
+        };
+        let runner = Runner::new(root.to_owned(), build, verify)?;
         if gate {
             scenario = scenario.for_gate();
         }
