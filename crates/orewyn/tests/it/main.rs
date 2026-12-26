@@ -41,7 +41,6 @@ mod chunks;
 mod chunks_blocked;
 mod claimed_blocks;
 mod claimed_blocks_hooks;
-mod claimed_stations;
 mod cluster;
 mod command_feedback;
 mod commands;

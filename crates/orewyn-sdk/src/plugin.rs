@@ -3,6 +3,16 @@
 //! `#[orewyn::plugin]` marks a struct as a plugin and `#[orewyn::handlers]`
 //! marks the impl block that holds its handlers. The macros write the
 //! traits of this module for the plugin; plugin code rarely names them.
+//!
+//! ```
+//! # use orewyn::prelude::Plugin;
+//! # #[derive(Default)]
+//! # struct Quiet;
+//! impl Plugin for Quiet {
+//!     const ID: &'static str = "acme:quiet";
+//! }
+//! assert_eq!(Quiet::ID, "acme:quiet");
+//! ```
 
 use alloc::vec::Vec;
 
