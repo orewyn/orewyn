@@ -107,11 +107,10 @@ fn split(codec: &ChunkCodec, chunk: &Chunk) -> Result<Parts, String> {
         nbt.remove(key);
     }
     let mut extra = NbtCompound::new();
-    for (key, value) in nbt.into_entries() {
-        if !is_default(&key, &value) {
-            extra.insert(key, value);
-        }
-    }
+    extra.extend(
+        nbt.into_entries()
+            .filter(|(key, value)| !is_default(key, value)),
+    );
     if extra.iter().next().is_some() {
         out.custom
             .get_or_insert_default()
