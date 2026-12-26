@@ -40,7 +40,7 @@ pub(in crate::kernel::blocks) struct Using {
 /// The event that a use of `item` raises.
 fn event_of(item: &str) -> Option<&'static str> {
     match item {
-        "minecraft:flint_and_steel" | "minecraft:fire_charge" => Some(IGNITE),
+        "minecraft:fire_charge" | "minecraft:flint_and_steel" => Some(IGNITE),
         _ => item.ends_with("bucket").then_some(USE_BUCKET),
     }
 }
@@ -125,5 +125,17 @@ impl State {
             self.spend(player, hotbar, left);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bucket_and_a_lighter_raise_their_own_event() {
+        assert_eq!(event_of("minecraft:lava_bucket"), Some(USE_BUCKET));
+        assert_eq!(event_of("minecraft:fire_charge"), Some(IGNITE));
+        assert_eq!(event_of("minecraft:stone"), None);
     }
 }
