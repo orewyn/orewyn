@@ -1,8 +1,13 @@
 //! What each mob of a batch does.
 
+#![allow(
+    clippy::option_option,
+    reason = "the outer one is for bytes that are not valid, the inner one for a value that is absent"
+)]
+
 use alloc::vec::Vec;
 
-use super::senses::{maybe, point, put_maybe, put_point};
+use super::parts::{maybe, point, put_maybe, put_point};
 use crate::world::db::Wire;
 use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction};
 use crate::world::physics::Drive;
@@ -88,7 +93,9 @@ impl Wire for MobAnswer {
         let a = &self.action;
         self.number.put(out);
         a.yaw.put(out);
-        a.head.iter().for_each(|v| v.put(out));
+        for v in &a.head {
+            v.put(out);
+        }
         put_drive(&a.drive, out);
         u8::from(a.mate.is_some()).put(out);
         if let Some(mate) = a.mate {

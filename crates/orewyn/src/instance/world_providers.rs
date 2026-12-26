@@ -55,11 +55,8 @@ pub(crate) fn chunked(
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
     let loads = |w: &crate::config::WorldDef| {
-        w.generator.is_some()
-            || w.storage.is_some()
-            || w.lighting.is_some()
-            || w.physics.is_some()
-            || w.mobs.is_some()
+        let keys = [&w.generator, &w.storage, &w.lighting, &w.physics, &w.mobs];
+        keys.iter().any(|key| key.is_some())
     };
     // Every instance reads the registries, also one with void worlds only: a plugin can name
     // block states and build in a temporary world there.

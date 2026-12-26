@@ -4,6 +4,9 @@ use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
 mod difficulty;
+mod plugin_id;
+
+pub(crate) use plugin_id::plugin_id;
 
 use crate::config::preset::{self, FlatTable};
 use crate::config::settings::ConfigError;
@@ -165,27 +168,6 @@ pub struct WorldDef {
     pub nether: Option<String>,
     /// The End that the config links to this overworld, if it names one.
     pub end: Option<String>,
-}
-
-pub(crate) fn plugin_id(
-    table: &'static str,
-    id: &str,
-    key: &str,
-    value: &str,
-) -> Result<Option<String>, ConfigError> {
-    if value.is_empty() {
-        return Ok(None);
-    }
-    if valid_world_id(value) {
-        Ok(Some(value.to_owned()))
-    } else {
-        Err(ConfigError::Value {
-            key: table,
-            reason: format!(
-                "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
-            ),
-        })
-    }
 }
 
 /// Checks one world table.

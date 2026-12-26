@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use super::{MobForage, MobPeer, MobPlayer, Monster};
 
 mod action;
+mod parts;
 mod senses;
 mod types;
 

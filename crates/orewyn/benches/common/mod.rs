@@ -119,6 +119,7 @@ pub fn pipeline(
         chunk_worlds: BTreeMap::new(),
         templates: orewyn::kernel::TemplateWorlds::default(),
         generators: Vec::new(),
+        mobs: Vec::new(),
         commands: busy_commands(),
         players: orewyn::kernel::PlayerSettings::default(),
         loot: None,

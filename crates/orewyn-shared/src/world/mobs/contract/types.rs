@@ -9,7 +9,9 @@ impl Wire for Monster {
     fn put(&self, out: &mut Vec<u8>) {
         self.follow_range.put(out);
         self.armor.put(out);
-        self.experience.iter().for_each(|v| v.put(out));
+        for v in &self.experience {
+            v.put(out);
+        }
         u8::from(self.undead).put(out);
         u8::from(self.burns).put(out);
         u8::from(self.alerts).put(out);

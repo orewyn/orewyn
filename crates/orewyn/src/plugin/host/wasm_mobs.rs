@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::db::{decode, encode};
 use orewyn_shared::world::mobs::{
@@ -38,6 +38,8 @@ pub struct WasmMobs {
     plugin: String,
     bound: OnceLock<Bound>,
     broken: Mutex<Broken>,
+    /// How many times each world asked: its ticks with mobs.
+    ticks: Mutex<BTreeMap<String, u64>>,
 }
 
 impl std::fmt::Debug for WasmMobs {
@@ -65,6 +67,7 @@ impl WasmMobs {
             plugin: plugin.to_owned(),
             bound: OnceLock::new(),
             broken: Mutex::default(),
+            ticks: Mutex::default(),
         })
     }
 
@@ -148,7 +151,12 @@ impl RemoteMobs for WasmMobs {
         };
         let handle = bound.handles.ensure_world(world);
         let mut broken = self.broken.lock().unwrap_or_else(PoisonError::into_inner);
-        let now = Instant::now();
+        let now = {
+            let mut ticks = self.ticks.lock().unwrap_or_else(PoisonError::into_inner);
+            let ticks = ticks.entry(world.to_owned()).or_default();
+            *ticks += 1;
+            *ticks
+        };
         let turn = |turn| {
             let mobs = batch.mobs.iter();
             mobs.filter(|m| broken.turn(m.number, now) == turn)

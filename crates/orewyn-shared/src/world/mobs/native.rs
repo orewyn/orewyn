@@ -2,11 +2,9 @@
 //! ([ADR 0670](https://github.com/orewyn/orewyn/blob/main/docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
 //! The instance implements [`MobWorld`]; the mobs implement the two other traits.
 
-use alloc::boxed::Box;
 use alloc::string::String;
-use alloc::vec::Vec;
 
-use super::{DoorStrike, MobAnswer, MobBatch, Monster};
+use super::DoorStrike;
 
 use super::Fuse;
 use crate::world::paths::{FoundPath, PathQuery};
@@ -215,46 +213,4 @@ pub struct MobAction {
 pub trait MobMind: Send + core::fmt::Debug {
     /// One tick of its choices.
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction;
-}
-
-/// Mobs whose minds are elsewhere and choose all at once, as a plugin's do.
-pub trait RemoteMobs: Send + Sync {
-    /// What the mobs of `batch`, which are in `world`, do. A mob without an answer stands
-    /// still.
-    fn think(&self, world: &str, batch: &MobBatch) -> Vec<MobAnswer>;
-}
-
-/// The mobs of a world: what they are and what they do.
-pub trait NativeMobs: Send + Sync + core::fmt::Debug {
-    /// The minds, when they are not those of [`NativeMobs::mind`].
-    fn remote(&self) -> Option<&dyn RemoteMobs> {
-        None
-    }
-    /// Whether the mobs of a type act.
-    fn runs(&self, kind: &str) -> bool {
-        self.mind(kind, 0).is_some()
-    }
-    /// The mind of a new mob of a type, without `minecraft:`; `None` for a type that does
-    /// not act, or that the config turns off.
-    fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
-    /// Whether the item is food that a mob of the type breeds and grows by.
-    fn eats(&self, kind: &str, item: &str) -> bool;
-    /// The `max_health` of a mob of the type, which some have more of when tamed; `None`
-    /// for one that cannot be hurt.
-    fn health(&self, kind: &str, tamed: bool) -> Option<f32>;
-    /// The `attack_damage` of a mob that turns on whoever hurts it; `None` for one that
-    /// does not.
-    fn bite(&self, kind: &str) -> Option<f32>;
-    /// What a mob of the type has as a monster; `None` for one that is none.
-    fn monster(&self, kind: &str) -> Option<Monster>;
-    /// The item that tames a mob of the type; `None` for one that cannot be tamed.
-    fn tamed_by(&self, kind: &str) -> Option<&str>;
-    /// Whether a player can lead a mob of the type on a leash.
-    fn leashes(&self, kind: &str) -> bool;
-    /// Whether a mob of the type explodes beside its target, and so wants to know whether
-    /// it sees it.
-    fn swells(&self, kind: &str) -> bool;
-    /// The blocks that a mob of the type gathers nectar from; `None` for one that lives in
-    /// no hive.
-    fn forages(&self, kind: &str) -> Option<Vec<String>>;
 }

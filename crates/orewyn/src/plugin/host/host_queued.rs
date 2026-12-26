@@ -115,3 +115,18 @@ pub(crate) fn query(
         _ => rays(worlds, by, function, args),
     }
 }
+
+/// The answer to an HTTP request that reached the plugin.
+pub(crate) fn respond(
+    worlds: &Worlds,
+    plugin: &str,
+    request: u64,
+    response: &[u8],
+) -> Result<Value, ContractError> {
+    let response = orewyn_shared::world::db::decode(response)
+        .ok_or_else(|| failed("the response is not valid"))?;
+    worlds
+        .http_respond(plugin, request, response)
+        .map(|()| Value::Unit)
+        .map_err(failed)
+}

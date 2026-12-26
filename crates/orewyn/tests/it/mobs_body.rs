@@ -18,11 +18,11 @@ use crate::potions::{hold, throw};
 use common::building::{HOTBAR, joined, providers, world};
 use common::{logs, plugins};
 
-/// The metadata index of the health of a living entity.
+/// The metadata index of health.
 const HEALTH: u8 = 9;
 const EAST: f32 = -90.0;
-/// The equipment slot of the head.
 const HEAD: u8 = 5;
+const VANILLA: &str = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
 
 async fn start(dir: &plugins::Dir, config: &str) -> (Instance, TestClient) {
     let config = plugins::config(dir, config);
@@ -35,10 +35,7 @@ async fn start(dir: &plugins::Dir, config: &str) -> (Instance, TestClient) {
 
 fn config(world_dir: Option<&std::path::Path>) -> String {
     world("survival", 0.5, world_dir)
-        .replace(
-            "generator",
-            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-        )
+        .replace("generator", VANILLA)
         .replace(
             "view-distance = 2\n",
             "view-distance = 2\nunload-delay = 10\n",
