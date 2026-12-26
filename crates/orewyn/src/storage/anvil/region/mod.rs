@@ -11,6 +11,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use crate::storage::anvil::error::AnvilError;
+use crate::storage::file::open_no_link;
 use sectors::SectorMap;
 
 /// The size of a sector, and of the two header tables.
@@ -45,10 +46,7 @@ impl RegionFile {
     ///
     /// Fails if the file cannot be read or its name is not `r.<x>.<z>.mca`.
     pub fn open(path: &Path) -> Result<Self, AnvilError> {
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .open(path)
+        let file = open_no_link(OpenOptions::new().read(true).write(true), path)
             .map_err(|e| AnvilError::io(path, e))?;
         Self::from_file(path, file, true)
     }
@@ -69,13 +67,9 @@ impl RegionFile {
     ///
     /// Fails if the file cannot be created or read.
     pub fn open_or_create(path: &Path) -> Result<Self, AnvilError> {
-        let file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path)
-            .map_err(|e| AnvilError::io(path, e))?;
+        let mut options = OpenOptions::new();
+        options.read(true).write(true).create(true).truncate(false);
+        let file = open_no_link(&options, path).map_err(|e| AnvilError::io(path, e))?;
         Self::from_file(path, file, true)
     }
 

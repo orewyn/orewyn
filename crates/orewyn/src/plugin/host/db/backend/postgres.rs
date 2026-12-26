@@ -70,6 +70,20 @@ fn bind(query: Bound<'_>, value: Value) -> Bound<'_> {
     }
 }
 
+/// The length of a text or bytes, read without a copy; 0 for other values.
+fn size(row: &PgRow, i: usize) -> Result<usize, Error> {
+    let raw = row.try_get_raw(i)?;
+    if raw.is_null() {
+        return Ok(0);
+    }
+    Ok(match raw.type_info().name() {
+        "TEXT" | "VARCHAR" | "CHAR" | "NAME" | "BYTEA" => {
+            row.try_get_unchecked::<&[u8], _>(i)?.len()
+        }
+        _ => 0,
+    })
+}
+
 fn value(row: &PgRow, i: usize) -> Result<Value, Error> {
     let raw = row.try_get_raw(i)?;
     if raw.is_null() {
@@ -111,8 +125,16 @@ pub(super) async fn batch(
         limits,
         Kind::Postgres,
         false,
-        pool.begin(),
+        async {
+            let mut tx = pool.begin().await?;
+            // The server goes on with a statement that the host gave up on.
+            let ms = limits.timeout.as_millis();
+            let sql = format!("SET LOCAL statement_timeout = {ms}");
+            sqlx::raw_sql(AssertSqlSafe(sql)).execute(&mut *tx).await?;
+            Ok::<_, Error>(tx)
+        },
         bind,
+        size,
         value
     )
 }

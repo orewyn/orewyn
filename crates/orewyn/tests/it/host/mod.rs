@@ -2,5 +2,6 @@
 //! A new test file is a module here (`cargo xtask check` enforces it).
 
 mod database_files;
+mod database_limits;
 mod databases;
 mod engine;

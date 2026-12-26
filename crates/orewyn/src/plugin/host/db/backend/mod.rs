@@ -5,7 +5,9 @@ mod mysql;
 mod postgres;
 mod sqlite;
 
-use orewyn_shared::world::db::{Output, Statement, Value};
+pub(crate) use sqlite::deadline;
+
+use orewyn_shared::world::db::{Output, Statement};
 
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
@@ -56,16 +58,13 @@ struct Budget<'a> {
 }
 
 impl Budget<'_> {
-    fn add(&mut self, row: &[Value]) -> Result<(), Error> {
+    /// Counts one row from the length of each of its texts and bytes, so
+    /// that a row over the limit is refused before the host copies it.
+    fn add(&mut self, sizes: impl Iterator<Item = Result<usize, Error>>) -> Result<(), Error> {
         self.rows += 1;
-        self.bytes += row
-            .iter()
-            .map(|v| match v {
-                Value::Text(t) => t.len() + 8,
-                Value::Bytes(b) => b.len() + 8,
-                _ => 8,
-            })
-            .sum::<usize>();
+        for size in sizes {
+            self.bytes = self.bytes.saturating_add(size? + 8);
+        }
         if self.rows > self.limits.rows {
             return Err(Error::TooLarge("rows"));
         }
@@ -78,10 +77,10 @@ impl Budget<'_> {
 
 /// The body of a backend's `batch`: binds, runs, reads and checks each
 /// statement, then commits. `$begin` opens the transaction, `$bind` adds one
-/// parameter and `$value` reads one column.
+/// parameter, `$size` gives the length of one column and `$value` reads it.
 macro_rules! run_batch {
     ($pool:ident, $ns:ident, $statements:ident, $limits:ident, $kind:expr, $persistent:expr,
-     $begin:expr, $bind:ident, $value:ident) => {{
+     $begin:expr, $bind:ident, $size:ident, $value:ident) => {{
         use futures_util::TryStreamExt as _;
         use sqlx::{Column as _, Either, Executor as _, Row as _};
 
@@ -109,11 +108,11 @@ macro_rules! run_batch {
                                 let names = row.columns().iter().map(|c| c.name().to_owned());
                                 output.columns = names.collect();
                             }
+                            budget.add((0..row.len()).map(|i| $size(&row, i)))?;
                             let values =
                                 (0..row.len())
                                     .map(|i| $value(&row, i))
                                     .collect::<Result<Vec<_>, _>>()?;
-                            budget.add(&values)?;
                             output.rows.push(values);
                         }
                     }
