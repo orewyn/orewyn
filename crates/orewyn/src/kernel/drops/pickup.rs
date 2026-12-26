@@ -41,7 +41,7 @@ impl State {
             let after = self.entities.drops.orb_after.get(&player);
             !orb || after.is_none_or(|&t| self.tick >= t)
         };
-        self.collectors(&e.world)
+        self.collectors(e.world())
             .filter(|&(_, player, [x, y, z])| {
                 let [dx, dy, dz] = [e.position[0] - x, e.position[1] - y, e.position[2] - z];
                 ready(player) && dx.abs() < SIDE && dz.abs() < SIDE && dy > -BELOW && dy < ABOVE
@@ -60,7 +60,7 @@ impl State {
                 continue;
             };
             let content = loose.content.clone();
-            let world = e.world.clone();
+            let world = e.world().clone();
             let takers = self.takers(e);
             if let Content::Item(stack) = &content
                 && watched
@@ -135,7 +135,7 @@ impl State {
         let Content::Item(stack) = &loose.content else {
             return Err(gone);
         };
-        let (stack, world) = (stack.clone(), e.world.clone());
+        let (stack, world) = (stack.clone(), e.world().clone());
         let taker = self.takers(e).into_iter().find(|&(_, p)| p == player);
         let (collector, _) = taker.ok_or(gone)?;
         let (amount, all) = self.take_item(id, player, stack);

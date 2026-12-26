@@ -185,7 +185,7 @@ impl Store for Running<'_> {
             .entities
             .all
             .iter()
-            .filter(|(_, e)| e.world == self.world)
+            .filter(|(_, e)| e.world() == self.world)
             .filter(|(_, e)| {
                 let [ex, ey, ez] = e.position;
                 let low = [ex - ITEM, ey, ez - ITEM];

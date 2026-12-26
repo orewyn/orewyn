@@ -32,7 +32,7 @@ impl State {
     }
 
     pub(crate) fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
-        let e = self.entities.all.get(&id).filter(|e| e.world == world)?;
+        let e = self.entities.all.get(&id).filter(|e| e.world() == world)?;
         let owner = e.owner.as_ref();
         Some(TargetEntity {
             kind: e.kind.info()?.name.to_owned(),

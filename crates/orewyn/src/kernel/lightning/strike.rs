@@ -86,7 +86,7 @@ impl State {
             .entities
             .all
             .values()
-            .filter(|e| e.world == world)
+            .filter(|e| e.world() == world)
             .filter(|e| e.kind.info().is_some_and(|k| living_size(k.name).is_some()))
             .map(|e| e.position);
         players

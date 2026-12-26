@@ -25,7 +25,7 @@ impl State {
             EntityTarget::Owned(key) => self.entities.owned.get(key).copied(),
             EntityTarget::Named(world, uuid) => {
                 let found = self.entities.find(*uuid);
-                let id = found.filter(|(_, e)| e.world == *world).map(|(id, _)| id);
+                let id = found.filter(|(_, e)| e.world() == world).map(|(id, _)| id);
                 if id.is_none() {
                     self.write_placed_data(world, *uuid, write);
                 }
@@ -66,7 +66,7 @@ impl State {
         // the calls; keep the map as entities and chunks come and go once a profile shows it.
         let stored = self.entities.all.values();
         let mut named: NamedValues = stored
-            .map(|e| ((e.world.clone(), e.uuid), e.values.clone()))
+            .map(|e| ((e.world().clone(), e.uuid), e.values.clone()))
             .collect();
         for (world, chunks) in &self.chunks {
             for chunk in chunks.placed_chunks() {

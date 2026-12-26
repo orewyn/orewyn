@@ -16,7 +16,7 @@ impl State {
         let mut cells: BTreeMap<(String, Pos), Vec<EntityId>> = BTreeMap::new();
         for &id in active {
             if let Some(e) = self.entities.all.get(&id) {
-                let key = (e.world.clone(), block_of(e.position));
+                let key = (e.world().clone(), block_of(e.position));
                 cells.entry(key).or_default().push(id);
             }
         }
@@ -36,7 +36,7 @@ impl State {
             if !loose.age.is_multiple_of(if resting { 40 } else { 2 }) {
                 continue;
             }
-            let (world, [x, y, z]) = (e.world.clone(), block_of(e.position));
+            let (world, [x, y, z]) = (e.world().clone(), block_of(e.position));
             for near in [-1, 0, 1]
                 .into_iter()
                 .flat_map(|dx| [-1, 0, 1].map(|dz| (dx, dz)))

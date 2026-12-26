@@ -50,7 +50,7 @@ impl State {
     fn holder(&self, holder: EntityId, world: &str) -> Option<End> {
         if self.entities.knots.contains(&holder) {
             let knot = self.entities.all.get(&holder)?;
-            return (knot.world == world).then_some(End {
+            return (knot.world() == world).then_some(End {
                 feet: knot.position,
                 width: KNOT_WIDTH,
                 height: KNOT_HEIGHT,
@@ -164,7 +164,7 @@ impl State {
         knots.copied().find(|id| {
             let knot = self.entities.all.get(id);
             knot.is_some_and(|k| {
-                k.world == world && crate::kernel::drops::block_of(k.position) == pos
+                k.world() == world && crate::kernel::drops::block_of(k.position) == pos
             })
         })
     }
@@ -193,7 +193,7 @@ impl State {
         if e.owner.is_some() || e.steered || e.wounds.is_dying() {
             return None;
         }
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         let kind = e.kind.info()?.name;
         let (width, height, _) = living_size(kind).filter(|_| mobs.leashes(kind))?;
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };

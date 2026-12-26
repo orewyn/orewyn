@@ -8,6 +8,7 @@ use super::deliver::Outbox;
 use super::redescribed::Redescribed;
 use super::scene::{Player, Scene};
 use super::source::Source;
+use crate::kernel::entities::Entity;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -224,7 +225,7 @@ impl State {
 
     /// The players who see `miner` and are near `block`.
     fn near(&self, players: &[Player], miner: EntityId, block: Pos) -> Vec<EntityId> {
-        let mob = || self.entities.all.get(&miner).map(|e| &e.world);
+        let mob = || self.entities.all.get(&miner).map(Entity::world);
         let Some(tracker) = self
             .members
             .get(&miner)

@@ -56,9 +56,8 @@ impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
         let block = block(pos);
-        let mobs = self.entities.all.iter().filter(|(_, e)| {
-            e.world == world
-                && e.owner.is_none()
+        let mobs = self.entities.all.of(world).filter(|(_, e)| {
+            e.owner.is_none()
                 && !e.steered
                 && !e.wounds.is_dying()
                 && body(e).is_some_and(|b| b.intersects(&block))
@@ -87,7 +86,7 @@ impl State {
         let knots = self.entities.knots.iter().copied().filter(|k| {
             let knot = self.entities.all.get(k);
             knot.is_some_and(|k| {
-                k.world == world && crate::kernel::drops::block_of(k.position) == pos
+                k.world() == world && crate::kernel::drops::block_of(k.position) == pos
             })
         });
         let ends: Vec<EntityId> = knots.chain(holders).chain(mobs.iter().copied()).collect();

@@ -56,4 +56,4 @@ Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the rando
 
 `Liveness` (in `KernelStats`) is what the kernel thread says about itself: a count of the turns of its loop and whether it panicked or ended. It takes no lock. The watchdog of the binary reads it ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
-`entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR i1515](../../../../docs/adr/i1515-entities-indexed-by-role.md)).
+`entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR i1515](../../../../docs/adr/i1515-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR i1638](../../../../docs/adr/i1638-a-table-of-entities-for-each-world.md)).

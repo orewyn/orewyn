@@ -38,10 +38,17 @@ impl Entities {
         self.get_off(entity);
         let riders = self.all.get(&entity).map(|e| e.riders.clone());
         for rider in riders.unwrap_or_default() {
-            if self.all.get(&rider).is_none_or(|r| r.world != world) {
+            if self.all.get(&rider).is_none_or(|r| r.world() != world) {
                 self.get_off(rider);
             }
         }
+    }
+
+    /// Takes an entity to `world`. As in vanilla it gets off what it rides, and riders follow
+    /// only within a world.
+    pub(crate) fn move_to(&mut self, entity: EntityId, world: &str) {
+        self.part(entity, world);
+        self.all.move_to(entity, world);
     }
 
     /// Whether `rider` carries `other`, at any depth.
@@ -54,14 +61,14 @@ impl Entities {
     }
 
     pub(crate) fn ride(&mut self, rider: Uuid, vehicle: Option<Uuid>) {
-        let Some((rider, seated)) = self.named(rider).map(|(id, e)| (id, e.world.clone())) else {
+        let Some((rider, seated)) = self.named(rider).map(|(id, e)| (id, e.world().clone())) else {
             return;
         };
         let Some(vehicle) = vehicle else {
             self.get_off(rider);
             return;
         };
-        let Some((vehicle, world)) = self.named(vehicle).map(|(id, e)| (id, e.world.clone()))
+        let Some((vehicle, world)) = self.named(vehicle).map(|(id, e)| (id, e.world().clone()))
         else {
             return;
         };
@@ -192,12 +199,12 @@ impl State {
 
     /// Takes away the entities of a world that unloads.
     pub(crate) fn drop_entities(&mut self, world: &str) {
-        let of_world = |(&id, e): (&EntityId, &Entity)| (e.world == world).then_some(id);
-        let gone: Vec<EntityId> = self.entities.all.iter().filter_map(of_world).collect();
+        let gone: Vec<EntityId> = self.entities.all.of(world).map(|(&id, _)| id).collect();
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
             self.forget_leash(id);
             self.remove_entity(id);
         }
+        self.entities.all.forget(world);
     }
 }

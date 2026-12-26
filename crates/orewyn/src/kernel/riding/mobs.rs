@@ -56,7 +56,7 @@ impl State {
     /// Whether `rider` can still sit on `vehicle` of `world`.
     pub(crate) fn still_sits(&self, rider: EntityId, vehicle: EntityId, world: &str) -> bool {
         match self.entities.all.get(&rider) {
-            Some(e) => e.vehicle == Some(vehicle) && e.world == world && !e.wounds.is_dying(),
+            Some(e) => e.vehicle == Some(vehicle) && e.world() == world && !e.wounds.is_dying(),
             None => {
                 self.members.get(&rider).is_some_and(|w| w == world)
                     && !self.deaths.is_dead(rider)

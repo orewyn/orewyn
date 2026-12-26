@@ -41,7 +41,7 @@ impl State {
             .filter(|(_, e)| {
                 let kind = e.kind.info().map_or("", |k| k.name);
                 let (width, height) = target_size(kind, e).unwrap_or_default();
-                e.world == world && Aabb::of_entity(e.position, width, height).intersects(&area)
+                e.world() == world && Aabb::of_entity(e.position, width, height).intersects(&area)
             })
             .map(|(&id, _)| id)
             .collect();

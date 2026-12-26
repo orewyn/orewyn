@@ -128,9 +128,8 @@ impl State {
         let size = self.chunks.get(world);
         let size = size.and_then(|c| c.providers.spawning.as_ref()?.size(kind));
         let (width, height) = size.unwrap_or_default();
-        let found = self.entities.all.values().filter(|e| {
-            e.world == world
-                && e.kind.info().is_some_and(|i| i.name == kind)
+        let found = self.entities.all.of(world).filter(|(_, e)| {
+            e.kind.info().is_some_and(|i| i.name == kind)
                 && area.intersects(&Aabb::of_entity(e.position, width, height))
         });
         i32::try_from(found.count()).unwrap_or(i32::MAX)

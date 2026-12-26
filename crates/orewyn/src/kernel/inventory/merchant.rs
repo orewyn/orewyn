@@ -54,7 +54,7 @@ impl State {
         let there = self.entities.all.get(&villager);
         self.members.get(&player).is_some_and(|w| w == world)
             && there.is_some_and(|e| {
-                e.world == world
+                e.world() == world
                     && !e.wounds.is_dying()
                     && self.reaches_box_within(REACH, player, e.position, 0.6, 1.95)
             })

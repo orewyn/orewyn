@@ -110,7 +110,7 @@ impl State {
         e.life = life;
         if !life.is_baby() {
             e.lover = Some(player);
-            let world = e.world.clone();
+            let world = e.world().clone();
             self.tracking.status(world, target, HEARTS);
         }
         self.goat_eats(target);
@@ -161,7 +161,7 @@ impl State {
             second
         };
         let mut metadata = inherited(like);
-        let (world, kind, position) = (first.world.clone(), first.kind, first.position);
+        let (world, kind, position) = (first.world().clone(), first.kind, first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         if random.next_below(20) == 0
             && let Some(name @ "rabbit") = kind.info().map(|k| k.name)

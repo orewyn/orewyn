@@ -71,10 +71,7 @@ impl State {
     /// The living entities and the players of a world.
     fn crowd(&mut self, world: &str) -> Crowd {
         let mut crowd = Crowd::default();
-        for (&id, entity) in &self.entities.all {
-            if entity.world != world {
-                continue;
-            }
+        for (&id, entity) in self.entities.all.of(world) {
             let Some(kind) = entity.kind.info().map(|k| k.name) else {
                 continue;
             };
@@ -137,7 +134,7 @@ impl State {
         };
         let feet = mob.position;
         let shows = self.player_looks(player).visibility(kind);
-        let chunks = self.chunks.get(&mob.world);
+        let chunks = self.chunks.get(mob.world());
         let ground = Ground {
             physics: chunks.and_then(|c| c.providers.physics.as_deref()),
             blocks: Loaded(chunks),

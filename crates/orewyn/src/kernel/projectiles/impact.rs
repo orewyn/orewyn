@@ -109,7 +109,7 @@ impl State {
     /// Does what the hit does, to what is still there.
     pub(crate) fn apply_impact(&mut self, impacted: Impacted) -> Result<(), &'static str> {
         let Impacted::Shot { id, ref world, .. } = impacted;
-        let there = self.entities.all.get(&id).filter(|e| e.world == *world);
+        let there = self.entities.all.get(&id).filter(|e| e.world() == world);
         let waits = there.and_then(|e| e.shot.as_ref());
         if waits.is_none_or(|s| !s.wait.waiting) {
             return Err("the projectile is gone");

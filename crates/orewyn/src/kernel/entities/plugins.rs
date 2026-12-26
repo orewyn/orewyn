@@ -39,7 +39,7 @@ impl State {
             return;
         }
         if event == SPAWNED && self.worlds.wants_named_entities() {
-            let name = (e.world.clone(), e.uuid);
+            let name = (e.world().clone(), e.uuid);
             self.worlds.publish_named_entity(name, e.values.clone());
         }
         self.pending_events.push(WorldEvent {
@@ -49,7 +49,7 @@ impl State {
                 slot: u32::MAX,
                 generation: 0,
             },
-            world: e.world.clone(),
+            world: e.world().clone(),
             region: None,
             other: String::new(),
             entity: event_entity(e),
@@ -140,7 +140,7 @@ impl State {
 
     /// The health of a mob that no hit reached: its type's, by the world's native mobs.
     fn full_health(&self, e: &Entity) -> Option<f32> {
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         mobs.health(e.kind.info()?.name, e.tame.is_some())
     }
 

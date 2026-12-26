@@ -65,7 +65,7 @@ impl State {
                     .as_ref()
                     .is_some_and(|s| s.kind == Thrown::EnderPearl)
             })
-            .map(|e| (e.world.clone(), e.position))
+            .map(|e| (e.world().clone(), e.position))
             .collect();
         for (world, position) in pearls {
             self.keep_at(&world, TicketKind::EnderPearl, position);
@@ -79,7 +79,7 @@ impl State {
         let Some(mut shot) = entity.shot.clone() else {
             return;
         };
-        let world = entity.world.clone();
+        let world = entity.world().clone();
         // It stands where it is until the plugins have decided on its hit.
         if shot.wait.waiting {
             return;

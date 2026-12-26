@@ -40,7 +40,7 @@ impl State {
             let knot = e.kind.info().is_some_and(|k| k.name == "leash_knot");
             let size = e.kind.info().and_then(|k| living_size(k.name));
             let (width, height) = size.map_or(KNOT, |s| (f64::from(s.0), f64::from(s.1)));
-            if e.world != world || (size.is_none() && !knot) {
+            if e.world() != &world || (size.is_none() && !knot) {
                 return false;
             }
             (e.position, width, height)

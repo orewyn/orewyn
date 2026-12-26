@@ -71,7 +71,7 @@ impl State {
             let name = e.kind.info().filter(|k| k.range > 0)?.name;
             return Some(Spot {
                 tracked: id,
-                world: e.world.clone(),
+                world: e.world().clone(),
                 position: e.position,
                 rotation: e.rotation,
                 pickable: !UNPICKABLE.contains(&name),

@@ -47,7 +47,7 @@ impl State {
             }
             return;
         }
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         let from = self.entities.all.get(&id).map_or([0.0; 3], |e| e.position);

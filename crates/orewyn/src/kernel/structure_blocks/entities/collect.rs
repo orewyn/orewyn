@@ -83,8 +83,8 @@ impl State {
             (body, StructureThing::Fall(f))
         });
         // Those that ride go with their vehicle.
-        let others = self.entities.all.iter().filter_map(|(&id, e)| {
-            if e.world != world || e.vehicle.is_some() || !self.is_saved(id) {
+        let others = self.entities.all.of(world).filter_map(|(&id, e)| {
+            if e.vehicle.is_some() || !self.is_saved(id) {
                 return None;
             }
             let kind = e.kind.info()?.name;

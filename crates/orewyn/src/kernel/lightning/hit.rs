@@ -49,7 +49,7 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|(id, e)| e.world == world && !bolt.hit.contains(id) && within(e, &reach))
+            .filter(|(id, e)| e.world() == world && !bolt.hit.contains(id) && within(e, &reach))
             .map(|(&id, _)| id)
             .collect();
         for id in near {
@@ -84,7 +84,7 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|(id, e)| e.world == world && !bolt.hit.contains(id) && within(e, &near))
+            .filter(|(id, e)| e.world() == world && !bolt.hit.contains(id) && within(e, &near))
             .filter_map(|(&id, _)| self.entity_type(id))
             .collect();
         let players: Vec<EntityId> = self.players.values().copied().collect();
@@ -155,7 +155,7 @@ impl State {
     /// Puts a mob of `kind` where the mob of `id` stands. It stays for good.
     pub(crate) fn turn_into(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
         let old = self.entities.all.get(&id)?;
-        let (world, at, rotation) = (old.world.clone(), old.position, old.rotation);
+        let (world, at, rotation) = (old.world().clone(), old.position, old.rotation);
         let baby: Vec<_> = old
             .metadata
             .iter()

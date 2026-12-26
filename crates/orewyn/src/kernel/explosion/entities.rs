@@ -109,10 +109,7 @@ impl State {
         });
         chunks.falls = falls;
         let mut broken = Vec::new();
-        for (&id, e) in &mut self.entities.all {
-            if e.world != world {
-                continue;
-            }
+        for (&id, e) in self.entities.all.of_mut(world) {
             let (width, height) = match e.loose.as_ref().map(|l| &l.content) {
                 Some(Content::Item(_)) => (0.25, 0.25),
                 Some(Content::Orb(_)) => (0.5, 0.5),

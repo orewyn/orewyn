@@ -44,12 +44,11 @@ impl State {
     /// The entities of a world that are saved and ride nothing, by their chunk.
     fn entities_by_chunk(&self, world: &str) -> BTreeMap<ChunkPos, Vec<EntityId>> {
         let mut by_chunk: BTreeMap<ChunkPos, Vec<EntityId>> = BTreeMap::new();
-        let roots = self.entities.all.iter();
+        let roots = self.entities.all.of(world);
         for (&id, e) in roots.filter(|(_, e)| {
             // One in a boat rides nothing that is saved.
-            e.world == world
-                && e.vehicle
-                    .is_none_or(|v| !self.entities.all.contains_key(&v))
+            e.vehicle
+                .is_none_or(|v| !self.entities.all.contains_key(&v))
         }) {
             if self.is_saved(id) {
                 let at = chunk_of(e.position[0], e.position[2]);
@@ -139,8 +138,8 @@ impl State {
         let gone: Vec<EntityId> = self
             .entities
             .all
-            .iter()
-            .filter(|(_, e)| e.world == world && e.owner.is_none())
+            .of(world)
+            .filter(|(_, e)| e.owner.is_none())
             .map(|(&id, _)| id)
             .collect();
         for id in gone {

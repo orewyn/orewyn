@@ -181,7 +181,7 @@ impl State {
                 i.flags = i.flags | Flags::SYNC_VELOCITY;
             }
             scenes
-                .entry(e.world.clone())
+                .entry(e.world().clone())
                 .or_default()
                 .add(i, Source::Entity);
         }

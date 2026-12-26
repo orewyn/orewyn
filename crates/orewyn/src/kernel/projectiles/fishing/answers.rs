@@ -39,7 +39,7 @@ impl State {
             let Some(e) = st.entities.all.get(&bobber.entity) else {
                 return;
             };
-            let (world, position) = (e.world.clone(), e.position);
+            let (world, position) = (e.world().clone(), e.position);
             if let Pending::Hook(target) = pending {
                 bobber.phase = Phase::Hooked(target);
                 st.show_hooked(bobber, Some(target));

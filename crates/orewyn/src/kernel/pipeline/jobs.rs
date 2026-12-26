@@ -13,6 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
+use crate::kernel::entities::Entity;
 use crate::plugin::PluginId;
 
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
@@ -171,7 +172,7 @@ impl View<'_> {
     ) -> bool {
         let player = self.members.get(&entity);
         let other = self.entities.all.get(&entity);
-        let Some(w) = player.or_else(|| other.map(|o| &o.world)) else {
+        let Some(w) = player.or_else(|| other.map(Entity::world)) else {
             return world.is_none() && matches!(select, crate::plugin::WorldSelect::All);
         };
         let Some(own) = world else {

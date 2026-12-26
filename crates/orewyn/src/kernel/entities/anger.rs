@@ -46,7 +46,7 @@ impl State {
         let Some(e) = self.entities.all.get(&victim) else {
             return;
         };
-        let (world, position, kind, tame) = (e.world.clone(), e.position, e.kind, e.tame);
+        let (world, position, kind, tame) = (e.world().clone(), e.position, e.kind, e.tame);
         if !self.may_go_for(victim, attacker) {
             return;
         }
@@ -62,8 +62,8 @@ impl State {
         let mut called: Vec<EntityId> = self
             .entities
             .all
-            .iter()
-            .filter(|&(&id, e)| id != victim && e.world == world && e.kind == kind)
+            .of(&world)
+            .filter(|&(&id, e)| id != victim && e.kind == kind)
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
             .filter(|_| alerts)
@@ -83,7 +83,7 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return false;
         };
-        let world = e.world.clone();
+        let world = e.world().clone();
         let owns = e.tame.is_some_and(|t| {
             let uuid = self.player_uuid(target);
             uuid.is_some_and(|u| u.into_bytes() == t.owner)
@@ -106,13 +106,13 @@ impl State {
 
     fn bite_of(&self, id: EntityId) -> Option<f32> {
         let e = self.entities.all.get(&id)?;
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         mobs.bite(e.kind.info()?.name)
     }
 
     pub(super) fn monster_of(&self, id: EntityId) -> Option<Monster> {
         let e = self.entities.all.get(&id)?;
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         mobs.monster(e.kind.info()?.name)
     }
 
@@ -129,7 +129,7 @@ impl State {
     /// Makes the mob `id` go for `at` for `left` ticks.
     pub(super) fn anger_for(&mut self, id: EntityId, at: EntityId, left: u32) {
         let monster = self.monster_of(id).is_some();
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         let now = self.time_of(&world).game;

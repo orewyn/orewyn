@@ -41,7 +41,7 @@ impl State {
         let Some(e) = self.entities.all.get(&bobber.entity) else {
             return 0;
         };
-        let (world, position) = (e.world.clone(), e.position);
+        let (world, position) = (e.world().clone(), e.position);
         let mut cost = 0;
         let (mut catch, mut points) = (Vec::new(), 0);
         if let Phase::Hooked(target) = bobber.phase {

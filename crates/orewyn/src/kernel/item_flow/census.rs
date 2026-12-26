@@ -140,7 +140,7 @@ impl State {
                 census.add(
                     &self.inventories.data,
                     holder,
-                    &entity.world,
+                    entity.world(),
                     entity.position,
                     stacks,
                 );

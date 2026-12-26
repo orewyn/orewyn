@@ -32,7 +32,7 @@ impl State {
                 continue;
             };
             worlds
-                .entry(entity.world.clone())
+                .entry(entity.world().clone())
                 .or_default()
                 .push(Target {
                     uuid: entity.uuid.as_u128(),

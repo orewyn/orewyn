@@ -83,7 +83,7 @@ impl State {
         let asked = self.ask_plugins(FISH, |st| {
             let mut bobber = st.projectiles.bobbers.get(&player)?.clone();
             let entity = st.entities.all.get(&bobber.entity)?;
-            let (world, position) = (entity.world.clone(), entity.position);
+            let (world, position) = (entity.world().clone(), entity.position);
             let mut line = Line::default();
             match bobber.phase {
                 Phase::Hooked(target) => line.hooked = Some(target),

@@ -95,7 +95,7 @@ impl State {
                 self.projectiles.clouds.insert(id, cloud);
                 continue;
             }
-            let (world, at) = (entity.world.clone(), entity.position);
+            let (world, at) = (entity.world().clone(), entity.position);
             if self.tick_cloud(&world, at, &mut cloud) {
                 if let Some(e) = self.entities.all.get_mut(&id) {
                     if cloud.age == WAIT {
@@ -170,8 +170,8 @@ impl State {
                 .get(&p)
                 .is_some_and(|p| close(p.block()))
         });
-        let mobs = self.entities.all.iter().filter(|&(&id, e)| {
-            let size = mob_size(e).filter(|_| e.world == world && close(e.position));
+        let mobs = self.entities.all.of(world).filter(|&(&id, e)| {
+            let size = mob_size(e).filter(|_| close(e.position));
             let hit = size.is_some_and(|(width, height)| {
                 body.intersects(&Aabb::of_entity(e.position, width, height))
             });

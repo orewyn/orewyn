@@ -180,7 +180,7 @@ impl State {
         let Some(knot) = self.entities.all.get(&target) else {
             return true;
         };
-        let (world, position) = (knot.world.clone(), knot.position);
+        let (world, position) = (knot.world().clone(), knot.position);
         if self.mode_of(player) != GameMode::Spectator
             && self.members.get(&player) == Some(&world)
             && self.reaches_box(player, position, KNOT_WIDTH, KNOT_HEIGHT)

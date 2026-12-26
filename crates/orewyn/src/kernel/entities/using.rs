@@ -29,14 +29,14 @@ impl State {
         let held = self.used_item(player, hand, queued);
         let e = self.entities.all.get(&target)?;
         let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
-        if self.members.get(&player) != Some(&e.world) || own {
+        if self.members.get(&player) != Some(e.world()) || own {
             return None;
         }
         let kind = e.kind.info()?.name;
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
         let (width, height, _) = living_size(kind)?;
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);
-        let world = e.world.clone();
+        let world = e.world().clone();
         self.reaches_box(player, e.position, width, height)
             .then_some(Used { world, kind, held })
     }

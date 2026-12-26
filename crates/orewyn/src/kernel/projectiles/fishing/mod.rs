@@ -205,7 +205,7 @@ impl State {
             let Some(e) = self.entities.all.get(&bobber.entity) else {
                 continue;
             };
-            let (world, position, simulated) = (e.world.clone(), e.position, self.simulates(e));
+            let (world, position, simulated) = (e.world().clone(), e.position, self.simulates(e));
             if !self.holds_line(player, &world, position) {
                 self.remove_entity(bobber.entity);
                 continue;
