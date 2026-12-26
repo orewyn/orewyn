@@ -18,6 +18,14 @@ pub(crate) const BEHAVIOUR: &str = "orewyn:block/behaviour";
 /// Its version.
 pub(crate) const BEHAVIOUR_VERSION: &str = "0.1.0";
 
+/// The interface that a plugin with a station claim exports.
+pub(crate) const STATION: &str = "orewyn:block/station";
+
+/// Its version.
+pub(crate) const STATION_VERSION: &str = "0.1.0";
+
+const BEHAVIOURS: (&str, &str) = (BEHAVIOUR, BEHAVIOUR_VERSION);
+
 type Batch<'a> = (WitWorld, u64, &'a [u64]);
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, &'a str);
@@ -25,9 +33,10 @@ type Taken = (Result<bool, String>,);
 
 impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
-    fn with_level<P, R>(
+    pub(super) fn with_level<P, R>(
         &mut self,
         level: &mut Option<Box<Level>>,
+        (interface, version): (&str, &str),
         name: &str,
         params: impl FnOnce(WitWorld) -> P,
     ) -> Result<R, PluginFault>
@@ -39,18 +48,23 @@ impl Copy {
             return Err(PluginFault::Failed("no world".to_owned()));
         };
         std::mem::swap(level, &mut self.store.data_mut().level);
-        let result = self.call_behaviour(name, params(world));
+        let result = self.call_behaviour((interface, version), name, params(world));
         std::mem::swap(level, &mut self.store.data_mut().level);
         result
     }
 
-    fn call_behaviour<P, R>(&mut self, name: &str, params: P) -> Result<R, PluginFault>
+    fn call_behaviour<P, R>(
+        &mut self,
+        (interface, version): (&str, &str),
+        name: &str,
+        params: P,
+    ) -> Result<R, PluginFault>
     where
         P: ComponentNamedList + Lower,
         R: ComponentNamedList + Lift + 'static,
     {
         let export = self
-            .export(BEHAVIOUR, BEHAVIOUR_VERSION, name)
+            .export(interface, version, name)
             .map_err(|e: ContractError| PluginFault::Failed(e.to_string()))?;
         let typed = export
             .func
@@ -64,7 +78,7 @@ impl Copy {
 }
 
 impl Cell {
-    fn claim_call<T>(
+    pub(super) fn claim_call<T>(
         &mut self,
         call: impl FnOnce(&mut Copy) -> Result<Result<T, String>, PluginFault>,
     ) -> Result<T, PluginFault> {
@@ -89,7 +103,7 @@ impl Cell {
     ) -> Result<(), PluginFault> {
         self.claim_call(|copy| {
             let params = |world| -> Batch<'_> { (world, seed, starts) };
-            copy.with_level::<_, Done>(level, hook.export(), params)
+            copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
                 .map(|(r,)| r)
         })
     }
@@ -106,7 +120,7 @@ impl Cell {
     ) -> Result<bool, PluginFault> {
         self.claim_call(|copy| {
             let params = |world| -> Use<'_> { (world, seed, at, player.into(), face, item) };
-            copy.with_level::<_, Taken>(level, BlockHook::Use.export(), params)
+            copy.with_level::<_, Taken>(level, BEHAVIOURS, BlockHook::Use.export(), params)
                 .map(|(r,)| r)
         })
     }

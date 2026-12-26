@@ -51,6 +51,9 @@ pub trait EnchantingTable {
         cost: i32,
     ) -> Result<Vec<(String, i32)>, Refused>;
 
+    /// The number of an enchantment in the enchantment registry, as in [`Offer::clue`].
+    fn number(&self, enchantment: &str) -> Option<i32>;
+
     /// Whether the block gives the table next to it a bookshelf of power.
     fn gives_power(&self, block: &str) -> bool;
 

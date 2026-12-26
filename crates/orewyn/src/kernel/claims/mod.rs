@@ -5,7 +5,9 @@
 mod actions;
 mod level;
 mod run;
+mod station;
 mod table;
 
 pub use level::Level;
+pub use station::{Answer, Brewed, Offered, Question, Smelted};
 pub(crate) use table::{Claimed, Claims};

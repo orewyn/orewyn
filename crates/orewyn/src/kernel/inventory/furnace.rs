@@ -3,7 +3,8 @@
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
 
-use crate::model::item::{ContainerData, CookingKind, FurnaceTimes, ItemStack};
+use crate::model::item::{ContainerData, Cooking, CookingKind, FurnaceTimes, ItemStack};
+use crate::plugin::BlockHook;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::Kind;
@@ -24,6 +25,8 @@ pub(crate) struct Active {
     slots: [Option<ItemStack>; 3],
     times: FurnaceTimes,
     used: BTreeMap<String, u32>,
+    /// What a plugin answered for the input that it was asked about.
+    asked: Option<(ItemStack, Option<Cooking>)>,
 }
 
 impl Active {
@@ -109,6 +112,7 @@ impl State {
             slots,
             times,
             used,
+            asked: None,
         };
         self.write_container(world, pos, Kind::Furnace(kind), &data.data());
         if idle && times.cooked == 0 {
@@ -123,7 +127,6 @@ impl State {
         self.tick_campfires();
         let keys: Vec<(String, Pos)> = self.inventories.furnaces.active.keys().cloned().collect();
         for (world, pos) in keys {
-            let there = self.container_at(&world, pos).map(|c| c.0);
             let Some(mut furnace) = self
                 .inventories
                 .furnaces
@@ -132,6 +135,9 @@ impl State {
             else {
                 continue;
             };
+            // Before the block is looked at: a plugin that is asked may change it.
+            let recipe = self.cooking(&world, pos, &mut furnace);
+            let there = self.container_at(&world, pos).map(|c| c.0);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
             let written = self
@@ -143,7 +149,7 @@ impl State {
             }
             let burned = furnace.times.lit > 0;
             let had = self.flowing().then(|| furnace.slots.clone());
-            let changed = self.burn(&mut furnace);
+            let changed = self.burn(&mut furnace, recipe);
             if let Some(had) = had {
                 self.smelted(&world, pos, &had, &furnace.slots);
             }
@@ -164,6 +170,24 @@ impl State {
             }
             self.show_viewers(&world, pos, None);
         }
+    }
+
+    /// What the input of a furnace cooks into: the answer of the plugin that claims the
+    /// block, or else the recipe.
+    fn cooking(&mut self, world: &str, pos: Pos, furnace: &mut Active) -> Option<Cooking> {
+        let input = furnace.slots[INPUT].clone()?;
+        let Some(owner) = self.station(world, pos, BlockHook::Smelt) else {
+            let recipes = &self.inventories.data.recipes;
+            return recipes.cooking.get(&(furnace.kind, input.kind.id)).cloned();
+        };
+        if !furnace.asked.as_ref().is_some_and(|a| a.0.same_as(&input)) {
+            let answer = self.claimed_cooking(world, pos, owner, &input);
+            if let Some(cooking) = &answer {
+                furnace.times.cook_total = cooking.time;
+            }
+            furnace.asked = Some((input, answer));
+        }
+        furnace.asked.as_ref()?.1.clone()
     }
 
     /// Sets boolean properties of the block, such as `lit`.

@@ -142,6 +142,22 @@ pub trait PluginInstance: Send {
         Err(PluginFault::Failed("no behaviour".to_owned()))
     }
 
+    /// Asks the plugin that claims a station block what it does.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn station(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::claims::Level>>,
+        seed: u64,
+        at: u64,
+        question: &crate::kernel::claims::Question,
+    ) -> Result<crate::kernel::claims::Answer, PluginFault> {
+        let _ = (level, seed, at, question);
+        Err(PluginFault::Failed("no behaviour".to_owned()))
+    }
+
     /// The traps since the last call to this method. After a trap the
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;

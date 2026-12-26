@@ -47,6 +47,12 @@ pub(crate) fn targets(
         main.collect()
     };
     match open.kind {
+        // What a plugin cooks or brews is not listed: fuel to its slot, the rest to the
+        // inputs, an item that does not stack to the bottles first.
+        Kind::Furnace(_) if open.claimed && stack.kind.fuel == 0 => vec![0],
+        Kind::Brewing if open.claimed && stack.kind.brewing_uses > 0 => vec![4, 3],
+        Kind::Brewing if open.claimed && stack.kind.max_stack == 1 => vec![0, 1, 2, 3],
+        Kind::Brewing if open.claimed => vec![3, 0, 1, 2],
         Kind::Furnace(kind) if recipes.cooking.contains_key(&(kind, stack.kind.id)) => vec![0],
         Kind::Furnace(_) if stack.kind.fuel > 0 => vec![1],
         // Fuel first, then the ingredient; else the bottle slots.

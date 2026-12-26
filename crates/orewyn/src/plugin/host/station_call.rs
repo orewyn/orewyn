@@ -1,0 +1,104 @@
+//! The calls of `orewyn:block/station`.
+
+use wasmtime::component::{ComponentType, Lift};
+
+use crate::kernel::{Answer, Brewed, Level, Offered, PluginFault, Question, Smelted};
+use crate::plugin::BlockHook;
+use crate::plugin::host::cell::Cell;
+use crate::plugin::host::claim_call::{STATION, STATION_VERSION};
+use crate::plugin::host::host_level::WitWorld;
+
+const STATIONS: (&str, &str) = (STATION, STATION_VERSION);
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitSmelted {
+    becomes: Vec<u8>,
+    time: u16,
+    experience: f32,
+}
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitBrewed {
+    bottles: Vec<u8>,
+    time: u16,
+}
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitOffer {
+    needs: u32,
+    levels: u32,
+    lapis: u8,
+    becomes: Vec<u8>,
+}
+
+type Answered<T> = (Result<T, String>,);
+
+impl Cell {
+    /// Asks the plugin what a station does.
+    pub(crate) fn station(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        seed: u64,
+        at: u64,
+        question: &Question,
+    ) -> Result<Answer, PluginFault> {
+        match question {
+            Question::Smelt { input } => self.claim_call(|copy| {
+                let params = |world: WitWorld| (world, seed, at, input.as_slice());
+                let name = BlockHook::Smelt.export();
+                copy.with_level::<_, Answered<Option<WitSmelted>>>(level, STATIONS, name, params)
+                    .map(|(r,)| {
+                        r.map(|s| {
+                            Answer::Smelted(s.map(|s| Smelted {
+                                becomes: s.becomes,
+                                time: s.time,
+                                experience: s.experience,
+                            }))
+                        })
+                    })
+            }),
+            Question::Brew {
+                ingredient,
+                bottles,
+            } => self.claim_call(|copy| {
+                let params =
+                    |world: WitWorld| (world, seed, at, ingredient.as_slice(), bottles.as_slice());
+                let name = BlockHook::Brew.export();
+                copy.with_level::<_, Answered<Option<WitBrewed>>>(level, STATIONS, name, params)
+                    .map(|(r,)| {
+                        r.map(|b| {
+                            Answer::Brewed(b.map(|b| Brewed {
+                                bottles: b.bottles,
+                                time: b.time,
+                            }))
+                        })
+                    })
+            }),
+            Question::Offers {
+                player,
+                item,
+                seed: enchanting,
+            } => self.claim_call(|copy| {
+                let params = |world: WitWorld| {
+                    let player: WitWorld = (*player).into();
+                    (world, seed, at, player, item.as_slice(), *enchanting)
+                };
+                let name = BlockHook::Enchant.export();
+                copy.with_level::<_, Answered<Vec<Option<WitOffer>>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(|o| Answer::Offers(o.into_iter().map(offered).collect())))
+            }),
+        }
+    }
+}
+
+fn offered(offer: Option<WitOffer>) -> Option<Offered> {
+    offer.map(|o| Offered {
+        needs: o.needs,
+        levels: o.levels,
+        lapis: o.lapis,
+        becomes: o.becomes,
+    })
+}

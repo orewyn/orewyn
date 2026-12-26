@@ -57,6 +57,7 @@ impl State {
                 self.deed(player, || Deed::ContainerLoot(table));
             }
         }
+        let claimed = self.claimed_station(&world, pos);
         let lid = (world.clone(), at.clone());
         let inventory = self.inventory(player);
         inventory.windows = (inventory.windows + 1) % 100;
@@ -68,6 +69,7 @@ impl State {
             at,
             vehicle: None,
             free: false,
+            claimed,
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);

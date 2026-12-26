@@ -45,6 +45,8 @@ pub(crate) struct Open {
     pub(crate) vehicle: Option<Holding>,
     /// A plugin opened it, so no block stands behind it.
     pub free: bool,
+    /// A plugin runs the work of the station, so its slots take what the plugin may take.
+    pub claimed: bool,
     /// The recipe that the player chose on a stonecutter, or the pattern on a loom.
     pub choice: Option<u16>,
 }
@@ -155,10 +157,13 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
             .collect(),
         kind => {
             let size = kind.entity().map_or(0, |e| usize::from(e.1));
+            let claimed = open.claimed;
             let rule = move |i| match kind {
                 Kind::Furnace(_) if i == 1 => Rule::Fuel,
                 Kind::Furnace(_) if i == 2 => Rule::Output,
+                Kind::Brewing if i < 3 && claimed => Rule::Single,
                 Kind::Brewing if i < 3 => Rule::Bottle,
+                Kind::Brewing if i == 3 && claimed => Rule::Any,
                 Kind::Brewing if i == 3 => Rule::Reagent,
                 Kind::Brewing => Rule::BrewFuel,
                 Kind::Shulker => Rule::NoShulker,

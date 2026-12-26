@@ -432,4 +432,5 @@ world block-plugin {
   include world-plugin;
   import host:blocks/level@0.2.0;
   export orewyn:block/behaviour@0.1.0;
+  export orewyn:block/station@0.1.0;
 }

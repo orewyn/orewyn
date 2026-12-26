@@ -28,6 +28,8 @@ pub(super) struct Holder {
     pub slots: Vec<Option<ItemStack>>,
     /// The disabled slots of a crafter.
     disabled: u16,
+    /// A plugin runs the station, so its slots take what the plugin may take.
+    claimed: bool,
     items: Arc<ItemData>,
 }
 
@@ -58,11 +60,13 @@ impl Holder {
             }
         }
         let disabled = halves.first().map_or(0, |h| h.1.disabled);
+        let claimed = matches!(at.first(), Some(&Place::Block(pos)) if store.claimed(pos));
         Self {
             kind,
             halves,
             slots,
             disabled,
+            claimed,
             items: store.items(),
         }
     }
@@ -134,10 +138,11 @@ impl Holder {
             Kind::Bookshelf => is_book(stack) && self.slots[slot].is_none(),
             Kind::Jukebox => stack.kind.song.is_some() && self.slots[slot].is_none(),
             Kind::Brewing if BOTTLES.contains(&slot) => {
-                self.slots[slot].is_none() && self.items.recipes.brewing.takes_input(stack.kind.id)
+                let takes = || self.items.recipes.brewing.takes_input(stack.kind.id);
+                self.slots[slot].is_none() && (self.claimed || takes())
             }
             Kind::Brewing if slot == INGREDIENT => {
-                self.items.recipes.brewing.takes_reagent(stack.kind.id)
+                self.claimed || self.items.recipes.brewing.takes_reagent(stack.kind.id)
             }
             Kind::Brewing => stack.kind.brewing_uses > 0,
             Kind::Furnace(_) if slot == OUTPUT => false,
@@ -181,7 +186,9 @@ impl Holder {
                 Some(_) => 0,
             };
             // A bookshelf holds one book in each slot, however high the book stacks.
-            let room = if self.kind == Kind::Bookshelf {
+            // A bottle slot holds one, whatever a claimed stand takes into it.
+            let bottle = self.kind == Kind::Brewing && BOTTLES.contains(&slot);
+            let room = if self.kind == Kind::Bookshelf || bottle {
                 room.min(1)
             } else {
                 room

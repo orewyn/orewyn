@@ -83,14 +83,7 @@ impl Crops {
     }
 
     #[orewyn::block_event]
-    fn happened(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        id: u8,
-        _param: u8,
-    ) {
+    fn happened(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, id: u8, _param: u8) {
         if id == 1 {
             mark(ctx, level, at, "minecraft:coal_block");
         }

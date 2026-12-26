@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
 use std::collections::BTreeMap;
 
+use super::claimed::experience_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -72,13 +73,13 @@ impl State {
         let mut random = TickRandom::new(&[self.tick, x, y, z]);
         let mut points = 0_u32;
         for (recipe, times) in used {
-            let value = self
+            let listed = self
                 .inventories
                 .data
                 .recipes
                 .experience
                 .get(recipe.as_str());
-            if let Some(&value) = value {
+            if let Some(value) = listed.copied().or_else(|| experience_of(&recipe)) {
                 points = points.saturating_add(reward(times, value, &mut random));
             }
         }
