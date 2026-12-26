@@ -17,7 +17,7 @@ orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2 --service
 | `<name>.pem` | An instance's certificate | That instance |
 | `<name>.key` | Its private key | That instance only |
 
-Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. Keys are created readable by their owner only (on Windows, restrict the folder yourself).
+Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. Keys are created readable by their owner only (on Windows, restrict the folder yourself). A start warns when other users can read the key of the instance or a `ca.key` beside it.
 
 To replace a certificate before it expires, delete that instance's two files, run the command again, copy the new files and restart the instance. There is no revocation: if a key leaks, delete the whole folder, make a new CA and replace every certificate.
 
@@ -133,7 +133,7 @@ Each game instance names it, with the name of its certificate:
 store-1 = "10.0.0.10:25566"
 ```
 
-`service.path` is one SQLite file, created when missing, with `-wal` and `-shm` files beside it. A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it with other tools while the instance runs. On one machine, give the service and a game instance different `listen` ports.
+`service.path` is one SQLite file, created when missing for the instance user only, with `-wal` and `-shm` files beside it. A file that exists keeps its mode, and a start warns when other users can read it (`cluster.outbox` too). A write is on disk when it returns, so a kill or a power cut leaves the file usable. Keep it on a local disk, in a folder that only the instance user reads, and do not copy it with other tools while the instance runs. On one machine, give the service and a game instance different `listen` ports.
 
 ### Back up the service instance
 
@@ -156,7 +156,7 @@ The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. 
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
-What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR-0300](../adr/ADR-0300-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR-0300](../adr/ADR-0300-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. It is created for the instance user only. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
 
 A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. A write or release with another epoch than the stored one is refused. A key that was never claimed has the epoch 0. A key under `access/` cannot be claimed. An instance that is not linked keeps what it holds for 25 seconds ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
 
