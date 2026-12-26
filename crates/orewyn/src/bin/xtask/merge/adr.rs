@@ -1,25 +1,29 @@
 //! Two pull requests can each take the same free ADR number and pass alone,
-//! so the merge compares the added ADRs with main as it is now.
+//! so the merge compares the added ADRs with main as it is now, and with the
+//! commit that it made
+//! ([ADR-0619](../../../docs/adr/ADR-0619-a-record-with-a-clashing-number-is-renumbered.md)).
 
 use anyhow::{Result, ensure};
 
 use super::gh;
 
-/// Fails when pull request `number` adds an ADR whose number main has taken.
-pub(super) fn free_numbers(number: u64) -> Result<()> {
+/// The paths that pull request `number` adds, or renames a file to.
+pub(super) fn added(number: u64) -> Result<String> {
     let files = format!("repos/{{owner}}/{{repo}}/pulls/{number}/files?per_page=100");
-    let added = gh(&[
+    gh(&[
         &files,
         "--paginate",
         "--jq",
-        r#".[] | select(.status == "added") | .filename"#,
-    ])?;
-    let main = or_no_files(gh(&[
-        "repos/{owner}/{repo}/contents/docs/adr?ref=main",
-        "--jq",
-        ".[].path",
-    ]))?;
-    let taken = clashes(&added, &main);
+        r#".[] | select(.status == "added" or .status == "renamed") | .filename"#,
+    ])
+}
+
+/// Fails when a path in `added` is an ADR whose number another file has at
+/// the commit or branch `at`.
+pub(super) fn free_numbers(added: &str, at: &str) -> Result<()> {
+    let folder = format!("repos/{{owner}}/{{repo}}/contents/docs/adr?ref={at}");
+    let main = or_no_files(gh(&[&folder, "--jq", ".[].path"]))?;
+    let taken = clashes(added, &main);
     ensure!(
         taken.is_empty(),
         "main already has an ADR with the number of {}: take the next free one",
@@ -79,5 +83,13 @@ mod tests {
             ["docs/adr/ADR-0284-c.md"]
         );
         assert!(clashes("docs/adr/ADR-0286-c.md", main).is_empty());
+    }
+
+    #[test]
+    fn the_later_of_two_merges_sees_both_records() {
+        let merged = "docs/adr/ADR-0286-a.md\ndocs/adr/ADR-0286-b.md";
+        let own = "docs/adr/ADR-0286-b.md";
+        assert_eq!(clashes(own, merged), [own]);
+        assert!(clashes(own, own).is_empty());
     }
 }
