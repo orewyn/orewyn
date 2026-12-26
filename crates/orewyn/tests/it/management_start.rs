@@ -9,19 +9,19 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::kernel::PluginInstance;
-use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
+use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
 
 use crate::common;
 use crate::management::table;
 use crate::management_state::until;
 use common::management::{Client, connect};
 
-/// A foundation that holds up the start until it is let go.
+/// A plugin that holds up the start until it is let go.
 struct Slow(mpsc::Receiver<()>);
 
-impl NativeFoundation for Slow {
+impl NativePlugin for Slow {
     fn manifest(&self) -> &'static str {
-        "id = \"test:slow\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        "id = \"test:slow\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
     }
 

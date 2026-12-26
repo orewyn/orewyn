@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:instance"
 version = "0.0.2"
-kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.permissions]
@@ -14,7 +13,6 @@ sets = ["motd"]
 [[plugin]]
 id = "test:instance/slow"
 version = "0.0.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

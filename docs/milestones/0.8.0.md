@@ -66,7 +66,7 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/worlds.md`, `docs/guides/worlds.md`.
-- Skills: `orewyn-foundation` (a storage provider as example).
+- Skills: `orewyn-provider` (a storage provider as example).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 

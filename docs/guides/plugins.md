@@ -325,7 +325,7 @@ Read the log:
 
 Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does.
 
-Native foundations never reload. Changing their toggle applies at the next start, and the log says so. The same applies to the toggle of a [plugin that a world uses](#plugins-that-a-world-uses).
+Native plugins never reload. Changing their toggle applies at the next start, and the log says so. The same applies to the toggle of a [plugin that a world uses](#plugins-that-a-world-uses).
 
 The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it.
 

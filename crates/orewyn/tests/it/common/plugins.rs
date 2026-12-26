@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::Instance;
-use orewyn::plugin::host::NativeFoundation;
+use orewyn::plugin::host::NativePlugin;
 
 pub(super) static NEXT: AtomicU32 = AtomicU32::new(0);
 
@@ -197,12 +197,8 @@ pub async fn start(dir: &Dir, extra: &str) -> Instance {
     start_with(dir, extra, Vec::new()).await
 }
 
-/// Starts an instance with plugins and native foundations.
-pub async fn start_with(
-    dir: &Dir,
-    extra: &str,
-    natives: Vec<Box<dyn NativeFoundation>>,
-) -> Instance {
+/// Starts an instance with plugins and native plugins.
+pub async fn start_with(dir: &Dir, extra: &str, natives: Vec<Box<dyn NativePlugin>>) -> Instance {
     try_start(dir, extra, natives)
         .await
         .expect("instance starts")
@@ -212,7 +208,7 @@ pub async fn start_with(
 pub async fn try_start(
     dir: &Dir,
     extra: &str,
-    natives: Vec<Box<dyn NativeFoundation>>,
+    natives: Vec<Box<dyn NativePlugin>>,
 ) -> anyhow::Result<Instance> {
     let text = config_text(dir, extra);
     let config = config(dir, extra);

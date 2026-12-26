@@ -4,7 +4,6 @@
 [[plugin]]
 id = "test:kit"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -16,7 +15,6 @@ react = true
 [[plugin]]
 id = "test:editor"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

@@ -6,7 +6,6 @@
 [[plugin]]
 id = "test:kicker"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -17,7 +16,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:setback"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -32,7 +30,6 @@ read = ["host:player/position"]
 [[plugin]]
 id = "test:creative"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -47,7 +44,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:info"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -62,7 +58,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:settings"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -79,7 +74,6 @@ max-speed = 0.5
 [[plugin]]
 id = "test:display"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -90,7 +84,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:button"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -103,7 +96,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:richtext"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -114,7 +106,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:richevents"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -133,7 +124,6 @@ react = true
 [[plugin]]
 id = "test:bossbar"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -148,7 +138,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:board"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -163,7 +152,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:scores"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -178,7 +166,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:team-move"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -189,7 +176,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:particles"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -200,7 +186,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:blocks"
 version = "0.1.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -215,7 +200,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:operator"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -226,7 +210,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:menu"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -243,7 +226,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:kinds"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -255,7 +237,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:anvil"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -267,7 +248,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:station"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -282,7 +262,6 @@ react = true
 [[plugin]]
 id = "test:moves"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -295,7 +274,6 @@ react = true
 [[plugin]]
 id = "test:payloads"
 version = "0.2.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -306,7 +284,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:pings"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -322,7 +299,6 @@ react = true
 [[plugin]]
 id = "test:hands"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -395,7 +371,6 @@ react = true
 [[plugin]]
 id = "test:chat"
 version = "0.2.4"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -410,7 +385,6 @@ decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients 
 [[plugin]]
 id = "test:builds"
 version = "0.2.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -422,7 +396,6 @@ react = true
 [[plugin]]
 id = "test:commands"
 version = "0.2.4"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -436,7 +409,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:npc"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -451,7 +423,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:npc-acts"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -469,7 +440,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:sounds"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -484,7 +454,6 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:portal-stop"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -496,7 +465,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:lightning-stop"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -508,7 +476,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:portal-send"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -521,7 +488,6 @@ react = true
 [[plugin]]
 id = "test:rest-stop"
 version = "0.5.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -536,7 +502,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:rest-keep"
 version = "0.5.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -555,7 +520,6 @@ react = true
 [[plugin]]
 id = "test:form"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -567,7 +531,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:screens"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -580,7 +543,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:traveller"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 cookies = ["test:ticket", "test:unset"]
 
@@ -595,7 +557,6 @@ decide = { cancel = ["cancel"], reason = ["set"] }
 [[plugin]]
 id = "test:pacifist"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -610,7 +571,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:hits"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -625,7 +585,6 @@ react = true
 [[plugin]]
 id = "test:sturdy"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -637,7 +596,6 @@ decide = { damage = ["modify"], cancel = ["cancel"] }
 [[plugin]]
 id = "test:links"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -649,7 +607,6 @@ react = true
 [[plugin]]
 id = "test:packs"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -662,7 +619,6 @@ react = true
 [[plugin]]
 id = "test:tablist"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -671,7 +627,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:fakes"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -680,7 +635,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:items-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -701,7 +655,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:items-unworn"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -713,7 +666,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:effects-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -725,7 +677,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:effects-change"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -738,7 +689,6 @@ decide = { duration = ["modify"] }
 [[plugin]]
 id = "test:effects-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -750,7 +700,6 @@ react = true
 [[plugin]]
 id = "test:items-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -771,7 +720,6 @@ react = true
 [[plugin]]
 id = "test:hide"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -780,7 +728,6 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:changes-see"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -820,7 +767,6 @@ react = true
 [[plugin]]
 id = "test:changes-stop"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -844,7 +790,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:environment"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -856,7 +801,6 @@ react = true
 [[plugin]]
 id = "test:build-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -877,7 +821,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:build-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -906,7 +849,6 @@ react = true
 [[plugin]]
 id = "test:build-change"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -918,7 +860,6 @@ decide = { drops = ["add", "remove"], experience = ["set"] }
 [[plugin]]
 id = "test:build-none"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -931,7 +872,6 @@ decide = { drops = ["remove"] }
 [[plugin]]
 id = "test:config"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -950,7 +890,6 @@ names = ["pit", "sky"]
 [[plugin]]
 id = "test:death-stop"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -962,7 +901,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:death-keep"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -975,7 +913,6 @@ react = true
 [[plugin]]
 id = "test:respawn-stop"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -987,7 +924,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:respawn-send"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

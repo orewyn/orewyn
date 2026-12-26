@@ -2,7 +2,6 @@
 [[plugin]]
 id = "acme:online-motd"
 version = "0.1.0"
-kind = "extension"
 
 # The query below reads player profiles, so the plugin asks for this permission.
 [plugin.permissions]

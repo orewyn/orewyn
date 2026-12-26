@@ -214,7 +214,6 @@ fn login(&mut self, _: &mut Ctx, ev: &PlayerLogin) -> Decisions<PlayerLogin> {
 [[plugin]]
 id = "acme:router"
 version = "0.1.0"
-kind = "extension"
 roles = ["proxy"]
 
 [plugin.events."orewyn:player/login"]

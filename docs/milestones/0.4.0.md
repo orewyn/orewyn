@@ -43,7 +43,7 @@ Out of scope:
 
 - Copy the current vanilla update code, including its order and the neighbour update limit. Read the classes of this version first; the redstone engine has changed between versions, and any experimental variant stays off.
 - Order is never taken from a hash map. A replay gives the same circuit state.
-- `vanilla:redstone` provides `orewyn:block-behaviour/api` for its blocks, so its kind is foundation and it can be native. [Plugins](../design/plugins.md) lists it as an extension example: correct that table in the same commit as the ADR.
+- `vanilla:redstone` provides `orewyn:block-behaviour/api` for its blocks, and it can be native.
 - Regions merge in the prepare phase, before the tick runs ([scopes](../design/plugins.md#parallelism)). A circuit near a border joins its regions there, never in the middle of an update chain.
 
 ## Shared and reused code

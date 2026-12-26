@@ -139,7 +139,7 @@ fn start_time() {
     let bytes = wasm("orewyn_test_reload_plain_v1");
     for i in 0..10 {
         let m = format!(
-            "id = \"test:bench/p{i}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"test:bench/p{i}\"\nversion = \"1.0.0\"\n\
              [permissions]\nrequest = [\"host:log/write\"]\n"
         );
         std::fs::write(

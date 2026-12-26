@@ -1,0 +1,30 @@
+[package]
+name = "visits"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# A plugin is a WebAssembly component (cdylib); the rlib lets `cargo test` link it.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# This crate is its own workspace: it builds outside the orewyn workspace.
+[workspace]
+
+[dependencies]
+# Preview: git or path dependencies only. `cargo orewyn new` points the path at
+# your checkout of orewyn; to use git, write
+#   orewyn = { package = "orewyn-sdk", git = "https://github.com/orewyn/orewyn", rev = "<commit>", ... }
+orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["plugin"] }
+
+[dev-dependencies]
+orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["test"] }
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"

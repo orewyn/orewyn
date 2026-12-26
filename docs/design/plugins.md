@@ -10,7 +10,7 @@ Milestone 0.0.2 builds the plugin host. It works for one event, the server list 
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
 - Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off, unless it is critical.
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
-- Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn::plugin::host`.
+- Native plugins use the same manifest and registry through the `NativePlugin` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
 - Not yet (as of 0.0.2): hot reload, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
@@ -60,30 +60,26 @@ Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds 
 
 Before 0.0.2 the only preparation was the edge boundary: the edge turns Java packets into neutral types, so the plugin host never sees Java packet types.
 
-A plugin is a foundation, an extension, or both. All kinds use the same manifest, ID format and toggles. `kind` takes a string or a list: `kind = "extension"` or `kind = ["foundation", "extension"]` ([ADR 0095](../adr/0095-the-plugin-kind-is-a-list.md)).
+All plugins are of one kind and use the same manifest, ID format and toggles. What a plugin does is what it registers: it may provide engine contracts, hear events, add commands and claim blocks, in any mix ([ADR i1706](../adr/i1706-one-kind-of-plugin.md)). A manifest that still has the key `kind` loads, and one warning says to remove it.
 
-| Attribute | Foundation | Extension |
+A plugin runs as WebAssembly or as native code:
+
+| Attribute | WebAssembly | Native |
 |---|---|---|
-| Role | Implements an engine contract | Adds game logic |
-| Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, vanilla:mobs/zombie, polar:storage | acme:bedwars |
-| Runtime | Native or WebAssembly | WebAssembly |
-| Native code | First-party, or third-party if the admin approves | Not permitted |
-| Update | Native: restart. WebAssembly: hot reload. | Hot reload |
+| Who may write it | Any developer | First party, or third party if the admin approves |
+| Update | Hot reload | Restart |
 
-If an interface is an engine contract that the core defines, its implementation is a foundation. Any developer can write a foundation.
+An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). Any developer can write a provider.
 
-An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). The rules for the kind:
-
-- A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `orewyn::plugin` checks both when it parses the manifest.
-- A plugin with `extension` in its kind can do what an extension does, and is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
+- A plugin can provide several engine contracts, and other contracts beside them.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
-- One ID with both kinds fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
+- One ID fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
 
-`templates/foundation` shows the one-ID layout ([ADR 0097](../adr/0097-the-foundation-template.md)). 0.0.9 has test engine contracts only (`test:engine-motion/api`, `test:engine-collision/api`); the first real one comes in 0.1.0.
+`templates/provider` shows the one-ID layout. There are two test engine contracts, `test:engine-motion/api` and `test:engine-collision/api`.
 
 ## Worlds and plugins
 
-A plugin is on for the whole instance or off ([ADR i1707](../adr/i1707-plugins-run-on-the-whole-instance.md)). Every plugin, foundation or extension, gets the events, rows and calls of all worlds, temporary ones included. Its block claims hold in all of them. Events and rows say which world they are from.
+A plugin is on for the whole instance or off ([ADR i1707](../adr/i1707-plugins-run-on-the-whole-instance.md)). Every plugin gets the events, rows and calls of all worlds, temporary ones included. Its block claims hold in all of them. Events and rows say which world they are from.
 
 A plugin that is meant for some worlds decides that in its own code. If the admin should choose the worlds, the plugin reads a setting of its own ([example](../guides/sdk/scopes.md#choose-worlds-in-the-plugin)). The settings of a world, such as its generator, physics, light and storage, belong to the world.
 
@@ -129,7 +125,6 @@ The kernel simulates the active sections of each world. A plugin does not see th
 ```toml
 id      = "acme:shop"
 version = "1.4.0"
-kind    = "extension"
 roles   = ["game"]
 
 [requires]
@@ -238,7 +233,7 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 - Components carry over with no plugin code.
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
-- Native foundations update only with a restart; a toggle of one applies at the next start and the log says so. A toggle or a removed package of a critical plugin waits for the next start too; new code of it still reloads.
+- Native plugins update only with a restart; a toggle of one applies at the next start and the log says so. A toggle or a removed package of a critical plugin waits for the next start too; new code of it still reloads.
 - A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
 - One serialisation system does three tasks: save, shard migration and hot reload. 0.0.7 builds it for save and hot reload.
 - Known limits: the pause grows with the size of the state (see [performance](performance.md)); a plugin that the traps disabled is not turned on again by a reload of the same code.
@@ -260,7 +255,7 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## Java plugin conversion (after v1)
 
-An SDK tool converts Bukkit and Paper plugins into WebAssembly extensions. The runtime has no compatibility layer. It sees only normal extensions.
+An SDK tool converts Bukkit and Paper plugins into WebAssembly plugins. The runtime has no compatibility layer. It sees only normal plugins.
 
 1. Analyse the plugin jar and its bundled libraries. Write a report: converts, needs a fix, cannot convert.
 2. Link the plugin with a Bukkit shim library. The shim uses the Java bindings of the platform API.

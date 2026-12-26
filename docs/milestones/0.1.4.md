@@ -68,7 +68,7 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (the upgrade foundation), `docs/guides/worlds.md` (open an old world, the upgrade command, backups), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: DataVersion, fixer.
-- Skills: `orewyn-foundation` names the upgrade contract as a shared engine contract. No new skill.
+- Skills: `orewyn-provider` names the upgrade contract as a shared engine contract. No new skill.
 - An ADR for each decision. At least: the upgrade contract, 1.18 as the oldest version, the committed rename tables and why they are not Mojang data, the backup.
 
 ## Acceptance criteria

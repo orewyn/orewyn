@@ -1,4 +1,4 @@
-//! `test:flat`: a flat world generator as a WebAssembly foundation.
+//! `test:flat`: a flat world generator as a WebAssembly plugin.
 //!
 //! It is the smallest real implementation of `orewyn:world-gen/api`: one step that takes an empty
 //! chunk to `features`, filling it with bedrock at the bottom of the dimension and 126 blocks of stone above it (up to y 62 in

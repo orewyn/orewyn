@@ -48,7 +48,7 @@ fn an_extension_of_a_removed_contract_is_refused_and_named() {
         "orewyn:service-storage/api",
     ] {
         let manifest = Manifest::parse(&format!(
-            "id = \"acme:old\"\nversion = \"0.1.0\"\nkind = \"extension\"\n\
+            "id = \"acme:old\"\nversion = \"0.1.0\"\n\
              [provides]\n\"{removed}\" = \"0.1\"\n",
         ))
         .unwrap();

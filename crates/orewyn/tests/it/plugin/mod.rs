@@ -3,7 +3,7 @@
 
 mod commands;
 mod common;
+mod engine_contracts;
 mod graph;
-mod kinds;
 mod manifest;
 mod properties;

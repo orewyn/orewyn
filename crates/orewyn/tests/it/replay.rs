@@ -19,7 +19,7 @@ use orewyn::kernel::replay::{ReplayFile, read};
 use orewyn::model::Input;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::{ContractError, Handle};
-use orewyn::plugin::host::{Idle, NativeContext, NativeFoundation};
+use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
 
 /// Counts the calls of every provider in the process: a value that no input holds.
 static CALLS: AtomicU32 = AtomicU32::new(0);
@@ -38,9 +38,9 @@ impl GreeterApi for Counting {
 
 struct CountingFoundation;
 
-impl NativeFoundation for CountingFoundation {
+impl NativePlugin for CountingFoundation {
     fn manifest(&self) -> &'static str {
-        "id = \"test:counting-greeter\"\nversion = \"1.0.0\"\nkind = \"foundation\"\n\
+        "id = \"test:counting-greeter\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:greeter/api\" = \"1.0.0\"\n"
     }
 
@@ -65,7 +65,7 @@ fn replay_table(path: &std::path::Path) -> String {
     )
 }
 
-async fn record(dir: &Dir, extra: &str, natives: Vec<Box<dyn NativeFoundation>>) -> ReplayFile {
+async fn record(dir: &Dir, extra: &str, natives: Vec<Box<dyn NativePlugin>>) -> ReplayFile {
     let instance = plugins::start_with(dir, extra, natives).await;
     traffic(instance.local_addr()).await;
     instance.shutdown().await;
@@ -219,7 +219,7 @@ async fn a_value_that_no_input_holds_is_found_at_its_first_tick() {
     let dir = stage(&[(c, &cm)]);
     let path = recording_path("counted");
     let extra = replay_table(&path);
-    let natives = || -> Vec<Box<dyn NativeFoundation>> { vec![Box::new(CountingFoundation)] };
+    let natives = || -> Vec<Box<dyn NativePlugin>> { vec![Box::new(CountingFoundation)] };
     let file = record(&dir, &extra, natives()).await;
     let first = first_tick_with(&file, |i| matches!(i, Input::Status(_)));
     let config = plugins::config(&dir, &extra);

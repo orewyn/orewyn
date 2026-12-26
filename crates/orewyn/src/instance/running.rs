@@ -22,7 +22,7 @@ use tokio_util::task::TaskTracker;
 
 use front::Front;
 
-use crate::plugin::host::{Host, NativeFoundation};
+use crate::plugin::host::{Host, NativePlugin};
 
 use crate::instance::admin;
 use crate::instance::metrics::Metrics;
@@ -74,7 +74,7 @@ impl Instance {
         Self::start_with(config, Vec::new()).await
     }
 
-    /// Like [`Instance::start`], with native foundations that start next to
+    /// Like [`Instance::start`], with native plugins that start next to
     /// the plugins of the plugin directory.
     ///
     /// # Errors
@@ -82,7 +82,7 @@ impl Instance {
     /// As `start`, and if the plugins cannot start: see [`crate::plugin::host::BootError`].
     pub async fn start_with(
         config: &Config,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
     ) -> anyhow::Result<Self> {
         Self::start_recorded(config, natives, replay::request(config)?).await
     }
@@ -96,7 +96,7 @@ impl Instance {
     /// As `start_with`.
     pub async fn start_recorded(
         config: &Config,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
         recording: Option<RecordingRequest>,
     ) -> anyhow::Result<Self> {
         Self::start_full(config, natives, recording, &WorldProviders::default()).await
@@ -110,7 +110,7 @@ impl Instance {
     /// As `start_recorded`, and if a world names a provider that is not in `providers`.
     pub async fn start_full(
         config: &Config,
-        natives: Vec<Box<dyn NativeFoundation>>,
+        natives: Vec<Box<dyn NativePlugin>>,
         recording: Option<RecordingRequest>,
         providers: &WorldProviders,
     ) -> anyhow::Result<Self> {

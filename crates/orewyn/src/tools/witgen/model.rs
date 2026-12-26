@@ -38,7 +38,7 @@ pub struct Contract {
     pub version: String,
     /// The kind of the `orewyn:contract` marker.
     pub kind: Kind,
-    /// Marked `orewyn:contract engine ...`: the core defines it and a foundation implements it.
+    /// Marked `orewyn:contract engine ...`: the core defines it and a plugin implements it.
     pub engine: bool,
     /// The Rust module name.
     pub module: String,

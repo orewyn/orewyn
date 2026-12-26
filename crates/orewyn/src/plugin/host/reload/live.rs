@@ -13,13 +13,13 @@ use crate::plugin::host::start::Provider;
 pub(crate) struct Live {
     /// The plugin settings in force.
     pub(crate) settings: PluginSettings,
-    /// Every manifest: those of packages and those of native foundations.
+    /// Every manifest: those of packages and those of native plugins.
     pub(crate) manifests: Vec<Manifest>,
     /// The packages of the plugin directory, by file name.
     pub(crate) files: BTreeMap<String, Package>,
     /// The text of the config file that these settings came from.
     pub(crate) config_text: Option<String>,
-    /// The plugins that are native foundations. They never reload.
+    /// The plugins that are native plugins. They never reload.
     pub(crate) natives: BTreeSet<PluginId>,
     /// The hash of the package of each WebAssembly plugin.
     pub(crate) hashes: BTreeMap<PluginId, u64>,

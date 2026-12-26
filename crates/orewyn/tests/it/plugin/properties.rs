@@ -84,7 +84,7 @@ mod report {
     fn plugin(n: usize, fields: &[&str]) -> Manifest {
         let sets: Vec<String> = fields.iter().map(|f| format!("\"{f}\"")).collect();
         Manifest::parse(&format!(
-            "id = \"t:p{n}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"t:p{n}\"\nversion = \"1.0.0\"\n\
              [events.\"orewyn:status/ping\"]\nsets = [{}]\n",
             sets.join(", ")
         ))

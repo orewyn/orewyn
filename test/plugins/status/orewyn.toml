@@ -1,7 +1,6 @@
 [[plugin]]
 id = "test:status"
 version = "0.0.2"
-kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.events."orewyn:status/ping"]
@@ -10,7 +9,6 @@ sets = ["version-name"]
 [[plugin]]
 id = "test:status/frames"
 version = "0.0.2"
-kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.events."orewyn:status/ping"]
@@ -19,7 +17,6 @@ sets = ["motd", "favicon"]
 [[plugin]]
 id = "test:status/sample"
 version = "0.0.2"
-kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.permissions]
