@@ -77,6 +77,8 @@ pub struct Worlds {
     folders: settings::Folders,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
+    /// The version of each section of `chunks`.
+    versions: RwLock<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
     fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.

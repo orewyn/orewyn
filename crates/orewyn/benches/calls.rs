@@ -2,8 +2,9 @@
 //! provider and to a WebAssembly provider, and one call to the same
 //! WebAssembly provider at instance scope and at world scope, where the
 //! registry routes it by handle; then what one host call of the plugin adds,
-//! in time and in allocations. Run with `cargo bench -p orewyn --bench calls`
-//! after `cargo xtask plugins`.
+//! in time and in allocations; and 4,096 block reads of one section through
+//! the SDK. Run with `cargo bench -p orewyn --bench calls` after
+//! `cargo xtask plugins`.
 
 #![allow(
     clippy::disallowed_methods,
@@ -22,13 +23,14 @@ use std::hint::black_box;
 use std::sync::Arc;
 use std::time::Instant;
 
-use common::{host, settings, temp, wasm};
+use common::{host, package_bytes, settings, temp, wasm};
 use orewyn::kernel::{PluginInstance, SharedHandles};
 use orewyn::model::WorldSet;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
-use orewyn::plugin::contracts::{ContractError, Handle};
+use orewyn::plugin::contracts::{ContractError, Handle, Value};
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use std::alloc::System;
 
@@ -146,7 +148,67 @@ fn host_calls(scope: &str, api: &dyn world_api::WorldApiApi, world: Handle) {
     println!("{scope:<8} host call: {ns:.0} ns, {allocations:.2} allocations per call");
 }
 
+/// 4,096 reads of the blocks of one section by a plugin on the SDK: with `block`,
+/// which copies the section once, and with a host call for each.
+fn block_reads() {
+    const READS: u32 = 4_096;
+    let dir = temp("sections");
+    std::fs::write(dir.join("p.wasm"), package_bytes("orewyn_test_sections")).unwrap();
+    let settings = settings(&dir, std::path::Path::new(""));
+    let host = host(&settings, &common::one_world(), Vec::new());
+    host.worlds()
+        .publish_chunks("bench:w", [Arc::new(floor())], &[]);
+    let api = host
+        .registry()
+        .dynamic("test:sections/api")
+        .expect("a provider");
+    let read = |count: u32, one_call_each: bool| {
+        let args = vec![
+            Value::Str("bench:w".to_owned()),
+            Value::U32(count),
+            Value::Bool(one_call_each),
+        ];
+        api.call("read", args).expect("an answer")
+    };
+    assert_eq!(read(READS, false), read(READS, true));
+    for (label, one_call_each) in [("by section ", false), ("one by one ", true)] {
+        let per = |count: u32| {
+            let started = Instant::now();
+            for _ in 0..1_000 {
+                black_box(read(count, one_call_each));
+            }
+            started.elapsed().as_secs_f64() * 1e6 / 1_000.0
+        };
+        per(READS);
+        let (none, one, all) = (per(0), per(1), per(READS));
+        println!(
+            "{READS} block reads {label}: {:.1} µs; 1 read: {:.2} µs",
+            all - none,
+            one - none
+        );
+    }
+    host.shutdown();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// The chunk at the origin, with a floor and some other blocks in its lowest section at y 0.
+fn floor() -> Chunk {
+    let formats = Formats {
+        blocks: Strategy::Blocks { global_bits: 15 },
+        biomes: Strategy::Biomes { global_bits: 7 },
+    };
+    let pos = ChunkPos { x: 0, z: 0 };
+    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+    for i in 0..4_096 {
+        if i < 256 || i % 7 == 0 {
+            let _ = chunk.set_block(i & 15, i >> 8, (i >> 4) & 15, 1 + (i % 20).unsigned_abs());
+        }
+    }
+    chunk
+}
+
 fn main() {
+    block_reads();
     let dir = temp("calls");
     let native = start(&dir, vec![Box::new(Native)]);
     empty_call("native provider  ", &native);

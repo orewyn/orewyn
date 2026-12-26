@@ -27,6 +27,7 @@ fn a_plugin_opens_a_book_and_reads_what_is_typed_on_a_sign_that_is_not_there() {
         // The editor is closed, so nothing opened this answer.
         .at(15, "alice", typed("again"))
         .assert(|view| {
+            eprintln!("LOG {:?}", view.log());
             let books: Vec<_> = view.log().of_kind("book");
             assert_eq!(books.len(), 1, "{books:?}");
             assert!(books[0].value.contains("[Next]"), "{:?}", books[0]);

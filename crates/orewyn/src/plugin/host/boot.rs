@@ -185,8 +185,9 @@ impl Host {
         self.kernel.entity(op);
     }
 
-    /// The worlds that the plugins see.
-    pub(crate) fn worlds(&self) -> Arc<crate::kernel::Worlds> {
+    /// The worlds that the plugins see, for the host and for benchmarks.
+    #[must_use]
+    pub fn worlds(&self) -> Arc<crate::kernel::Worlds> {
         Arc::clone(&self.kernel.worlds)
     }
 

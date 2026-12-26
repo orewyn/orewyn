@@ -104,6 +104,9 @@ pub(crate) fn call(
                 .into_iter()
                 .map(|v| v.unwrap_or(NONE)),
         )),
+        ("section", [Value::S32(x), Value::S32(y), Value::S32(z), Value::U64(known)]) => Ok(
+            Value::Bytes(worlds.section_at(&id, [*x, *y, *z], *known)),
+        ),
         ("biomes", [Value::Bytes(b)]) => Ok(pack(
             worlds
                 .biomes_at(&id, &ints::<3>(b)?)

@@ -115,10 +115,11 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
             "height Some(Some(63))",
             "biomes 1",
             "bad true",
-            "wrote true, over the limit: Some(Error { message: \"a plugin writes at most 32768 blocks in one \
+            "wrote true, unseen true, over the limit: Some(Error { message: \"a plugin writes at most 32768 blocks in one \
              tick; 1 wait and 32768 more were asked\" })",
             "fetched Ok([true, false]) Some(\"minecraft:glowstone\")",
             "light Some([Some(Light { sky: 15, block: 15 })]), entities Some(1)",
+            "written Some(\"minecraft:air\")",
             "after Some(None)",
         ]
     );
