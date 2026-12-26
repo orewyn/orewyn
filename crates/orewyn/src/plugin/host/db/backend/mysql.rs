@@ -3,7 +3,7 @@ use sqlx::mysql::{MySqlArguments, MySqlConnectOptions, MySqlPoolOptions, MySqlRo
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, MySql, MySqlPool, Row as _, TypeInfo as _, ValueRef as _};
 
-use super::run_batch;
+use super::{Abandon, run_batch};
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::service::Limits;
@@ -114,16 +114,29 @@ pub(super) async fn batch(
     statements: Vec<Statement>,
     limits: &Limits,
 ) -> Result<Vec<Output>, Error> {
-    run_batch!(
-        pool,
-        ns,
-        statements,
-        limits,
-        Kind::MySql,
-        true,
-        pool.begin(),
-        bind,
-        size,
-        value
-    )
+    let mut abandon = None;
+    let done = async {
+        run_batch!(
+            pool,
+            ns,
+            statements,
+            limits,
+            Kind::MySql,
+            true,
+            async {
+                let mut tx = pool.begin().await?;
+                let options = pool.connect_options();
+                abandon = Some(Abandon::watch(&mut tx, options, limits.timeout).await?);
+                Ok::<_, Error>(tx)
+            },
+            bind,
+            size,
+            value
+        )
+    }
+    .await;
+    if let Some(abandon) = abandon {
+        abandon.disarm();
+    }
+    done
 }
