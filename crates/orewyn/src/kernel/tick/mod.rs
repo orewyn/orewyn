@@ -4,6 +4,7 @@
 mod beside;
 mod events;
 mod gauges;
+pub(crate) mod intake;
 mod names;
 mod phases;
 pub mod pool;
@@ -170,6 +171,8 @@ pub(crate) struct State {
     pub health: crate::kernel::save_health::SaveHealth,
     /// Collects the record of each tick, when recording or replaying.
     pub tap: Option<crate::kernel::replay::Tap>,
+    /// What is taken in between ticks and between steps.
+    pub intake: intake::Intake,
 }
 
 impl State {
@@ -185,6 +188,7 @@ impl State {
 
     pub(crate) fn run_tick(&mut self) {
         let _tick = tracing::info_span!(parent: None, "minecraft.tick", minecraft.tick.number = self.tick + 1).entered();
+        self.intake.point = 0;
         self.begin_tick();
         self.tick += 1;
         self.stats.set_tick(self.tick);
@@ -193,9 +197,11 @@ impl State {
         tracing::info_span!("minecraft.tick.prepare")
             .in_scope(|| self.timed("prepare", Self::prepare));
         tracing::info_span!("minecraft.tick.events").in_scope(|| self.run_events());
+        self.apply_ops();
         let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
         tracing::info_span!("minecraft.tick.systems")
-            .in_scope(|| self.timed("systems", Self::run_systems));
+            .in_scope(|| self.step("systems", Self::run_systems));
+        self.next_point();
         let send = tracing::info_span!("minecraft.tick.send").entered();
         let send_began = crate::kernel::replay::clock::now();
         self.settle_traps();

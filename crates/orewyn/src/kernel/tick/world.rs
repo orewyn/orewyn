@@ -30,6 +30,7 @@ impl State {
         let writes = self.autosaves();
         self.chunks.values_mut().for_each(|c| c.autosave = writes);
         let autosave = self.begin_autosave();
+        self.next_point();
         self.timed("chunks", |st| {
             let changed = st.tick_chunks_and_runs(autosave);
             for (world, report) in &changed {
@@ -38,6 +39,7 @@ impl State {
             st.follow_cameras();
             st.stream_chunks(&changed);
         });
+        self.post_raised();
         if paused {
             self.skip_block_ticks();
         } else {
@@ -48,7 +50,7 @@ impl State {
 
     fn simulate(&mut self) {
         for (name, step) in Self::SIMULATION {
-            self.timed(name, *step);
+            self.step(name, *step);
         }
     }
 
@@ -90,6 +92,14 @@ impl State {
         ("compasses", Self::tick_compasses),
         ("advancements", Self::tick_advancements),
     ];
+
+    /// One step of the tick: what waits is taken in before it, and what it raises is posted
+    /// when it ends.
+    pub(super) fn step(&mut self, name: &'static str, work: fn(&mut Self)) {
+        self.next_point();
+        self.timed(name, work);
+        self.post_raised();
+    }
 
     /// Runs `work` and records how long it took under `step`.
     pub(super) fn timed<T>(&mut self, step: &'static str, work: impl FnOnce(&mut Self) -> T) -> T {

@@ -12,7 +12,7 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR 0006](../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 38] = [
+pub(super) const MODULES: [ModuleRule; 39] = [
     ("config", &[]),
     (
         "edge",
@@ -28,12 +28,16 @@ pub(super) const MODULES: [ModuleRule; 38] = [
     // Which extraction wrote the vanilla data: everything that reads it asks here
     // ([ADR i0698](../../../docs/adr/i0698-stale-vanilla-data-is-refused.md)).
     ("extraction", &[]),
+    // The flat world of the core
+    // ([ADR i1527](../../../docs/adr/i1527-the-core-has-a-flat-generator.md)).
+    ("flat", &[]),
     (
         "instance",
         &[
             "config",
             "edge",
             "extraction",
+            "flat",
             "kernel",
             "model",
             "net",

@@ -44,6 +44,13 @@ fn by_chunk(changed: BTreeMap<Pos, u32>, entities: BTreeSet<Pos>, relit: &[Relit
     out
 }
 
+impl super::Blocks {
+    /// Whether changes or acknowledgements wait to be sent.
+    pub(crate) fn waits_to_flush(&self) -> bool {
+        !self.changed.is_empty() || !self.acks.is_empty()
+    }
+}
+
 impl State {
     /// Lights the changed places again, publishes the changed chunks to readers, sends them to
     /// the clients that have them and acknowledges the block changes of the tick.

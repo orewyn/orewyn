@@ -6,6 +6,7 @@ use crate::kernel::replay::TickRecord;
 use crate::kernel::runner::{KernelParts, build_state};
 use crate::kernel::stats::KernelStats;
 use crate::kernel::tick::State;
+use crate::model::Input;
 
 /// The tick loop, driven by the caller one tick at a time.
 pub struct Stepper {
@@ -46,10 +47,26 @@ impl Stepper {
             chunks.replay_jobs(record.jobs.get(world).cloned().unwrap_or_default());
         }
         self.state.tick_times.recorded = Some(record.tick_micros);
+        let taken = record.inputs.iter().filter_map(|input| match input {
+            Input::Taken { point, acts } => Some((*point, acts.clone())),
+            _ => None,
+        });
+        self.state.intake.script = Some(taken.collect());
     }
 
     /// Runs one tick as fast as it goes and returns what the tick recorded.
     pub fn step(&mut self) -> Option<TickRecord> {
+        // What the recording took since the last tick.
+        self.state.intake.point = 0;
+        while self
+            .state
+            .intake
+            .script
+            .as_ref()
+            .is_some_and(|s| s.front().is_some_and(|b| b.0 == 0))
+        {
+            self.state.intake();
+        }
         self.state.run_tick();
         self.state.tap.as_mut().and_then(|t| t.last.take())
     }

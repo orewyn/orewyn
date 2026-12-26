@@ -13,9 +13,10 @@ mod meter;
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 pub use meter::Meter;
 use meter::Meters;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
+use std::sync::{Arc, OnceLock};
+use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use tokio::sync::{Notify, mpsc};
@@ -37,6 +38,7 @@ const ACTIONS_PER_PLAYER: usize = 4;
 /// The edge's end of the channels.
 #[derive(Debug, Clone)]
 pub struct EdgeLink {
+    acts: Arc<Acts>,
     pub(crate) presence: SyncSender<EdgeEvent>,
     pub(crate) status: SyncSender<StatusEvent>,
     pub(crate) login: SyncSender<LoginEvent>,
@@ -60,6 +62,18 @@ pub struct EdgeEvents {
     said: cookies::Said,
     meters: Meters,
     bell: Bell,
+    acts: Arc<Acts>,
+}
+
+/// The actions that the edge has queued, for a reader that waits between its ticks.
+#[derive(Debug, Default)]
+struct Acts {
+    queued: AtomicU64,
+    /// The count at the last drain that left none.
+    seen: AtomicU64,
+    /// The player events queued and not yet taken in.
+    presence: AtomicU64,
+    reader: OnceLock<Thread>,
 }
 
 /// Rung by the edge when it queues something, for a reader that does not tick.
@@ -80,6 +94,7 @@ pub fn edge_channel(
     let said = cookies::Said::default();
     let bell = Bell::default();
     let meters = Meters::default();
+    let acts = Arc::<Acts>::default();
     (
         EdgeLink {
             presence: presence_tx,
@@ -91,6 +106,7 @@ pub fn edge_channel(
             meters: meters.clone(),
             instruments: Instruments::default(),
             bell: Arc::clone(&bell),
+            acts: Arc::clone(&acts),
             joins: Arc::default(),
         },
         EdgeEvents {
@@ -101,6 +117,7 @@ pub fn edge_channel(
             said,
             meters,
             bell,
+            acts,
         },
     )
 }
@@ -167,6 +184,10 @@ impl EdgeLink {
             tracing::warn!("the client action queue is full; an action was dropped");
         }
         self.bell.notify_one();
+        self.acts.queued.fetch_add(1, Ordering::Release);
+        if let Some(reader) = self.acts.reader.get() {
+            reader.unpark();
+        }
     }
 
     /// The counts of a player who entered play.
@@ -186,7 +207,10 @@ impl EdgeLink {
     }
 
     fn presence_event(&self, event: EdgeEvent) {
+        // Counted first: an action sent after this event must find it counted.
+        self.acts.presence.fetch_add(1, Ordering::Release);
         if let Err(TrySendError::Full(_)) = self.presence.try_send(event) {
+            self.acts.presence.fetch_sub(1, Ordering::Release);
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
         self.bell.notify_one();

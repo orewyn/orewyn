@@ -70,6 +70,9 @@ pub struct WorldSettings {
     pub max_saved: usize,
     /// The persistent worlds in world-ID order.
     pub worlds: Vec<WorldDef>,
+    /// Whether the config names no world, so that [`FALLBACK_WORLD`] is the only one. Its
+    /// generator gives way to what a stored world was made with.
+    pub fallback: bool,
     /// Chunks around a player that the client sees and the instance loads.
     pub view_distance: u32,
     /// Ticks between saves.
@@ -178,7 +181,8 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         }
         worlds.push(world_table::check(id, t)?);
     }
-    if worlds.is_empty() {
+    let fallback = worlds.is_empty();
+    if fallback {
         if !f.default.is_empty() && f.default != FALLBACK_WORLD {
             return Err(bad(format!(
                 "`default` names `{}`, which is not configured",
@@ -187,7 +191,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         }
         worlds.push(world_table::check(
             FALLBACK_WORLD.to_owned(),
-            WorldTable::vanilla(),
+            WorldTable::fallback(),
         )?);
     }
     if worlds.len() > max {
@@ -222,6 +226,7 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
         saved_folder: f.saved_folder,
         max_saved: f.max_saved as usize,
         worlds,
+        fallback,
         view_distance: f.view_distance,
         save_interval: f.save_interval,
         unload_delay: f.unload_delay,

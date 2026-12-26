@@ -233,6 +233,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         cfg: parts.config,
         stats: Arc::clone(stats),
         tap: parts.recording.map(tap),
+        intake: crate::kernel::tick::intake::Intake::default(),
     };
     start(&mut st, &parts.world_set);
     st

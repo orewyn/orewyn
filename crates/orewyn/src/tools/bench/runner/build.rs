@@ -13,13 +13,16 @@ pub enum Build {
     Shipped,
     /// Without link-time optimisation: for the gate, which compares orewyn with itself.
     Gate,
+    /// As shipped, without the counting allocator: its shared counters make threads that
+    /// allocate wait for each other, which hides what more cores give. For a speedup.
+    Uncounted,
 }
 
 impl Build {
     /// The Cargo profile.
     const fn profile(self) -> &'static str {
         match self {
-            Self::Shipped => "bench",
+            Self::Shipped | Self::Uncounted => "bench",
             Self::Gate => "gate",
         }
     }
@@ -43,11 +46,13 @@ pub fn server_binary(root: &Path, build: Build) -> Result<PathBuf, BenchError> {
             build.profile(),
             "-p",
             "orewyn",
-            "--features",
-            "metrics",
             "--message-format",
             "json-render-diagnostics",
         ])
+        .args(match build {
+            Build::Uncounted => &[][..],
+            Build::Shipped | Build::Gate => &["--features", "metrics"][..],
+        })
         .output()?;
     if !output.status.success() {
         return Err(BenchError::Instance(format!(
