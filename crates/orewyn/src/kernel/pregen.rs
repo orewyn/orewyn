@@ -9,6 +9,9 @@ use crate::kernel::chunks::{Reports, WorldChunks};
 use crate::kernel::tick::State;
 use crate::model::pregen::Run;
 
+mod missing;
+use missing::Missing;
+
 /// The chunks of a run that are asked for at once: enough for every worker to have steps to
 /// take, and few enough to stay small beside the views of the players.
 // ponytail: a fixed number, so a machine that makes more than 64 chunks in a tick is not used
@@ -27,8 +30,8 @@ pub(crate) struct Active {
     pub done: u64,
     /// The chunks before this index have been asked for.
     asked: u64,
-    /// How many chunks could not be loaded or generated.
-    pub failed: u64,
+    /// The chunks that could not be loaded or generated.
+    missing: Missing,
     /// When `done` started to count, and from where, for the speed.
     since: (Instant, u64),
     /// Ticks since `done` last rose.
@@ -41,7 +44,7 @@ impl Active {
             run,
             done: run.saved,
             asked: run.saved,
-            failed: 0,
+            missing: Missing::default(),
             since: (crate::kernel::replay::clock::now(), run.saved),
             idle: 0,
         }
@@ -63,9 +66,7 @@ impl Active {
             let minutes = (total - done).div_ceil(speed.saturating_mul(60));
             out = format!("{out}, {speed} chunks/s, about {minutes} min left");
         }
-        if self.failed > 0 {
-            out = format!("{out}, {} failed", self.failed);
-        }
+        self.missing.tell(&mut out);
         out
     }
 
@@ -95,7 +96,9 @@ impl Active {
                 break;
             };
             chunks.withdraw(chunk);
-            self.failed += u64::from(!ok);
+            if !ok {
+                self.missing.add(chunk);
+            }
             self.done += 1;
             self.idle = 0;
         }

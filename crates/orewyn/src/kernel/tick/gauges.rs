@@ -37,5 +37,6 @@ impl State {
         let ids: BTreeSet<String> = self.slots.iter().map(|s| s.id().to_string()).collect();
         self.stats.set_plugins(ids.into_iter().collect());
         self.publish_running();
+        self.work_out_critical();
     }
 }

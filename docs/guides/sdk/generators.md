@@ -27,6 +27,8 @@ Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the wor
 
 Every call has the deadline of a job (`plugin-limits.job-deadline-ms`, 10 seconds) and runs on a copy of the plugin that is there for it, so it does not see what an earlier call left in memory. A plugin with state hooks keeps one copy and has the hard deadline.
 
+A step that returns an error or traps is tried again with a new copy, at once, then after 1 second, doubling to 1 minute. A generator that a world uses is [never turned off](../plugins.md#plugins-that-a-world-uses), so write each step so that it gives the same chunk at every try.
+
 A chunk, the neighbours and the plan travel as bytes in the formats of `orewyn::chunks::codec`; decode with `decode_chunk` and encode with `encode_chunk`. `orewyn::chunks` is the chunk model of the `orewyn_shared::world` crate: `Chunk::set_block`, `Chunk::set_biome`, `Heightmaps::set_map` and the status types. A slow generator still makes few chunks, so fill a section that holds one block state at once, with `PalettedContainer::filled`, as `test/plugins/flat` does, instead of setting its 4096 blocks one by one.
 
 ```rust,ignore

@@ -11,7 +11,7 @@ Preview: this API changes before 0.7.3.
 
 ## What the host enforces
 
-- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, the plugin is turned off after repeated failures, and the host logs the reason.
+- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, the plugin is turned off after repeated failures, and the host logs the reason. A [plugin that a world uses](../plugins.md#plugins-that-a-world-uses) stays on.
 - **Memory.** Each plugin copy has a memory limit set by the admin.
 - **Jobs.** A [job](data.md#run-long-work-beside-the-tick) has the same memory limit and its own deadline, `plugin-limits.job-deadline-ms`.
 - **Telemetry.** A plugin has at most 32 metrics with 256 sets of attributes ([telemetry](telemetry.md#limits)).
