@@ -18,6 +18,10 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'github/gh-actions-lock@verify/v0.5.1'
         - 'swatinem/rust-cache@v2.9.3'
+    '.github/workflows/recordings.yml':
+        - 'actions/cache@v6.1.0'
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-java@v6.3.0'
 dependencies:
     'actions/cache@v6.1.0':
         ref: 'v6.1.0'
