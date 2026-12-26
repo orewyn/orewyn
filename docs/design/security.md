@@ -219,6 +219,14 @@ A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plu
 - **test**: a replay holds each answer and sends nothing.
 - **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
 
+### Station blocks of plugins
+
+Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR i1534](../adr/i1534-plugins-run-station-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
+- **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
+- **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):

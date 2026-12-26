@@ -89,6 +89,46 @@ macro_rules! __export_blocks {
                 $crate::rt::blocks::use_block(target, seed, at, player, face, &item)
             }
         }
+        impl $crate::world::exports::orewyn::block::station::Guest for $ty {
+            fn smelt(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                input: $crate::__private::Vec<u8>,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Smelted>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::smelt(target, seed, at, &input)
+            }
+            fn brew(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                ingredient: $crate::__private::Vec<u8>,
+                bottles: $crate::__private::Vec<u8>,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Brewed>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::brew(target, seed, at, &ingredient, &bottles)
+            }
+            fn offers(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                player: $crate::world::host::types::handles::PlayerHandle,
+                item: $crate::__private::Vec<u8>,
+                enchanting: u32,
+            ) -> Result<
+                $crate::__private::Vec<
+                    Option<$crate::world::exports::orewyn::block::station::Offer>,
+                >,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::offers(target, seed, at, player, &item, enchanting)
+            }
+        }
     };
 }
 

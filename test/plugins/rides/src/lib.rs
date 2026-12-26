@@ -67,4 +67,3 @@ impl Rides {
         let _ = ctx.tell(r.event.player, &text);
     }
 }
-

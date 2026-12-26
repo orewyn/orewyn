@@ -3,6 +3,7 @@
 
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::calls;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::plugin::PluginFault;
@@ -49,7 +50,7 @@ impl State {
             .flatten()
             .collect();
         self.lend(world, owner, |slot, level, seed| {
-            slot.instance.block_hook(level, hook, seed, &words)
+            calls::of(slot)?.block_hook(level, hook, seed, &words)
         });
     }
 
@@ -125,7 +126,7 @@ impl State {
         let at = orewyn_shared::world::packed::block(pos);
         let player = self.handles.ensure(player);
         let taken = self.lend(&world, owner, |slot, level, seed| {
-            slot.instance.block_use(level, seed, at, player, face, item)
+            calls::of(slot)?.block_use(level, seed, at, player, face, item)
         });
         self.run_claimed();
         taken == Some(true)

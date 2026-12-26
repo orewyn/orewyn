@@ -67,6 +67,11 @@ pub(crate) trait Store {
 
     fn items(&self) -> Arc<ItemData>;
 
+    /// Whether a plugin runs the station at `pos`.
+    fn claimed(&mut self, _pos: Pos) -> bool {
+        false
+    }
+
     /// What the block entity at `pos` holds.
     fn read_block(&mut self, pos: Pos) -> ContainerData;
 

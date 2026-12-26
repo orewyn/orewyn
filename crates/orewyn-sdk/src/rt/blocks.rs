@@ -43,7 +43,7 @@ pub enum Hook {
 }
 
 /// Runs `run` with the level of a world.
-fn with_level<R>(
+pub(super) fn with_level<R>(
     world: WitWorld,
     seed: u64,
     run: impl FnOnce(&mut dyn Instance, &mut Ctx, &mut Level<'_>) -> R,
@@ -60,7 +60,7 @@ fn with_level<R>(
     })
 }
 
-fn pos(at: u64) -> BlockPos {
+pub(super) fn pos(at: u64) -> BlockPos {
     let [x, y, z] = packed::block_at(at);
     BlockPos::new(x, y, z)
 }

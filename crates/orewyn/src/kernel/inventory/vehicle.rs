@@ -91,6 +91,7 @@ impl State {
             at: Vec::new(),
             vehicle: Some(held),
             free: false,
+            claimed: false,
             choice: None,
         });
         self.show_window(player);

@@ -1,0 +1,61 @@
+package orewyn:block@0.1.0;
+
+/// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
+/// `smelt`, `brew` and `enchant`
+/// ([ADR i1534](../../../docs/adr/i1534-plugins-run-station-blocks.md)). The core keeps the
+/// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
+/// is made, how long it takes and what it costs. Items are packed as in
+/// `host:inventory/read`. A plugin reads and writes blocks in these calls as in
+/// `orewyn:block/behaviour`.
+///
+/// orewyn:contract hook
+interface station {
+  use host:types/handles@0.2.0.{player-handle, world-handle};
+
+  /// What a furnace makes of one input.
+  record smelted {
+    /// One entry: the stack that one item of the input becomes.
+    becomes: list<u8>,
+    /// The ticks that it cooks, at least 1.
+    time: u16,
+    /// The experience that a player gets for it when they take the output.
+    experience: f32,
+  }
+
+  /// Asked when a furnace, blast furnace or smoker at `at` holds an input, one entry with
+  /// its count. `none` if the input does not cook. The answer is kept until a slot is
+  /// changed by a player or a plugin.
+  smelt: func(target: world-handle, seed: u64, at: u64, input: list<u8>) -> result<option<smelted>, string>;
+
+  /// What a brewing stand makes of its bottles.
+  record brewed {
+    /// An entry for each bottle slot (0 to 2) that changes, with what it becomes.
+    bottles: list<u8>,
+    /// The ticks of the brew, at least 1.
+    time: u16,
+  }
+
+  /// Asked when a brewing stand at `at` holds an ingredient (one entry) and bottles (the
+  /// entries of the slots 0 to 2 that hold one). `none` if nothing brews. The answer is kept
+  /// until the slots differ.
+  brew: func(target: world-handle, seed: u64, at: u64, ingredient: list<u8>, bottles: list<u8>) -> result<option<brewed>, string>;
+
+  /// One button of an enchanting table.
+  record offer {
+    /// The level that the player needs, at least 1; the button shows it.
+    needs: u32,
+    /// The levels that the press takes.
+    levels: u32,
+    /// The lapis lazuli that the press takes.
+    lapis: u8,
+    /// One entry: what the item on the table becomes. The button names its first
+    /// enchantment.
+    becomes: list<u8>,
+  }
+
+  /// Asked for the three buttons of the enchanting table at `at`, top first, with the item
+  /// on it (one entry) and the player's enchantment seed. Asked again at each change of the
+  /// screen and at the press, so the same arguments must give the same offers. `none` for a
+  /// button that offers nothing.
+  offers: func(target: world-handle, seed: u64, at: u64, player: player-handle, item: list<u8>, enchanting: u32) -> result<list<option<offer>>, string>;
+}

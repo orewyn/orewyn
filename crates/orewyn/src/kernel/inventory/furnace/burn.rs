@@ -1,19 +1,18 @@
 //! What one tick does to a furnace: burning fuel and cooking.
 
-use crate::model::item::{CookingKind, ItemStack};
+use crate::model::item::{Cooking, CookingKind, ItemStack};
 
 use super::{Active, FUEL, INPUT, OUTPUT};
+use crate::kernel::inventory::claimed::RETRY_TICKS;
 use crate::kernel::inventory::click::split;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
+use orewyn_shared::world::behaviour::Pos;
 
 impl State {
     /// One tick of one furnace. Returns whether its items changed.
-    pub(super) fn burn(&self, f: &mut Active) -> bool {
-        let data = &self.inventories.data;
+    pub(super) fn burn(&self, f: &mut Active, recipe: Option<&Cooking>) -> bool {
         f.times.lit = f.times.lit.saturating_sub(1);
-        let recipe = f.slots[INPUT]
-            .as_ref()
-            .and_then(|i| data.recipes.cooking.get(&(f.kind, i.kind.id)));
         let made = recipe
             .map(|r| r.result.clone())
             .filter(|made| match &f.slots[OUTPUT] {
@@ -85,5 +84,38 @@ impl State {
             f.slots[FUEL] = left;
         }
         true
+    }
+
+    /// What the input of a furnace cooks into: the answer of the plugin that claims the
+    /// block, or else the recipe.
+    pub(super) fn cooking(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        furnace: &mut Active,
+    ) -> Option<Cooking> {
+        let input = furnace.slots[INPUT].clone()?;
+        let Some(owner) = self.station(world, pos, BlockHook::Smelt) else {
+            let recipes = &self.inventories.data.recipes;
+            return recipes.cooking.get(&(furnace.kind, input.kind.id)).cloned();
+        };
+        if !furnace.asked.as_ref().is_some_and(|a| a.0.same_as(&input)) {
+            if furnace.retry > self.tick {
+                return None;
+            }
+            let Ok(answer) = self.claimed_cooking(world, pos, owner, &input) else {
+                furnace.retry = self.tick + RETRY_TICKS;
+                return None;
+            };
+            // Another input, also of the same kind, starts to cook from the beginning.
+            if furnace.asked.is_some() {
+                furnace.times.cooked = 0;
+            }
+            if let Some(cooking) = &answer {
+                furnace.times.cook_total = cooking.time;
+            }
+            furnace.asked = Some((input, answer));
+        }
+        furnace.asked.as_ref()?.1.clone()
     }
 }

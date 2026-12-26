@@ -66,7 +66,11 @@ struct SeeActs;
 impl SeeActs {
     #[orewyn::react("orewyn:player/leash-entity")]
     fn leash(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerLeashEntity>) {
-        let to = if r.event.fence.is_some() { "fence" } else { "hand" };
+        let to = if r.event.fence.is_some() {
+            "fence"
+        } else {
+            "hand"
+        };
         let _ = ctx.tell(r.event.player, &format!("leash {to}"));
     }
 

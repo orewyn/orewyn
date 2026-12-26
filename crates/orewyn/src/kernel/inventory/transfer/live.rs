@@ -41,6 +41,10 @@ impl Store for Running<'_> {
         Arc::clone(&self.items)
     }
 
+    fn claimed(&mut self, pos: Pos) -> bool {
+        self.state.claimed_station(self.world, pos)
+    }
+
     fn read_block(&mut self, pos: Pos) -> ContainerData {
         if let Some((kind, _)) = self.state.container_at(self.world, pos) {
             self.state.unpack_loot(self.world, pos, kind);
