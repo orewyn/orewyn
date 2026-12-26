@@ -178,6 +178,7 @@ async fn a_hopper_beside_a_claimed_stand_fills_the_fuel_slot() {
     ann.use_on(BLOCK).await;
     ann.wait(300).await;
     assert_eq!(ann.screen().at(0), None);
-    assert_eq!(ann.screen().at(4), some("blaze_powder", 1));
+    // The stand takes the powder as fuel at once: twenty uses.
+    assert_eq!(ann.data.get(&1), Some(&20), "{:?}", ann.data);
     instance.shutdown().await;
 }
