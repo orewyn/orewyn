@@ -114,8 +114,8 @@ mod tests {
             size: [2, 1, 3],
             blocks: vec![StructureBlock {
                 pos: [1, 0, 2],
-                name: "minecraft:oak_log".to_owned(),
-                properties: vec![("axis".to_owned(), "x".to_owned())],
+                name: "minecraft:oak_log".into(),
+                properties: [("axis".to_owned(), "x".to_owned())].into(),
                 nbt: Some(data.clone()),
             }],
             entities: vec![StructureEntity {

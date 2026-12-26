@@ -3,6 +3,7 @@
 
 use crate::storage::file::{MAX_DAT, read_within};
 use std::path::Path;
+use std::sync::Arc;
 
 use super::AnvilError;
 use super::level::write_gzip_nbt;
@@ -43,17 +44,20 @@ fn compounds(tag: Option<&Nbt>) -> impl Iterator<Item = &NbtCompound> {
     })
 }
 
+/// The name and the properties of a palette entry, which its blocks share.
+type State = (Arc<str>, Arc<[(String, String)]>);
+
 /// A block state of the palette, under the keys of this or an older version.
-fn state(entry: &NbtCompound) -> Option<(String, Vec<(String, String)>)> {
+fn state(entry: &NbtCompound) -> Option<State> {
     let short = |text: &str| (text.len() <= MAX_NAME).then(|| text.to_owned());
-    let name = short(entry.get("id").or_else(|| entry.get("Name"))?.as_str()?)?;
+    let name = short(entry.get("id").or_else(|| entry.get("Name"))?.as_str()?)?.into();
     let properties = match entry.get("properties").or_else(|| entry.get("Properties")) {
         Some(Nbt::Compound(c)) => c
             .iter()
             .take(MAX_PROPERTIES)
             .filter_map(|(k, v)| Some((short(k)?, short(v.as_str()?)?)))
             .collect(),
-        _ => Vec::new(),
+        _ => Arc::default(),
     };
     Some((name, properties))
 }
@@ -70,7 +74,7 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
         (None, _) => None,
     };
     let palette: Vec<_> = compounds(palette).map(state).collect::<Option<_>>()?;
-    // Each block is copied out of the palette, so a file may not list more than its box holds.
+    // A file may not list more blocks than its box holds.
     let volume = size.iter().product::<i32>();
     if compounds(root.get("blocks")).count() > usize::try_from(volume).ok()? {
         return None;
@@ -158,7 +162,7 @@ fn structure_nbt(structure: &Structure, data_version: i32) -> NbtCompound {
     let mut palette: Vec<(&str, &[(String, String)])> = Vec::new();
     let mut blocks = Vec::new();
     for block in &structure.blocks {
-        let entry = (block.name.as_str(), block.properties.as_slice());
+        let entry = (&*block.name, &*block.properties);
         let index = palette.iter().position(|p| *p == entry).unwrap_or_else(|| {
             palette.push(entry);
             palette.len() - 1
@@ -190,40 +194,4 @@ fn structure_nbt(structure: &Structure, data_version: i32) -> NbtCompound {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_structure_may_not_list_more_blocks_than_its_box_holds() {
-        let block = NbtCompound::default()
-            .with("pos", ints([0; 3]))
-            .with("state", Nbt::Int(0));
-        let air = NbtCompound::default().with("id", Nbt::String("minecraft:air".to_owned()));
-        let root = |count: usize| {
-            NbtCompound::default()
-                .with("size", ints([1; 3]))
-                .with("palette", list(vec![Nbt::Compound(air.clone())]))
-                .with("blocks", list(vec![Nbt::Compound(block.clone()); count]))
-        };
-        assert!(parse(&root(1)).is_some());
-        assert!(parse(&root(2)).is_none());
-    }
-
-    #[test]
-    fn a_structure_file_over_8_mebibytes_decompressed_is_refused() {
-        let size = Nbt::List(NbtList::new(vec![Nbt::Int(0); 3]).unwrap());
-        let empty = Nbt::List(NbtList::default());
-        let root = NbtCompound::new()
-            .with("size", size)
-            .with("palette", empty.clone())
-            .with("blocks", empty.clone())
-            .with("entities", empty);
-        let parse = |root: &NbtCompound| {
-            let bytes = crate::storage::anvil::level::encode_gzip_nbt(root).unwrap();
-            parse_structure(&bytes, Path::new("a.nbt"))
-        };
-        assert!(parse(&root).is_ok());
-        let padded = root.with("padding", Nbt::ByteArray(vec![0; 9 << 20]));
-        assert!(parse(&padded).is_err());
-    }
-}
+mod tests;

@@ -119,7 +119,7 @@ pub fn structure_file_json(bytes: &[u8], path: &Path) -> Result<String, AnvilErr
     let jigsaws = structure
         .blocks
         .iter()
-        .filter(|b| b.name == "minecraft:jigsaw");
+        .filter(|b| &*b.name == "minecraft:jigsaw");
     let palettes = match root.get("palettes") {
         Some(Nbt::List(all)) => all.items().len(),
         _ => 0,
