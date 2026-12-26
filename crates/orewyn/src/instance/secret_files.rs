@@ -1,14 +1,15 @@
-//! The warning for a file that holds a secret and that other users can read.
+//! The warning for a file that holds a secret and that other users can read:
+//! those that the config names, the cluster keys and the cluster databases.
 
 use crate::config::Config;
 
-/// Warns of each such file that the config names, the config file included.
+/// Warns of each such file of the instance, the config file included.
 /// A group may read them: an admin can give the secrets to one on purpose.
 pub fn warn_readable_secrets(config: &Config) {
     // ponytail: Unix modes only; read the access list on Windows when Windows
     // hosting needs it.
     #[cfg(unix)]
-    for path in paths(config) {
+    for path in &paths(config) {
         use std::os::unix::fs::PermissionsExt as _;
 
         // A file that is missing stops the start where it is read.
@@ -26,31 +27,50 @@ pub fn warn_readable_secrets(config: &Config) {
 }
 
 #[cfg(unix)]
-fn paths(config: &Config) -> impl Iterator<Item = &std::path::Path> {
-    use crate::config::{Cluster, Forwarding, ForwardingMode};
+fn paths(config: &Config) -> Vec<std::path::PathBuf> {
+    use crate::config::{Cluster, Forwarding, ForwardingMode, Member};
 
-    let own = config.source.as_deref().filter(|_| config.holds_secrets);
+    let own = config.source.clone().filter(|_| config.holds_secrets);
     let forwarding = match &config.forwarding {
-        Forwarding::Velocity { secret_file } => Some(secret_file.as_path()),
+        Forwarding::Velocity { secret_file } => Some(secret_file.clone()),
         Forwarding::None => None,
     };
-    let external = match &config.cluster {
+    let management = config.management.as_ref();
+    let secret = management.and_then(|m| m.secret_file.clone());
+    let key = management.and_then(|m| m.tls.as_ref().map(|tls| tls.key.clone()));
+    let mut paths: Vec<_> = [own, forwarding, secret, key]
+        .into_iter()
+        .flatten()
+        .collect();
+    // The key of the instance, and that of the CA if an admin left it beside it.
+    let mut keys = |member: &Member| {
+        let names = [format!("{}.key", member.name), "ca.key".to_owned()];
+        paths.extend(names.map(|name| member.certificates.join(name)));
+    };
+    match &config.cluster {
+        Cluster::Standalone => {}
         Cluster::Proxy {
+            member,
             external,
             secret_file,
             ..
-        } if external
-            .values()
-            .any(|e| e.forwarding != ForwardingMode::None) =>
-        {
-            Some(secret_file.as_path())
+        } => {
+            keys(member);
+            if external
+                .values()
+                .any(|e| e.forwarding != ForwardingMode::None)
+            {
+                paths.push(secret_file.clone());
+            }
         }
-        _ => None,
-    };
-    let management = config.management.as_ref();
-    let secret = management.and_then(|m| m.secret_file.as_deref());
-    let key = management.and_then(|m| m.tls.as_ref().map(|tls| tls.key.as_path()));
-    [own, forwarding, external, secret, key]
-        .into_iter()
-        .flatten()
+        Cluster::Game { member, outbox, .. } => {
+            keys(member);
+            paths.push(outbox.clone());
+        }
+        Cluster::Service { member, .. } => {
+            keys(member);
+            paths.push(config.service.path.clone());
+        }
+    }
+    paths
 }

@@ -7,7 +7,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Job | What it does |
 |---|---|
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
-| Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
+| Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
 | Tests of the change | `cargo xtask check --changed --tests`. On main it only builds the tests and the test plugins, for pull requests to start from |
 | Result | Passes when Lint and Tests of the change passed. It is the only job that can block a merge |
@@ -15,11 +15,11 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
 | Doc tests, Templates, Skill examples | The rest of the full check |
 
-The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md)). They show as failed on the pull request when something else broke.
+The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves.
 
-A new push to a pull request ends its older run, and so does its merge.
+A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs, so the build for the pull requests stays fresh while a full suite runs. `Result` runs in pull requests only.
 
 Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow when main has not finished a run with the same `Cargo.lock`, and after a change that everything depends on.
 
@@ -46,6 +46,16 @@ GitHub offers some of these only once the repository is public. Set the rest fir
 git fetch origin pull/<number>/head
 git push origin FETCH_HEAD:refs/heads/fork-<number>
 ```
+
+## Check the dependencies
+
+[`deny.sh`](../../.github/scripts/deny.sh) runs `cargo deny` with [`deny.toml`](../../deny.toml) over each `Cargo.lock` that git holds. Lint runs it without the advisories, and `advisories.yml` runs the advisories. To run all checks by hand, install [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and run:
+
+```sh
+.github/scripts/deny.sh
+```
+
+If it says that a lock file needs an update, run `cargo xtask sync-locks` and commit the result.
 
 ## Change a workflow
 

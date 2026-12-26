@@ -85,7 +85,7 @@ fn add(into: &mut Functions, pack: &Pack, left: &mut u64) {
 }
 
 /// The functions of the packs of a world folder.
-fn read(world: &Path) -> Functions {
+pub(super) fn read(world: &Path) -> Functions {
     let mut out = Functions::default();
     let mut left = MAX_TOTAL;
     for pack in Pack::of_world(world) {

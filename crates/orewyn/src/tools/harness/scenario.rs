@@ -29,6 +29,9 @@ pub enum Action {
     TypeSign([String; 4]),
     /// The player turns to `(yaw, pitch)` where it stands.
     Look(f32, f32),
+    /// The player uses the item in its main hand towards `(yaw, pitch)`, such as casting
+    /// a rod.
+    UseItem(f32, f32),
     /// The player swings its arm at nothing: what an attack starts with.
     Swing,
     /// The player starts to dig a block.
@@ -92,6 +95,8 @@ pub struct Plan {
     pub(crate) player_storage: PlayerStorage,
     /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
     pub(crate) settings: Vec<(String, String, String)>,
+    /// Parts of vanilla survival that are off, such as `vanilla:fishing`.
+    pub(crate) without: Vec<String>,
     pub(crate) steps: u64,
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
@@ -114,6 +119,7 @@ impl Plan {
             player_storage: PlayerStorage::None,
             personas: BTreeMap::new(),
             settings: Vec::new(),
+            without: Vec::new(),
             steps: 10,
             script: Vec::new(),
             reload_at: None,

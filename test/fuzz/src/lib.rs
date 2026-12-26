@@ -1,4 +1,5 @@
-//! The shared body of the fuzz targets: one per state and direction.
+//! What the fuzz targets share: the body of the packet targets and the folders of the file
+//! targets.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -29,4 +30,23 @@ macro_rules! packet_target {
             assert_eq!(body, body_again, "re-encoding {} changed it", packet.name());
         });
     };
+}
+
+/// A folder of this process for the readers that take a path: `orewyn-fuzz-<name>-<pid>`
+/// in the temporary folder. It is emptied first, so an input never sees the files of the
+/// one before it.
+#[must_use]
+pub fn scratch(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("orewyn-fuzz-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+/// Writes `bytes` to `file` under `root`, with its folders.
+pub fn put(root: &std::path::Path, file: &str, bytes: &[u8]) {
+    let path = root.join(file);
+    let folder = path.parent().map(std::fs::create_dir_all);
+    if folder.is_some_and(|made| made.is_ok()) {
+        let _ = std::fs::write(path, bytes);
+    }
 }
