@@ -195,11 +195,10 @@ async fn functions_run_return_and_take_macros() {
     // `execute as` makes the function speak as the one it runs as.
     let (_, chat) = run(&mut console, &mut ann, "function t:fan").await;
     assert_eq!(chat, [message("[Ann] plain"), message("[Rcon] done")]);
-    assert!(
-        logs::lines()
-            .iter()
-            .any(|l| l.contains("t:broken is left out"))
-    );
+    assert!(logs::has_line(&[
+        "a function is left out",
+        "minecraft.function.id=t:broken"
+    ]));
     instance.shutdown().await;
 }
 
