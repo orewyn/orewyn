@@ -16,6 +16,7 @@ Use the crates suggested by the milestone prompt: tokio, bytes, thiserror, traci
 - ureq in xtask only: a small blocking HTTP client for the data tool, which is not async code.
 - tokio-util: `CancellationToken` for shutdown and `TaskTracker` to wait for connection tasks. Both are from the tokio project.
 - base64 in orewyn only: the favicon data URL.
+- tempfile in the features `harness` and `witgen` only: a temporary file or folder that is created new, under a random name. Already a dev-dependency.
 - tokio-tungstenite in orewyn only: the WebSocket of the management protocol ([ADR 0697](0697-the-management-protocol.md)), with only its `handshake` feature.
 - serde_json in orewyn-protocol, orewyn-edge and orewyn-testclient: JSON text and the status response.
 

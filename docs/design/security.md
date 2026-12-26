@@ -310,6 +310,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
+- **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.
 - **review**: a file that holds native code or secrets (the plugin cache, later the cluster keys) is written for the instance user only ([ADR 0082](../adr/0082-the-precompiled-plugin-cache.md)).
 - Mojang data is never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
 
