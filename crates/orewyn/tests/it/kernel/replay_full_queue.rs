@@ -1,6 +1,6 @@
 //! A client reads too slowly and a command of the kernel does not fit in its queue: a chunk
-//! change that was dropped comes again as the whole chunk. A replay has no such client, and
-//! still runs the same ticks.
+//! change that was dropped comes again as the whole chunk, and a view centre or a forget comes
+//! again as it was. A replay has no such client, and still runs the same ticks.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
@@ -87,10 +87,14 @@ fn assert_replays(recorded: &[TickRecord]) {
     }
 }
 
+/// Reads all that waits in the queue, so that it is empty afterwards.
+fn drain(queue: &mut Receiver<PlayerCommand>) -> Vec<PlayerCommand> {
+    std::iter::from_fn(|| queue.try_recv().ok()).collect()
+}
+
 /// Reads all that waits in the queue, and says whether the chunk at the origin is in it.
 fn sends_the_origin(queue: &mut Receiver<PlayerCommand>) -> bool {
-    // All of it is read before the search, so that the queue is empty afterwards.
-    let commands: Vec<_> = std::iter::from_fn(|| queue.try_recv().ok()).collect();
+    let commands = drain(queue);
     let origin = ChunkPos { x: 0, z: 0 };
     commands.iter().any(
         |command| matches!(command, PlayerCommand::Chunks(c) if c.iter().any(|c| c.pos == origin)),
@@ -121,4 +125,52 @@ fn a_chunk_change_that_did_not_fit_is_sent_again_to_a_player_who_stands_still() 
     ticks.push(stepper.step().unwrap());
     assert!(!sends_the_origin(&mut queue), "the chunk was sent twice");
     assert_replays(&ticks);
+}
+
+#[test]
+fn a_view_centre_and_a_forget_that_did_not_fit_are_sent_again() {
+    let (mut stepper, link) = kernel();
+    let (_, mut queue) = join_rx(&link, "slow");
+    let mut ticks = Vec::new();
+    change_until_told(&mut stepper, &link, &mut ticks);
+    assert!(sends_the_origin(&mut queue), "the chunk was never sent");
+    for message in 0..MORE_THAN_QUEUE {
+        link.console(format!("say {message}"));
+        if message % 20 == 19 {
+            ticks.push(stepper.step().unwrap());
+        }
+    }
+    // Far enough for every chunk of the old view to leave it.
+    link.console("tp slow 2000 70 0".to_owned());
+    for _ in 0..5 {
+        ticks.push(stepper.step().unwrap());
+    }
+    let full = drain(&mut queue);
+    assert!(!full.iter().any(is_new_centre), "the queue was not full");
+    ticks.push(stepper.step().unwrap());
+    let sent = drain(&mut queue);
+    let centre = sent.iter().position(is_new_centre);
+    let chunks = sent
+        .iter()
+        .position(|c| matches!(c, PlayerCommand::Chunks(_)));
+    assert!(centre.is_some(), "the centre was not sent again");
+    assert!(
+        chunks.is_none_or(|at| centre < Some(at)),
+        "chunks came first"
+    );
+    assert!(
+        sent.iter()
+            .any(|c| matches!(c, PlayerCommand::Forget(gone) if gone.contains(&(0, 0)))),
+        "the forget was not sent again"
+    );
+    ticks.push(stepper.step().unwrap());
+    let after = drain(&mut queue);
+    let again = |c: &PlayerCommand| is_new_centre(c) || matches!(c, PlayerCommand::Forget(_));
+    assert!(!after.iter().any(again), "sent twice");
+    assert_replays(&ticks);
+}
+
+/// Whether the command centres the view where the player was teleported to.
+fn is_new_centre(command: &PlayerCommand) -> bool {
+    matches!(command, PlayerCommand::ViewCenter { x: 125, z: 0 })
 }
