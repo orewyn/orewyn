@@ -72,6 +72,10 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 - Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
 - The gate, `cargo xtask bench --gate`, is run by hand and holds no merge ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)). It checks the run against `bench/curves.toml` and a baseline kept on the machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR 0285](../adr/0285-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
 
+## How long a change takes to show
+
+`orewyn-bench reaction <address>` joins two players to a running creative instance in offline mode (`spawn-protection = 0`), breaks blocks with one and times until the other sees them gone. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)).
+
 ## Measured unit costs (0.0.5)
 
 Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.

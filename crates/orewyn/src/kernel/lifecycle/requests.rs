@@ -16,6 +16,22 @@ impl State {
     pub(crate) fn apply_requests(&mut self) {
         let (ops, bus) = self.worlds.take();
         self.worlds.drop_fetched();
+        self.apply_asked(ops);
+        self.deliver_bus(bus);
+    }
+
+    /// Applies what plugins have asked for so far, in the middle of a tick. Their bus
+    /// messages and the limits of the tick stay until [`Self::apply_requests`].
+    pub(crate) fn apply_ops(&mut self) {
+        // What a plugin that is turned off has asked for goes first.
+        self.settle_traps();
+        let ops = self.worlds.take_ops();
+        if !ops.is_empty() {
+            self.apply_asked(ops);
+        }
+    }
+
+    fn apply_asked(&mut self, ops: Vec<Op>) {
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
         self.write_held();
@@ -77,7 +93,6 @@ impl State {
         self.write_player_data(players);
         // After the answers of this tick, which the ops above hold.
         self.finish_console_commands();
-        self.deliver_bus(bus);
     }
 
     /// Puts the bus messages of this tick into the inboxes of the copies that they are for.

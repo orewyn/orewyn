@@ -9,8 +9,9 @@ use crate::kernel::events::state::Reply;
 use crate::kernel::events::wire::{Body, LoginInfo};
 
 impl State {
-    /// What the last tick held back for the plugins, and what clients and the console did.
-    fn held_events(&mut self) -> Vec<New> {
+    /// What was held back for the plugins, and what clients and the console did.
+    /// Exertion and console commands are of a whole tick: only its start takes them.
+    fn held_events(&mut self, whole_tick: bool) -> Vec<New> {
         [
             self.block_events(),
             self.portal_events(),
@@ -22,17 +23,61 @@ impl State {
             self.mob_death_events(),
             self.effect_events(),
             self.action_events(),
-            self.exertion_events(),
+            if whole_tick {
+                self.exertion_events()
+            } else {
+                Vec::new()
+            },
             self.build_events(),
             self.item_events(),
             self.act_events(),
             self.entity_act_events(),
             self.item_flow_events(),
-            self.console_events(),
+            if whole_tick {
+                self.console_events()
+            } else {
+                Vec::new()
+            },
         ]
         .into_iter()
         .flatten()
         .collect()
+    }
+
+    /// What can be posted as soon as it is raised.
+    pub(super) fn raised_events(&mut self) -> Vec<New> {
+        let mut events = self.reward_events();
+        events.extend(self.progress_events());
+        events.extend(self.world_events());
+        events.extend(self.held_events(false));
+        events
+    }
+
+    /// What happened in the worlds, each with its region.
+    fn world_events(&mut self) -> Vec<New> {
+        let mut events = Vec::new();
+        for mut w in std::mem::take(&mut self.pending_events) {
+            // A player that left has its region from the raise; one that
+            // entered gets the region that this tick's map gave it.
+            if w.region.is_none() {
+                w.region = match (&w.entity, w.chunk) {
+                    (Some(e), _) => self.region_at_point(&w.world, e.position),
+                    (None, Some([x, z])) => {
+                        let middle = |c: i32| f64::from(c) * 16.0 + 8.0;
+                        self.region_at_point(&w.world, [middle(x), 0.0, middle(z)])
+                    }
+                    (None, None) => self.region_of_handle(w.player),
+                };
+            }
+            events.push(New {
+                event: w.event.to_owned(),
+                world: w.world.clone(),
+                region: w.region,
+                body: Body::World(w),
+                reply: None,
+            });
+        }
+        events
     }
 
     /// Everything raised since the last tick, in raise order: what the last
@@ -50,27 +95,7 @@ impl State {
         }
         first.extend(self.reward_events());
         first.extend(self.progress_events());
-        for mut w in std::mem::take(&mut self.pending_events) {
-            // A player that left has its region from the raise; one that
-            // entered gets the region that this tick's map gave it.
-            if w.region.is_none() {
-                w.region = match (&w.entity, w.chunk) {
-                    (Some(e), _) => self.region_at_point(&w.world, e.position),
-                    (None, Some([x, z])) => {
-                        let middle = |c: i32| f64::from(c) * 16.0 + 8.0;
-                        self.region_at_point(&w.world, [middle(x), 0.0, middle(z)])
-                    }
-                    (None, None) => self.region_of_handle(w.player),
-                };
-            }
-            first.push(New {
-                event: w.event.to_owned(),
-                world: w.world.clone(),
-                region: w.region,
-                body: Body::World(w),
-                reply: None,
-            });
-        }
+        first.extend(self.world_events());
         for j in std::mem::take(&mut self.pending_joins) {
             let entity = self.players.get(&j.profile.uuid).copied();
             let world = entity
@@ -88,7 +113,7 @@ impl State {
                 reply: None,
             });
         }
-        first.extend(self.held_events());
+        first.extend(self.held_events(true));
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Login(l.request.clone()));
