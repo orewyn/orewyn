@@ -17,6 +17,7 @@ Version 0.2.0; implemented by the host.
 - `state-id(state: String) -> u32`
 - `state-name(state: u32) -> String`
 - `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `section(target: Handle, x: i32, y: i32, z: i32, known: u64) -> Vec<u8>`
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
