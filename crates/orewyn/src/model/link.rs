@@ -169,7 +169,18 @@ impl EdgeLink {
         connection: ConnectionInfo,
         saved: Option<crate::model::player_data::SavedPlayer>,
     ) -> mpsc::Receiver<PlayerCommand> {
-        let (commands, rx) = mpsc::channel(COMMAND_QUEUE);
+        self.join_holding(COMMAND_QUEUE, profile, connection, saved)
+    }
+
+    /// [`EdgeLink::joined_with`], with a command queue of `queue` commands.
+    pub(super) fn join_holding(
+        &self,
+        queue: usize,
+        profile: PlayerProfile,
+        connection: ConnectionInfo,
+        saved: Option<crate::model::player_data::SavedPlayer>,
+    ) -> mpsc::Receiver<PlayerCommand> {
+        let (commands, rx) = mpsc::channel(queue);
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,

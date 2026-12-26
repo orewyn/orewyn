@@ -1,4 +1,4 @@
-# ADR-0626. The answer to resolved words is bounded
+# ADR-0629. The answer to resolved words is bounded
 
 ## Context
 
