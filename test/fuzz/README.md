@@ -37,4 +37,6 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 
 `world_files` fuzzes the files of a world past NBT: `level.dat`, the world generation settings, player data, saved data, maps, statistics and advancements. `server_properties` fuzzes the import of `server.properties`, and `upgrade_nbt` the upgrade of old chunks, `level.dat`, block entities and entities.
 
+`frame_decode` fuzzes the frame and compression decoder, `rcon_packet` the RCON packet reader and `session_answer` the readers of the answers of the session, discovery and profile services. `template_pool` fuzzes the template pools and templates that a jigsaw block reads from data packs.
+
 `management_message` fuzzes what `orewyn::net` reads from a management client: any text is a request, an error or a close, never a panic.

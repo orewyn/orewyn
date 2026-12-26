@@ -23,6 +23,29 @@ pub(super) async fn text(mut response: reqwest::Response) -> Result<String, Sess
     String::from_utf8(out).map_err(unavailable)
 }
 
+/// The discovery document that `text` holds.
+pub(super) fn document(text: &str) -> Result<serde_json::Value, SessionError> {
+    serde_json::from_str(text).map_err(unavailable)
+}
+
+/// The address at `pointer` in the discovery document read from `discovery_url`.
+pub(super) fn endpoint_in(
+    discovery_url: &str,
+    doc: &serde_json::Value,
+    pointer: &str,
+) -> Result<String, SessionError> {
+    let url = doc
+        .pointer(pointer)
+        .and_then(serde_json::Value::as_str)
+        .ok_or_else(|| unavailable(format!("the discovery document has no {pointer}")))?;
+    if !keeps_tls(discovery_url, url) {
+        return Err(unavailable(
+            "the discovery document names an endpoint that is not https",
+        ));
+    }
+    Ok(url.to_owned())
+}
+
 /// Whether the verify endpoint is as safe as the discovery document that
 /// names it: a document read over `https` cannot send the check to `http`.
 pub(super) fn keeps_tls(discovery_url: &str, verify_url: &str) -> bool {
