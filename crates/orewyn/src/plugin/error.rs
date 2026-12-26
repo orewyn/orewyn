@@ -116,6 +116,20 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
+    /// Two plugins claim the same hook of a block.
+    #[error(
+        "{first} and {second} both claim the {hook} of {block}; one plugin holds a pair, so disable one of them"
+    )]
+    BlockConflict {
+        /// The block.
+        block: String,
+        /// The hook.
+        hook: crate::plugin::manifest::BlockHook,
+        /// One plugin.
+        first: PluginId,
+        /// The other.
+        second: PluginId,
+    },
     /// A query names a component that no enabled plugin defines.
     #[error("{plugin} uses the component {component}, which no enabled plugin defines")]
     UnknownComponent {

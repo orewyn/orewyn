@@ -512,6 +512,19 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk, and `bench/curves.toml` expects `linear` for every metric. The scenario has not been measured again.
 
+## Crops that a plugin grows
+
+[ADR i1532](../adr/i1532-plugins-give-blocks-their-behaviour.md) gives a claimed block's random ticks to its plugin in one call for each world and tick. Measured on 2026-12-26 on the real kernel with a release build (4 cores of a 2.3 GHz Xeon, without link-time optimisation), with 9,999 wheat on farmland in the simulation distance of one player, as the median time of the whole block step of the kernel (scheduled, random and weather ticks of all chunks), with the test plugin `test:crops` claiming the wheat and, for the native figures, claiming nothing.
+
+| `random_tick_speed` | Claimed ticks in a tick | Native block step | With the plugin | Of which the call | Blocks written, native and plugin |
+|---|---|---|---|---|---|
+| 3 (vanilla's) | 7 | 0.54 ms | 0.73 ms | 0.24 to 0.26 ms | 9 and 15 |
+| 100 | 244 | 5.9 ms | 8.0 ms | 3.0 ms | 237 and 398 |
+| 4096, first 7 ticks | about 9,900 | 165 ms | 234 ms | 87 ms | 7,600 and 12,100 |
+| 4096, all ripe | about 10,000 | 74 ms | 79 ms | 0.96 ms | 76 and 0 |
+
+The plugin of the test grows a crop on each pick, where vanilla grows it with a chance, so it writes more blocks than the native rule; most of the call is the blocks that it sets, which cost the kernel the same natively. A tick that only reads, as for ripe crops, costs about 0.1 µs for each pick. The claim holds every state of wheat, so ripe crops are still sent to the plugin, which the native rule does not tick.
+
 ## Against the vanilla server
 
 The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR 0189](../adr/0189-comparing-with-the-vanilla-server.md)).

@@ -51,7 +51,7 @@ Design topics:
 
 Guides:
 
-- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [telemetry](guides/sdk/telemetry.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/cooper/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
+- [sdk/](guides/sdk/getting-started.md): the Rust SDK preview: [getting started](guides/sdk/getting-started.md), [concepts](guides/sdk/concepts.md), [telemetry](guides/sdk/telemetry.md), [events](guides/sdk/events.md), [contracts](guides/sdk/contracts.md), [data](guides/sdk/data.md), [scopes](guides/sdk/scopes.md), [reload](guides/sdk/reload.md), [testing](guides/sdk/testing.md), [mobs](guides/sdk/mobs.md), [blocks with behaviour](guides/sdk/blocks.md), [limits](guides/sdk/limits.md), [particle effects](https://github.com/orewyn/cooper/blob/main/docs/guides/effects.md), [generators](guides/sdk/generators.md)
 - [telemetry.md](guides/telemetry.md): logs, metrics and traces with Prometheus or an OpenTelemetry collector, and what to watch
 - [operations.md](guides/operations.md): the log, the plugin profiler, RCON, the management protocol, crash reports and redaction
 - [replay.md](guides/replay.md): record ticks and run them again

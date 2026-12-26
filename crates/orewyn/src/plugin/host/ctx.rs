@@ -93,6 +93,8 @@ pub struct Ctx {
     pub max_rounds: u32,
     /// The spans that this call has open.
     pub spans: crate::plugin::host::telemetry::OpenSpans,
+    /// The blocks of the world that a claim call is for, only while it runs.
+    pub level: Option<Box<crate::kernel::Level>>,
     /// The epoch counter of the engine.
     pub ticks: std::sync::Arc<std::sync::atomic::AtomicU64>,
     /// The epoch at which the current call passes its deadline.

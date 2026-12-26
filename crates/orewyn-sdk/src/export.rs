@@ -111,6 +111,7 @@ macro_rules! export {
         }
 
         $crate::__export_hooks!(__OrewynExports);
+        $crate::__export_blocks!(__OrewynExports);
         $crate::world::export!(__OrewynExports with_types_in $crate::world);
     };
 }
@@ -132,6 +133,52 @@ macro_rules! __require_commands {
     () => {
         ::core::compile_error!(
             "#[orewyn::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on orewyn (or `scoped-plugin`)"
+        );
+    };
+}
+
+/// The export of the block behaviour, which the `block-plugin` world has.
+#[cfg(orewyn_blocks)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_blocks {
+    ($ty:ident) => {
+        impl $crate::world::exports::orewyn::block::behaviour::Guest for $ty {
+            fn random_ticks(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                ticks: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::random_ticks(target, seed, &ticks)
+            }
+        }
+    };
+}
+
+/// See the other definition: this world has no blocks to give behaviour.
+#[cfg(not(orewyn_blocks))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_blocks {
+    ($ty:ident) => {};
+}
+
+/// `#[orewyn::handlers]` calls it when a method is a block hook.
+#[cfg(orewyn_blocks)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_blocks {
+    () => {};
+}
+
+/// See the other definition: without the `block-plugin` world the host never calls the hook.
+#[cfg(not(orewyn_blocks))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_blocks {
+    () => {
+        ::core::compile_error!(
+            "#[orewyn::random_tick] needs the `block-plugin` world: in Cargo.toml set `features = [\"block-plugin\"]` on orewyn"
         );
     };
 }

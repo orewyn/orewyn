@@ -16,7 +16,9 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
     let scoped = manifests
         .iter()
         .any(|m| m.scaling.safe.iter().any(|s| s != "instance"));
-    if scoped {
+    if wants("host:blocks/behaviour") {
+        "block-plugin"
+    } else if scoped {
         "scoped-plugin"
     } else if [
         "host:worlds/read",

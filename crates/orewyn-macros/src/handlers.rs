@@ -14,7 +14,8 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 23] = [
+const PLAIN: [&str; 24] = [
+    "random_tick",
     "tick",
     "timer",
     "message",
@@ -95,8 +96,13 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         .iter()
         .any(|m| matches!(m.role, Role::Plain(n) if HOOKS.contains(&n)))
         .then(|| quote!(::orewyn::__require_hooks!();));
+    let needs_blocks = marked
+        .iter()
+        .any(|m| matches!(m.role, Role::Plain("random_tick")))
+        .then(|| quote!(::orewyn::__require_blocks!();));
     Ok(quote! {
         #errors
+        #needs_blocks
         #needs_hooks
         #needs_commands
         #(#lines)*

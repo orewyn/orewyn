@@ -1,11 +1,11 @@
-//! Checks across plugins: components and commands.
+//! Checks across plugins: components, commands and claimed blocks.
 
 use std::collections::BTreeMap;
 
 use crate::plugin::error::GraphError;
 use crate::plugin::events::HOST_COMPONENTS;
 use crate::plugin::id::PluginId;
-use crate::plugin::manifest::Manifest;
+use crate::plugin::manifest::{BlockHook, Manifest};
 
 /// Fails if two plugins add the same command or define the same component, or a query names a component that nobody defines. The
 /// result does not depend on the order of `plugins`.
@@ -59,6 +59,33 @@ pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
                     });
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+/// Fails if two plugins claim the same pair of a block and a hook. The result does not
+/// depend on the order of `plugins`.
+///
+/// # Errors
+///
+/// The first pair in plugin-ID order that two plugins claim.
+pub fn block_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
+    let mut sorted: Vec<&Manifest> = plugins.to_vec();
+    sorted.sort_by(|a, b| a.id.cmp(&b.id));
+    let mut claims: BTreeMap<(&str, BlockHook), &PluginId> = BTreeMap::new();
+    let pairs = sorted.iter().flat_map(|m| {
+        let hooks = m.blocks.iter();
+        hooks.flat_map(move |(b, hooks)| hooks.iter().map(move |h| (b.as_str(), *h, &m.id)))
+    });
+    for (block, hook, second) in pairs {
+        if let Some(first) = claims.insert((block, hook), second) {
+            return Err(GraphError::BlockConflict {
+                block: block.to_owned(),
+                hook,
+                first: first.clone(),
+                second: second.clone(),
+            });
         }
     }
     Ok(())
