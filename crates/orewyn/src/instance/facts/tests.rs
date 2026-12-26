@@ -28,7 +28,8 @@ fn lines(text: &str) -> BTreeMap<&str, &str> {
 fn vanilla() -> Arc<dyn orewyn_shared::world::facts::Facts> {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
     let items = crate::instance::item_data::load(&data_dir(), &ids, true).unwrap();
-    facts(&data_dir(), &items)
+    let sync = crate::instance::vanilla::load(&data_dir()).unwrap();
+    facts(&data_dir(), &items, &sync)
 }
 
 #[test]
@@ -137,4 +138,43 @@ fn tags_tools_and_property_changes() {
     assert!(facts.with_property(x, "facing", "north").is_err());
     assert!(facts.with_property(x, "axis", "north").is_err());
     assert!(facts.with_property(u32::MAX, "axis", "z").is_err());
+}
+
+#[test]
+fn every_biome_has_its_id_name_and_climate() {
+    let facts = vanilla();
+    let sync = crate::instance::vanilla::load(&data_dir()).unwrap();
+    let biomes = crate::instance::world_providers::biome_registry(&sync);
+    assert!(!biomes.is_empty());
+    for id in 0..u32::try_from(biomes.len()).unwrap() {
+        let name = facts.biome_name(id).unwrap();
+        assert_eq!(facts.biome_id(&name), Ok(id));
+        let file = name.strip_prefix("minecraft:").unwrap();
+        let path = data_dir()
+            .join(VERSION_NAME)
+            .join(format!("data/minecraft/worldgen/biome/{file}.json"));
+        let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let answer = facts.biome_climate(id).unwrap();
+        let answer = lines(&answer);
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "vanilla's temperature is a float"
+        )]
+        let temperature = doc["temperature"].as_f64().unwrap() as f32;
+        assert_eq!(answer["temperature"].parse(), Ok(temperature), "{name}");
+        let frozen = doc["temperature_modifier"] == "frozen";
+        assert_eq!(answer["frozen"].parse(), Ok(frozen), "{name}");
+        let falls = doc["has_precipitation"] == true;
+        assert_eq!(answer["precipitation"].parse(), Ok(falls), "{name}");
+        let humid = doc["attributes"]["minecraft:gameplay/increased_fire_burnout"] == true;
+        assert_eq!(
+            answer["increased-fire-burnout"].parse(),
+            Ok(humid),
+            "{name}"
+        );
+    }
+    assert_eq!(facts.biome_id("plains"), facts.biome_id("minecraft:plains"));
+    assert!(facts.biome_id("minecraft:nowhere").is_err());
+    assert!(facts.biome_name(u32::MAX).is_err());
+    assert!(facts.biome_climate(u32::MAX).is_err());
 }

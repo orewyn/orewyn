@@ -1,5 +1,5 @@
 //! The test plugin of `host:registry`: it tells a player who enters what the host says about a
-//! few blocks and items.
+//! few blocks, items and biomes.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -27,6 +27,10 @@ fn lines(ctx: &mut Ctx) -> Result<Vec<String>, Error> {
     let glowstone = ctx.block_state("minecraft:glowstone")?;
     let rock = ctx.block_properties(stone)?;
     let bread = ctx.item_properties("minecraft:bread")?;
+    let desert = ctx.biome_id("desert")?;
+    let snowy = ctx.biome_id("minecraft:frozen_ocean")?;
+    let dry = ctx.biome_climate(desert)?;
+    let cold = ctx.biome_climate(snowy)?;
     Ok(vec![
         ctx.block_state_name(south)?,
         format!(
@@ -53,5 +57,13 @@ fn lines(ctx: &mut Ctx) -> Result<Vec<String>, Error> {
         ),
         ctx.with_property(stone, "facing", "north")
             .map_or_else(|e| e.to_string(), |_| "changed".into()),
+        format!(
+            "{} {} {} {}",
+            ctx.biome_name(desert)?,
+            dry.temperature,
+            dry.precipitation,
+            dry.increased_fire_burnout
+        ),
+        format!("{} {}", cold.temperature, cold.frozen),
     ])
 }
