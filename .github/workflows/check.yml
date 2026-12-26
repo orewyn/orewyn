@@ -128,7 +128,7 @@ jobs:
       # Advisories are not checked here: a new one would fail a change that has
       # nothing to do with it. advisories.yml looks for them each day.
       - name: Dependencies
-        run: cargo deny --locked check bans licenses sources
+        run: .github/scripts/deny.sh bans licenses sources
       - name: Format, lints, generated code and standards
         run: |
           scope=()
