@@ -6,12 +6,13 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{ClientAction, Movement};
+use crate::model::{ClientAction, Hand, Movement};
 
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod clicks;
 mod figures;
 mod gate;
 mod outcome;
@@ -45,6 +46,10 @@ pub(crate) struct Actions {
     seq: u64,
     /// Teleports ordered for each player.
     ordered: BTreeMap<EntityId, u32>,
+    /// The held slot switches that wait for plugins.
+    slots: BTreeMap<EntityId, clicks::SlotWait>,
+    /// The last click of each hand on a block or an entity.
+    clicks: BTreeMap<(EntityId, Hand), clicks::Click>,
     /// Players whose moves do not count until the client confirms a teleport.
     pub(crate) held: BTreeMap<EntityId, u32>,
     /// Drivers whose vehicle moves do not count until the client is at this place, where a
@@ -77,6 +82,7 @@ impl Actions {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.ordered.remove(&player);
         self.held.remove(&player);
+        self.forget_clicks(player);
     }
 }
 
@@ -127,6 +133,8 @@ impl State {
                 continue;
             }
             a.action = self.sign_answer(player, a.action);
+            let tick = self.tick;
+            self.actions.clicked(player, &a.action, tick);
             if self.gated(player, &a.action) {
                 continue;
             }
@@ -152,7 +160,7 @@ impl State {
                 ClientAction::Attack { target } => self.hit_target(player, target).is_some(),
                 _ => true,
             };
-            if seen && named {
+            if self.actions.queues(seen && named, player, &action, tick) {
                 self.queue_watched(player, action, &mut last);
             } else {
                 self.apply_unwatched(player, action, &mut last);

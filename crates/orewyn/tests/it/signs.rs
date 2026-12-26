@@ -11,8 +11,8 @@ use crate::common::building::{item, joined, start, state_of, world};
 use crate::common::inventory::Player;
 
 /// The stone that the sign is placed on, and the sign.
-const GROUND: [i32; 3] = [1, 62, 1];
-const SIGN: [i32; 3] = [1, 63, 1];
+pub(crate) const GROUND: [i32; 3] = [1, 62, 1];
+pub(crate) const SIGN: [i32; 3] = [1, 63, 1];
 
 async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
     let instance = start(&world("survival", 0.5, storage), "stone").await;
@@ -26,7 +26,7 @@ async fn give(instance: &Instance, ann: &mut Player, item: &str) {
     ann.wait(500).await;
 }
 
-async fn type_on(player: &mut Player, at: [i32; 3], front: bool, first: &str) {
+pub(crate) async fn type_on(player: &mut Player, at: [i32; 3], front: bool, first: &str) {
     let [x, y, z] = at;
     let lines = [first, "two", "", ""].map(|l| l.to_owned().try_into().unwrap());
     let update = SignUpdate {
@@ -53,7 +53,7 @@ fn tag(player: &Player, key: &str) -> Option<Nbt> {
     front.get(key).cloned()
 }
 
-fn first_line(player: &Player) -> Option<String> {
+pub(crate) fn first_line(player: &Player) -> Option<String> {
     let Some(Nbt::List(lines)) = tag(player, "messages") else {
         return None;
     };

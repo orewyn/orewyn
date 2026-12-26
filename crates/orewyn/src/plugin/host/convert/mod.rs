@@ -3,6 +3,7 @@
 use crate::kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
 use crate::model::{Extra, SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
+mod act_events;
 mod build_events;
 mod changes;
 mod client;

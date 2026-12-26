@@ -33,6 +33,12 @@ impl State {
         true
     }
 
+    /// Whether the player still has this screen open.
+    pub(crate) fn has_open(&mut self, player: EntityId, open: &Open) -> bool {
+        let now = self.inventory(player).open.as_ref();
+        now.is_some_and(|o| o.window == open.window && o.used == open.used && o.world == open.world)
+    }
+
     fn open_now(&mut self, player: EntityId, pos: Pos) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;

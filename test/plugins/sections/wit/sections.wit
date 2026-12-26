@@ -1,0 +1,8 @@
+package test:sections@1.0.0;
+
+/// orewyn:contract exclusive
+interface api {
+  /// Reads `count` blocks of the section at the origin of a world, by its name, through the SDK's `block`
+  /// or, with `one-call-each`, through a call for each. Returns how many are not air.
+  read: func(name: string, count: u32, one-call-each: bool) -> result<u32, string>;
+}

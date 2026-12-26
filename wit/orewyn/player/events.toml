@@ -74,6 +74,12 @@ world = true
 [event."orewyn:player/swing"]
 world = true
 
+[event."orewyn:player/swing".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/dig"]
 world = true
 
@@ -144,6 +150,12 @@ timeout = "open"
 
 [event."orewyn:player/held-slot"]
 world = true
+
+[event."orewyn:player/held-slot".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
 
 [event."orewyn:player/payload"]
 world = true
@@ -582,3 +594,97 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+# A player steps on a pressure plate or a tripwire, or tramples farmland. A cancel leaves it.
+[event."orewyn:player/step-on-block"]
+world = true
+
+[event."orewyn:player/step-on-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player finished the text of a sign. A cancel keeps the old text; `lines` starts as what was typed.
+[event."orewyn:player/edit-sign"]
+world = true
+
+[event."orewyn:player/edit-sign".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/edit-sign".field.lines]
+type    = "strings"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+# A player saves or signs a book. A cancel keeps the book; `pages` and `title` start as what was sent.
+[event."orewyn:player/edit-book"]
+world = true
+
+[event."orewyn:player/edit-book".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/edit-book".field.pages]
+type    = "strings"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+[event."orewyn:player/edit-book".field.title]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
+# A player takes the book from a lectern. A cancel leaves it there.
+[event."orewyn:player/take-lectern-book"]
+world = true
+
+[event."orewyn:player/take-lectern-book".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player picks an offer of an enchanting table. `cost` is the levels that the press takes.
+[event."orewyn:player/enchant-item"]
+world = true
+
+[event."orewyn:player/enchant-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/enchant-item".field.cost]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 1000
+
+# A player gains or loses experience: points, or levels when an enchantment or an anvil takes them.
+[event."orewyn:player/experience"]
+world = true
+
+[event."orewyn:player/experience".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/experience".field.amount]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = -2147483647
+max     = 2147483647

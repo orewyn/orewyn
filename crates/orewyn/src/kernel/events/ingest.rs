@@ -17,6 +17,12 @@ const MAX_FAVICON: usize = 12 * 1024;
 const MAX_TAB_CHARS: usize = 2048;
 /// Longest chat message, in characters: what a client may type.
 const MAX_CHAT_CHARS: usize = 256;
+/// What a sign and a book hold, as the client's packets may send them.
+pub(crate) const MAX_SIGN_LINES: usize = 4;
+pub(crate) const MAX_SIGN_CHARS: usize = 384;
+pub(crate) const MAX_PAGES: usize = 100;
+pub(crate) const MAX_PAGE_CHARS: usize = 1024;
+pub(crate) const MAX_TITLE_CHARS: usize = 32;
 
 /// Why a decision was dropped.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -57,6 +63,7 @@ fn fits(ty: FieldType, d: &Datum) -> bool {
             | (FieldType::Bytes, Datum::Bytes(_))
             | (FieldType::Entries, Datum::Entry(_))
             | (FieldType::Player, Datum::Player(_))
+            | (FieldType::Strings, Datum::Strings(_))
     )
 }
 
@@ -99,8 +106,31 @@ fn limits(event: &str, f: &FieldDef, d: &mut Datum) -> Result<(), Reject> {
                 "the format is over {MAX_TAB_CHARS} characters"
             )))
         }
+        ("orewyn:player/edit-sign", _, Datum::Strings(lines)) => {
+            within("lines", lines, MAX_SIGN_LINES, MAX_SIGN_CHARS)
+        }
+        ("orewyn:player/edit-book", _, Datum::Strings(pages)) => {
+            within("pages", pages, MAX_PAGES, MAX_PAGE_CHARS)
+        }
+        ("orewyn:player/edit-book", "title", Datum::Str(s))
+            if s.chars().count() > MAX_TITLE_CHARS =>
+        {
+            Err(Reject::Limit(format!(
+                "the title is over {MAX_TITLE_CHARS} characters"
+            )))
+        }
         _ => Ok(()),
     }
+}
+
+/// A list of at most `most` strings of at most `chars` characters.
+fn within(what: &str, of: &[String], most: usize, chars: usize) -> Result<(), Reject> {
+    if of.len() > most || of.iter().any(|s| s.chars().count() > chars) {
+        return Err(Reject::Limit(format!(
+            "the {what} are over {most} of {chars} characters each"
+        )));
+    }
+    Ok(())
 }
 
 /// Checks one decision. `declared` is what the manifest lists for the event,
