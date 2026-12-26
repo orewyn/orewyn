@@ -10,9 +10,7 @@ mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};
 pub use fetch::{Fetch, FindPoints};
-
-/// A change that a plugin asked for. The kernel applies them after the
-/// plugin calls of a tick, in the order asked.
+/// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {
     /// The completions that a plugin has for an argument of its command.
@@ -71,8 +69,7 @@ pub enum Op {
     },
     /// The game mode of new players, from `host:worlds/manage`.
     DefaultGameMode(GameMode),
-    /// Blocks to set, from `host:blocks/write`: the world, positions with block state IDs, and
-    /// whether the neighbours react.
+    /// Blocks to set, from `host:blocks/write`: positions with states, and neighbour updates.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
     /// Something to cause in a world, from `host:blocks/write`: the world and what.
     Cause(String, crate::kernel::Deed),

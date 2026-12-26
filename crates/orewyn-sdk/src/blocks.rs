@@ -59,6 +59,18 @@ pub use level::Level;
 #[cfg(orewyn_blocks)]
 pub use station::{Brewed, EnchantOffer, Smelted};
 
+/// A right click on a claimed block, for `#[orewyn::use_block]`.
+#[cfg(orewyn_blocks)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlockUse {
+    /// Who clicked.
+    pub player: crate::handles::PlayerHandle,
+    /// The side: down, up, north, south, west, east.
+    pub face: u8,
+    /// The hand that clicked.
+    pub hand: crate::events::Hand,
+}
+
 /// Who the host says woke a copy that asked for it with `host:blocks/write.wake`.
 pub(crate) const WRITER: &str = "host:blocks/write";
 

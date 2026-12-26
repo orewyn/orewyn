@@ -9,8 +9,8 @@ use orewyn_shared::guest::state::Single;
 use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
-use crate::blocks::BlockState;
 use crate::blocks::level::{Level, Sections};
+use crate::blocks::{BlockState, BlockUse};
 use crate::commands::Level as LogLevel;
 use crate::events::Hand;
 use crate::handles::{PlayerHandle, WorldHandle};
@@ -112,8 +112,9 @@ pub fn use_block(
 ) -> Result<bool, String> {
     let player = PlayerHandle::from_wit(player);
     let hand = if off_hand { Hand::Off } else { Hand::Main };
+    let used = BlockUse { player, face, hand };
     with_level(world, seed, |inst, ctx, level| {
-        inst.use_block(ctx, level, pos(at), player, face, hand, item)
+        inst.use_block(ctx, level, pos(at), used, item)
     })
 }
 

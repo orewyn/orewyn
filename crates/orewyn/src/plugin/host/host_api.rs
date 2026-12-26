@@ -107,24 +107,9 @@ pub fn call(
         ("host:blocks/read", "state-name", [Value::U32(id)]) => {
             worlds.state_name(*id).map(Value::Str).map_err(failed)
         }
-        ("host:blocks/read", "fetch", [Value::Handle(w), Value::Bytes(b)]) => {
-            crate::plugin::host::host_blocks::fetch(worlds, &by, *w, b)
+        ("host:blocks/read", f @ ("fetch" | "find-points"), [Value::Handle(w), rest @ ..]) => {
+            crate::plugin::host::host_blocks::ask(worlds, &by, f, *w, rest)
         }
-        (
-            "host:blocks/read",
-            "find-points",
-            [
-                Value::Handle(w),
-                Value::S32(x),
-                Value::S32(y),
-                Value::S32(z),
-                Value::U32(radius),
-                Value::Str(kind),
-            ],
-        ) => worlds
-            .find_points(&by, *w, [*x, *y, *z], *radius, kind)
-            .map(Value::U64)
-            .map_err(failed),
         ("host:blocks/read", f, [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_blocks::call(worlds, f, *w, rest)
         }

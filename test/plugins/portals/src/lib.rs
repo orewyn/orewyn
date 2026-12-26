@@ -3,7 +3,7 @@
 //! told to its player, and a use of a crafting table says which hand did it.
 #![no_std]
 
-use orewyn::blocks::{Level, Points};
+use orewyn::blocks::{BlockUse, Level, Points};
 use orewyn::db::Ticket;
 use orewyn::events::{Hand, Reaction};
 use orewyn::prelude::*;
@@ -65,16 +65,14 @@ impl Portals {
         ctx: &mut Ctx,
         _level: &mut Level<'_>,
         _at: BlockPos,
-        player: PlayerHandle,
-        _face: u8,
-        hand: Hand,
+        used: BlockUse,
         _item: &str,
     ) -> bool {
-        let said = match hand {
+        let said = match used.hand {
             Hand::Main => "used with the main hand",
             Hand::Off => "used with the off hand",
         };
-        if let Err(e) = ctx.tell(player, said) {
+        if let Err(e) = ctx.tell(used.player, said) {
             ctx.warn(e.message());
         }
         true

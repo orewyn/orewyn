@@ -149,8 +149,8 @@ impl State {
         hotbar: u8,
     ) -> Result<(), String> {
         let own = &self.inventory(player).own;
-        let [main, off] = [36 + usize::from(hotbar), OFF_HAND]
-            .map(|slot| own.get(slot).and_then(Clone::clone));
+        let [main, off] =
+            [36 + usize::from(hotbar), OFF_HAND].map(|slot| own.get(slot).and_then(Clone::clone));
         // Sneaking with something in a hand uses the item and not the block.
         let skips = self.body(player).stance.sneaking && (main.is_some() || off.is_some());
         if skips || self.game_mode(player) == GameMode::Spectator {

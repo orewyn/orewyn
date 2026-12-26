@@ -38,7 +38,11 @@ fn config(dir: &plugins::Dir, save: &Path, default: &str) -> Config {
     plugins::config(dir, &unlinked(save, default))
 }
 
-async fn expect(client: &mut orewyn::tools::testclient::TestClient, got: &mut Vec<Seen>, say: &str) {
+async fn expect(
+    client: &mut orewyn::tools::testclient::TestClient,
+    got: &mut Vec<Seen>,
+    say: &str,
+) {
     let want = message(say);
     for _ in 0..100 {
         if got.contains(&want) {
