@@ -524,6 +524,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-sections"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-sensors"
 version = "0.0.2"
 dependencies = [
