@@ -79,7 +79,7 @@ impl State {
                     let group = (nbt.is_some(), !chunks.conducts(state), [y, x, z]);
                     let block = StructureBlock {
                         pos: [x, y, z],
-                        name: name.to_owned(),
+                        name: name.into(),
                         properties: properties.collect(),
                         nbt,
                     };

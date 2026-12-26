@@ -34,7 +34,7 @@ fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> StructureBlo
     let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
     StructureBlock {
         pos,
-        name: format!("minecraft:{name}"),
+        name: format!("minecraft:{name}").into(),
         properties: properties.iter().map(owned).collect(),
         nbt: None,
     }
@@ -161,7 +161,7 @@ async fn a_save_writes_the_box_with_its_air() {
     let saved = read_structure(&file(&folder, "box")).unwrap();
     assert_eq!(saved.size, [3, 1, 1]);
     // Whole blocks first, as vanilla writes them.
-    let names: Vec<&str> = saved.blocks.iter().map(|b| b.name.as_str()).collect();
+    let names: Vec<&str> = saved.blocks.iter().map(|b| &*b.name).collect();
     assert_eq!(
         names,
         ["minecraft:stone", "minecraft:oak_stairs", "minecraft:air"]
