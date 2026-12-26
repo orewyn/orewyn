@@ -25,9 +25,9 @@ impl State {
         let Some(asking) = asking(self) else {
             return Some(Decided::default());
         };
-        self.entity_acts.next += 1;
-        self.entity_acts.new.push(self.entity_acts.next);
-        self.entity_acts.held.insert(self.entity_acts.next, asking);
+        let ticket = self.entity_acts.next.take();
+        self.entity_acts.new.push(ticket);
+        self.entity_acts.held.insert(ticket, asking);
         None
     }
 

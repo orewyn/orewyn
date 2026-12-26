@@ -17,6 +17,7 @@ mod figures;
 mod gate;
 mod outcome;
 mod queue;
+mod split;
 mod unwatched;
 
 /// An action that waits for its event.

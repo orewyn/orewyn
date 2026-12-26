@@ -6,6 +6,7 @@
 
 mod apply;
 mod hold;
+mod split;
 
 use std::collections::BTreeMap;
 
@@ -13,6 +14,7 @@ use crate::kernel::entities::leash::Leashing;
 use crate::kernel::events::wire::EntityAct;
 use crate::kernel::placed::PlacedChange;
 use crate::kernel::projectiles::{Draw, Impacted};
+use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
 use crate::model::{Hand, UseOnBlock};
@@ -93,7 +95,7 @@ pub(crate) struct EntityActs {
     /// Held back and not yet raised, by ticket.
     new: Vec<u64>,
     held: BTreeMap<u64, Asking>,
-    next: u64,
+    next: Numbers,
     /// The allowed act that is being done, with what was decided.
     passing: Option<(&'static str, Decided)>,
 }

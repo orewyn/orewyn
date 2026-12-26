@@ -60,4 +60,6 @@ Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the rando
 
 `entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR i1515](../../../../docs/adr/i1515-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR i1638](../../../../docs/adr/i1638-a-table-of-entities-for-each-world.md)).
 
+`split` takes the tables that are keyed by player apart by world and puts them back, the first step to worlds that tick side by side: a `Part` names the worlds, and each table implements `Split` with a pattern that names every field. A debug build does this in every tick ([ADR i1649](../../../../docs/adr/i1649-split-the-state-by-world.md)).
+
 `reads` publishes what plugins read of entities in the next tick. Each map stays, and a tick writes only what the entity table and the store say changed, so an entity that stands still costs nothing; a debug build compares each map with one built from nothing ([ADR i1591](../../../../docs/adr/i1591-publish-what-changed.md)).
