@@ -5,7 +5,6 @@
 use crate::model::command::{CommandSpec, Invocation};
 
 use super::Source;
-use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, ConsoleCommand, Reaction};
 use crate::kernel::tick::State;
 
@@ -61,12 +60,7 @@ impl State {
         let ran = out.is_ok();
         if let Ok(out) = out {
             let raised = self.accept(slot, out);
-            self.deferred.extend(raised.into_iter().map(|r| New {
-                event: r.event,
-                world: r.world,
-                body: Body::Custom(r.payload),
-                reply: None,
-            }));
+            self.defer_raised(raised);
         }
         self.apply_ops();
         let (said, result) = self.consoles.close(console);

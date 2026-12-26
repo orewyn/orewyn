@@ -50,7 +50,8 @@ pub struct Decide {
     pub faults: Vec<Fault>,
 }
 
-/// An event that a plugin or an apply raised.
+/// An event that a plugin or an apply raised. The [`Driver`] gives the chain only
+/// events that the raiser may raise: the chain does not check them again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Raise {
     /// The event type.
