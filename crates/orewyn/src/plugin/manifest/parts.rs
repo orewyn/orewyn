@@ -50,7 +50,8 @@ pub struct DatabaseRequest {
     /// Put after each table name.
     #[serde(default)]
     pub suffix: String,
-    /// A schema of the plugin's own; empty for the shared one.
+    /// A schema that the plugin asks for. The plugin does not load until the
+    /// config of the instance sets its namespace.
     #[serde(default)]
     pub schema: String,
 }

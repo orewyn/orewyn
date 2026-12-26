@@ -25,14 +25,14 @@ pub enum Op {
         words: String,
     },
     /// What a plugin says to a command of standard input or RCON.
-    ConsoleAnswer {
+    Console {
+        /// Who says it.
+        plugin: String,
         /// The number of the command.
         console: u32,
-        /// Plain text.
-        text: String,
+        /// Its text or result.
+        said: crate::kernel::commands::Said,
     },
-    /// The result that a plugin gives a command: its number and the value, 0 if it failed.
-    CommandResult(u32, i32),
     /// What a command of a plugin changed.
     CommandSuccess(Box<crate::kernel::commands::Success>),
     /// A command line that a plugin runs.

@@ -1,4 +1,4 @@
-# ADR-0624. A parse error never quotes the line
+# ADR-0626. A parse error never quotes the line
 
 ## Context
 
