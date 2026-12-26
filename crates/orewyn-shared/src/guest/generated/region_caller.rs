@@ -33368,15 +33368,9 @@ macro_rules! __export_region_caller_impl {
                 #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:region-caller:imports and exports"))]
                 #[doc(hidden)]
                 #[allow(clippy::octal_escapes)]
-<<<<<<< HEAD
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20324] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xdf\x9d\x01\x01A\x02\
-\x01A\x8f\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
-=======
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20376] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x93\x9e\x01\x01A\x02\
+                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20417] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xbc\x9e\x01\x01A\x02\
 \x01A\x91\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
->>>>>>> origin/main
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x01B\x08\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x03who\x01\x08greeti\
@@ -33867,15 +33861,9 @@ pub use __export_region_caller_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-<<<<<<< HEAD
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20119] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf2\x9b\x01\x01A\x02\
-\x01A\x89\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
-=======
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20171] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa6\x9c\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20212] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xcf\x9c\x01\x01A\x02\
 \x01A\x8b\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
->>>>>>> origin/main
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x01B\x08\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x03who\x01\x08greeti\
