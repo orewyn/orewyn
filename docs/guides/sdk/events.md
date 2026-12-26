@@ -985,7 +985,7 @@ An admin changes it with `[commands.permissions]` in the config. For `level = 2`
 
 ## Plugin-defined events
 
-A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.
+A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. Only the plugin that defines an event can raise it, and the payload is at most 64 KiB: the server drops any other raise and logs a warning. To let another plugin cause your event, offer it a contract and raise the event yourself. See the [events guide for admins](../events.md) for how the host orders decisions.
 
 ## Menus and stations
 

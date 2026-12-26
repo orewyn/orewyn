@@ -37,7 +37,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-limits.memory-mib",
-        doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
+        doc: "Memory for each plugin copy, in MiB, over all its linear memories. A copy that grows past it traps, and so does a call that would make the host copy more than it. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
         name: "plugin-limits.shared-cache-mib",

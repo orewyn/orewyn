@@ -50,7 +50,7 @@ pub use defaults::{Key, default_of};
 pub use events::{EventSettings, EventsFile, InspectorFile};
 pub use file::ConfigFile;
 pub use forwarding::{Forwarding, ForwardingFile, ForwardingMode};
-pub use http::HttpFile;
+pub use http::{HttpFile, HttpSettings};
 pub use import::{Imported, import};
 #[cfg(feature = "instance")]
 pub(crate) use join::check_links;
