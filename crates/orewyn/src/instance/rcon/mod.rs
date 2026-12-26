@@ -20,7 +20,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::{Guard, same};
-use crate::instance::places::{Place, Places};
+use crate::net::places::{Place, Places};
 use protocol::{COMMAND, LOGIN, RESPONSE};
 
 /// Most RCON connections at once.

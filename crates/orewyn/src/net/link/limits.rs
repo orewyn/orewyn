@@ -24,6 +24,8 @@ pub struct Limits {
     pub idle_timeout: Duration,
     /// Connections that a listener holds in the handshake at once.
     pub max_pending: usize,
+    /// Of [`Limits::max_pending`], the most for one IPv4 address or IPv6 `/64`.
+    pub max_pending_per_address: usize,
     /// Links that a listener holds open at once.
     pub max_links: usize,
 }
@@ -38,6 +40,7 @@ impl Default for Limits {
             write_timeout: Duration::from_secs(30),
             idle_timeout: Duration::from_secs(30),
             max_pending: 16,
+            max_pending_per_address: 4,
             max_links: 64,
         }
     }
@@ -51,6 +54,7 @@ impl Limits {
         self.queue_bytes = self.queue_bytes.clamp(self.max_frame, u32::MAX as usize);
         self.idle_timeout = self.idle_timeout.max(Duration::from_millis(30));
         self.max_pending = self.max_pending.clamp(1, 1 << 16);
+        self.max_pending_per_address = self.max_pending_per_address.clamp(1, self.max_pending);
         self.max_links = self.max_links.clamp(1, 1 << 16);
         self
     }
