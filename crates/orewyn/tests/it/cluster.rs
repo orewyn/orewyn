@@ -26,7 +26,7 @@ mod progress;
 mod proxies;
 mod proxy_stop;
 mod rolling;
-mod service;
+pub(crate) mod service;
 mod storage;
 mod switch;
 mod switch_external;
