@@ -20,7 +20,7 @@ use std::time::Duration;
 
 use orewyn::kernel::{
     EventSettings, Kernel, KernelConfig, KernelParts, PluginFault, PluginInstance, PluginSlot,
-    SharedHandles, TickInput, TickOutput, WorldLimits, Worlds,
+    SharedHandles, TickInput, TickOutput, TrapSignal, WorldLimits, Worlds,
 };
 use orewyn::model::{EdgeLink, WorldSet, edge_channel};
 use orewyn::plugin::contracts::{HandleCheck, Registry};
@@ -32,15 +32,27 @@ type Handler = Box<dyn FnMut(&TickInput) -> Result<TickOutput, PluginFault> + Se
 pub struct Native {
     pub handler: Handler,
     pub traps: Arc<AtomicU32>,
+    /// The kernel's, once it asked for one.
+    pub signal: Option<TrapSignal>,
 }
 
 impl PluginInstance for Native {
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
-        (self.handler)(&input)
+        let out = (self.handler)(&input);
+        if let Some(signal) = &self.signal
+            && self.traps.load(Ordering::Relaxed) > 0
+        {
+            signal.store(true, Ordering::Relaxed);
+        }
+        out
     }
 
     fn take_traps(&mut self) -> u32 {
         self.traps.swap(0, Ordering::Relaxed)
+    }
+
+    fn report_traps(&mut self, signal: &TrapSignal) {
+        self.signal = Some(Arc::clone(signal));
     }
 }
 
@@ -73,6 +85,7 @@ pub fn plugin_with_traps(
     let native = Native {
         handler: Box::new(handler),
         traps: Arc::clone(&traps),
+        signal: None,
     };
     (PluginSlot::new(manifest, Box::new(native)), traps)
 }

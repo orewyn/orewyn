@@ -9,7 +9,7 @@ Purpose: the smallest kernel that 0.0.2 needs. The entity and component store, t
 
 Public API: `Store`, `Kernel`, `KernelParts`, `KernelConfig`, `KernelStats`, `PluginSlot`, `PluginInstance`, `TickInput`, `TickOutput`, `SharedHandles`, `matching_rows`, `pack_column`, `Registry` (re-exported from `orewyn::plugin::contracts`).
 
-Notes: the kernel thread is the only writer of the store and of the handle table. Benchmark: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows).
+Notes: the kernel thread is the only writer of the store and of the handle table; the steps of a world write them through `State::staged`. Benchmark: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows).
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, Wasmtime.
 
@@ -24,6 +24,8 @@ Since 0.0.5: `KernelStats::take_tick_ns` returns the duration of each tick since
 `region` holds the footprint, and `Activity`: the position of each player and the active sections of each world, with the circuits that reach into them ([ADR 0064](../../../../docs/adr/0064-sections-and-footprints.md), [ADR i1583](../../../../docs/adr/i1583-the-kernel-keeps-active-sections-not-regions.md)). Each tick starts with a prepare step (presence, moves, the active sections). `Pool` runs the lanes of a phase on a work-stealing pool, or on the tick thread with one worker ([ADR 0066](../../../../docs/adr/0066-the-pool-crate.md), [ADR 0067](../../../../docs/adr/0067-the-single-worker-path.md), [ADR 0073](../../../../docs/adr/0073-lanes-and-snapshot-phases.md)). `spawn_thread` is the one place that starts a thread. `KernelConfig` has the region and worker settings.
 
 `KernelStats::pace` lets a test harness mark the end of each tick, hold the loop between two ticks and gate a tick on a reload set ([ADR 0134](../../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
+
+`routes` is the table of the loaded plugins: who decides and reacts to each event number, who has queries or claims blocks, and the lane of each. It is built at start and at a reload, so a tick looks only at the plugins with something to do. A query is compiled to component numbers, and a trap raises a signal ([ADR i1584](../../../../docs/adr/i1584-one-table-says-which-plugin-hears-an-event.md)).
 
 Since 0.0.7: `reload` applies a reload set between two ticks (`ReloadPlan`, `Change::{Replace, Add, Restart, Remove}`, `ReloadRequest`): it saves and restores plugins with `PluginInstance::{save_state, prepare, commit, restore_state, migrate}`, migrates components on copies of the columns (`Store::replace_array`) and swaps or rolls back within `KernelConfig::reload_budget`. `periodic_saves` saves every `save_interval` ticks for trap recovery. The tick record has `reload` ([ADR 0084](../../docs/adr/0084-a-reload-is-an-input-of-the-replay.md)).
 
@@ -59,6 +61,8 @@ Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the rando
 `Liveness` (in `KernelStats`) is what the kernel thread says about itself: a count of the turns of its loop and whether it panicked or ended. It takes no lock. The watchdog of the binary reads it ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
 `entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR i1515](../../../../docs/adr/i1515-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR i1638](../../../../docs/adr/i1638-a-table-of-entities-for-each-world.md)).
+
+`store/staged.rs` keeps what the steps of each world do to the store and the handle table until the step ends, and gives each world its own entity IDs ([ADR i1646](../../../../docs/adr/i1646-worlds-take-entity-ids-from-a-stock.md)). A step spawns, changes and removes entities through `State::staged`, never through `State::store`.
 
 `split` takes the tables that are keyed by player apart by world and puts them back, the first step to worlds that tick side by side: a `Part` names the worlds, and each table implements `Split` with a pattern that names every field. A debug build does this in every tick ([ADR i1649](../../../../docs/adr/i1649-split-the-state-by-world.md)).
 

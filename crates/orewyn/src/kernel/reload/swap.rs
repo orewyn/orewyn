@@ -73,6 +73,7 @@ impl State {
             match change {
                 Change::Replace { manifest, .. } => {
                     self.diagnostics.trap_totals.remove(&manifest.id);
+                    self.diagnostics.recent_traps.remove(&manifest.id);
                 }
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
@@ -106,6 +107,7 @@ impl State {
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
+        self.diagnostics.recent_traps.remove(id);
         tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 
@@ -130,7 +132,6 @@ impl State {
         self.catalog = std::sync::Arc::new(crate::kernel::events::Catalog::build(
             manifests.iter().copied(),
         ));
-        self.components = crate::kernel::pipeline::components::components(&manifests);
         for m in &manifests {
             crate::kernel::component_defs::define_all(&mut self.store, m);
         }
@@ -142,6 +143,7 @@ impl State {
             .collect();
         self.bands = events.bands;
         self.max_child_depth = events.max_child_depth;
+        self.route();
         self.publish_plugins();
     }
 }

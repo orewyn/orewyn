@@ -1,11 +1,12 @@
 //! The kernel's view of a WebAssembly plugin: a cell, called for each tick,
 //! hook and reload.
 
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::kernel::TrapSignal;
 use crate::kernel::reload::{Code, Prepared};
 use crate::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
+use crate::plugin::host::traps::Traps;
 
 use crate::plugin::host::cell::{Cell, Pending};
 use crate::plugin::host::copy::{Copy, Shared};
@@ -15,7 +16,7 @@ pub struct WasmPlugin {
     /// The plugin's cell.
     pub cell: Arc<Mutex<Cell>>,
     /// Traps since the kernel last asked.
-    pub traps: Arc<AtomicU32>,
+    pub traps: Arc<Traps>,
 }
 
 impl PluginInstance for WasmPlugin {
@@ -31,7 +32,16 @@ impl PluginInstance for WasmPlugin {
     }
 
     fn take_traps(&mut self) -> u32 {
-        self.traps.swap(0, Ordering::Relaxed)
+        self.traps.take()
+    }
+
+    fn report_traps(&mut self, signal: &TrapSignal) {
+        self.traps.report_to(signal);
+    }
+
+    fn revive(&mut self) -> bool {
+        // A copy that a call holds is alive.
+        self.cell.try_lock().is_ok_and(|mut c| c.take_revived())
     }
 
     fn memory_bytes(&mut self) -> u64 {

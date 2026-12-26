@@ -78,6 +78,7 @@ impl State {
             play,
             // Keyed by world or by entity: they split with those tables.
             worlds: _,
+            staged: _,
             activity: _,
             chunks: _,
             templates: _,
@@ -105,7 +106,8 @@ impl State {
             registry: _,
             pool: _,
             pace: _,
-            components: _,
+            routes: _,
+            trapped: _,
             reload: _,
             parked: _,
             pending_events: _,

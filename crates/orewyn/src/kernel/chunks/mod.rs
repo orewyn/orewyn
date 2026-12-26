@@ -32,6 +32,7 @@ mod pregen;
 mod providers;
 mod read;
 mod relight;
+mod retry;
 mod rods;
 mod save;
 mod saved;

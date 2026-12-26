@@ -40,6 +40,7 @@ impl State {
             minecraft.world.persistent = persistent,
             "world loaded"
         );
+        self.work_out_critical();
         self.pending_events
             .push(world_events::of(world_events::LOADED, &info.id, None));
     }

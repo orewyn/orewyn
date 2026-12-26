@@ -13,15 +13,16 @@
 //! `ponytail:` a tick that calls such a plugin still waits for the chunk that its copy makes, at
 //! most the hard deadline. Upgrade path: restore the last save into each spare.
 
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, ThreadId};
 
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::traps::Traps;
 use crate::plugin::{Manifest, PluginId};
 
+use crate::plugin::host::backoff::Backoff;
 use crate::plugin::host::copy::{Copy, Shared};
 
 /// The room that the engine keeps for spare copies: for each generator plugin one for each
@@ -53,6 +54,8 @@ struct State {
     code: Option<Arc<Shared>>,
     /// Each with the thread that it answered last.
     idle: Vec<(ThreadId, Copy)>,
+    /// Holds back the next spare when one did not start.
+    retry: Backoff,
 }
 
 /// Takes the spare that answered `thread` last, or else any. What a copy keeps of the chunks
@@ -66,12 +69,12 @@ fn take<T>(idle: &mut Vec<(ThreadId, T)>, thread: ThreadId) -> Option<T> {
 /// The spare copies of one plugin.
 pub(crate) struct Spares {
     /// The trap count of the plugin, shared with its own copy.
-    traps: Arc<AtomicU32>,
+    traps: Arc<Traps>,
     state: Mutex<State>,
 }
 
 impl Spares {
-    pub(crate) fn new(traps: Arc<AtomicU32>) -> Self {
+    pub(crate) fn new(traps: Arc<Traps>) -> Self {
         Self {
             traps,
             state: Mutex::default(),
@@ -91,6 +94,7 @@ impl Spares {
             State {
                 code,
                 idle: Vec::new(),
+                retry: Backoff::default(),
             },
         );
         drop(old);
@@ -118,11 +122,15 @@ impl Spares {
         let (code, idle) = {
             let mut state = self.lock();
             let code = Arc::clone(state.code.as_ref()?);
-            (code, take(&mut state.idle, thread))
+            let idle = take(&mut state.idle, thread);
+            if idle.is_none() && !state.retry.due() {
+                return None;
+            }
+            (code, idle)
         };
         let copy = match idle {
             Some(copy) => Ok(copy),
-            None => Copy::new(&code),
+            None => Copy::new(&code).inspect(|_| self.lock().retry.succeeded()),
         };
         let mut copy = match copy {
             Ok(copy) => copy,
@@ -130,15 +138,15 @@ impl Spares {
                 tracing::error!(
                     plugin.id = %code.manifest.id,
                     exception.message = %why,
-                    "a spare copy did not start, so there are no more"
+                    "a spare copy did not start"
                 );
-                self.close();
+                self.lock().retry.failed();
                 return None;
             }
         };
         let answer = copy.contract(contract, version, function, args);
         if let Err(ContractError::Trapped(why)) = &answer {
-            self.traps.fetch_add(1, Ordering::Relaxed);
+            self.traps.add();
             tracing::warn!(
                 plugin.id = %code.manifest.id,
                 exception.message = %why,

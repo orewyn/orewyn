@@ -130,7 +130,7 @@ impl State {
         self.entities.drops.made += 1;
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, self.entities.drops.made);
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         let mut entity = Entity::new(world.to_owned(), uuid, kind, position);
         entity.velocity = velocity;
         entity.metadata = vec![(CONTENT, value)];

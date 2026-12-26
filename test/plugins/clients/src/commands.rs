@@ -3,7 +3,7 @@
 
 use orewyn::cmd::{Duration, Entity, Profile, Ran, Range};
 
-use crate::run_commands;
+use crate::{names, run_commands};
 use orewyn::prelude::*;
 
 /// Answers `warp`, `hello` and `kit`.
@@ -103,6 +103,17 @@ impl Commands {
         format!("who {kinds:?} {} {online}", one.name)
     }
 
+    #[orewyn::command("greet <one:player> <all:players>")]
+    fn greet(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        one: PlayerHandle,
+        all: &[PlayerHandle],
+    ) -> Result<String, Error> {
+        names::greet(ctx, one, all)
+    }
+
     #[orewyn::command("maybe [count:int] [word:word]")]
     fn maybe(
         &mut self,
@@ -142,10 +153,7 @@ impl Commands {
         yaw: f64,
         range: Range,
     ) -> String {
-        format!(
-            "{at:?} {column:?} {spot:?} {turn:?} {yaw} {:?} {:?}",
-            range.min, range.max
-        )
+        names::kinds(at, column, spot, turn, yaw, range)
     }
 
     #[orewyn::command(
@@ -179,19 +187,13 @@ impl Commands {
     /// Says who runs it and where.
     #[orewyn::command("whoami")]
     fn whoami(&mut self, _ctx: &mut Ctx, cmd: &Command) -> String {
-        let executor = cmd.executor().map_or("nothing", |e| e.kind.as_str());
-        let [x, y, z] = cmd.position();
-        format!("{executor} at {x:.1} {y:.1} {z:.1} in {}", cmd.world())
+        names::whoami(cmd)
     }
 
     /// Puts stone at a point.
     #[orewyn::command("mark <at:position>")]
     fn mark(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
-        let world = ctx.world(cmd.world())?;
-        let stone = ctx.block_state("minecraft:stone")?;
-        // Positive in every test, so a cast is the block.
-        let pos = at.map(|v| v as i32);
-        ctx.set_blocks(world, &[(pos, stone)], false)
+        names::mark(ctx, cmd, at)
     }
 
     /// Gives its argument as its result.
