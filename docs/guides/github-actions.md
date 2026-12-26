@@ -7,7 +7,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Job | What it does |
 |---|---|
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
-| Lint | `actionlint` and `zizmor` on the workflows, `cargo deny` without the advisories, `cargo xtask check --fast`, and the title of the pull request, which becomes the commit |
+| Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories, `cargo xtask check --fast`, and the title of the pull request, which becomes the commit |
 | Vanilla data | Takes Mojang's data and the recordings from the cache, or makes them with [`test-data.sh`](../../.github/scripts/test-data.sh) |
 | Tests of the change | `cargo xtask check --changed --tests`, only for a pull request |
 | Build the tests | Builds the test plugins and every test once |
@@ -22,7 +22,7 @@ A new push to a pull request ends its older run.
 These settings are what keeps others from starting a run. A pull request can change a workflow file, so the check in the workflow alone is not enough.
 
 1. **Settings, Actions, General, Approval for running fork pull request workflows from contributors**: *Require approval for all external contributors*. GitHub's default asks only for a person's first contribution.
-2. **Settings, Actions, General, Actions permissions**: allow the actions of the owner and of GitHub, and `Swatinem/rust-cache@*`. Turn on *Require actions to be pinned to a full-length commit SHA*.
+2. **Settings, Actions, General, Actions permissions**: allow the actions of the owner and of GitHub, and `Swatinem/rust-cache@*`. Turn on *Require actions to be pinned to a full-length commit SHA*: the lockfile meets it.
 3. **Settings, Actions, General, Workflow permissions**: read only. Turn off *Allow GitHub Actions to create and approve pull requests*.
 4. **Settings, Actions, Policies**: add an active policy whose actors are the role Write and above and `dependabot[bot]`, and whose events are `pull_request`, `push`, `schedule` and `workflow_dispatch`.
 5. **Settings, Advanced Security**: turn on private vulnerability reporting ([SECURITY.md](../../SECURITY.md) sends people there), secret scanning with push protection, Dependabot alerts, and the default setup of CodeQL.
@@ -43,7 +43,9 @@ git push origin FETCH_HEAD:refs/heads/fork-<number>
 
 ## Change a workflow
 
-- Pin an action to the commit of its release, with the version in a comment. Dependabot opens a pull request with new versions once a week, a week after their release.
+- Name an action by its full version, such as `actions/checkout@v7.0.1`, then run `gh actions-lock` and commit the change to [`actions.lock`](../../.github/workflows/actions.lock) with it. The [lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles) holds the commit of each action, and the runner refuses an action that it does not name. Install the command once: `gh extension install github/gh-actions-lock`. Never edit the lockfile by hand.
+- Read the diff of `actions.lock` as you read code: a changed `commit` is what runs next, and a changed `owner_id` or `repo_id` means that another repository answers to the name.
+- Dependabot opens a pull request with new versions and their lock entries once a week, a week after their release.
 - A tool is a line in [`install-tool.sh`](../../.github/scripts/install-tool.sh) with its address and checksum.
 - Give a job `permissions` of its own, and check out with `persist-credentials: false`.
 - Pass a title, a branch name or any other text of a pull request through `env`, never inside `run`.

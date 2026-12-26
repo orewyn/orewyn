@@ -9,7 +9,7 @@ The checks, hooks, lints and layout of several Rust repositories drift apart whe
 - This repository follows the `core` kind of the orewyn/template copier template. `.copier-answers.yml` records the template version, and `copier update` brings later changes.
 - Shared code of `xtask` has the file names and, where nothing here needs more, the content of the template. What is specific to orewyn stays here.
 - Every external dependency is stated in `[workspace.dependencies]`.
-- The template's starter crate test and its ADR 0001 are not taken: [ADR 0014](0014-pre-commit-checks-instead-of-ci.md) and [ADR 0360](0360-check-what-changed-and-watch-main.md) hold the same decision.
+- The template's starter crate test and its record of checks in git hooks are not taken: [ADR 0014](0014-pre-commit-checks-instead-of-ci.md) and [ADR 0360](0360-check-what-changed-and-watch-main.md) hold the same decision.
 
 ## Consequences
 
