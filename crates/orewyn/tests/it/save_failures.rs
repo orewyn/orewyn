@@ -16,9 +16,9 @@ use crate::common::lists::Lists;
 use crate::common::worlds::{join, seen};
 
 /// A storage that stores nothing, and refuses writes or runs out of space when told to.
-struct Broken {
-    refuses: AtomicBool,
-    space: AtomicU64,
+pub(crate) struct Broken {
+    pub(crate) refuses: AtomicBool,
+    pub(crate) space: AtomicU64,
 }
 
 impl OldChunks for Broken {}
