@@ -13,7 +13,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Result | Passes when Lint and Tests of the change passed. It is the only job that can block a merge |
 | Build the tests | Builds the test plugins and every test once. In a pull request it starts after the fast jobs passed |
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
-| Doc tests, Templates, Skill examples | The rest of the full check |
+| Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check |
 
 The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
 
