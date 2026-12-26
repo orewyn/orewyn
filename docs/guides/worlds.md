@@ -154,7 +154,7 @@ To restore, stop the instance and run:
 orewyn restore <name> --config orewyn.toml
 ```
 
-Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. On Unix only the instance user can read a database in a backup, and a restored one. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
 
 ## Hardcore worlds
 

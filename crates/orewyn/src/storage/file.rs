@@ -82,6 +82,18 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Options to write a file that, if the open creates it, only the instance user can read.
+// ponytail: on Windows the file takes the folder's access list; set an owner-only list there
+// when Windows hosting needs it.
+#[cfg(feature = "instance")]
+pub(crate) fn private_options() -> OpenOptions {
+    let mut options = OpenOptions::new();
+    options.write(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    options
+}
+
 /// Creates the file at `path` new, for writing. A file or link that is there, such as the
 /// rest of a crashed write or a link out of a world from somewhere else, is removed, not
 /// written through.

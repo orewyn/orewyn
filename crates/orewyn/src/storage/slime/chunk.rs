@@ -1,9 +1,11 @@
 //! The chunk step that every version shares: the parts of a Slime chunk become the NBT of an
 //! Anvil chunk, which `ChunkCodec` reads. What the model does not hold ends in `Chunk::opaque`.
 
+use std::collections::BTreeSet;
+
 use crate::model::world_upgrade::UPGRADE_CHUNK;
 use crate::storage::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
-use crate::wire::{Decode as _, Encode as _, Nbt, NbtCompound, NbtList};
+use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::{Chunk, LIGHT_BYTES};
 
 use super::cursor::{Cursor, parse};
@@ -69,7 +71,7 @@ fn decode(
         let mut old = Vec::new();
         Nbt::Compound(nbt).encode(&mut old);
         let new = slime.upgrader.upgrade(UPGRADE_CHUNK, data_version, &old)?;
-        nbt = NbtCompound::decode(&mut new.as_slice()).map_err(|e| e.to_string())?;
+        nbt = NbtCompound::decode_stored(&mut new.as_slice()).map_err(|e| e.to_string())?;
         nbt.insert("DataVersion", Nbt::Int(codec.data_version));
     }
     codec.decode(&nbt).map_err(|e| e.to_string())
@@ -210,12 +212,10 @@ fn read_parts(input: &mut Cursor<'_>, flags: u8, nbt: &mut NbtCompound) -> Resul
 /// Splits the custom compound of a file into the chunk NBT that orewyn put there and the rest.
 fn read_custom(mut custom: NbtCompound, nbt: &mut NbtCompound) {
     if let Some(Nbt::Compound(extra)) = custom.remove(CHUNK_EXTRA) {
-        for (key, value) in extra.into_entries() {
-            // A file must not replace what its own parts said; the status has no part.
-            if key == "status" || nbt.get(&key).is_none() {
-                nbt.insert(key, value);
-            }
-        }
+        // A file must not replace what its own parts said; the status has no part.
+        let parts: BTreeSet<String> = nbt.iter().map(|(key, _)| key.to_owned()).collect();
+        let new = extra.into_entries();
+        nbt.extend(new.filter(|(key, _)| key == "status" || !parts.contains(key)));
     }
     if custom.iter().next().is_some() {
         nbt.insert(CUSTOM, Nbt::Compound(custom));
@@ -235,3 +235,7 @@ pub(super) fn check_user(user: &[u8]) -> Result<(), String> {
     }
     parse(user, "the world's extra data").map(|_| ())
 }
+
+#[cfg(test)]
+#[path = "chunk_tests.rs"]
+mod tests;

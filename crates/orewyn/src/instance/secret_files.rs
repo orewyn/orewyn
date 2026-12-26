@@ -1,13 +1,24 @@
 //! The warning for a file that holds a secret and that other users can read:
-//! those that the config names, the cluster keys and the cluster databases.
+//! those that the config names, the cluster keys and the cluster databases. Also the
+//! warning for the key of the cluster's CA on an instance.
 
-use crate::config::Config;
+use std::path::PathBuf;
+
+use crate::config::{Cluster, Config};
 
 /// Warns of each such file of the instance, the config file included.
 /// A group may read them: an admin can give the secrets to one on purpose.
+/// The CA's key signs certificates and no instance reads it, so it is warned of
+/// whatever its mode.
 pub fn warn_readable_secrets(config: &Config) {
     // ponytail: Unix modes only; read the access list on Windows when Windows
     // hosting needs it.
+    if let Some(ca_key) = ca_key(config).filter(|key| key.exists()) {
+        tracing::warn!(
+            file.path = %ca_key.display(),
+            "the key of the cluster CA is on this instance; keep it off the instances"
+        );
+    }
     #[cfg(unix)]
     for path in &paths(config) {
         use std::os::unix::fs::PermissionsExt as _;
@@ -26,9 +37,19 @@ pub fn warn_readable_secrets(config: &Config) {
     let _ = config;
 }
 
+/// Where an admin would leave the key of the CA, on an instance of a cluster.
+fn ca_key(config: &Config) -> Option<PathBuf> {
+    match &config.cluster {
+        Cluster::Standalone => None,
+        Cluster::Proxy { member, .. }
+        | Cluster::Game { member, .. }
+        | Cluster::Service { member, .. } => Some(member.certificates.join("ca.key")),
+    }
+}
+
 #[cfg(unix)]
-fn paths(config: &Config) -> Vec<std::path::PathBuf> {
-    use crate::config::{Cluster, Forwarding, ForwardingMode, Member};
+fn paths(config: &Config) -> Vec<PathBuf> {
+    use crate::config::{Forwarding, ForwardingMode, Member};
 
     let own = config.source.clone().filter(|_| config.holds_secrets);
     let forwarding = match &config.forwarding {

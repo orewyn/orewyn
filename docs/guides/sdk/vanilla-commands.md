@@ -27,7 +27,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `damage` | `ctx.damage_player` | Cause and attacker: [#1731](https://github.com/orewyn/orewyn/issues/1731); other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities | Entities, players, storage: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
-| `defaultgamemode` | none | [#1738](https://github.com/orewyn/orewyn/issues/1738) |
+| `defaultgamemode` | `ctx.set_default_game_mode` | It lasts until the instance stops, as with the built-in command. |
 | `dialog` | `ctx.show_dialog`, `close_dialog` for dialogs that the plugin builds | Dialogs of data packs: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |

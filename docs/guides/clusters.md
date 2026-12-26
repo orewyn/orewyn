@@ -146,7 +146,7 @@ interval = 72000     # an hour, at 50 ms a tick; 0, the default, makes none
 keep     = 10        # the oldest are removed
 ```
 
-It keeps answering while it copies, and each backup is one consistent state of the storage. To restore, stop the service and the game instances, and run on the machine of the service:
+It keeps answering while it copies, and each backup is one consistent state of the storage. On Unix only the instance user can read the database in a backup, and the one that a restore puts back. A backup that an earlier version made keeps its mode: run `chmod -R go-rwx backups` once. To restore, stop the service and the game instances, and run on the machine of the service:
 
 ```sh
 orewyn restore <name> --config orewyn.toml

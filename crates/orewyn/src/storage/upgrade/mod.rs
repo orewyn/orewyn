@@ -12,7 +12,7 @@ mod run;
 mod walk;
 
 use crate::model::world_upgrade::{UPGRADE_CHUNK, UPGRADE_ENTITIES, UPGRADE_LEVEL, WorldUpgrader};
-use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 pub(crate) use block_entities::util::list as nbt_list;
 pub use fixer::FixError;
@@ -96,7 +96,7 @@ impl VanillaUpgrade {
 impl WorldUpgrader for VanillaUpgrade {
     fn upgrade(&self, kind: &str, data_version: i32, nbt: &[u8]) -> Result<Vec<u8>, String> {
         let mut input = nbt;
-        let mut data = NbtCompound::decode(&mut input)
+        let mut data = NbtCompound::decode_stored(&mut input)
             .map_err(|e| UpgradeError::Nbt(e.to_string()).to_string())?;
         self.upgrade_nbt(kind, data_version, &mut data)
             .map_err(|e| e.to_string())?;

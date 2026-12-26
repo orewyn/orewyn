@@ -15,7 +15,6 @@ use serde_json::Value;
 use crate::config::Config;
 use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
 use crate::storage::anvil::{parse_structure, parse_structure_json, write_structure};
-use environment::MAX_NESTING;
 use pack::Pack;
 
 mod environment;
@@ -168,7 +167,7 @@ impl GameTests for Folder {
             tracing::warn!(minecraft.test.id = %id, "a test instance is not understood");
             return None;
         };
-        let Some(conditions) = self.conditions(&json["environment"], MAX_NESTING) else {
+        let Some(conditions) = self.conditions(&json["environment"]) else {
             tracing::warn!(
                 minecraft.test.id = %id,
                 "the environment of a test instance is not understood"

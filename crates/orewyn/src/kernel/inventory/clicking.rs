@@ -1,5 +1,6 @@
 //! One click on the open screen: the board it changes and what is written back.
 
+use crate::model::GameMode;
 use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -48,9 +49,13 @@ impl State {
         {
             return self.close_screen(player, true);
         }
+        let mode = self.game_mode(player);
+        if mode == GameMode::Spectator {
+            return self.look_only(player, click);
+        }
         let layout = layout::of(open.as_ref());
         let before = self.assemble(player, open.as_ref(), &layout);
-        let creative = self.game_mode(player) == crate::model::GameMode::Creative;
+        let creative = mode == GameMode::Creative;
         let data = std::sync::Arc::clone(&self.inventories.data);
         let maps = self.working_maps().cloned();
         let visible = layout.visible;
@@ -103,6 +108,13 @@ impl State {
         }
         self.commit_click(player, open.as_ref(), &layout, &before, board);
         self.menu_clicked(player, click);
+    }
+
+    /// A spectator moves no item, as with the drop key. A menu of a plugin still hears
+    /// the click.
+    fn look_only(&mut self, player: EntityId, click: SlotClick) {
+        self.menu_clicked(player, click);
+        self.show_window(player);
     }
 
     /// What a click that counts gives the player and costs it.
