@@ -13,7 +13,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::common;
 use common::building::{HOTBAR, item, joined, start};
 
-use crate::mobs_hurt::{config, next, spawned};
+use super::{config, next, spawned};
 
 /// Gives Ann, in survival, one name tag that was renamed `name`.
 async fn tag(instance: &Instance, ann: &mut TestClient, name: &str) {
@@ -48,6 +48,12 @@ async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, at: &str)
     spawned(&seen, kind)[0]
 }
 
+/// Brings the one mob of `kind` back beside Ann, as it may have wandered out of reach.
+async fn fetch(instance: &Instance, ann: &mut TestClient, kind: &str) {
+    instance.command(&format!("tp @e[type={kind},limit=1] 1.5 63 0.5"));
+    ann.others_for(Duration::from_millis(200)).await.unwrap();
+}
+
 async fn hand(ann: &mut TestClient, entity: i32) {
     ann.use_entity(entity, InteractionHand::MainHand)
         .await
@@ -64,9 +70,11 @@ async fn a_named_cow_shows_its_name_uses_the_tag_up_and_keeps_it_over_a_restart(
     let pig = summon(&instance, &mut ann, "pig", "0.5 63 1.5").await;
     tag(&instance, &mut ann, "Bessie").await;
 
+    fetch(&instance, &mut ann, "cow").await;
     hand(&mut ann, cow).await;
     next(&mut ann, |s| called(s, cow, "Bessie")).await;
     // The one tag is gone.
+    fetch(&instance, &mut ann, "pig").await;
     hand(&mut ann, pig).await;
     let later = ann.others_for(Duration::from_secs(1)).await.unwrap();
     assert!(!called(&later, pig, "Bessie"), "{later:#?}");
@@ -105,15 +113,17 @@ async fn a_named_monster_never_despawns() {
     // Zombies burn by day, and only those of the eggs are wanted.
     instance.command("time set night");
     instance.command("gamerule spawn_mobs false");
-    instance.command("gamemode creative Ann");
     let named = hatch(&instance, &mut ann, 1).await;
-    let other = hatch(&instance, &mut ann, -1).await;
+    // Creative mode, which zombies leave alone, keeps the tag.
     tag(&instance, &mut ann, "Bob").await;
+    instance.command("gamemode creative Ann");
+    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    fetch(&instance, &mut ann, "zombie").await;
     hand(&mut ann, named).await;
     next(&mut ann, |s| called(s, named, "Bob")).await;
+    let other = hatch(&instance, &mut ann, -1).await;
 
     // More than 128 blocks above them, where a monster leaves at once.
-    instance.command("gamemode creative Ann");
     instance.command("tp Ann 0.5 200 0.5");
     let gone = |s: &[Other], id| {
         s.iter()
@@ -131,9 +141,11 @@ async fn the_death_message_names_the_named_wolf() {
     let mut ann = joined(&instance, "Ann").await;
     let wolf = summon(&instance, &mut ann, "wolf", "1.5 63 0.5").await;
     tag(&instance, &mut ann, "Rex").await;
+    fetch(&instance, &mut ann, "wolf").await;
     hand(&mut ann, wolf).await;
     next(&mut ann, |s| called(s, wolf, "Rex")).await;
 
+    fetch(&instance, &mut ann, "wolf").await;
     ann.attack(wolf).await.unwrap();
     let deadline = Instant::now() + Duration::from_secs(40);
     let died = Fought::Died("death.attack.mob(Ann,Rex)".to_owned());
@@ -151,11 +163,13 @@ async fn a_sheared_mooshroom_leaves_a_cow_of_its_name() {
     let mut ann = joined(&instance, "Ann").await;
     let mooshroom = summon(&instance, &mut ann, "mooshroom", "1.5 63 0.5").await;
     tag(&instance, &mut ann, "Toad").await;
+    fetch(&instance, &mut ann, "mooshroom").await;
     hand(&mut ann, mooshroom).await;
     next(&mut ann, |s| called(s, mooshroom, "Toad")).await;
 
     instance.command("give Ann shears");
     ann.others_for(Duration::from_millis(500)).await.unwrap();
+    fetch(&instance, &mut ann, "mooshroom").await;
     hand(&mut ann, mooshroom).await;
     next(&mut ann, |s| {
         spawned(s, "cow").iter().any(|&cow| called(s, cow, "Toad"))

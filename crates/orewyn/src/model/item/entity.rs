@@ -69,8 +69,8 @@ impl ItemStack {
     }
 
     /// The name that the item gives what it names.
-    pub(crate) fn custom_name(&self) -> Option<Nbt> {
-        self.component("minecraft:custom_name")
+    pub(crate) fn custom_name(&self) -> Option<CustomName> {
+        self.component("minecraft:custom_name").map(CustomName)
     }
 
     /// The entity NBT of the chick that this egg hatches, unless it is a temperate one.
@@ -88,20 +88,26 @@ impl ItemStack {
     }
 }
 
-/// The custom name in the entity NBT `nbt`.
-pub(crate) fn entity_name_in(nbt: &[u8]) -> Option<Nbt> {
-    let entity = NbtCompound::decode_stored(&mut &*nbt).ok()?;
-    entity.get("CustomName").cloned()
-}
+/// A custom name, as an item and an entity store it.
+#[derive(Debug, Clone)]
+pub(crate) struct CustomName(Nbt);
 
-/// The entity NBT `nbt`, or a new one if it is empty, with the custom name `name`; `None` if
-/// it cannot be read.
-pub(crate) fn with_entity_name(nbt: &[u8], name: Nbt) -> Option<Vec<u8>> {
-    let mut entity = if nbt.is_empty() {
-        NbtCompound::new()
-    } else {
-        NbtCompound::decode_stored(&mut &*nbt).ok()?
-    };
-    entity.insert("CustomName", name);
-    Some(encode_to_vec(&entity))
+impl CustomName {
+    /// The name in the entity NBT `nbt`.
+    pub(crate) fn of_entity(nbt: &[u8]) -> Option<Self> {
+        let entity = NbtCompound::decode_stored(&mut &*nbt).ok()?;
+        entity.get("CustomName").cloned().map(Self)
+    }
+
+    /// The entity NBT `nbt`, or a new one if it is empty, with this name; `None` if `nbt`
+    /// cannot be read.
+    pub(crate) fn on_entity(&self, nbt: &[u8]) -> Option<Vec<u8>> {
+        let mut entity = if nbt.is_empty() {
+            NbtCompound::new()
+        } else {
+            NbtCompound::decode_stored(&mut &*nbt).ok()?
+        };
+        entity.insert("CustomName", self.0.clone());
+        Some(encode_to_vec(&entity))
+    }
 }

@@ -6,9 +6,8 @@
 use crate::kernel::entities::{Entity, Kept};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::{entity_name_in, with_entity_name};
+use crate::model::item::CustomName;
 use crate::model::{GameMode, Hand, Metadata, MetadataValue, Text};
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 const NAME_TAG: &str = "minecraft:name_tag";
 /// The metadata index of a custom name.
@@ -19,7 +18,7 @@ const NAMES: std::ops::Range<u8> = 2..6;
 /// The name of a mob, for the one that it turns into.
 pub(crate) struct Name {
     shown: Vec<Metadata>,
-    stored: Option<Nbt>,
+    stored: Option<CustomName>,
 }
 
 impl Entity {
@@ -35,26 +34,29 @@ impl Entity {
         let named = self.metadata.iter().filter(|(i, _)| NAMES.contains(i));
         Name {
             shown: named.cloned().collect(),
-            stored: self.kept.as_deref().and_then(|k| entity_name_in(&k.nbt)),
+            stored: self
+                .kept
+                .as_deref()
+                .and_then(|k| CustomName::of_entity(&k.nbt)),
         }
     }
 
     pub(crate) fn take_name(&mut self, name: Name) {
         self.describe(name.shown);
         if let Some(stored) = name.stored {
-            self.store_name(stored);
+            self.store_name(&stored);
         }
     }
 
     /// Puts the name into the NBT that is saved with it, for other programs.
-    fn store_name(&mut self, name: Nbt) {
+    fn store_name(&mut self, name: &CustomName) {
         let kept = self.kept.get_or_insert_with(|| {
             Box::new(Kept {
                 nbt: Vec::new(),
                 passengers: Vec::new(),
             })
         });
-        if let Some(nbt) = with_entity_name(&kept.nbt, name) {
+        if let Some(nbt) = name.on_entity(&kept.nbt) {
             kept.nbt = nbt;
         }
     }
@@ -80,7 +82,9 @@ impl State {
         let Some(name) = tag.and_then(|s| s.as_ref()?.custom_name()) else {
             return false;
         };
-        let only = encode_to_vec(&NbtCompound::new().with("CustomName", name.clone()));
+        let Some(only) = name.on_entity(&[]) else {
+            return false;
+        };
         let format = self.player_settings.items.format.as_ref();
         let mut shown = format
             .map(|f| f.appearance(used.kind, &only))
@@ -90,7 +94,7 @@ impl State {
             return false;
         };
         entity.describe(shown);
-        entity.store_name(name);
+        entity.store_name(&name);
         entity.natural = None;
         if self.mode_of(player) != GameMode::Creative {
             self.use_up(player, slot, NAME_TAG);
