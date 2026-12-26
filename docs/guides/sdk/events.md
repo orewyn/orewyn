@@ -923,6 +923,8 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
+A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")], tag)` resolves its selectors, positions and rotations for a source that the plugin changed; the values reach `#[orewyn::resolved]`, whose `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2.
+
 A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.

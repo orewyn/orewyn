@@ -4,7 +4,7 @@
 use crate::model::statistics::Statistics;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;
-use crate::storage::file::write_atomic;
+use crate::storage::file::{MAX_JSON, read_text_within, write_atomic};
 use uuid::Uuid;
 
 impl WorldFolder {
@@ -17,7 +17,7 @@ impl WorldFolder {
     #[must_use]
     pub fn read_statistics(&self, uuid: Uuid) -> Statistics {
         let path = self.stats_json(uuid);
-        let text = match std::fs::read_to_string(&path) {
+        let text = match read_text_within(&path, MAX_JSON) {
             Ok(text) => text,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Statistics::default(),
             Err(e) => {

@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use proptest::prelude::*;
 
 use super::*;
@@ -76,6 +74,52 @@ fn another_file_name_or_position_is_refused() {
     let mut file = LinearRegion::open(&path(&dir), true).unwrap();
     assert!(file.read_chunk(32, 0).is_err());
     assert!(file.delete_chunk(0, -1).is_err());
+}
+
+#[test]
+fn a_bucket_of_zeros_is_refused_by_its_size() {
+    let zeros = crate::storage::zstd::compress(&vec![0; 1 << 20]).unwrap();
+    let err = bucket::unpack(&zeros, 16, &mut 0).unwrap_err();
+    assert!(err.contains("more than its chunks"), "{err}");
+}
+
+/// A region of two chunks of 1,000 bytes in two buckets, opened again.
+fn two_buckets(dir: &tempfile::TempDir) -> LinearRegion {
+    let mut file = LinearRegion::open(&path(dir), true).unwrap();
+    write(&mut file, &[(0, 0, &[1; 1000]), (31, 31, &[2; 1000])], 1);
+    LinearRegion::open(&path(dir), false).unwrap()
+}
+
+#[test]
+fn the_buckets_of_a_region_share_one_size_limit() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = two_buckets(&dir);
+    file.unpacked = Unpacked::new(file.layout.buckets.len(), 1500);
+    assert!(file.read_chunk(0, 0).unwrap().is_some());
+    let err = file.read_chunk(31, 31).unwrap_err();
+    assert!(err.to_string().contains("size limit"), "{err}");
+    assert!(file.chunks().is_err());
+
+    let mut file = two_buckets(&dir);
+    file.unpacked = Unpacked::new(file.layout.buckets.len(), 2500);
+    let before = std::fs::read(path(&dir)).unwrap();
+    let err = file
+        .write_chunks(&[(1, 0, &[3; 1000])], Compression::Zlib, 2)
+        .unwrap_err();
+    assert!(err.to_string().contains("size limit"), "{err}");
+    assert_eq!(std::fs::read(path(&dir)).unwrap(), before);
+}
+
+#[test]
+fn a_bucket_is_unpacked_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut file = two_buckets(&dir);
+    assert!(file.read_chunk(0, 0).unwrap().is_some());
+    assert!(file.read_chunk(31, 31).unwrap().is_some());
+    // A second unpack of any bucket would now fail.
+    file.layout.buckets.fill(b"not zstd".to_vec());
+    assert_eq!(file.read_chunk(0, 0).unwrap().unwrap(), [1; 1000]);
+    assert_eq!(file.read_chunk(31, 31).unwrap().unwrap(), [2; 1000]);
 }
 
 proptest! {

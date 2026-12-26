@@ -2,8 +2,57 @@
 //! space of the disk that it goes to.
 
 use std::fs::{File, OpenOptions};
-use std::io::{self, Write as _};
+use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
+
+/// The most bytes of a gzip NBT file that is read: `level.dat`, player data, `data/*.dat`.
+pub(crate) const MAX_DAT: u64 = 64 << 20;
+/// The most bytes of a JSON file of a world or a backup that is read.
+pub(crate) const MAX_JSON: u64 = 16 << 20;
+/// The most bytes of a whole-world file, which is read and written whole.
+pub(crate) const MAX_WORLD: u64 = 1 << 30;
+
+/// The content of the file at `path`, of at most `max` bytes: a world from somewhere else can
+/// hold a file of any size. A larger file is refused before it is read.
+///
+/// # Errors
+///
+/// The file cannot be read, or it is over the limit.
+pub(crate) fn read_within(path: &Path, max: u64) -> io::Result<Vec<u8>> {
+    let file = File::open(path)?;
+    let len = file.metadata()?.len();
+    check_size(len, max)?;
+    let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
+    // The limit again: the file can grow, and a device reports no length.
+    file.take(max.saturating_add(1)).read_to_end(&mut bytes)?;
+    check_size(bytes.len() as u64, max)?;
+    Ok(bytes)
+}
+
+/// As [`read_within`], of a text file.
+///
+/// # Errors
+///
+/// As [`read_within`], or the file is not UTF-8.
+pub(crate) fn read_text_within(path: &Path, max: u64) -> io::Result<String> {
+    String::from_utf8(read_within(path, max)?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+/// Refuses a file of `len` bytes that is over `max`.
+///
+/// # Errors
+///
+/// `len` is over `max`.
+pub(crate) fn check_size(len: u64, max: u64) -> io::Result<()> {
+    if len > max {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("the file is over the size limit of {max} bytes"),
+        ));
+    }
+    Ok(())
+}
 
 /// Writes `bytes` to a temporary file beside `path`, syncs it, renames it over `path` and syncs
 /// the folder. Returns when the new file is on disk.

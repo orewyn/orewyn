@@ -147,3 +147,19 @@ fn a_pinned_backup_holds_the_files_of_the_moment_it_was_pinned() {
     assert!(!copy.join("orewyn-snapshot").exists());
     assert!(!world.join("orewyn-snapshot").exists());
 }
+
+#[test]
+fn a_manifest_over_the_limit_is_not_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let backups = dir.path().join("backups");
+    let manifest = backups.join("a").join(MANIFEST);
+    put(manifest.clone(), "");
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(manifest)
+        .unwrap()
+        .set_len(crate::storage::file::MAX_JSON + 1)
+        .unwrap();
+    let error = restore(&backups, "a", |_| None).err().unwrap();
+    assert!(error.to_string().contains("size limit"), "{error}");
+}
