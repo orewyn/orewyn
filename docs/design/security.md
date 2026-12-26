@@ -35,6 +35,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
 - **test** (`wire/nbt/read/tests.rs`, fuzz target `stored_nbt`, [ADR i1417](../adr/i1417-stored-nbt-has-a-memory-budget.md)): one NBT value from a file takes at most 100 MiB of decoded memory, counted as for the network, so a small world or data file cannot fill the memory. **test** (`storage/anvil/template.rs`): a structure file that decompresses to over 8 MiB is refused.
+- **test** (`storage/anvil/size_tests.rs`, `storage/whole/tests.rs`): a file of a world that is read whole is opened with a size limit and refused over it: 64 MiB for a gzip NBT file (`level.dat`, player data, `data/*.dat`, a structure), 16 MiB for a JSON file (advancements, statistics, the old clock file, a backup manifest) and 1 GiB for a Slime or Polar world, which is not written over that either ([ADR i1420](../adr/i1420-size-limits-for-whole-files.md)).
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel. Use checked arithmetic on outside values.
 - **test** (`crates/orewyn/tests/it/movement_range.rs`, [ADR i1424](../adr/i1424-refuse-a-position-outside-the-world.md)): `Acted::new` drops a position of a player or a vehicle that is not finite or is outside vanilla's range (3.0E7 blocks across, 2.0E7 up and down), also in a world without a physics provider.
@@ -49,6 +50,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
 - **test**: connections are limited in total and for each address, and so are logins over time (`max-logins-per-address-per-minute`; an IPv6 `/64` is one address): a login over the limit is refused before the key exchange and the session check. A player has one connection: a second login ends the first with `multiplayer.disconnect.duplicate_login`.
 - **test** (`crates/orewyn/tests/it/metrics.rs`): the metrics endpoint answers at most 16 connections at once, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR i0670](../adr/i0670-one-address-has-a-share-of-the-metrics-places.md)). A connection over either limit is closed, and a request and its answer have 5 seconds together.
+- **test** (`crates/orewyn/tests/it/metrics.rs`): on a loopback address, the metrics endpoint answers 403 to a request whose `Host` names another machine, or whose headers do not end within 8 KiB, so a web page cannot read it by DNS rebinding.
 - **review**: a caller cannot switch traces on. The `traceparent` of a request to the HTTP listener of the plugins gives the trace ID, not the decision to export it ([ADR i1460](../adr/i1460-traces-of-operations-and-slow-ticks.md)).
 - **test** (`crates/orewyn/tests/it/metrics/otlp.rs`): a collector that is away or slow costs its data only: a push has a time limit of 10 seconds, the next one waits for it, and a stop waits at most 5 seconds.
 - **test** (`crates/orewyn/tests/it/proxy_protocol.rs`, [ADR i0438](../adr/i0438-proxy-protocol-from-trusted-addresses.md)): a client chooses no address. The PROXY protocol header is off by default; when `proxy-protocol-trusted` names balancers, only they may connect, and each connection starts with a header. The header is at most 2 KiB after its fixed part, must arrive within `login-timeout-ms` in the connection's own task, and takes a place of `max-connections` while it does (fuzz target `proxy_protocol`). A refusal is logged at `debug`.
@@ -68,6 +70,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
 - **review**: operator rights follow the verified UUID, never the name.
+- **test** (`crates/orewyn/tests/it/forwarding.rs`): an instance does not start with a forwarding secret of fewer than 12 bytes, and a proxy that signs with one does not start either ([ADR i1182](../adr/i1182-a-forwarding-secret-has-at-least-12-bytes.md)).
 
 ### Plugins
 
@@ -109,12 +112,13 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR i0668](../adr/i0668-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
 - **test** (`secure_defaults.rs`): off and on loopback by default. RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
+- **test** (`orewyn::instance`, `guard`; `rcon_lockout.rs`): five wrong passwords refuse an address (an IPv6 `/64` counts as one) for five minutes. Loopback, which is one count, is never refused: further wrong passwords are answered after 1, 2, 4 and then 8 seconds, with their places held, and the right one is answered at once. A right password clears the count, and a full table forgets the address with the fewest failures first ([ADR i1429](../adr/i1429-loopback-is-never-locked-out.md)).
 
 ### The management protocol
 
 The listener of [ADR 0697](../adr/0697-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
 
-- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address (an IPv6 `/64` counts as one) for five minutes.
+- **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address (an IPv6 `/64` counts as one) for five minutes. Loopback is never refused and not slowed, as the secret cannot be guessed ([ADR i1429](../adr/i1429-loopback-is-never-locked-out.md)).
 - **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR i0480](../adr/i0480-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
@@ -334,6 +338,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 10 s for a job, 3 traps, 1024 entities | A plugin cannot take the tick, and the entities that it makes the instance hold and tick are bounded |
+| `plugins.approve-all-permissions` | `false` | A plugin runs only with the permissions that the admin approved ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md)) |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
@@ -350,7 +355,6 @@ A config value that would remove a limit is refused, not accepted with a warning
 
 | What | Why | Until |
 |---|---|---|
-| `plugins.approve-all-permissions = true` | The owner asked for it while plugins are local test builds ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Every plugin in the folder gets every permission it requests; the instance logs a warning at start. The sandbox still holds. | [security review](../milestones/security-review.md) changes the default to `false`. An admin with plugins from others sets it to `false` today. |
 | Positions from the client are trusted | Movement validation is its own milestone ([ADR 0070](../adr/0070-positions-without-validation.md)) | [movement](../milestones/movement.md) |
 | `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, Query, the cluster link) bind to loopback by default |
 
@@ -366,8 +370,8 @@ Every planned prompt applies this file ([roadmap](roadmap.md#planned-prompts)). 
 | Chat and commands | Chat, commands, ban and whitelist files | Message and command length and rate limits; a command checks its level on the instance; list files are keyed by UUID; a name never becomes a path |
 | Entities and mobs, redstone, full survival | Entities, redstone, survival | Every per-tick cost that a player can cause (entities, updates, explosions, drops) has a cap that a growth curve covers |
 | Proxy | The internal link | mTLS with cluster certificates, a version handshake, frame limits and backpressure; identity tokens carry a nonce and a time and are refused when repeated or old; keys are files for the instance user |
-| External instances | Velocity forwarding | The secret comes from a file or the environment, has a minimum length, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
-| Operations | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries; the management protocol is off by default, binds to loopback, uses TLS, needs a secret, checks the origin of a browser and limits message size, connections and queues; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
+| External instances | Velocity forwarding | The secret comes from a file or the environment, has at least 12 bytes, is compared in constant time and is never logged; an instance that accepts forwarding refuses every direct login |
+| Operations | Console, RCON, metrics, backups, crash reports | RCON is off by default, binds to loopback, needs a password of a minimum length, compares it in constant time and limits failed tries (on loopback by a delay, never a lockout); the management protocol is off by default, binds to loopback, uses TLS, needs a secret, checks the origin of a browser and limits message size, connections and queues; metrics bind to loopback; reports and logs hold no secret and no player address unless asked; a backup is never read from a path a client names; a resource pack URL is `https` with a hash |
 | Security review | The review | The threat model above is checked against the code, the table of open defaults is emptied or justified, `cargo xtask fuzz` runs every target |
 | World formats | Polar, Slime, Linear | The same rules as Anvil: limits before allocation, a fuzz target for each reader |
 

@@ -84,17 +84,14 @@ async fn an_empty_list_of_origins_lets_no_browser_in() {
 }
 
 #[tokio::test]
-async fn five_wrong_secrets_lock_the_address_out() {
+async fn wrong_secrets_from_loopback_never_keep_the_right_one_out() {
     let (instance, addr) = start(&table("")).await;
     let wrong = [("authorization", "Bearer nope")];
-    for _ in 0..5 {
+    // More than the five that refuse an address from another machine.
+    for _ in 0..8 {
         assert_eq!(refusal(addr, &wrong).await.0, 401);
     }
-    // The right secret is refused too: the connection is closed at once.
-    let mut stream = TcpStream::connect(addr).await.unwrap();
-    let mut byte = [0; 1];
-    let read = tokio::io::AsyncReadExt::read(&mut stream, &mut byte);
-    assert!(matches!(read.await, Ok(0) | Err(_)));
+    connect(addr).await;
     instance.shutdown().await;
 }
 

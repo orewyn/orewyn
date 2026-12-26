@@ -29,7 +29,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 - Cluster certificates have no revocation. A leaked key needs a new CA.
 - A proxy logs in to an external instance itself and then carries the packets ([ADR i0271](../adr/i0271-external-instances.md)). The instance runs with `online-mode=false`, so only the proxy may reach it. Paper can take who the player is by forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)).
 - Velocity-compatible forwarding uses a shared secret, in both directions: to external instances, and to a standalone instance that accepts players from a proxy ([guide](../guides/velocity.md)). Its payload is signed but has no nonce or timestamp, so it is weaker than orewyn's own identity: only the proxy may reach such an instance.
-- An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)).
+- An instance that accepts forwarding refuses every login without a valid answer, and never logs the secret ([ADR 0166](../adr/0166-accepting-forwarding-in-a-standalone-instance.md)). The secret has at least 12 bytes ([ADR i1182](../adr/i1182-a-forwarding-secret-has-at-least-12-bytes.md)).
 - Plugins run in a sandbox. They get only the host imports that their manifest permissions grant.
 - A third-party native plugin runs only if the admin approves it. It is not in the sandbox.
 

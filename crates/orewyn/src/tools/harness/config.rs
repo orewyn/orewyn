@@ -57,7 +57,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
     out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\nbudget-ms = 49\n");
     let _ = write!(
         out,
-        "[plugins]\ndir = {:?}\ncache-dir = \"\"\n",
+        "[plugins]\ndir = {:?}\ncache-dir = \"\"\napprove-all-permissions = true\n",
         dir.display().to_string()
     );
     for id in ids {

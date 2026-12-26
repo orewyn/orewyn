@@ -23,6 +23,7 @@ mod hardcore;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;
+mod local_host;
 pub mod logging;
 mod management;
 pub mod metrics;

@@ -9,7 +9,7 @@ For the other direction, an orewyn proxy in front of Paper servers, see [externa
 ## Set up
 
 1. In `velocity.toml`, set `player-info-forwarding-mode = "modern"`, add the instance under `[servers]` and name it in `try`.
-2. Give the instance the secret in Velocity's `forwarding.secret`. Copy the file, or set the environment variable `OREWYN_FORWARDING_SECRET`, which wins over the file.
+2. Give the instance the secret in Velocity's `forwarding.secret`. Copy the file, or set the environment variable `OREWYN_FORWARDING_SECRET`, which wins over the file. The secret needs at least 12 bytes, as the one Velocity generates has; the instance does not start with a shorter one.
 3. In `orewyn.toml`:
 
    ```toml
