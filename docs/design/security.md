@@ -48,6 +48,12 @@ The code does not meet the model in these places yet. The change that closes one
 - [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
 - [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
 - [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
+- [#1817](https://github.com/orewyn/orewyn/issues/1817): a plugin can lower another plugin's command permissions.
+- [#1818](https://github.com/orewyn/orewyn/issues/1818): a second plugin can define, and so take over, another plugin's event.
+- [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
+- [#1826](https://github.com/orewyn/orewyn/issues/1826): a parse error of the config quotes the line, secrets included.
+- [#1827](https://github.com/orewyn/orewyn/issues/1827): a small structure file can expand to about 2 GiB.
+- [#1828](https://github.com/orewyn/orewyn/issues/1828): spectator clicks, key permission warnings, some file readers and the time of command answers miss their limits.
 
 ## Rules
 
@@ -423,6 +429,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | The review of [#292](https://github.com/orewyn/orewyn/issues/292) at ac55400: client bytes, the plugin sandbox and permissions, file readers, the other listeners and the cluster link, `cargo deny` | New: 2 high ([#1817](https://github.com/orewyn/orewyn/issues/1817), [#1818](https://github.com/orewyn/orewyn/issues/1818)) and 3 medium findings ([#1825](https://github.com/orewyn/orewyn/issues/1825), [#1826](https://github.com/orewyn/orewyn/issues/1826), [#1827](https://github.com/orewyn/orewyn/issues/1827)), and low ones ([#1828](https://github.com/orewyn/orewyn/issues/1828)). The check for [#290](https://github.com/orewyn/orewyn/issues/290) had raised the rest ([#1831](https://github.com/orewyn/orewyn/issues/1831), [#1832](https://github.com/orewyn/orewyn/issues/1832), [#1836](https://github.com/orewyn/orewyn/issues/1836)). Readers without a fuzz target are in [#1829](https://github.com/orewyn/orewyn/issues/1829). Verified by reading, not reproduced. All are [known gaps](#known-gaps) until fixed. |
 | 2026-12-26 | The threat model against the code, with the cluster link and the admin interfaces ([#290](https://github.com/orewyn/orewyn/issues/290)) | Rows added for each kind of cluster peer and admin interface, the database server, the telemetry collector and crash reports. Claims about lints, defaults and tests corrected. The gaps found are under [known gaps](#known-gaps). |
 | 2026-12-26 | The reader of Linear region files ([#1418](https://github.com/orewyn/orewyn/issues/1418)) | A bucket is decompressed only to the size of its slots and anything after them is refused; the chunks of a region, bad buckets included, are at most 512 MiB; an open region unpacks a bucket once; a save over the limit fails. The fuzz target `linear_region` reaches the bucket reader. A region over 256 MiB closes when another is used and unpacks again what is then asked for. No config key; no peer or wait; nothing about a player is logged ([ADR i1418](../adr/i1418-bound-a-linear-region-as-a-whole.md)). |
 | 2026-12-26 | The engine contract `orewyn:mobs/api`, the host import `host:mobs/ground`, the world key `mobs` ([#1705](https://github.com/orewyn/orewyn/issues/1705)) | The import needs `host:mobs/ground` and a live world handle; a path query is checked as one of `host:paths`, and each call has the deadline of its plugin. The answers of `think` are read by a bounded reader that refuses bad bytes; only mobs that were asked take an answer. A drive is moved by physics as a vanilla one. A trapping mind costs a few calls and then a wait of up to a minute. The key is empty by default; nothing about a player is logged. |
