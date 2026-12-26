@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use crate::kernel::entities::saving::is_mob;
+use crate::kernel::routes::Routes;
 use crate::kernel::stats::Gauges;
 use crate::kernel::tick::State;
 
@@ -38,5 +39,15 @@ impl State {
         self.stats.set_plugins(ids.into_iter().collect());
         self.publish_running();
         self.work_out_critical();
+    }
+}
+
+impl State {
+    /// Makes the table of the loaded plugins again.
+    pub(crate) fn route(&mut self) {
+        self.routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store);
+        for slot in &mut self.slots {
+            slot.instance.report_traps(&self.trapped);
+        }
     }
 }

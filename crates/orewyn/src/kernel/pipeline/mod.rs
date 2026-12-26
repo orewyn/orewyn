@@ -35,16 +35,21 @@ impl Driver for Kernel<'_> {
         self.st.event_defaults(core)
     }
 
-    fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide {
-        self.st.decide(def, items)
+    fn decide(&mut self, number: usize, def: &EventDef, items: &[&Core]) -> Decide {
+        self.st.decide(number, def, items)
     }
 
     fn apply(&mut self, def: &EventDef, core: &Core, res: &Resolution) -> Applied {
         self.st.apply_event(def, core, res)
     }
 
-    fn react(&mut self, def: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
-        self.st.react(def, items)
+    fn react(
+        &mut self,
+        number: usize,
+        def: &EventDef,
+        items: &[(&Core, &Resolution)],
+    ) -> Vec<Raise> {
+        self.st.react(number, def, items)
     }
 
     fn done(&mut self, core: Core, work: &Work) {

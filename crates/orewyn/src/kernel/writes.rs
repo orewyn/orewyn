@@ -1,74 +1,65 @@
 //! Write columns: check them against the query, apply them once.
 
-use std::collections::BTreeMap;
-
-use crate::plugin::Manifest;
+use crate::plugin::PluginId;
 
 use crate::kernel::plugin::WriteColumn;
+use crate::kernel::query::QueryState;
 use crate::kernel::store::{ComponentArray, EntityId, Store};
 
 /// A write that passed the checks, ready to apply.
 #[derive(Debug)]
 pub struct Checked {
-    component: String,
+    component: usize,
     rows: Vec<EntityId>,
     data: Vec<u8>,
 }
 
-/// Why a write was refused.
-fn refusal(
-    manifest: &Manifest,
-    store: &Store,
-    rows: &BTreeMap<String, &[EntityId]>,
-    w: &WriteColumn,
-) -> Option<String> {
-    let Some(query) = manifest.queries.get(&w.query) else {
-        return Some(format!("no query `{}`", w.query));
+/// Looks up the names of a write, or says why it is refused.
+fn resolve(store: &Store, state: &QueryState, w: WriteColumn) -> Result<Checked, String> {
+    let Some((grants, rows)) = state.granted(&w.query) else {
+        return Err(format!("no query `{}`", w.query));
     };
-    if !query.write.contains(&w.component) {
-        return Some(format!(
+    let Some(&(_, component)) = grants.iter().find(|(name, _)| *name == w.component) else {
+        return Err(format!(
             "query `{}` has no write grant for {}",
             w.query, w.component
         ));
-    }
-    let size = store.array(&w.component).map_or(0, ComponentArray::size);
-    let n = rows.get(w.query.as_str()).map_or(0, |r| r.len());
-    (w.data.len() != n.saturating_mul(size)).then(|| {
-        format!(
-            "{} bytes for {n} rows of {size}, in {}",
+    };
+    let size = store.column(component).map_or(0, ComponentArray::size);
+    if w.data.len() != rows.len().saturating_mul(size) {
+        return Err(format!(
+            "{} bytes for {} rows of {size}, in {}",
             w.data.len(),
+            rows.len(),
             w.component
-        )
+        ));
+    }
+    Ok(Checked {
+        component,
+        rows: rows.to_vec(),
+        data: w.data,
     })
 }
 
 /// Checks the writes of one plugin. A refused write is logged and dropped.
-pub fn check(
-    manifest: &Manifest,
+pub(crate) fn check(
+    plugin: &PluginId,
     store: &Store,
-    rows: &BTreeMap<String, &[EntityId]>,
+    state: &QueryState,
     writes: Vec<WriteColumn>,
 ) -> Vec<Checked> {
-    let mut out = Vec::new();
-    for w in writes {
-        if let Some(why) = refusal(manifest, store, rows, &w) {
-            tracing::warn!(
-                plugin.id = %manifest.id,
-                exception.message = %why,
-                "write refused"
-            );
-            continue;
-        }
-        out.push(Checked {
-            rows: rows
-                .get(w.query.as_str())
-                .map(|r| r.to_vec())
-                .unwrap_or_default(),
-            component: w.component,
-            data: w.data,
-        });
-    }
-    out
+    let checked = writes.into_iter().filter_map(|w| {
+        resolve(store, state, w)
+            .map_err(|why| {
+                tracing::warn!(
+                    plugin.id = %plugin,
+                    exception.message = %why,
+                    "write refused"
+                );
+            })
+            .ok()
+    });
+    checked.collect()
 }
 
 /// Applies the checked writes of every plugin, in plugin-ID order. A row
@@ -76,13 +67,13 @@ pub fn check(
 pub fn apply(store: &mut Store, writes: &[Vec<Checked>]) {
     for list in writes {
         for w in list {
-            let size = store.array(&w.component).map_or(0, ComponentArray::size);
+            let size = store.column(w.component).map_or(0, ComponentArray::size);
             if size == 0 {
                 continue;
             }
             for (entity, row) in w.rows.iter().zip(w.data.chunks_exact(size)) {
                 if store.exists(*entity) {
-                    let _ = store.set(*entity, &w.component, row);
+                    let _ = store.set_column(*entity, w.component, row);
                 }
             }
         }

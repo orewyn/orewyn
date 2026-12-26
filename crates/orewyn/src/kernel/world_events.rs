@@ -5,7 +5,6 @@ use orewyn_shared::world::ChunkPos;
 
 use crate::kernel::chunks::Report;
 use crate::kernel::plugin::WorldEvent;
-use crate::kernel::slot::PluginSlot;
 use crate::plugin::contracts::Handle;
 
 /// The event of a world loading.
@@ -38,7 +37,7 @@ pub(crate) fn of(event: &'static str, world: &str, chunk: Option<ChunkPos>) -> W
 /// Raises the events of the chunks that changed. A tick loads hundreds of
 /// chunks, so an event that no plugin subscribed to is not made.
 pub(crate) fn chunks(
-    slots: &[PluginSlot],
+    heard: impl Fn(&str) -> bool,
     pending: &mut Vec<WorldEvent>,
     world: &str,
     report: &Report,
@@ -49,8 +48,7 @@ pub(crate) fn chunks(
         (CHUNK_UNLOADED, &report.unloaded),
     ];
     for (event, chunks) in lists {
-        let heard = |s: &PluginSlot| s.on && s.manifest.events.contains_key(event);
-        if slots.iter().any(heard) {
+        if heard(event) {
             pending.extend(chunks.iter().map(|&c| of(event, world, Some(c))));
         }
     }

@@ -76,8 +76,8 @@ impl State {
         let Some(definer) = self.catalog.definer(&def.id).cloned() else {
             return Applied::Ok(Vec::new());
         };
-        let found = self.slots.iter().position(|s| s.on && s.id() == &definer);
-        let Some(i) = found else {
+        let found = self.routes.slot(definer.as_str());
+        let Some(i) = found.filter(|&i| self.slots.get(i).is_some_and(|s| s.on)) else {
             return Applied::Refused(format!(
                 "{definer}, which defines the event, is not running"
             ));

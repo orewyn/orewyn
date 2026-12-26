@@ -90,6 +90,7 @@ pub mod reload;
 pub mod replay;
 mod replies;
 mod rest;
+mod routes;
 pub use rest::RestChange;
 mod riding;
 mod rules;
@@ -194,7 +195,7 @@ pub use placed::PlacedEdit;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
     ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,
-    TickOutput, WorldEvent, WriteColumn,
+    TickOutput, TrapSignal, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};

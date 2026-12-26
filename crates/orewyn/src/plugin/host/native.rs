@@ -43,4 +43,6 @@ impl PluginInstance for Idle {
     fn take_traps(&mut self) -> u32 {
         0
     }
+
+    fn report_traps(&mut self, _: &crate::kernel::TrapSignal) {}
 }

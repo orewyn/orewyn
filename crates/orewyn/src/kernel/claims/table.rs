@@ -51,8 +51,8 @@ pub(crate) struct Claims {
 
 impl Claims {
     /// Takes the claimants from the running plugins.
-    pub(crate) fn update(&mut self, slots: &[PluginSlot]) {
-        let now = || slots.iter().filter(|s| claims(s));
+    pub(crate) fn update<'a>(&mut self, slots: &(impl Iterator<Item = &'a PluginSlot> + Clone)) {
+        let now = || slots.clone().filter(|s| claims(s));
         // Asked in every tick, so without a copy of anything while nothing changed.
         let same = now().count() == self.claimants.len()
             && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
