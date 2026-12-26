@@ -73,6 +73,7 @@ Permissions in 0.0.2:
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
 | `host:registry/read` | Reading tags and properties of blocks and items, and names and climates of biomes. |
+| `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
@@ -146,7 +147,7 @@ soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
 job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
-traps-before-disable = 3    # then the plugin and its hard dependents are turned off
+traps-before-disable = 3    # then the plugin and its hard dependents are turned off, unless a world uses it
 ```
 
 These are the limits of every plugin. A plugin that needs more says so in its manifest, and gets it only when you allow it for that plugin ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)):
@@ -160,6 +161,25 @@ Without it the plugin runs with the limits above, and the log says what it asked
 
 A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
 
+## Plugins that a world uses
+
+A plugin is critical while a world uses it:
+
+- a world names it as its `generator`;
+- it claims blocks or stations (`[blocks]`);
+- a critical plugin requires it.
+
+The instance never turns a critical plugin off while it runs.
+
+| What happens | What the instance does |
+|---|---|
+| The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
+| It traps `traps-before-disable` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
+| A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
+| You turn it off or remove its package | Logs a warning. The change applies at the next start. |
+| You replace its package | Reloads it. The old code answers until the new code is ready. |
+
 ## What startup refuses
 
 The instance does not start, and names the plugins and the contract, when:
@@ -168,9 +188,10 @@ The instance does not start, and names the plugins and the contract, when:
 - a plugin requires a contract that nobody provides, or only at another version;
 - the dependency graph has a cycle;
 - two plugins provide an exclusive contract;
-- two plugins set the same field of an event, or two define the same component.
+- two plugins set the same field of an event, or two define the same component;
+- a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
 
-A plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
+Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
 ## The plugins in this repository
 
@@ -249,6 +270,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line; `plugin-versions`: `id version` of each, one on each line; `instance-name`: `cluster.name`, empty when unset. Decide may call all of them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |
+| `host:cache/shared` | `host:cache/use` | `get`, `claim`, `wait` and `put` of the values that the copies of a plugin share; works in a generator and a job; decide may call them ([generators](sdk/generators.md#share-values-between-the-copies)) |
 | `host:vanilla-data/files` | `host:vanilla-data/read` | `list`, `size` and `read` (at most 1 MiB from an offset) of the files of `data/vanilla/<version>`; works in a generator and a job; decide may call them ([Vanilla data](sdk/data.md#vanilla-data)) |
 | `host:old-chunks/read` | `host:old-chunks/read` | `old`: the stored chunk of an older version at a position, or no bytes; for a generator ([generators](sdk/generators.md#blend-with-old-chunks)) |
 | `host:placeholders/read` | `host:placeholders/read` | `get`: the named texts that plugins set for a player, at most 64 keys, as the last tick left them; decide may call it ([guide](sdk/data.md#show-other-plugins-values)) |
@@ -303,7 +325,7 @@ Read the log:
 
 Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does.
 
-Native foundations never reload. Changing their toggle applies at the next start, and the log says so.
+Native foundations never reload. Changing their toggle applies at the next start, and the log says so. The same applies to the toggle of a [plugin that a world uses](#plugins-that-a-world-uses).
 
 The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it.
 

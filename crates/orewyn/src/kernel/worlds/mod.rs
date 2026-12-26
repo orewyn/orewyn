@@ -95,6 +95,8 @@ pub struct Worlds {
     catalog: Table<Catalog>,
     /// The operator level that each named permission needs.
     permissions: Table<BTreeMap<String, u8>>,
+    /// The critical plugins, each with what makes it so.
+    critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
     clocks: Table<BTreeMap<String, world_settings::WorldClock>>,
     /// The other settings of each world, published by the kernel.
@@ -178,6 +180,7 @@ mod chunk_tickets;
 mod clients;
 mod collide;
 mod copies;
+mod critical;
 mod entities;
 mod http;
 mod new;

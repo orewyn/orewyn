@@ -15,6 +15,10 @@ pub trait RemoteMobs: Send + Sync {
 
 /// The mobs of a world: what they are and what they do.
 pub trait NativeMobs: Send + Sync + core::fmt::Debug {
+    /// The ID of the plugin that runs the mobs; `None` for the built-in ones.
+    fn plugin(&self) -> Option<&str> {
+        None
+    }
     /// The minds, when they are not those of [`NativeMobs::mind`].
     fn remote(&self) -> Option<&dyn RemoteMobs> {
         None

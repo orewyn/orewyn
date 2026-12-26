@@ -46,6 +46,14 @@ pub enum BootError {
     /// The dependency graph has a problem.
     #[error("{0}")]
     Graph(#[from] GraphError),
+    /// A plugin that a world needs does not load.
+    #[error("a world needs {plugin}, which does not load: {reason}")]
+    Needed {
+        /// The plugin.
+        plugin: String,
+        /// Why.
+        reason: String,
+    },
     /// Plugins could fight over an event field.
     #[error("{0}plugins conflict; the conflict report above lists every one")]
     Conflicts(crate::plugin::Report),

@@ -15,8 +15,7 @@ use common::worlds::{entity_kind, join, others_until};
 
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     game-mode = \"creative\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
-    mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n\
-    [plugin-limits]\ntraps-before-disable = 100000\n";
+    mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
 
 async fn herd() -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);

@@ -4,6 +4,7 @@ mod kept;
 mod mock;
 mod points;
 mod read_only;
+mod retry;
 mod tickets;
 
 use std::sync::Arc;

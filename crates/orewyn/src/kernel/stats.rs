@@ -49,6 +49,8 @@ pub struct KernelStats {
     plugin_time: Mutex<BTreeMap<String, PluginTime>>,
     plugins: Mutex<Vec<String>>,
     disabled: Mutex<Vec<(String, String)>>,
+    failing: Mutex<Vec<(String, String)>>,
+    critical: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
     pace: crate::kernel::pace::Pace,
     stop: tokio::sync::Notify,
@@ -208,6 +210,33 @@ impl KernelStats {
     #[must_use]
     pub fn ticks(&self) -> u64 {
         self.ticks.load(Ordering::Relaxed)
+    }
+
+    pub(crate) fn set_failing(&self, plugins: Vec<(String, String)>) {
+        if let Ok(mut f) = self.failing.lock() {
+            *f = plugins;
+        }
+    }
+
+    /// The plugins that run but keep failing, with what fails.
+    #[must_use]
+    pub fn failing_plugins(&self) -> Vec<(String, String)> {
+        self.failing.lock().map(|f| f.clone()).unwrap_or_default()
+    }
+
+    pub(crate) fn set_critical(&self, plugins: &BTreeMap<crate::plugin::PluginId, String>) {
+        if let Ok(mut c) = self.critical.lock() {
+            *c = plugins
+                .iter()
+                .map(|(id, why)| (id.to_string(), why.clone()))
+                .collect();
+        }
+    }
+
+    /// The plugins that nothing turns off, with what makes each one so.
+    #[must_use]
+    pub fn critical_plugins(&self) -> Vec<(String, String)> {
+        self.critical.lock().map(|c| c.clone()).unwrap_or_default()
     }
 
     /// The plugins turned off while running, with the reason.

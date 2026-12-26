@@ -89,6 +89,7 @@ fn main() {
         view_memory_mib: 64,
         traps_before_disable: 3,
         entities: 1024,
+        shared_cache_mib: 256,
         job_deadline: Duration::from_secs(10),
     };
     let (link, events) = orewyn::model::edge_channel(4096, 8, Duration::from_secs(5));

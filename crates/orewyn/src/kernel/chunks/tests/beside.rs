@@ -171,7 +171,7 @@ fn a_panic_in_the_generator_fails_its_chunk_only() {
     p.generator = Some(Arc::new(Bad(Test { calls: 0.into() })));
     let mut w = world(p, beside());
     until(&mut w, &Pool::single(), &origin(), |w| {
-        w.full(HOME).is_some() && w.any_failed()
+        w.full(HOME).is_some() && !w.stuck.is_empty()
     });
 }
 

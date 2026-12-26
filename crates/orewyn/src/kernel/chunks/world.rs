@@ -43,6 +43,8 @@ pub struct WorldChunks {
     /// A backup copies the files: nothing is written until it is done.
     pub(crate) backing_up: bool,
     pub(super) entries: BTreeMap<ChunkPos, Entry>,
+    /// The chunks whose step failed several times in a row.
+    pub(super) stuck: BTreeSet<ChunkPos>,
     pub(super) taken: BTreeMap<BlockPos, Vec<u8>>, // gone with blocks that broke this tick
     /// The chunks that players stand in, sorted, each once.
     pub(super) viewers: Vec<ChunkPos>,
@@ -135,6 +137,7 @@ impl WorldChunks {
             autosave: true,
             backing_up: false,
             entries: BTreeMap::new(),
+            stuck: BTreeSet::new(),
             viewers: Vec::new(),
             kept: super::kept::Kept::default(),
             unloaded: Vec::new(),

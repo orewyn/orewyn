@@ -46,6 +46,7 @@ The signature is the WIT's: every function returns `result<_, string>`. A handle
 - A foundation provides at least one engine contract; a plugin that provides one is a foundation. `cargo orewyn build` and the host give the same message.
 - A foundation serves every world. Each engine contract keeps its own exclusive or shared mark: two providers of an exclusive one stop the start and the message names both.
 - Disabling the plugin disables all its engine contracts and its hard dependents.
+- While a world uses it, the instance never turns it off: a failed call is tried again with a new copy, and a toggle applies at the next start ([plugins guide](../../docs/guides/plugins.md#plugins-that-a-world-uses)).
 - A plugin with `extension` in its kind is WebAssembly. The SDK builds WebAssembly only, because the host loads components; a native foundation is Rust inside the host (`NativeFoundation`) and has the kind `foundation` alone.
 
 ## One ID or several

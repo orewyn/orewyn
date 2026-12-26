@@ -40,6 +40,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
+        name: "plugin-limits.shared-cache-mib",
+        doc: "Most memory, in MiB, that the values of `host:cache/shared` of one plugin take: what the copies of a generator plugin share, so that they compute it once. The value used longest ago goes first, and a reload empties it. 0 keeps none. The chunks do not depend on this number. 0 to 4096.",
+    },
+    Key {
         name: "plugin-limits.view-memory-mib",
         doc: "Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096.",
     },

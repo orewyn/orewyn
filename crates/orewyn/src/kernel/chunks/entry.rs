@@ -15,6 +15,10 @@ pub(super) struct Entry {
     pub loaded: bool,
     /// A chunk that storage could not read: never generated over, never saved.
     pub failed: bool,
+    /// Generation or lighting steps that failed in a row.
+    pub failures: u32,
+    /// The first tick that may try the step again.
+    pub retry_at: u64,
     /// Who wants the chunk, and at which status.
     pub wants: Wants,
     /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.

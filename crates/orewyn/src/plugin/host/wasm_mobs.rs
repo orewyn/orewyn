@@ -200,6 +200,10 @@ impl RemoteMobs for WasmMobs {
 }
 
 impl NativeMobs for WasmMobs {
+    fn plugin(&self) -> Option<&str> {
+        Some(&self.plugin)
+    }
+
     fn remote(&self) -> Option<&dyn RemoteMobs> {
         Some(self)
     }
