@@ -34,7 +34,8 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
-- **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
+- **review**: a number from outside is finite and in range before it reaches the kernel. Use checked arithmetic on outside values.
+- **test** (`crates/orewyn/tests/it/movement_range.rs`, [ADR i1424](../adr/i1424-refuse-a-position-outside-the-world.md)): `Acted::new` drops a position of a player or a vehicle that is not finite or is outside vanilla's range (3.0E7 blocks across, 2.0E7 up and down), also in a world without a physics provider.
 
 ### Resources and denial of service
 

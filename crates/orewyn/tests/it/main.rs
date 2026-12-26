@@ -154,6 +154,7 @@ mod model;
 mod movement;
 mod movement_budget;
 mod movement_physics;
+mod movement_range;
 mod movement_unloaded;
 mod net;
 mod nether_vanilla_save;

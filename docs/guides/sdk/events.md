@@ -327,7 +327,7 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
 | `moves`, `actions`, `screens`, `chat`, `replies`, `other` | Packets by kind: position and look; swing, attack, use, dig and input; inventory, containers, menus and dialogs; chat and commands; answers to the instance; the rest |
 | `bytes` | Their size after decompression |
 | `burst` | The most that arrived together |
-| `stale_moves`, `unasked_replies`, `invalid` | Packets that were dropped: a move from before the client took its new position, a keep-alive answer that nothing asked for, a value that is not finite |
+| `stale_moves`, `unasked_replies`, `invalid` | Packets that were dropped: a move from before the client took its new position, a keep-alive answer that nothing asked for, a value that is not finite or a position outside the range of the world |
 | `budget_used` | The used share of the packet budget, 0 to 100; over the budget the client is disconnected |
 | `round_trip_ms`, `waiting_ms` | The last answered keep-alive, and how long the open one has waited |
 

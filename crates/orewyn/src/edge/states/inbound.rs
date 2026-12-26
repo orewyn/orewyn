@@ -198,7 +198,7 @@ fn moved(
 }
 
 /// Queues what the client did, in packet order.
-/// `false` when the action has a value that no action may have.
+/// `false` when the action has a value that no action may have (see [`Acted::new`]).
 pub(super) fn acted(ctx: &EdgeContext, profile: &Profile, action: ClientAction) -> bool {
     let taken = Acted::new(profile.id, action);
     let valid = taken.is_some();
