@@ -1,6 +1,6 @@
 # i1765. GitHub Actions checks pull requests
 
-Status: accepted (changes [ADR 0014](0014-pre-commit-checks-instead-of-ci.md))
+Status: accepted (changes [ADR 0014](0014-pre-commit-checks-instead-of-ci.md); how actions are pinned is changed by [ADR i1842](i1842-actions-are-locked-in-a-lockfile.md))
 
 ## Context
 

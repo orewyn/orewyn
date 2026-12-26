@@ -48,7 +48,7 @@ jobs:
     outputs:
       tests: ${{ steps.paths.outputs.tests }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
           filter: blob:none
@@ -71,11 +71,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # Fails when actions.lock does not match what the workflows use.
+      - uses: github/gh-actions-lock@verify/v0.5.1
       - run: .github/scripts/install-tool.sh actionlint zizmor deny
       - name: Workflows
         run: |
@@ -116,7 +118,7 @@ jobs:
     outputs:
       key: ${{ steps.key.outputs.key }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Name the data after what makes it
@@ -126,7 +128,7 @@ jobs:
         run: echo "key=vanilla-$SOURCES" >> "$GITHUB_OUTPUT"
       - name: Look for the data
         id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ steps.key.outputs.key }}
           path: ${{ env.DATA_PATHS }}
@@ -143,7 +145,7 @@ jobs:
       # A pull request writes only to its own cache, which main never reads.
       - name: Keep the data
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.key.outputs.key }}
           path: ${{ env.DATA_PATHS }}
@@ -159,7 +161,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           filter: blob:none
@@ -169,7 +171,7 @@ jobs:
       - uses: $/.github/actions/rust
         with:
           cache: tests
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.data.outputs.key }}
           path: ${{ env.DATA_PATHS }}
@@ -186,7 +188,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - run: .github/scripts/install-tool.sh nextest
@@ -202,7 +204,7 @@ jobs:
           --config profile.dev.package.orewyn.opt-level=2
           --archive-file tests.tar.zst
       # Anyone can download an artifact, so none holds Mojang's data.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: tests
           path: |
@@ -226,18 +228,18 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - run: .github/scripts/install-tool.sh nextest
       - run: rustup toolchain install
       - uses: $/.github/actions/java
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.data.outputs.key }}
           path: ${{ env.DATA_PATHS }}
           fail-on-cache-miss: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: tests
       - name: Run the shard
@@ -269,13 +271,13 @@ jobs:
           - name: Skill examples
             command: cargo xtask skills-examples
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/rust
         with:
           cache: tests
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.data.outputs.key }}
           path: ${{ env.DATA_PATHS }}
