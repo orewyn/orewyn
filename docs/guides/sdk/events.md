@@ -923,13 +923,13 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
-A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")], tag)` resolves its selectors, positions and rotations for a source that the plugin changed; the values reach `#[orewyn::resolved]`, whose `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2.
+A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")], tag)` resolves its selectors, positions and rotations for a source that the plugin changed; the values reach `#[orewyn::resolved]`, whose `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
 
 A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 
-A player argument gives a handle. `ctx.player_name(player)` gives the name of a player who is online, to name the targets in the answer as vanilla does; `ctx.online_players()` gives everyone who is online, for a command that speaks to all or targets everyone by default. Both need `host:players/state`. `ctx.seed(world)` and `ctx.game_time(world)` give the seed of a world and the ticks it has run; both need `host:worlds/read`.
+A player argument gives a handle. `ctx.player_name(player)` gives the name of a player who is online, to name the targets in the answer as vanilla does; `ctx.online_players()` gives everyone who is online, for a command that speaks to all or targets everyone by default. Both need `host:players/state`. `ctx.seed(world)` and `ctx.game_time(world)` give the seed of a world and the ticks it has run, and `ctx.world_of(player)` the world a player is in; all three need `host:worlds/read`.
 
 The registries of `resource` and `resource_or_tag` are `attribute`, `banner_pattern`, `block`, `damage_type`, `enchantment`, `entity_type`, `game_rule`, `item`, `mob_effect`, `particle_type`, `point_of_interest_type`, `potion`, `sound_event`, `worldgen/biome`, `worldgen/configured_feature` and `worldgen/structure`. The instance does not check that an entry is in the registry. Vanilla's other argument types are choices, such as `<mode:survival|creative|adventure|spectator>`, or words, such as a team or an objective of your own.
 
@@ -989,7 +989,7 @@ An admin changes it with `[commands.permissions]` in the config. For `level = 2`
 
 ## Plugin-defined events
 
-A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. One plugin defines an event: a start or a reload is refused when two plugins define it. Only that plugin can raise it, and the payload is at most 64 KiB: the server drops any other raise and logs a warning. To let another plugin cause your event, offer it a contract and raise the event yourself. See the [events guide for admins](../events.md) for how the host orders decisions.
+A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. One installed plugin defines an event: a start or a reload is refused when two define it, also when one of them is off. Only that plugin can raise it, and the payload is at most 64 KiB: the server drops any other raise and logs a warning. To let another plugin cause your event, offer it a contract and raise the event yourself. See the [events guide for admins](../events.md) for how the host orders decisions.
 
 ## Menus and stations
 

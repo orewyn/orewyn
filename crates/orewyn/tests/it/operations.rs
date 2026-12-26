@@ -87,19 +87,6 @@ async fn rcon_runs_the_commands_after_the_password() {
     instance.shutdown().await;
 }
 
-#[tokio::test]
-async fn five_wrong_passwords_refuse_the_address() {
-    let instance = common::start(&format!("online-mode = false\n{RCON}")).await;
-    let addr = instance.rcon_addr().unwrap();
-    for _ in 0..5 {
-        assert!(!Rcon::connect(addr).await.login("guess").await.unwrap());
-    }
-    // Now even the right password gets no answer.
-    let mut locked = Rcon::connect(addr).await;
-    assert!(locked.login("hunter2-planted").await.is_err());
-    instance.shutdown().await;
-}
-
 #[test]
 fn rcon_without_a_password_of_8_characters_does_not_start() {
     for password in ["", "password = \"seven77\"\n"] {

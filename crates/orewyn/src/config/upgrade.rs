@@ -31,7 +31,8 @@ fn chunks_left_the_tick(file: &mut Table) {
 /// Parses the text of a config file of any version up to this one. Also returns
 /// the version of the file when it is older.
 pub(super) fn read(text: &str) -> Result<(ConfigFile, Option<u32>), ConfigError> {
-    let mut table: Table = toml::from_str(text)?;
+    let parse = |e: toml::de::Error| ConfigError::parse(&e, text);
+    let mut table: Table = toml::from_str(text).map_err(parse)?;
     let version = version(table.get(KEY))?;
     let written = table.clone();
     for step in STEPS.iter().skip(version as usize) {
@@ -39,9 +40,9 @@ pub(super) fn read(text: &str) -> Result<(ConfigFile, Option<u32>), ConfigError>
     }
     // The text, when no step changed anything, so that errors name their line.
     let file = if table == written {
-        toml::from_str(text)?
+        toml::from_str(text).map_err(parse)?
     } else {
-        table.try_into()?
+        table.try_into().map_err(parse)?
     };
     Ok((file, (version < CONFIG_VERSION).then_some(version)))
 }

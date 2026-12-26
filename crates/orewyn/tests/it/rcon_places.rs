@@ -1,5 +1,6 @@
-//! The places of the RCON listener: how many one address may hold before the
-//! password, and that a client that stops reading does not keep its own.
+//! The places of the RCON listener: how many it has, how many one address may
+//! hold before the password, and that a client that stops reading does not keep
+//! its own.
 
 #![allow(
     clippy::unwrap_used,
@@ -18,6 +19,8 @@ use crate::common::rcon::Rcon;
 
 /// Pending places of one address.
 const SHARE: usize = 4;
+/// Places of the listener.
+const PLACES: usize = 16;
 /// Longer than the login timeout of the listener.
 const PAST_LOGIN: Duration = Duration::from_secs(15);
 /// A request type that is answered at once, with no tick.
@@ -78,6 +81,22 @@ async fn one_address_has_only_a_share_of_the_pending_places() {
     }
     let _held = silent(addr, SHARE).await;
     assert!(refused(addr).await, "all of the share came back");
+}
+
+#[tokio::test]
+async fn the_listener_holds_at_most_its_places() {
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"hunter2-planted\"\n";
+    let instance = common::start(&format!("online-mode = false\n{rcon}")).await;
+    let addr = instance.rcon_addr().expect("RCON is on");
+    // A login takes no pending place, so one address reaches the total.
+    let mut admins = Vec::new();
+    for _ in 0..PLACES {
+        let mut admin = Rcon::connect(addr).await;
+        assert!(admin.login("hunter2-planted").await.unwrap());
+        admins.push(admin);
+    }
+    assert!(refused(addr).await, "one over the total");
+    instance.shutdown().await;
 }
 
 #[tokio::test]

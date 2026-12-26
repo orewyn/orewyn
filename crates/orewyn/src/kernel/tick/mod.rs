@@ -127,6 +127,8 @@ pub(crate) struct State {
     pub tick: u64,
     /// What the settings of the worlds keep between ticks.
     pub play: crate::kernel::pause::PlayState,
+    /// The sends of this tick, by player, for the recording.
+    pub sends: BTreeMap<EntityId, crate::kernel::replay::Sends>,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
     pub facts: Arc<crate::model::InstanceFacts>,

@@ -60,6 +60,9 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
         "[plugins]\ndir = {:?}\ncache-dir = \"\"\napprove-all-permissions = true\n",
         dir.display().to_string()
     );
+    for part in &plan.without {
+        let _ = writeln!(out, "{part:?} = false");
+    }
     for id in ids {
         let _ = writeln!(
             out,

@@ -28,6 +28,8 @@ exceptions = [
   # Windows only, through the console's line editor (ADR-0247).
   { crate = "clipboard-win", allow = ["BSL-1.0"] },
   { crate = "error-code", allow = ["BSL-1.0"] },
+  # The fuzz targets only, through libFuzzer (test/fuzz).
+  { crate = "libfuzzer-sys", allow = ["NCSA"] },
 ]
 
 # The crates of this repository are not published.

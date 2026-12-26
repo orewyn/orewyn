@@ -18,8 +18,10 @@ permissions: {}
 
 concurrency:
   # A push to a pull request ends its older run, and so does its merge. On main
-  # the running one ends first, and of those that wait only the latest runs.
-  group: check-${{ github.event.pull_request.number || github.ref }}
+  # each job has a group of its own: the running one ends first, and of those
+  # that wait only the latest runs. So the full suite of one commit does not
+  # hold back the build that a later one keeps for the pull requests.
+  group: check-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -95,6 +97,7 @@ jobs:
   lint:
     name: Lint
     needs: gate
+    concurrency: lint-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -128,7 +131,7 @@ jobs:
       # Advisories are not checked here: a new one would fail a change that has
       # nothing to do with it. advisories.yml looks for them each day.
       - name: Dependencies
-        run: cargo deny --locked check bans licenses sources
+        run: .github/scripts/deny.sh bans licenses sources
       - name: Format, lints, generated code and standards
         run: |
           scope=()
@@ -185,6 +188,7 @@ jobs:
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
       needs.data.result != 'failure'
+    concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -242,6 +246,7 @@ jobs:
       !cancelled() && needs.gate.outputs.tests == 'true' &&
       (github.event_name != 'pull_request' ||
        needs.lint.result == 'success' && needs.changed.result == 'success')
+    concurrency: build-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -283,6 +288,7 @@ jobs:
     name: Full suite (${{ matrix.shard }} of 4)
     needs: [gate, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
+    concurrency: test-${{ matrix.shard }}-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -328,6 +334,7 @@ jobs:
       !cancelled() && needs.gate.outputs.tests == 'true' &&
       (github.event_name != 'pull_request' ||
        needs.lint.result == 'success' && needs.changed.result == 'success')
+    concurrency: examples-${{ matrix.name }}-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -367,10 +374,10 @@ jobs:
 
   # The one result that a ruleset requires. It does not wait for the full suite.
   # It runs even when the gate refused the run, because GitHub counts a skipped
-  # job as passed.
+  # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
   result:
     name: Result
-    if: ${{ !cancelled() && !github.event.repository.private && github.event.action != 'closed' }}
+    if: ${{ !cancelled() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
     needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5

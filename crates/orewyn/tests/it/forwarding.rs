@@ -104,8 +104,13 @@ async fn the_forwarded_player_joins_with_the_real_id_name_and_skin() {
 #[tokio::test]
 async fn a_login_without_a_valid_answer_is_refused() {
     let instance = start("refuse").await;
-    let wrong_secret: Answer =
-        Box::new(|data| Some(forwarding::write(&secret("another"), &player("Alex"), data)));
+    let wrong_secret: Answer = Box::new(|data| {
+        Some(forwarding::write(
+            &secret("another secret"),
+            &player("Alex"),
+            data,
+        ))
+    });
     let changed: Answer = Box::new(|data| {
         let mut answer = forwarding::write(&secret(SECRET), &player("Alex"), data);
         *answer.last_mut().unwrap() ^= 1;

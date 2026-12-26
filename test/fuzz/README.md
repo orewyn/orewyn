@@ -5,7 +5,7 @@
 
 # orewyn-fuzz
 
-Purpose: fuzz targets for the generated packet codecs, one for each state and direction, and for the plugin manifest. Each target reads a VarInt packet ID and a body. Decoding must never panic, and a body that decodes must re-encode to bytes that decode and encode to the same bytes.
+Purpose: fuzz targets for the readers of outside bytes: the generated packet codecs, one for each state and direction, the plugin manifest, config files and the files of a world. Each packet target reads a VarInt packet ID and a body. Decoding must never panic, and a body that decodes must re-encode to bytes that decode and encode to the same bytes.
 
 Run the targets (needs nightly: `rustup toolchain install nightly` and `cargo install cargo-fuzz --locked`):
 
@@ -28,5 +28,11 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 `linear_region` fuzzes the Linear reader, both layouts behind their signatures.
 
 `polar_file` fuzzes the Polar reader (any bytes are an error or a world that can be written and read again).
+
+`structure_file` fuzzes the readers of structure templates and schematics (NBT, gzip NBT and JSON). `chunk_codec` fuzzes what reads a stored chunk past NBT: the chunk model, entities and points of interest.
+
+`data_pack` fuzzes what an instance reads from data packs, as a folder and as a zip: functions, function tags, test instances, test environments and structures.
+
+`world_files` fuzzes the files of a world past NBT: `level.dat`, the world generation settings, player data, saved data, maps, statistics and advancements. `server_properties` fuzzes the import of `server.properties`, and `upgrade_nbt` the upgrade of old chunks, `level.dat`, block entities and entities.
 
 `management_message` fuzzes what `orewyn::net` reads from a management client: any text is a request, an error or a close, never a panic.

@@ -211,6 +211,19 @@ impl GameTests for Folder {
     }
 }
 
+/// The test instances and structures of the data packs of `world` alone, for the fuzz
+/// target.
+#[cfg(feature = "bench")]
+pub(super) fn of_world(world: PathBuf) -> impl GameTests {
+    Folder {
+        vanilla: world.join("vanilla"),
+        world: Some(world),
+        read_only: true,
+        data_version: 0,
+        kept: Mutex::default(),
+    }
+}
+
 /// The test instances of the default world, if a folder keeps it, and the structures: those
 /// of its folder and those of the vanilla data.
 pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> {

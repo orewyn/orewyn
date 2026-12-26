@@ -1,5 +1,5 @@
-//! The files that hold secrets, the log or a recording: the modes they are created with,
-//! and the warning for a secret that other users can read.
+//! The files that hold secrets, the log, a recording or a cluster database: the modes they
+//! are created with, and the warning for a secret that other users can read.
 
 #![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
@@ -9,6 +9,9 @@ use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::process::Command;
 
+use orewyn::instance::Service;
+
+use crate::cluster::service::{cluster, service_config, start_game};
 use crate::common::plugins::{config_text, stage};
 
 const WARNING: &str = "a file that holds a secret is readable by other users";
@@ -106,32 +109,70 @@ fn a_config_without_a_secret_may_be_readable() {
     assert!(!printed.contains(WARNING), "{printed}");
 }
 
-#[test]
-fn a_start_warns_of_the_keys_of_a_cluster_on_an_instance() {
+/// Every file of the database `name` in `dir`, the WAL files included.
+fn database_modes(dir: &Path, name: &str) -> Vec<u32> {
+    ["", "-wal", "-shm"]
+        .map(|end| mode(&dir.join(format!("{name}{end}"))))
+        .to_vec()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cluster_database_is_for_the_instance_user_only() {
     let dir = tempfile::tempdir().unwrap();
-    let certificates = dir.path().join("cluster-certs");
-    std::fs::create_dir(&certificates).unwrap();
-    write(
-        &dir.path().join("orewyn.toml"),
-        "mode = \"game\"\n[cluster]\nname = \"survival\"\n",
-        0o644,
-    );
-    let warnings = |key_mode| {
-        write(&certificates.join("survival.key"), "key", key_mode);
-        orewyn(dir.path(), &["--check-plugins"])
-    };
-    let readable = warnings(0o644);
-    assert!(
-        readable
-            .lines()
-            .any(|l| l.contains(WARNING) && l.contains("survival.key")),
-        "{readable}"
-    );
-    assert!(!readable.contains("ca.key"), "{readable}");
-    // The CA's key has no place on an instance, whatever its mode.
-    write(&certificates.join("ca.key"), "key", 0o600);
-    let kept = warnings(0o600);
-    assert!(!kept.contains(WARNING), "{kept}");
+    cluster(dir.path());
+    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
+        .await
+        .unwrap();
+    let game = start_game(dir.path(), &service.local_addr().to_string()).await;
+    assert_eq!(database_modes(dir.path(), "service.db"), [0o600; 3]);
+    assert_eq!(database_modes(dir.path(), "game-1.db"), [0o600; 3]);
+    game.shutdown().await;
+    service.shutdown().await;
+}
+
+#[test]
+fn a_start_warns_of_each_cluster_key_and_database_that_others_can_read() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("certs")).unwrap();
+    let member = "[cluster]\nname = \"one\"\ncertificates = \"certs\"\n";
+    let proxy = "games = { game-1 = \"127.0.0.1:1\" }\n";
+    for (role, more, database) in [
+        ("game", "", Some("outbox.db")),
+        ("service", "", Some("service.db")),
+        ("proxy", proxy, None),
+    ] {
+        let config = format!("mode = \"{role}\"\n{member}{more}");
+        write(&dir.path().join("orewyn.toml"), &config, 0o644);
+        let secrets = ["certs/one.key", "certs/ca.key"]
+            .into_iter()
+            .chain(database);
+        for (file_mode, warned) in [(0o644, true), (0o640, false)] {
+            for file in secrets.clone() {
+                write(&dir.path().join(file), "secret", file_mode);
+            }
+            let printed = orewyn(dir.path(), &["--check-plugins"]);
+            for file in secrets.clone() {
+                let named = printed
+                    .lines()
+                    .any(|l| l.contains(WARNING) && l.contains(file));
+                assert_eq!(named, warned, "{role} {file}: {printed}");
+            }
+        }
+    }
+}
+
+/// The CA's key has no place on an instance, whatever its mode.
+#[test]
+fn a_start_warns_of_a_ca_key_on_an_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("certs")).unwrap();
+    let config = "mode = \"game\"\n[cluster]\nname = \"one\"\ncertificates = \"certs\"\n";
+    write(&dir.path().join("orewyn.toml"), config, 0o644);
+    let printed = || orewyn(dir.path(), &["--check-plugins"]);
+    let without = printed();
+    assert!(!without.contains("ca.key"), "{without}");
+    write(&dir.path().join("certs/ca.key"), "key", 0o600);
+    let kept = printed();
     assert!(
         kept.lines()
             .any(|l| l.contains("the key of the cluster CA") && l.contains("ca.key")),

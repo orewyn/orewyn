@@ -148,9 +148,14 @@ async fn a_missing_secret_stops_the_start_and_says_what_to_set() {
 
 /// A connection from another loopback address than the clients of `connect`.
 async fn from_another_address(addr: SocketAddr) -> TcpStream {
+    from(2, addr).await
+}
+
+/// A connection from `127.0.0.<host>`.
+async fn from(host: u8, addr: SocketAddr) -> TcpStream {
     let socket = TcpSocket::new_v4().unwrap();
     socket
-        .bind((Ipv4Addr::new(127, 0, 0, 2), 0).into())
+        .bind((Ipv4Addr::new(127, 0, 0, host), 0).into())
         .unwrap();
     socket.connect(addr).await.unwrap()
 }
@@ -192,5 +197,45 @@ async fn one_address_has_only_a_share_of_the_pending_places() {
     }
     let mut again = from_another_address(addr).await;
     assert!(!closes(&mut again, Duration::from_secs(1)).await);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn at_most_sixteen_clients_are_served_at_once() {
+    const CLIENTS: usize = 16;
+    let (instance, addr) = start(&table("")).await;
+    let mut clients = Vec::new();
+    for _ in 0..CLIENTS {
+        let mut client = connect(addr).await;
+        // Its answer shows that it has its place.
+        assert_eq!(
+            client.call("server/status").await["result"]["started"],
+            true
+        );
+        clients.push(client);
+    }
+    // The handshake is answered, and then the newcomer is closed.
+    let mut over = connect(addr).await;
+    assert!(over.next().await.is_none(), "one client too many");
+    let first = &mut clients[0];
+    assert_eq!(first.call("server/status").await["result"]["started"], true);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn connections_without_the_secret_have_at_most_sixty_four_places() {
+    const PLACES: u8 = 64;
+    const SHARE: u8 = 8;
+    let (instance, addr) = start(&table("")).await;
+    let mut silent = Vec::new();
+    for n in 0..PLACES {
+        silent.push(from(2 + n / SHARE, addr).await);
+    }
+    // From an address with no place of its own, so only the total refuses it.
+    let mut over = from(2 + PLACES / SHARE, addr).await;
+    assert!(
+        closes(&mut over, Duration::from_secs(5)).await,
+        "over the total"
+    );
     instance.shutdown().await;
 }

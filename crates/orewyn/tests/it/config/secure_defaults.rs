@@ -26,6 +26,7 @@ fn the_security_defaults_are_pinned() {
             "\"https://discovery.minecraftservices.com/minecraft/client\"",
         ),
         ("session-timeout-ms", "10000"),
+        ("plugin-limits.soft-deadline-ms", "5"),
         ("plugin-limits.hard-deadline-ms", "20"),
         ("plugin-limits.memory-mib", "64"),
         ("plugin-limits.job-deadline-ms", "10000"),
@@ -34,11 +35,17 @@ fn the_security_defaults_are_pinned() {
         ("events.inspector.enabled", "false"),
         ("http.enabled", "false"),
         ("http.bind", "\"127.0.0.1\""),
+        ("http.max-connections-per-address", "16"),
+        ("rcon.enabled", "false"),
+        ("rcon.bind", "\"127.0.0.1\""),
         ("query.enabled", "false"),
         ("query.bind", "\"127.0.0.1\""),
         ("metrics.enabled", "false"),
         ("metrics.bind", "\"127.0.0.1\""),
+        ("otlp.logs", "false"),
         ("otlp.metrics", "false"),
+        ("otlp.traces", "false"),
+        ("otlp.endpoint", "\"\""),
         ("replay.record", "false"),
         ("management.enabled", "false"),
         ("management.bind", "\"127.0.0.1\""),
@@ -54,6 +61,16 @@ fn the_security_defaults_are_pinned() {
             "the default of `{key}` changed"
         );
     }
+}
+
+/// A plugin's table has no default in [`orewyn::config::default_of`], so this
+/// reads a config that names a plugin and says nothing about its limits.
+#[test]
+fn no_plugin_raises_its_limits_unless_the_admin_says_so() {
+    let text = "[plugins]\napprove-all-permissions = true\n\
+                [plugins.\"test:any\"]\nenabled = true\n";
+    let config = Config::from_toml(text).unwrap();
+    assert!(config.plugins.raised.is_empty());
 }
 
 #[test]

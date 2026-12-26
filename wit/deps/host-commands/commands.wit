@@ -24,6 +24,7 @@ interface run {
   /// `players`, `position`, `block_pos` or `rotation`; `sender`, `executor`, `world`, `place`,
   /// `level` and `console` are those of `run`. The answer comes after this call, as one
   /// message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
-  /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`.
+  /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`. Over 128 words,
+  /// or words that match over 65536 entities and players together, the answer is an `error`.
   resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, console: u32, tag: u32) -> result<_, string>;
 }

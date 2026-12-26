@@ -153,3 +153,30 @@ async fn a_plugin_reaches_only_the_hosts_it_may_and_a_replay_sends_nothing() {
         .unwrap();
     assert_eq!(outcome.divergence, None);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_plugin_has_at_most_eight_requests_open() {
+    let (address, service) = service().await;
+    let dir = common::packages::package_of("orewyn_test_fetch");
+    let mut config = config(&dir, "");
+    let hosts = Hosts {
+        public: std::collections::BTreeSet::default(),
+        private: [address.to_string()].into(),
+    };
+    config.plugins.hosts.insert("test:fetch".to_owned(), hosts);
+    let instance = Instance::start(&config).await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+
+    // `/slow` is not answered, so each request stays open.
+    for _ in 0..8 {
+        run(&mut ann, &format!("get http://{address}/slow")).await;
+    }
+    ask(
+        &mut ann,
+        &format!("get http://{address}/slow"),
+        "a plugin has at most 8 HTTP requests open",
+    )
+    .await;
+    instance.shutdown().await;
+    service.abort();
+}
