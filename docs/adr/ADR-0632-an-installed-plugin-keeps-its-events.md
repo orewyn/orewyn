@@ -1,4 +1,4 @@
-# ADR-0629. An installed plugin keeps its events
+# ADR-0632. An installed plugin keeps its events
 
 ## Context
 
