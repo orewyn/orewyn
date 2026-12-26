@@ -56,13 +56,6 @@ pub(crate) const fn f2i(v: f32) -> i32 {
     v as i32
 }
 
-/// `(long) float`: toward zero, saturating, NaN as 0.
-#[expect(clippy::cast_possible_truncation, reason = "Java saturates")]
-#[inline]
-pub(crate) const fn f2l(v: f32) -> i64 {
-    v as i64
-}
-
 /// `(int) double`: toward zero, saturating, NaN as 0.
 #[expect(clippy::cast_possible_truncation, reason = "Java saturates")]
 #[inline]

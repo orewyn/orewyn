@@ -73,9 +73,9 @@ async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
     let dir = plugins::stage(&[("orewyn_test_worlds", &[mover])]);
     // Only a world with a generator has a sky for weather. It is flat and narrow,
     // as a login waits while the kernel makes the arena's chunks.
-    let flat_arena = "[worlds.\"orewyn:arena\"]\ngenerator = \"vanilla:overworld\"\n\
+    let flat_arena = "[worlds.\"orewyn:arena\"]\ngenerator = \"orewyn:flat\"\n\
          lighting = \"vanilla:lighting\"\npreset = \"flat\"\nbiome = \"minecraft:plains\"\n\
-         flat = { layers = [\"3*minecraft:stone\"], structure-sets = [] }\n";
+         flat = { layers = [\"3*minecraft:stone\"] }\n";
     let config = TWO_WORLDS
         .replace("[worlds.\"orewyn:arena\"]\n", flat_arena)
         .replace("[worlds]\n", "[worlds]\nview-distance = 2\n");
@@ -106,9 +106,9 @@ pub(crate) async fn flat(biome: &str) -> Instance {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
-         generator = \"vanilla:overworld\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, -60.0, 0.5]\n\
+         generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, -60.0, 0.5]\n\
          preset = \"flat\"\nbiome = \"{biome}\"\n[worlds.\"orewyn:world\".flat]\n\
-         layers = [\"minecraft:bedrock\", \"3*minecraft:stone\"]\nstructure-sets = []\n"
+         layers = [\"minecraft:bedrock\", \"3*minecraft:stone\"]\n"
     );
     let config = Config::from_toml(&text).expect("test config");
     Instance::start(&config).await.expect("instance starts")

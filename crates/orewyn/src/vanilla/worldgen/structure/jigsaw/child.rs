@@ -10,7 +10,6 @@ use super::space::Free;
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 use crate::vanilla::worldgen::structure::geom::{BBox, Rotation, add, sub};
-use crate::vanilla::worldgen::structure::heights::Surface;
 use crate::vanilla::worldgen::structure::pool::{Element, ElementKind};
 use crate::vanilla::worldgen::structure::template::Jigsaw;
 
@@ -169,7 +168,7 @@ impl Assembly<'_> {
             return h;
         }
         let [x, _, z] = source.jigsaw.pos;
-        let h = self.ground.first_free(x, z, Surface::World);
+        let h = self.ground.first_free(x, z);
         source.base_height = Some(h);
         h
     }

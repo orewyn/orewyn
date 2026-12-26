@@ -15,7 +15,7 @@ A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecra
 
 ## The End (0.1.2)
 
-`vanilla:end` fills `minecraft:the_end` with the noise settings `end`. Its biomes come from the distance to the middle and the island density, not from climate ([ADR 0209](../adr/0209-the-end-biome-source-and-the-dragon-fight.md)). The terrain, biomes, features (spikes, chorus plants, small islands, gateways) and light match vanilla. Each spike carries its [end crystal](#end-crystals). The dragon fight is 0.3.6.
+The core generates no End terrain: a generator plugin such as `fallow:world-gen` does ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). Each obsidian spike carries its [end crystal](#end-crystals). The dragon fight is 0.3.6.
 
 ## Engine contracts for worlds (0.1.0)
 
@@ -23,7 +23,7 @@ One exclusive engine contract, routed by world ([ADR 0107](../adr/0107-the-world
 
 | Contract | What it does | First-party provider |
 |---|---|---|
-| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `orewyn:flat`, `vanilla:overworld`, `test:flat` |
+| `orewyn:world-gen/api` | `statuses`, `generate`, `spawn`, `dimension-types` | `orewyn:flat`, `fallow:world-gen`, `test:flat` |
 
 A world names its generator, storage and lighting in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are built in ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)): the storages implement the trait `orewyn::model::world_storage::WorldStorage` ([ADR i1174](../adr/i1174-world-storage-lives-in-the-instance.md)), and `vanilla:lighting` implements `orewyn::model::lighting::Lighting` ([ADR i1178](../adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)). The chunks of a WebAssembly generator travel as bytes in the formats of `orewyn_shared::world::codec`; a native generator implements the trait in `orewyn_shared::world::provider` and skips the bytes.
 
@@ -234,7 +234,7 @@ The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142
 
 ## Blending with old chunks ([ADR i0422](../adr/i0422-blending-with-old-chunks.md))
 
-The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. `vanilla:overworld` reads those chunks through `OldChunks::old_chunk` and blends the new terrain within 7 chunks of them, as vanilla does: the surface and the density follow the old terrain, old biomes reach a little into new chunks, and carvers keep away from old blocks. Old chunks are never generated again. A chunk that the old version left half made keeps its terrain, gets the features it never had, and its fluids and leaves next to new terrain are ticked. The surface heights of old chunks are saved in their `blending_data`, so digging the edge of an old chunk does not change how later chunks meet it.
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. A generator plugin reads those chunks through `OldChunks::old_chunk` to blend new terrain with them. Old chunks are never generated again, and the surface heights of old chunks are saved in their `blending_data` ([ADR i0422](../adr/i0422-blending-with-old-chunks.md)).
 
 Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); the upgrade foundation, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
 
@@ -254,7 +254,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 #### Numbers
 
-441 finished chunks of `vanilla:overworld` (seed 1, lit), the same chunks in both formats, release build, on a 4 core virtual machine that was busy with other work, three runs:
+441 finished chunks of the vanilla overworld (seed 1, lit), the same chunks in both formats, release build, on a 4 core virtual machine that was busy with other work, three runs:
 
 | | `vanilla:anvil` | `polar:storage` |
 |---|---|---|
@@ -268,18 +268,9 @@ The Anvil save compresses each chunk with zlib and syncs the region file after e
 ## World rules
 
 Game rules, weather, sleeping and the world border: [world-rules.md](world-rules.md).
-## Structures (0.1.5, in progress)
+## Structures
 
-`vanilla:overworld`, `vanilla:nether` and `vanilla:end` place vanilla's structures for the seed. Every vanilla structure type builds its blocks. What a world with structures does today:
-
-1. **Starts.** `orewyn::vanilla::worldgen::structure::WorldStructures` answers which structures start in a chunk: the placements of all structure sets (random spread, concentric rings, exclusion zones, frequency reducers), the weighted choice within a set, the generation point of each type and the biome test there. A dimension tries only the sets that have a biome it can give ([ADR 0350](../adr/0350-structure-starts-in-the-nether-and-the-end.md)). Jigsaw structures, bastion remnants among them, are assembled into pieces; mineshafts have piece boxes ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
-2. **Terrain adaptation.** The starts up to 8 chunks away that reach a chunk shape its noise step (`beard_thin`, `beard_box`, `bury`, `encapsulate`).
-3. **Chunk data.** `structures.starts` and `structures.References` are written for jigsaw structures, fortresses, nether fossils, woodland mansions, end cities, temples, swamp huts, igloos and ruined portals ([ADR 0420](../adr/0420-what-a-saved-fortress-piece-says.md), [ADR 0168](../adr/0168-structure-data-in-chunks-and-the-lookup.md)).
-4. **Lookup.** `WorldStructures::nearest` is vanilla's `/locate` search. It asks each candidate chunk only whether the structure can start there, and rules most chunks out by their climate without a terrain height ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)). Plugins call it through `host:structures/query`: the search runs on a thread of its own and the answer arrives in a later tick ([ADR 0390](../adr/0390-structure-searches-run-beside-the-tick.md)). `host:images/render` draws a picture of the loaded chunks on a thread of its own in the same way ([ADR 0660](../adr/0660-plugins-render-pictures-beside-the-tick.md)).
-
-Decoration calls each start's pieces at their generation step, before that step's features, through one piece interface ([ADR 0330](../adr/0330-one-piece-interface-for-all-structures.md)). Jigsaw pieces place their templates with the same placement as the template features ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)). Woodland mansions and end cities are one template piece for each room, wall or tower, with vanilla's shape updates ([ADR 0430](../adr/0430-template-pieces-and-their-shape-updates.md)). Igloos and ruined portals are such pieces too, moved, weathered and overgrown by their type ([ADR 0451](../adr/0451-template-types-move-weather-and-grow-their-piece.md)). The height that a temple, a hut or an igloo settles on is kept in the chunks it meets ([ADR 0452](../adr/0452-a-piece-keeps-its-settled-height-in-the-chunks.md)). The witch and the cat of a swamp hut are dropped, as milestone 0.1.5 decides.
-
-The `structures` world key turns all of it off ([worlds guide](../guides/worlds.md#configure-worlds)). Strongholds and mineshafts place their blocks, loot chests and spawners and save their pieces ([ADR 0410](../adr/0410-strongholds-and-mineshafts.md)); a mineshaft's chest minecarts are spawned with their loot table and seed ([ADR i0762](../adr/i0762-mineshaft-chest-minecarts.md)). Woodland mansions and end cities do the same; an end city ship hangs the item frame with its elytra ([ADR i0193](../adr/i0193-one-list-of-structure-entities.md)). The armour stands of structure templates, which only a taiga village armoury has, are placed with their pose and equipment ([ADR i0882](../adr/i0882-template-armour-stands.md)); the mobs of templates and the mobs they spawn (evokers, vindicators, allays, shulkers) are not spawned. Ocean monuments, ocean ruins, shipwrecks and buried treasure place their blocks too, without their elder guardians and drowned ([ADR 0440](../adr/0440-the-ocean-structures.md)).
+The core places no structures in terrain: the generator plugin does, and answers `/locate structure` and `host:structures/query` through `orewyn:world-gen/api` ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). The core keeps jigsaw assembly and template placement for `/place jigsaw`, `/place template` and jigsaw blocks ([ADR 0331](../adr/0331-one-template-placement-for-features-and-structures.md)).
 
 ## Sharding
 

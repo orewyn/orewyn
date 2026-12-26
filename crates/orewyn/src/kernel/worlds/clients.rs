@@ -40,6 +40,8 @@ pub struct ClientRow {
     /// Health, food, experience, effects and attributes, as of the start of
     /// this tick.
     pub vitals: Vitals,
+    /// Where the player respawns, if not at the world's spawn, as of the start of this tick.
+    pub respawn: Option<crate::model::RespawnPoint>,
     /// The counters, shared with the tick that counts them.
     pub statistics: Shared<Statistics>,
     /// The advancements, when this instance has them.
@@ -84,6 +86,8 @@ pub enum ClientOp {
     Sound(SoundSource, NamedSound),
     /// Change the player's body.
     Body(BodyChange),
+    /// Put the player to sleep, wake it or set its respawn point.
+    Rest(crate::kernel::RestChange),
     /// Set a statistic, or add to it.
     Statistic {
         /// What it counts.

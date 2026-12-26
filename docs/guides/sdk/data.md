@@ -167,7 +167,7 @@ fn found(ctx: &mut Ctx, reply: &Pathed) {
 
 ## Find structures
 
-`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `vanilla:overworld`, `vanilla:nether` or `vanilla:end` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
+`ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR 0390](../../adr/0390-structure-searches-run-beside-the-tick.md)).
 
 ```rust
 use orewyn::prelude::*;

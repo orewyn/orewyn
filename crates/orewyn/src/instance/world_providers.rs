@@ -91,6 +91,7 @@ pub(crate) fn chunked(
     let mut order: Vec<_> = config.worlds.worlds.iter().filter(|w| loads(w)).collect();
     order.sort_by_key(|w| w.dimension != DimensionType::OVERWORLD);
     for w in order {
+        kept::check_named(w, p)?;
         let (world, spawn) = one_world(&shared, p, w, &mut out.generators, replay)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
@@ -176,7 +177,7 @@ fn one_world(
         None => Ok(crate::model::world_storage::WorldMeta::default()),
     }
     .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
-    let w = &*kept::as_stored(config, w, &providers, &meta, p)?;
+    kept::check_stored(config, w, &providers, &meta)?;
     providers.generator = w.generator.as_deref().map(|id| generator(p, wasm, id));
     let recorded = replay.and_then(|seeds| seeds.get(&w.id).copied());
     let seed = recorded.unwrap_or_else(|| world_seed(&w.id, &w.seed, meta.seed));

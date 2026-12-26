@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::sleep::Sleepers;
 
 use crate::model::GameMode;
+use crate::plugin::Part;
 
 use super::Asleep;
 use crate::kernel::events::wire::WakeReason;
@@ -41,7 +42,10 @@ impl State {
                 self.get_up(player, WakeReason::Hurt);
             }
         }
-        self.count_sleepers();
+        // Without `vanilla:sleep` a plugin counts its sleepers and ends the night.
+        if self.cfg.parts.on(Part::Sleep) {
+            self.count_sleepers();
+        }
     }
 
     /// Why a sleeper cannot stay in its bed, if it cannot.
@@ -57,10 +61,11 @@ impl State {
         if moved || self.members.get(&player) != Some(&asleep.world) {
             return Some(WakeReason::Moved);
         }
-        let day = self
-            .chunks
-            .get(&asleep.world)
-            .is_some_and(|c| c.sky_darken() < DARK);
+        let day = self.cfg.parts.on(Part::Sleep)
+            && self
+                .chunks
+                .get(&asleep.world)
+                .is_some_and(|c| c.sky_darken() < DARK);
         if day {
             return Some(WakeReason::Day);
         }

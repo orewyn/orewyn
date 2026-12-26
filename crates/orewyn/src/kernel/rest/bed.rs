@@ -63,16 +63,12 @@ impl State {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
-        // Without `vanilla:daylight` a bed is a block that does nothing.
-        if !self.cfg.parts.on(crate::plugin::Part::Daylight) || !self.is_bed(&world, clicked) {
+        // Without `vanilla:sleep` a bed is a block that does nothing.
+        if !self.cfg.parts.on(crate::plugin::Part::Sleep) || !self.is_bed(&world, clicked) {
             return false;
         }
-        let Some(facing) = self.facing_at(&world, clicked) else {
+        let Some((head, facing)) = self.bed_head(&world, clicked) else {
             return true;
-        };
-        let head = match self.property_at(&world, clicked, "part").as_deref() {
-            Some("foot") => facing.from(clicked),
-            _ => clicked,
         };
         let dimension = self.chunks.get(&world).map(WorldChunks::dimension);
         if matches!(dimension, Some(d) if d == Dimension::NETHER || d == Dimension::END) {
@@ -114,12 +110,7 @@ impl State {
         world: &str,
         head: Pos,
     ) -> Result<(), &'static str> {
-        if self
-            .rest
-            .asleep
-            .values()
-            .any(|a| a.world == world && a.bed == head)
-        {
+        if self.rest.is_taken(world, head) {
             return Err("block.minecraft.bed.occupied");
         }
         let facing = self.facing_at(world, head).unwrap_or(Side::North);
@@ -194,6 +185,16 @@ impl State {
         })
     }
 
+    /// The head of the bed that has a half at `pos`, and the way it faces.
+    pub(super) fn bed_head(&self, world: &str, pos: Pos) -> Option<(Pos, Side)> {
+        let facing = self.facing_at(world, pos)?;
+        let head = match self.property_at(world, pos, "part").as_deref() {
+            Some("foot") => facing.from(pos),
+            _ => pos,
+        };
+        Some((head, facing))
+    }
+
     pub(super) fn sleep(&mut self, player: EntityId, world: &str, head: Pos) {
         let facing = self.facing_at(world, head).unwrap_or(Side::North);
         let asleep = Asleep {
@@ -208,9 +209,7 @@ impl State {
         self.body(player).stance.sleeping = Some(head);
         self.resend_stance(player);
         if let Some(old) = self.parts.positions.get(&player).copied() {
-            let [x, y, z] = head.map(f64::from);
-            let lying = [x + 0.5, y + LYING, z + 0.5];
-            self.set_position(player, old.moved(Some(lying), None));
+            self.set_position(player, old.moved(Some(lying(head)), None));
         }
         if let Some(statistics) = self.statistics.get(&player) {
             statistics.lock().reset(
@@ -227,6 +226,12 @@ impl State {
         self.custom(player, slept, 1);
         self.deed(player, || Deed::SleptInBed);
     }
+}
+
+/// Where a sleeper lies in the bed whose head is at `head`.
+pub(super) fn lying(head: Pos) -> [f64; 3] {
+    let [x, y, z] = head.map(f64::from);
+    [x + 0.5, y + LYING, z + 0.5]
 }
 
 /// Vanilla's reach of a bed: three blocks across and two up or down.

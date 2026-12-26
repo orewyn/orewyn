@@ -34,7 +34,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
         let generator = own.map(|(_, g, _)| g).or(plan.generator.as_ref());
         let flat = plan.arena && own.is_none();
         if flat {
-            out.push_str("generator = \"vanilla:overworld\"\npreset = \"flat\"\n");
+            out.push_str("generator = \"orewyn:flat\"\n");
         } else if let Some(g) = generator {
             let _ = writeln!(out, "generator = {g:?}");
         }
@@ -50,8 +50,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             // A table of the world, so it comes after its keys. The floor's top is at y = 63.
             let _ = writeln!(
                 out,
-                "[worlds.{w:?}.flat]\nlayers = [\"minecraft:bedrock\", \"127*minecraft:stone\"]\n\
-                 structure-sets = []"
+                "[worlds.{w:?}.flat]\nlayers = [\"minecraft:bedrock\", \"127*minecraft:stone\"]"
             );
         }
     }

@@ -405,6 +405,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-napper"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-paths"
 version = "0.0.2"
 dependencies = [
@@ -564,13 +571,6 @@ version = "0.0.2"
 dependencies = [
  "orewyn-sdk",
  "orewyn-shared",
-]
-
-[[package]]
-name = "orewyn-test-structures"
-version = "0.0.2"
-dependencies = [
- "orewyn-sdk",
 ]
 
 [[package]]

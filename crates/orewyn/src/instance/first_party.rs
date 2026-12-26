@@ -6,10 +6,7 @@ use std::sync::Arc;
 
 use crate::config::{Config, FLAT_GENERATOR};
 use crate::flat::FlatGenerator;
-use crate::plugin::{Part, PluginId, Toggles};
 use crate::storage::anvil::RegionFormat;
-use crate::vanilla::worldgen::provider::VanillaGenerator;
-use crate::vanilla::worldgen::stem::Stem;
 use anyhow::Context as _;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 
@@ -36,7 +33,7 @@ pub(crate) fn add(
     p.blocks
         .push(Arc::new(block_behaviour::vanilla(config, blocks, biomes)?));
     physics(p, config, blocks)?;
-    worldgen(p, config, blocks, biomes)?;
+    worldgen(p, blocks, biomes);
     let wants = config
         .worlds
         .worlds
@@ -62,55 +59,11 @@ pub(crate) fn add(
     Ok(())
 }
 
-/// The flat generator of the core, and the vanilla generators that worlds name in `generator`.
-fn worldgen(
-    p: &mut WorldProviders,
-    config: &Config,
-    blocks: &Arc<BlockRegistry>,
-    biomes: &BiomeRegistry,
-) -> anyhow::Result<()> {
-    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
+/// The generator of the core.
+fn worldgen(p: &mut WorldProviders, blocks: &Arc<BlockRegistry>, biomes: &BiomeRegistry) {
     p.generators
         .entry(FLAT_GENERATOR.to_owned())
         .or_insert_with(|| Arc::new(FlatGenerator::new(Arc::clone(blocks), biomes.clone())));
-    for stem in Stem::ALL {
-        let named = config
-            .worlds
-            .worlds
-            .iter()
-            .find(|w| w.generator.as_deref() == Some(stem.id));
-        // The fallback world may hold a vanilla overworld already.
-        let kept = config.worlds.fallback && stem.id == Stem::OVERWORLD.id;
-        let world = match named {
-            Some(world) => world,
-            None if kept && enabled(&toggles, stem.id)? => &config.worlds.worlds[0],
-            None => continue,
-        };
-        if p.generators.contains_key(stem.id) {
-            continue;
-        }
-        anyhow::ensure!(
-            enabled(&toggles, stem.id)?,
-            "world `{}` has `generator = \"{}\"`, which `[plugins]` turns off",
-            world.id,
-            stem.id
-        );
-        let dir = config.data_dir.join(crate::version::VERSION_NAME);
-        let made = VanillaGenerator::for_stem(stem, dir, Arc::clone(blocks), biomes.clone())
-            .saving_structures(crate::storage::anvil::structures_opaque)
-            .saving_block_entities(crate::storage::anvil::block_entity_nbt)
-            .placing_entities(crate::storage::anvil::placed_entity)
-            .placing_mobs(crate::storage::anvil::saved_mob);
-        p.generators.insert(stem.id.to_owned(), Arc::new(made));
-    }
-    Ok(())
-}
-
-/// Whether the config leaves the vanilla generator `id` on. `vanilla:worldgen` is the parent
-/// of all of them ([ADR 0137](../../../docs/adr/0137-the-vanilla-worldgen-parent-id.md)).
-fn enabled(toggles: &Toggles, id: &str) -> anyhow::Result<bool> {
-    let id: PluginId = id.parse()?;
-    Ok(toggles.enabled_in(&id, &Part::Worldgen.id().parse()?))
 }
 
 /// The first-party storage providers that worlds name in `storage`.
