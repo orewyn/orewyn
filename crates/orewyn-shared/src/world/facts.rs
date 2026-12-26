@@ -1,9 +1,9 @@
-//! The fixed facts of blocks and items that `host:registry` answers with. The answers never
+//! The fixed facts of blocks, items and biomes that `host:registry` answers with. The answers never
 //! change while an instance runs.
 
 use crate::world::prelude::*;
 
-/// Facts and tags of the blocks and items of the running version. Texts are the `key=value`
+/// Facts and tags of the blocks, items and biomes of the running version. Texts are the `key=value`
 /// lines that the contract documents.
 pub trait Facts: Send + Sync + core::fmt::Debug {
     /// Reads the data now, so that no tick waits for it.
@@ -54,4 +54,25 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     ///
     /// When the block has no such property, or the property no such value.
     fn with_property(&self, state: u32, property: &str, value: &str) -> Result<u32, String>;
+
+    /// The ID of a biome; the `minecraft:` namespace may be left out.
+    ///
+    /// # Errors
+    ///
+    /// When the registry has no such biome.
+    fn biome_id(&self, name: &str) -> Result<u32, String>;
+
+    /// The name of a biome ID.
+    ///
+    /// # Errors
+    ///
+    /// When the registry has no such ID.
+    fn biome_name(&self, id: u32) -> Result<String, String>;
+
+    /// The climate of a biome ID.
+    ///
+    /// # Errors
+    ///
+    /// When the registry has no such ID, or the data has no climate for it.
+    fn biome_climate(&self, id: u32) -> Result<String, String>;
 }
