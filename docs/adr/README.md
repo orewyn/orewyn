@@ -4,7 +4,7 @@ An ADR records one decision.
 
 ## Rules
 
-- A record on main is immutable. Never edit, rename or delete it, not even to mark it as replaced or to fix a link. `cargo xtask check` refuses it.
+- A record on main is immutable. Never edit, rename or delete it, not even to mark it as replaced or to fix a link. `cargo xtask check` refuses it. The one exception: when two records on main have the same number, the one merged later is renamed to a free number and nothing else in it changes ([ADR-0622](ADR-0622-a-record-with-a-clashing-number-is-renumbered.md)).
 - To change a decision, write a new ADR that states the new decision. Where two records differ, the one that was merged later holds.
 - State the decision, not its story: no history, dates, measurements, plans or lists of changed files.
 - Context is what forces the decision. Decision is what we do. Consequences are the limits and trade-offs that a reader must know; leave the section out if there are none.

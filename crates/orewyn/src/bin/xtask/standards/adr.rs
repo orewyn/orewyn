@@ -3,7 +3,8 @@
 //! `.TEMPLATE.md` and `README.md` are not ADRs.
 //!
 //! An ADR on main never changes ([the ADR rules](../../../docs/adr/README.md)):
-//! once main has `README.md`, editing, renaming or deleting one is refused.
+//! once main has `README.md`, editing, renaming or deleting one is refused. A
+//! record whose number main has twice may be renumbered, and nothing else.
 //!
 //! "Main" means `docs/adr/` as it was where the branch left `origin/main`.
 
@@ -36,7 +37,9 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
             "--",
             "docs/adr/",
         ];
-        problems.extend(frozen_problems(&git(root, &diff)?.unwrap_or_default()));
+        let changed = git(root, &diff)?.unwrap_or_default();
+        let renumbered = renumbered(root, base, main, &names)?;
+        problems.extend(frozen_problems(&changed, &renumbered));
     }
     problems.extend(name_problems(names, main.as_ref().map(|(_, main)| main)));
     Ok(())
@@ -67,13 +70,60 @@ fn git(root: &Path, args: &[&str]) -> Result<Option<String>> {
     Ok(output.status.success().then_some(text))
 }
 
-/// The ADRs that `git diff --name-status` shows as changed or gone.
-fn frozen_problems(diff: &str) -> Vec<String> {
+/// The records of main that had a number twice and now have a free one, with
+/// the same text.
+fn renumbered(
+    root: &Path,
+    base: &str,
+    main: &BTreeSet<String>,
+    names: &[String],
+) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
+    for (old, new) in renames(main, names) {
+        let before = git(root, &["show", &format!("{base}:docs/adr/{old}")])?;
+        let after = fs::read_to_string(root.join("docs/adr").join(new))?;
+        if before.is_some_and(|text| same_but_number(&text, &after, old, new)) {
+            found.insert(old.to_owned());
+        }
+    }
+    Ok(found)
+}
+
+/// Each record of main whose number main has twice, with the new file of the
+/// same title.
+fn renames<'a>(main: &'a BTreeSet<String>, names: &'a [String]) -> Vec<(&'a str, &'a str)> {
+    let clashes = |old: &str| {
+        let number = parse(old);
+        number.is_some() && main.iter().filter(|other| parse(other) == number).count() > 1
+    };
+    main.iter()
+        .filter(|old| clashes(old) && !names.contains(old))
+        .filter_map(|old| {
+            let new = names
+                .iter()
+                .find(|new| !main.contains(*new) && new.get(8..) == old.get(8..))?;
+            Some((old.as_str(), new.as_str()))
+        })
+        .collect()
+}
+
+/// Whether `after` is `before` with only the number in the heading changed.
+fn same_but_number(before: &str, after: &str, old: &str, new: &str) -> bool {
+    match (old.get(..8), new.get(..8)) {
+        (Some(old), Some(new)) => before.replacen(old, new, 1) == after,
+        _ => false,
+    }
+}
+
+/// The ADRs that `git diff --name-status` shows as changed or gone, apart from
+/// the `renumbered` ones.
+fn frozen_problems(diff: &str, renumbered: &BTreeSet<String>) -> Vec<String> {
     diff.lines()
         .filter_map(|line| line.split_once('\t'))
         .filter(|(status, path)| {
             let name = path.strip_prefix("docs/adr/");
-            *status != "A" && name.is_some_and(|name| parse(name).is_some())
+            *status != "A"
+                && name.is_some_and(|name| parse(name).is_some() && !renumbered.contains(name))
         })
         .map(|(_, path)| {
             format!("{path}: an ADR on main never changes; write a new one (docs/adr/README.md)")
@@ -161,10 +211,36 @@ mod tests {
     }
 
     #[test]
+    fn only_a_clashing_number_is_renumbered() {
+        let set = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect();
+        let main: BTreeSet<String> = set(&["ADR-0001-a.md", "ADR-0001-b.md", "ADR-0002-c.md"]);
+        let names: Vec<String> = ["ADR-0001-a.md", "ADR-0003-b.md", "ADR-0004-c.md"]
+            .map(str::to_owned)
+            .to_vec();
+        assert_eq!(renames(&main, &names), [("ADR-0001-b.md", "ADR-0003-b.md")]);
+        let same = same_but_number(
+            "# ADR-0001. B\n",
+            "# ADR-0003. B\n",
+            "ADR-0001-b.md",
+            "ADR-0003-b.md",
+        );
+        assert!(same);
+        let edited = same_but_number(
+            "# ADR-0001. B\n",
+            "# ADR-0003. Other\n",
+            "ADR-0001-b.md",
+            "ADR-0003-b.md",
+        );
+        assert!(!edited);
+        let diff = "D\tdocs/adr/ADR-0001-b.md\nA\tdocs/adr/ADR-0003-b.md\n";
+        assert!(frozen_problems(diff, &set(&["ADR-0001-b.md"])).is_empty());
+    }
+
+    #[test]
     fn a_changed_or_deleted_adr_is_refused() {
         let diff = "M\tdocs/adr/ADR-0001-a.md\nD\tdocs/adr/ADR-0002-b.md\n\
                     A\tdocs/adr/ADR-0003-c.md\nM\tdocs/adr/README.md\n";
-        let found = frozen_problems(diff);
+        let found = frozen_problems(diff, &BTreeSet::new());
         assert_eq!(found.len(), 2, "{found:?}");
         assert!(found[0].starts_with("docs/adr/ADR-0001-a.md"), "{found:?}");
     }
