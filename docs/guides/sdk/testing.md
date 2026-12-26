@@ -34,7 +34,7 @@ A plugin call may take 250 ms in a test, where an instance stops it after `plugi
 
 ## Keep the players
 
-The worlds of a run are not saved, so the instance keeps no players, and `ctx.player_data`, `ctx.set_player_data` and `ctx.remove_player_data` answer `players are not kept`, as on such an instance. `.keep_players()` saves the default world (the first of `worlds`) with `vanilla:anvil` in a temporary folder, so the instance keeps its players ([ADR i1381](../../adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)). Values stay across `reload_at`. Each run of the scenario (without the reload, with it, and at each scope) starts with players who were never there.
+The worlds of a run are not saved, so the instance keeps no players, and `ctx.player_data`, `ctx.set_player_data` and `ctx.remove_player_data` answer `players are not kept`, as on such an instance. `.keep_players()` saves the default world (the first of `worlds`) with `vanilla:anvil` in a temporary folder, so the instance keeps its players ([ADR i1381](../../adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)). Values stay across `reload_at`. Each run of the scenario (without the reload and with it) starts with players who were never there.
 
 ```rust,ignore
 // crates/orewyn/tests/it/harness/players.rs
@@ -42,7 +42,6 @@ visits()
     .keep_players()
     // Between `set` and the reads that follow.
     .reload_at(7)
-    .at_every_declared_scope()
 ```
 
 ## Test a mob in the arena
@@ -62,7 +61,6 @@ Scenario::new()
     .console(2, "worm 8 64 0")
     // The time the worm has.
     .steps(80)
-    .at_every_declared_scope()
     .assert(|view| {
         let way = view.entities("alice");
         assert!(
