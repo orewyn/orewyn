@@ -898,7 +898,7 @@ The instance does the rest for each command:
 | `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
 | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
 | `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
-| `<x:item>` (an item ID, without components) | `&str` or `String`, with its namespace |
+| `<x:item>` (an item ID, with any components, such as `stick[max_stack_size=1]`) | `&str` or `String`, the ID with its namespace |
 | `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
@@ -912,6 +912,18 @@ The instance does the rest for each command:
 | `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
 | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
 | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+The values that are text become typed ones with `orewyn::values`, which needs `host:registry/read`:
+
+| Argument | Call | Gives |
+|---|---|---|
+| `<x:component>` | `ctx.parse_text` | a `Text`; `selector`, `score` and `nbt` parts are not read |
+| `<x:item>` | `ctx.parse_item` | an `Item` with its components; `!component` is not read |
+| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches` tests an `Item` |
+| `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
+| `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
+
+A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 

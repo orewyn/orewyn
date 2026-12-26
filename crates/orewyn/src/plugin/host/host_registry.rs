@@ -3,6 +3,7 @@
 //! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
 
 use crate::kernel::Worlds;
+use crate::model::command::snbt_value;
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
@@ -13,6 +14,9 @@ pub(crate) fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
+    if let ("snbt", [Value::Str(text)]) = (function, args) {
+        return snbt(text).map(Value::Bytes).map_err(failed);
+    }
     let Some(facts) = worlds.facts() else {
         return Err(failed(
             "this instance has no facts of blocks, items and biomes",
@@ -39,4 +43,15 @@ pub(crate) fn call(
         _ => return Err(bad(function)),
     }
     .map_err(failed)
+}
+
+/// The most bytes of SNBT that one call reads.
+const MAX_SNBT: usize = 32 * 1024;
+
+/// The value of the text, as `host:registry/read.snbt` gives it.
+fn snbt(text: &str) -> Result<Vec<u8>, String> {
+    if text.len() > MAX_SNBT {
+        return Err("SNBT is at most 32 KiB".to_owned());
+    }
+    snbt_value(text).ok_or_else(|| format!("not SNBT: {text}"))
 }

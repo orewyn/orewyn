@@ -1,6 +1,6 @@
 //! The kinds that vanilla's commands take besides words, numbers and targets.
 
-use crate::model::command::{ArgKind, bounds_of, is_snbt};
+use crate::model::command::{ArgKind, bounds_of, snbt_value};
 
 use super::Source;
 use super::block_arg::full_id;
@@ -97,7 +97,7 @@ impl State {
             }
             ArgKind::Quoted => CommandValue::Text(unquote(text).ok_or_else(|| not("a string"))?),
             ArgKind::Component | ArgKind::Nbt | ArgKind::NbtTag => {
-                if !is_snbt(text) {
+                if snbt_value(text).is_none() {
                     return Err(not("SNBT"));
                 }
                 CommandValue::Text(text.to_owned())
