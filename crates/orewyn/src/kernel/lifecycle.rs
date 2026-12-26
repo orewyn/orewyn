@@ -107,6 +107,9 @@ impl State {
         self.members.insert(entity, world.to_owned());
         self.play.floating.remove(&entity);
         self.fakes.forget(entity);
+        // The respawn drops the client's chunks. A world that unloads takes the last chunks
+        // with it, so the stream of chunks cannot be left to notice the move.
+        self.streams.remove(&entity);
         if let Some(inventory) = self.inventories.players.get_mut(&entity) {
             inventory.attributes.clear();
         }

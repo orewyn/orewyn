@@ -8,6 +8,7 @@ use std::path::Path;
 use crate::config::{ExternalFile, ForwardingMode};
 use crate::edge::Target;
 use crate::edge::forwarding::ForwardingSecret;
+use crate::instance::redact;
 use anyhow::Context as _;
 
 /// Wins over `forwarding.secret-file`.
@@ -28,7 +29,9 @@ pub(crate) fn secret(variable: Option<OsString>, file: &Path) -> anyhow::Result<
             file.display().to_string(),
         ),
     };
-    ForwardingSecret::new(bytes.trim_ascii()).with_context(|| {
+    let bytes = bytes.trim_ascii();
+    redact::protect(&String::from_utf8_lossy(bytes));
+    ForwardingSecret::new(bytes).with_context(|| {
         let min = ForwardingSecret::MIN_LEN;
         format!("the forwarding secret in {from} needs at least {min} bytes")
     })

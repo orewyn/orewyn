@@ -65,6 +65,10 @@ pub fn protect_config(config: &Config) {
     if let Some(secret) = config.management.as_ref().and_then(|m| m.secret.as_deref()) {
         protect(secret);
     }
+    // A SQLite URL is a path with no password, and logs name it.
+    if !config.database.url.starts_with("sqlite:") {
+        protect(&config.database.url);
+    }
 }
 
 fn secret_name(key: &str) -> bool {

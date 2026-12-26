@@ -40,6 +40,12 @@ log-level = "warn" # this plugin only, and the IDs under it
 
 `log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn::net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
 
+## Files with secrets
+
+On Unix, the `orewyn.toml` that a start or `orewyn import` creates has mode 0600, and a new log file has mode 0640. orewyn does not change the mode of a file that exists. Files that you make yourself take your umask.
+
+A start warns when every user of the machine can read a file that holds a secret: `orewyn.toml` with a password or secret in it, `forwarding.secret-file`, `management.secret-file` and `management.tls-key`. Run `chmod 600 <file>`. A file that the group can read gives no warning.
+
 ## Metrics
 
 `metrics.enabled` serves the [metrics](../reference/metrics.md) to Prometheus, and `otlp.metrics` pushes them to an OpenTelemetry collector. Both are off by default. The [telemetry guide](telemetry.md) says how to set them up and what to watch.

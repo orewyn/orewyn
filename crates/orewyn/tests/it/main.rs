@@ -203,6 +203,7 @@ mod saved_looks;
 mod saved_projectiles;
 mod saved_worlds;
 mod schematic_entities;
+mod secret_files;
 mod selectors;
 mod session_rules;
 mod shutdown;
