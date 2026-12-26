@@ -507,6 +507,96 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
+            /// The block states of one section of 16 by 16 by 16 blocks. `x`, `y` and `z` are section
+            /// positions: block positions divided by 16, rounded down. `known` is the version of the copy
+            /// that the caller holds, or 0 for none.
+            ///
+            /// The answer is empty when the section is still at `known`. Otherwise it is the version as a
+            /// little-endian `u64`, then 4096 block state IDs as little-endian `u32`, at `y * 256 + z * 16
+            /// + x` of the position in the section. A section that cannot be read (its chunk is neither
+            /// loaded nor fetched, or it is outside the height of the world) is a version of 0 and no
+            /// states. The version of a loaded section goes up each time its blocks change, and also
+            /// when its chunk is loaded again. A fetched chunk has version 0 with states.
+            #[allow(async_fn_in_trait)]
+            pub fn section(
+                target: WorldHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+                known: u64,
+            ) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:blocks/read@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "section"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: i64, arg6: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        _rt::as_i64(&known),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l4.cast(),
+                                    len6,
+                                    len6,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
             /// The biomes at positions.
             #[allow(async_fn_in_trait)]
             pub fn biomes(
@@ -35158,8 +35248,8 @@ macro_rules! __export_block_plugin_impl {
               #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
               #[doc(hidden)]
               #[allow(clippy::octal_escapes)]
-              pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21096] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe4\xa3\x01\x01A\x02\
+              pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21137] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x8d\xa4\x01\x01A\x02\
 \x01A\x94\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x0c\x02\x03\x02\x01\
@@ -35346,14 +35436,15 @@ hide-from-all\x01\x0d\x04\0\x0bshow-to-all\x01\x0d\x01@\x04\x06target\x03\x06num
 bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclear-outli\
 ne\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
 r-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entities/writ\
-e@0.1.0\x05\x17\x01B\x17\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
+e@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
 y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\
 \x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06\
-target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\
-\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01\
-@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\
-\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\
-\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\
+target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x01@\x05\x06target\x01\
+\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\
+\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x0a\x01\
+@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\
+\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\
+\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\
 \x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cw\
 orld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07up\
 dates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\
@@ -35665,8 +35756,8 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20781] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x89\xa1\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20822] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb2\xa1\x01\x01A\x02\
 \x01A\x8c\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x0c\x02\x03\x02\x01\
@@ -35853,14 +35944,15 @@ hide-from-all\x01\x0d\x04\0\x0bshow-to-all\x01\x0d\x01@\x04\x06target\x03\x06num
 bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclear-outli\
 ne\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
 r-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entities/writ\
-e@0.1.0\x05\x17\x01B\x17\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
+e@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
 y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\
 \x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06\
-target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biomes\x01\x08\
-\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x09\x01\
-@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05light\x01\
-\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0b\
-\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fetch\x01\x0d\
+target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x01@\x05\x06target\x01\
+\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\
+\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x0a\x01\
+@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\
+\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\
+\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\
 \x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cw\
 orld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07up\
 dates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\

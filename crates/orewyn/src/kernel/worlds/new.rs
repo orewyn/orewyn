@@ -20,6 +20,7 @@ impl Worlds {
             queue: Mutex::default(),
             folders: settings::Folders::default(),
             chunks: RwLock::default(),
+            versions: RwLock::default(),
             fetched: RwLock::default(),
             registry: RwLock::default(),
             loot: RwLock::default(),

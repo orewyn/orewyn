@@ -7,6 +7,28 @@ use super::{PalettedContainer, WireView};
 use crate::world::bits::unpack;
 
 impl PalettedContainer {
+    /// All 4096 entries of a block container at once, which costs less than a [`Self::get`]
+    /// for each.
+    #[must_use]
+    pub fn values(&self) -> [u32; 4096] {
+        let mut entries = [0u32; 4096];
+        match self.wire() {
+            WireView::Single(v) => entries.fill(v),
+            WireView::Indirect {
+                bits,
+                palette,
+                words,
+            } => {
+                unpack(bits, words, &mut entries);
+                for entry in &mut entries {
+                    *entry = palette.get(*entry as usize).copied().unwrap_or(0);
+                }
+            }
+            WireView::Direct { bits, words } => unpack(bits, words, &mut entries),
+        }
+        entries
+    }
+
     /// The values in the order of the first entry that holds each, and for each entry the
     /// position of its value in that list: the form that vanilla writes to disk.
     #[must_use]
