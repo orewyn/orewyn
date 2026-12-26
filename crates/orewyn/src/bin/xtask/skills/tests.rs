@@ -133,6 +133,19 @@ fn a_changed_source_fails_until_accepted() {
 }
 
 #[test]
+fn accept_solves_a_merge_conflict_in_the_fingerprints() {
+    let root = temp("conflict");
+    let skill = skill_in(&root, "orewyn-demo", GOOD);
+    fs::write(root.join("src.txt"), "one").unwrap_or_default();
+    let conflicted = "sources = [\"src.txt\"]\n\n[fingerprint]\n<<<<<<< HEAD\n\"src.txt\" = \"a\"\n=======\n\"src.txt\" = \"b\"\n>>>>>>> main\n";
+    fs::write(skill.dir.join("sources.toml"), conflicted).unwrap_or_default();
+    fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
+    let mut problems = Vec::new();
+    fingerprint::check(&root, &skill, &mut problems);
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
+#[test]
 fn front_matter_and_globs_read_what_they_should() {
     assert_eq!(
         front_matter(GOOD).map(|f| f.0),

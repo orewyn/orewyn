@@ -53,12 +53,51 @@ fn git(root: &Path) -> Command {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write as _;
+    use std::process::Stdio;
+
     use super::*;
 
     #[test]
     fn a_checkout_without_the_hooks_path_needs_the_hooks() {
         assert!(needs_install(true, ""));
         assert!(needs_install(true, ".git/hooks"));
+    }
+
+    /// The exit code of the test guard for a shell line.
+    fn guard(line: &str) -> Option<i32> {
+        let mut child = Command::new("sh")
+            .arg(workspace_root().join(".claude/test-guard.sh"))
+            .stdin(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        let call = serde_json::json!({"tool_input": {"command": line}});
+        child
+            .stdin
+            .take()?
+            .write_all(call.to_string().as_bytes())
+            .ok()?;
+        child.wait().ok()?.code()
+    }
+
+    #[test]
+    fn the_guard_lets_an_agent_run_only_lints_and_named_tests() {
+        for line in [
+            "cargo xtask check --changed --fast",
+            "cargo nextest run -p orewyn --all-features --test it a_new_test",
+            "OREWYN_FULL_CHECK=1 cargo xtask check",
+        ] {
+            assert_eq!(guard(line), Some(0), "{line}");
+        }
+        for line in [
+            "cargo xtask check --changed",
+            "cd x && timeout 600 cargo xtask check --changed > log 2>&1",
+            "cargo nextest run -p orewyn",
+            "cargo test --workspace",
+        ] {
+            assert_eq!(guard(line), Some(2), "{line}");
+        }
     }
 
     #[test]
