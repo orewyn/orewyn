@@ -116,18 +116,21 @@ fn build(root: &Path, name: &str) -> Result<()> {
 }
 
 /// A plugin with its own WIT needs generated bindings: `cargo orewyn build` makes them
-/// and the package.
+/// and the package. It gets a target folder of its own: the bindings are an input of the SDK,
+/// so in a shared folder cargo would compile the SDK and every plugin again on each run.
 fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()> {
     eprintln!("plugin: {name}");
     cargo_orewyn::build(&workspace_root())?;
     let cargo_orewyn = workspace_root().join("target/debug/cargo-orewyn");
+    let target = root.join("target/with-wit").join(name);
     let status = deny_warnings(&mut Command::new(cargo_orewyn))
         .current_dir(dir)
+        .env("CARGO_TARGET_DIR", &target)
         .args(["orewyn", "build", "--release"])
         .status()
         .with_context(|| format!("building {name}"))?;
     ensure!(status.success(), "plugin {name} failed to build");
-    let built = root.join("target/orewyn").join(format!("{name}.wasm"));
+    let built = target.join("orewyn").join(format!("{name}.wasm"));
     let file = format!("{}.wasm", name.replace('-', "_"));
     fs::copy(&built, out.join(file)).with_context(|| format!("copying {}", built.display()))?;
     Ok(())
