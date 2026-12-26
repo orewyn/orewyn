@@ -19,18 +19,26 @@ use common::worlds::others_until;
 /// Looks east and a little down, into the pool.
 const EAST: (f32, f32) = (-90.0, 20.0);
 
-/// The pool, with the test plugin in the place of `vanilla:fishing`.
-async fn pool() -> (Instance, Player, TestClient, plugins::Dir) {
+/// The pool, with the test plugin in the place of `vanilla:fishing`. Ann is an operator, so
+/// the commands she repeats while waiting are not spam.
+async fn pool() -> (
+    Instance,
+    Player,
+    TestClient,
+    plugins::Dir,
+    common::lists::Lists,
+) {
     let dir = plugins::package_of("orewyn_test_fishing").toggle("vanilla:fishing", false);
     let physics = "physics = \"vanilla:physics\"\ngenerator";
     let extra = world("survival", 0.5, None).replace("generator", physics);
-    let config = plugins::config(&dir, &extra);
+    let lists = common::lists::Lists::new("run-fishing");
+    let config = plugins::config(&dir, &format!("{}{extra}", lists.toml()));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .unwrap();
     let (instance, ann, bob) = Box::pin(pool_on(instance)).await;
-    (instance, ann, bob, dir)
+    (instance, ann, bob, dir, lists)
 }
 
 /// Runs `command` as Ann until she is told each of `wanted`.
@@ -54,7 +62,7 @@ fn biting(seen: &[Other]) -> bool {
 
 #[tokio::test]
 async fn a_plugin_runs_fishing() {
-    let (instance, mut ann, mut bob, _dir) = pool().await;
+    let (instance, mut ann, mut bob, _dir, _lists) = pool().await;
     told(&mut ann, "line", &["line none", "cast 0 removed 0"]).await;
     use_rod(&mut ann, EAST, 1).await;
     let settled = "line lure=3 luck=0 wet=true still=true biting=false";
