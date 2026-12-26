@@ -116,7 +116,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Status ping | The event the edge raises when a client asks for the server list. Plugins decide the text, counts, sample and icon. |
 | Void world | A world with no chunks. |
 | Vanilla | The official game by Mojang. |
-| Default world | The world that players join. The config names it; with no `[worlds]` table it is `orewyn:world`. |
+| Default world | The world that players join. The config names it; with no `[worlds]` table it is `orewyn:world`, a flat world of `orewyn:flat`. |
 | Persistent world | A world from the config. It lives as long as the instance. |
 | Temporary world | A void world that a plugin with `host:worlds/manage` creates and unloads at run time. |
 | World copy | One copy of a world-scope plugin, in one world. It starts and ends with the world. |
