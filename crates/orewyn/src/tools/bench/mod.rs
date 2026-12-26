@@ -31,6 +31,7 @@ pub mod rng;
 pub mod runner;
 pub mod scenario;
 pub mod schedule;
+pub mod speedup;
 pub mod suite;
 pub mod swarm;
 
