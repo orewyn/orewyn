@@ -118,8 +118,11 @@ impl State {
     /// Takes what a plugin answers to a command.
     pub(crate) fn answered(&mut self, op: Op) {
         match op {
-            Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
-            Op::CommandResult(console, value) => self.console_result(console, value),
+            Op::Console {
+                plugin,
+                console,
+                said,
+            } => self.plugin_said(&plugin, console, said),
             Op::CommandSuccess(report) => self.report_success(*report),
             Op::Suggest {
                 plugin,
