@@ -12,7 +12,7 @@ use crate::plugin::host::ctx::{Caller, Ctx};
 
 pub(crate) use crate::plugin::host_contracts::{
     CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,
-    TELEMETRY, VANILLA_DATA,
+    TELEMETRY, VANILLA_DATA, VIEWS,
 };
 pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};
 
@@ -40,9 +40,15 @@ pub(crate) fn checked(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    if data.deciding && !read_only(contract, function) {
+    let read = read_only(contract, function);
+    if data.deciding && !read {
         return Err(read_only_error(contract, function));
     }
+    if contract == VIEWS {
+        return crate::plugin::host::host_views::call(worlds, data, function, args);
+    }
+    let view = read.then(|| data.reading.of(worlds, &data.caller.plugin));
+    let worlds = view.as_deref().unwrap_or(worlds);
     call(worlds, &data.caller, contract, function, args)
 }
 

@@ -1,51 +1,55 @@
 //! The start of the world service.
 
 use super::plugin_data;
-use std::sync::{Mutex, RwLock};
+use std::sync::Arc;
+
+use super::table::Table;
 
 use crate::kernel::handles::SharedHandles;
 
-use super::{WorldLimits, Worlds, advancements, rays, settings};
+use super::{WorldLimits, Worlds, rays, view};
 
 impl Worlds {
     /// An empty directory.
     #[must_use]
     pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
         Self {
-            old_chunks: super::old_chunks::Storages::default(),
+            old_chunks: Arc::default(),
             handles,
             default,
             limits,
-            dir: RwLock::default(),
-            queue: Mutex::default(),
-            folders: settings::Folders::default(),
-            chunks: RwLock::default(),
-            versions: RwLock::default(),
-            fetched: RwLock::default(),
-            registry: RwLock::default(),
-            loot: RwLock::default(),
-            progress: advancements::Progress::default(),
-            facts: RwLock::default(),
-            catalog: RwLock::default(),
-            items: RwLock::default(),
-            carried: RwLock::default(),
-            menus: RwLock::default(),
-            entity_views: RwLock::default(),
-            values: RwLock::default(),
-            placeholders: RwLock::default(),
-            player_data: RwLock::default(),
+            dir: Table::default(),
+            queue: Arc::default(),
+            folders: Arc::default(),
+            chunks: Table::default(),
+            versions: Table::default(),
+            fetched: Table::default(),
+            registry: Table::default(),
+            loot: Table::default(),
+            progress: Arc::default(),
+            facts: Table::default(),
+            catalog: Table::default(),
+            items: Table::default(),
+            carried: Table::default(),
+            menus: Table::default(),
+            entity_views: Table::default(),
+            values: Table::default(),
+            placeholders: Table::default(),
+            player_data: Table::default(),
             named: plugin_data::NamedEntities::default(),
-            searchable: RwLock::default(),
-            physics: RwLock::default(),
-            paths: Mutex::default(),
-            senses: Mutex::default(),
+            searchable: Table::default(),
+            physics: Table::default(),
+            paths: Arc::default(),
+            senses: Arc::default(),
             targets: rays::Targets::default(),
-            timers: Mutex::default(),
-            tickets: Mutex::default(),
-            permissions: RwLock::default(),
-            day_times: RwLock::default(),
-            states: RwLock::default(),
-            storage: Mutex::default(),
+            timers: Arc::default(),
+            tickets: Arc::default(),
+            permissions: Table::default(),
+            day_times: Table::default(),
+            states: Table::default(),
+            storage: Arc::default(),
+            number: 0,
+            books: view::Books::default(),
         }
     }
 }

@@ -27,6 +27,10 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 - Pathfinding, collision and block queries are native host services. They work on batches.
 - Plugin copies use pooled instance allocation and small stacks, to limit memory.
 
+## What plugins read
+
+The kernel publishes a view of what plugins read: blocks and block entities, players, entities and their components, stored values and the settings of the worlds ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)). All reads of one call of a plugin come from one view. Publishing costs what changed since the last view, and a reader holds no lock that the tick takes. A plugin can keep a view (`host:views`), within `plugin-limits.view-memory-mib`.
+
 ## Spatial grid and tracking
 
 Both are in `orewyn::kernel` and run in every tick, after the changes of the tick ([ADR 0218](../adr/0218-spatial-grid-and-tracking.md), [ADR 0665](../adr/0665-tracking-in-the-tick.md)).

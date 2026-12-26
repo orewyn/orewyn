@@ -18,7 +18,7 @@ pub(super) mod sections;
 const MAX_WRITE: usize = 32_768;
 
 /// The `full` chunks of each world, by world ID.
-pub(super) type Snapshot = BTreeMap<String, BTreeMap<ChunkPos, Arc<Chunk>>>;
+pub(super) type Snapshot = BTreeMap<String, imbl::OrdMap<ChunkPos, Arc<Chunk>>>;
 
 impl Worlds {
     /// Sets the block states that plugins name their states by.
@@ -30,7 +30,7 @@ impl Worlds {
 
     /// The block states, when the instance has them.
     pub fn block_registry(&self) -> Option<Arc<BlockRegistry>> {
-        self.registry.read().ok()?.clone()
+        (**self.registry.read().ok()?).clone()
     }
 
     /// The ID of a state written `name[property=value,...]`.
@@ -40,7 +40,10 @@ impl Worlds {
     /// When there is no registry, or no such state.
     pub fn state_id(&self, text: &str) -> Result<u32, String> {
         let r = self.registry.read().map_err(|_| super::lock_err())?;
-        let reg = r.as_ref().ok_or("this instance has no block registry")?;
+        let reg = r
+            .as_ref()
+            .as_ref()
+            .ok_or("this instance has no block registry")?;
         let (name, props) = match text.split_once('[') {
             Some((n, p)) => (n, p.strip_suffix(']').ok_or("a state ends with `]`")?),
             None => (text, ""),
@@ -61,7 +64,10 @@ impl Worlds {
     /// When there is no registry, or no such ID.
     pub fn state_name(&self, id: u32) -> Result<String, String> {
         let r = self.registry.read().map_err(|_| super::lock_err())?;
-        let reg = r.as_ref().ok_or("this instance has no block registry")?;
+        let reg = r
+            .as_ref()
+            .as_ref()
+            .ok_or("this instance has no block registry")?;
         reg.state_string(id)
             .ok_or_else(|| format!("no block state {id}"))
     }
@@ -86,7 +92,7 @@ impl Worlds {
             return;
         };
         if !s.contains_key(world) {
-            s.insert(world.to_owned(), BTreeMap::new());
+            s.insert(world.to_owned(), imbl::OrdMap::new());
         }
         if let Some(chunks) = s.get_mut(world) {
             for c in ready {

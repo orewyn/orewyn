@@ -2,24 +2,22 @@
 //! as a zombie of the spawn cycle or a placed armour stand
 //! ([ADR i1140](../../../../../../docs/adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 
-use std::collections::BTreeMap;
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use uuid::Uuid;
 
-use super::super::{Worlds, lock_err};
+use super::super::{Table, Worlds, lock_err};
 use crate::plugin::contracts::Handle;
 
 /// What each entity of a world holds, by its world and UUID.
-pub(crate) type NamedValues = BTreeMap<(String, Uuid), Vec<u8>>;
+pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Vec<u8>>;
 
 /// What plugins read of entities that they name by UUID, published by the kernel while a
 /// plugin may ask.
 #[derive(Debug, Default)]
 pub(crate) struct NamedEntities {
-    wanted: AtomicBool,
-    values: RwLock<NamedValues>,
+    pub(in super::super) wanted: AtomicBool,
+    pub(in super::super) values: Table<NamedValues>,
 }
 
 impl Worlds {
@@ -34,9 +32,7 @@ impl Worlds {
 
     /// Replaces the values of every entity.
     pub(crate) fn publish_named_entities(&self, values: NamedValues) {
-        if let Ok(mut held) = self.named.values.write() {
-            *held = values;
-        }
+        self.named.values.set(values);
     }
 
     /// Adds an entity that appeared in this tick, so that the plugins that hear of it can

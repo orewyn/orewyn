@@ -169,6 +169,7 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
+pub(crate) use worlds::Reading;
 pub use worlds::{Job, Scene, Searchable};
 
 pub use crate::plugin::contracts::Registry;

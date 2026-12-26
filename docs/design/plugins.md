@@ -41,6 +41,7 @@ Milestone 0.0.3 adds worlds; a plugin runs once for all of them ([ADR i1582](../
 - `host:entities/write.describe` sets the entity data of display and interaction entities as named values that the host checks against the type ([ADR i0189](../adr/i0189-display-entity-data.md)).
 - `host:npcs/write` spawns NPCs: entities that no client controls, players ([ADR 0485](../adr/0485-player-npcs.md)) or any other kind ([ADR i0543](../adr/i0543-npcs-of-any-entity-kind.md)).
 - 0.1.0 adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR 0130](../adr/0130-host-blocks-read.md)).
+- `host:views/read` says which view a plugin reads, moves it to the newest and keeps one across calls; `host:schedule/timers.after-applied` waits for a write to show ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)).
 - 0.2.1 adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
 - 0.2.1 adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
 - 0.2.1 adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR 0197](../adr/0197-plugin-block-writes-are-bounded-batches.md)).

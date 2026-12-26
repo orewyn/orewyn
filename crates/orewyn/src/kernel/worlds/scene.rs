@@ -24,7 +24,7 @@ impl Worlds {
     pub fn scene(&self, world: Handle, low: ChunkPos, high: ChunkPos) -> Result<Scene, String> {
         let id = self.known(world)?;
         let registry = self.registry.read().map_err(|_| super::lock_err())?;
-        let registry = registry
+        let registry = (**registry)
             .clone()
             .ok_or("this instance has no block registry")?;
         let all = self.chunks.read().map_err(|_| super::lock_err())?;

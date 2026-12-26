@@ -8,7 +8,7 @@ use crate::kernel::worlds::EntityKey;
 use crate::plugin::contracts::Handle;
 
 /// An entity or a player that a ray can hit.
-#[derive(Debug)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Target {
     pub uuid: u128,
     pub kind: &'static str,
@@ -19,8 +19,8 @@ pub(crate) struct Target {
 }
 
 /// The targets of one world, in the order of their west sides.
-#[derive(Debug, Default)]
-pub(super) struct Crowd {
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(in super::super) struct Crowd {
     targets: Vec<Target>,
     widest: f64,
 }

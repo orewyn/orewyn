@@ -16,6 +16,7 @@ publish = false
 [workspace.dependencies]
 aes = "0.9.4"
 anyhow = "1.0.105"
+arc-swap = "1"
 async-trait = "0.1.89"
 aws-lc-rs = "1.20.0"
 base64 = "0.22.1"
@@ -33,6 +34,7 @@ hmac = "0.13.0"
 http-body-util = "0.1.5"
 hyper = { version = "1.13.1", default-features = false }
 hyper-util = { version = "0.1.22", default-features = false }
+imbl = "7"
 libdeflater = "1.27.1"
 libm = "0.2.16"
 lz4_flex = { version = "0.11", default-features = false }

@@ -62,6 +62,7 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:http/serve",
         "host:http/send",
         "host:instance/read",
+        "host:views/read",
         "host:data/read",
         "host:data/write",
         "host:placeholders/read",

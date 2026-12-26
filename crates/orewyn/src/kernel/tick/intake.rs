@@ -44,6 +44,7 @@ impl State {
         if self.blocks.waits_to_flush() {
             self.flush_blocks();
         }
+        self.tell_applied();
     }
 
     /// The next point between two steps of the tick.

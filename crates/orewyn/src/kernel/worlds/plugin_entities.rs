@@ -215,9 +215,7 @@ impl Worlds {
 
     /// Replaces what plugins read of their entities.
     pub(crate) fn publish_entities(&self, views: BTreeMap<EntityKey, EntityView>) {
-        if let Ok(mut v) = self.entity_views.write() {
-            *v = views;
-        }
+        self.entity_views.set(views.into_iter().collect());
     }
 
     /// Counts an entity that the spawn cycle made for a plugin, so that the plugin may

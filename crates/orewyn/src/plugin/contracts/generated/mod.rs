@@ -54,6 +54,7 @@ pub mod host_structures_query;
 pub mod host_telemetry_write;
 pub mod host_templates_write;
 pub mod host_vanilla_data_files;
+pub mod host_views_read;
 pub mod host_worlds_manage;
 pub mod host_worlds_read;
 pub mod orewyn_world_gen_api;
@@ -114,6 +115,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_telemetry_write::INFO,
     host_templates_write::INFO,
     host_vanilla_data_files::INFO,
+    host_views_read::INFO,
     host_worlds_manage::INFO,
     host_worlds_read::INFO,
     orewyn_world_gen_api::INFO,
@@ -184,6 +186,7 @@ pub fn provide_dynamic(
         "host:vanilla-data/files" => {
             host_vanilla_data_files::provide_dynamic(reg, plugin, provider)
         }
+        "host:views/read" => host_views_read::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/structures" => {
             orewyn_world_gen_structures::provide_dynamic(reg, plugin, provider)

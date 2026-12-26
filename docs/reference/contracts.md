@@ -438,6 +438,7 @@ Version 0.1.0; implemented by the host.
 
 - `after(name: String, ticks: u32) -> ()`
 - `every(name: String, ticks: u32) -> ()`
+- `after-applied(name: String) -> ()`
 - `cancel(name: String) -> bool`
 
 ## `host:sensors/query`
@@ -499,6 +500,14 @@ Version 0.1.0; implemented by the host.
 - `list(folder: String) -> String`
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
+
+## `host:views/read`
+
+Version 0.1.0; implemented by the host.
+
+- `number() -> u64`
+- `latest() -> u64`
+- `keep(lost: String) -> u64`
 
 ## `host:worlds/manage`
 

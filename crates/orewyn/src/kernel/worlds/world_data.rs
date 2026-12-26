@@ -1,7 +1,7 @@
 //! `host:data`: what plugins store on a world
 //! ([ADR i0988](../../../../docs/adr/i0988-data-that-a-world-stores.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data;
@@ -9,9 +9,9 @@ use orewyn_shared::world::plugin_data;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The values of the worlds, and what is left to save of them.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct WorldValues {
-    held: BTreeMap<String, Vec<u8>>,
+    held: imbl::OrdMap<String, Vec<u8>>,
     /// The worlds whose values changed since they were saved.
     changed: BTreeSet<String>,
 }

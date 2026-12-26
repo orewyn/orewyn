@@ -77,8 +77,9 @@ impl Import<'_, '_> {
             let answer = if data.deciding && !read {
                 Err(host_api::read_only_error(&contract, &function))
             } else {
+                let view = read.then(|| data.reading.of(&worlds, &data.caller.plugin));
                 let call = Call {
-                    worlds: &worlds,
+                    worlds: view.as_deref().unwrap_or(&worlds),
                     caller: &data.caller,
                 };
                 body(&call, params)

@@ -91,6 +91,7 @@ pub(crate) fn kernel_config(
         generation_threads: pipeline.regions.generation_threads as usize,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,
+        view_memory: (limits.view_memory_mib as usize) << 20,
     }
 }
 

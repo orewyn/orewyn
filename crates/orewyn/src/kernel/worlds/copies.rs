@@ -10,7 +10,7 @@ use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::chunks::CopyRequest;
 
 /// The templates and generators that temporary worlds can name.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Catalog {
     /// Each template with the spawn point that it keeps.
     pub templates: BTreeMap<String, Option<(i32, i32, i32)>>,

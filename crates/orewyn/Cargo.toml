@@ -75,6 +75,8 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest"]
 
 [dependencies]
+arc-swap = { workspace = true }
+imbl = { workspace = true }
 orewyn-shared = { path = "../orewyn-shared" }
 anyhow = { workspace = true }
 bytes = { workspace = true }

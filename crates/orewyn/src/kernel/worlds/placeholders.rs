@@ -14,7 +14,7 @@ const MAX_NAMES: usize = 64;
 const MAX_KEYS: usize = 64;
 
 /// The values of each player, by `<plugin ID>/<name>`.
-pub(super) type Placeholders = BTreeMap<EntityId, BTreeMap<String, String>>;
+pub(super) type Placeholders = imbl::OrdMap<EntityId, BTreeMap<String, String>>;
 
 fn checked_name(name: &str) -> Result<(), String> {
     let allowed = |c: u8| c.is_ascii_lowercase() || c.is_ascii_digit() || b"_-./".contains(&c);
@@ -111,8 +111,11 @@ impl Worlds {
     pub(crate) fn drop_placeholders(&self, plugin: &str) {
         let own = format!("{plugin}/");
         if let Ok(mut all) = self.placeholders.write() {
-            for values in all.values_mut() {
-                values.retain(|key, _| !key.starts_with(&own));
+            let held: Vec<EntityId> = all.keys().copied().collect();
+            for player in held {
+                if let Some(values) = all.get_mut(&player) {
+                    values.retain(|key, _| !key.starts_with(&own));
+                }
             }
         }
     }
