@@ -49,7 +49,8 @@ impl State {
                                 self.sign_command_call(entity, c.sign, &c.line)
                             }
                             _ => None,
-                        },
+                        }
+                        .map(Box::new),
                         target: match action {
                             ClientAction::Attack { target }
                             | ClientAction::UseEntity { target, .. } => {

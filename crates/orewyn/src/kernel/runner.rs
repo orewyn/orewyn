@@ -209,6 +209,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         addresses: BTreeMap::new(),
         plugin_commands: Vec::new(),
         consoles: crate::kernel::commands::Consoles::default(),
+        asked: crate::kernel::commands::Runs::default(),
         locating: None,
         placements: crate::kernel::commands::Placements::default(),
         held: None,

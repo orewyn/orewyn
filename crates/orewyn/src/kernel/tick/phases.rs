@@ -77,7 +77,7 @@ impl State {
     }
 
     /// Events that a system call raised run in the next tick.
-    pub(super) fn defer_raised(&mut self, raised: Vec<crate::kernel::events::chain::Raise>) {
+    pub(crate) fn defer_raised(&mut self, raised: Vec<crate::kernel::events::chain::Raise>) {
         for r in raised {
             if self.catalog.definer(&r.event).is_some() {
                 self.deferred.push(New {

@@ -26,8 +26,8 @@ use crate::world::orewyn::player::events as pe;
 /// The typed event of a command of standard input or RCON.
 pub(super) fn console(c: pe::ConsoleCommand) -> Raised {
     let call = c.command.call.as_ref();
-    let sender = call.and_then(|call| call.source.sender);
-    let sender = sender.map(PlayerHandle::from_wit);
+    let sender = call.and_then(|call| call.source.sender.as_ref());
+    let sender = sender.and_then(|e| e.player).map(PlayerHandle::from_wit);
     command(sender, Some(c.console), 0, c.command)
 }
 
@@ -181,7 +181,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
     let source = call.source;
     let (x, y, z) = source.position;
     let source = CommandSource {
-        sender: source.sender.map(PlayerHandle::from_wit),
+        sender: source.sender.map(entity),
         executor: source.executor.map(entity),
         world: source.world,
         position: [x, y, z],

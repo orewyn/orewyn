@@ -144,6 +144,7 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// The plugin commands of the console and RCON that are not answered yet.
     pub consoles: crate::kernel::commands::Consoles,
+    pub asked: crate::kernel::commands::Runs,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
     /// The functions of the data packs and the one that runs.

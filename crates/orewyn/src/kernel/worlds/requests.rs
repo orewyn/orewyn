@@ -12,6 +12,19 @@ impl Worlds {
         Ok(())
     }
 
+    /// Runs a command line after the call.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub(crate) fn run_command(
+        &self,
+        by: &Sender<'_>,
+        ask: crate::kernel::commands::Asked,
+    ) -> Result<(), String> {
+        self.push(by, Op::Run(Box::new(ask)))
+    }
+
     pub(super) fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
         let n = q.op_seq.entry(by.plugin.to_owned()).or_default();
         *n += 1;
