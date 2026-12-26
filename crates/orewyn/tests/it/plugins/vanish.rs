@@ -14,7 +14,8 @@ use common::plugins;
 use common::rcon::Rcon;
 use common::worlds::{TWO_WORLDS, join, message};
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::WaypointOperation;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const CONFIG: &str = "\n[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n\
     [query]\nenabled = true\n";
@@ -50,6 +51,16 @@ async fn queried(instance: &Instance, names: &[&str], when: &str) {
     assert!(full.contains(&online), "{when}: {full:?}");
 }
 
+/// What `viewer` is told about its locator bar in the next ticks.
+async fn bar(viewer: &mut TestClient) -> Vec<WaypointOperation> {
+    let seen = viewer.seen_for(Duration::from_millis(600)).await.unwrap();
+    let waypoints = seen.into_iter().filter_map(|s| match s {
+        Seen::Waypoint(w) => Some(w.operation),
+        _ => None,
+    });
+    waypoints.collect()
+}
+
 /// Checks that the ping and `viewer`'s `waypoint list` name exactly `names`.
 async fn named(instance: &Instance, viewer: &mut TestClient, names: &[&str], when: &str) {
     let count = names.len();
@@ -78,7 +89,10 @@ async fn a_vanished_player_is_not_named_until_it_is_shown_again() {
         settle(&mut ann).await;
         named(&instance, &mut ann, &["Ann", "Bob"], scope).await;
 
+        ann.others_for(Duration::from_millis(100)).await.unwrap();
         bob.command("vis vanish").await.unwrap();
+        // Nobody moves: the rule alone takes Bob off the bar.
+        assert_eq!(bar(&mut ann).await, [WaypointOperation::Untrack], "{scope}");
         settle(&mut bob).await;
         named(&instance, &mut ann, &["Ann"], scope).await;
         queried(&instance, &["Ann"], scope).await;
@@ -98,7 +112,9 @@ async fn a_vanished_player_is_not_named_until_it_is_shown_again() {
             "{scope}"
         );
 
+        ann.others_for(Duration::from_millis(100)).await.unwrap();
         bob.command("vis back").await.unwrap();
+        assert_eq!(bar(&mut ann).await, [WaypointOperation::Track], "{scope}");
         settle(&mut bob).await;
         named(&instance, &mut ann, &["Ann", "Bob"], scope).await;
         // Vanilla keeps the full stat for five seconds.
