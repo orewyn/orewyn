@@ -16,7 +16,7 @@ spawn = [0.5, 64.0, 0.5]
 
 Put the package of the plugin in the plugin directory. A world that names a generator that no plugin provides stops the start with a message that names both.
 
-## The four functions
+## The four functions of `orewyn:world-gen/api`
 
 - `statuses(world)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`. A flat generator has one step that goes straight to `features`.
 - `generate(world, seed, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. A generator is pure: its answer depends on the seed, the chunk, the status and the neighbours, so any thread gives the same bytes. It runs beside the ticks ([ADR i1505](../../adr/i1505-chunks-are-made-beside-the-ticks.md)), on copies of the plugin that are there for it, one for each call at the same time, so what an event handler or an earlier call left in memory is not there for `generate` ([ADR 0400](../../adr/0400-a-generator-copy-for-each-worker.md)). A plugin with state hooks keeps one copy, makes one chunk at a time, and holds up a tick that calls it meanwhile.
@@ -66,6 +66,29 @@ request = ["host:blocks/read"]
 
 A plugin that implements an engine contract builds with `cargo orewyn build`. `cargo xtask plugins` builds `test:flat`, and `crates/orewyn/tests/it/plugins/generator.rs` joins a test client to a world with it and checks that the blocks equal those of a native generator.
 
+Build a generator for speed. The templates have `opt-level = "s"` in `[profile.release]`, which suits a plugin that handles events; a generator spends its time in maths, so set `opt-level = 3`. The terrain step of vanilla world generation took 9.6 ms a chunk with `3` and 12.3 ms with `"s"`, and the package grew from 2.0 to 2.6 MB.
+
+## Entities, block entities and structure data
+
+`chunk.block_entities` takes the block entities: the NBT is vanilla's (`orewyn::chunks::tag::binary::write` of a `Compound`) and names the type under `id`, such as `minecraft:chest`. `chunk.add_entity(compound)` adds an entity with vanilla's keys, at least `id` and `Pos`; it runs when the chunk is loaded and is saved with it. A falling block or primed TNT starts only when the saved chunk is loaded again. `chunk.set_saved("structures", tag)` writes vanilla's structure starts and references.
+
+## Be searched and place structures
+
+Provide `orewyn:world-gen/structures` beside the generator, with `#[orewyn::provides("orewyn:world-gen/structures@0.1")]` and a second line under `[plugin.provides]` ([ADR i1529](../../adr/i1529-plugin-generators-answer-searches.md)). `test/plugins/landmarks` is an example.
+
+| Function | Who asks | Answer |
+|---|---|---|
+| `find(world, seed, biome, sought, x, y, z)` | `/locate` | `encode_found`; no bytes for nothing |
+| `locate(world, seed, structure, x, y, z, radius)` | `host:structures/query` | `encode_spawn` of the position; no bytes for none |
+| `place(world, seed, structure, x, y, z)` | `/place structure` | `encode_built` of the blocks, block entities and entities |
+| `animals(world)` | the spawning of new chunks | whether new chunks come with their biome's animals |
+
+The answers depend on the seed and the arguments only. `place` runs on the tick, so keep it small.
+
+## Blend with old chunks
+
+With the permission `host:old-chunks/read`, `orewyn::old_chunks::old(world, x, z)` gives the stored chunk at those chunk coordinates if an older version generated it, with the sections of its old terrain and the surface heights that vanilla saved. It works in `generate`, for the worlds of the config.
+
 ## Bake a world into a plugin
 
 A minigame can ship its own map: the plugin paints it in code, and `orewyn::baked` does the rest. Everything that the plugin does not paint is void.
@@ -94,5 +117,5 @@ The four functions of the contract hand on to the helper: `orewyn::baked::status
 
 ## What to know
 
-- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is not asked before the plugins load, so set `spawn` in the config.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.

@@ -12,12 +12,13 @@ use common::plugins;
 use common::worlds::{join, seen};
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, DimensionType, Formats, SectionLight,
     Status, Strategy,
 };
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 /// The world that `test:far` stores. The instance keeps files of its own under `path`,
 /// so the caller gives a temporary folder.
@@ -85,6 +86,26 @@ fn far(pos: ChunkPos) -> Chunk {
     chunk
 }
 
+/// The messages up to the one that starts with `last`, and what comes shortly after it.
+async fn messages_until(client: &mut TestClient, last: &str) -> Vec<String> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut got: Vec<Seen> = Vec::new();
+    while !got
+        .iter()
+        .any(|s| matches!(s, Seen::Message(m) if m.starts_with(last)))
+    {
+        assert!(Instant::now() < deadline, "no `{last}` in {got:?}");
+        got.extend(seen(client, 100).await);
+    }
+    got.extend(seen(client, 300).await);
+    got.into_iter()
+        .filter_map(|s| match s {
+            Seen::Message(m) => Some(m),
+            _ => None,
+        })
+        .collect()
+}
+
 #[tokio::test]
 async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
     let dir = only("test:blocks", "");
@@ -98,14 +119,7 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
         .await
         .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
-    let said: Vec<String> = seen(&mut client, 3000)
-        .await
-        .into_iter()
-        .filter_map(|s| match s {
-            Seen::Message(m) => Some(m),
-            _ => None,
-        })
-        .collect();
+    let said = messages_until(&mut client, "after ").await;
     assert_eq!(
         said,
         [

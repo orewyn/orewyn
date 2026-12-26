@@ -43,7 +43,7 @@ pub use block_entity::block_entity_nbt;
 pub use compression::{Compression, MAX_DECOMPRESSED};
 pub use container::{RegionContainer, RegionFormat};
 pub(crate) use convert::structure_compound;
-pub use convert::{ChunkCodec, Registries, placed_entity, saved_mob};
+pub use convert::{ChunkCodec, Registries, placed_entity, saved_mob, take_entities};
 pub use error::AnvilError;
 pub use items::VanillaContainers;
 pub use level::LevelInfo;

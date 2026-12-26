@@ -43,7 +43,9 @@ pub fn stage(
     );
     text += &worlds(scenario, size);
     if let Some(extra) = &scenario.instance.extra {
-        text += &extra.replace("{dir}", &dir.display().to_string());
+        text += &extra
+            .replace("{dir}", &dir.display().to_string())
+            .replace("{size}", &size.to_string());
         text.push('\n');
     }
     if !text.contains("[worlds.\"") {

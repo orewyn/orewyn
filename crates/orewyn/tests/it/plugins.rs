@@ -26,6 +26,7 @@ mod fake_blocks;
 mod fetch;
 mod foundation;
 mod generator;
+mod generator_search;
 mod graph;
 mod harness;
 mod hide;

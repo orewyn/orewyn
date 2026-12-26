@@ -10,7 +10,7 @@
 mod anvil_animals_parity;
 mod anvil_blending_half_made;
 mod anvil_blending_parity;
-mod anvil_blending_storage;
+pub(crate) mod anvil_blending_storage;
 mod anvil_block_entity_parity;
 mod anvil_crash;
 mod anvil_entities;
@@ -21,7 +21,7 @@ mod anvil_light_parity;
 mod anvil_mangrove_parity;
 mod anvil_placed;
 mod anvil_session_lock;
-mod anvil_storage;
+pub(crate) mod anvil_storage;
 mod anvil_structure_blocks_parity;
 mod anvil_structure_parity;
 mod anvil_structure_terrain_parity;

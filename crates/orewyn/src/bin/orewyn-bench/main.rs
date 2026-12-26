@@ -14,7 +14,7 @@ use orewyn::tools::bench::baseline::{Baseline, fingerprint};
 use orewyn::tools::bench::curves_file::Curves;
 use orewyn::tools::bench::library::{Library, find_root};
 use orewyn::tools::bench::runner::{Build, Runner};
-use orewyn::tools::bench::{analysis, gate_run, report, suite};
+use orewyn::tools::bench::{analysis, gate_run, report, speedup, suite};
 
 const USAGE: &str = "usage: orewyn-bench <command>
 
@@ -78,6 +78,11 @@ async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::
         }
         if let Some(n) = flag("--repeats") {
             scenario.repeats = n.parse()?;
+        }
+        if scenario.speedup {
+            let runs = speedup::measure(&runner, lib, &scenario).await?;
+            println!("{}", speedup::table(&scenario.id, &runs));
+            continue;
         }
         let runs = suite::measure(&runner, lib, &scenario).await?;
         let a = analysis::analyse(&scenario, &runs);

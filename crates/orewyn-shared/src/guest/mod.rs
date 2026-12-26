@@ -13,6 +13,8 @@ extern crate alloc;
 pub extern crate alloc as __alloc;
 
 pub mod columns;
+#[cfg(any(test, all(feature = "runtime", target_arch = "wasm32")))]
+mod compare;
 // Formatted by `cargo xtask contracts`; formatting it again takes half a minute.
 #[rustfmt::skip]
 mod generated;

@@ -4,7 +4,7 @@
 sources = ["docs/guides/sdk/testing.md", "crates/orewyn/src/tools/harness/**", "skills/orewyn-testing/examples/**"]
 
 [fingerprint]
-"crates/orewyn/src/tools/harness/README.md" = "1af98f451cd84688"
+"crates/orewyn/src/tools/harness/README.md" = "9a8036fd57cbc38a"
 "crates/orewyn/src/tools/harness/act.rs" = "87d0fa591a90ff89"
 "crates/orewyn/src/tools/harness/client.rs" = "5fa9dcae955513ff"
 "crates/orewyn/src/tools/harness/clock.rs" = "20170c268290e279"

@@ -35,6 +35,7 @@
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
 //! | [`loot`], [`recipe`] | Loot tables and recipes |
 //! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
+//! | `old_chunks` | The chunks of an older version, for a generator that blends |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
@@ -107,6 +108,8 @@ pub mod menus;
 pub mod messages;
 pub mod mobs;
 pub mod npcs;
+#[cfg(orewyn_worlds)]
+pub mod old_chunks;
 pub mod particles;
 pub mod paths;
 pub mod placeholders;

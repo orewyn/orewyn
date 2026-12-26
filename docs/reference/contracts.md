@@ -304,6 +304,12 @@ Version 0.1.0; implemented by the host.
 - `outline-for-all(target: Handle, number: u32, color: String) -> ()`
 - `clear-outline-for-all(target: Handle, number: u32) -> ()`
 
+## `host:old-chunks/read`
+
+Version 0.1.0; implemented by the host.
+
+- `old(target: Handle, x: i32, z: i32) -> Vec<u8>`
+
 ## `host:paths/query`
 
 Version 0.1.0; implemented by the host.
@@ -543,6 +549,15 @@ Version 0.1.0; exclusive: one provider.
 - `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
 - `spawn(target: Handle, seed: i64) -> Vec<u8>`
 - `dimension-types(target: Handle) -> String`
+
+## `orewyn:world-gen/structures`
+
+Version 0.1.0; exclusive: one provider.
+
+- `find(target: Handle, seed: i64, biome: bool, sought: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `locate(target: Handle, seed: i64, structure: String, x: i32, y: i32, z: i32, radius: i32) -> Vec<u8>`
+- `place(target: Handle, seed: i64, structure: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `animals(target: Handle) -> bool`
 
 ## `test:engine-collision/api`
 

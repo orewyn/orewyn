@@ -48,6 +48,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:progress/write",
         "host:registry/read",
         "host:vanilla-data/read",
+        "host:old-chunks/read",
         "host:templates/write",
         "host:saved-worlds/manage",
         "host:saved-worlds/delete",
