@@ -114,3 +114,17 @@ async fn the_kinds_of_vanilla_commands_reach_a_plugin_typed() {
     );
     instance.shutdown().await;
 }
+
+/// A command of a plugin takes the place of the built-in command of its name, its
+/// aliases with it, for players, the console and functions.
+#[tokio::test]
+async fn a_plugin_takes_the_name_of_a_vanilla_command() {
+    let folder = tempfile::tempdir().unwrap();
+    let (_dir, instance, mut ann, mut console) = served(folder.path(), "taken").await;
+    for line in ["msg Ann hi", "tell Ann hi", "w Ann hi"] {
+        assert_eq!(run(&mut ann, line).await, [message("1 heard hi")], "{line}");
+        assert_eq!(console.run(line).await, "1 heard hi", "{line}");
+    }
+    assert_eq!(console.run("execute run msg Ann hi").await, "1 heard hi");
+    instance.shutdown().await;
+}

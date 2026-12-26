@@ -38,10 +38,12 @@ const LISTED: [&str; 31] = [
 ];
 
 #[test]
-fn the_table_parses_and_its_names_are_reserved_for_plugins() {
+fn the_table_parses_and_the_commands_that_operate_are_built_in() {
     for b in ALL {
         assert_eq!(b.spec().syntaxes.len(), b.syntax_count(), "{}", b.name);
-        assert!(RESERVED.contains(&b.name), "{}", b.name);
+    }
+    for name in RESERVED {
+        assert!(ALL.iter().any(|b| b.name == name), "{name}");
     }
 }
 

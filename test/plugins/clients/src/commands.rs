@@ -157,6 +157,18 @@ impl Commands {
         format!("{effect} {thing} [{quoted}] {tag} {said}")
     }
 
+    /// Takes the place of the built-in `msg`, whose aliases it gets.
+    #[orewyn::command("msg <who:players> <what:message>")]
+    fn whisper(
+        &mut self,
+        _ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        what: &str,
+    ) -> String {
+        format!("{} heard {what}", who.len())
+    }
+
     /// Says who runs it and where.
     #[orewyn::command("whoami")]
     fn whoami(&mut self, _ctx: &mut Ctx, cmd: &Command) -> String {
