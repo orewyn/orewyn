@@ -68,6 +68,11 @@ impl ItemStack {
         })
     }
 
+    /// The name that the item gives what it names.
+    pub(crate) fn custom_name(&self) -> Option<Nbt> {
+        self.component("minecraft:custom_name")
+    }
+
     /// The entity NBT of the chick that this egg hatches, unless it is a temperate one.
     pub(crate) fn chick_data(&self) -> Option<Vec<u8>> {
         let variant = match self.component("minecraft:chicken/variant") {
@@ -81,4 +86,22 @@ impl ItemStack {
         let entity = NbtCompound::new().with("variant", Nbt::String(variant.clone()));
         (variant != "minecraft:temperate").then(|| encode_to_vec(&entity))
     }
+}
+
+/// The custom name in the entity NBT `nbt`.
+pub(crate) fn entity_name_in(nbt: &[u8]) -> Option<Nbt> {
+    let entity = NbtCompound::decode_stored(&mut &*nbt).ok()?;
+    entity.get("CustomName").cloned()
+}
+
+/// The entity NBT `nbt`, or a new one if it is empty, with the custom name `name`; `None` if
+/// it cannot be read.
+pub(crate) fn with_entity_name(nbt: &[u8], name: Nbt) -> Option<Vec<u8>> {
+    let mut entity = if nbt.is_empty() {
+        NbtCompound::new()
+    } else {
+        NbtCompound::decode_stored(&mut &*nbt).ok()?
+    };
+    entity.insert("CustomName", name);
+    Some(encode_to_vec(&entity))
 }
