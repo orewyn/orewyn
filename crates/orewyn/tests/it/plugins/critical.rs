@@ -180,3 +180,32 @@ async fn an_approval_taken_from_a_plugin_in_use_refuses_the_reload() {
     assert!(logs::has_line(&refused), "{:#?}", logs::lines());
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_toggle_does_not_hide_an_approval_taken_from_a_plugin_in_use() {
+    logs::capture();
+    let area = tempfile::tempdir().unwrap();
+    let dir = plugins::package_of("orewyn_test_flat");
+    let file = area.path().join("orewyn.toml");
+    let mut extra = world(area.path()).replace("test:faulty", "test:flat");
+    extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
+    std::fs::write(&file, plugins::config_text(&dir, &extra)).unwrap();
+    let config = Config::load(&file).expect("test config is valid");
+    let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .unwrap();
+    // A plugin in use stays on when it is turned off, so its approvals still count.
+    let changed = dir
+        .toggle("test:flat", false)
+        .withhold("test:flat", "host:blocks/read");
+    std::fs::write(&file, plugins::config_text(&changed, &extra)).unwrap();
+    let refused = ["reload refused", "test:flat", "host:blocks/read"];
+    for _ in 0..600 {
+        if logs::has_line(&refused) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(logs::has_line(&refused), "{:#?}", logs::lines());
+    instance.shutdown().await;
+}

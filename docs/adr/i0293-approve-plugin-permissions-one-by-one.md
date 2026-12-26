@@ -9,6 +9,7 @@ Status: accepted
 ## Decision
 
 - `plugins.approve-all-permissions` is `false` by default. The key stays, for local test builds.
+- A plugin in use that a reload would keep on, because a world needs it, needs its approvals too, also when the new config or package would turn it off; otherwise the reload is refused.
 - For each plugin that stays off for this reason, a start, a reload and `--check-plugins` print on standard error the table that approves it. The lines are not a log line: the log escapes quotes and line breaks, and the admin copies them as they are.
 - The plugin test harness (`orewyn::test`, `cargo orewyn test`) turns the key on: it runs the author's own plugin, and a permission that the manifest does not ask for is still not linked.
 - `ponytail:` the printed table is text, not an edit of the file; upgrade to an `orewyn approve <plugin>` command if admins ask for one.

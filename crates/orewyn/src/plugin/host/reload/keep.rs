@@ -5,10 +5,13 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::plugin::PluginId;
+use crate::config::PluginSettings;
+use crate::plugin::{Manifest, PluginId};
 
 use super::{Context, Live};
 use crate::plugin::host::discover::Package;
+use crate::plugin::host::error::BootError;
+use crate::plugin::host::plan::unapproved;
 use crate::plugin::host::required::UNAPPROVED;
 
 /// The plugins that a reload does not stop: the critical ones, and every native plugin, on or
@@ -57,12 +60,25 @@ pub(super) fn packages(
 }
 
 /// Leaves a kept plugin on, or a native plugin off, whatever the config says now.
-pub(super) fn running(ctx: &Context, live: &Live, off: &mut BTreeMap<PluginId, String>) {
+pub(super) fn running(
+    ctx: &Context,
+    live: &Live,
+    manifests: &[Manifest],
+    settings: &PluginSettings,
+    off: &mut BTreeMap<PluginId, String>,
+) -> Result<(), BootError> {
     for id in kept(ctx, live) {
         let was_on = live.graph.enabled.contains(&id);
         // A lost approval refuses the whole set: nothing runs without what it was given.
-        let unapproved = off.get(&id).is_some_and(|why| why.starts_with(UNAPPROVED));
-        if was_on != off.contains_key(&id) || (was_on && unapproved) {
+        // Whatever turns the plugin off, it would stay on, so its approvals still count.
+        if let Some(m) = manifests.iter().find(|m| was_on && m.id == id) {
+            let missing = unapproved(m, settings)?;
+            if !missing.is_empty() {
+                off.insert(id, format!("{UNAPPROVED}: {}", missing.join(", ")));
+                continue;
+            }
+        }
+        if was_on != off.contains_key(&id) {
             continue;
         }
         let what = if live.natives.contains(&id) {
@@ -83,4 +99,5 @@ pub(super) fn running(ctx: &Context, live: &Live, off: &mut BTreeMap<PluginId, S
             );
         }
     }
+    Ok(())
 }

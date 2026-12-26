@@ -56,7 +56,7 @@ These are read at start: a change needs a restart.
 A plugin lists the permissions it needs in its manifest. It does not start until the config approves every one of them. For each plugin that stays off, a start (also a reload, and `orewyn --check-plugins`) prints on standard error the lines that approve it:
 
 ```toml
-# Add to orewyn.toml to approve acme:warp; if the table is there, set only its keys.
+# Add to orewyn.toml to approve acme:warp; if the table is there, set `approved` in its permissions.
 [plugins."acme:warp"]
 permissions.approved = ["host:players/read"]
 ```

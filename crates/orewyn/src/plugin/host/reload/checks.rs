@@ -11,6 +11,7 @@ use super::{Context, Live};
 use crate::plugin::host::collect::collect;
 use crate::plugin::host::discover::{Package, discover};
 use crate::plugin::host::plan::{initial_off, plan};
+use crate::plugin::host::required::UNAPPROVED;
 
 /// What a reload set is made of: every package and the plugin settings.
 pub(crate) struct Inputs {
@@ -133,7 +134,7 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
     for id in gone_ids {
         off.insert(id, "turned off: its package was removed".to_owned());
     }
-    super::keep::running(ctx, live, &mut off);
+    super::keep::running(ctx, live, &manifests, &settings, &mut off).map_err(|e| e.to_string())?;
     let (graph, report) = plan(&manifests, &off, &settings, &events).map_err(|e| e.to_string())?;
     for w in &report.warnings {
         tracing::warn!("{w}");
@@ -169,10 +170,11 @@ fn unapproved(
             .find(|p| p.manifests.iter().any(|m| &m.id == id))
             .map(|p| crate::model::hash_bytes(&p.bytes));
         let in_set = live.graph.enabled.contains(id) || new_hash != live.hashes.get(id).copied();
-        if in_set && why.starts_with("permissions not approved") {
+        if in_set && why.starts_with(UNAPPROVED) {
             return Err(format!(
                 "{id} would run without {}; approve it in the config first",
-                why.trim_start_matches("permissions not approved: ")
+                why.trim_start_matches(UNAPPROVED)
+                    .trim_start_matches([':', ' '])
             ));
         }
     }
