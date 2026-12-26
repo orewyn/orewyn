@@ -25,6 +25,8 @@ pub struct WorldRow {
     pub copy: bool,
     /// Whether it is a saved world.
     pub saved: bool,
+    /// The seed of its providers, which seeds the loot rolls of plugins.
+    pub seed: i64,
 }
 
 #[derive(Debug, Default)]
@@ -95,6 +97,8 @@ pub struct Worlds {
     states: RwLock<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: RwLock<BTreeMap<String, Searchable>>,
+    /// The names of the biomes, by their IDs in the biome registry.
+    biomes: std::sync::OnceLock<std::sync::Arc<[String]>>,
     /// The physics of each world that has one.
     physics: RwLock<collide::Physics>,
     /// Which worlds storage is written for, and the exports.

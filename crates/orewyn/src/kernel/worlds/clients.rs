@@ -46,6 +46,8 @@ pub struct ClientRow {
     pub statistics: Shared<Statistics>,
     /// The advancements, when this instance has them.
     pub advancements: Option<Shared<Box<dyn PlayerAdvancements>>>,
+    /// The player's bobber, as of the start of this tick.
+    pub line: Option<crate::model::FishingLine>,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -108,6 +110,8 @@ pub enum ClientOp {
         /// False to revoke.
         grant: bool,
     },
+    /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
+    Bite(Option<Box<crate::model::Baited>>),
 }
 
 /// The entity a sound comes from.

@@ -67,6 +67,8 @@ pub struct BlockExperience {
 /// A catch on a fishing rod, for what it brings up.
 #[derive(Debug, Clone, Copy)]
 pub struct FishingLoot<'a> {
+    /// The table that is rolled, such as `minecraft:gameplay/fishing`.
+    pub table: &'a str,
     /// The world of the bobber.
     pub world: &'a str,
     /// The seed of that world, which seeds the table's random sequence.

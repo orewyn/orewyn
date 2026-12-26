@@ -20,6 +20,9 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     /// When no such state exists or the data is missing.
     fn block(&self, state: u32) -> Result<String, String>;
 
+    /// Whether rain, not snow, falls at `pos` in the biome named `biome` when it rains.
+    fn rainy(&self, biome: &str, pos: [i32; 3]) -> bool;
+
     /// The properties of an item.
     ///
     /// # Errors

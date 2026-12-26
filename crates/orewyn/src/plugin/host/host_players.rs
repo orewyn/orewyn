@@ -5,6 +5,7 @@ use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
+mod fishing;
 pub(super) mod vitals;
 
 pub(super) fn failed(e: impl Into<String>) -> ContractError {
@@ -27,6 +28,9 @@ pub(crate) fn call(
             .map_err(failed);
     }
     let row = worlds.client(player).map_err(failed)?;
+    if let Some(answer) = fishing::call(worlds, by, contract, (function, player, rest)) {
+        return answer;
+    }
     let change = match (contract, function, rest) {
         ("host:players/state", "effects", []) => return Ok(Value::Str(effects(&row.vitals))),
         ("host:players/change", "give-experience", [Value::U32(points)]) => {

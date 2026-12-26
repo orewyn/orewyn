@@ -1,7 +1,7 @@
 //! The body and the client of a player.
 
 use crate::kernel::ClientOp;
-use crate::model::{Abilities, BodyChange};
+use crate::model::{Abilities, BodyChange, FishingLine};
 use crate::plugin::contracts::ContractError;
 use wasmtime::component::{ComponentType, Lift, Lower};
 
@@ -51,6 +51,41 @@ struct StanceRow {
     using_item: bool,
 }
 
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct BobberRow {
+    x: f64,
+    y: f64,
+    z: f64,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+    depth: f64,
+    #[component(name = "on-ground")]
+    on_ground: bool,
+    lure: u32,
+    luck: u32,
+    biting: bool,
+}
+
+fn bobber(l: FishingLine) -> BobberRow {
+    let [x, y, z] = l.position;
+    let [vx, vy, vz] = l.velocity;
+    BobberRow {
+        x,
+        y,
+        z,
+        vx,
+        vy,
+        vz,
+        depth: l.depth,
+        on_ground: l.on_ground,
+        lure: l.lure.unsigned_abs(),
+        luck: l.luck.unsigned_abs(),
+        biting: l.biting,
+    }
+}
+
 /// Asks for a change of a player's client.
 pub(super) fn ask(call: &Call<'_>, player: Id, op: ClientOp) -> Result<(), ContractError> {
     let (worlds, by) = call.by();
@@ -97,6 +132,12 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .with_client(handle(p), |row| {
                     row.vitals.bases.get(a.name).copied().unwrap_or(a.base)
                 })
+                .map_err(failed)
+        }),
+        "fishing" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.at([p])?;
+            worlds
+                .with_client(handle(p), |row| row.line.map(bobber))
                 .map_err(failed)
         }),
         "set-health" => vital(import, Vital::Health),
