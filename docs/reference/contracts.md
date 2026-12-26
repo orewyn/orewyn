@@ -427,6 +427,9 @@ Version 0.1.0; implemented by the host.
 - `tagged(registry: String, tag: String, member: String) -> bool`
 - `correct-tool(item: String, state: u32) -> bool`
 - `with-property(state: u32, property: String, value: String) -> u32`
+- `biome-id(name: String) -> u32`
+- `biome-name(biome: u32) -> String`
+- `biome-climate(biome: u32) -> String`
 
 ## `host:resource-packs/write`
 

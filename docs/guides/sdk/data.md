@@ -41,7 +41,7 @@ let late = ctx.tick_time().as_millis() > 40;
 # }
 ```
 
-## Blocks and items
+## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
 
@@ -53,6 +53,8 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
+| `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR i1694](../../adr/i1694-plugins-read-biomes-by-name.md)) |
+| `ctx.biome_climate(biome)` | `temperature` (before the height cools it), `frozen`, `precipitation`, `increased_fire_burnout` |
 
 All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
 

@@ -1,5 +1,5 @@
 //! `host:registry`: a plugin reads tags, properties and right tools of blocks and items, and
-//! changes a property of a block state.
+//! changes a property of a block state, and reads the names and climates of biomes.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -12,7 +12,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 
 #[tokio::test]
-async fn a_plugin_reads_the_facts_of_blocks_and_items() {
+async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
     let dir = plugins::package_of("orewyn_test_facts");
     let text = plugins::config_text(&dir, "");
     let config = Config::from_toml(&text).expect("test config");
@@ -35,6 +35,8 @@ async fn a_plugin_reads_the_facts_of_blocks_and_items() {
             "logs true true",
             "tool false true",
             "minecraft:stone has no property `facing`",
+            "minecraft:desert 2 false false",
+            "0 true",
         ]
     );
     instance.shutdown().await;
