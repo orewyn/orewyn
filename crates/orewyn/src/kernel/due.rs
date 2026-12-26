@@ -1,7 +1,7 @@
 //! What a client holds until it is told another. A send of it that finds the player's command
 //! queue full makes it due, and it stays due until the queue takes it, so a full queue only
 //! delays it. Its value is read as it is sent
-//! ([ADR-0655](../../../docs/adr/ADR-0655-held-values-are-due-when-their-send-is-dropped.md)).
+//! ([ADR-0656](../../../docs/adr/ADR-0656-held-values-are-due-when-their-send-is-dropped.md)).
 
 use crate::model::{CombatCommand, PlayerCommand, WeatherShown};
 use orewyn_shared::world::game_rules::{LIMITED_CRAFTING, REDUCED_DEBUG_INFO};

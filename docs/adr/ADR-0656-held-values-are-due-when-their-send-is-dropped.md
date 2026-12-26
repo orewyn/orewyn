@@ -1,4 +1,4 @@
-# ADR-0655. A held value is due when its send is dropped
+# ADR-0656. A held value is due when its send is dropped
 
 ## Context
 
