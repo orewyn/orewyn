@@ -5,7 +5,7 @@ use orewyn_shared::world::db::{Output, Statement, Value};
 use sqlx::query::Query;
 use sqlx::sqlite::{SqliteArguments, SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::sqlite::{SqliteRow, SqliteSynchronous};
-use sqlx::{Row as _, Sqlite, SqlitePool, TypeInfo as _, ValueRef as _};
+use sqlx::{Row as _, Sqlite, SqliteConnection, SqlitePool, TypeInfo as _, ValueRef as _};
 use tokio::time::{Instant, sleep};
 
 use super::run_batch;
@@ -34,7 +34,9 @@ pub(super) async fn open(
         // block the writer, and a writer waits for the other.
         .journal_mode(SqliteJournalMode::Wal)
         .synchronous(SqliteSynchronous::Normal)
-        .busy_timeout(limits.timeout);
+        .busy_timeout(limits.timeout)
+        // Rows wait here before the budget sees them.
+        .row_buffer_size(1);
     let pools = SqlitePoolOptions::new()
         .max_connections(limits.connections)
         .acquire_timeout(limits.timeout);
@@ -59,6 +61,16 @@ fn busy(error: &sqlx::Error) -> bool {
         .is_some_and(|code| code & 0xff == 5)
 }
 
+/// Interrupts whatever runs on `conn` after `time`. Dropping a future does not
+/// stop `SQLite`, so a statement that returns no row would keep its connection.
+/// Every user of a connection of the pool sets its own.
+pub(crate) async fn deadline(conn: &mut SqliteConnection, time: Duration) -> Result<(), Error> {
+    let end = Instant::now() + time;
+    let mut handle = conn.lock_handle().await?;
+    handle.set_progress_handler(1000, move || Instant::now() < end);
+    Ok(())
+}
+
 type Bound<'q> = Query<'q, Sqlite, SqliteArguments>;
 
 fn bind(query: Bound<'_>, value: Value) -> Bound<'_> {
@@ -70,6 +82,19 @@ fn bind(query: Bound<'_>, value: Value) -> Bound<'_> {
         Value::Text(v) => query.bind(v),
         Value::Bytes(v) => query.bind(v),
     }
+}
+
+/// The length of a text or bytes, read without a copy; 0 for other values.
+fn size(row: &SqliteRow, i: usize) -> Result<usize, Error> {
+    let raw = row.try_get_raw(i)?;
+    if raw.is_null() {
+        return Ok(0);
+    }
+    Ok(match raw.type_info().name() {
+        "TEXT" => row.try_get_unchecked::<&str, _>(i)?.len(),
+        "BLOB" => row.try_get_unchecked::<&[u8], _>(i)?.len(),
+        _ => 0,
+    })
 }
 
 /// `SQLite` types each value, not each column.
@@ -107,8 +132,13 @@ pub(super) async fn batch(
         limits,
         Kind::Sqlite,
         true,
-        pool.begin_with(begin),
+        async {
+            let mut tx = pool.begin_with(begin).await?;
+            deadline(&mut tx, limits.timeout).await?;
+            Ok::<_, Error>(tx)
+        },
         bind,
+        size,
         value
     )
 }

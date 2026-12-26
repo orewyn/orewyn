@@ -23,6 +23,7 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
+        "snbt",
         "block",
         "item",
         "tag",
@@ -37,6 +38,12 @@ pub const INFO: ContractInfo = ContractInfo {
 
 /// The contract `host:registry/read`.
 pub trait RegistryRead: Send + Sync {
+    /// `snbt`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError>;
     /// `block`.
     ///
     /// # Errors
@@ -105,6 +112,9 @@ struct Guard {
 }
 
 impl RegistryRead for Guard {
+    fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.snbt(text)
+    }
     fn block(&self, state: u32) -> Result<String, ContractError> {
         self.inner.block(state)
     }
@@ -145,6 +155,12 @@ pub struct Adapter(pub Arc<dyn RegistryRead>);
 impl DynContract for Adapter {
     fn call(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
         match function {
+            "snbt" => {
+                let mut a = Args::new("snbt", args);
+                let text = a.string()?;
+                a.done()?;
+                self.0.snbt(text).map(Value::from)
+            }
             "block" => {
                 let mut a = Args::new("block", args);
                 let state = a.u32()?;
@@ -216,6 +232,9 @@ impl DynContract for Adapter {
 pub struct Proxy(pub Arc<dyn DynContract>);
 
 impl RegistryRead for Proxy {
+    fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("snbt", vec![Value::from(text)])?)
+    }
     fn block(&self, state: u32) -> Result<String, ContractError> {
         from_value(self.0.call("block", vec![Value::from(state)])?)
     }

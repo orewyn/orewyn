@@ -169,10 +169,14 @@ impl Database {
         schemas.clone()
     }
 
+    fn migration_time(&self) -> Duration {
+        self.limits.timeout * 10
+    }
+
     async fn answer(&self, plugin: &str, ns: &Namespace, request: Request) -> Reply {
         let (operation, time) = match &request {
             Request::Batch(_) => ("batch", self.limits.timeout),
-            Request::Migrate(_) => ("migrate", self.limits.timeout * 10),
+            Request::Migrate(_) => ("migrate", self.migration_time()),
         };
         let started = clock::now();
         let system = self.kind.system();
@@ -220,7 +224,8 @@ impl Database {
         match request {
             Request::Batch(statements) => pool.batch(ns, statements, &self.limits).await,
             Request::Migrate(migrations) => {
-                let affected = migrate(pool, ns, plugin, &migrations).await?;
+                let affected =
+                    migrate(pool, ns, plugin, &migrations, self.migration_time()).await?;
                 Ok(vec![Output {
                     affected,
                     ..Output::default()

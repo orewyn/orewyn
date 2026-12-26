@@ -10,6 +10,10 @@ package host:registry@0.1.0;
 ///
 /// orewyn:contract host
 interface read {
+  /// The value that the SNBT `text` writes, as the network NBT of a compound that holds it
+  /// as `v`. The text is at most 32 KiB.
+  snbt: func(text: string) -> result<list<u8>, string>;
+
   /// The properties of a block state as `key=value` lines: `solid` (vanilla's `blocksMotion`),
   /// `full-cube` (its collision box is a whole block), `replaceable`, `air`, `liquid` (holds a
   /// fluid), `requires-tool` (drops nothing without the right tool), `hardness` (-1 for

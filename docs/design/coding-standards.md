@@ -50,6 +50,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
+| Workflows | `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Pinned actions, read-only tokens, no untrusted text in a script |
 | Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i1762](../adr/i1762-threads-run-only-the-tests-they-wrote.md)) |
 | Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, and `xtask` still builds on main afterwards ([ADR i0602](../adr/i0602-the-merge-builds-xtask.md)) ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 

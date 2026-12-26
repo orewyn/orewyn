@@ -1,10 +1,12 @@
 //! Locks, reads the history and applies the plan, per database.
 
+use std::time::Duration;
+
 use orewyn_shared::world::db::Migration;
 use sqlx::{AssertSqlSafe, Connection, MySqlConnection, PgConnection, Row as _, SqliteConnection};
 
 use super::plan::{Applied, Step, plan};
-use crate::plugin::host::db::backend::Pool;
+use crate::plugin::host::db::backend::{Pool, deadline};
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::rewrite::rewrite;
@@ -26,6 +28,7 @@ pub(crate) async fn migrate(
     ns: &Namespace,
     plugin: &str,
     migrations: &[Migration],
+    time: Duration,
 ) -> Result<u64, Error> {
     let table = ns.table(HISTORY)?;
     let run = Run {
@@ -37,6 +40,7 @@ pub(crate) async fn migrate(
     match pool {
         Pool::Sqlite(p) => {
             let mut conn = p.acquire().await?.detach();
+            deadline(&mut conn, time).await?;
             let done = run.sqlite(&mut conn).await;
             conn.close().await?;
             done
