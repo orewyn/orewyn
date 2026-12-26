@@ -39,7 +39,6 @@ The code does not meet the model in these places yet. The change that closes one
 
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
-- [#1826](https://github.com/orewyn/orewyn/issues/1826): a parse error of the config quotes the line, secrets included.
 - [#1828](https://github.com/orewyn/orewyn/issues/1828): spectator clicks, key permission warnings, some file readers and the time of command answers miss their limits.
 
 ## Rules
@@ -93,6 +92,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`net/auth_session.rs`, `config/secure_defaults.rs`, `log_files.rs` in `crates/orewyn/tests/it`): an error of the session or profile service holds no URL, which names the player and the server ID and can hold a credential. The forwarding secret and a database URL other than a `sqlite:` path are given to the redaction module, and the database settings leave the URL out of `Debug` (CWE-532).
 - **test** (`crates/orewyn/tests/it/log_files.rs`, [ADR-0331](../adr/ADR-0331-log-files-that-rotate.md)): every line of standard output and of the log files goes through the one redaction module; player addresses are shown only with `log.player-addresses = true`, which the instance logs as a warning at start.
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
+- **test** (`crates/orewyn/tests/it/config/parse_errors.rs`, [ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)): a config or a plugin's `config.toml` that does not parse is told by line, column and reason. The line is never quoted and no value of it is repeated (CWE-209, CWE-532).
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
 - **review**: operator rights follow the verified UUID, never the name.
 - **test** (`crates/orewyn/tests/it/forwarding.rs`): an instance does not start with a forwarding secret of fewer than 12 bytes, and a proxy that signs with one does not start either ([ADR-0482](../adr/ADR-0482-a-forwarding-secret-has-at-least-12-bytes.md)).
@@ -438,6 +438,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | Parse errors of the config and of plugin configs ([#1826](https://github.com/orewyn/orewyn/issues/1826)) | An error names line, column and reason, without the line's text or a refused value, so a typo leaves no secret in a log or on stderr. A file that an upgrade step changed has no line and names the key. Tested ([ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)). |
 | 2026-12-26 | Events across plugins ([#1818](https://github.com/orewyn/orewyn/issues/1818)) | An event in two manifests stops a start and a reload, so no plugin raises, applies or redefines the event of another that is on; one whose owner is off is open ([#1875](https://github.com/orewyn/orewyn/issues/1875)). Tested ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)). |
 | 2026-12-26 | Named permissions across plugins ([#1817](https://github.com/orewyn/orewyn/issues/1817)) | A name in two manifests stops a start and a reload, generated command names included, so no plugin lowers another's level; only the config changes it. Tested ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)). |
 | 2026-12-26 | The connection limits of the game port ([#1833](https://github.com/orewyn/orewyn/issues/1833)) | A connection over the total is closed at accept; one over its address's share waits in one of 16 places with the deadlines of any connection, so sockets and tasks have a bound and one address takes no place from others. No new parser, key, listener or log line; no panic on any value. |

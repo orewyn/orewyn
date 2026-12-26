@@ -23,8 +23,9 @@ pub enum ConfigError {
         source: std::io::Error,
     },
     /// The file is not valid TOML or has an unknown key.
+    /// By line and column, without the line's text: it can hold a secret.
     #[error("invalid config: {0}")]
-    Parse(#[from] toml::de::Error),
+    Parse(String),
     /// A value is not allowed.
     #[error("invalid value for `{key}`: {reason}")]
     Value {
@@ -33,4 +34,11 @@ pub enum ConfigError {
         /// Why.
         reason: String,
     },
+}
+
+impl ConfigError {
+    /// Why `text` is no config. There is no `From`: the error of `toml` quotes the line.
+    pub(crate) fn parse(error: &toml::de::Error, text: &str) -> Self {
+        Self::Parse(crate::config::toml_error::told_de(error, text))
+    }
 }
