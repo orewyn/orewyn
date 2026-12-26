@@ -130,7 +130,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/plugins/http.rs`, [ADR-0407](../adr/ADR-0407-one-address-has-a-share-of-the-http-places.md)): one address (an IPv6 `/64` is one address) holds at most `http.max-connections-per-address` connections, 16 by default. A connection over it is closed.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR-0232](../adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
-- **test** (`crates/orewyn/tests/it/crash.rs`, [ADR-0621](../adr/ADR-0621-a-crash-replay-drops-http-data.md)): the replay of a crash report keeps of an HTTP request the method, the plugin prefix of the path and the values of `accept`, `content-length`, `content-type`, `host` and `user-agent`. The rest of the path, the query, the body and every other header value are removed.
+- **test** (`crates/orewyn/tests/it/crash.rs`, [ADR-0623](../adr/ADR-0623-a-crash-replay-drops-http-data.md)): the replay of a crash report keeps of an HTTP request the method, the plugin prefix of the path and the values of `accept`, `content-length`, `content-type`, `host` and `user-agent`. The rest of the path, the query, the body and every other header value are removed.
 
 ### The Query listener
 
