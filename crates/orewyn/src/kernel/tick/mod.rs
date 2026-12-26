@@ -202,6 +202,8 @@ impl State {
         self.let_go();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
+        // What entities and systems did to claimed blocks, still in this tick.
+        self.run_claimed();
         self.publish_reads();
         self.flush_blocks();
         self.tick_senses();

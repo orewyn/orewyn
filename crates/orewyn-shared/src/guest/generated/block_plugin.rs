@@ -285,6 +285,278 @@ pub mod host {
                     result10
                 }
             }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Breaks a block, which drops its loot and tells the neighbours. The answer is as for `set`,
+            /// with the section of the block itself.
+            #[allow(async_fn_in_trait)]
+            pub fn destroy(
+                target: WorldHandle,
+                at: u64,
+            ) -> ::core::result::Result<_rt::Vec<u64>, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:blocks/level@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "destroy"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i64, arg3: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i64(&at),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l4.cast(),
+                                    len6,
+                                    len6,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Schedules a tick for the block at `at`, `delay` ticks from now, with vanilla's priority
+            /// from -3 to 3. A second one for the same block is ignored.
+            #[allow(async_fn_in_trait)]
+            pub fn schedule(
+                target: WorldHandle,
+                at: u64,
+                delay: u32,
+                priority: i32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:blocks/level@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "schedule"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i64, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i64(&at),
+                        _rt::as_i32(&delay),
+                        _rt::as_i32(&priority),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Raises a block event of the block at `at`.
+            #[allow(async_fn_in_trait)]
+            pub fn event(
+                target: WorldHandle,
+                at: u64,
+                id: u8,
+                param: u8,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:blocks/level@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "event"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i64, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i64(&at),
+                        _rt::as_i32(&id),
+                        _rt::as_i32(&param),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Plays a vanilla level event (a sound or particles that the client knows by number).
+            #[allow(async_fn_in_trait)]
+            pub fn effect(
+                target: WorldHandle,
+                at: u64,
+                event: i32,
+                data: i32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:blocks/level@0.2.0")]
+                      unsafe extern "C" {
+                        #[link_name = "effect"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i64, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i64(&at),
+                        _rt::as_i32(&event),
+                        _rt::as_i32(&data),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
         }
 
         /// Reads blocks, biomes, heights, light and block entities. Needs the permission
@@ -22672,6 +22944,8 @@ pub mod exports {
                     super::super::super::super::__link_custom_section_describing_imports;
 
                 use super::super::super::super::_rt;
+                pub type PlayerHandle =
+                    super::super::super::super::host::types::handles::PlayerHandle;
                 pub type WorldHandle =
                     super::super::super::super::host::types::handles::WorldHandle;
                 #[doc(hidden)]
@@ -22742,6 +23016,562 @@ pub mod exports {
                         }
                     }
                 }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_scheduled_ticks_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::scheduled_ticks(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_scheduled_ticks<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_neighbour_changes_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::neighbour_changes(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_neighbour_changes<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_shapes_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::shapes(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_shapes<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_placings_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::placings(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_placings<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_removings_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::removings(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_removings<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_block_events_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::block_events(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_block_events<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_entity_contacts_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: *mut u8,
+                    arg4: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg4;
+                            T_::entity_contacts(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg3.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(_) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_entity_contacts<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_use_block_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: i32,
+                    arg5: i32,
+                    arg6: i32,
+                    arg7: *mut u8,
+                    arg8: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg8;
+                            let bytes0 = _rt::Vec::from_raw_parts(arg7.cast(), len0, len0);
+                            T_::use_block(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                super::super::super::super::host::types::handles::PlayerHandle {
+                                    slot: arg4 as u32,
+                                    generation: arg5 as u32,
+                                },
+                                arg6 as u8,
+                                _rt::string_lift(bytes0),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(e) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr2.add(::core::mem::size_of::<*const u8>()).cast::<u8>() =
+                                    (match e {
+                                        true => 1,
+                                        false => 0,
+                                    }) as u8;
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_use_block<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
                 pub trait Guest {
                     /// The random ticks of one world in this tick that picked a claimed block, as packed
                     /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
@@ -22753,24 +23583,163 @@ pub mod exports {
                         seed: u64,
                         ticks: _rt::Vec<u64>,
                     ) -> ::core::result::Result<(), _rt::String>;
+                    /// The other hooks take the same arguments. Each list holds the starts of one world in the
+                    /// order they happened: one word, the packed position, for `scheduled-ticks`,
+                    /// `neighbour-changes`, `shapes` and `entity-contacts`; two words for the others, the
+                    /// position and then the state before (`placings`, `removings`) or the ID of the block
+                    /// event with its parameter shifted up by eight (`block-events`).
+                    #[allow(async_fn_in_trait)]
+                    fn scheduled_ticks(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn neighbour_changes(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn shapes(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn placings(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn removings(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn block_events(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    #[allow(async_fn_in_trait)]
+                    fn entity_contacts(
+                        target: WorldHandle,
+                        seed: u64,
+                        starts: _rt::Vec<u64>,
+                    ) -> ::core::result::Result<(), _rt::String>;
+                    /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
+                    /// `face` (down, up, north, south, west, east). True if the plugin took the use; else it
+                    /// goes on as for any block.
+                    #[allow(async_fn_in_trait)]
+                    fn use_block(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        player: PlayerHandle,
+                        face: u8,
+                        item: _rt::String,
+                    ) -> ::core::result::Result<bool, _rt::String>;
                 }
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_orewyn_block_behaviour_0_1_0_cabi{
-        ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+  ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-          #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#random-ticks"))]
-          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23random_ticks"))]
-          unsafe extern "C" fn export_random_ticks(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
-            unsafe { $($path_to_types)*::_export_random_ticks_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
-          }
-          #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#random-ticks"))]
-          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23random_ticks"))]
-          unsafe extern "C" fn _post_return_random_ticks(arg0: *mut u8,) {
-            unsafe { $($path_to_types)*::__post_return_random_ticks::<$ty>(arg0) }
-          }
-        };);
-      }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#random-ticks"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23random_ticks"))]
+    unsafe extern "C" fn export_random_ticks(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_random_ticks_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#random-ticks"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23random_ticks"))]
+    unsafe extern "C" fn _post_return_random_ticks(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_random_ticks::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#scheduled-ticks"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23scheduled_ticks"))]
+    unsafe extern "C" fn export_scheduled_ticks(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_scheduled_ticks_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#scheduled-ticks"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23scheduled_ticks"))]
+    unsafe extern "C" fn _post_return_scheduled_ticks(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_scheduled_ticks::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#neighbour-changes"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23neighbour_changes"))]
+    unsafe extern "C" fn export_neighbour_changes(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_neighbour_changes_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#neighbour-changes"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23neighbour_changes"))]
+    unsafe extern "C" fn _post_return_neighbour_changes(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_neighbour_changes::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#shapes"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23shapes"))]
+    unsafe extern "C" fn export_shapes(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_shapes_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#shapes"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23shapes"))]
+    unsafe extern "C" fn _post_return_shapes(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_shapes::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#placings"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23placings"))]
+    unsafe extern "C" fn export_placings(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_placings_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#placings"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23placings"))]
+    unsafe extern "C" fn _post_return_placings(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_placings::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#removings"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23removings"))]
+    unsafe extern "C" fn export_removings(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_removings_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#removings"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23removings"))]
+    unsafe extern "C" fn _post_return_removings(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_removings::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#block-events"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23block_events"))]
+    unsafe extern "C" fn export_block_events(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_block_events_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#block-events"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23block_events"))]
+    unsafe extern "C" fn _post_return_block_events(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_block_events::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#entity-contacts"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23entity_contacts"))]
+    unsafe extern "C" fn export_entity_contacts(arg0: i32,arg1: i32,arg2: i64,arg3: *mut u8,arg4: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_entity_contacts_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#entity-contacts"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23entity_contacts"))]
+    unsafe extern "C" fn _post_return_entity_contacts(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_entity_contacts::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/behaviour@0.1.0#use-block"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FbehaviourX400X2E1X2E0X23use_block"))]
+    unsafe extern "C" fn export_use_block(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: i32,arg6: i32,arg7: *mut u8,arg8: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_use_block_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/behaviour@0.1.0#use-block"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FbehaviourX400X2E1X2E0X23use_block"))]
+    unsafe extern "C" fn _post_return_use_block(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_use_block::<$ty>(arg0) }
+    }
+  };);
+}
                 #[doc(hidden)]
                 pub use __export_orewyn_block_behaviour_0_1_0_cabi;
 
@@ -22984,14 +23953,14 @@ pub mod exports {
                             let len1 = arg3;
                             let bytes1 = _rt::Vec::from_raw_parts(arg2.cast(), len1, len1);
                             T_::start(super::super::super::super::orewyn::plugin::types::ScopeContext{
-        scope: _rt::string_lift(bytes0),
-        world_name: _rt::string_lift(bytes1),
-        world_handle: super::super::super::super::host::types::handles::WorldHandle{
-          slot: arg4 as u32,
-          generation: arg5 as u32,
-        },
-        region_key: arg6 as u64,
-      })
+      scope: _rt::string_lift(bytes0),
+      world_name: _rt::string_lift(bytes1),
+      world_handle: super::super::super::super::host::types::handles::WorldHandle{
+        slot: arg4 as u32,
+        generation: arg5 as u32,
+      },
+      region_key: arg6 as u64,
+    })
                         };
                         let ptr3 = (&raw mut _RET_AREA.0).cast::<u8>();
                         match result2 {
@@ -23108,10 +24077,10 @@ pub mod exports {
                                             );
 
                                             super::super::super::super::orewyn::plugin::types::Column{
-              component: _rt::string_lift(bytes15),
-              data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l16.cast(), len18, len18)),
-              unchanged: _rt::bool_lift(l19 as u8),
-            }
+            component: _rt::string_lift(bytes15),
+            data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l16.cast(), len18, len18)),
+            unchanged: _rt::bool_lift(l19 as u8),
+          }
                                         };
                                         result20.push(e20);
                                     }
@@ -23311,38 +24280,38 @@ pub mod exports {
                                                                 let l53 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                 super::super::super::super::orewyn::status::ping::Span{
-                        text: _rt::string_lift(bytes47),
-                        color: match l48 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l49 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l50 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len51 = l50;
-                              let bytes51 = _rt::Vec::from_raw_parts(l49.cast(), len51, len51);
+                      text: _rt::string_lift(bytes47),
+                      color: match l48 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l49 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l50 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len51 = l50;
+                            let bytes51 = _rt::Vec::from_raw_parts(l49.cast(), len51, len51);
 
-                              _rt::string_lift(bytes51)
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        style: l52 as u8,
-                        extra: match l53 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l54 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l55 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len56 = l55;
+                            _rt::string_lift(bytes51)
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      style: l52 as u8,
+                      extra: match l53 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l54 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l55 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len56 = l55;
 
-                              <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l54.cast(), len56, len56))
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      }
+                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l54.cast(), len56, len56))
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                    }
                                                             };
                                                             result57.push(e57);
                                                         }
@@ -23476,9 +24445,9 @@ pub mod exports {
                                                                     );
 
                                                                 super::super::super::super::orewyn::status::ping::SampleEntry{
-                        name: _rt::string_lift(bytes68),
-                        uuid: _rt::string_lift(bytes71),
-                      }
+                      name: _rt::string_lift(bytes68),
+                      uuid: _rt::string_lift(bytes71),
+                    }
                                                             };
                                                             result72.push(e72);
                                                         }
@@ -23504,34 +24473,34 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::PingRequest{
-                    client_protocol: l34,
-                    host: _rt::string_lift(bytes37),
-                    port: l38 as u16,
-                    remote_ip: _rt::string_lift(bytes41),
-                    online: l42 as u32,
-                    defaults: super::super::super::super::orewyn::status::ping::StatusView{
-                      motd: result57,
-                      version_name: _rt::string_lift(bytes60),
-                      protocol: l61,
-                      online: l62 as u32,
-                      max: l63 as u32,
-                      sample: result72,
-                      favicon: match l73 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l74 = *base.add(24+17*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l75 = *base.add(24+18*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len76 = l75;
+                  client_protocol: l34,
+                  host: _rt::string_lift(bytes37),
+                  port: l38 as u16,
+                  remote_ip: _rt::string_lift(bytes41),
+                  online: l42 as u32,
+                  defaults: super::super::super::super::orewyn::status::ping::StatusView{
+                    motd: result57,
+                    version_name: _rt::string_lift(bytes60),
+                    protocol: l61,
+                    online: l62 as u32,
+                    max: l63 as u32,
+                    sample: result72,
+                    favicon: match l73 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l74 = *base.add(24+17*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l75 = *base.add(24+18*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len76 = l75;
 
-                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l74.cast(), len76, len76))
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
+                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l74.cast(), len76, len76))
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
                     },
-                  }
+                  },
+                }
                                                     };
                                                     V712::Ping(e712)
                                                 }
@@ -23728,9 +24697,9 @@ pub mod exports {
                                                                 let len100 = l99;
 
                                                                 super::super::super::super::orewyn::player::events::LoginCookie{
-                        key: _rt::string_lift(bytes97),
-                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l98.cast(), len100, len100)),
-                      }
+                      key: _rt::string_lift(bytes97),
+                      data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l98.cast(), len100, len100)),
+                    }
                                                             };
                                                             result101.push(e101);
                                                         }
@@ -23745,16 +24714,16 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::LoginRequest{
-                    uuid: _rt::string_lift(bytes79),
-                    name: _rt::string_lift(bytes82),
-                    client_protocol: l83,
-                    host: _rt::string_lift(bytes86),
-                    port: l87 as u16,
-                    remote_ip: _rt::string_lift(bytes90),
-                    online: l91 as u32,
-                    max: l92 as u32,
-                    cookies: result101,
-                  }
+                  uuid: _rt::string_lift(bytes79),
+                  name: _rt::string_lift(bytes82),
+                  client_protocol: l83,
+                  host: _rt::string_lift(bytes86),
+                  port: l87 as u16,
+                  remote_ip: _rt::string_lift(bytes90),
+                  online: l91 as u32,
+                  max: l92 as u32,
+                  cookies: result101,
+                }
                                                     };
                                                     V712::Login(e712)
                                                 }
@@ -23822,13 +24791,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::JoinRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l102 as u32,
-                      generation: l103 as u32,
-                    },
-                    uuid: _rt::string_lift(bytes106),
-                    name: _rt::string_lift(bytes109),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l102 as u32,
+                    generation: l103 as u32,
+                  },
+                  uuid: _rt::string_lift(bytes106),
+                  name: _rt::string_lift(bytes109),
+                }
                                                     };
                                                     V712::Join(e712)
                                                 }
@@ -23890,43 +24859,43 @@ pub mod exports {
                                                                     let l124 = i32::from(*base.add(93+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Movement{
-                          position: match l116 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l117 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                let l118 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                let l119 = *base.add(72+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                        position: match l116 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l117 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              let l118 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              let l119 = *base.add(72+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                super::super::super::super::orewyn::player::events::Position{
-                                  x: l117,
-                                  y: l118,
-                                  z: l119,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          rotation: match l120 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l121 = *base.add(84+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                let l122 = *base.add(88+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                              super::super::super::super::orewyn::player::events::Position{
+                                x: l117,
+                                y: l118,
+                                z: l119,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        rotation: match l120 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l121 = *base.add(84+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                              let l122 = *base.add(88+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
-                                super::super::super::super::orewyn::player::events::Rotation{
-                                  yaw: l121,
-                                  pitch: l122,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          on_ground: _rt::bool_lift(l123 as u8),
-                          horizontal_collision: _rt::bool_lift(l124 as u8),
-                        }
+                              super::super::super::super::orewyn::player::events::Rotation{
+                                yaw: l121,
+                                pitch: l122,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        on_ground: _rt::bool_lift(l123 as u8),
+                        horizontal_collision: _rt::bool_lift(l124 as u8),
+                      }
                                                                 };
                                                                 V385::Movement(e385)
                                                             }
@@ -23962,27 +24931,27 @@ pub mod exports {
                                                                     let l140 = i32::from(*base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::VehicleMove{
-                          vehicle: super::super::super::super::orewyn::player::events::Ride{
-                            kind: _rt::string_lift(bytes127),
-                            uuid: _rt::string_lift(bytes130),
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l131,
-                              y: l132,
-                              z: l133,
-                            },
-                            steering: _rt::bool_lift(l134 as u8),
+                        vehicle: super::super::super::super::orewyn::player::events::Ride{
+                          kind: _rt::string_lift(bytes127),
+                          uuid: _rt::string_lift(bytes130),
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l131,
+                            y: l132,
+                            z: l133,
                           },
-                          to: super::super::super::super::orewyn::player::events::Position{
-                            x: l135,
-                            y: l136,
-                            z: l137,
-                          },
-                          rotation: super::super::super::super::orewyn::player::events::Rotation{
-                            yaw: l138,
-                            pitch: l139,
-                          },
-                          on_ground: _rt::bool_lift(l140 as u8),
-                        }
+                          steering: _rt::bool_lift(l134 as u8),
+                        },
+                        to: super::super::super::super::orewyn::player::events::Position{
+                          x: l135,
+                          y: l136,
+                          z: l137,
+                        },
+                        rotation: super::super::super::super::orewyn::player::events::Rotation{
+                          yaw: l138,
+                          pitch: l139,
+                        },
+                        on_ground: _rt::bool_lift(l140 as u8),
+                      }
                                                                 };
                                                                 V385::VehicleMove(e385)
                                                             }
@@ -24012,32 +24981,32 @@ pub mod exports {
                                                                     let l156 = *base.add(104+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::ConnectionHealth{
-                          moves: l142 as u32,
-                          actions: l143 as u32,
-                          screens: l144 as u32,
-                          chat: l145 as u32,
-                          replies: l146 as u32,
-                          other: l147 as u32,
-                          bytes: l148 as u32,
-                          burst: l149 as u32,
-                          stale_moves: l150 as u32,
-                          unasked_replies: l151 as u32,
-                          invalid: l152 as u32,
-                          budget_used: l153 as u32,
-                          round_trip_ms: match l154 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l155 = *base.add(100+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        moves: l142 as u32,
+                        actions: l143 as u32,
+                        screens: l144 as u32,
+                        chat: l145 as u32,
+                        replies: l146 as u32,
+                        other: l147 as u32,
+                        bytes: l148 as u32,
+                        burst: l149 as u32,
+                        stale_moves: l150 as u32,
+                        unasked_replies: l151 as u32,
+                        invalid: l152 as u32,
+                        budget_used: l153 as u32,
+                        round_trip_ms: match l154 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l155 = *base.add(100+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                l155 as u32
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          waiting_ms: l156 as u32,
-                        }
+                              l155 as u32
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        waiting_ms: l156 as u32,
+                      }
                                                                 };
                                                                 V385::Connection(e385)
                                                             }
@@ -24053,9 +25022,9 @@ pub mod exports {
                                                                                 let l159 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                                slot: l158 as u32,
-                                generation: l159 as u32,
-                              }
+                              slot: l158 as u32,
+                              generation: l159 as u32,
+                            }
                                                                             };
                                                                             V172::Player(e172)
                                                                         }
@@ -24081,17 +25050,17 @@ pub mod exports {
                                                                                 let l171 = *base.add(96+6*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                                 super::super::super::super::orewyn::player::events::TargetEntity{
-                                kind: _rt::string_lift(bytes162),
-                                plugin: _rt::string_lift(bytes165),
-                                number: l166 as u32,
-                                uuid_high: l167 as u64,
-                                uuid_low: l168 as u64,
-                                position: super::super::super::super::orewyn::player::events::Position{
-                                  x: l169,
-                                  y: l170,
-                                  z: l171,
-                                },
-                              }
+                              kind: _rt::string_lift(bytes162),
+                              plugin: _rt::string_lift(bytes165),
+                              number: l166 as u32,
+                              uuid_high: l167 as u64,
+                              uuid_low: l168 as u64,
+                              position: super::super::super::super::orewyn::player::events::Position{
+                                x: l169,
+                                y: l170,
+                                z: l171,
+                              },
+                            }
                                                                             };
                                                                             V172::Entity(e172)
                                                                         }
@@ -24112,9 +25081,9 @@ pub mod exports {
                                                                                 let l175 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                                slot: l174 as u32,
-                                generation: l175 as u32,
-                              }
+                              slot: l174 as u32,
+                              generation: l175 as u32,
+                            }
                                                                             };
                                                                             V188::Player(e188)
                                                                         }
@@ -24140,17 +25109,17 @@ pub mod exports {
                                                                                 let l187 = *base.add(96+6*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                                 super::super::super::super::orewyn::player::events::TargetEntity{
-                                kind: _rt::string_lift(bytes178),
-                                plugin: _rt::string_lift(bytes181),
-                                number: l182 as u32,
-                                uuid_high: l183 as u64,
-                                uuid_low: l184 as u64,
-                                position: super::super::super::super::orewyn::player::events::Position{
-                                  x: l185,
-                                  y: l186,
-                                  z: l187,
-                                },
-                              }
+                              kind: _rt::string_lift(bytes178),
+                              plugin: _rt::string_lift(bytes181),
+                              number: l182 as u32,
+                              uuid_high: l183 as u64,
+                              uuid_low: l184 as u64,
+                              position: super::super::super::super::orewyn::player::events::Position{
+                                x: l185,
+                                y: l186,
+                                z: l187,
+                              },
+                            }
                                                                             };
                                                                             V188::Entity(e188)
                                                                         }
@@ -24158,9 +25127,9 @@ pub mod exports {
                                                                     let l189 = i32::from(*base.add(104+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::EntityUse{
-                          target: v188,
-                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l189 as u8),
-                        }
+                        target: v188,
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l189 as u8),
+                      }
                                                                 };
                                                                 V385::InteractEntity(e385)
                                                             }
@@ -24173,14 +25142,14 @@ pub mod exports {
                                                                     let l194 = i32::from(*base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Dig{
-                          stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l190 as u8),
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l191,
-                            y: l192,
-                            z: l193,
-                          },
-                          face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l194 as u8),
-                        }
+                        stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l190 as u8),
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l191,
+                          y: l192,
+                          z: l193,
+                        },
+                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l194 as u8),
+                      }
                                                                 };
                                                                 V385::Dig(e385)
                                                             }
@@ -24197,20 +25166,20 @@ pub mod exports {
                                                                     let l203 = i32::from(*base.add(96+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::UseOnBlock{
-                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l195 as u8),
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l196,
-                            y: l197,
-                            z: l198,
-                          },
-                          face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l199 as u8),
-                          cursor: super::super::super::super::orewyn::player::events::Position{
-                            x: l200,
-                            y: l201,
-                            z: l202,
-                          },
-                          inside: _rt::bool_lift(l203 as u8),
-                        }
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l195 as u8),
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l196,
+                          y: l197,
+                          z: l198,
+                        },
+                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l199 as u8),
+                        cursor: super::super::super::super::orewyn::player::events::Position{
+                          x: l200,
+                          y: l201,
+                          z: l202,
+                        },
+                        inside: _rt::bool_lift(l203 as u8),
+                      }
                                                                 };
                                                                 V385::UseOnBlock(e385)
                                                             }
@@ -24221,12 +25190,12 @@ pub mod exports {
                                                                     let l206 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
                                                                     super::super::super::super::orewyn::player::events::UseItem{
-                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l204 as u8),
-                          rotation: super::super::super::super::orewyn::player::events::Rotation{
-                            yaw: l205,
-                            pitch: l206,
-                          },
-                        }
+                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l204 as u8),
+                        rotation: super::super::super::super::orewyn::player::events::Rotation{
+                          yaw: l205,
+                          pitch: l206,
+                        },
+                      }
                                                                 };
                                                                 V385::UseItem(e385)
                                                             }
@@ -24254,9 +25223,9 @@ pub mod exports {
                                                                     let len213 = l212;
 
                                                                     super::super::super::super::orewyn::player::events::Payload{
-                          channel: _rt::string_lift(bytes210),
-                          data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l211.cast(), len213, len213)),
-                        }
+                        channel: _rt::string_lift(bytes210),
+                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l211.cast(), len213, len213)),
+                      }
                                                                 };
                                                                 V385::Payload(e385)
                                                             }
@@ -24277,12 +25246,12 @@ pub mod exports {
                                                                     let l220 = i32::from(*base.add(54+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::MenuClick{
-                          plugin: _rt::string_lift(bytes216),
-                          menu: l217 as u32,
-                          slot: l218 as u8,
-                          button: l219 as u8,
-                          shift: _rt::bool_lift(l220 as u8),
-                        }
+                        plugin: _rt::string_lift(bytes216),
+                        menu: l217 as u32,
+                        slot: l218 as u8,
+                        button: l219 as u8,
+                        shift: _rt::bool_lift(l220 as u8),
+                      }
                                                                 };
                                                                 V385::MenuClick(e385)
                                                             }
@@ -24309,10 +25278,10 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::MenuText{
-                          plugin: _rt::string_lift(bytes223),
-                          menu: l224 as u32,
-                          text: _rt::string_lift(bytes227),
-                        }
+                        plugin: _rt::string_lift(bytes223),
+                        menu: l224 as u32,
+                        text: _rt::string_lift(bytes227),
+                      }
                                                                 };
                                                                 V385::MenuText(e385)
                                                             }
@@ -24330,9 +25299,9 @@ pub mod exports {
                                                                     let l231 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::MenuClosed{
-                          plugin: _rt::string_lift(bytes230),
-                          menu: l231 as u32,
-                        }
+                        plugin: _rt::string_lift(bytes230),
+                        menu: l231 as u32,
+                      }
                                                                 };
                                                                 V385::MenuClosed(e385)
                                                             }
@@ -24417,11 +25386,11 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base249, len249 * (5*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::DialogAnswer{
-                          plugin: _rt::string_lift(bytes234),
-                          dialog: l235 as u32,
-                          button: l236 as u8,
-                          values: result249,
-                        }
+                        plugin: _rt::string_lift(bytes234),
+                        dialog: l235 as u32,
+                        button: l236 as u8,
+                        values: result249,
+                      }
                                                                 };
                                                                 V385::DialogAnswer(e385)
                                                             }
@@ -24448,10 +25417,10 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::MessageClick{
-                          plugin: _rt::string_lift(bytes252),
-                          id: l253 as u32,
-                          data: _rt::string_lift(bytes256),
-                        }
+                        plugin: _rt::string_lift(bytes252),
+                        id: l253 as u32,
+                        data: _rt::string_lift(bytes256),
+                      }
                                                                 };
                                                                 V385::MessageClick(e385)
                                                             }
@@ -24470,10 +25439,10 @@ pub mod exports {
                                                                     let l261 = i32::from(*base.add(49+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ResourcePack{
-                          plugin: _rt::string_lift(bytes259),
-                          pack: l260 as u8,
-                          state: super::super::super::super::orewyn::player::events::PackState::_lift(l261 as u8),
-                        }
+                        plugin: _rt::string_lift(bytes259),
+                        pack: l260 as u8,
+                        state: super::super::super::super::orewyn::player::events::PackState::_lift(l261 as u8),
+                      }
                                                                 };
                                                                 V385::ResourcePack(e385)
                                                             }
@@ -24492,41 +25461,41 @@ pub mod exports {
                                                                     let l269 = i32::from(*base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::CustomClick{
-                          id: _rt::string_lift(bytes264),
-                          payload: match l265 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l266 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l267 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len268 = l267;
-                                let bytes268 = _rt::Vec::from_raw_parts(l266.cast(), len268, len268);
+                        id: _rt::string_lift(bytes264),
+                        payload: match l265 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l266 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l267 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len268 = l267;
+                              let bytes268 = _rt::Vec::from_raw_parts(l266.cast(), len268, len268);
 
-                                _rt::string_lift(bytes268)
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          sign: match l269 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l270 = *base.add(52+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l271 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l272 = *base.add(60+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              _rt::string_lift(bytes268)
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        sign: match l269 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l270 = *base.add(52+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l271 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l272 = *base.add(60+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                super::super::super::super::orewyn::player::events::BlockPosition{
-                                  x: l270,
-                                  y: l271,
-                                  z: l272,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                        }
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l270,
+                                y: l271,
+                                z: l272,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                                 };
                                                                 V385::CustomClick(e385)
                                                             }
@@ -24561,217 +25530,217 @@ pub mod exports {
                                                                     let l325 = i32::from(*base.add(48+9*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::CommandEvent{
-                          line: _rt::string_lift(bytes278),
-                          call: match l279 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l280 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l281 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len282 = l281;
-                                let bytes282 = _rt::Vec::from_raw_parts(l280.cast(), len282, len282);
-                                let l283 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l284 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let base324 = l283;
-                                let len324 = l284;
-                                let mut result324 = _rt::Vec::with_capacity(len324);
-                                for i in 0..len324 {
-                                  let base = base324.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                                  let e324 = {
-                                    let l285 = i32::from(*base.add(0).cast::<u8>());
-                                    use super::super::super::super::orewyn::player::events::CommandValue as V323;
-                                    let v323 = match l285 {
-                                      0 => {
-                                        let e323 = {
-                                          let l286 = *base.add(8).cast::<*mut u8>();
-                                          let l287 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len288 = l287;
-                                          let bytes288 = _rt::Vec::from_raw_parts(l286.cast(), len288, len288);
+                        line: _rt::string_lift(bytes278),
+                        call: match l279 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l280 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l281 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len282 = l281;
+                              let bytes282 = _rt::Vec::from_raw_parts(l280.cast(), len282, len282);
+                              let l283 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l284 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let base324 = l283;
+                              let len324 = l284;
+                              let mut result324 = _rt::Vec::with_capacity(len324);
+                              for i in 0..len324 {
+                                let base = base324.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                                let e324 = {
+                                  let l285 = i32::from(*base.add(0).cast::<u8>());
+                                  use super::super::super::super::orewyn::player::events::CommandValue as V323;
+                                  let v323 = match l285 {
+                                    0 => {
+                                      let e323 = {
+                                        let l286 = *base.add(8).cast::<*mut u8>();
+                                        let l287 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len288 = l287;
+                                        let bytes288 = _rt::Vec::from_raw_parts(l286.cast(), len288, len288);
 
-                                          _rt::string_lift(bytes288)
-                                        };
-                                        V323::Text(e323)
-                                      }
-                                      1 => {
-                                        let e323 = {
-                                          let l289 = *base.add(8).cast::<i32>();
+                                        _rt::string_lift(bytes288)
+                                      };
+                                      V323::Text(e323)
+                                    }
+                                    1 => {
+                                      let e323 = {
+                                        let l289 = *base.add(8).cast::<i32>();
 
-                                          l289
-                                        };
-                                        V323::Int(e323)
-                                      }
-                                      2 => {
-                                        let e323 = {
-                                          let l290 = i32::from(*base.add(8).cast::<u8>());
+                                        l289
+                                      };
+                                      V323::Int(e323)
+                                    }
+                                    2 => {
+                                      let e323 = {
+                                        let l290 = i32::from(*base.add(8).cast::<u8>());
 
-                                          _rt::bool_lift(l290 as u8)
-                                        };
-                                        V323::Flag(e323)
-                                      }
-                                      3 => {
-                                        let e323 = {
-                                          let l291 = *base.add(8).cast::<*mut u8>();
-                                          let l292 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len293 = l292;
+                                        _rt::bool_lift(l290 as u8)
+                                      };
+                                      V323::Flag(e323)
+                                    }
+                                    3 => {
+                                      let e323 = {
+                                        let l291 = *base.add(8).cast::<*mut u8>();
+                                        let l292 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len293 = l292;
 
-                                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l291.cast(), len293, len293))
-                                        };
-                                        V323::Players(e323)
-                                      }
-                                      4 => {
-                                        let e323 = {
-                                          let l294 = *base.add(8).cast::<f64>();
-                                          let l295 = *base.add(16).cast::<f64>();
-                                          let l296 = *base.add(24).cast::<f64>();
+                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l291.cast(), len293, len293))
+                                      };
+                                      V323::Players(e323)
+                                    }
+                                    4 => {
+                                      let e323 = {
+                                        let l294 = *base.add(8).cast::<f64>();
+                                        let l295 = *base.add(16).cast::<f64>();
+                                        let l296 = *base.add(24).cast::<f64>();
 
-                                          (l294, l295, l296)
-                                        };
-                                        V323::Position(e323)
-                                      }
-                                      5 => {
-                                        let e323 = {
-                                          let l297 = *base.add(8).cast::<f64>();
+                                        (l294, l295, l296)
+                                      };
+                                      V323::Position(e323)
+                                    }
+                                    5 => {
+                                      let e323 = {
+                                        let l297 = *base.add(8).cast::<f64>();
 
-                                          l297
-                                        };
-                                        V323::Decimal(e323)
-                                      }
-                                      6 => {
-                                        let e323 = {
-                                          let l298 = *base.add(8).cast::<i32>();
+                                        l297
+                                      };
+                                      V323::Decimal(e323)
+                                    }
+                                    6 => {
+                                      let e323 = {
+                                        let l298 = *base.add(8).cast::<i32>();
 
-                                          l298 as u32
-                                        };
-                                        V323::Duration(e323)
-                                      }
-                                      7 => {
-                                        let e323 = {
-                                          let l299 = *base.add(8).cast::<*mut u8>();
-                                          let l300 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let base313 = l299;
-                                          let len313 = l300;
-                                          let mut result313 = _rt::Vec::with_capacity(len313);
-                                          for i in 0..len313 {
-                                            let base = base313.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                            let e313 = {
-                                              let l301 = *base.add(0).cast::<*mut u8>();
-                                              let l302 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                              let len303 = l302;
-                                              let bytes303 = _rt::Vec::from_raw_parts(l301.cast(), len303, len303);
-                                              let l304 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                              let l305 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                              let len306 = l305;
-                                              let bytes306 = _rt::Vec::from_raw_parts(l304.cast(), len306, len306);
-                                              let l307 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                              let l308 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                              let l309 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                              let l310 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                        l298 as u32
+                                      };
+                                      V323::Duration(e323)
+                                    }
+                                    7 => {
+                                      let e323 = {
+                                        let l299 = *base.add(8).cast::<*mut u8>();
+                                        let l300 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let base313 = l299;
+                                        let len313 = l300;
+                                        let mut result313 = _rt::Vec::with_capacity(len313);
+                                        for i in 0..len313 {
+                                          let base = base313.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                          let e313 = {
+                                            let l301 = *base.add(0).cast::<*mut u8>();
+                                            let l302 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                            let len303 = l302;
+                                            let bytes303 = _rt::Vec::from_raw_parts(l301.cast(), len303, len303);
+                                            let l304 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                            let l305 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                            let len306 = l305;
+                                            let bytes306 = _rt::Vec::from_raw_parts(l304.cast(), len306, len306);
+                                            let l307 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l308 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l309 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                            let l310 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                              super::super::super::super::orewyn::player::events::CommandEntity{
-                                                uuid: _rt::string_lift(bytes303),
-                                                kind: _rt::string_lift(bytes306),
-                                                position: (l307, l308, l309),
-                                                player: match l310 {
-                                                  0 => None,
-                                                  1 => {
-                                                    let e = {
-                                                      let l311 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                      let l312 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            super::super::super::super::orewyn::player::events::CommandEntity{
+                                              uuid: _rt::string_lift(bytes303),
+                                              kind: _rt::string_lift(bytes306),
+                                              position: (l307, l308, l309),
+                                              player: match l310 {
+                                                0 => None,
+                                                1 => {
+                                                  let e = {
+                                                    let l311 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                    let l312 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                                      super::super::super::super::host::types::handles::PlayerHandle{
-                                                        slot: l311 as u32,
-                                                        generation: l312 as u32,
-                                                      }
-                                                    };
-                                                    Some(e)
-                                                  }
-                                                  _ => _rt::invalid_enum_discriminant(),
-                                                },
-                                              }
-                                            };
-                                            result313.push(e313);
-                                          }
-                                          _rt::cabi_dealloc(base313, len313 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+                                                    super::super::super::super::host::types::handles::PlayerHandle{
+                                                      slot: l311 as u32,
+                                                      generation: l312 as u32,
+                                                    }
+                                                  };
+                                                  Some(e)
+                                                }
+                                                _ => _rt::invalid_enum_discriminant(),
+                                              },
+                                            }
+                                          };
+                                          result313.push(e313);
+                                        }
+                                        _rt::cabi_dealloc(base313, len313 * (40+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                          result313
-                                        };
-                                        V323::Entities(e323)
-                                      }
-                                      8 => {
-                                        let e323 = {
-                                          let l314 = *base.add(8).cast::<*mut u8>();
-                                          let l315 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len316 = l315;
-                                          let bytes316 = _rt::Vec::from_raw_parts(l314.cast(), len316, len316);
-                                          let l317 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                          let l318 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len319 = l318;
-                                          let bytes319 = _rt::Vec::from_raw_parts(l317.cast(), len319, len319);
-                                          let l320 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                        result313
+                                      };
+                                      V323::Entities(e323)
+                                    }
+                                    8 => {
+                                      let e323 = {
+                                        let l314 = *base.add(8).cast::<*mut u8>();
+                                        let l315 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len316 = l315;
+                                        let bytes316 = _rt::Vec::from_raw_parts(l314.cast(), len316, len316);
+                                        let l317 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l318 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len319 = l318;
+                                        let bytes319 = _rt::Vec::from_raw_parts(l317.cast(), len319, len319);
+                                        let l320 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                          super::super::super::super::orewyn::player::events::CommandProfile{
-                                            uuid: _rt::string_lift(bytes316),
-                                            name: _rt::string_lift(bytes319),
-                                            player: match l320 {
-                                              0 => None,
-                                              1 => {
-                                                let e = {
-                                                  let l321 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                  let l322 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                        super::super::super::super::orewyn::player::events::CommandProfile{
+                                          uuid: _rt::string_lift(bytes316),
+                                          name: _rt::string_lift(bytes319),
+                                          player: match l320 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l321 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l322 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                                  super::super::super::super::host::types::handles::PlayerHandle{
-                                                    slot: l321 as u32,
-                                                    generation: l322 as u32,
-                                                  }
-                                                };
-                                                Some(e)
-                                              }
-                                              _ => _rt::invalid_enum_discriminant(),
-                                            },
-                                          }
-                                        };
-                                        V323::Profile(e323)
-                                      }
-                                      n => {
-                                        debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                        V323::Absent
-                                      }
-                                    };
-
-                                    v323
+                                                super::super::super::super::host::types::handles::PlayerHandle{
+                                                  slot: l321 as u32,
+                                                  generation: l322 as u32,
+                                                }
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          },
+                                        }
+                                      };
+                                      V323::Profile(e323)
+                                    }
+                                    n => {
+                                      debug_assert_eq!(n, 9, "invalid enum discriminant");
+                                      V323::Absent
+                                    }
                                   };
-                                  result324.push(e324);
-                                }
-                                _rt::cabi_dealloc(base324, len324 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                super::super::super::super::orewyn::player::events::CommandCall{
-                                  pattern: _rt::string_lift(bytes282),
-                                  args: result324,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          sign: match l325 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l326 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l327 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l328 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                  v323
+                                };
+                                result324.push(e324);
+                              }
+                              _rt::cabi_dealloc(base324, len324 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                super::super::super::super::orewyn::player::events::BlockPosition{
-                                  x: l326,
-                                  y: l327,
-                                  z: l328,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                        }
+                              super::super::super::super::orewyn::player::events::CommandCall{
+                                pattern: _rt::string_lift(bytes282),
+                                args: result324,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        sign: match l325 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l326 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l327 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l328 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l326,
+                                y: l327,
+                                z: l328,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                                 };
                                                                 V385::Command(e385)
                                                             }
@@ -24816,12 +25785,12 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::CommandSuggest{
-                          ticket: l329 as u32,
-                          line: _rt::string_lift(bytes332),
-                          pattern: _rt::string_lift(bytes335),
-                          argument: _rt::string_lift(bytes338),
-                          typed: _rt::string_lift(bytes341),
-                        }
+                        ticket: l329 as u32,
+                        line: _rt::string_lift(bytes332),
+                        pattern: _rt::string_lift(bytes335),
+                        argument: _rt::string_lift(bytes338),
+                        typed: _rt::string_lift(bytes341),
+                      }
                                                                 };
                                                                 V385::CommandSuggest(e385)
                                                             }
@@ -24834,29 +25803,29 @@ pub mod exports {
                                                                     let l349 = i32::from(*base.add(71+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ContainerClick{
-                          window: l342,
-                          block: match l343 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l344 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l345 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l346 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        window: l342,
+                        block: match l343 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l344 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l345 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l346 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                super::super::super::super::orewyn::player::events::BlockPosition{
-                                  x: l344,
-                                  y: l345,
-                                  z: l346,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          slot: l347 as i16,
-                          button: l348 as i8,
-                          mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l349 as u8),
-                        }
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l344,
+                                y: l345,
+                                z: l346,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        slot: l347 as i16,
+                        button: l348 as i8,
+                        mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l349 as u8),
+                      }
                                                                 };
                                                                 V385::ContainerClick(e385)
                                                             }
@@ -24867,10 +25836,10 @@ pub mod exports {
                                                                     let l352 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l350,
-                          y: l351,
-                          z: l352,
-                        }
+                        x: l350,
+                        y: l351,
+                        z: l352,
+                      }
                                                                 };
                                                                 V385::ContainerOpen(e385)
                                                             }
@@ -24891,29 +25860,29 @@ pub mod exports {
                                                                     let l362 = i32::from(*base.add(65+5*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ContainerCraft{
-                          window: l353,
-                          block: match l354 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l355 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l356 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l357 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        window: l353,
+                        block: match l354 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l355 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l356 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l357 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                super::super::super::super::orewyn::player::events::BlockPosition{
-                                  x: l355,
-                                  y: l356,
-                                  z: l357,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          item: _rt::string_lift(bytes360),
-                          count: l361 as u8,
-                          all: _rt::bool_lift(l362 as u8),
-                        }
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l355,
+                                y: l356,
+                                z: l357,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        item: _rt::string_lift(bytes360),
+                        count: l361 as u8,
+                        all: _rt::bool_lift(l362 as u8),
+                      }
                                                                 };
                                                                 V385::ContainerCraft(e385)
                                                             }
@@ -24926,27 +25895,27 @@ pub mod exports {
                                                                     let len370 = l369;
 
                                                                     super::super::super::super::orewyn::player::events::ContainerDrag{
-                          window: l363,
-                          block: match l364 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l365 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l366 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l367 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        window: l363,
+                        block: match l364 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l365 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l366 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l367 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                super::super::super::super::orewyn::player::events::BlockPosition{
-                                  x: l365,
-                                  y: l366,
-                                  z: l367,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l368.cast(), len370, len370)),
-                        }
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l365,
+                                y: l366,
+                                z: l367,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l368.cast(), len370, len370)),
+                      }
                                                                 };
                                                                 V385::ContainerDrag(e385)
                                                             }
@@ -24958,13 +25927,13 @@ pub mod exports {
                                                                     let l374 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::OpenedContainer{
-                          window: l371,
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l372,
-                            y: l373,
-                            z: l374,
-                          },
-                        }
+                        window: l371,
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l372,
+                          y: l373,
+                          z: l374,
+                        },
+                      }
                                                                 };
                                                                 V385::ContainerClose(e385)
                                                             }
@@ -25012,10 +25981,10 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base384, len384 * (2*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::SignAnswer{
-                          plugin: _rt::string_lift(bytes377),
-                          editor: l378 as u32,
-                          lines: result384,
-                        }
+                        plugin: _rt::string_lift(bytes377),
+                        editor: l378 as u32,
+                        lines: result384,
+                      }
                                                                 };
                                                                 V385::SignAnswer(e385)
                                                             }
@@ -25033,90 +26002,90 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ClientEvent{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l110 as u32,
-                      generation: l111 as u32,
-                    },
-                    seq: l112 as u64,
-                    arrival: match l113 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l114 = *base.add(36+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l110 as u32,
+                    generation: l111 as u32,
+                  },
+                  seq: l112 as u64,
+                  arrival: match l113 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l114 = *base.add(36+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                          l114 as u32
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                    action: v385,
-                    click: match l386 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l387 = i32::from(*base.add(128+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l391 = i32::from(*base.add(128+9*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l395 = i32::from(*base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l399 = i32::from(*base.add(160+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                        l114 as u32
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                  action: v385,
+                  click: match l386 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l387 = i32::from(*base.add(128+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                        let l391 = i32::from(*base.add(128+9*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                        let l395 = i32::from(*base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                        let l399 = i32::from(*base.add(160+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                          super::super::super::super::orewyn::player::events::ClickFacts{
-                            item: match l387 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l388 = *base.add(128+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l389 = *base.add(128+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len390 = l389;
-                                  let bytes390 = _rt::Vec::from_raw_parts(l388.cast(), len390, len390);
+                        super::super::super::super::orewyn::player::events::ClickFacts{
+                          item: match l387 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l388 = *base.add(128+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l389 = *base.add(128+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len390 = l389;
+                                let bytes390 = _rt::Vec::from_raw_parts(l388.cast(), len390, len390);
 
-                                  _rt::string_lift(bytes390)
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            block: match l391 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l392 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l393 = *base.add(128+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len394 = l393;
-                                  let bytes394 = _rt::Vec::from_raw_parts(l392.cast(), len394, len394);
+                                _rt::string_lift(bytes390)
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          block: match l391 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l392 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l393 = *base.add(128+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len394 = l393;
+                                let bytes394 = _rt::Vec::from_raw_parts(l392.cast(), len394, len394);
 
-                                  _rt::string_lift(bytes394)
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            point: match l395 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l396 = *base.add(136+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l397 = *base.add(144+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l398 = *base.add(152+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                _rt::string_lift(bytes394)
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          point: match l395 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l396 = *base.add(136+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l397 = *base.add(144+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l398 = *base.add(152+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                  super::super::super::super::orewyn::player::events::Position{
-                                    x: l396,
-                                    y: l397,
-                                    z: l398,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            after_click: _rt::bool_lift(l399 as u8),
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                  }
+                                super::super::super::super::orewyn::player::events::Position{
+                                  x: l396,
+                                  y: l397,
+                                  z: l398,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          after_click: _rt::bool_lift(l399 as u8),
+                        }
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                }
                                                     };
                                                     V712::Client(e712)
                                                 }
@@ -25176,220 +26145,220 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ConsoleCommand{
-                    console: l400 as u32,
-                    command: super::super::super::super::orewyn::player::events::CommandEvent{
-                      line: _rt::string_lift(bytes403),
-                      call: match l404 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l405 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l406 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len407 = l406;
-                            let bytes407 = _rt::Vec::from_raw_parts(l405.cast(), len407, len407);
-                            let l408 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l409 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let base449 = l408;
-                            let len449 = l409;
-                            let mut result449 = _rt::Vec::with_capacity(len449);
-                            for i in 0..len449 {
-                              let base = base449.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                              let e449 = {
-                                let l410 = i32::from(*base.add(0).cast::<u8>());
-                                use super::super::super::super::orewyn::player::events::CommandValue as V448;
-                                let v448 = match l410 {
-                                  0 => {
-                                    let e448 = {
-                                      let l411 = *base.add(8).cast::<*mut u8>();
-                                      let l412 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len413 = l412;
-                                      let bytes413 = _rt::Vec::from_raw_parts(l411.cast(), len413, len413);
+                  console: l400 as u32,
+                  command: super::super::super::super::orewyn::player::events::CommandEvent{
+                    line: _rt::string_lift(bytes403),
+                    call: match l404 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l405 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l406 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len407 = l406;
+                          let bytes407 = _rt::Vec::from_raw_parts(l405.cast(), len407, len407);
+                          let l408 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l409 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let base449 = l408;
+                          let len449 = l409;
+                          let mut result449 = _rt::Vec::with_capacity(len449);
+                          for i in 0..len449 {
+                            let base = base449.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                            let e449 = {
+                              let l410 = i32::from(*base.add(0).cast::<u8>());
+                              use super::super::super::super::orewyn::player::events::CommandValue as V448;
+                              let v448 = match l410 {
+                                0 => {
+                                  let e448 = {
+                                    let l411 = *base.add(8).cast::<*mut u8>();
+                                    let l412 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len413 = l412;
+                                    let bytes413 = _rt::Vec::from_raw_parts(l411.cast(), len413, len413);
 
-                                      _rt::string_lift(bytes413)
-                                    };
-                                    V448::Text(e448)
-                                  }
-                                  1 => {
-                                    let e448 = {
-                                      let l414 = *base.add(8).cast::<i32>();
+                                    _rt::string_lift(bytes413)
+                                  };
+                                  V448::Text(e448)
+                                }
+                                1 => {
+                                  let e448 = {
+                                    let l414 = *base.add(8).cast::<i32>();
 
-                                      l414
-                                    };
-                                    V448::Int(e448)
-                                  }
-                                  2 => {
-                                    let e448 = {
-                                      let l415 = i32::from(*base.add(8).cast::<u8>());
+                                    l414
+                                  };
+                                  V448::Int(e448)
+                                }
+                                2 => {
+                                  let e448 = {
+                                    let l415 = i32::from(*base.add(8).cast::<u8>());
 
-                                      _rt::bool_lift(l415 as u8)
-                                    };
-                                    V448::Flag(e448)
-                                  }
-                                  3 => {
-                                    let e448 = {
-                                      let l416 = *base.add(8).cast::<*mut u8>();
-                                      let l417 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len418 = l417;
+                                    _rt::bool_lift(l415 as u8)
+                                  };
+                                  V448::Flag(e448)
+                                }
+                                3 => {
+                                  let e448 = {
+                                    let l416 = *base.add(8).cast::<*mut u8>();
+                                    let l417 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len418 = l417;
 
-                                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l416.cast(), len418, len418))
-                                    };
-                                    V448::Players(e448)
-                                  }
-                                  4 => {
-                                    let e448 = {
-                                      let l419 = *base.add(8).cast::<f64>();
-                                      let l420 = *base.add(16).cast::<f64>();
-                                      let l421 = *base.add(24).cast::<f64>();
+                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l416.cast(), len418, len418))
+                                  };
+                                  V448::Players(e448)
+                                }
+                                4 => {
+                                  let e448 = {
+                                    let l419 = *base.add(8).cast::<f64>();
+                                    let l420 = *base.add(16).cast::<f64>();
+                                    let l421 = *base.add(24).cast::<f64>();
 
-                                      (l419, l420, l421)
-                                    };
-                                    V448::Position(e448)
-                                  }
-                                  5 => {
-                                    let e448 = {
-                                      let l422 = *base.add(8).cast::<f64>();
+                                    (l419, l420, l421)
+                                  };
+                                  V448::Position(e448)
+                                }
+                                5 => {
+                                  let e448 = {
+                                    let l422 = *base.add(8).cast::<f64>();
 
-                                      l422
-                                    };
-                                    V448::Decimal(e448)
-                                  }
-                                  6 => {
-                                    let e448 = {
-                                      let l423 = *base.add(8).cast::<i32>();
+                                    l422
+                                  };
+                                  V448::Decimal(e448)
+                                }
+                                6 => {
+                                  let e448 = {
+                                    let l423 = *base.add(8).cast::<i32>();
 
-                                      l423 as u32
-                                    };
-                                    V448::Duration(e448)
-                                  }
-                                  7 => {
-                                    let e448 = {
-                                      let l424 = *base.add(8).cast::<*mut u8>();
-                                      let l425 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let base438 = l424;
-                                      let len438 = l425;
-                                      let mut result438 = _rt::Vec::with_capacity(len438);
-                                      for i in 0..len438 {
-                                        let base = base438.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                        let e438 = {
-                                          let l426 = *base.add(0).cast::<*mut u8>();
-                                          let l427 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len428 = l427;
-                                          let bytes428 = _rt::Vec::from_raw_parts(l426.cast(), len428, len428);
-                                          let l429 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                          let l430 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len431 = l430;
-                                          let bytes431 = _rt::Vec::from_raw_parts(l429.cast(), len431, len431);
-                                          let l432 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l433 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l434 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l435 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    l423 as u32
+                                  };
+                                  V448::Duration(e448)
+                                }
+                                7 => {
+                                  let e448 = {
+                                    let l424 = *base.add(8).cast::<*mut u8>();
+                                    let l425 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let base438 = l424;
+                                    let len438 = l425;
+                                    let mut result438 = _rt::Vec::with_capacity(len438);
+                                    for i in 0..len438 {
+                                      let base = base438.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                      let e438 = {
+                                        let l426 = *base.add(0).cast::<*mut u8>();
+                                        let l427 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len428 = l427;
+                                        let bytes428 = _rt::Vec::from_raw_parts(l426.cast(), len428, len428);
+                                        let l429 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l430 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len431 = l430;
+                                        let bytes431 = _rt::Vec::from_raw_parts(l429.cast(), len431, len431);
+                                        let l432 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l433 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l434 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l435 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                          super::super::super::super::orewyn::player::events::CommandEntity{
-                                            uuid: _rt::string_lift(bytes428),
-                                            kind: _rt::string_lift(bytes431),
-                                            position: (l432, l433, l434),
-                                            player: match l435 {
-                                              0 => None,
-                                              1 => {
-                                                let e = {
-                                                  let l436 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                  let l437 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                        super::super::super::super::orewyn::player::events::CommandEntity{
+                                          uuid: _rt::string_lift(bytes428),
+                                          kind: _rt::string_lift(bytes431),
+                                          position: (l432, l433, l434),
+                                          player: match l435 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l436 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l437 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                                  super::super::super::super::host::types::handles::PlayerHandle{
-                                                    slot: l436 as u32,
-                                                    generation: l437 as u32,
-                                                  }
-                                                };
-                                                Some(e)
-                                              }
-                                              _ => _rt::invalid_enum_discriminant(),
-                                            },
-                                          }
-                                        };
-                                        result438.push(e438);
-                                      }
-                                      _rt::cabi_dealloc(base438, len438 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+                                                super::super::super::super::host::types::handles::PlayerHandle{
+                                                  slot: l436 as u32,
+                                                  generation: l437 as u32,
+                                                }
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          },
+                                        }
+                                      };
+                                      result438.push(e438);
+                                    }
+                                    _rt::cabi_dealloc(base438, len438 * (40+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                      result438
-                                    };
-                                    V448::Entities(e448)
-                                  }
-                                  8 => {
-                                    let e448 = {
-                                      let l439 = *base.add(8).cast::<*mut u8>();
-                                      let l440 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len441 = l440;
-                                      let bytes441 = _rt::Vec::from_raw_parts(l439.cast(), len441, len441);
-                                      let l442 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                      let l443 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len444 = l443;
-                                      let bytes444 = _rt::Vec::from_raw_parts(l442.cast(), len444, len444);
-                                      let l445 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    result438
+                                  };
+                                  V448::Entities(e448)
+                                }
+                                8 => {
+                                  let e448 = {
+                                    let l439 = *base.add(8).cast::<*mut u8>();
+                                    let l440 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len441 = l440;
+                                    let bytes441 = _rt::Vec::from_raw_parts(l439.cast(), len441, len441);
+                                    let l442 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l443 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len444 = l443;
+                                    let bytes444 = _rt::Vec::from_raw_parts(l442.cast(), len444, len444);
+                                    let l445 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                      super::super::super::super::orewyn::player::events::CommandProfile{
-                                        uuid: _rt::string_lift(bytes441),
-                                        name: _rt::string_lift(bytes444),
-                                        player: match l445 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l446 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                              let l447 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    super::super::super::super::orewyn::player::events::CommandProfile{
+                                      uuid: _rt::string_lift(bytes441),
+                                      name: _rt::string_lift(bytes444),
+                                      player: match l445 {
+                                        0 => None,
+                                        1 => {
+                                          let e = {
+                                            let l446 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l447 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                              super::super::super::super::host::types::handles::PlayerHandle{
-                                                slot: l446 as u32,
-                                                generation: l447 as u32,
-                                              }
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        },
-                                      }
-                                    };
-                                    V448::Profile(e448)
-                                  }
-                                  n => {
-                                    debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                    V448::Absent
-                                  }
-                                };
-
-                                v448
+                                            super::super::super::super::host::types::handles::PlayerHandle{
+                                              slot: l446 as u32,
+                                              generation: l447 as u32,
+                                            }
+                                          };
+                                          Some(e)
+                                        }
+                                        _ => _rt::invalid_enum_discriminant(),
+                                      },
+                                    }
+                                  };
+                                  V448::Profile(e448)
+                                }
+                                n => {
+                                  debug_assert_eq!(n, 9, "invalid enum discriminant");
+                                  V448::Absent
+                                }
                               };
-                              result449.push(e449);
-                            }
-                            _rt::cabi_dealloc(base449, len449 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                            super::super::super::super::orewyn::player::events::CommandCall{
-                              pattern: _rt::string_lift(bytes407),
-                              args: result449,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      sign: match l450 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l451 = *base.add(20+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l452 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l453 = *base.add(28+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              v448
+                            };
+                            result449.push(e449);
+                          }
+                          _rt::cabi_dealloc(base449, len449 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l451,
-                              y: l452,
-                              z: l453,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
+                          super::super::super::super::orewyn::player::events::CommandCall{
+                            pattern: _rt::string_lift(bytes407),
+                            args: result449,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
                     },
-                  }
+                    sign: match l450 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l451 = *base.add(20+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l452 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l453 = *base.add(28+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l451,
+                            y: l452,
+                            z: l453,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  },
+                }
                                                     };
                                                     V712::Console(e712)
                                                 }
@@ -25453,18 +26422,18 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockChange{
-                    from: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l454,
-                      y: l455,
-                      z: l456,
-                    },
-                    to: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l457,
-                      y: l458,
-                      z: l459,
-                    },
-                    state: l460 as u32,
-                  }
+                  from: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l454,
+                    y: l455,
+                    z: l456,
+                  },
+                  to: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l457,
+                    y: l458,
+                    z: l459,
+                  },
+                  state: l460 as u32,
+                }
                                                     };
                                                     V712::Block(e712)
                                                 }
@@ -25545,18 +26514,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::PortalTravel{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l461 as u32,
-                      generation: l462 as u32,
-                    },
-                    portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l463 as u8),
-                    block: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l464,
-                      y: l465,
-                      z: l466,
-                    },
-                    to: _rt::string_lift(bytes469),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l461 as u32,
+                    generation: l462 as u32,
+                  },
+                  portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l463 as u8),
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l464,
+                    y: l465,
+                    z: l466,
+                  },
+                  to: _rt::string_lift(bytes469),
+                }
                                                     };
                                                     V712::Portal(e712)
                                                 }
@@ -25599,13 +26568,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::LightningStrike{
-                    position: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l470,
-                      y: l471,
-                      z: l472,
-                    },
-                    cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l473 as u8),
-                  }
+                  position: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l470,
+                    y: l471,
+                    z: l472,
+                  },
+                  cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l473 as u8),
+                }
                                                     };
                                                     V712::Lightning(e712)
                                                 }
@@ -25653,16 +26622,16 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::SleepRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l474 as u32,
-                      generation: l475 as u32,
-                    },
-                    bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l476,
-                      y: l477,
-                      z: l478,
-                    },
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l474 as u32,
+                    generation: l475 as u32,
+                  },
+                  bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l476,
+                    y: l477,
+                    z: l478,
+                  },
+                }
                                                     };
                                                     V712::Sleep(e712)
                                                 }
@@ -25721,17 +26690,17 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::WakeRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l479 as u32,
-                      generation: l480 as u32,
-                    },
-                    bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l481,
-                      y: l482,
-                      z: l483,
-                    },
-                    reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l484 as u8),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l479 as u32,
+                    generation: l480 as u32,
+                  },
+                  bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l481,
+                    y: l482,
+                    z: l483,
+                  },
+                  reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l484 as u8),
+                }
                                                     };
                                                     V712::Wake(e712)
                                                 }
@@ -25779,16 +26748,16 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::RespawnPointRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l485 as u32,
-                      generation: l486 as u32,
-                    },
-                    block: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l487,
-                      y: l488,
-                      z: l489,
-                    },
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l485 as u32,
+                    generation: l486 as u32,
+                  },
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l487,
+                    y: l488,
+                    z: l489,
+                  },
+                }
                                                     };
                                                     V712::RespawnPoint(e712)
                                                 }
@@ -25845,28 +26814,28 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::DeathRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l490 as u32,
-                      generation: l491 as u32,
-                    },
-                    killer: match l492 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l493 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                          let l494 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l490 as u32,
+                    generation: l491 as u32,
+                  },
+                  killer: match l492 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l493 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l494 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                          super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l493 as u32,
-                            generation: l494 as u32,
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                    kind: _rt::string_lift(bytes497),
-                  }
+                        super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l493 as u32,
+                          generation: l494 as u32,
+                        }
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                  kind: _rt::string_lift(bytes497),
+                }
                                                     };
                                                     V712::Death(e712)
                                                 }
@@ -25912,12 +26881,12 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::RespawnRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l498 as u32,
-                      generation: l499 as u32,
-                    },
-                    to: _rt::string_lift(bytes502),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l498 as u32,
+                    generation: l499 as u32,
+                  },
+                  to: _rt::string_lift(bytes502),
+                }
                                                     };
                                                     V712::Respawn(e712)
                                                 }
@@ -26030,35 +26999,35 @@ pub mod exports {
                                                             .cast::<i64>();
 
                                                         super::super::super::super::orewyn::player::events::DamageRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l503 as u32,
-                      generation: l504 as u32,
-                    },
-                    attacker: match l505 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l506 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                          let l507 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l503 as u32,
+                    generation: l504 as u32,
+                  },
+                  attacker: match l505 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l506 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        let l507 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                          super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l506 as u32,
-                            generation: l507 as u32,
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                    kind: _rt::string_lift(bytes510),
-                    damage: l511,
-                    armor: l512,
-                    toughness: l513,
-                    armor_effectiveness: l514,
-                    resistance: l515,
-                    protection: l516,
-                    absorption: l517,
-                  }
+                        super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l506 as u32,
+                          generation: l507 as u32,
+                        }
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                  kind: _rt::string_lift(bytes510),
+                  damage: l511,
+                  armor: l512,
+                  toughness: l513,
+                  armor_effectiveness: l514,
+                  resistance: l515,
+                  protection: l516,
+                  absorption: l517,
+                }
                                                     };
                                                     V712::Damage(e712)
                                                 }
@@ -26145,16 +27114,16 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::EffectRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l518 as u32,
-                      generation: l519 as u32,
-                    },
-                    effect: _rt::string_lift(bytes522),
-                    action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l523 as u8),
-                    amplifier: l524 as u8,
-                    duration: l525,
-                    particles: _rt::bool_lift(l526 as u8),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l518 as u32,
+                    generation: l519 as u32,
+                  },
+                  effect: _rt::string_lift(bytes522),
+                  action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l523 as u8),
+                  amplifier: l524 as u8,
+                  duration: l525,
+                  particles: _rt::bool_lift(l526 as u8),
+                }
                                                     };
                                                     V712::EffectChange(e712)
                                                 }
@@ -26211,13 +27180,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l527 as u32,
-                      generation: l528 as u32,
-                    },
-                    item: _rt::string_lift(bytes531),
-                    count: l532 as u8,
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l527 as u32,
+                    generation: l528 as u32,
+                  },
+                  item: _rt::string_lift(bytes531),
+                  count: l532 as u8,
+                }
                                                     };
                                                     V712::DropItem(e712)
                                                 }
@@ -26274,13 +27243,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l533 as u32,
-                      generation: l534 as u32,
-                    },
-                    item: _rt::string_lift(bytes537),
-                    count: l538 as u8,
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l533 as u32,
+                    generation: l534 as u32,
+                  },
+                  item: _rt::string_lift(bytes537),
+                  count: l538 as u8,
+                }
                                                     };
                                                     V712::PickupItem(e712)
                                                 }
@@ -26337,13 +27306,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l539 as u32,
-                      generation: l540 as u32,
-                    },
-                    item: _rt::string_lift(bytes543),
-                    count: l544 as u8,
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l539 as u32,
+                    generation: l540 as u32,
+                  },
+                  item: _rt::string_lift(bytes543),
+                  count: l544 as u8,
+                }
                                                     };
                                                     V712::ConsumeItem(e712)
                                                 }
@@ -26408,14 +27377,14 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemDamageRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l545 as u32,
-                      generation: l546 as u32,
-                    },
-                    item: _rt::string_lift(bytes549),
-                    damage: l550 as u32,
-                    breaks: _rt::bool_lift(l551 as u8),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l545 as u32,
+                    generation: l546 as u32,
+                  },
+                  item: _rt::string_lift(bytes549),
+                  damage: l550 as u32,
+                  breaks: _rt::bool_lift(l551 as u8),
+                }
                                                     };
                                                     V712::DamageItem(e712)
                                                 }
@@ -26542,9 +27511,9 @@ pub mod exports {
                                                                     .cast::<i32>();
 
                                                                 super::super::super::super::orewyn::player::events::BlockDrop{
-                        item: _rt::string_lift(bytes568),
-                        count: l569 as u32,
-                      }
+                      item: _rt::string_lift(bytes568),
+                      count: l569 as u32,
+                    }
                                                             };
                                                             result570.push(e570);
                                                         }
@@ -26568,34 +27537,34 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BreakRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l552 as u32,
-                      generation: l553 as u32,
-                    },
-                    block: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l554,
-                      y: l555,
-                      z: l556,
-                    },
-                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l557.cast(), len559, len559)),
-                    tool: match l560 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l561 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l562 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len563 = l562;
-                          let bytes563 = _rt::Vec::from_raw_parts(l561.cast(), len563, len563);
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l552 as u32,
+                    generation: l553 as u32,
+                  },
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l554,
+                    y: l555,
+                    z: l556,
+                  },
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l557.cast(), len559, len559)),
+                  tool: match l560 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l561 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                        let l562 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                        let len563 = l562;
+                        let bytes563 = _rt::Vec::from_raw_parts(l561.cast(), len563, len563);
 
-                          _rt::string_lift(bytes563)
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                    drops: result570,
-                    experience: l571 as u32,
-                  }
+                        _rt::string_lift(bytes563)
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                  drops: result570,
+                  experience: l571 as u32,
+                }
                                                     };
                                                     V712::BreakBlock(e712)
                                                 }
@@ -26682,18 +27651,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::PlaceRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l572 as u32,
-                      generation: l573 as u32,
-                    },
-                    against: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l574,
-                      y: l575,
-                      z: l576,
-                    },
-                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l577.cast(), len579, len579)),
-                    item: _rt::string_lift(bytes582),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l572 as u32,
+                    generation: l573 as u32,
+                  },
+                  against: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l574,
+                    y: l575,
+                    z: l576,
+                  },
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l577.cast(), len579, len579)),
+                  item: _rt::string_lift(bytes582),
+                }
                                                     };
                                                     V712::PlaceBlock(e712)
                                                 }
@@ -26787,15 +27756,15 @@ pub mod exports {
                                                                     let l599 = i32::from(*base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Ride{
-                          kind: _rt::string_lift(bytes592),
-                          uuid: _rt::string_lift(bytes595),
-                          position: super::super::super::super::orewyn::player::events::Position{
-                            x: l596,
-                            y: l597,
-                            z: l598,
-                          },
-                          steering: _rt::bool_lift(l599 as u8),
-                        }
+                        kind: _rt::string_lift(bytes592),
+                        uuid: _rt::string_lift(bytes595),
+                        position: super::super::super::super::orewyn::player::events::Position{
+                          x: l596,
+                          y: l597,
+                          z: l598,
+                        },
+                        steering: _rt::bool_lift(l599 as u8),
+                      }
                                                                 };
                                                                 V627::Mount(e627)
                                                             }
@@ -26826,18 +27795,18 @@ pub mod exports {
                                                                     let l610 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Dismount{
-                          vehicle: super::super::super::super::orewyn::player::events::Ride{
-                            kind: _rt::string_lift(bytes602),
-                            uuid: _rt::string_lift(bytes605),
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l606,
-                              y: l607,
-                              z: l608,
-                            },
-                            steering: _rt::bool_lift(l609 as u8),
+                        vehicle: super::super::super::super::orewyn::player::events::Ride{
+                          kind: _rt::string_lift(bytes602),
+                          uuid: _rt::string_lift(bytes605),
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l606,
+                            y: l607,
+                            z: l608,
                           },
-                          reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l610 as u8),
-                        }
+                          steering: _rt::bool_lift(l609 as u8),
+                        },
+                        reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l610 as u8),
+                      }
                                                                 };
                                                                 V627::Dismount(e627)
                                                             }
@@ -26850,9 +27819,9 @@ pub mod exports {
                                                                     let l614 = i32::from(*base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::PlayerPush{
-                          velocity: (l611, l612, l613),
-                          adds: _rt::bool_lift(l614 as u8),
-                        }
+                        velocity: (l611, l612, l613),
+                        adds: _rt::bool_lift(l614 as u8),
+                      }
                                                                 };
                                                                 V627::Push(e627)
                                                             }
@@ -26875,18 +27844,18 @@ pub mod exports {
                                                                     let l623 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::TeleportChange{
-                          world: _rt::string_lift(bytes617),
-                          position: super::super::super::super::orewyn::player::events::Position{
-                            x: l618,
-                            y: l619,
-                            z: l620,
-                          },
-                          rotation: super::super::super::super::orewyn::player::events::Rotation{
-                            yaw: l621,
-                            pitch: l622,
-                          },
-                          cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l623 as u8),
-                        }
+                        world: _rt::string_lift(bytes617),
+                        position: super::super::super::super::orewyn::player::events::Position{
+                          x: l618,
+                          y: l619,
+                          z: l620,
+                        },
+                        rotation: super::super::super::super::orewyn::player::events::Rotation{
+                          yaw: l621,
+                          pitch: l622,
+                        },
+                        cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l623 as u8),
+                      }
                                                                 };
                                                                 V627::Teleport(e627)
                                                             }
@@ -26901,22 +27870,22 @@ pub mod exports {
                                                                     let l626 = i32::from(*base.add(34+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::GameModeChange{
-                          from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l624 as u8),
-                          to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l625 as u8),
-                          cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l626 as u8),
-                        }
+                        from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l624 as u8),
+                        to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l625 as u8),
+                        cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l626 as u8),
+                      }
                                                                 };
                                                                 V627::GameMode(e627)
                                                             }
                                                         };
 
                                                         super::super::super::super::orewyn::player::events::ChangeRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l583 as u32,
-                      generation: l584 as u32,
-                    },
-                    change: v627,
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l583 as u32,
+                    generation: l584 as u32,
+                  },
+                  change: v627,
+                }
                                                     };
                                                     V712::Change(e712)
                                                 }
@@ -27003,18 +27972,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::UseRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l628 as u32,
-                      generation: l629 as u32,
-                    },
-                    block: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l630,
-                      y: l631,
-                      z: l632,
-                    },
-                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l633.cast(), len635, len635)),
-                    item: _rt::string_lift(bytes638),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l628 as u32,
+                    generation: l629 as u32,
+                  },
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l630,
+                    y: l631,
+                    z: l632,
+                  },
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l633.cast(), len635, len635)),
+                  item: _rt::string_lift(bytes638),
+                }
                                                     };
                                                     V712::UseBucket(e712)
                                                 }
@@ -27101,18 +28070,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::UseRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l639 as u32,
-                      generation: l640 as u32,
-                    },
-                    block: super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l641,
-                      y: l642,
-                      z: l643,
-                    },
-                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l644.cast(), len646, len646)),
-                    item: _rt::string_lift(bytes649),
-                  }
+                  player: super::super::super::super::host::types::handles::PlayerHandle{
+                    slot: l639 as u32,
+                    generation: l640 as u32,
+                  },
+                  block: super::super::super::super::orewyn::player::events::BlockPosition{
+                    x: l641,
+                    y: l642,
+                    z: l643,
+                  },
+                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l644.cast(), len646, len646)),
+                  item: _rt::string_lift(bytes649),
+                }
                                                     };
                                                     V712::Ignite(e712)
                                                 }
@@ -27149,17 +28118,17 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::StepAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l651 as u32,
-                            generation: l652 as u32,
-                          },
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l653,
-                            y: l654,
-                            z: l655,
-                          },
-                          type_: _rt::string_lift(bytes658),
-                        }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l651 as u32,
+                          generation: l652 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l653,
+                          y: l654,
+                          z: l655,
+                        },
+                        type_: _rt::string_lift(bytes658),
+                      }
                                                                 };
                                                                 V708::StepOnBlock(e708)
                                                             }
@@ -27198,18 +28167,18 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base670, len670 * (2*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::SignAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l659 as u32,
-                            generation: l660 as u32,
-                          },
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l661,
-                            y: l662,
-                            z: l663,
-                          },
-                          front: _rt::bool_lift(l664 as u8),
-                          lines: result670,
-                        }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l659 as u32,
+                          generation: l660 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l661,
+                          y: l662,
+                          z: l663,
+                        },
+                        front: _rt::bool_lift(l664 as u8),
+                        lines: result670,
+                      }
                                                                 };
                                                                 V708::EditSign(e708)
                                                             }
@@ -27246,28 +28215,28 @@ pub mod exports {
                                                                     let l680 = i32::from(*base.add(32+5*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::BookAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l671 as u32,
-                            generation: l672 as u32,
-                          },
-                          slot: l673 as u8,
-                          pages: result679,
-                          title: match l680 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l681 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l682 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len683 = l682;
-                                let bytes683 = _rt::Vec::from_raw_parts(l681.cast(), len683, len683);
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l671 as u32,
+                          generation: l672 as u32,
+                        },
+                        slot: l673 as u8,
+                        pages: result679,
+                        title: match l680 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l681 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l682 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len683 = l682;
+                              let bytes683 = _rt::Vec::from_raw_parts(l681.cast(), len683, len683);
 
-                                _rt::string_lift(bytes683)
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                        }
+                              _rt::string_lift(bytes683)
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                                 };
                                                                 V708::EditBook(e708)
                                                             }
@@ -27289,17 +28258,17 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::LecternAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l684 as u32,
-                            generation: l685 as u32,
-                          },
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l686,
-                            y: l687,
-                            z: l688,
-                          },
-                          item: _rt::string_lift(bytes691),
-                        }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l684 as u32,
+                          generation: l685 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l686,
+                          y: l687,
+                          z: l688,
+                        },
+                        item: _rt::string_lift(bytes691),
+                      }
                                                                 };
                                                                 V708::TakeLecternBook(e708)
                                                             }
@@ -27324,20 +28293,20 @@ pub mod exports {
                                                                     let l702 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::EnchantAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l692 as u32,
-                            generation: l693 as u32,
-                          },
-                          block: super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l694,
-                            y: l695,
-                            z: l696,
-                          },
-                          item: _rt::string_lift(bytes699),
-                          button: l700 as u8,
-                          level: l701 as u32,
-                          cost: l702 as u32,
-                        }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l692 as u32,
+                          generation: l693 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l694,
+                          y: l695,
+                          z: l696,
+                        },
+                        item: _rt::string_lift(bytes699),
+                        button: l700 as u8,
+                        level: l701 as u32,
+                        cost: l702 as u32,
+                      }
                                                                 };
                                                                 V708::EnchantItem(e708)
                                                             }
@@ -27354,14 +28323,14 @@ pub mod exports {
                                                                     let l707 = i32::from(*base.add(41+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ExperienceAct{
-                          player: super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l703 as u32,
-                            generation: l704 as u32,
-                          },
-                          amount: l705,
-                          levels: _rt::bool_lift(l706 as u8),
-                          cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l707 as u8),
-                        }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l703 as u32,
+                          generation: l704 as u32,
+                        },
+                        amount: l705,
+                        levels: _rt::bool_lift(l706 as u8),
+                        cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l707 as u8),
+                      }
                                                                 };
                                                                 V708::Experience(e708)
                                                             }
@@ -27408,10 +28377,10 @@ pub mod exports {
                                             };
 
                                             super::super::super::super::orewyn::plugin::types::EventItem{
-              id: l29 as u64,
-              world_name: _rt::string_lift(bytes32),
-              body: v712,
-            }
+            id: l29 as u64,
+            world_name: _rt::string_lift(bytes32),
+            body: v712,
+          }
                                         };
                                         result713.push(e713);
                                     }
@@ -27599,38 +28568,38 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::Span{
-                    text: _rt::string_lift(bytes738),
-                    color: match l739 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l740 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l741 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len742 = l741;
-                          let bytes742 = _rt::Vec::from_raw_parts(l740.cast(), len742, len742);
+                  text: _rt::string_lift(bytes738),
+                  color: match l739 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l740 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                        let l741 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                        let len742 = l741;
+                        let bytes742 = _rt::Vec::from_raw_parts(l740.cast(), len742, len742);
 
-                          _rt::string_lift(bytes742)
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                    style: l743 as u8,
-                    extra: match l744 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l745 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l746 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len747 = l746;
+                        _rt::string_lift(bytes742)
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                  style: l743 as u8,
+                  extra: match l744 {
+                    0 => None,
+                    1 => {
+                      let e = {
+                        let l745 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                        let l746 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                        let len747 = l746;
 
-                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l745.cast(), len747, len747))
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                  }
+                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l745.cast(), len747, len747))
+                      };
+                      Some(e)
+                    }
+                    _ => _rt::invalid_enum_discriminant(),
+                  },
+                }
                                                     };
                                                     result748.push(e748);
                                                 }
@@ -27737,9 +28706,9 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::SampleEntry{
-                    name: _rt::string_lift(bytes759),
-                    uuid: _rt::string_lift(bytes762),
-                  }
+                  name: _rt::string_lift(bytes759),
+                  uuid: _rt::string_lift(bytes762),
+                }
                                                     };
                                                     result763.push(e763);
                                                 }
@@ -27760,34 +28729,34 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::status::ping::PingRequest{
-                client_protocol: l725,
-                host: _rt::string_lift(bytes728),
-                port: l729 as u16,
-                remote_ip: _rt::string_lift(bytes732),
-                online: l733 as u32,
-                defaults: super::super::super::super::orewyn::status::ping::StatusView{
-                  motd: result748,
-                  version_name: _rt::string_lift(bytes751),
-                  protocol: l752,
-                  online: l753 as u32,
-                  max: l754 as u32,
-                  sample: result763,
-                  favicon: match l764 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l765 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                        let l766 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                        let len767 = l766;
+              client_protocol: l725,
+              host: _rt::string_lift(bytes728),
+              port: l729 as u16,
+              remote_ip: _rt::string_lift(bytes732),
+              online: l733 as u32,
+              defaults: super::super::super::super::orewyn::status::ping::StatusView{
+                motd: result748,
+                version_name: _rt::string_lift(bytes751),
+                protocol: l752,
+                online: l753 as u32,
+                max: l754 as u32,
+                sample: result763,
+                favicon: match l764 {
+                  0 => None,
+                  1 => {
+                    let e = {
+                      let l765 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                      let l766 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                      let len767 = l766;
 
-                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l765.cast(), len767, len767))
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
+                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l765.cast(), len767, len767))
+                    };
+                    Some(e)
+                  }
+                  _ => _rt::invalid_enum_discriminant(),
                 },
-              }
+              },
+            }
                                             };
                                             V1403::Ping(e1403)
                                         }
@@ -27948,9 +28917,9 @@ pub mod exports {
                                                         let len791 = l790;
 
                                                         super::super::super::super::orewyn::player::events::LoginCookie{
-                    key: _rt::string_lift(bytes788),
-                    data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l789.cast(), len791, len791)),
-                  }
+                  key: _rt::string_lift(bytes788),
+                  data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l789.cast(), len791, len791)),
+                }
                                                     };
                                                     result792.push(e792);
                                                 }
@@ -27962,16 +28931,16 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LoginRequest{
-                uuid: _rt::string_lift(bytes770),
-                name: _rt::string_lift(bytes773),
-                client_protocol: l774,
-                host: _rt::string_lift(bytes777),
-                port: l778 as u16,
-                remote_ip: _rt::string_lift(bytes781),
-                online: l782 as u32,
-                max: l783 as u32,
-                cookies: result792,
-              }
+              uuid: _rt::string_lift(bytes770),
+              name: _rt::string_lift(bytes773),
+              client_protocol: l774,
+              host: _rt::string_lift(bytes777),
+              port: l778 as u16,
+              remote_ip: _rt::string_lift(bytes781),
+              online: l782 as u32,
+              max: l783 as u32,
+              cookies: result792,
+            }
                                             };
                                             V1403::Login(e1403)
                                         }
@@ -28027,13 +28996,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::JoinRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l793 as u32,
-                  generation: l794 as u32,
-                },
-                uuid: _rt::string_lift(bytes797),
-                name: _rt::string_lift(bytes800),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l793 as u32,
+                generation: l794 as u32,
+              },
+              uuid: _rt::string_lift(bytes797),
+              name: _rt::string_lift(bytes800),
+            }
                                             };
                                             V1403::Join(e1403)
                                         }
@@ -28087,43 +29056,43 @@ pub mod exports {
                                                             let l815 = i32::from(*base.add(93+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Movement{
-                      position: match l807 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l808 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                            let l809 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                            let l810 = *base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                    position: match l807 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l808 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                          let l809 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                          let l810 = *base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                            super::super::super::super::orewyn::player::events::Position{
-                              x: l808,
-                              y: l809,
-                              z: l810,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      rotation: match l811 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l812 = *base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                            let l813 = *base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                          super::super::super::super::orewyn::player::events::Position{
+                            x: l808,
+                            y: l809,
+                            z: l810,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    rotation: match l811 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l812 = *base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                          let l813 = *base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
-                            super::super::super::super::orewyn::player::events::Rotation{
-                              yaw: l812,
-                              pitch: l813,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      on_ground: _rt::bool_lift(l814 as u8),
-                      horizontal_collision: _rt::bool_lift(l815 as u8),
-                    }
+                          super::super::super::super::orewyn::player::events::Rotation{
+                            yaw: l812,
+                            pitch: l813,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    on_ground: _rt::bool_lift(l814 as u8),
+                    horizontal_collision: _rt::bool_lift(l815 as u8),
+                  }
                                                         };
                                                         V1076::Movement(e1076)
                                                     }
@@ -28253,27 +29222,27 @@ pub mod exports {
                                                             let l831 = i32::from(*base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::VehicleMove{
-                      vehicle: super::super::super::super::orewyn::player::events::Ride{
-                        kind: _rt::string_lift(bytes818),
-                        uuid: _rt::string_lift(bytes821),
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l822,
-                          y: l823,
-                          z: l824,
-                        },
-                        steering: _rt::bool_lift(l825 as u8),
+                    vehicle: super::super::super::super::orewyn::player::events::Ride{
+                      kind: _rt::string_lift(bytes818),
+                      uuid: _rt::string_lift(bytes821),
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l822,
+                        y: l823,
+                        z: l824,
                       },
-                      to: super::super::super::super::orewyn::player::events::Position{
-                        x: l826,
-                        y: l827,
-                        z: l828,
-                      },
-                      rotation: super::super::super::super::orewyn::player::events::Rotation{
-                        yaw: l829,
-                        pitch: l830,
-                      },
-                      on_ground: _rt::bool_lift(l831 as u8),
-                    }
+                      steering: _rt::bool_lift(l825 as u8),
+                    },
+                    to: super::super::super::super::orewyn::player::events::Position{
+                      x: l826,
+                      y: l827,
+                      z: l828,
+                    },
+                    rotation: super::super::super::super::orewyn::player::events::Rotation{
+                      yaw: l829,
+                      pitch: l830,
+                    },
+                    on_ground: _rt::bool_lift(l831 as u8),
+                  }
                                                         };
                                                         V1076::VehicleMove(e1076)
                                                     }
@@ -28415,32 +29384,32 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::ConnectionHealth{
-                      moves: l833 as u32,
-                      actions: l834 as u32,
-                      screens: l835 as u32,
-                      chat: l836 as u32,
-                      replies: l837 as u32,
-                      other: l838 as u32,
-                      bytes: l839 as u32,
-                      burst: l840 as u32,
-                      stale_moves: l841 as u32,
-                      unasked_replies: l842 as u32,
-                      invalid: l843 as u32,
-                      budget_used: l844 as u32,
-                      round_trip_ms: match l845 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l846 = *base.add(100+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    moves: l833 as u32,
+                    actions: l834 as u32,
+                    screens: l835 as u32,
+                    chat: l836 as u32,
+                    replies: l837 as u32,
+                    other: l838 as u32,
+                    bytes: l839 as u32,
+                    burst: l840 as u32,
+                    stale_moves: l841 as u32,
+                    unasked_replies: l842 as u32,
+                    invalid: l843 as u32,
+                    budget_used: l844 as u32,
+                    round_trip_ms: match l845 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l846 = *base.add(100+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            l846 as u32
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      waiting_ms: l847 as u32,
-                    }
+                          l846 as u32
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    waiting_ms: l847 as u32,
+                  }
                                                         };
                                                         V1076::Connection(e1076)
                                                     }
@@ -28456,9 +29425,9 @@ pub mod exports {
                                                                         let l850 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l849 as u32,
-                            generation: l850 as u32,
-                          }
+                          slot: l849 as u32,
+                          generation: l850 as u32,
+                        }
                                                                     };
                                                                     V863::Player(e863)
                                                                 }
@@ -28484,17 +29453,17 @@ pub mod exports {
                                                                         let l862 = *base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                            kind: _rt::string_lift(bytes853),
-                            plugin: _rt::string_lift(bytes856),
-                            number: l857 as u32,
-                            uuid_high: l858 as u64,
-                            uuid_low: l859 as u64,
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l860,
-                              y: l861,
-                              z: l862,
-                            },
-                          }
+                          kind: _rt::string_lift(bytes853),
+                          plugin: _rt::string_lift(bytes856),
+                          number: l857 as u32,
+                          uuid_high: l858 as u64,
+                          uuid_low: l859 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l860,
+                            y: l861,
+                            z: l862,
+                          },
+                        }
                                                                     };
                                                                     V863::Entity(e863)
                                                                 }
@@ -28515,9 +29484,9 @@ pub mod exports {
                                                                         let l866 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l865 as u32,
-                            generation: l866 as u32,
-                          }
+                          slot: l865 as u32,
+                          generation: l866 as u32,
+                        }
                                                                     };
                                                                     V879::Player(e879)
                                                                 }
@@ -28543,17 +29512,17 @@ pub mod exports {
                                                                         let l878 = *base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                            kind: _rt::string_lift(bytes869),
-                            plugin: _rt::string_lift(bytes872),
-                            number: l873 as u32,
-                            uuid_high: l874 as u64,
-                            uuid_low: l875 as u64,
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l876,
-                              y: l877,
-                              z: l878,
-                            },
-                          }
+                          kind: _rt::string_lift(bytes869),
+                          plugin: _rt::string_lift(bytes872),
+                          number: l873 as u32,
+                          uuid_high: l874 as u64,
+                          uuid_low: l875 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l876,
+                            y: l877,
+                            z: l878,
+                          },
+                        }
                                                                     };
                                                                     V879::Entity(e879)
                                                                 }
@@ -28561,9 +29530,9 @@ pub mod exports {
                                                             let l880 = i32::from(*base.add(104+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::EntityUse{
-                      target: v879,
-                      hand: super::super::super::super::orewyn::player::events::Hand::_lift(l880 as u8),
-                    }
+                    target: v879,
+                    hand: super::super::super::super::orewyn::player::events::Hand::_lift(l880 as u8),
+                  }
                                                         };
                                                         V1076::InteractEntity(e1076)
                                                     }
@@ -28600,14 +29569,14 @@ pub mod exports {
                                                             let l885 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Dig{
-                      stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l881 as u8),
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l882,
-                        y: l883,
-                        z: l884,
-                      },
-                      face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l885 as u8),
-                    }
+                    stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l881 as u8),
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l882,
+                      y: l883,
+                      z: l884,
+                    },
+                    face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l885 as u8),
+                  }
                                                         };
                                                         V1076::Dig(e1076)
                                                     }
@@ -28672,20 +29641,20 @@ pub mod exports {
                                                             let l894 = i32::from(*base.add(96+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::UseOnBlock{
-                      hand: super::super::super::super::orewyn::player::events::Hand::_lift(l886 as u8),
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l887,
-                        y: l888,
-                        z: l889,
-                      },
-                      face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l890 as u8),
-                      cursor: super::super::super::super::orewyn::player::events::Position{
-                        x: l891,
-                        y: l892,
-                        z: l893,
-                      },
-                      inside: _rt::bool_lift(l894 as u8),
-                    }
+                    hand: super::super::super::super::orewyn::player::events::Hand::_lift(l886 as u8),
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l887,
+                      y: l888,
+                      z: l889,
+                    },
+                    face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l890 as u8),
+                    cursor: super::super::super::super::orewyn::player::events::Position{
+                      x: l891,
+                      y: l892,
+                      z: l893,
+                    },
+                    inside: _rt::bool_lift(l894 as u8),
+                  }
                                                         };
                                                         V1076::UseOnBlock(e1076)
                                                     }
@@ -28712,12 +29681,12 @@ pub mod exports {
                                                                 .cast::<f32>();
 
                                                             super::super::super::super::orewyn::player::events::UseItem{
-                      hand: super::super::super::super::orewyn::player::events::Hand::_lift(l895 as u8),
-                      rotation: super::super::super::super::orewyn::player::events::Rotation{
-                        yaw: l896,
-                        pitch: l897,
-                      },
-                    }
+                    hand: super::super::super::super::orewyn::player::events::Hand::_lift(l895 as u8),
+                    rotation: super::super::super::super::orewyn::player::events::Rotation{
+                      yaw: l896,
+                      pitch: l897,
+                    },
+                  }
                                                         };
                                                         V1076::UseItem(e1076)
                                                     }
@@ -28776,9 +29745,9 @@ pub mod exports {
                                                             let len904 = l903;
 
                                                             super::super::super::super::orewyn::player::events::Payload{
-                      channel: _rt::string_lift(bytes901),
-                      data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l902.cast(), len904, len904)),
-                    }
+                    channel: _rt::string_lift(bytes901),
+                    data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l902.cast(), len904, len904)),
+                  }
                                                         };
                                                         V1076::Payload(e1076)
                                                     }
@@ -28822,12 +29791,12 @@ pub mod exports {
                                                             let l911 = i32::from(*base.add(54+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::MenuClick{
-                      plugin: _rt::string_lift(bytes907),
-                      menu: l908 as u32,
-                      slot: l909 as u8,
-                      button: l910 as u8,
-                      shift: _rt::bool_lift(l911 as u8),
-                    }
+                    plugin: _rt::string_lift(bytes907),
+                    menu: l908 as u32,
+                    slot: l909 as u8,
+                    button: l910 as u8,
+                    shift: _rt::bool_lift(l911 as u8),
+                  }
                                                         };
                                                         V1076::MenuClick(e1076)
                                                     }
@@ -28892,10 +29861,10 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::MenuText{
-                      plugin: _rt::string_lift(bytes914),
-                      menu: l915 as u32,
-                      text: _rt::string_lift(bytes918),
-                    }
+                    plugin: _rt::string_lift(bytes914),
+                    menu: l915 as u32,
+                    text: _rt::string_lift(bytes918),
+                  }
                                                         };
                                                         V1076::MenuText(e1076)
                                                     }
@@ -28936,9 +29905,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::MenuClosed{
-                      plugin: _rt::string_lift(bytes921),
-                      menu: l922 as u32,
-                    }
+                    plugin: _rt::string_lift(bytes921),
+                    menu: l922 as u32,
+                  }
                                                         };
                                                         V1076::MenuClosed(e1076)
                                                     }
@@ -29085,11 +30054,11 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::DialogAnswer{
-                      plugin: _rt::string_lift(bytes925),
-                      dialog: l926 as u32,
-                      button: l927 as u8,
-                      values: result940,
-                    }
+                    plugin: _rt::string_lift(bytes925),
+                    dialog: l926 as u32,
+                    button: l927 as u8,
+                    values: result940,
+                  }
                                                         };
                                                         V1076::DialogAnswer(e1076)
                                                     }
@@ -29154,10 +30123,10 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::MessageClick{
-                      plugin: _rt::string_lift(bytes943),
-                      id: l944 as u32,
-                      data: _rt::string_lift(bytes947),
-                    }
+                    plugin: _rt::string_lift(bytes943),
+                    id: l944 as u32,
+                    data: _rt::string_lift(bytes947),
+                  }
                                                         };
                                                         V1076::MessageClick(e1076)
                                                     }
@@ -29191,10 +30160,10 @@ pub mod exports {
                                                             let l952 = i32::from(*base.add(49+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ResourcePack{
-                      plugin: _rt::string_lift(bytes950),
-                      pack: l951 as u8,
-                      state: super::super::super::super::orewyn::player::events::PackState::_lift(l952 as u8),
-                    }
+                    plugin: _rt::string_lift(bytes950),
+                    pack: l951 as u8,
+                    state: super::super::super::super::orewyn::player::events::PackState::_lift(l952 as u8),
+                  }
                                                         };
                                                         V1076::ResourcePack(e1076)
                                                     }
@@ -29228,41 +30197,41 @@ pub mod exports {
                                                             let l960 = i32::from(*base.add(48+9*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::CustomClick{
-                      id: _rt::string_lift(bytes955),
-                      payload: match l956 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l957 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l958 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len959 = l958;
-                            let bytes959 = _rt::Vec::from_raw_parts(l957.cast(), len959, len959);
+                    id: _rt::string_lift(bytes955),
+                    payload: match l956 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l957 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l958 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len959 = l958;
+                          let bytes959 = _rt::Vec::from_raw_parts(l957.cast(), len959, len959);
 
-                            _rt::string_lift(bytes959)
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      sign: match l960 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l961 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l962 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l963 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          _rt::string_lift(bytes959)
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    sign: match l960 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l961 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l962 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l963 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l961,
-                              y: l962,
-                              z: l963,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l961,
+                            y: l962,
+                            z: l963,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                                         };
                                                         V1076::CustomClick(e1076)
                                                     }
@@ -29327,217 +30296,217 @@ pub mod exports {
                                                             let l1016 = i32::from(*base.add(48+11*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::CommandEvent{
-                      line: _rt::string_lift(bytes969),
-                      call: match l970 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l971 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l972 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len973 = l972;
-                            let bytes973 = _rt::Vec::from_raw_parts(l971.cast(), len973, len973);
-                            let l974 = *base.add(48+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l975 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let base1015 = l974;
-                            let len1015 = l975;
-                            let mut result1015 = _rt::Vec::with_capacity(len1015);
-                            for i in 0..len1015 {
-                              let base = base1015.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                              let e1015 = {
-                                let l976 = i32::from(*base.add(0).cast::<u8>());
-                                use super::super::super::super::orewyn::player::events::CommandValue as V1014;
-                                let v1014 = match l976 {
-                                  0 => {
-                                    let e1014 = {
-                                      let l977 = *base.add(8).cast::<*mut u8>();
-                                      let l978 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len979 = l978;
-                                      let bytes979 = _rt::Vec::from_raw_parts(l977.cast(), len979, len979);
+                    line: _rt::string_lift(bytes969),
+                    call: match l970 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l971 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l972 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len973 = l972;
+                          let bytes973 = _rt::Vec::from_raw_parts(l971.cast(), len973, len973);
+                          let l974 = *base.add(48+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l975 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let base1015 = l974;
+                          let len1015 = l975;
+                          let mut result1015 = _rt::Vec::with_capacity(len1015);
+                          for i in 0..len1015 {
+                            let base = base1015.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                            let e1015 = {
+                              let l976 = i32::from(*base.add(0).cast::<u8>());
+                              use super::super::super::super::orewyn::player::events::CommandValue as V1014;
+                              let v1014 = match l976 {
+                                0 => {
+                                  let e1014 = {
+                                    let l977 = *base.add(8).cast::<*mut u8>();
+                                    let l978 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len979 = l978;
+                                    let bytes979 = _rt::Vec::from_raw_parts(l977.cast(), len979, len979);
 
-                                      _rt::string_lift(bytes979)
-                                    };
-                                    V1014::Text(e1014)
-                                  }
-                                  1 => {
-                                    let e1014 = {
-                                      let l980 = *base.add(8).cast::<i32>();
+                                    _rt::string_lift(bytes979)
+                                  };
+                                  V1014::Text(e1014)
+                                }
+                                1 => {
+                                  let e1014 = {
+                                    let l980 = *base.add(8).cast::<i32>();
 
-                                      l980
-                                    };
-                                    V1014::Int(e1014)
-                                  }
-                                  2 => {
-                                    let e1014 = {
-                                      let l981 = i32::from(*base.add(8).cast::<u8>());
+                                    l980
+                                  };
+                                  V1014::Int(e1014)
+                                }
+                                2 => {
+                                  let e1014 = {
+                                    let l981 = i32::from(*base.add(8).cast::<u8>());
 
-                                      _rt::bool_lift(l981 as u8)
-                                    };
-                                    V1014::Flag(e1014)
-                                  }
-                                  3 => {
-                                    let e1014 = {
-                                      let l982 = *base.add(8).cast::<*mut u8>();
-                                      let l983 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len984 = l983;
+                                    _rt::bool_lift(l981 as u8)
+                                  };
+                                  V1014::Flag(e1014)
+                                }
+                                3 => {
+                                  let e1014 = {
+                                    let l982 = *base.add(8).cast::<*mut u8>();
+                                    let l983 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len984 = l983;
 
-                                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l982.cast(), len984, len984))
-                                    };
-                                    V1014::Players(e1014)
-                                  }
-                                  4 => {
-                                    let e1014 = {
-                                      let l985 = *base.add(8).cast::<f64>();
-                                      let l986 = *base.add(16).cast::<f64>();
-                                      let l987 = *base.add(24).cast::<f64>();
+                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l982.cast(), len984, len984))
+                                  };
+                                  V1014::Players(e1014)
+                                }
+                                4 => {
+                                  let e1014 = {
+                                    let l985 = *base.add(8).cast::<f64>();
+                                    let l986 = *base.add(16).cast::<f64>();
+                                    let l987 = *base.add(24).cast::<f64>();
 
-                                      (l985, l986, l987)
-                                    };
-                                    V1014::Position(e1014)
-                                  }
-                                  5 => {
-                                    let e1014 = {
-                                      let l988 = *base.add(8).cast::<f64>();
+                                    (l985, l986, l987)
+                                  };
+                                  V1014::Position(e1014)
+                                }
+                                5 => {
+                                  let e1014 = {
+                                    let l988 = *base.add(8).cast::<f64>();
 
-                                      l988
-                                    };
-                                    V1014::Decimal(e1014)
-                                  }
-                                  6 => {
-                                    let e1014 = {
-                                      let l989 = *base.add(8).cast::<i32>();
+                                    l988
+                                  };
+                                  V1014::Decimal(e1014)
+                                }
+                                6 => {
+                                  let e1014 = {
+                                    let l989 = *base.add(8).cast::<i32>();
 
-                                      l989 as u32
-                                    };
-                                    V1014::Duration(e1014)
-                                  }
-                                  7 => {
-                                    let e1014 = {
-                                      let l990 = *base.add(8).cast::<*mut u8>();
-                                      let l991 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let base1004 = l990;
-                                      let len1004 = l991;
-                                      let mut result1004 = _rt::Vec::with_capacity(len1004);
-                                      for i in 0..len1004 {
-                                        let base = base1004.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                        let e1004 = {
-                                          let l992 = *base.add(0).cast::<*mut u8>();
-                                          let l993 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len994 = l993;
-                                          let bytes994 = _rt::Vec::from_raw_parts(l992.cast(), len994, len994);
-                                          let l995 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                          let l996 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                          let len997 = l996;
-                                          let bytes997 = _rt::Vec::from_raw_parts(l995.cast(), len997, len997);
-                                          let l998 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l999 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l1000 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                          let l1001 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    l989 as u32
+                                  };
+                                  V1014::Duration(e1014)
+                                }
+                                7 => {
+                                  let e1014 = {
+                                    let l990 = *base.add(8).cast::<*mut u8>();
+                                    let l991 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let base1004 = l990;
+                                    let len1004 = l991;
+                                    let mut result1004 = _rt::Vec::with_capacity(len1004);
+                                    for i in 0..len1004 {
+                                      let base = base1004.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                      let e1004 = {
+                                        let l992 = *base.add(0).cast::<*mut u8>();
+                                        let l993 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len994 = l993;
+                                        let bytes994 = _rt::Vec::from_raw_parts(l992.cast(), len994, len994);
+                                        let l995 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                        let l996 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                        let len997 = l996;
+                                        let bytes997 = _rt::Vec::from_raw_parts(l995.cast(), len997, len997);
+                                        let l998 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l999 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l1000 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                        let l1001 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                          super::super::super::super::orewyn::player::events::CommandEntity{
-                                            uuid: _rt::string_lift(bytes994),
-                                            kind: _rt::string_lift(bytes997),
-                                            position: (l998, l999, l1000),
-                                            player: match l1001 {
-                                              0 => None,
-                                              1 => {
-                                                let e = {
-                                                  let l1002 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                  let l1003 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                        super::super::super::super::orewyn::player::events::CommandEntity{
+                                          uuid: _rt::string_lift(bytes994),
+                                          kind: _rt::string_lift(bytes997),
+                                          position: (l998, l999, l1000),
+                                          player: match l1001 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l1002 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l1003 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                                  super::super::super::super::host::types::handles::PlayerHandle{
-                                                    slot: l1002 as u32,
-                                                    generation: l1003 as u32,
-                                                  }
-                                                };
-                                                Some(e)
-                                              }
-                                              _ => _rt::invalid_enum_discriminant(),
-                                            },
-                                          }
-                                        };
-                                        result1004.push(e1004);
-                                      }
-                                      _rt::cabi_dealloc(base1004, len1004 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+                                                super::super::super::super::host::types::handles::PlayerHandle{
+                                                  slot: l1002 as u32,
+                                                  generation: l1003 as u32,
+                                                }
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          },
+                                        }
+                                      };
+                                      result1004.push(e1004);
+                                    }
+                                    _rt::cabi_dealloc(base1004, len1004 * (40+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                      result1004
-                                    };
-                                    V1014::Entities(e1014)
-                                  }
-                                  8 => {
-                                    let e1014 = {
-                                      let l1005 = *base.add(8).cast::<*mut u8>();
-                                      let l1006 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1007 = l1006;
-                                      let bytes1007 = _rt::Vec::from_raw_parts(l1005.cast(), len1007, len1007);
-                                      let l1008 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                      let l1009 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1010 = l1009;
-                                      let bytes1010 = _rt::Vec::from_raw_parts(l1008.cast(), len1010, len1010);
-                                      let l1011 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    result1004
+                                  };
+                                  V1014::Entities(e1014)
+                                }
+                                8 => {
+                                  let e1014 = {
+                                    let l1005 = *base.add(8).cast::<*mut u8>();
+                                    let l1006 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1007 = l1006;
+                                    let bytes1007 = _rt::Vec::from_raw_parts(l1005.cast(), len1007, len1007);
+                                    let l1008 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1009 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1010 = l1009;
+                                    let bytes1010 = _rt::Vec::from_raw_parts(l1008.cast(), len1010, len1010);
+                                    let l1011 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                      super::super::super::super::orewyn::player::events::CommandProfile{
-                                        uuid: _rt::string_lift(bytes1007),
-                                        name: _rt::string_lift(bytes1010),
-                                        player: match l1011 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l1012 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                              let l1013 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    super::super::super::super::orewyn::player::events::CommandProfile{
+                                      uuid: _rt::string_lift(bytes1007),
+                                      name: _rt::string_lift(bytes1010),
+                                      player: match l1011 {
+                                        0 => None,
+                                        1 => {
+                                          let e = {
+                                            let l1012 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l1013 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                              super::super::super::super::host::types::handles::PlayerHandle{
-                                                slot: l1012 as u32,
-                                                generation: l1013 as u32,
-                                              }
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        },
-                                      }
-                                    };
-                                    V1014::Profile(e1014)
-                                  }
-                                  n => {
-                                    debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                    V1014::Absent
-                                  }
-                                };
-
-                                v1014
+                                            super::super::super::super::host::types::handles::PlayerHandle{
+                                              slot: l1012 as u32,
+                                              generation: l1013 as u32,
+                                            }
+                                          };
+                                          Some(e)
+                                        }
+                                        _ => _rt::invalid_enum_discriminant(),
+                                      },
+                                    }
+                                  };
+                                  V1014::Profile(e1014)
+                                }
+                                n => {
+                                  debug_assert_eq!(n, 9, "invalid enum discriminant");
+                                  V1014::Absent
+                                }
                               };
-                              result1015.push(e1015);
-                            }
-                            _rt::cabi_dealloc(base1015, len1015 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                            super::super::super::super::orewyn::player::events::CommandCall{
-                              pattern: _rt::string_lift(bytes973),
-                              args: result1015,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      sign: match l1016 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1017 = *base.add(52+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1018 = *base.add(56+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1019 = *base.add(60+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              v1014
+                            };
+                            result1015.push(e1015);
+                          }
+                          _rt::cabi_dealloc(base1015, len1015 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l1017,
-                              y: l1018,
-                              z: l1019,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                          super::super::super::super::orewyn::player::events::CommandCall{
+                            pattern: _rt::string_lift(bytes973),
+                            args: result1015,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    sign: match l1016 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1017 = *base.add(52+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1018 = *base.add(56+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1019 = *base.add(60+11*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1017,
+                            y: l1018,
+                            z: l1019,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                                         };
                                                         V1076::Command(e1076)
                                                     }
@@ -29654,12 +30623,12 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::CommandSuggest{
-                      ticket: l1020 as u32,
-                      line: _rt::string_lift(bytes1023),
-                      pattern: _rt::string_lift(bytes1026),
-                      argument: _rt::string_lift(bytes1029),
-                      typed: _rt::string_lift(bytes1032),
-                    }
+                    ticket: l1020 as u32,
+                    line: _rt::string_lift(bytes1023),
+                    pattern: _rt::string_lift(bytes1026),
+                    argument: _rt::string_lift(bytes1029),
+                    typed: _rt::string_lift(bytes1032),
+                  }
                                                         };
                                                         V1076::CommandSuggest(e1076)
                                                     }
@@ -29680,29 +30649,29 @@ pub mod exports {
                                                             let l1040 = i32::from(*base.add(71+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ContainerClick{
-                      window: l1033,
-                      block: match l1034 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1035 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1036 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1037 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    window: l1033,
+                    block: match l1034 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1035 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1036 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1037 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l1035,
-                              y: l1036,
-                              z: l1037,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      slot: l1038 as i16,
-                      button: l1039 as i8,
-                      mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l1040 as u8),
-                    }
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1035,
+                            y: l1036,
+                            z: l1037,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    slot: l1038 as i16,
+                    button: l1039 as i8,
+                    mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l1040 as u8),
+                  }
                                                         };
                                                         V1076::ContainerClick(e1076)
                                                     }
@@ -29737,10 +30706,10 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::BlockPosition{
-                      x: l1041,
-                      y: l1042,
-                      z: l1043,
-                    }
+                    x: l1041,
+                    y: l1042,
+                    z: l1043,
+                  }
                                                         };
                                                         V1076::ContainerOpen(e1076)
                                                     }
@@ -29785,29 +30754,29 @@ pub mod exports {
                                                             let l1053 = i32::from(*base.add(65+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ContainerCraft{
-                      window: l1044,
-                      block: match l1045 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1046 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1047 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1048 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    window: l1044,
+                    block: match l1045 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1046 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1047 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1048 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l1046,
-                              y: l1047,
-                              z: l1048,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      item: _rt::string_lift(bytes1051),
-                      count: l1052 as u8,
-                      all: _rt::bool_lift(l1053 as u8),
-                    }
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1046,
+                            y: l1047,
+                            z: l1048,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    item: _rt::string_lift(bytes1051),
+                    count: l1052 as u8,
+                    all: _rt::bool_lift(l1053 as u8),
+                  }
                                                         };
                                                         V1076::ContainerCraft(e1076)
                                                     }
@@ -29844,27 +30813,27 @@ pub mod exports {
                                                             let len1061 = l1060;
 
                                                             super::super::super::super::orewyn::player::events::ContainerDrag{
-                      window: l1054,
-                      block: match l1055 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1056 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1057 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1058 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    window: l1054,
+                    block: match l1055 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1056 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1057 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1058 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l1056,
-                              y: l1057,
-                              z: l1058,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1059.cast(), len1061, len1061)),
-                    }
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1056,
+                            y: l1057,
+                            z: l1058,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1059.cast(), len1061, len1061)),
+                  }
                                                         };
                                                         V1076::ContainerDrag(e1076)
                                                     }
@@ -29908,13 +30877,13 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::OpenedContainer{
-                      window: l1062,
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1063,
-                        y: l1064,
-                        z: l1065,
-                      },
-                    }
+                    window: l1062,
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1063,
+                      y: l1064,
+                      z: l1065,
+                    },
+                  }
                                                         };
                                                         V1076::ContainerClose(e1076)
                                                     }
@@ -30024,10 +30993,10 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::SignAnswer{
-                      plugin: _rt::string_lift(bytes1068),
-                      editor: l1069 as u32,
-                      lines: result1075,
-                    }
+                    plugin: _rt::string_lift(bytes1068),
+                    editor: l1069 as u32,
+                    lines: result1075,
+                  }
                                                         };
                                                         V1076::SignAnswer(e1076)
                                                     }
@@ -30044,90 +31013,90 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ClientEvent{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l801 as u32,
-                  generation: l802 as u32,
-                },
-                seq: l803 as u64,
-                arrival: match l804 {
-                  0 => None,
-                  1 => {
-                    let e = {
-                      let l805 = *base.add(36+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l801 as u32,
+                generation: l802 as u32,
+              },
+              seq: l803 as u64,
+              arrival: match l804 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l805 = *base.add(36+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                      l805 as u32
-                    };
-                    Some(e)
-                  }
-                  _ => _rt::invalid_enum_discriminant(),
-                },
-                action: v1076,
-                click: match l1077 {
-                  0 => None,
-                  1 => {
-                    let e = {
-                      let l1078 = i32::from(*base.add(128+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                      let l1082 = i32::from(*base.add(128+11*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                      let l1086 = i32::from(*base.add(128+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                      let l1090 = i32::from(*base.add(160+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                    l805 as u32
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+              action: v1076,
+              click: match l1077 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l1078 = i32::from(*base.add(128+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                    let l1082 = i32::from(*base.add(128+11*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                    let l1086 = i32::from(*base.add(128+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                    let l1090 = i32::from(*base.add(160+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                      super::super::super::super::orewyn::player::events::ClickFacts{
-                        item: match l1078 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1079 = *base.add(128+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1080 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1081 = l1080;
-                              let bytes1081 = _rt::Vec::from_raw_parts(l1079.cast(), len1081, len1081);
+                    super::super::super::super::orewyn::player::events::ClickFacts{
+                      item: match l1078 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1079 = *base.add(128+9*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1080 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len1081 = l1080;
+                            let bytes1081 = _rt::Vec::from_raw_parts(l1079.cast(), len1081, len1081);
 
-                              _rt::string_lift(bytes1081)
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        block: match l1082 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1083 = *base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1084 = *base.add(128+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1085 = l1084;
-                              let bytes1085 = _rt::Vec::from_raw_parts(l1083.cast(), len1085, len1085);
+                            _rt::string_lift(bytes1081)
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      block: match l1082 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1083 = *base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1084 = *base.add(128+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len1085 = l1084;
+                            let bytes1085 = _rt::Vec::from_raw_parts(l1083.cast(), len1085, len1085);
 
-                              _rt::string_lift(bytes1085)
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        point: match l1086 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1087 = *base.add(136+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1088 = *base.add(144+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1089 = *base.add(152+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            _rt::string_lift(bytes1085)
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      point: match l1086 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1087 = *base.add(136+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            let l1088 = *base.add(144+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            let l1089 = *base.add(152+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                              super::super::super::super::orewyn::player::events::Position{
-                                x: l1087,
-                                y: l1088,
-                                z: l1089,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        after_click: _rt::bool_lift(l1090 as u8),
-                      }
-                    };
-                    Some(e)
-                  }
-                  _ => _rt::invalid_enum_discriminant(),
-                },
-              }
+                            super::super::super::super::orewyn::player::events::Position{
+                              x: l1087,
+                              y: l1088,
+                              z: l1089,
+                            }
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      after_click: _rt::bool_lift(l1090 as u8),
+                    }
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+            }
                                             };
                                             V1403::Client(e1403)
                                         }
@@ -30178,220 +31147,220 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ConsoleCommand{
-                console: l1091 as u32,
-                command: super::super::super::super::orewyn::player::events::CommandEvent{
-                  line: _rt::string_lift(bytes1094),
-                  call: match l1095 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1096 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                        let l1097 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                        let len1098 = l1097;
-                        let bytes1098 = _rt::Vec::from_raw_parts(l1096.cast(), len1098, len1098);
-                        let l1099 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                        let l1100 = *base.add(16+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                        let base1140 = l1099;
-                        let len1140 = l1100;
-                        let mut result1140 = _rt::Vec::with_capacity(len1140);
-                        for i in 0..len1140 {
-                          let base = base1140.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                          let e1140 = {
-                            let l1101 = i32::from(*base.add(0).cast::<u8>());
-                            use super::super::super::super::orewyn::player::events::CommandValue as V1139;
-                            let v1139 = match l1101 {
-                              0 => {
-                                let e1139 = {
-                                  let l1102 = *base.add(8).cast::<*mut u8>();
-                                  let l1103 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1104 = l1103;
-                                  let bytes1104 = _rt::Vec::from_raw_parts(l1102.cast(), len1104, len1104);
+              console: l1091 as u32,
+              command: super::super::super::super::orewyn::player::events::CommandEvent{
+                line: _rt::string_lift(bytes1094),
+                call: match l1095 {
+                  0 => None,
+                  1 => {
+                    let e = {
+                      let l1096 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                      let l1097 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                      let len1098 = l1097;
+                      let bytes1098 = _rt::Vec::from_raw_parts(l1096.cast(), len1098, len1098);
+                      let l1099 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                      let l1100 = *base.add(16+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                      let base1140 = l1099;
+                      let len1140 = l1100;
+                      let mut result1140 = _rt::Vec::with_capacity(len1140);
+                      for i in 0..len1140 {
+                        let base = base1140.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                        let e1140 = {
+                          let l1101 = i32::from(*base.add(0).cast::<u8>());
+                          use super::super::super::super::orewyn::player::events::CommandValue as V1139;
+                          let v1139 = match l1101 {
+                            0 => {
+                              let e1139 = {
+                                let l1102 = *base.add(8).cast::<*mut u8>();
+                                let l1103 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1104 = l1103;
+                                let bytes1104 = _rt::Vec::from_raw_parts(l1102.cast(), len1104, len1104);
 
-                                  _rt::string_lift(bytes1104)
-                                };
-                                V1139::Text(e1139)
-                              }
-                              1 => {
-                                let e1139 = {
-                                  let l1105 = *base.add(8).cast::<i32>();
+                                _rt::string_lift(bytes1104)
+                              };
+                              V1139::Text(e1139)
+                            }
+                            1 => {
+                              let e1139 = {
+                                let l1105 = *base.add(8).cast::<i32>();
 
-                                  l1105
-                                };
-                                V1139::Int(e1139)
-                              }
-                              2 => {
-                                let e1139 = {
-                                  let l1106 = i32::from(*base.add(8).cast::<u8>());
+                                l1105
+                              };
+                              V1139::Int(e1139)
+                            }
+                            2 => {
+                              let e1139 = {
+                                let l1106 = i32::from(*base.add(8).cast::<u8>());
 
-                                  _rt::bool_lift(l1106 as u8)
-                                };
-                                V1139::Flag(e1139)
-                              }
-                              3 => {
-                                let e1139 = {
-                                  let l1107 = *base.add(8).cast::<*mut u8>();
-                                  let l1108 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1109 = l1108;
+                                _rt::bool_lift(l1106 as u8)
+                              };
+                              V1139::Flag(e1139)
+                            }
+                            3 => {
+                              let e1139 = {
+                                let l1107 = *base.add(8).cast::<*mut u8>();
+                                let l1108 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1109 = l1108;
 
-                                  <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1107.cast(), len1109, len1109))
-                                };
-                                V1139::Players(e1139)
-                              }
-                              4 => {
-                                let e1139 = {
-                                  let l1110 = *base.add(8).cast::<f64>();
-                                  let l1111 = *base.add(16).cast::<f64>();
-                                  let l1112 = *base.add(24).cast::<f64>();
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1107.cast(), len1109, len1109))
+                              };
+                              V1139::Players(e1139)
+                            }
+                            4 => {
+                              let e1139 = {
+                                let l1110 = *base.add(8).cast::<f64>();
+                                let l1111 = *base.add(16).cast::<f64>();
+                                let l1112 = *base.add(24).cast::<f64>();
 
-                                  (l1110, l1111, l1112)
-                                };
-                                V1139::Position(e1139)
-                              }
-                              5 => {
-                                let e1139 = {
-                                  let l1113 = *base.add(8).cast::<f64>();
+                                (l1110, l1111, l1112)
+                              };
+                              V1139::Position(e1139)
+                            }
+                            5 => {
+                              let e1139 = {
+                                let l1113 = *base.add(8).cast::<f64>();
 
-                                  l1113
-                                };
-                                V1139::Decimal(e1139)
-                              }
-                              6 => {
-                                let e1139 = {
-                                  let l1114 = *base.add(8).cast::<i32>();
+                                l1113
+                              };
+                              V1139::Decimal(e1139)
+                            }
+                            6 => {
+                              let e1139 = {
+                                let l1114 = *base.add(8).cast::<i32>();
 
-                                  l1114 as u32
-                                };
-                                V1139::Duration(e1139)
-                              }
-                              7 => {
-                                let e1139 = {
-                                  let l1115 = *base.add(8).cast::<*mut u8>();
-                                  let l1116 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let base1129 = l1115;
-                                  let len1129 = l1116;
-                                  let mut result1129 = _rt::Vec::with_capacity(len1129);
-                                  for i in 0..len1129 {
-                                    let base = base1129.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                    let e1129 = {
-                                      let l1117 = *base.add(0).cast::<*mut u8>();
-                                      let l1118 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1119 = l1118;
-                                      let bytes1119 = _rt::Vec::from_raw_parts(l1117.cast(), len1119, len1119);
-                                      let l1120 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                      let l1121 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1122 = l1121;
-                                      let bytes1122 = _rt::Vec::from_raw_parts(l1120.cast(), len1122, len1122);
-                                      let l1123 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                      let l1124 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                      let l1125 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                      let l1126 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                l1114 as u32
+                              };
+                              V1139::Duration(e1139)
+                            }
+                            7 => {
+                              let e1139 = {
+                                let l1115 = *base.add(8).cast::<*mut u8>();
+                                let l1116 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let base1129 = l1115;
+                                let len1129 = l1116;
+                                let mut result1129 = _rt::Vec::with_capacity(len1129);
+                                for i in 0..len1129 {
+                                  let base = base1129.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                  let e1129 = {
+                                    let l1117 = *base.add(0).cast::<*mut u8>();
+                                    let l1118 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1119 = l1118;
+                                    let bytes1119 = _rt::Vec::from_raw_parts(l1117.cast(), len1119, len1119);
+                                    let l1120 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1121 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1122 = l1121;
+                                    let bytes1122 = _rt::Vec::from_raw_parts(l1120.cast(), len1122, len1122);
+                                    let l1123 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1124 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1125 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1126 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                      super::super::super::super::orewyn::player::events::CommandEntity{
-                                        uuid: _rt::string_lift(bytes1119),
-                                        kind: _rt::string_lift(bytes1122),
-                                        position: (l1123, l1124, l1125),
-                                        player: match l1126 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l1127 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                              let l1128 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    super::super::super::super::orewyn::player::events::CommandEntity{
+                                      uuid: _rt::string_lift(bytes1119),
+                                      kind: _rt::string_lift(bytes1122),
+                                      position: (l1123, l1124, l1125),
+                                      player: match l1126 {
+                                        0 => None,
+                                        1 => {
+                                          let e = {
+                                            let l1127 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l1128 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                              super::super::super::super::host::types::handles::PlayerHandle{
-                                                slot: l1127 as u32,
-                                                generation: l1128 as u32,
-                                              }
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        },
-                                      }
-                                    };
-                                    result1129.push(e1129);
-                                  }
-                                  _rt::cabi_dealloc(base1129, len1129 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+                                            super::super::super::super::host::types::handles::PlayerHandle{
+                                              slot: l1127 as u32,
+                                              generation: l1128 as u32,
+                                            }
+                                          };
+                                          Some(e)
+                                        }
+                                        _ => _rt::invalid_enum_discriminant(),
+                                      },
+                                    }
+                                  };
+                                  result1129.push(e1129);
+                                }
+                                _rt::cabi_dealloc(base1129, len1129 * (40+4*::core::mem::size_of::<*const u8>()), 8);
 
-                                  result1129
-                                };
-                                V1139::Entities(e1139)
-                              }
-                              8 => {
-                                let e1139 = {
-                                  let l1130 = *base.add(8).cast::<*mut u8>();
-                                  let l1131 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1132 = l1131;
-                                  let bytes1132 = _rt::Vec::from_raw_parts(l1130.cast(), len1132, len1132);
-                                  let l1133 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l1134 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1135 = l1134;
-                                  let bytes1135 = _rt::Vec::from_raw_parts(l1133.cast(), len1135, len1135);
-                                  let l1136 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                result1129
+                              };
+                              V1139::Entities(e1139)
+                            }
+                            8 => {
+                              let e1139 = {
+                                let l1130 = *base.add(8).cast::<*mut u8>();
+                                let l1131 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1132 = l1131;
+                                let bytes1132 = _rt::Vec::from_raw_parts(l1130.cast(), len1132, len1132);
+                                let l1133 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1134 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1135 = l1134;
+                                let bytes1135 = _rt::Vec::from_raw_parts(l1133.cast(), len1135, len1135);
+                                let l1136 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                  super::super::super::super::orewyn::player::events::CommandProfile{
-                                    uuid: _rt::string_lift(bytes1132),
-                                    name: _rt::string_lift(bytes1135),
-                                    player: match l1136 {
-                                      0 => None,
-                                      1 => {
-                                        let e = {
-                                          let l1137 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                          let l1138 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                super::super::super::super::orewyn::player::events::CommandProfile{
+                                  uuid: _rt::string_lift(bytes1132),
+                                  name: _rt::string_lift(bytes1135),
+                                  player: match l1136 {
+                                    0 => None,
+                                    1 => {
+                                      let e = {
+                                        let l1137 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                        let l1138 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                          super::super::super::super::host::types::handles::PlayerHandle{
-                                            slot: l1137 as u32,
-                                            generation: l1138 as u32,
-                                          }
-                                        };
-                                        Some(e)
-                                      }
-                                      _ => _rt::invalid_enum_discriminant(),
-                                    },
-                                  }
-                                };
-                                V1139::Profile(e1139)
-                              }
-                              n => {
-                                debug_assert_eq!(n, 9, "invalid enum discriminant");
-                                V1139::Absent
-                              }
-                            };
-
-                            v1139
+                                        super::super::super::super::host::types::handles::PlayerHandle{
+                                          slot: l1137 as u32,
+                                          generation: l1138 as u32,
+                                        }
+                                      };
+                                      Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                  },
+                                }
+                              };
+                              V1139::Profile(e1139)
+                            }
+                            n => {
+                              debug_assert_eq!(n, 9, "invalid enum discriminant");
+                              V1139::Absent
+                            }
                           };
-                          result1140.push(e1140);
-                        }
-                        _rt::cabi_dealloc(base1140, len1140 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                        super::super::super::super::orewyn::player::events::CommandCall{
-                          pattern: _rt::string_lift(bytes1098),
-                          args: result1140,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  sign: match l1141 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1142 = *base.add(20+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1143 = *base.add(24+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1144 = *base.add(28+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          v1139
+                        };
+                        result1140.push(e1140);
+                      }
+                      _rt::cabi_dealloc(base1140, len1140 * (24+4*::core::mem::size_of::<*const u8>()), 8);
 
-                        super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1142,
-                          y: l1143,
-                          z: l1144,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
+                      super::super::super::super::orewyn::player::events::CommandCall{
+                        pattern: _rt::string_lift(bytes1098),
+                        args: result1140,
+                      }
+                    };
+                    Some(e)
+                  }
+                  _ => _rt::invalid_enum_discriminant(),
                 },
-              }
+                sign: match l1141 {
+                  0 => None,
+                  1 => {
+                    let e = {
+                      let l1142 = *base.add(20+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                      let l1143 = *base.add(24+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                      let l1144 = *base.add(28+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                      super::super::super::super::orewyn::player::events::BlockPosition{
+                        x: l1142,
+                        y: l1143,
+                        z: l1144,
+                      }
+                    };
+                    Some(e)
+                  }
+                  _ => _rt::invalid_enum_discriminant(),
+                },
+              },
+            }
                                             };
                                             V1403::Console(e1403)
                                         }
@@ -30441,18 +31410,18 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::BlockChange{
-                from: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1145,
-                  y: l1146,
-                  z: l1147,
-                },
-                to: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1148,
-                  y: l1149,
-                  z: l1150,
-                },
-                state: l1151 as u32,
-              }
+              from: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1145,
+                y: l1146,
+                z: l1147,
+              },
+              to: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1148,
+                y: l1149,
+                z: l1150,
+              },
+              state: l1151 as u32,
+            }
                                             };
                                             V1403::Block(e1403)
                                         }
@@ -30518,18 +31487,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PortalTravel{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1152 as u32,
-                  generation: l1153 as u32,
-                },
-                portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l1154 as u8),
-                block: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1155,
-                  y: l1156,
-                  z: l1157,
-                },
-                to: _rt::string_lift(bytes1160),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1152 as u32,
+                generation: l1153 as u32,
+              },
+              portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l1154 as u8),
+              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1155,
+                y: l1156,
+                z: l1157,
+              },
+              to: _rt::string_lift(bytes1160),
+            }
                                             };
                                             V1403::Portal(e1403)
                                         }
@@ -30565,13 +31534,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LightningStrike{
-                position: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1161,
-                  y: l1162,
-                  z: l1163,
-                },
-                cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l1164 as u8),
-              }
+              position: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1161,
+                y: l1162,
+                z: l1163,
+              },
+              cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l1164 as u8),
+            }
                                             };
                                             V1403::Lightning(e1403)
                                         }
@@ -30609,16 +31578,16 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::SleepRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1165 as u32,
-                  generation: l1166 as u32,
-                },
-                bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1167,
-                  y: l1168,
-                  z: l1169,
-                },
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1165 as u32,
+                generation: l1166 as u32,
+              },
+              bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1167,
+                y: l1168,
+                z: l1169,
+              },
+            }
                                             };
                                             V1403::Sleep(e1403)
                                         }
@@ -30666,17 +31635,17 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::WakeRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1170 as u32,
-                  generation: l1171 as u32,
-                },
-                bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1172,
-                  y: l1173,
-                  z: l1174,
-                },
-                reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l1175 as u8),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1170 as u32,
+                generation: l1171 as u32,
+              },
+              bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1172,
+                y: l1173,
+                z: l1174,
+              },
+              reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l1175 as u8),
+            }
                                             };
                                             V1403::Wake(e1403)
                                         }
@@ -30714,16 +31683,16 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::RespawnPointRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1176 as u32,
-                  generation: l1177 as u32,
-                },
-                block: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1178,
-                  y: l1179,
-                  z: l1180,
-                },
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1176 as u32,
+                generation: l1177 as u32,
+              },
+              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1178,
+                y: l1179,
+                z: l1180,
+              },
+            }
                                             };
                                             V1403::RespawnPoint(e1403)
                                         }
@@ -30771,28 +31740,28 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::DeathRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1181 as u32,
-                  generation: l1182 as u32,
-                },
-                killer: match l1183 {
-                  0 => None,
-                  1 => {
-                    let e = {
-                      let l1184 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                      let l1185 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1181 as u32,
+                generation: l1182 as u32,
+              },
+              killer: match l1183 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l1184 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    let l1185 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                      super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1184 as u32,
-                        generation: l1185 as u32,
-                      }
-                    };
-                    Some(e)
-                  }
-                  _ => _rt::invalid_enum_discriminant(),
-                },
-                kind: _rt::string_lift(bytes1188),
-              }
+                    super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1184 as u32,
+                      generation: l1185 as u32,
+                    }
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+              kind: _rt::string_lift(bytes1188),
+            }
                                             };
                                             V1403::Death(e1403)
                                         }
@@ -30830,12 +31799,12 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::RespawnRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1189 as u32,
-                  generation: l1190 as u32,
-                },
-                to: _rt::string_lift(bytes1193),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1189 as u32,
+                generation: l1190 as u32,
+              },
+              to: _rt::string_lift(bytes1193),
+            }
                                             };
                                             V1403::Respawn(e1403)
                                         }
@@ -30925,35 +31894,35 @@ pub mod exports {
                                                     .cast::<i64>();
 
                                                 super::super::super::super::orewyn::player::events::DamageRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1194 as u32,
-                  generation: l1195 as u32,
-                },
-                attacker: match l1196 {
-                  0 => None,
-                  1 => {
-                    let e = {
-                      let l1197 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                      let l1198 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1194 as u32,
+                generation: l1195 as u32,
+              },
+              attacker: match l1196 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l1197 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    let l1198 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                      super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1197 as u32,
-                        generation: l1198 as u32,
-                      }
-                    };
-                    Some(e)
-                  }
-                  _ => _rt::invalid_enum_discriminant(),
-                },
-                kind: _rt::string_lift(bytes1201),
-                damage: l1202,
-                armor: l1203,
-                toughness: l1204,
-                armor_effectiveness: l1205,
-                resistance: l1206,
-                protection: l1207,
-                absorption: l1208,
-              }
+                    super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1197 as u32,
+                      generation: l1198 as u32,
+                    }
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+              kind: _rt::string_lift(bytes1201),
+              damage: l1202,
+              armor: l1203,
+              toughness: l1204,
+              armor_effectiveness: l1205,
+              resistance: l1206,
+              protection: l1207,
+              absorption: l1208,
+            }
                                             };
                                             V1403::Damage(e1403)
                                         }
@@ -31027,16 +31996,16 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::EffectRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1209 as u32,
-                  generation: l1210 as u32,
-                },
-                effect: _rt::string_lift(bytes1213),
-                action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l1214 as u8),
-                amplifier: l1215 as u8,
-                duration: l1216,
-                particles: _rt::bool_lift(l1217 as u8),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1209 as u32,
+                generation: l1210 as u32,
+              },
+              effect: _rt::string_lift(bytes1213),
+              action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l1214 as u8),
+              amplifier: l1215 as u8,
+              duration: l1216,
+              particles: _rt::bool_lift(l1217 as u8),
+            }
                                             };
                                             V1403::EffectChange(e1403)
                                         }
@@ -31084,13 +32053,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1218 as u32,
-                  generation: l1219 as u32,
-                },
-                item: _rt::string_lift(bytes1222),
-                count: l1223 as u8,
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1218 as u32,
+                generation: l1219 as u32,
+              },
+              item: _rt::string_lift(bytes1222),
+              count: l1223 as u8,
+            }
                                             };
                                             V1403::DropItem(e1403)
                                         }
@@ -31138,13 +32107,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1224 as u32,
-                  generation: l1225 as u32,
-                },
-                item: _rt::string_lift(bytes1228),
-                count: l1229 as u8,
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1224 as u32,
+                generation: l1225 as u32,
+              },
+              item: _rt::string_lift(bytes1228),
+              count: l1229 as u8,
+            }
                                             };
                                             V1403::PickupItem(e1403)
                                         }
@@ -31192,13 +32161,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1230 as u32,
-                  generation: l1231 as u32,
-                },
-                item: _rt::string_lift(bytes1234),
-                count: l1235 as u8,
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1230 as u32,
+                generation: l1231 as u32,
+              },
+              item: _rt::string_lift(bytes1234),
+              count: l1235 as u8,
+            }
                                             };
                                             V1403::ConsumeItem(e1403)
                                         }
@@ -31252,14 +32221,14 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemDamageRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1236 as u32,
-                  generation: l1237 as u32,
-                },
-                item: _rt::string_lift(bytes1240),
-                damage: l1241 as u32,
-                breaks: _rt::bool_lift(l1242 as u8),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1236 as u32,
+                generation: l1237 as u32,
+              },
+              item: _rt::string_lift(bytes1240),
+              damage: l1241 as u32,
+              breaks: _rt::bool_lift(l1242 as u8),
+            }
                                             };
                                             V1403::DamageItem(e1403)
                                         }
@@ -31365,9 +32334,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                    item: _rt::string_lift(bytes1259),
-                    count: l1260 as u32,
-                  }
+                  item: _rt::string_lift(bytes1259),
+                  count: l1260 as u32,
+                }
                                                     };
                                                     result1261.push(e1261);
                                                 }
@@ -31385,34 +32354,34 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::BreakRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1243 as u32,
-                  generation: l1244 as u32,
-                },
-                block: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1245,
-                  y: l1246,
-                  z: l1247,
-                },
-                updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1248.cast(), len1250, len1250)),
-                tool: match l1251 {
-                  0 => None,
-                  1 => {
-                    let e = {
-                      let l1252 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                      let l1253 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                      let len1254 = l1253;
-                      let bytes1254 = _rt::Vec::from_raw_parts(l1252.cast(), len1254, len1254);
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1243 as u32,
+                generation: l1244 as u32,
+              },
+              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1245,
+                y: l1246,
+                z: l1247,
+              },
+              updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1248.cast(), len1250, len1250)),
+              tool: match l1251 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l1252 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                    let l1253 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                    let len1254 = l1253;
+                    let bytes1254 = _rt::Vec::from_raw_parts(l1252.cast(), len1254, len1254);
 
-                      _rt::string_lift(bytes1254)
-                    };
-                    Some(e)
-                  }
-                  _ => _rt::invalid_enum_discriminant(),
-                },
-                drops: result1261,
-                experience: l1262 as u32,
-              }
+                    _rt::string_lift(bytes1254)
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+              drops: result1261,
+              experience: l1262 as u32,
+            }
                                             };
                                             V1403::BreakBlock(e1403)
                                         }
@@ -31481,18 +32450,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PlaceRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1263 as u32,
-                  generation: l1264 as u32,
-                },
-                against: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1265,
-                  y: l1266,
-                  z: l1267,
-                },
-                updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1268.cast(), len1270, len1270)),
-                item: _rt::string_lift(bytes1273),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1263 as u32,
+                generation: l1264 as u32,
+              },
+              against: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1265,
+                y: l1266,
+                z: l1267,
+              },
+              updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1268.cast(), len1270, len1270)),
+              item: _rt::string_lift(bytes1273),
+            }
                                             };
                                             V1403::PlaceBlock(e1403)
                                         }
@@ -31637,15 +32606,15 @@ pub mod exports {
                                                             let l1290 = i32::from(*base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Ride{
-                      kind: _rt::string_lift(bytes1283),
-                      uuid: _rt::string_lift(bytes1286),
-                      position: super::super::super::super::orewyn::player::events::Position{
-                        x: l1287,
-                        y: l1288,
-                        z: l1289,
-                      },
-                      steering: _rt::bool_lift(l1290 as u8),
-                    }
+                    kind: _rt::string_lift(bytes1283),
+                    uuid: _rt::string_lift(bytes1286),
+                    position: super::super::super::super::orewyn::player::events::Position{
+                      x: l1287,
+                      y: l1288,
+                      z: l1289,
+                    },
+                    steering: _rt::bool_lift(l1290 as u8),
+                  }
                                                         };
                                                         V1318::Mount(e1318)
                                                     }
@@ -31732,18 +32701,18 @@ pub mod exports {
                                                             let l1301 = i32::from(*base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Dismount{
-                      vehicle: super::super::super::super::orewyn::player::events::Ride{
-                        kind: _rt::string_lift(bytes1293),
-                        uuid: _rt::string_lift(bytes1296),
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1297,
-                          y: l1298,
-                          z: l1299,
-                        },
-                        steering: _rt::bool_lift(l1300 as u8),
+                    vehicle: super::super::super::super::orewyn::player::events::Ride{
+                      kind: _rt::string_lift(bytes1293),
+                      uuid: _rt::string_lift(bytes1296),
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l1297,
+                        y: l1298,
+                        z: l1299,
                       },
-                      reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l1301 as u8),
-                    }
+                      steering: _rt::bool_lift(l1300 as u8),
+                    },
+                    reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l1301 as u8),
+                  }
                                                         };
                                                         V1318::Dismount(e1318)
                                                     }
@@ -31780,9 +32749,9 @@ pub mod exports {
                                                             let l1305 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::PlayerPush{
-                      velocity: (l1302, l1303, l1304),
-                      adds: _rt::bool_lift(l1305 as u8),
-                    }
+                    velocity: (l1302, l1303, l1304),
+                    adds: _rt::bool_lift(l1305 as u8),
+                  }
                                                         };
                                                         V1318::Push(e1318)
                                                     }
@@ -31861,18 +32830,18 @@ pub mod exports {
                                                             let l1314 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::TeleportChange{
-                      world: _rt::string_lift(bytes1308),
-                      position: super::super::super::super::orewyn::player::events::Position{
-                        x: l1309,
-                        y: l1310,
-                        z: l1311,
-                      },
-                      rotation: super::super::super::super::orewyn::player::events::Rotation{
-                        yaw: l1312,
-                        pitch: l1313,
-                      },
-                      cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1314 as u8),
-                    }
+                    world: _rt::string_lift(bytes1308),
+                    position: super::super::super::super::orewyn::player::events::Position{
+                      x: l1309,
+                      y: l1310,
+                      z: l1311,
+                    },
+                    rotation: super::super::super::super::orewyn::player::events::Rotation{
+                      yaw: l1312,
+                      pitch: l1313,
+                    },
+                    cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1314 as u8),
+                  }
                                                         };
                                                         V1318::Teleport(e1318)
                                                     }
@@ -31887,22 +32856,22 @@ pub mod exports {
                                                             let l1317 = i32::from(*base.add(34+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::GameModeChange{
-                      from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1315 as u8),
-                      to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1316 as u8),
-                      cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1317 as u8),
-                    }
+                    from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1315 as u8),
+                    to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1316 as u8),
+                    cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1317 as u8),
+                  }
                                                         };
                                                         V1318::GameMode(e1318)
                                                     }
                                                 };
 
                                                 super::super::super::super::orewyn::player::events::ChangeRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1274 as u32,
-                  generation: l1275 as u32,
-                },
-                change: v1318,
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1274 as u32,
+                generation: l1275 as u32,
+              },
+              change: v1318,
+            }
                                             };
                                             V1403::Change(e1403)
                                         }
@@ -31971,18 +32940,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::UseRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1319 as u32,
-                  generation: l1320 as u32,
-                },
-                block: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1321,
-                  y: l1322,
-                  z: l1323,
-                },
-                updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1324.cast(), len1326, len1326)),
-                item: _rt::string_lift(bytes1329),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1319 as u32,
+                generation: l1320 as u32,
+              },
+              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1321,
+                y: l1322,
+                z: l1323,
+              },
+              updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1324.cast(), len1326, len1326)),
+              item: _rt::string_lift(bytes1329),
+            }
                                             };
                                             V1403::UseBucket(e1403)
                                         }
@@ -32051,18 +33020,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::UseRequest{
-                player: super::super::super::super::host::types::handles::PlayerHandle{
-                  slot: l1330 as u32,
-                  generation: l1331 as u32,
-                },
-                block: super::super::super::super::orewyn::player::events::BlockPosition{
-                  x: l1332,
-                  y: l1333,
-                  z: l1334,
-                },
-                updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1335.cast(), len1337, len1337)),
-                item: _rt::string_lift(bytes1340),
-              }
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l1330 as u32,
+                generation: l1331 as u32,
+              },
+              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                x: l1332,
+                y: l1333,
+                z: l1334,
+              },
+              updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1335.cast(), len1337, len1337)),
+              item: _rt::string_lift(bytes1340),
+            }
                                             };
                                             V1403::Ignite(e1403)
                                         }
@@ -32154,17 +33123,17 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::StepAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1342 as u32,
-                        generation: l1343 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1344,
-                        y: l1345,
-                        z: l1346,
-                      },
-                      type_: _rt::string_lift(bytes1349),
-                    }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1342 as u32,
+                      generation: l1343 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1344,
+                      y: l1345,
+                      z: l1346,
+                    },
+                    type_: _rt::string_lift(bytes1349),
+                  }
                                                         };
                                                         V1399::StepOnBlock(e1399)
                                                     }
@@ -32281,18 +33250,18 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::SignAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1350 as u32,
-                        generation: l1351 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1352,
-                        y: l1353,
-                        z: l1354,
-                      },
-                      front: _rt::bool_lift(l1355 as u8),
-                      lines: result1361,
-                    }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1350 as u32,
+                      generation: l1351 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1352,
+                      y: l1353,
+                      z: l1354,
+                    },
+                    front: _rt::bool_lift(l1355 as u8),
+                    lines: result1361,
+                  }
                                                         };
                                                         V1399::EditSign(e1399)
                                                     }
@@ -32383,28 +33352,28 @@ pub mod exports {
                                                             let l1371 = i32::from(*base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::BookAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1362 as u32,
-                        generation: l1363 as u32,
-                      },
-                      slot: l1364 as u8,
-                      pages: result1370,
-                      title: match l1371 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1372 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l1373 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len1374 = l1373;
-                            let bytes1374 = _rt::Vec::from_raw_parts(l1372.cast(), len1374, len1374);
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1362 as u32,
+                      generation: l1363 as u32,
+                    },
+                    slot: l1364 as u8,
+                    pages: result1370,
+                    title: match l1371 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1372 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l1373 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len1374 = l1373;
+                          let bytes1374 = _rt::Vec::from_raw_parts(l1372.cast(), len1374, len1374);
 
-                            _rt::string_lift(bytes1374)
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                          _rt::string_lift(bytes1374)
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                                         };
                                                         V1399::EditBook(e1399)
                                                     }
@@ -32482,17 +33451,17 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::LecternAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1375 as u32,
-                        generation: l1376 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1377,
-                        y: l1378,
-                        z: l1379,
-                      },
-                      item: _rt::string_lift(bytes1382),
-                    }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1375 as u32,
+                      generation: l1376 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1377,
+                      y: l1378,
+                      z: l1379,
+                    },
+                    item: _rt::string_lift(bytes1382),
+                  }
                                                         };
                                                         V1399::TakeLecternBook(e1399)
                                                     }
@@ -32589,20 +33558,20 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::EnchantAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1383 as u32,
-                        generation: l1384 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1385,
-                        y: l1386,
-                        z: l1387,
-                      },
-                      item: _rt::string_lift(bytes1390),
-                      button: l1391 as u8,
-                      level: l1392 as u32,
-                      cost: l1393 as u32,
-                    }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1383 as u32,
+                      generation: l1384 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1385,
+                      y: l1386,
+                      z: l1387,
+                    },
+                    item: _rt::string_lift(bytes1390),
+                    button: l1391 as u8,
+                    level: l1392 as u32,
+                    cost: l1393 as u32,
+                  }
                                                         };
                                                         V1399::EnchantItem(e1399)
                                                     }
@@ -32643,14 +33612,14 @@ pub mod exports {
                                                             let l1398 = i32::from(*base.add(41+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ExperienceAct{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1394 as u32,
-                        generation: l1395 as u32,
-                      },
-                      amount: l1396,
-                      levels: _rt::bool_lift(l1397 as u8),
-                      cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l1398 as u8),
-                    }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1394 as u32,
+                      generation: l1395 as u32,
+                    },
+                    amount: l1396,
+                    levels: _rt::bool_lift(l1397 as u8),
+                    cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l1398 as u8),
+                  }
                                                         };
                                                         V1399::Experience(e1399)
                                                     }
@@ -32756,38 +33725,38 @@ pub mod exports {
                                                                         let l1422 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                         super::super::super::super::orewyn::status::ping::Span{
-                            text: _rt::string_lift(bytes1416),
-                            color: match l1417 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l1418 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l1419 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1420 = l1419;
-                                  let bytes1420 = _rt::Vec::from_raw_parts(l1418.cast(), len1420, len1420);
+                          text: _rt::string_lift(bytes1416),
+                          color: match l1417 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1418 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1419 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1420 = l1419;
+                                let bytes1420 = _rt::Vec::from_raw_parts(l1418.cast(), len1420, len1420);
 
-                                  _rt::string_lift(bytes1420)
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            style: l1421 as u8,
-                            extra: match l1422 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l1423 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l1424 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1425 = l1424;
+                                _rt::string_lift(bytes1420)
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          style: l1421 as u8,
+                          extra: match l1422 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1423 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1424 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1425 = l1424;
 
-                                  <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1423.cast(), len1425, len1425))
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                          }
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1423.cast(), len1425, len1425))
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                        }
                                                                     };
                                                                     result1426.push(e1426);
                                                                 }
@@ -32873,9 +33842,9 @@ pub mod exports {
                                                                     );
 
                                                                 super::super::super::super::orewyn::status::ping::SampleEntry{
-                        name: _rt::string_lift(bytes1436),
-                        uuid: _rt::string_lift(bytes1439),
-                      }
+                      name: _rt::string_lift(bytes1436),
+                      uuid: _rt::string_lift(bytes1439),
+                    }
                                                             };
                                                             V1448::Entry(e1448)
                                                         }
@@ -32887,9 +33856,9 @@ pub mod exports {
                                                                     *base.add(12).cast::<i32>();
 
                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1440 as u32,
-                        generation: l1441 as u32,
-                      }
+                      slot: l1440 as u32,
+                      generation: l1441 as u32,
+                    }
                                                             };
                                                             V1448::Player(e1448)
                                                         }
@@ -32954,9 +33923,9 @@ pub mod exports {
                                             );
 
                                             super::super::super::super::orewyn::plugin::types::FieldResult{
-              field: _rt::string_lift(bytes1408),
-              values: result1449,
-            }
+            field: _rt::string_lift(bytes1408),
+            values: result1449,
+          }
                                         };
                                         result1450.push(e1450);
                                     }
@@ -33042,64 +34011,64 @@ pub mod exports {
                                     );
 
                                     super::super::super::super::orewyn::plugin::types::WorldEvent{
-          event: _rt::string_lift(bytes1514),
-          player: super::super::super::super::host::types::handles::PlayerHandle{
-            slot: l1515 as u32,
-            generation: l1516 as u32,
-          },
-          world_name: _rt::string_lift(bytes1519),
-          other_world: _rt::string_lift(bytes1522),
-          entity: match l1523 {
-            0 => None,
-            1 => {
-              let e = {
-                let l1524 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                let l1525 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                let len1526 = l1525;
-                let bytes1526 = _rt::Vec::from_raw_parts(l1524.cast(), len1526, len1526);
-                let l1527 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                let l1528 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                let len1529 = l1528;
-                let bytes1529 = _rt::Vec::from_raw_parts(l1527.cast(), len1529, len1529);
-                let l1530 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                let l1531 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                let l1532 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                let l1533 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                let l1534 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                let l1535 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+        event: _rt::string_lift(bytes1514),
+        player: super::super::super::super::host::types::handles::PlayerHandle{
+          slot: l1515 as u32,
+          generation: l1516 as u32,
+        },
+        world_name: _rt::string_lift(bytes1519),
+        other_world: _rt::string_lift(bytes1522),
+        entity: match l1523 {
+          0 => None,
+          1 => {
+            let e = {
+              let l1524 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+              let l1525 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+              let len1526 = l1525;
+              let bytes1526 = _rt::Vec::from_raw_parts(l1524.cast(), len1526, len1526);
+              let l1527 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+              let l1528 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+              let len1529 = l1528;
+              let bytes1529 = _rt::Vec::from_raw_parts(l1527.cast(), len1529, len1529);
+              let l1530 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              let l1531 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+              let l1532 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+              let l1533 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+              let l1534 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+              let l1535 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                super::super::super::super::orewyn::plugin::types::EntityInfo{
-                  kind: _rt::string_lift(bytes1526),
-                  plugin: _rt::string_lift(bytes1529),
-                  number: l1530 as u32,
-                  uuid_high: l1531 as u64,
-                  uuid_low: l1532 as u64,
-                  x: l1533,
-                  y: l1534,
-                  z: l1535,
-                }
-              };
-              Some(e)
-            }
-            _ => _rt::invalid_enum_discriminant(),
-          },
-          chunk: match l1536 {
-            0 => None,
-            1 => {
-              let e = {
-                let l1537 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                let l1538 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              super::super::super::super::orewyn::plugin::types::EntityInfo{
+                kind: _rt::string_lift(bytes1526),
+                plugin: _rt::string_lift(bytes1529),
+                number: l1530 as u32,
+                uuid_high: l1531 as u64,
+                uuid_low: l1532 as u64,
+                x: l1533,
+                y: l1534,
+                z: l1535,
+              }
+            };
+            Some(e)
+          }
+          _ => _rt::invalid_enum_discriminant(),
+        },
+        chunk: match l1536 {
+          0 => None,
+          1 => {
+            let e = {
+              let l1537 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+              let l1538 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                super::super::super::super::orewyn::plugin::types::ChunkInfo{
-                  x: l1537,
-                  z: l1538,
-                }
-              };
-              Some(e)
-            }
-            _ => _rt::invalid_enum_discriminant(),
-          },
-        }
+              super::super::super::super::orewyn::plugin::types::ChunkInfo{
+                x: l1537,
+                z: l1538,
+              }
+            };
+            Some(e)
+          }
+          _ => _rt::invalid_enum_discriminant(),
+        },
+      }
                                 };
                                 result1539.push(e1539);
                             }
@@ -33321,38 +34290,38 @@ pub mod exports {
                                                                                     let l1481 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                                     super::super::super::super::orewyn::status::ping::Span{
-                                text: _rt::string_lift(bytes1475),
-                                color: match l1476 {
-                                  0 => None,
-                                  1 => {
-                                    let e = {
-                                      let l1477 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                      let l1478 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1479 = l1478;
-                                      let bytes1479 = _rt::Vec::from_raw_parts(l1477.cast(), len1479, len1479);
+                              text: _rt::string_lift(bytes1475),
+                              color: match l1476 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l1477 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1478 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1479 = l1478;
+                                    let bytes1479 = _rt::Vec::from_raw_parts(l1477.cast(), len1479, len1479);
 
-                                      _rt::string_lift(bytes1479)
-                                    };
-                                    Some(e)
-                                  }
-                                  _ => _rt::invalid_enum_discriminant(),
-                                },
-                                style: l1480 as u8,
-                                extra: match l1481 {
-                                  0 => None,
-                                  1 => {
-                                    let e = {
-                                      let l1482 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                      let l1483 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                      let len1484 = l1483;
+                                    _rt::string_lift(bytes1479)
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              style: l1480 as u8,
+                              extra: match l1481 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l1482 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l1483 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1484 = l1483;
 
-                                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1482.cast(), len1484, len1484))
-                                    };
-                                    Some(e)
-                                  }
-                                  _ => _rt::invalid_enum_discriminant(),
-                                },
-                              }
+                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1482.cast(), len1484, len1484))
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                            }
                                                                                 };
                                                                                 result1485
                                                                                     .push(e1485);
@@ -33414,9 +34383,9 @@ pub mod exports {
                                                                             let bytes1498 = _rt::Vec::from_raw_parts(l1496.cast(), len1498, len1498);
 
                                                                             super::super::super::super::orewyn::status::ping::SampleEntry{
-                            name: _rt::string_lift(bytes1495),
-                            uuid: _rt::string_lift(bytes1498),
-                          }
+                          name: _rt::string_lift(bytes1495),
+                          uuid: _rt::string_lift(bytes1498),
+                        }
                                                                         };
                                                                         V1507::Entry(e1507)
                                                                     }
@@ -33430,9 +34399,9 @@ pub mod exports {
                                                                                 .cast::<i32>();
 
                                                                             super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l1499 as u32,
-                            generation: l1500 as u32,
-                          }
+                          slot: l1499 as u32,
+                          generation: l1500 as u32,
+                        }
                                                                         };
                                                                         V1507::Player(e1507)
                                                                     }
@@ -33489,9 +34458,9 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::plugin::types::FieldResult{
-                  field: _rt::string_lift(bytes1467),
-                  values: result1508,
-                }
+                field: _rt::string_lift(bytes1467),
+                values: result1508,
+              }
                                                     };
                                                     result1509.push(e1509);
                                                 }
@@ -33503,12 +34472,12 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::plugin::types::ApplyRequest{
-              event: _rt::string_lift(bytes1455),
-              id: l1456 as u64,
-              world_name: _rt::string_lift(bytes1459),
-              payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1460.cast(), len1462, len1462)),
-              fields: result1509,
-            }
+            event: _rt::string_lift(bytes1455),
+            id: l1456 as u64,
+            world_name: _rt::string_lift(bytes1459),
+            payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1460.cast(), len1462, len1462)),
+            fields: result1509,
+          }
                                             };
                                             Some(e)
                                         }
@@ -35585,40 +36554,40 @@ pub mod exports {
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_orewyn_plugin_entry_0_4_0_cabi{
-                    ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+                  ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#init"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
-                      unsafe extern "C" fn export_init(arg0: *mut u8,arg1: usize,) -> *mut u8 {
-                        unsafe { $($path_to_types)*::_export_init_cabi::<$ty>(arg0, arg1) }
-                      }
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#init"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
-                      unsafe extern "C" fn _post_return_init(arg0: *mut u8,) {
-                        unsafe { $($path_to_types)*::__post_return_init::<$ty>(arg0) }
-                      }
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#start"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
-                      unsafe extern "C" fn export_start(arg0: *mut u8,arg1: usize,arg2: *mut u8,arg3: usize,arg4: i32,arg5: i32,arg6: i64,) -> *mut u8 {
-                        unsafe { $($path_to_types)*::_export_start_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
-                      }
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#start"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
-                      unsafe extern "C" fn _post_return_start(arg0: *mut u8,) {
-                        unsafe { $($path_to_types)*::__post_return_start::<$ty>(arg0) }
-                      }
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#tick"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
-                      unsafe extern "C" fn export_tick(arg0: *mut u8,) -> *mut u8 {
-                        unsafe { $($path_to_types)*::_export_tick_cabi::<$ty>(arg0) }
-                      }
-                      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#tick"))]
-                      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
-                      unsafe extern "C" fn _post_return_tick(arg0: *mut u8,) {
-                        unsafe { $($path_to_types)*::__post_return_tick::<$ty>(arg0) }
-                      }
-                    };);
-                  }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#init"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
+                    unsafe extern "C" fn export_init(arg0: *mut u8,arg1: usize,) -> *mut u8 {
+                      unsafe { $($path_to_types)*::_export_init_cabi::<$ty>(arg0, arg1) }
+                    }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#init"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
+                    unsafe extern "C" fn _post_return_init(arg0: *mut u8,) {
+                      unsafe { $($path_to_types)*::__post_return_init::<$ty>(arg0) }
+                    }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#start"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
+                    unsafe extern "C" fn export_start(arg0: *mut u8,arg1: usize,arg2: *mut u8,arg3: usize,arg4: i32,arg5: i32,arg6: i64,) -> *mut u8 {
+                      unsafe { $($path_to_types)*::_export_start_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
+                    }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#start"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
+                    unsafe extern "C" fn _post_return_start(arg0: *mut u8,) {
+                      unsafe { $($path_to_types)*::__post_return_start::<$ty>(arg0) }
+                    }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#tick"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
+                    unsafe extern "C" fn export_tick(arg0: *mut u8,) -> *mut u8 {
+                      unsafe { $($path_to_types)*::_export_tick_cabi::<$ty>(arg0) }
+                    }
+                    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#tick"))]
+                    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
+                    unsafe extern "C" fn _post_return_tick(arg0: *mut u8,) {
+                      unsafe { $($path_to_types)*::__post_return_tick::<$ty>(arg0) }
+                    }
+                  };);
+                }
                 #[doc(hidden)]
                 pub use __export_orewyn_plugin_entry_0_4_0_cabi;
 
@@ -35820,521 +36789,531 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_block_plugin_impl {
-            ($ty:ident) => (orewyn_shared::guest::block_plugin::export!($ty with_types_in orewyn_shared::guest::block_plugin););
-            ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
-            $($path_to_types_root)*::exports::orewyn::block::behaviour::__export_orewyn_block_behaviour_0_1_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::block::behaviour);
-            $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
-            const _: () = {
+          ($ty:ident) => (orewyn_shared::guest::block_plugin::export!($ty with_types_in orewyn_shared::guest::block_plugin););
+          ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
+          $($path_to_types_root)*::exports::orewyn::block::behaviour::__export_orewyn_block_behaviour_0_1_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::block::behaviour);
+          $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
+          const _: () = {
 
-              #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
-              #[doc(hidden)]
-              #[allow(clippy::octal_escapes)]
-              pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21543] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xa3\xa7\x01\x01A\x02\
+            #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
+            #[doc(hidden)]
+            #[allow(clippy::octal_escapes)]
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21934] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xaa\xaa\x01\x01A\x02\
 \x01A\x94\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
-ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x0c\x02\x03\x02\x01\
+ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
 \x01\x04\0\x0cworld-handle\x03\0\0\x01pw\x01r\x02\x07versionw\x06states\x02\x04\0\
 \x0csection-data\x03\0\x03\x01k\x04\x01j\x01\x05\x01s\x01@\x03\x06target\x01\x02\
 atw\x07versionw\0\x06\x04\0\x07section\x01\x07\x01j\x01\x02\x01s\x01@\x04\x06tar\
-get\x01\x02atw\x05statey\x07updatesy\0\x08\x04\0\x03set\x01\x09\x03\0\x17host:bl\
-ocks/level@0.2.0\x05\x02\x02\x03\0\0\x0dplayer-handle\x01B\x1b\x02\x03\x02\x01\x03\
-\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\
-\x01j\x01s\x01s\x01@\0\0\x04\x04\0\x03all\x01\x05\x01j\x01\x03\x01s\x01@\x01\x0a\
-world-names\0\x06\x04\0\x06lookup\x01\x07\x01@\x01\x06target\x03\0\x04\x04\0\x02\
-id\x01\x08\x04\0\x04kind\x01\x08\x04\0\x05spawn\x01\x08\x01j\x01w\x01s\x01@\x01\x06\
-target\x03\0\x09\x04\0\x04time\x01\x0a\x04\0\x07weather\x01\x08\x04\0\x0adifficu\
-lty\x01\x08\x01@\x02\x06target\x03\x04names\0\x04\x04\0\x04rule\x01\x0b\x04\0\x06\
-border\x01\x08\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x0c\x04\0\x0cplayer-count\
-\x01\x0d\x01@\x01\x06player\x01\0\x06\x04\0\x08world-of\x01\x0e\x03\0\x16host:wo\
-rlds/read@0.5.0\x05\x04\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\x03\x01s\x01@\x05\x0a\
-world-names\x05spawns\x08templates\x09generators\x04seeds\0\x04\x04\0\x06create\x01\
-\x05\x01j\0\x01s\x01@\x01\x06target\x03\0\x06\x04\0\x05reset\x01\x07\x04\0\x06un\
-load\x01\x07\x01@\x02\x06target\x03\x08day-timew\0\x06\x04\0\x08set-time\x01\x08\
-\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x06\x04\0\x0bset-weather\x01\x09\
-\x01@\x02\x06target\x03\x0adifficultys\0\x06\x04\0\x0eset-difficulty\x01\x0a\x01\
-@\x03\x06target\x03\x04names\x05values\0\x06\x04\0\x08set-rule\x01\x0b\x01@\x02\x06\
-target\x03\x06centers\0\x06\x04\0\x11set-border-center\x01\x0c\x01@\x03\x06targe\
-t\x03\x04sizes\x05ticksw\0\x06\x04\0\x0fset-border-size\x01\x0d\x01@\x04\x06targ\
-et\x03\x04harms\x0ewarning-blocksy\x0dwarning-ticksy\0\x06\x04\0\x0fset-border-h\
-arm\x01\x0e\x01@\x02\x06target\x03\x08positions\0\x06\x04\0\x09set-spawn\x01\x0f\
-\x01@\x02\x06player\x01\x06target\x03\0\x06\x04\0\x0bmove-player\x01\x10\x01@\x03\
-\x06player\x01\x06target\x03\x08positions\0\x06\x04\0\x0emove-player-to\x01\x11\x01\
-@\x03\x06target\x03\x01xz\x01zz\0\x06\x04\0\x0akeep-chunk\x01\x12\x04\0\x0drelea\
-se-chunk\x01\x12\x03\0\x18host:worlds/manage@0.5.0\x05\x05\x01B\x05\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\
-\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:players/message@0.3.0\x05\x06\x01B\x08\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06playe\
-r\x01\0\x02\x04\0\x06vitals\x01\x03\x04\0\x07effects\x01\x03\x01@\x02\x06player\x01\
-\x04names\0\x02\x04\0\x09attribute\x01\x04\x03\0\x18host:players/state@0.3.0\x05\
-\x07\x01B\x15\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
-@\x02\x06player\x01\x06vitalss\0\x02\x04\0\x0aset-vitals\x01\x03\x01@\x03\x06pla\
-yer\x01\x04kinds\x06amounts\0\x02\x04\0\x06damage\x01\x04\x01@\x02\x06player\x01\
-\x06pointsy\0\x02\x04\0\x0fgive-experience\x01\x05\x01@\x05\x06player\x01\x06eff\
-ects\x09amplifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\
-\x01@\x02\x06player\x01\x06effects\0\x02\x04\0\x0dremove-effect\x01\x07\x01@\x01\
-\x06player\x01\0\x02\x04\0\x0dclear-effects\x01\x08\x01@\x03\x06player\x01\x04na\
-mes\x05values\0\x02\x04\0\x0dset-attribute\x01\x09\x01@\x02\x06player\x01\x04nam\
-es\0\x02\x04\0\x0freset-attribute\x01\x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\
-\x04\0\x0cset-velocity\x01\x0b\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x08\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02\
-to\x01\x07payload\x02\0\x03\x04\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\
-\0\x03\x04\0\x0bsend-region\x01\x05\x03\0\x13host:bus/send@0.3.0\x05\x09\x01B\x07\
-\x01j\0\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05eve\
-ry\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\
-\0\x1ahost:schedule/timers@0.1.0\x05\x0a\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0dp\
-layer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-m\
-ode\x01\x03\x04\0\x09abilities\x01\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01\
-s\x01@\x01\x06player\x01\0\x04\x04\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x04\
-\0\x06riding\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x0eoperat\
-or-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0apermissions\0\x08\x04\
-\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\x0b\x01B\x16\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\
-\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\x08positions\0\x02\
-\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\x04\0\x0dset-ga\
-me-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\x0dset-abilitie\
-s\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\x07\x01p}\x01\
-@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-payload\x01\x09\x01\
-@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\
-\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\x0b\x01@\x02\x06\
-player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\x03\0\x19host:cl\
-ients/manage@0.1.0\x05\x0c\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03\
-get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\
-\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\x04tree\x01\x05\x03\
-\0\x18host:settings/read@0.1.0\x05\x0d\x01B\x03\x01j\x01\x7f\x01s\x01@\x04\x04pa\
-ths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\0\x19host:setting\
-s/write@0.1.0\x05\x0e\x01B^\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
-p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07message\x01\x04\
-\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-console\x01\x05\x01@\x02\
-\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0aaction-bar\x01\x04\
-\x01@\x06\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fad\
-e-outy\0\x03\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\x04\0\x0bclear-\
-title\x01\x08\x01@\x06\x06player\x01\x03bary\x04name\x02\x08progressy\x05colors\x07\
-notches}\0\x03\x04\0\x08boss-bar\x01\x09\x01@\x02\x06player\x01\x03bary\0\x03\x04\
-\0\x0fremove-boss-bar\x01\x0a\x01@\x03\x06player\x01\x05title\x02\x05lines\x02\0\
-\x03\x04\0\x07sidebar\x01\x0b\x01@\x04\x06player\x01\x05title\x02\x05lines\x02\x06\
-scores\x02\0\x03\x04\0\x0escored-sidebar\x01\x0c\x04\0\x0dclear-sidebar\x01\x08\x01\
-@\x06\x06player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05colors\x07memberss\0\
-\x03\x04\0\x04team\x01\x0d\x01@\x09\x06player\x01\x04teams\x06prefix\x02\x06suff\
-ix\x02\x05colors\x07memberss\x09name-tagss\x09collisions\x0dsee-invisible\x7f\0\x03\
-\x04\0\x0aruled-team\x01\x0e\x01@\x02\x06player\x01\x04teams\0\x03\x04\0\x0bremo\
-ve-team\x01\x0f\x01@\x03\x06player\x01\x05title\x02\x06scoress\0\x03\x04\0\x0abe\
-low-name\x01\x10\x04\0\x10clear-below-name\x01\x08\x01@\x02\x06player\x01\x06sco\
-ress\0\x03\x04\0\x0blist-scores\x01\x11\x04\0\x11clear-list-scores\x01\x08\x01@\x03\
-\x06player\x01\x04timew\x05moves\x7f\0\x03\x04\0\x0bplayer-time\x01\x12\x04\0\x11\
-reset-player-time\x01\x08\x01@\x02\x06player\x01\x07weathers\0\x03\x04\0\x0eplay\
-er-weather\x01\x13\x04\0\x14reset-player-weather\x01\x08\x01@\x03\x06player\x01\x06\
-squares\x07warningy\0\x03\x04\0\x0dplayer-border\x01\x14\x04\0\x13reset-player-b\
-order\x01\x08\x01@\x04\x06player\x01\x08particles\x02ats\x05county\0\x03\x04\0\x08\
-particle\x01\x15\x01@\x02\x06player\x01\x05batch\x02\0\x03\x04\0\x09particles\x01\
-\x16\x01@\x07\x06player\x01\x05sounds\x08categorys\x02ats\x06volumey\x05pitchy\x04\
-seedx\0\x03\x04\0\x05sound\x01\x17\x01@\x07\x06player\x01\x06source\x01\x05sound\
-s\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x18\
-\x01@\x07\x06player\x01\x03npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04s\
-eedx\0\x03\x04\0\x09npc-sound\x01\x19\x01@\x03\x06player\x01\x05sounds\x08catego\
-rys\0\x03\x04\0\x0astop-sound\x01\x1a\x01@\x03\x06viewer\x01\x06player\x01\x06un\
-list\x7f\0\x03\x04\0\x0bhide-player\x01\x1b\x01@\x02\x06viewer\x01\x06player\x01\
-\0\x03\x04\0\x0bshow-player\x01\x1c\x01@\x02\x06player\x01\x06unlist\x7f\0\x03\x04\
-\0\x14hide-player-from-all\x01\x1d\x04\0\x12show-player-to-all\x01\x08\x01@\x03\x06\
-player\x01\x06header\x02\x06footer\x02\0\x03\x04\0\x0atab-header\x01\x1e\x01@\x02\
-\x06header\x02\x06footer\x02\0\x03\x04\0\x0etab-header-all\x01\x1f\x01@\x02\x06p\
-layer\x01\x05entry\x02\0\x03\x04\0\x09tab-entry\x01\x20\x01@\x03\x06viewer\x01\x06\
-player\x01\x05entry\x02\0\x03\x04\0\x0dtab-entry-for\x01!\x01@\x02\x06player\x01\
-\x05linkss\0\x03\x04\0\x0cserver-links\x01\"\x04\0\x12clear-server-links\x01\x08\
-\x01@\x01\x05linkss\0\x03\x04\0\x19server-links-for-everyone\x01#\x01@\0\0\x03\x04\
-\0\x1fclear-server-links-for-everyone\x01$\x01@\x02\x06player\x01\x06blocks\x02\0\
-\x03\x04\0\x0bfake-blocks\x01%\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04\
-back\x02\0\x03\x04\0\x09fake-sign\x01&\x01@\x02\x06player\x01\x09positions\x02\0\
-\x03\x04\0\x11clear-fake-blocks\x01'\x04\0\x15clear-all-fake-blocks\x01\x08\x01@\
-\x03\x06player\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblock-crack\x01(\x01@\x03\x06\
-viewer\x01\x06player\x01\x05colors\0\x03\x04\0\x0eoutline-player\x01)\x04\0\x14c\
-lear-player-outline\x01\x1c\x01@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outl\
-ine-player-for-all\x01*\x04\0\x1cclear-player-outline-for-all\x01\x08\x03\0\x18h\
-ost:display/write@0.1.0\x05\x0f\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-han\
-dle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06player\x01\x06dialogy\x0adefinition\x02\
-\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05cl\
-ose\x01\x05\x01@\x02\x06player\x01\x05pages\x02\0\x03\x04\0\x09open-book\x01\x06\
-\x01@\x03\x06player\x01\x06editory\x05lines\x02\0\x03\x04\0\x10open-sign-editor\x01\
-\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x10\x01B\x08\x02\x03\x02\x01\x03\x04\0\
-\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x04pack}\x03u\
-rls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\0\x05offer\x01\x04\x01@\x02\
-\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\x1fhost:resource-pac\
-ks/write@0.1.0\x05\x11\x01B\x11\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\
-\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05it\
-ems\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\x04menuy\x06screens\x05\
-title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01@\x06\x06player\x01\
-\x04menuy\x06screens\x05title\x02\x05items\x02\x0aopen-slots\x02\0\x03\x04\0\x0f\
-open-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\x04menuy\0\x07\x04\
-\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-\
-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x0a\x03\
-\0\x16host:menus/write@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0dplaye\
-r-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\
-\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01\
-@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\
-\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\
-\x05\x13\x01B\x13\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\
-\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\
-\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06playe\
-r\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\
-\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\
-\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-co\
-ntainer\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-co\
-ntainer\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
-\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0a\
-skin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\
-\0\x06remove\x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\
-\0\x05equip\x01\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\
-\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0ana\
-me-shown\x01\x0a\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-\
-skin\x01\x0b\x01@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\
-\x01\x0c\x01@\x04\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04\
-turn\x01\x0d\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\
-\x01\x0e\x04\0\x04show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0d\
-hide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06num\
-bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclear-outli\
-ne\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
-r-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/write@0.\
-1.0\x05\x15\x01B\x0b\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\
-\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\
-\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\x04\0\x08entities\x01\x06\x01@\x03\x06\
-target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x07\x03\0\x18ho\
-st:entities/read@0.1.0\x05\x16\x01B%\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
-\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06\
-target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\
-\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\0\x04\x04\0\x07restore\x01\x07\x01\
-@\x06\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\x03tagy\0\x04\x04\0\x0eres\
-tore-tagged\x01\x08\x01@\x02\x06target\x03\x03tagy\0\x04\x04\0\x0fremove-restore\
-d\x01\x09\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\0\x08teleport\x01\
-\x0a\x01@\x03\x06target\x03\x06numbery\x04data\x06\0\x04\x04\0\x08describe\x01\x0b\
-\x01@\x02\x06target\x03\x06drives\x06\0\x04\x04\0\x05drive\x01\x0c\x01@\x02\x06t\
-arget\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0d\x01@\x04\x06target\x03\x06num\
-bery\x09components\x04data\x06\0\x04\x04\0\x06attach\x01\x0e\x01@\x03\x06target\x03\
-\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0f\x01@\x03\x06target\x03\x06\
-numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x10\x04\0\x04show\x01\x10\x04\0\x0d\
-hide-from-all\x01\x0d\x04\0\x0bshow-to-all\x01\x0d\x01@\x04\x06target\x03\x06num\
-bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclear-outli\
-ne\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
-r-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entities/writ\
-e@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
-y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\
-\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06\
-target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x01@\x05\x06target\x01\
-\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\
-\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x0a\x01\
-@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\
-\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\
-\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\
-\x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cw\
-orld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07up\
-dates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\
-\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\
-\x06target\x01\x02ats\x05powery\x04fire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\
-\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\0\x03\x04\0\x10strike-lig\
-htning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-nat\
-urally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17ho\
-st:blocks/write@0.2.0\x05\x19\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\
-\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\
-\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01\
-@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1\
-.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\
-\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@\
-0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\
-\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x03\x04\
-\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04names\0\x02\
-\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\x06player\x01\x04kinds\x03\
-keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:progress/read@0.1.0\x05\x1d\x01\
-B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06\
-player\x01\x04names\x09criterions\0\x02\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\
-\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05valuez\0\x02\x04\0\x0dset-statis\
-tic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03keys\x06amountz\0\x02\x04\0\x0dad\
-d-statistic\x01\x05\x01@\x04\x06player\x01\x04icons\x05titles\x05frames\0\x02\x04\
-\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01\
-s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\0\
-\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\
-\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\
-\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01\
-@\x03\x05statey\x08propertys\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\
-\x18host:registry/read@0.1.0\x05\x1f\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
-\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\0\x02\x04\0\x04size\x01\
-\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offsetw\0\x05\x04\0\x04read\x01\
-\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x20\x01B\x09\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\x06target\x01\x01\
-xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06target\x01\x01xz\x01\
-zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1ahost:old-chunks/r\
-ead@0.1.0\x05!\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\0\
-\x01s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-temp\
-late\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spaw\
-ns\x09generators\x04seeds\0\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\
-\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\
-\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:\
-saved-worlds/manage@0.1.0\x05#\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\
-\0\x0cdelete-world\x01\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05$\x01B\x0d\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06targe\
-t\x01\0\x02\x04\0\x0asave-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\
-\x07updates\x7f\0\x02\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06\
-formats\x04paths\x06region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01\
-s\x01@\x01\x04paths\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/w\
-rite@0.1.0\x05%\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06\
-submit\x01\x02\x03\0\x19host:database/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09st\
-ructures\x08position\x02\x06radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost\
-:structures/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
-\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04f\
-ind\x01\x04\x03\0\x16host:paths/query@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\x01\x04\
-\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07querie\
-s\x02\0\x03\x04\0\x05sense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05)\x01B\x06\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\
-\x06target\x01\x04rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query\
-@0.1.0\x05*\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
-j\x01w\x01s\x01@\x02\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\
-\0\x18host:images/render@0.1.0\x05+\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05in\
-put\0\0\x01\x04\0\x05start\x01\x02\x03\0\x13host:jobs/run@0.1.0\x05,\x01B\x04\x01\
-p}\x01j\x01w\x01s\x01@\x03\x08contracts\x08functions\x04args\0\0\x01\x04\0\x04ca\
-ll\x01\x02\x03\0\x1bhost:cluster/services@0.1.0\x05-\x01B\x05\x01j\x01w\x01s\x01\
-@\x01\x04names\0\0\x04\0\x07by-name\x01\x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uu\
-id\x01\x02\x03\0\x1ahost:profiles/lookup@0.1.0\x05.\x01B\x04\x01p}\x01j\0\x01s\x01\
-@\x02\x07requestw\x08response\0\0\x01\x04\0\x07respond\x01\x02\x03\0\x15host:htt\
-p/serve@0.1.0\x05/\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\
-\0\x04send\x01\x02\x03\0\x14host:http/send@0.1.0\x050\x01B\x10\x01j\x01\x7f\x01s\
-\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eo\
-rewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\
-\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-\
-players\x01\x07\x04\0\x07plugins\x01\x03\x04\0\x0fplugin-versions\x01\x03\x04\0\x0d\
-instance-name\x01\x03\x03\0\x18host:instance/read@0.1.0\x051\x01B\x10\x02\x03\x02\
-\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06targe\
-t\x01\0\x03\x04\0\x05world\x01\x04\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\
-\x05chunk\x01\x05\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\
-\x06\x01@\x01\x04uuids\0\x03\x04\0\x06player\x01\x07\x01@\x03\x06target\x01\x06p\
-lugins\x06numbery\0\x03\x04\0\x06entity\x01\x08\x01@\x02\x06target\x01\x04uuids\0\
-\x03\x04\0\x0aany-entity\x01\x09\x03\0\x14host:data/read@0.1.0\x052\x01B\x10\x02\
-\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06tar\
-get\x01\x03keys\x05entry\x02\0\x03\x04\0\x09set-world\x01\x04\x01@\x05\x06target\
-\x01\x01xz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06\
-target\x01\x01xz\x01yz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09set-block\x01\x06\
-\x01@\x03\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\
-\x06target\x01\x06plugins\x06numbery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-ent\
-ity\x01\x08\x01@\x04\x06target\x01\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0e\
-set-any-entity\x01\x09\x03\0\x15host:data/write@0.1.0\x053\x01B\x05\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04key\
-ss\0\x02\x04\0\x03get\x01\x03\x03\0\x1chost:placeholders/read@0.1.0\x054\x01B\x07\
-\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06play\
-er\x01\x04names\x05values\0\x02\x04\0\x03set\x01\x03\x01@\x02\x06player\x01\x04n\
-ames\0\x02\x04\0\x05clear\x01\x04\x03\0\x1dhost:placeholders/write@0.1.0\x055\x01\
-B\x03\x01j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\
-\x12host:log/log@0.2.0\x056\x01B\x0b\x01p}\x01j\0\x01s\x01@\x03\x05level}\x07mes\
-sages\x0aattributes\0\0\x01\x04\0\x03log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\
-\x04\0\x07measure\x01\x03\x01j\x01y\x01s\x01@\x02\x04names\x0aattributes\0\0\x04\
-\x04\0\x09open-span\x01\x05\x01@\x03\x04spany\x05errors\x0aattributes\0\0\x01\x04\
-\0\x0aclose-span\x01\x06\x03\0\x1ahost:telemetry/write@0.1.0\x057\x01B\x0d\x01ks\
-\x01p}\x01k\x01\x01r\x04\x04texts\x05color\0\x05style}\x05extra\x02\x04\0\x04spa\
-n\x03\0\x03\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\0\x05\x01p\x04\x01\
-p\x06\x01r\x07\x04motd\x07\x0cversion-names\x08protocolz\x06onliney\x03maxy\x06s\
-ample\x08\x07favicon\x02\x04\0\x0bstatus-view\x03\0\x09\x01r\x06\x0fclient-proto\
-colz\x04hosts\x04port{\x09remote-ips\x06onliney\x08defaults\x0a\x04\0\x0cping-re\
-quest\x03\0\x0b\x03\0\x18orewyn:status/ping@0.4.0\x058\x01B\xbe\x01\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03keys\x04data\x02\x04\0\x0c\
-login-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04names\x0fclient-protocolz\x04\
-hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cookies\x05\x04\0\x0dlogin-re\
-quest\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04names\x04\0\x0cjoin-request\x03\
-\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\0\x0a\x01r\x02\x03yawv\x05\
-pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01r\x04\x08position\x0e\x08\
-rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\x04\0\x08movement\x03\0\
-\x10\x01r\x04\x04kinds\x04uuids\x08position\x0b\x08steering\x7f\x04\0\x04ride\x03\
-\0\x12\x01r\x04\x07vehicle\x13\x02to\x0b\x08rotation\x0d\x09on-ground\x7f\x04\0\x0c\
-vehicle-move\x03\0\x14\x01m\x08\x05sneak\x09submerged\x06thrown\x08teleport\x0cv\
-ehicle-gone\x05death\x09spectator\x0cworld-change\x04\0\x0fdismount-reason\x03\0\
-\x16\x01r\x02\x07vehicle\x13\x06reason\x17\x04\0\x08dismount\x03\0\x18\x01m\x02\x04\
-main\x03off\x04\0\x04hand\x03\0\x1a\x01m\x06\x04down\x02up\x05north\x05south\x04\
-west\x04east\x04\0\x0ablock-face\x03\0\x1c\x01m\x03\x05start\x05abort\x06finish\x04\
-\0\x09dig-stage\x03\0\x1e\x01r\x03\x01xz\x01yz\x01zz\x04\0\x0eblock-position\x03\
-\0\x20\x01r\x03\x05stage\x1f\x05block!\x04face\x1d\x04\0\x03dig\x03\0\"\x01r\x05\
-\x04hand\x1b\x05block!\x04face\x1d\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-b\
-lock\x03\0$\x01r\x02\x04hand\x1b\x08rotation\x0d\x04\0\x08use-item\x03\0&\x01r\x02\
-\x07channels\x04data\x02\x04\0\x07payload\x03\0(\x01r\x05\x06plugins\x04menuy\x04\
-slot}\x06button}\x05shift\x7f\x04\0\x0amenu-click\x03\0*\x01r\x03\x06plugins\x04\
-menuy\x04texts\x04\0\x09menu-text\x03\0,\x01r\x02\x06plugins\x04menuy\x04\0\x0bm\
-enu-closed\x03\0.\x01q\x03\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\
-\0\x0cdialog-value\x03\00\x01o\x02s1\x01p2\x01r\x04\x06plugins\x06dialogy\x06but\
-ton}\x06values3\x04\0\x0ddialog-answer\x03\04\x01ps\x01r\x03\x06plugins\x06edito\
-ry\x05lines6\x04\0\x0bsign-answer\x03\07\x01r\x03\x06plugins\x02idy\x04datas\x04\
-\0\x0dmessage-click\x03\09\x01ks\x01k!\x01r\x03\x02ids\x07payload;\x04sign<\x04\0\
-\x0ccustom-click\x03\0=\x01m\x08\x06loaded\x08declined\x0ffailed-download\x08acc\
-epted\x0adownloaded\x0binvalid-url\x0dfailed-reload\x09discarded\x04\0\x0apack-s\
-tate\x03\0?\x01r\x03\x06plugins\x04pack}\x05state\xc0\0\x04\0\x0dresource-pack\x03\
-\0A\x01m\x07\x06pickup\x0aquick-move\x04swap\x05clone\x05throw\x0bquick-craft\x0a\
-pickup-all\x04\0\x0aclick-mode\x03\0C\x01r\x05\x06windowz\x05block<\x04slot|\x06\
-button~\x04mode\xc4\0\x04\0\x0fcontainer-click\x03\0E\x01r\x02\x06windowz\x05blo\
-ck!\x04\0\x10opened-container\x03\0G\x01r\x05\x06windowz\x05block<\x04items\x05c\
-ount}\x03all\x7f\x04\0\x0fcontainer-craft\x03\0I\x01p|\x01r\x03\x06windowz\x05bl\
-ock<\x05slots\xcb\0\x04\0\x0econtainer-drag\x03\0L\x01o\x03uuu\x01k\x01\x01r\x04\
-\x04uuids\x04kinds\x08position\xce\0\x06player\xcf\0\x04\0\x0ecommand-entity\x03\
-\0P\x01r\x03\x04uuids\x04names\x06player\xcf\0\x04\0\x0fcommand-profile\x03\0R\x01\
-p\x01\x01p\xd1\0\x01q\x0a\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07play\
-ers\x01\xd4\0\0\x08position\x01\xce\0\0\x07decimal\x01u\0\x08duration\x01y\0\x08\
-entities\x01\xd5\0\0\x07profile\x01\xd3\0\0\x06absent\0\0\x04\0\x0dcommand-value\
-\x03\0V\x01r\x05\x06tickety\x04lines\x07patterns\x08arguments\x05typeds\x04\0\x0f\
-command-suggest\x03\0X\x01p\xd7\0\x01r\x02\x07patterns\x04args\xda\0\x04\0\x0cco\
-mmand-call\x03\0[\x01k\xdc\0\x01r\x03\x04lines\x04call\xdd\0\x04sign<\x04\0\x0dc\
-ommand-event\x03\0^\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0citem-requ\
-est\x03\0`\x01m\x02\x03add\x06remove\x04\0\x0deffect-action\x03\0b\x01r\x06\x06p\
-layer\x01\x06effects\x06action\xe3\0\x09amplifier}\x08durationz\x09particles\x7f\
-\x04\0\x0eeffect-request\x03\0d\x01r\x04\x06player\x01\x04items\x06damagey\x06br\
-eaks\x7f\x04\0\x13item-damage-request\x03\0f\x01r\x03\x05block!\x04fromy\x02toy\x04\
-\0\x0cblock-update\x03\0h\x01r\x02\x04items\x05county\x04\0\x0ablock-drop\x03\0j\
-\x01p\xe9\0\x01p\xeb\0\x01r\x06\x06player\x01\x05block!\x07updates\xec\0\x04tool\
-;\x05drops\xed\0\x0aexperiencey\x04\0\x0dbreak-request\x03\0n\x01r\x04\x06player\
-\x01\x07against!\x07updates\xec\0\x04items\x04\0\x0dplace-request\x03\0p\x01r\x06\
-\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x08position\x0b\x04\0\
-\x0dtarget-entity\x03\0r\x01q\x02\x06player\x01\x01\0\x06entity\x01\xf3\0\0\x04\0\
-\x0ahit-target\x03\0t\x01r\x02\x06target\xf5\0\x04hand\x1b\x04\0\x0aentity-use\x03\
-\0v\x01r\x04\x06player\x01\x05block!\x07updates\xec\0\x04items\x04\0\x0buse-requ\
-est\x03\0x\x01ky\x01r\x0e\x05movesy\x07actionsy\x07screensy\x04chaty\x07repliesy\
-\x05othery\x05bytesy\x05bursty\x0bstale-movesy\x0funasked-repliesy\x07invalidy\x0b\
-budget-usedy\x0dround-trip-ms\xfa\0\x0awaiting-msy\x04\0\x11connection-health\x03\
-\0{\x01q\x1d\x08movement\x01\x11\0\x0cvehicle-move\x01\x15\0\x04pong\x01z\0\x0ac\
-onnection\x01\xfc\0\0\x05swing\0\0\x06attack\x01\xf5\0\0\x0finteract-entity\x01\xf7\
-\0\0\x03dig\x01#\0\x0cuse-on-block\x01%\0\x08use-item\x01'\0\x09held-slot\x01}\0\
-\x07payload\x01)\0\x0amenu-click\x01+\0\x09menu-text\x01-\0\x0bmenu-closed\x01/\0\
-\x0ddialog-answer\x015\0\x0dmessage-click\x01:\0\x0dresource-pack\x01\xc2\0\0\x0c\
-custom-click\x01>\0\x04chat\x01s\0\x07command\x01\xdf\0\0\x0fcommand-suggest\x01\
-\xd9\0\0\x0fcontainer-click\x01\xc6\0\0\x0econtainer-open\x01!\0\x0fcontainer-cr\
-aft\x01\xca\0\0\x0econtainer-drag\x01\xcd\0\0\x0fcontainer-close\x01\xc8\0\0\x0a\
-swap-hands\0\0\x0bsign-answer\x018\0\x04\0\x0dclient-action\x03\0}\x01m\x04\x08s\
-urvival\x08creative\x09adventure\x09spectator\x04\0\x0egame-mode-kind\x03\0\x7f\x01\
-m\x04\x07command\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\x0eteleport-ca\
-use\x03\0\x81\x01\x01r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05cause\x82\
-\x01\x04\0\x0fteleport-change\x03\0\x83\x01\x01m\x03\x07command\x06plugin\x05wor\
-ld\x04\0\x0fgame-mode-cause\x03\0\x85\x01\x01r\x03\x04from\x80\x01\x02to\x80\x01\
-\x05cause\x86\x01\x04\0\x10game-mode-change\x03\0\x87\x01\x01r\x02\x08velocity\xce\
-\0\x04adds\x7f\x04\0\x0bplayer-push\x03\0\x89\x01\x01q\x0b\x05sneak\x01\x7f\0\x06\
-sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x05mount\x01\
-\x13\0\x08dismount\x01\x19\0\x08settings\0\0\x04push\x01\x8a\x01\0\x08teleport\x01\
-\x84\x01\0\x09game-mode\x01\x88\x01\0\x04\0\x0dplayer-change\x03\0\x8b\x01\x01r\x02\
-\x06player\x01\x06change\x8c\x01\x04\0\x0echange-request\x03\0\x8d\x01\x01r\x03\x04\
-from!\x02to!\x05statey\x04\0\x0cblock-change\x03\0\x8f\x01\x01m\x04\x07weather\x0a\
-channeling\x07command\x04trap\x04\0\x0flightning-cause\x03\0\x91\x01\x01r\x02\x08\
-position!\x05cause\x92\x01\x04\0\x10lightning-strike\x03\0\x93\x01\x01m\x02\x06n\
-ether\x03end\x04\0\x0bportal-kind\x03\0\x95\x01\x01r\x04\x06player\x01\x06portal\
-\x96\x01\x05block!\x02tos\x04\0\x0dportal-travel\x03\0\x97\x01\x01r\x02\x06playe\
-r\x01\x03bed!\x04\0\x0dsleep-request\x03\0\x99\x01\x01m\x05\x05asked\x03day\x04h\
-urt\x05moved\x08bed-gone\x04\0\x0bwake-reason\x03\0\x9b\x01\x01r\x03\x06player\x01\
-\x03bed!\x06reason\x9c\x01\x04\0\x0cwake-request\x03\0\x9d\x01\x01r\x02\x06playe\
-r\x01\x05block!\x04\0\x15respawn-point-request\x03\0\x9f\x01\x01r\x03\x06player\x01\
-\x06killer\xcf\0\x04kinds\x04\0\x0ddeath-request\x03\0\xa1\x01\x01r\x02\x06playe\
-r\x01\x02tos\x04\0\x0frespawn-request\x03\0\xa3\x01\x01r\x0a\x06player\x01\x08at\
-tacker\xcf\0\x04kinds\x06damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\
-\x0aresistancex\x0aprotectionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\xa5\x01\
-\x01r\x02\x07consoley\x07command\xdf\0\x04\0\x0fconsole-command\x03\0\xa7\x01\x01\
-r\x04\x04item;\x05block;\x05point\x0e\x0bafter-click\x7f\x04\0\x0bclick-facts\x03\
-\0\xa9\x01\x01r\x03\x06player\x01\x05block!\x04types\x04\0\x08step-act\x03\0\xab\
-\x01\x01r\x04\x06player\x01\x05block!\x05front\x7f\x05lines6\x04\0\x08sign-act\x03\
-\0\xad\x01\x01r\x04\x06player\x01\x04slot}\x05pages6\x05title;\x04\0\x08book-act\
-\x03\0\xaf\x01\x01r\x03\x06player\x01\x05block!\x04items\x04\0\x0blectern-act\x03\
-\0\xb1\x01\x01r\x06\x06player\x01\x05block!\x04items\x06button}\x05levely\x04cos\
-ty\x04\0\x0benchant-act\x03\0\xb3\x01\x01m\x05\x03orb\x0badvancement\x06plugin\x0a\
-enchanting\x05anvil\x04\0\x10experience-cause\x03\0\xb5\x01\x01r\x04\x06player\x01\
-\x06amountx\x06levels\x7f\x05cause\xb6\x01\x04\0\x0eexperience-act\x03\0\xb7\x01\
-\x01q\x06\x0dstep-on-block\x01\xac\x01\0\x09edit-sign\x01\xae\x01\0\x09edit-book\
-\x01\xb0\x01\0\x11take-lectern-book\x01\xb2\x01\0\x0cenchant-item\x01\xb4\x01\0\x0a\
-experience\x01\xb8\x01\0\x04\0\x0aplayer-act\x03\0\xb9\x01\x01k\xaa\x01\x01r\x05\
-\x06player\x01\x03seqw\x07arrival\xfa\0\x06action\xfe\0\x05click\xbb\x01\x04\0\x0c\
-client-event\x03\0\xbc\x01\x03\0\x1aorewyn:player/events@0.1.0\x059\x02\x03\06\x0c\
-ping-request\x02\x03\06\x04span\x02\x03\06\x0csample-entry\x02\x03\07\x0dlogin-r\
-equest\x02\x03\07\x0cjoin-request\x02\x03\07\x0cclient-event\x02\x03\07\x0cblock\
--change\x02\x03\07\x0dportal-travel\x02\x03\07\x0dsleep-request\x02\x03\07\x0cwa\
-ke-request\x02\x03\07\x15respawn-point-request\x02\x03\07\x0ddeath-request\x02\x03\
-\07\x0frespawn-request\x02\x03\07\x0edamage-request\x02\x03\07\x0fconsole-comman\
-d\x02\x03\07\x0citem-request\x02\x03\07\x13item-damage-request\x02\x03\07\x0echa\
-nge-request\x02\x03\07\x10lightning-strike\x02\x03\07\x0dbreak-request\x02\x03\0\
-7\x0dplace-request\x02\x03\07\x0buse-request\x02\x03\07\x0eeffect-request\x02\x03\
-\07\x0aplayer-act\x01B\x84\x01\x02\x03\x02\x01:\x04\0\x0cping-request\x03\0\0\x02\
-\x03\x02\x01;\x04\0\x04span\x03\0\x02\x02\x03\x02\x01<\x04\0\x0csample-entry\x03\
-\0\x04\x02\x03\x02\x01=\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01>\x04\0\x0c\
-join-request\x03\0\x08\x02\x03\x02\x01?\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\
-\x01@\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01A\x04\0\x0dportal-travel\x03\
-\0\x0e\x02\x03\x02\x01B\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01C\x04\0\x0c\
-wake-request\x03\0\x12\x02\x03\x02\x01D\x04\0\x15respawn-point-request\x03\0\x14\
-\x02\x03\x02\x01E\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01F\x04\0\x0fres\
-pawn-request\x03\0\x18\x02\x03\x02\x01G\x04\0\x0edamage-request\x03\0\x1a\x02\x03\
-\x02\x01H\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01I\x04\0\x0citem-requ\
-est\x03\0\x1e\x02\x03\x02\x01J\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\
-\x01K\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01L\x04\0\x10lightning-strike\
-\x03\0$\x02\x03\x02\x01M\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01N\x04\0\x0d\
-place-request\x03\0(\x02\x03\x02\x01O\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01\
-P\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01Q\x04\0\x0aplayer-act\x03\0.\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\00\x02\x03\x02\x01\x01\x04\0\x0cworl\
-d-handle\x03\02\x01p}\x01r\x03\x09components\x04data4\x09unchanged\x7f\x04\0\x06\
-column\x03\05\x01p6\x01r\x05\x05querys\x04rowsy\x07handles4\x11handles-unchanged\
-\x7f\x07columns7\x04\0\x0cquery-result\x03\08\x01r\x03\x05querys\x09components\x04\
-data4\x04\0\x0cwrite-column\x03\0:\x01r\x02\x05level}\x07messages\x04\0\x08log-l\
-ine\x03\0<\x01r\x02\x05events\x07payload4\x04\0\x0braise-event\x03\0>\x01q\x02\x03\
-log\x01=\0\x05raise\x01?\0\x04\0\x07command\x03\0@\x01r\x04\x05scopes\x0aworld-n\
-ames\x0cworld-handle3\x0aregion-keyw\x04\0\x0dscope-context\x03\0B\x01r\x08\x04k\
-inds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0b\
-entity-info\x03\0D\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0F\x01k\xc5\0\x01\
-k\xc7\0\x01r\x06\x05events\x06player1\x0aworld-names\x0bother-worlds\x06entity\xc8\
-\0\x05chunk\xc9\0\x04\0\x0bworld-event\x03\0J\x01r\x04\x0afrom-worlds\x0bfrom-re\
-gionw\x03seqw\x07payload4\x04\0\x07message\x03\0L\x01p\x03\x01ps\x01q\x08\x04tex\
-t\x01\xce\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x014\0\x05entry\x01\x05\0\x06\
-player\x011\0\x04flag\0\0\x07strings\x01\xcf\0\0\x04\0\x05value\x03\0P\x01r\x02\x03\
-lowu\x04highu\x04\0\x0bclamp-range\x03\0R\x01q\x03\x04plus\x01u\0\x05times\x01u\0\
-\x05clamp\x01\xd3\0\0\x04\0\x08modifier\x03\0T\x01q\x04\x06prefix\x01\xce\0\0\x06\
-suffix\x01\xce\0\0\x05color\x01s\0\x07replace\x01\xce\0\0\x04\0\x04step\x03\0V\x01\
-q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xd1\0\0\x03set\x01\xd1\0\0\x06m\
-odify\x01\xd5\0\0\x03add\x01\xd1\0\0\x06remove\x01\xd1\0\0\x09transform\x01\xd7\0\
-\0\x04\0\x02op\x03\0X\x01r\x02\x05fields\x02op\xd9\0\x04\0\x08decision\x03\0Z\x01\
-q\x1a\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\
-\x07console\x01\x1d\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01%\0\
-\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x05death\x01\x17\
-\0\x07respawn\x01\x19\0\x06damage\x01\x1b\0\x0deffect-change\x01-\0\x09drop-item\
-\x01\x1f\0\x0bpickup-item\x01\x1f\0\x0cconsume-item\x01\x1f\0\x0bdamage-item\x01\
-!\0\x0bbreak-block\x01'\0\x0bplace-block\x01)\0\x06change\x01#\0\x0ause-bucket\x01\
-+\0\x06ignite\x01+\0\x03act\x01/\0\x06custom\x014\0\x04\0\x04body\x03\0\\\x01r\x03\
-\x02idw\x0aworld-names\x04body\xdd\0\x04\0\x0aevent-item\x03\0^\x01p\xdf\0\x01r\x02\
-\x05events\x05items\xe0\0\x04\0\x05batch\x03\0a\x01p\xd1\0\x01r\x02\x05fields\x06\
-values\xe3\0\x04\0\x0cfield-result\x03\0d\x01p\xe5\0\x01r\x05\x05events\x02idw\x0a\
-world-names\x04body\xdd\0\x06fields\xe6\0\x04\0\x08reaction\x03\0g\x01r\x05\x05e\
-vents\x02idw\x0aworld-names\x07payload4\x06fields\xe6\0\x04\0\x0dapply-request\x03\
-\0i\x01p\xdb\0\x01r\x01\x09decisions\xeb\0\x04\0\x0eitem-decisions\x03\0l\x01p\xed\
-\0\x01r\x02\x05events\x05items\xee\0\x04\0\x0fbatch-decisions\x03\0o\x01ks\x01r\x01\
-\x0cfailed-check\xf1\0\x04\0\x07verdict\x03\0r\x01p9\x01p\xe2\0\x01p\xe8\0\x01k\xea\
-\0\x01p\xcb\0\x01p\xcd\0\x01r\x07\x04tickw\x07queries\xf4\0\x06decide\xf5\0\x05r\
-eact\xf6\0\x05apply\xf7\0\x06events\xf8\0\x08messages\xf9\0\x04\0\x0atick-input\x03\
-\0z\x01p;\x01p\xc1\0\x01p\xf0\0\x01k\xf3\0\x01r\x04\x06writes\xfc\0\x08commands\xfd\
-\0\x07decided\xfe\0\x07verdict\xff\0\x04\0\x0btick-output\x03\0\x80\x01\x01r\x02\
-\x05reads\xcf\0\x09contracts\xcf\0\x04\0\x0crequirements\x03\0\x82\x01\x03\0\x19\
-orewyn:plugin/types@0.4.0\x05R\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handl\
-e\x03\0\0\x01pw\x01j\0\x01s\x01@\x03\x06target\x01\x04seedw\x05ticks\x02\0\x03\x04\
-\0\x0crandom-ticks\x01\x04\x04\0\x1corewyn:block/behaviour@0.1.0\x05S\x02\x03\08\
-\x0crequirements\x02\x03\08\x0dscope-context\x02\x03\08\x0atick-input\x02\x03\08\
-\x0btick-output\x01B\x11\x02\x03\x02\x01T\x04\0\x0crequirements\x03\0\0\x02\x03\x02\
-\x01U\x04\0\x0dscope-context\x03\0\x02\x02\x03\x02\x01V\x04\0\x0atick-input\x03\0\
-\x04\x02\x03\x02\x01W\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02\
-ids\0\x08\x04\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05\
-start\x01\x0b\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\
-\x04\0\x19orewyn:plugin/entry@0.4.0\x05X\x04\0\x20orewyn:plugin/block-plugin@0.4\
-.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-\
-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+get\x01\x02atw\x05statey\x07updatesy\0\x08\x04\0\x03set\x01\x09\x01@\x02\x06targ\
+et\x01\x02atw\0\x08\x04\0\x07destroy\x01\x0a\x01j\0\x01s\x01@\x04\x06target\x01\x02\
+atw\x05delayy\x08priorityz\0\x0b\x04\0\x08schedule\x01\x0c\x01@\x04\x06target\x01\
+\x02atw\x02id}\x05param}\0\x0b\x04\0\x05event\x01\x0d\x01@\x04\x06target\x01\x02\
+atw\x05eventz\x04dataz\0\x0b\x04\0\x06effect\x01\x0e\x03\0\x17host:blocks/level@\
+0.2.0\x05\x02\x02\x03\0\0\x0dplayer-handle\x01B\x1b\x02\x03\x02\x01\x03\x04\0\x0d\
+player-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\
+s\x01s\x01@\0\0\x04\x04\0\x03all\x01\x05\x01j\x01\x03\x01s\x01@\x01\x0aworld-nam\
+es\0\x06\x04\0\x06lookup\x01\x07\x01@\x01\x06target\x03\0\x04\x04\0\x02id\x01\x08\
+\x04\0\x04kind\x01\x08\x04\0\x05spawn\x01\x08\x01j\x01w\x01s\x01@\x01\x06target\x03\
+\0\x09\x04\0\x04time\x01\x0a\x04\0\x07weather\x01\x08\x04\0\x0adifficulty\x01\x08\
+\x01@\x02\x06target\x03\x04names\0\x04\x04\0\x04rule\x01\x0b\x04\0\x06border\x01\
+\x08\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x0c\x04\0\x0cplayer-count\x01\x0d\x01\
+@\x01\x06player\x01\0\x06\x04\0\x08world-of\x01\x0e\x03\0\x16host:worlds/read@0.\
+5.0\x05\x04\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\
+\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\x03\x01s\x01@\x05\x0aworld-nam\
+es\x05spawns\x08templates\x09generators\x04seeds\0\x04\x04\0\x06create\x01\x05\x01\
+j\0\x01s\x01@\x01\x06target\x03\0\x06\x04\0\x05reset\x01\x07\x04\0\x06unload\x01\
+\x07\x01@\x02\x06target\x03\x08day-timew\0\x06\x04\0\x08set-time\x01\x08\x01@\x03\
+\x06target\x03\x07weathers\x05ticksy\0\x06\x04\0\x0bset-weather\x01\x09\x01@\x02\
+\x06target\x03\x0adifficultys\0\x06\x04\0\x0eset-difficulty\x01\x0a\x01@\x03\x06\
+target\x03\x04names\x05values\0\x06\x04\0\x08set-rule\x01\x0b\x01@\x02\x06target\
+\x03\x06centers\0\x06\x04\0\x11set-border-center\x01\x0c\x01@\x03\x06target\x03\x04\
+sizes\x05ticksw\0\x06\x04\0\x0fset-border-size\x01\x0d\x01@\x04\x06target\x03\x04\
+harms\x0ewarning-blocksy\x0dwarning-ticksy\0\x06\x04\0\x0fset-border-harm\x01\x0e\
+\x01@\x02\x06target\x03\x08positions\0\x06\x04\0\x09set-spawn\x01\x0f\x01@\x02\x06\
+player\x01\x06target\x03\0\x06\x04\0\x0bmove-player\x01\x10\x01@\x03\x06player\x01\
+\x06target\x03\x08positions\0\x06\x04\0\x0emove-player-to\x01\x11\x01@\x03\x06ta\
+rget\x03\x01xz\x01zz\0\x06\x04\0\x0akeep-chunk\x01\x12\x04\0\x0drelease-chunk\x01\
+\x12\x03\0\x18host:worlds/manage@0.5.0\x05\x05\x01B\x05\x02\x03\x02\x01\x03\x04\0\
+\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\
+\x04send\x01\x03\x03\0\x1ahost:players/message@0.3.0\x05\x06\x01B\x08\x02\x03\x02\
+\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\
+\x04\0\x06vitals\x01\x03\x04\0\x07effects\x01\x03\x01@\x02\x06player\x01\x04name\
+s\0\x02\x04\0\x09attribute\x01\x04\x03\0\x18host:players/state@0.3.0\x05\x07\x01\
+B\x15\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06\
+player\x01\x06vitalss\0\x02\x04\0\x0aset-vitals\x01\x03\x01@\x03\x06player\x01\x04\
+kinds\x06amounts\0\x02\x04\0\x06damage\x01\x04\x01@\x02\x06player\x01\x06pointsy\
+\0\x02\x04\0\x0fgive-experience\x01\x05\x01@\x05\x06player\x01\x06effects\x09amp\
+lifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\x01@\x02\
+\x06player\x01\x06effects\0\x02\x04\0\x0dremove-effect\x01\x07\x01@\x01\x06playe\
+r\x01\0\x02\x04\0\x0dclear-effects\x01\x08\x01@\x03\x06player\x01\x04names\x05va\
+lues\0\x02\x04\0\x0dset-attribute\x01\x09\x01@\x02\x06player\x01\x04names\0\x02\x04\
+\0\x0freset-attribute\x01\x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\x04\0\x0c\
+set-velocity\x01\x0b\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x08\x02\x03\
+\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02to\x01\x07\
+payload\x02\0\x03\x04\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\0\x03\x04\
+\0\x0bsend-region\x01\x05\x03\0\x13host:bus/send@0.3.0\x05\x09\x01B\x07\x01j\0\x01\
+s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01\
+j\x01\x7f\x01s\x01@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:sch\
+edule/timers@0.1.0\x05\x0a\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\
+\x09abilities\x01\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06pl\
+ayer\x01\0\x04\x04\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x04\0\x06riding\x01\
+\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x0eoperator-level\x01\x07\
+\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0apermissions\0\x08\x04\0\x0ehas-perm\
+ission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\x0b\x01B\x16\x02\x03\x02\x01\
+\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x06reason\
+s\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\x08positions\0\x02\x04\0\x08\
+teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\x04\0\x0dset-game-mode\x01\
+\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\x0dset-abilities\x01\x06\x01\
+@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\x07\x01p}\x01@\x03\x06pla\
+yer\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-payload\x01\x09\x01@\x03\x06\
+player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\x03\x06p\
+layer\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\x0b\x01@\x02\x06player\x01\
+\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\x03\0\x19host:clients/mana\
+ge@0.1.0\x05\x0c\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03get\x01\x01\
+\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\x03\x01s\
+\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\x04tree\x01\x05\x03\0\x18ho\
+st:settings/read@0.1.0\x05\x0d\x01B\x03\x01j\x01\x7f\x01s\x01@\x04\x04paths\x03k\
+eys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\0\x19host:settings/write@\
+0.1.0\x05\x0e\x01B^\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01\
+j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07message\x01\x04\x01@\x02\
+\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-console\x01\x05\x01@\x02\x06ticke\
+ty\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0aaction-bar\x01\x04\x01@\x06\
+\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\
+\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x08\
+\x01@\x06\x06player\x01\x03bary\x04name\x02\x08progressy\x05colors\x07notches}\0\
+\x03\x04\0\x08boss-bar\x01\x09\x01@\x02\x06player\x01\x03bary\0\x03\x04\0\x0frem\
+ove-boss-bar\x01\x0a\x01@\x03\x06player\x01\x05title\x02\x05lines\x02\0\x03\x04\0\
+\x07sidebar\x01\x0b\x01@\x04\x06player\x01\x05title\x02\x05lines\x02\x06scores\x02\
+\0\x03\x04\0\x0escored-sidebar\x01\x0c\x04\0\x0dclear-sidebar\x01\x08\x01@\x06\x06\
+player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05colors\x07memberss\0\x03\x04\0\
+\x04team\x01\x0d\x01@\x09\x06player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05\
+colors\x07memberss\x09name-tagss\x09collisions\x0dsee-invisible\x7f\0\x03\x04\0\x0a\
+ruled-team\x01\x0e\x01@\x02\x06player\x01\x04teams\0\x03\x04\0\x0bremove-team\x01\
+\x0f\x01@\x03\x06player\x01\x05title\x02\x06scoress\0\x03\x04\0\x0abelow-name\x01\
+\x10\x04\0\x10clear-below-name\x01\x08\x01@\x02\x06player\x01\x06scoress\0\x03\x04\
+\0\x0blist-scores\x01\x11\x04\0\x11clear-list-scores\x01\x08\x01@\x03\x06player\x01\
+\x04timew\x05moves\x7f\0\x03\x04\0\x0bplayer-time\x01\x12\x04\0\x11reset-player-\
+time\x01\x08\x01@\x02\x06player\x01\x07weathers\0\x03\x04\0\x0eplayer-weather\x01\
+\x13\x04\0\x14reset-player-weather\x01\x08\x01@\x03\x06player\x01\x06squares\x07\
+warningy\0\x03\x04\0\x0dplayer-border\x01\x14\x04\0\x13reset-player-border\x01\x08\
+\x01@\x04\x06player\x01\x08particles\x02ats\x05county\0\x03\x04\0\x08particle\x01\
+\x15\x01@\x02\x06player\x01\x05batch\x02\0\x03\x04\0\x09particles\x01\x16\x01@\x07\
+\x06player\x01\x05sounds\x08categorys\x02ats\x06volumey\x05pitchy\x04seedx\0\x03\
+\x04\0\x05sound\x01\x17\x01@\x07\x06player\x01\x06source\x01\x05sounds\x08catego\
+rys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x18\x01@\x07\x06\
+player\x01\x03npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\
+\0\x09npc-sound\x01\x19\x01@\x03\x06player\x01\x05sounds\x08categorys\0\x03\x04\0\
+\x0astop-sound\x01\x1a\x01@\x03\x06viewer\x01\x06player\x01\x06unlist\x7f\0\x03\x04\
+\0\x0bhide-player\x01\x1b\x01@\x02\x06viewer\x01\x06player\x01\0\x03\x04\0\x0bsh\
+ow-player\x01\x1c\x01@\x02\x06player\x01\x06unlist\x7f\0\x03\x04\0\x14hide-playe\
+r-from-all\x01\x1d\x04\0\x12show-player-to-all\x01\x08\x01@\x03\x06player\x01\x06\
+header\x02\x06footer\x02\0\x03\x04\0\x0atab-header\x01\x1e\x01@\x02\x06header\x02\
+\x06footer\x02\0\x03\x04\0\x0etab-header-all\x01\x1f\x01@\x02\x06player\x01\x05e\
+ntry\x02\0\x03\x04\0\x09tab-entry\x01\x20\x01@\x03\x06viewer\x01\x06player\x01\x05\
+entry\x02\0\x03\x04\0\x0dtab-entry-for\x01!\x01@\x02\x06player\x01\x05linkss\0\x03\
+\x04\0\x0cserver-links\x01\"\x04\0\x12clear-server-links\x01\x08\x01@\x01\x05lin\
+kss\0\x03\x04\0\x19server-links-for-everyone\x01#\x01@\0\0\x03\x04\0\x1fclear-se\
+rver-links-for-everyone\x01$\x01@\x02\x06player\x01\x06blocks\x02\0\x03\x04\0\x0b\
+fake-blocks\x01%\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04back\x02\0\x03\
+\x04\0\x09fake-sign\x01&\x01@\x02\x06player\x01\x09positions\x02\0\x03\x04\0\x11\
+clear-fake-blocks\x01'\x04\0\x15clear-all-fake-blocks\x01\x08\x01@\x03\x06player\
+\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblock-crack\x01(\x01@\x03\x06viewer\x01\x06\
+player\x01\x05colors\0\x03\x04\0\x0eoutline-player\x01)\x04\0\x14clear-player-ou\
+tline\x01\x1c\x01@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outline-player-for\
+-all\x01*\x04\0\x1cclear-player-outline-for-all\x01\x08\x03\0\x18host:display/wr\
+ite@0.1.0\x05\x0f\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
+p}\x01j\0\x01s\x01@\x03\x06player\x01\x06dialogy\x0adefinition\x02\0\x03\x04\0\x04\
+show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x01@\
+\x02\x06player\x01\x05pages\x02\0\x03\x04\0\x09open-book\x01\x06\x01@\x03\x06pla\
+yer\x01\x06editory\x05lines\x02\0\x03\x04\0\x10open-sign-editor\x01\x07\x03\0\x18\
+host:dialogs/write@0.2.0\x05\x10\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-ha\
+ndle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x04pack}\x03urls\x04sha1s\x08\
+required\x7f\x06prompt\x02\0\x03\x04\0\x05offer\x01\x04\x01@\x02\x06player\x01\x04\
+pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\x1fhost:resource-packs/write@0.1.0\x05\
+\x11\x01B\x11\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01\
+s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\
+\x04open\x01\x04\x01@\x05\x06player\x01\x04menuy\x06screens\x05title\x02\x05item\
+s\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01@\x06\x06player\x01\x04menuy\x06scre\
+ens\x05title\x02\x05items\x02\x0aopen-slots\x02\0\x03\x04\0\x0fopen-with-slots\x01\
+\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\x04menuy\0\x07\x04\0\x0aslot-items\
+\x01\x08\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-station\x01\x09\x01\
+@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x0a\x03\0\x16host:menus/wr\
+ite@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\
+\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\
+\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\
+\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
+\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\
+\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-h\
+andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
+\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
+\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
+@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
+\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
+target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
+t:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handl\
+e\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\
+\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05\
+spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\
+\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\
+\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\
+\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06\
+target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06targ\
+et\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\
+\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\
+\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01\
+@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bsho\
+w-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
+\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06\
+numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-\
+for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x0b\x02\x03\x02\x01\x01\
+\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
+\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\
+\x04\0\x08entities\x01\x06\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\
+\x04\0\x09component\x01\x07\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B%\x02\x03\
+\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-h\
+andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
+\x04\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08en\
+tities\x06\0\x04\x04\0\x07restore\x01\x07\x01@\x06\x06target\x03\x01xz\x01yz\x01\
+zz\x08entities\x06\x03tagy\0\x04\x04\0\x0erestore-tagged\x01\x08\x01@\x02\x06tar\
+get\x03\x03tagy\0\x04\x04\0\x0fremove-restored\x01\x09\x01@\x03\x06target\x03\x06\
+numbery\x04poses\0\x04\x04\0\x08teleport\x01\x0a\x01@\x03\x06target\x03\x06numbe\
+ry\x04data\x06\0\x04\x04\0\x08describe\x01\x0b\x01@\x02\x06target\x03\x06drives\x06\
+\0\x04\x04\0\x05drive\x01\x0c\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06r\
+emove\x01\x0d\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x06\0\x04\x04\
+\0\x06attach\x01\x0e\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\
+\x06detach\x01\x0f\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04\
+hide\x01\x10\x04\0\x04show\x01\x10\x04\0\x0dhide-from-all\x01\x0d\x04\0\x0bshow-\
+to-all\x01\x0d\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\
+\0\x07outline\x01\x11\x04\0\x0dclear-outline\x01\x10\x01@\x03\x06target\x03\x06n\
+umbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x12\x04\0\x15clear-outline-f\
+or-all\x01\x0d\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\
+\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\
+\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\
+\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\
+\0\x06blocks\x01\x08\x01@\x05\x06target\x01\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\
+\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04kind}\x07\
+columns\x06\0\x07\x04\0\x06height\x01\x0a\x01@\x02\x06target\x01\x05moves\x06\0\x07\
+\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\x07colum\
+ns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\x01j\x01w\x01s\x01@\x02\x06target\x01\
+\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\x03\0\x16host:blocks/read@0.2.0\x05\
+\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01\
+s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\
+\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\x05\
+\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04f\
+ire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02a\
+ts\x08harmless\x7f\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\
+\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\
+\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\
+\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\
+\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04\
+jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04r\
+oll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\
+\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06r\
+emove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\
+\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@\
+0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
+s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
+z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
+\0\x18host:progress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dpla\
+yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
+\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
+keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
+nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\
+\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progres\
+s/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05bl\
+ock\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03\
+tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06\
+members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
+correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
+\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x0a\
+\x01j\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01\
+@\x01\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04p\
+aths\x06offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1\
+.0\x05\x20\x01B\x09\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\
+\x01\x02\x01s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\
+\0\x01s\x01@\x04\x06target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-he\
+ights\x01\x06\x03\0\x1ahost:old-chunks/read@0.1.0\x05!\x01B\x05\x02\x03\x02\x01\x01\
+\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-na\
+mes\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@\
+0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\x01\
+\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\x02\x04\0\x06cr\
+eate\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01\
+@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\
+\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05#\x01B\x03\x01j\
+\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost:\
+saved-worlds/delete@0.1.0\x05$\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0cworld-handl\
+e\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\x01\
+p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-stored\
+-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\x04\
+\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0dex\
+port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05%\x01B\x04\x01p}\x01j\x01\
+w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:databas\
+e/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01\
+p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06radius\
+y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05'\x01B\x06\
+\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
+\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host:paths/qu\
+ery@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05sense\x01\x04\x03\
+\0\x18host:sensors/query@0.1.0\x05)\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-\
+handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04rays\x02\0\x03\x04\
+\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05*\x01B\x06\x02\x03\x02\x01\
+\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x04\
+view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05+\x01\
+B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05input\0\0\x01\x04\0\x05start\x01\x02\x03\0\
+\x13host:jobs/run@0.1.0\x05,\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
+\x08functions\x04args\0\0\x01\x04\0\x04call\x01\x02\x03\0\x1bhost:cluster/servic\
+es@0.1.0\x05-\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
+\x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uuid\x01\x02\x03\0\x1ahost:profiles/looku\
+p@0.1.0\x05.\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
+\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05/\x01B\x04\x01p}\x01\
+j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x04send\x01\x02\x03\0\x14host:http\
+/send@0.1.0\x050\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
+\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecr\
+aft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\
+\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\
+\x04\0\x0fplugin-versions\x01\x03\x04\0\x0dinstance-name\x01\x03\x03\0\x18host:i\
+nstance/read@0.1.0\x051\x01B\x10\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\
+\0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06target\x01\0\x03\x04\0\x05world\x01\x04\x01\
+@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x05\x01@\x04\x06target\x01\
+\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x06\x01@\x01\x04uuids\0\x03\x04\0\x06\
+player\x01\x07\x01@\x03\x06target\x01\x06plugins\x06numbery\0\x03\x04\0\x06entit\
+y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\0\
+\x14host:data/read@0.1.0\x052\x01B\x10\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\
+\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x03keys\x05entry\x02\0\x03\x04\
+\0\x09set-world\x01\x04\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\
+\x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\
+\x05entry\x02\0\x03\x04\0\x09set-block\x01\x06\x01@\x03\x04uuids\x03keys\x05entr\
+y\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\x06target\x01\x06plugins\x06num\
+bery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-entity\x01\x08\x01@\x04\x06target\x01\
+\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0eset-any-entity\x01\x09\x03\0\x15ho\
+st:data/write@0.1.0\x053\x01B\x05\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04keyss\0\x02\x04\0\x03get\x01\x03\x03\
+\0\x1chost:placeholders/read@0.1.0\x054\x01B\x07\x02\x03\x02\x01\x03\x04\0\x0dpl\
+ayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\
+\0\x03set\x01\x03\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x05clear\x01\x04\x03\
+\0\x1dhost:placeholders/write@0.1.0\x055\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
+\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x056\x01B\x0b\
+\x01p}\x01j\0\x01s\x01@\x03\x05level}\x07messages\x0aattributes\0\0\x01\x04\0\x03\
+log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\x04\0\x07measure\x01\x03\x01j\x01y\x01\
+s\x01@\x02\x04names\x0aattributes\0\0\x04\x04\0\x09open-span\x01\x05\x01@\x03\x04\
+spany\x05errors\x0aattributes\0\0\x01\x04\0\x0aclose-span\x01\x06\x03\0\x1ahost:\
+telemetry/write@0.1.0\x057\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
+lor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids\x04\
+\0\x0csample-entry\x03\0\x05\x01p\x04\x01p\x06\x01r\x07\x04motd\x07\x0cversion-n\
+ames\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bstatu\
+s-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06\
+onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/p\
+ing@0.4.0\x058\x01B\xbe\x01\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
+p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\
+\x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06online\
+y\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\
+\x04uuids\x04names\x04\0\x0cjoin-request\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\
+\0\x08position\x03\0\x0a\x01r\x02\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01\
+k\x0b\x01k\x0d\x01r\x04\x08position\x0e\x08rotation\x0f\x09on-ground\x7f\x14hori\
+zontal-collision\x7f\x04\0\x08movement\x03\0\x10\x01r\x04\x04kinds\x04uuids\x08p\
+osition\x0b\x08steering\x7f\x04\0\x04ride\x03\0\x12\x01r\x04\x07vehicle\x13\x02t\
+o\x0b\x08rotation\x0d\x09on-ground\x7f\x04\0\x0cvehicle-move\x03\0\x14\x01m\x08\x05\
+sneak\x09submerged\x06thrown\x08teleport\x0cvehicle-gone\x05death\x09spectator\x0c\
+world-change\x04\0\x0fdismount-reason\x03\0\x16\x01r\x02\x07vehicle\x13\x06reaso\
+n\x17\x04\0\x08dismount\x03\0\x18\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x1a\
+\x01m\x06\x04down\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\
+\0\x1c\x01m\x03\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x1e\x01r\x03\
+\x01xz\x01yz\x01zz\x04\0\x0eblock-position\x03\0\x20\x01r\x03\x05stage\x1f\x05bl\
+ock!\x04face\x1d\x04\0\x03dig\x03\0\"\x01r\x05\x04hand\x1b\x05block!\x04face\x1d\
+\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-block\x03\0$\x01r\x02\x04hand\x1b\x08\
+rotation\x0d\x04\0\x08use-item\x03\0&\x01r\x02\x07channels\x04data\x02\x04\0\x07\
+payload\x03\0(\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shift\x7f\x04\
+\0\x0amenu-click\x03\0*\x01r\x03\x06plugins\x04menuy\x04texts\x04\0\x09menu-text\
+\x03\0,\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-closed\x03\0.\x01q\x03\x04tex\
+t\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cdialog-value\x03\00\x01o\x02\
+s1\x01p2\x01r\x04\x06plugins\x06dialogy\x06button}\x06values3\x04\0\x0ddialog-an\
+swer\x03\04\x01ps\x01r\x03\x06plugins\x06editory\x05lines6\x04\0\x0bsign-answer\x03\
+\07\x01r\x03\x06plugins\x02idy\x04datas\x04\0\x0dmessage-click\x03\09\x01ks\x01k\
+!\x01r\x03\x02ids\x07payload;\x04sign<\x04\0\x0ccustom-click\x03\0=\x01m\x08\x06\
+loaded\x08declined\x0ffailed-download\x08accepted\x0adownloaded\x0binvalid-url\x0d\
+failed-reload\x09discarded\x04\0\x0apack-state\x03\0?\x01r\x03\x06plugins\x04pac\
+k}\x05state\xc0\0\x04\0\x0dresource-pack\x03\0A\x01m\x07\x06pickup\x0aquick-move\
+\x04swap\x05clone\x05throw\x0bquick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0\
+C\x01r\x05\x06windowz\x05block<\x04slot|\x06button~\x04mode\xc4\0\x04\0\x0fconta\
+iner-click\x03\0E\x01r\x02\x06windowz\x05block!\x04\0\x10opened-container\x03\0G\
+\x01r\x05\x06windowz\x05block<\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-\
+craft\x03\0I\x01p|\x01r\x03\x06windowz\x05block<\x05slots\xcb\0\x04\0\x0econtain\
+er-drag\x03\0L\x01o\x03uuu\x01k\x01\x01r\x04\x04uuids\x04kinds\x08position\xce\0\
+\x06player\xcf\0\x04\0\x0ecommand-entity\x03\0P\x01r\x03\x04uuids\x04names\x06pl\
+ayer\xcf\0\x04\0\x0fcommand-profile\x03\0R\x01p\x01\x01p\xd1\0\x01q\x0a\x04text\x01\
+s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07players\x01\xd4\0\0\x08position\x01\xce\0\
+\0\x07decimal\x01u\0\x08duration\x01y\0\x08entities\x01\xd5\0\0\x07profile\x01\xd3\
+\0\0\x06absent\0\0\x04\0\x0dcommand-value\x03\0V\x01r\x05\x06tickety\x04lines\x07\
+patterns\x08arguments\x05typeds\x04\0\x0fcommand-suggest\x03\0X\x01p\xd7\0\x01r\x02\
+\x07patterns\x04args\xda\0\x04\0\x0ccommand-call\x03\0[\x01k\xdc\0\x01r\x03\x04l\
+ines\x04call\xdd\0\x04sign<\x04\0\x0dcommand-event\x03\0^\x01r\x03\x06player\x01\
+\x04items\x05count}\x04\0\x0citem-request\x03\0`\x01m\x02\x03add\x06remove\x04\0\
+\x0deffect-action\x03\0b\x01r\x06\x06player\x01\x06effects\x06action\xe3\0\x09am\
+plifier}\x08durationz\x09particles\x7f\x04\0\x0eeffect-request\x03\0d\x01r\x04\x06\
+player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\x13item-damage-request\x03\0f\
+\x01r\x03\x05block!\x04fromy\x02toy\x04\0\x0cblock-update\x03\0h\x01r\x02\x04ite\
+ms\x05county\x04\0\x0ablock-drop\x03\0j\x01p\xe9\0\x01p\xeb\0\x01r\x06\x06player\
+\x01\x05block!\x07updates\xec\0\x04tool;\x05drops\xed\0\x0aexperiencey\x04\0\x0d\
+break-request\x03\0n\x01r\x04\x06player\x01\x07against!\x07updates\xec\0\x04item\
+s\x04\0\x0dplace-request\x03\0p\x01r\x06\x04kinds\x06plugins\x06numbery\x09uuid-\
+highw\x08uuid-loww\x08position\x0b\x04\0\x0dtarget-entity\x03\0r\x01q\x02\x06pla\
+yer\x01\x01\0\x06entity\x01\xf3\0\0\x04\0\x0ahit-target\x03\0t\x01r\x02\x06targe\
+t\xf5\0\x04hand\x1b\x04\0\x0aentity-use\x03\0v\x01r\x04\x06player\x01\x05block!\x07\
+updates\xec\0\x04items\x04\0\x0buse-request\x03\0x\x01ky\x01r\x0e\x05movesy\x07a\
+ctionsy\x07screensy\x04chaty\x07repliesy\x05othery\x05bytesy\x05bursty\x0bstale-\
+movesy\x0funasked-repliesy\x07invalidy\x0bbudget-usedy\x0dround-trip-ms\xfa\0\x0a\
+waiting-msy\x04\0\x11connection-health\x03\0{\x01q\x1d\x08movement\x01\x11\0\x0c\
+vehicle-move\x01\x15\0\x04pong\x01z\0\x0aconnection\x01\xfc\0\0\x05swing\0\0\x06\
+attack\x01\xf5\0\0\x0finteract-entity\x01\xf7\0\0\x03dig\x01#\0\x0cuse-on-block\x01\
+%\0\x08use-item\x01'\0\x09held-slot\x01}\0\x07payload\x01)\0\x0amenu-click\x01+\0\
+\x09menu-text\x01-\0\x0bmenu-closed\x01/\0\x0ddialog-answer\x015\0\x0dmessage-cl\
+ick\x01:\0\x0dresource-pack\x01\xc2\0\0\x0ccustom-click\x01>\0\x04chat\x01s\0\x07\
+command\x01\xdf\0\0\x0fcommand-suggest\x01\xd9\0\0\x0fcontainer-click\x01\xc6\0\0\
+\x0econtainer-open\x01!\0\x0fcontainer-craft\x01\xca\0\0\x0econtainer-drag\x01\xcd\
+\0\0\x0fcontainer-close\x01\xc8\0\0\x0aswap-hands\0\0\x0bsign-answer\x018\0\x04\0\
+\x0dclient-action\x03\0}\x01m\x04\x08survival\x08creative\x09adventure\x09specta\
+tor\x04\0\x0egame-mode-kind\x03\0\x7f\x01m\x04\x07command\x06plugin\x0bender-pea\
+rl\x0espectator-menu\x04\0\x0eteleport-cause\x03\0\x81\x01\x01r\x04\x05worlds\x08\
+position\x0b\x08rotation\x0d\x05cause\x82\x01\x04\0\x0fteleport-change\x03\0\x83\
+\x01\x01m\x03\x07command\x06plugin\x05world\x04\0\x0fgame-mode-cause\x03\0\x85\x01\
+\x01r\x03\x04from\x80\x01\x02to\x80\x01\x05cause\x86\x01\x04\0\x10game-mode-chan\
+ge\x03\0\x87\x01\x01r\x02\x08velocity\xce\0\x04adds\x7f\x04\0\x0bplayer-push\x03\
+\0\x89\x01\x01q\x0b\x05sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06\
+flight\x01\x7f\0\x04jump\0\0\x05mount\x01\x13\0\x08dismount\x01\x19\0\x08setting\
+s\0\0\x04push\x01\x8a\x01\0\x08teleport\x01\x84\x01\0\x09game-mode\x01\x88\x01\0\
+\x04\0\x0dplayer-change\x03\0\x8b\x01\x01r\x02\x06player\x01\x06change\x8c\x01\x04\
+\0\x0echange-request\x03\0\x8d\x01\x01r\x03\x04from!\x02to!\x05statey\x04\0\x0cb\
+lock-change\x03\0\x8f\x01\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\
+\0\x0flightning-cause\x03\0\x91\x01\x01r\x02\x08position!\x05cause\x92\x01\x04\0\
+\x10lightning-strike\x03\0\x93\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kin\
+d\x03\0\x95\x01\x01r\x04\x06player\x01\x06portal\x96\x01\x05block!\x02tos\x04\0\x0d\
+portal-travel\x03\0\x97\x01\x01r\x02\x06player\x01\x03bed!\x04\0\x0dsleep-reques\
+t\x03\0\x99\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bw\
+ake-reason\x03\0\x9b\x01\x01r\x03\x06player\x01\x03bed!\x06reason\x9c\x01\x04\0\x0c\
+wake-request\x03\0\x9d\x01\x01r\x02\x06player\x01\x05block!\x04\0\x15respawn-poi\
+nt-request\x03\0\x9f\x01\x01r\x03\x06player\x01\x06killer\xcf\0\x04kinds\x04\0\x0d\
+death-request\x03\0\xa1\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0frespawn-reque\
+st\x03\0\xa3\x01\x01r\x0a\x06player\x01\x08attacker\xcf\0\x04kinds\x06damagex\x05\
+armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0aab\
+sorptionx\x04\0\x0edamage-request\x03\0\xa5\x01\x01r\x02\x07consoley\x07command\xdf\
+\0\x04\0\x0fconsole-command\x03\0\xa7\x01\x01r\x04\x04item;\x05block;\x05point\x0e\
+\x0bafter-click\x7f\x04\0\x0bclick-facts\x03\0\xa9\x01\x01r\x03\x06player\x01\x05\
+block!\x04types\x04\0\x08step-act\x03\0\xab\x01\x01r\x04\x06player\x01\x05block!\
+\x05front\x7f\x05lines6\x04\0\x08sign-act\x03\0\xad\x01\x01r\x04\x06player\x01\x04\
+slot}\x05pages6\x05title;\x04\0\x08book-act\x03\0\xaf\x01\x01r\x03\x06player\x01\
+\x05block!\x04items\x04\0\x0blectern-act\x03\0\xb1\x01\x01r\x06\x06player\x01\x05\
+block!\x04items\x06button}\x05levely\x04costy\x04\0\x0benchant-act\x03\0\xb3\x01\
+\x01m\x05\x03orb\x0badvancement\x06plugin\x0aenchanting\x05anvil\x04\0\x10experi\
+ence-cause\x03\0\xb5\x01\x01r\x04\x06player\x01\x06amountx\x06levels\x7f\x05caus\
+e\xb6\x01\x04\0\x0eexperience-act\x03\0\xb7\x01\x01q\x06\x0dstep-on-block\x01\xac\
+\x01\0\x09edit-sign\x01\xae\x01\0\x09edit-book\x01\xb0\x01\0\x11take-lectern-boo\
+k\x01\xb2\x01\0\x0cenchant-item\x01\xb4\x01\0\x0aexperience\x01\xb8\x01\0\x04\0\x0a\
+player-act\x03\0\xb9\x01\x01k\xaa\x01\x01r\x05\x06player\x01\x03seqw\x07arrival\xfa\
+\0\x06action\xfe\0\x05click\xbb\x01\x04\0\x0cclient-event\x03\0\xbc\x01\x03\0\x1a\
+orewyn:player/events@0.1.0\x059\x02\x03\06\x0cping-request\x02\x03\06\x04span\x02\
+\x03\06\x0csample-entry\x02\x03\07\x0dlogin-request\x02\x03\07\x0cjoin-request\x02\
+\x03\07\x0cclient-event\x02\x03\07\x0cblock-change\x02\x03\07\x0dportal-travel\x02\
+\x03\07\x0dsleep-request\x02\x03\07\x0cwake-request\x02\x03\07\x15respawn-point-\
+request\x02\x03\07\x0ddeath-request\x02\x03\07\x0frespawn-request\x02\x03\07\x0e\
+damage-request\x02\x03\07\x0fconsole-command\x02\x03\07\x0citem-request\x02\x03\0\
+7\x13item-damage-request\x02\x03\07\x0echange-request\x02\x03\07\x10lightning-st\
+rike\x02\x03\07\x0dbreak-request\x02\x03\07\x0dplace-request\x02\x03\07\x0buse-r\
+equest\x02\x03\07\x0eeffect-request\x02\x03\07\x0aplayer-act\x01B\x84\x01\x02\x03\
+\x02\x01:\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x01;\x04\0\x04span\x03\0\x02\
+\x02\x03\x02\x01<\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01=\x04\0\x0dlogi\
+n-request\x03\0\x06\x02\x03\x02\x01>\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\
+\x01?\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01@\x04\0\x0cblock-change\x03\
+\0\x0c\x02\x03\x02\x01A\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01B\x04\0\x0d\
+sleep-request\x03\0\x10\x02\x03\x02\x01C\x04\0\x0cwake-request\x03\0\x12\x02\x03\
+\x02\x01D\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01E\x04\0\x0ddea\
+th-request\x03\0\x16\x02\x03\x02\x01F\x04\0\x0frespawn-request\x03\0\x18\x02\x03\
+\x02\x01G\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01H\x04\0\x0fconsole-co\
+mmand\x03\0\x1c\x02\x03\x02\x01I\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01\
+J\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\x01K\x04\0\x0echange-reques\
+t\x03\0\"\x02\x03\x02\x01L\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01M\x04\
+\0\x0dbreak-request\x03\0&\x02\x03\x02\x01N\x04\0\x0dplace-request\x03\0(\x02\x03\
+\x02\x01O\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01P\x04\0\x0eeffect-request\x03\
+\0,\x02\x03\x02\x01Q\x04\0\x0aplayer-act\x03\0.\x02\x03\x02\x01\x03\x04\0\x0dpla\
+yer-handle\x03\00\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\02\x01p}\x01r\x03\
+\x09components\x04data4\x09unchanged\x7f\x04\0\x06column\x03\05\x01p6\x01r\x05\x05\
+querys\x04rowsy\x07handles4\x11handles-unchanged\x7f\x07columns7\x04\0\x0cquery-\
+result\x03\08\x01r\x03\x05querys\x09components\x04data4\x04\0\x0cwrite-column\x03\
+\0:\x01r\x02\x05level}\x07messages\x04\0\x08log-line\x03\0<\x01r\x02\x05events\x07\
+payload4\x04\0\x0braise-event\x03\0>\x01q\x02\x03log\x01=\0\x05raise\x01?\0\x04\0\
+\x07command\x03\0@\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle3\x0aregion-\
+keyw\x04\0\x0dscope-context\x03\0B\x01r\x08\x04kinds\x06plugins\x06numbery\x09uu\
+id-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0D\x01r\x02\x01\
+xz\x01zz\x04\0\x0achunk-info\x03\0F\x01k\xc5\0\x01k\xc7\0\x01r\x06\x05events\x06\
+player1\x0aworld-names\x0bother-worlds\x06entity\xc8\0\x05chunk\xc9\0\x04\0\x0bw\
+orld-event\x03\0J\x01r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload4\x04\
+\0\x07message\x03\0L\x01p\x03\x01ps\x01q\x08\x04text\x01\xce\0\0\x03str\x01s\0\x03\
+int\x01x\0\x05bytes\x014\0\x05entry\x01\x05\0\x06player\x011\0\x04flag\0\0\x07st\
+rings\x01\xcf\0\0\x04\0\x05value\x03\0P\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp\
+-range\x03\0R\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xd3\0\0\x04\0\
+\x08modifier\x03\0T\x01q\x04\x06prefix\x01\xce\0\0\x06suffix\x01\xce\0\0\x05colo\
+r\x01s\0\x07replace\x01\xce\0\0\x04\0\x04step\x03\0V\x01q\x08\x05allow\0\0\x06ca\
+ncel\0\0\x08override\x01\xd1\0\0\x03set\x01\xd1\0\0\x06modify\x01\xd5\0\0\x03add\
+\x01\xd1\0\0\x06remove\x01\xd1\0\0\x09transform\x01\xd7\0\0\x04\0\x02op\x03\0X\x01\
+r\x02\x05fields\x02op\xd9\0\x04\0\x08decision\x03\0Z\x01q\x1a\x04ping\x01\x01\0\x05\
+login\x01\x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\x07console\x01\x1d\0\x05bl\
+ock\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01%\0\x05sleep\x01\x11\0\x04wake\
+\x01\x13\0\x0drespawn-point\x01\x15\0\x05death\x01\x17\0\x07respawn\x01\x19\0\x06\
+damage\x01\x1b\0\x0deffect-change\x01-\0\x09drop-item\x01\x1f\0\x0bpickup-item\x01\
+\x1f\0\x0cconsume-item\x01\x1f\0\x0bdamage-item\x01!\0\x0bbreak-block\x01'\0\x0b\
+place-block\x01)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x03act\
+\x01/\0\x06custom\x014\0\x04\0\x04body\x03\0\\\x01r\x03\x02idw\x0aworld-names\x04\
+body\xdd\0\x04\0\x0aevent-item\x03\0^\x01p\xdf\0\x01r\x02\x05events\x05items\xe0\
+\0\x04\0\x05batch\x03\0a\x01p\xd1\0\x01r\x02\x05fields\x06values\xe3\0\x04\0\x0c\
+field-result\x03\0d\x01p\xe5\0\x01r\x05\x05events\x02idw\x0aworld-names\x04body\xdd\
+\0\x06fields\xe6\0\x04\0\x08reaction\x03\0g\x01r\x05\x05events\x02idw\x0aworld-n\
+ames\x07payload4\x06fields\xe6\0\x04\0\x0dapply-request\x03\0i\x01p\xdb\0\x01r\x01\
+\x09decisions\xeb\0\x04\0\x0eitem-decisions\x03\0l\x01p\xed\0\x01r\x02\x05events\
+\x05items\xee\0\x04\0\x0fbatch-decisions\x03\0o\x01ks\x01r\x01\x0cfailed-check\xf1\
+\0\x04\0\x07verdict\x03\0r\x01p9\x01p\xe2\0\x01p\xe8\0\x01k\xea\0\x01p\xcb\0\x01\
+p\xcd\0\x01r\x07\x04tickw\x07queries\xf4\0\x06decide\xf5\0\x05react\xf6\0\x05app\
+ly\xf7\0\x06events\xf8\0\x08messages\xf9\0\x04\0\x0atick-input\x03\0z\x01p;\x01p\
+\xc1\0\x01p\xf0\0\x01k\xf3\0\x01r\x04\x06writes\xfc\0\x08commands\xfd\0\x07decid\
+ed\xfe\0\x07verdict\xff\0\x04\0\x0btick-output\x03\0\x80\x01\x01r\x02\x05reads\xcf\
+\0\x09contracts\xcf\0\x04\0\x0crequirements\x03\0\x82\x01\x03\0\x19orewyn:plugin\
+/types@0.4.0\x05R\x01B\x13\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\
+\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01pw\x01j\0\x01s\x01@\x03\x06t\
+arget\x03\x04seedw\x05ticks\x04\0\x05\x04\0\x0crandom-ticks\x01\x06\x01@\x03\x06\
+target\x03\x04seedw\x06starts\x04\0\x05\x04\0\x0fscheduled-ticks\x01\x07\x04\0\x11\
+neighbour-changes\x01\x07\x04\0\x06shapes\x01\x07\x04\0\x08placings\x01\x07\x04\0\
+\x09removings\x01\x07\x04\0\x0cblock-events\x01\x07\x04\0\x0fentity-contacts\x01\
+\x07\x01j\x01\x7f\x01s\x01@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04f\
+ace}\x04items\0\x08\x04\0\x09use-block\x01\x09\x04\0\x1corewyn:block/behaviour@0\
+.1.0\x05S\x02\x03\08\x0crequirements\x02\x03\08\x0dscope-context\x02\x03\08\x0at\
+ick-input\x02\x03\08\x0btick-output\x01B\x11\x02\x03\x02\x01T\x04\0\x0crequireme\
+nts\x03\0\0\x02\x03\x02\x01U\x04\0\x0dscope-context\x03\0\x02\x02\x03\x02\x01V\x04\
+\0\x0atick-input\x03\0\x04\x02\x03\x02\x01W\x04\0\x0btick-output\x03\0\x06\x01j\x01\
+\x01\x01s\x01@\x01\x02ids\0\x08\x04\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07co\
+ntext\x03\0\x0a\x04\0\x05start\x01\x0b\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\
+\x0c\x04\0\x04tick\x01\x0d\x04\0\x19orewyn:plugin/entry@0.4.0\x05X\x04\0\x20orew\
+yn:plugin/block-plugin@0.4.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09p\
+roducers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\
+\x060.64.1";
 
-              #[cfg(not(target_family = "wasm"))]
-              const _: () = {
-                #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fblock_plugin")]
-                unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
-                  if !len.is_null() {
-                    unsafe {
-                      *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
-                    }
+            #[cfg(not(target_family = "wasm"))]
+            const _: () = {
+              #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fblock_plugin")]
+              unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
+                if !len.is_null() {
+                  unsafe {
+                    *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
                   }
-                  __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
                 }
-              };
-
+                __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
+              }
             };
-            )
-          }
+
+          };
+          )
+        }
 #[doc(inline)]
 pub use __export_block_plugin_impl as export;
 
@@ -36346,487 +37325,491 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21228] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xc8\xa4\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 21388] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe8\xa5\x01\x01A\x02\
 \x01A\x8c\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
-ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x0c\x02\x03\x02\x01\
+ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
 \x01\x04\0\x0cworld-handle\x03\0\0\x01pw\x01r\x02\x07versionw\x06states\x02\x04\0\
 \x0csection-data\x03\0\x03\x01k\x04\x01j\x01\x05\x01s\x01@\x03\x06target\x01\x02\
 atw\x07versionw\0\x06\x04\0\x07section\x01\x07\x01j\x01\x02\x01s\x01@\x04\x06tar\
-get\x01\x02atw\x05statey\x07updatesy\0\x08\x04\0\x03set\x01\x09\x03\0\x17host:bl\
-ocks/level@0.2.0\x05\x02\x02\x03\0\0\x0dplayer-handle\x01B\x1b\x02\x03\x02\x01\x03\
-\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\
-\x01j\x01s\x01s\x01@\0\0\x04\x04\0\x03all\x01\x05\x01j\x01\x03\x01s\x01@\x01\x0a\
-world-names\0\x06\x04\0\x06lookup\x01\x07\x01@\x01\x06target\x03\0\x04\x04\0\x02\
-id\x01\x08\x04\0\x04kind\x01\x08\x04\0\x05spawn\x01\x08\x01j\x01w\x01s\x01@\x01\x06\
-target\x03\0\x09\x04\0\x04time\x01\x0a\x04\0\x07weather\x01\x08\x04\0\x0adifficu\
-lty\x01\x08\x01@\x02\x06target\x03\x04names\0\x04\x04\0\x04rule\x01\x0b\x04\0\x06\
-border\x01\x08\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x0c\x04\0\x0cplayer-count\
-\x01\x0d\x01@\x01\x06player\x01\0\x06\x04\0\x08world-of\x01\x0e\x03\0\x16host:wo\
-rlds/read@0.5.0\x05\x04\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\x03\x01s\x01@\x05\x0a\
-world-names\x05spawns\x08templates\x09generators\x04seeds\0\x04\x04\0\x06create\x01\
-\x05\x01j\0\x01s\x01@\x01\x06target\x03\0\x06\x04\0\x05reset\x01\x07\x04\0\x06un\
-load\x01\x07\x01@\x02\x06target\x03\x08day-timew\0\x06\x04\0\x08set-time\x01\x08\
-\x01@\x03\x06target\x03\x07weathers\x05ticksy\0\x06\x04\0\x0bset-weather\x01\x09\
-\x01@\x02\x06target\x03\x0adifficultys\0\x06\x04\0\x0eset-difficulty\x01\x0a\x01\
-@\x03\x06target\x03\x04names\x05values\0\x06\x04\0\x08set-rule\x01\x0b\x01@\x02\x06\
-target\x03\x06centers\0\x06\x04\0\x11set-border-center\x01\x0c\x01@\x03\x06targe\
-t\x03\x04sizes\x05ticksw\0\x06\x04\0\x0fset-border-size\x01\x0d\x01@\x04\x06targ\
-et\x03\x04harms\x0ewarning-blocksy\x0dwarning-ticksy\0\x06\x04\0\x0fset-border-h\
-arm\x01\x0e\x01@\x02\x06target\x03\x08positions\0\x06\x04\0\x09set-spawn\x01\x0f\
-\x01@\x02\x06player\x01\x06target\x03\0\x06\x04\0\x0bmove-player\x01\x10\x01@\x03\
-\x06player\x01\x06target\x03\x08positions\0\x06\x04\0\x0emove-player-to\x01\x11\x01\
-@\x03\x06target\x03\x01xz\x01zz\0\x06\x04\0\x0akeep-chunk\x01\x12\x04\0\x0drelea\
-se-chunk\x01\x12\x03\0\x18host:worlds/manage@0.5.0\x05\x05\x01B\x05\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\
-\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:players/message@0.3.0\x05\x06\x01B\x08\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06playe\
-r\x01\0\x02\x04\0\x06vitals\x01\x03\x04\0\x07effects\x01\x03\x01@\x02\x06player\x01\
-\x04names\0\x02\x04\0\x09attribute\x01\x04\x03\0\x18host:players/state@0.3.0\x05\
-\x07\x01B\x15\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
-@\x02\x06player\x01\x06vitalss\0\x02\x04\0\x0aset-vitals\x01\x03\x01@\x03\x06pla\
-yer\x01\x04kinds\x06amounts\0\x02\x04\0\x06damage\x01\x04\x01@\x02\x06player\x01\
-\x06pointsy\0\x02\x04\0\x0fgive-experience\x01\x05\x01@\x05\x06player\x01\x06eff\
-ects\x09amplifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\
-\x01@\x02\x06player\x01\x06effects\0\x02\x04\0\x0dremove-effect\x01\x07\x01@\x01\
-\x06player\x01\0\x02\x04\0\x0dclear-effects\x01\x08\x01@\x03\x06player\x01\x04na\
-mes\x05values\0\x02\x04\0\x0dset-attribute\x01\x09\x01@\x02\x06player\x01\x04nam\
-es\0\x02\x04\0\x0freset-attribute\x01\x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\
-\x04\0\x0cset-velocity\x01\x0b\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x08\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02\
-to\x01\x07payload\x02\0\x03\x04\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\
-\0\x03\x04\0\x0bsend-region\x01\x05\x03\0\x13host:bus/send@0.3.0\x05\x09\x01B\x07\
-\x01j\0\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05eve\
-ry\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\
-\0\x1ahost:schedule/timers@0.1.0\x05\x0a\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0dp\
-layer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-m\
-ode\x01\x03\x04\0\x09abilities\x01\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01\
-s\x01@\x01\x06player\x01\0\x04\x04\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x04\
-\0\x06riding\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x0eoperat\
-or-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0apermissions\0\x08\x04\
-\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\x0b\x01B\x16\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\
-\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\x08positions\0\x02\
-\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\x04\0\x0dset-ga\
-me-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\x0dset-abilitie\
-s\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\x07\x01p}\x01\
-@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-payload\x01\x09\x01\
-@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\
-\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\x0b\x01@\x02\x06\
-player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\x03\0\x19host:cl\
-ients/manage@0.1.0\x05\x0c\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03\
-get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\
-\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\x04tree\x01\x05\x03\
-\0\x18host:settings/read@0.1.0\x05\x0d\x01B\x03\x01j\x01\x7f\x01s\x01@\x04\x04pa\
-ths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\0\x19host:setting\
-s/write@0.1.0\x05\x0e\x01B^\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
-p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07message\x01\x04\
-\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-console\x01\x05\x01@\x02\
-\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0aaction-bar\x01\x04\
-\x01@\x06\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fad\
-e-outy\0\x03\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\x04\0\x0bclear-\
-title\x01\x08\x01@\x06\x06player\x01\x03bary\x04name\x02\x08progressy\x05colors\x07\
-notches}\0\x03\x04\0\x08boss-bar\x01\x09\x01@\x02\x06player\x01\x03bary\0\x03\x04\
-\0\x0fremove-boss-bar\x01\x0a\x01@\x03\x06player\x01\x05title\x02\x05lines\x02\0\
-\x03\x04\0\x07sidebar\x01\x0b\x01@\x04\x06player\x01\x05title\x02\x05lines\x02\x06\
-scores\x02\0\x03\x04\0\x0escored-sidebar\x01\x0c\x04\0\x0dclear-sidebar\x01\x08\x01\
-@\x06\x06player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05colors\x07memberss\0\
-\x03\x04\0\x04team\x01\x0d\x01@\x09\x06player\x01\x04teams\x06prefix\x02\x06suff\
-ix\x02\x05colors\x07memberss\x09name-tagss\x09collisions\x0dsee-invisible\x7f\0\x03\
-\x04\0\x0aruled-team\x01\x0e\x01@\x02\x06player\x01\x04teams\0\x03\x04\0\x0bremo\
-ve-team\x01\x0f\x01@\x03\x06player\x01\x05title\x02\x06scoress\0\x03\x04\0\x0abe\
-low-name\x01\x10\x04\0\x10clear-below-name\x01\x08\x01@\x02\x06player\x01\x06sco\
-ress\0\x03\x04\0\x0blist-scores\x01\x11\x04\0\x11clear-list-scores\x01\x08\x01@\x03\
-\x06player\x01\x04timew\x05moves\x7f\0\x03\x04\0\x0bplayer-time\x01\x12\x04\0\x11\
-reset-player-time\x01\x08\x01@\x02\x06player\x01\x07weathers\0\x03\x04\0\x0eplay\
-er-weather\x01\x13\x04\0\x14reset-player-weather\x01\x08\x01@\x03\x06player\x01\x06\
-squares\x07warningy\0\x03\x04\0\x0dplayer-border\x01\x14\x04\0\x13reset-player-b\
-order\x01\x08\x01@\x04\x06player\x01\x08particles\x02ats\x05county\0\x03\x04\0\x08\
-particle\x01\x15\x01@\x02\x06player\x01\x05batch\x02\0\x03\x04\0\x09particles\x01\
-\x16\x01@\x07\x06player\x01\x05sounds\x08categorys\x02ats\x06volumey\x05pitchy\x04\
-seedx\0\x03\x04\0\x05sound\x01\x17\x01@\x07\x06player\x01\x06source\x01\x05sound\
-s\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x18\
-\x01@\x07\x06player\x01\x03npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04s\
-eedx\0\x03\x04\0\x09npc-sound\x01\x19\x01@\x03\x06player\x01\x05sounds\x08catego\
-rys\0\x03\x04\0\x0astop-sound\x01\x1a\x01@\x03\x06viewer\x01\x06player\x01\x06un\
-list\x7f\0\x03\x04\0\x0bhide-player\x01\x1b\x01@\x02\x06viewer\x01\x06player\x01\
-\0\x03\x04\0\x0bshow-player\x01\x1c\x01@\x02\x06player\x01\x06unlist\x7f\0\x03\x04\
-\0\x14hide-player-from-all\x01\x1d\x04\0\x12show-player-to-all\x01\x08\x01@\x03\x06\
-player\x01\x06header\x02\x06footer\x02\0\x03\x04\0\x0atab-header\x01\x1e\x01@\x02\
-\x06header\x02\x06footer\x02\0\x03\x04\0\x0etab-header-all\x01\x1f\x01@\x02\x06p\
-layer\x01\x05entry\x02\0\x03\x04\0\x09tab-entry\x01\x20\x01@\x03\x06viewer\x01\x06\
-player\x01\x05entry\x02\0\x03\x04\0\x0dtab-entry-for\x01!\x01@\x02\x06player\x01\
-\x05linkss\0\x03\x04\0\x0cserver-links\x01\"\x04\0\x12clear-server-links\x01\x08\
-\x01@\x01\x05linkss\0\x03\x04\0\x19server-links-for-everyone\x01#\x01@\0\0\x03\x04\
-\0\x1fclear-server-links-for-everyone\x01$\x01@\x02\x06player\x01\x06blocks\x02\0\
-\x03\x04\0\x0bfake-blocks\x01%\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04\
-back\x02\0\x03\x04\0\x09fake-sign\x01&\x01@\x02\x06player\x01\x09positions\x02\0\
-\x03\x04\0\x11clear-fake-blocks\x01'\x04\0\x15clear-all-fake-blocks\x01\x08\x01@\
-\x03\x06player\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblock-crack\x01(\x01@\x03\x06\
-viewer\x01\x06player\x01\x05colors\0\x03\x04\0\x0eoutline-player\x01)\x04\0\x14c\
-lear-player-outline\x01\x1c\x01@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outl\
-ine-player-for-all\x01*\x04\0\x1cclear-player-outline-for-all\x01\x08\x03\0\x18h\
-ost:display/write@0.1.0\x05\x0f\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-han\
-dle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06player\x01\x06dialogy\x0adefinition\x02\
-\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05cl\
-ose\x01\x05\x01@\x02\x06player\x01\x05pages\x02\0\x03\x04\0\x09open-book\x01\x06\
-\x01@\x03\x06player\x01\x06editory\x05lines\x02\0\x03\x04\0\x10open-sign-editor\x01\
-\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x10\x01B\x08\x02\x03\x02\x01\x03\x04\0\
-\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x04pack}\x03u\
-rls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\0\x05offer\x01\x04\x01@\x02\
-\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\x1fhost:resource-pac\
-ks/write@0.1.0\x05\x11\x01B\x11\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\
-\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05it\
-ems\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\x04menuy\x06screens\x05\
-title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01@\x06\x06player\x01\
-\x04menuy\x06screens\x05title\x02\x05items\x02\x0aopen-slots\x02\0\x03\x04\0\x0f\
-open-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\x04menuy\0\x07\x04\
-\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-\
-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x0a\x03\
-\0\x16host:menus/write@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0dplaye\
-r-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\
-\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01\
-@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\
-\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\
-\x05\x13\x01B\x13\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\
-\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\
-\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06playe\
-r\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\
-\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\
-\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-co\
-ntainer\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-co\
-ntainer\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
-\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0a\
-skin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\
-\0\x06remove\x01\x06\x01p}\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\
-\0\x05equip\x01\x08\x01@\x04\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\
-\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0ana\
-me-shown\x01\x0a\x01@\x03\x06target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-\
-skin\x01\x0b\x01@\x03\x06target\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\
-\x01\x0c\x01@\x04\x06target\x03\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04\
-turn\x01\x0d\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\
-\x01\x0e\x04\0\x04show\x01\x0e\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0d\
-hide-from-all\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06num\
-bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclear-outli\
-ne\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
-r-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/write@0.\
-1.0\x05\x15\x01B\x0b\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\
-\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p}\x01j\
-\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\x04\0\x08entities\x01\x06\x01@\x03\x06\
-target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x07\x03\0\x18ho\
-st:entities/read@0.1.0\x05\x16\x01B%\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
-\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\x06\
-target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\
-\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\0\x04\x04\0\x07restore\x01\x07\x01\
-@\x06\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\x03tagy\0\x04\x04\0\x0eres\
-tore-tagged\x01\x08\x01@\x02\x06target\x03\x03tagy\0\x04\x04\0\x0fremove-restore\
-d\x01\x09\x01@\x03\x06target\x03\x06numbery\x04poses\0\x04\x04\0\x08teleport\x01\
-\x0a\x01@\x03\x06target\x03\x06numbery\x04data\x06\0\x04\x04\0\x08describe\x01\x0b\
-\x01@\x02\x06target\x03\x06drives\x06\0\x04\x04\0\x05drive\x01\x0c\x01@\x02\x06t\
-arget\x03\x06numbery\0\x04\x04\0\x06remove\x01\x0d\x01@\x04\x06target\x03\x06num\
-bery\x09components\x04data\x06\0\x04\x04\0\x06attach\x01\x0e\x01@\x03\x06target\x03\
-\x06numbery\x09components\0\x04\x04\0\x06detach\x01\x0f\x01@\x03\x06target\x03\x06\
-numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x10\x04\0\x04show\x01\x10\x04\0\x0d\
-hide-from-all\x01\x0d\x04\0\x0bshow-to-all\x01\x0d\x01@\x04\x06target\x03\x06num\
-bery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclear-outli\
-ne\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-fo\
-r-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entities/writ\
-e@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
-y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\
-\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06\
-target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x01@\x05\x06target\x01\
-\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\
-\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\x01\x0a\x01\
-@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\
-\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\
-\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\
-\x03\0\x16host:blocks/read@0.2.0\x05\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cw\
-orld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06blocks\x02\x07up\
-dates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entities\x02\0\x03\
-\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\
-\x06target\x01\x02ats\x05powery\x04fire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\
-\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\0\x03\x04\0\x10strike-lig\
-htning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-nat\
-urally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17ho\
-st:blocks/write@0.2.0\x05\x19\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\
-\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03set\
-\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\x01\
-@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables@0.1\
-.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\
-\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@\
-0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\
-\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x03\x04\
-\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04names\0\x02\
-\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\x06player\x01\x04kinds\x03\
-keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:progress/read@0.1.0\x05\x1d\x01\
-B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06\
-player\x01\x04names\x09criterions\0\x02\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\
-\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05valuez\0\x02\x04\0\x0dset-statis\
-tic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03keys\x06amountz\0\x02\x04\0\x0dad\
-d-statistic\x01\x05\x01@\x04\x06player\x01\x04icons\x05titles\x05frames\0\x02\x04\
-\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01\
-s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\0\
-\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\
-\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\
-\x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01\
-@\x03\x05statey\x08propertys\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\
-\x18host:registry/read@0.1.0\x05\x1f\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
-\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\0\x02\x04\0\x04size\x01\
-\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offsetw\0\x05\x04\0\x04read\x01\
-\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x20\x01B\x09\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\x06target\x01\x01\
-xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06target\x01\x01xz\x01\
-zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1ahost:old-chunks/r\
-ead@0.1.0\x05!\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\0\
-\x01s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\0\x0dsave-temp\
-late\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01j\x01\x01\x01s\x01@\x04\x0aworld-names\x05spaw\
-ns\x09generators\x04seeds\0\x02\x04\0\x06create\x01\x03\x01@\x01\x0aworld-names\0\
-\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01@\x02\x06sources\x06targets\0\x05\x04\0\
-\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\x04\0\x03all\x01\x08\x03\0\x1ehost:\
-saved-worlds/manage@0.1.0\x05#\x01B\x03\x01j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\
-\0\x0cdelete-world\x01\x01\x03\0\x1ehost:saved-worlds/delete@0.1.0\x05$\x01B\x0d\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x01\x06targe\
-t\x01\0\x02\x04\0\x0asave-world\x01\x03\x01p}\x01@\x03\x06target\x01\x06blocks\x04\
-\x07updates\x7f\0\x02\x04\0\x11set-stored-blocks\x01\x05\x01@\x04\x06target\x01\x06\
-formats\x04paths\x06region\x04\0\x02\x04\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01\
-s\x01@\x01\x04paths\0\x07\x04\0\x0dexport-status\x01\x08\x03\0\x18host:storage/w\
-rite@0.1.0\x05%\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06\
-submit\x01\x02\x03\0\x19host:database/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x01\
-\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09st\
-ructures\x08position\x02\x06radiusy\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost\
-:structures/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\
-\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x04f\
-ind\x01\x04\x03\0\x16host:paths/query@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\x01\x04\
-\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x07querie\
-s\x02\0\x03\x04\0\x05sense\x01\x04\x03\0\x18host:sensors/query@0.1.0\x05)\x01B\x06\
-\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\
-\x06target\x01\x04rays\x02\0\x03\x04\0\x05trace\x01\x04\x03\0\x15host:rays/query\
-@0.1.0\x05*\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
-j\x01w\x01s\x01@\x02\x06target\x01\x04view\x02\0\x03\x04\0\x06render\x01\x04\x03\
-\0\x18host:images/render@0.1.0\x05+\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05in\
-put\0\0\x01\x04\0\x05start\x01\x02\x03\0\x13host:jobs/run@0.1.0\x05,\x01B\x04\x01\
-p}\x01j\x01w\x01s\x01@\x03\x08contracts\x08functions\x04args\0\0\x01\x04\0\x04ca\
-ll\x01\x02\x03\0\x1bhost:cluster/services@0.1.0\x05-\x01B\x05\x01j\x01w\x01s\x01\
-@\x01\x04names\0\0\x04\0\x07by-name\x01\x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uu\
-id\x01\x02\x03\0\x1ahost:profiles/lookup@0.1.0\x05.\x01B\x04\x01p}\x01j\0\x01s\x01\
-@\x02\x07requestw\x08response\0\0\x01\x04\0\x07respond\x01\x02\x03\0\x15host:htt\
-p/serve@0.1.0\x05/\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\
-\0\x04send\x01\x02\x03\0\x14host:http/send@0.1.0\x050\x01B\x10\x01j\x01\x7f\x01s\
-\x01@\0\0\0\x04\0\x0coffline-mode\x01\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eo\
-rewyn-version\x01\x03\x04\0\x11minecraft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\
-\x04\x04\0\x10tick-time-micros\x01\x05\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-\
-players\x01\x07\x04\0\x07plugins\x01\x03\x04\0\x0fplugin-versions\x01\x03\x04\0\x0d\
-instance-name\x01\x03\x03\0\x18host:instance/read@0.1.0\x051\x01B\x10\x02\x03\x02\
-\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06targe\
-t\x01\0\x03\x04\0\x05world\x01\x04\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\
-\x05chunk\x01\x05\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\
-\x06\x01@\x01\x04uuids\0\x03\x04\0\x06player\x01\x07\x01@\x03\x06target\x01\x06p\
-lugins\x06numbery\0\x03\x04\0\x06entity\x01\x08\x01@\x02\x06target\x01\x04uuids\0\
-\x03\x04\0\x0aany-entity\x01\x09\x03\0\x14host:data/read@0.1.0\x052\x01B\x10\x02\
-\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06tar\
-get\x01\x03keys\x05entry\x02\0\x03\x04\0\x09set-world\x01\x04\x01@\x05\x06target\
-\x01\x01xz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06\
-target\x01\x01xz\x01yz\x01zz\x03keys\x05entry\x02\0\x03\x04\0\x09set-block\x01\x06\
-\x01@\x03\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\
-\x06target\x01\x06plugins\x06numbery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-ent\
-ity\x01\x08\x01@\x04\x06target\x01\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0e\
-set-any-entity\x01\x09\x03\0\x15host:data/write@0.1.0\x053\x01B\x05\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04key\
-ss\0\x02\x04\0\x03get\x01\x03\x03\0\x1chost:placeholders/read@0.1.0\x054\x01B\x07\
-\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06play\
-er\x01\x04names\x05values\0\x02\x04\0\x03set\x01\x03\x01@\x02\x06player\x01\x04n\
-ames\0\x02\x04\0\x05clear\x01\x04\x03\0\x1dhost:placeholders/write@0.1.0\x055\x01\
-B\x03\x01j\0\x01s\x01@\x02\x05level}\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\
-\x12host:log/log@0.2.0\x056\x01B\x0b\x01p}\x01j\0\x01s\x01@\x03\x05level}\x07mes\
-sages\x0aattributes\0\0\x01\x04\0\x03log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\
-\x04\0\x07measure\x01\x03\x01j\x01y\x01s\x01@\x02\x04names\x0aattributes\0\0\x04\
-\x04\0\x09open-span\x01\x05\x01@\x03\x04spany\x05errors\x0aattributes\0\0\x01\x04\
-\0\x0aclose-span\x01\x06\x03\0\x1ahost:telemetry/write@0.1.0\x057\x01B\x0d\x01ks\
-\x01p}\x01k\x01\x01r\x04\x04texts\x05color\0\x05style}\x05extra\x02\x04\0\x04spa\
-n\x03\0\x03\x01r\x02\x04names\x04uuids\x04\0\x0csample-entry\x03\0\x05\x01p\x04\x01\
-p\x06\x01r\x07\x04motd\x07\x0cversion-names\x08protocolz\x06onliney\x03maxy\x06s\
-ample\x08\x07favicon\x02\x04\0\x0bstatus-view\x03\0\x09\x01r\x06\x0fclient-proto\
-colz\x04hosts\x04port{\x09remote-ips\x06onliney\x08defaults\x0a\x04\0\x0cping-re\
-quest\x03\0\x0b\x03\0\x18orewyn:status/ping@0.4.0\x058\x01B\xbe\x01\x02\x03\x02\x01\
-\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01r\x02\x03keys\x04data\x02\x04\0\x0c\
-login-cookie\x03\0\x03\x01p\x04\x01r\x09\x04uuids\x04names\x0fclient-protocolz\x04\
-hosts\x04port{\x09remote-ips\x06onliney\x03maxy\x07cookies\x05\x04\0\x0dlogin-re\
-quest\x03\0\x06\x01r\x03\x06player\x01\x04uuids\x04names\x04\0\x0cjoin-request\x03\
-\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\0\x08position\x03\0\x0a\x01r\x02\x03yawv\x05\
-pitchv\x04\0\x08rotation\x03\0\x0c\x01k\x0b\x01k\x0d\x01r\x04\x08position\x0e\x08\
-rotation\x0f\x09on-ground\x7f\x14horizontal-collision\x7f\x04\0\x08movement\x03\0\
-\x10\x01r\x04\x04kinds\x04uuids\x08position\x0b\x08steering\x7f\x04\0\x04ride\x03\
-\0\x12\x01r\x04\x07vehicle\x13\x02to\x0b\x08rotation\x0d\x09on-ground\x7f\x04\0\x0c\
-vehicle-move\x03\0\x14\x01m\x08\x05sneak\x09submerged\x06thrown\x08teleport\x0cv\
-ehicle-gone\x05death\x09spectator\x0cworld-change\x04\0\x0fdismount-reason\x03\0\
-\x16\x01r\x02\x07vehicle\x13\x06reason\x17\x04\0\x08dismount\x03\0\x18\x01m\x02\x04\
-main\x03off\x04\0\x04hand\x03\0\x1a\x01m\x06\x04down\x02up\x05north\x05south\x04\
-west\x04east\x04\0\x0ablock-face\x03\0\x1c\x01m\x03\x05start\x05abort\x06finish\x04\
-\0\x09dig-stage\x03\0\x1e\x01r\x03\x01xz\x01yz\x01zz\x04\0\x0eblock-position\x03\
-\0\x20\x01r\x03\x05stage\x1f\x05block!\x04face\x1d\x04\0\x03dig\x03\0\"\x01r\x05\
-\x04hand\x1b\x05block!\x04face\x1d\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-b\
-lock\x03\0$\x01r\x02\x04hand\x1b\x08rotation\x0d\x04\0\x08use-item\x03\0&\x01r\x02\
-\x07channels\x04data\x02\x04\0\x07payload\x03\0(\x01r\x05\x06plugins\x04menuy\x04\
-slot}\x06button}\x05shift\x7f\x04\0\x0amenu-click\x03\0*\x01r\x03\x06plugins\x04\
-menuy\x04texts\x04\0\x09menu-text\x03\0,\x01r\x02\x06plugins\x04menuy\x04\0\x0bm\
-enu-closed\x03\0.\x01q\x03\x04text\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\
-\0\x0cdialog-value\x03\00\x01o\x02s1\x01p2\x01r\x04\x06plugins\x06dialogy\x06but\
-ton}\x06values3\x04\0\x0ddialog-answer\x03\04\x01ps\x01r\x03\x06plugins\x06edito\
-ry\x05lines6\x04\0\x0bsign-answer\x03\07\x01r\x03\x06plugins\x02idy\x04datas\x04\
-\0\x0dmessage-click\x03\09\x01ks\x01k!\x01r\x03\x02ids\x07payload;\x04sign<\x04\0\
-\x0ccustom-click\x03\0=\x01m\x08\x06loaded\x08declined\x0ffailed-download\x08acc\
-epted\x0adownloaded\x0binvalid-url\x0dfailed-reload\x09discarded\x04\0\x0apack-s\
-tate\x03\0?\x01r\x03\x06plugins\x04pack}\x05state\xc0\0\x04\0\x0dresource-pack\x03\
-\0A\x01m\x07\x06pickup\x0aquick-move\x04swap\x05clone\x05throw\x0bquick-craft\x0a\
-pickup-all\x04\0\x0aclick-mode\x03\0C\x01r\x05\x06windowz\x05block<\x04slot|\x06\
-button~\x04mode\xc4\0\x04\0\x0fcontainer-click\x03\0E\x01r\x02\x06windowz\x05blo\
-ck!\x04\0\x10opened-container\x03\0G\x01r\x05\x06windowz\x05block<\x04items\x05c\
-ount}\x03all\x7f\x04\0\x0fcontainer-craft\x03\0I\x01p|\x01r\x03\x06windowz\x05bl\
-ock<\x05slots\xcb\0\x04\0\x0econtainer-drag\x03\0L\x01o\x03uuu\x01k\x01\x01r\x04\
-\x04uuids\x04kinds\x08position\xce\0\x06player\xcf\0\x04\0\x0ecommand-entity\x03\
-\0P\x01r\x03\x04uuids\x04names\x06player\xcf\0\x04\0\x0fcommand-profile\x03\0R\x01\
-p\x01\x01p\xd1\0\x01q\x0a\x04text\x01s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07play\
-ers\x01\xd4\0\0\x08position\x01\xce\0\0\x07decimal\x01u\0\x08duration\x01y\0\x08\
-entities\x01\xd5\0\0\x07profile\x01\xd3\0\0\x06absent\0\0\x04\0\x0dcommand-value\
-\x03\0V\x01r\x05\x06tickety\x04lines\x07patterns\x08arguments\x05typeds\x04\0\x0f\
-command-suggest\x03\0X\x01p\xd7\0\x01r\x02\x07patterns\x04args\xda\0\x04\0\x0cco\
-mmand-call\x03\0[\x01k\xdc\0\x01r\x03\x04lines\x04call\xdd\0\x04sign<\x04\0\x0dc\
-ommand-event\x03\0^\x01r\x03\x06player\x01\x04items\x05count}\x04\0\x0citem-requ\
-est\x03\0`\x01m\x02\x03add\x06remove\x04\0\x0deffect-action\x03\0b\x01r\x06\x06p\
-layer\x01\x06effects\x06action\xe3\0\x09amplifier}\x08durationz\x09particles\x7f\
-\x04\0\x0eeffect-request\x03\0d\x01r\x04\x06player\x01\x04items\x06damagey\x06br\
-eaks\x7f\x04\0\x13item-damage-request\x03\0f\x01r\x03\x05block!\x04fromy\x02toy\x04\
-\0\x0cblock-update\x03\0h\x01r\x02\x04items\x05county\x04\0\x0ablock-drop\x03\0j\
-\x01p\xe9\0\x01p\xeb\0\x01r\x06\x06player\x01\x05block!\x07updates\xec\0\x04tool\
-;\x05drops\xed\0\x0aexperiencey\x04\0\x0dbreak-request\x03\0n\x01r\x04\x06player\
-\x01\x07against!\x07updates\xec\0\x04items\x04\0\x0dplace-request\x03\0p\x01r\x06\
-\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x08position\x0b\x04\0\
-\x0dtarget-entity\x03\0r\x01q\x02\x06player\x01\x01\0\x06entity\x01\xf3\0\0\x04\0\
-\x0ahit-target\x03\0t\x01r\x02\x06target\xf5\0\x04hand\x1b\x04\0\x0aentity-use\x03\
-\0v\x01r\x04\x06player\x01\x05block!\x07updates\xec\0\x04items\x04\0\x0buse-requ\
-est\x03\0x\x01ky\x01r\x0e\x05movesy\x07actionsy\x07screensy\x04chaty\x07repliesy\
-\x05othery\x05bytesy\x05bursty\x0bstale-movesy\x0funasked-repliesy\x07invalidy\x0b\
-budget-usedy\x0dround-trip-ms\xfa\0\x0awaiting-msy\x04\0\x11connection-health\x03\
-\0{\x01q\x1d\x08movement\x01\x11\0\x0cvehicle-move\x01\x15\0\x04pong\x01z\0\x0ac\
-onnection\x01\xfc\0\0\x05swing\0\0\x06attack\x01\xf5\0\0\x0finteract-entity\x01\xf7\
-\0\0\x03dig\x01#\0\x0cuse-on-block\x01%\0\x08use-item\x01'\0\x09held-slot\x01}\0\
-\x07payload\x01)\0\x0amenu-click\x01+\0\x09menu-text\x01-\0\x0bmenu-closed\x01/\0\
-\x0ddialog-answer\x015\0\x0dmessage-click\x01:\0\x0dresource-pack\x01\xc2\0\0\x0c\
-custom-click\x01>\0\x04chat\x01s\0\x07command\x01\xdf\0\0\x0fcommand-suggest\x01\
-\xd9\0\0\x0fcontainer-click\x01\xc6\0\0\x0econtainer-open\x01!\0\x0fcontainer-cr\
-aft\x01\xca\0\0\x0econtainer-drag\x01\xcd\0\0\x0fcontainer-close\x01\xc8\0\0\x0a\
-swap-hands\0\0\x0bsign-answer\x018\0\x04\0\x0dclient-action\x03\0}\x01m\x04\x08s\
-urvival\x08creative\x09adventure\x09spectator\x04\0\x0egame-mode-kind\x03\0\x7f\x01\
-m\x04\x07command\x06plugin\x0bender-pearl\x0espectator-menu\x04\0\x0eteleport-ca\
-use\x03\0\x81\x01\x01r\x04\x05worlds\x08position\x0b\x08rotation\x0d\x05cause\x82\
-\x01\x04\0\x0fteleport-change\x03\0\x83\x01\x01m\x03\x07command\x06plugin\x05wor\
-ld\x04\0\x0fgame-mode-cause\x03\0\x85\x01\x01r\x03\x04from\x80\x01\x02to\x80\x01\
-\x05cause\x86\x01\x04\0\x10game-mode-change\x03\0\x87\x01\x01r\x02\x08velocity\xce\
-\0\x04adds\x7f\x04\0\x0bplayer-push\x03\0\x89\x01\x01q\x0b\x05sneak\x01\x7f\0\x06\
-sprint\x01\x7f\0\x05glide\x01\x7f\0\x06flight\x01\x7f\0\x04jump\0\0\x05mount\x01\
-\x13\0\x08dismount\x01\x19\0\x08settings\0\0\x04push\x01\x8a\x01\0\x08teleport\x01\
-\x84\x01\0\x09game-mode\x01\x88\x01\0\x04\0\x0dplayer-change\x03\0\x8b\x01\x01r\x02\
-\x06player\x01\x06change\x8c\x01\x04\0\x0echange-request\x03\0\x8d\x01\x01r\x03\x04\
-from!\x02to!\x05statey\x04\0\x0cblock-change\x03\0\x8f\x01\x01m\x04\x07weather\x0a\
-channeling\x07command\x04trap\x04\0\x0flightning-cause\x03\0\x91\x01\x01r\x02\x08\
-position!\x05cause\x92\x01\x04\0\x10lightning-strike\x03\0\x93\x01\x01m\x02\x06n\
-ether\x03end\x04\0\x0bportal-kind\x03\0\x95\x01\x01r\x04\x06player\x01\x06portal\
-\x96\x01\x05block!\x02tos\x04\0\x0dportal-travel\x03\0\x97\x01\x01r\x02\x06playe\
-r\x01\x03bed!\x04\0\x0dsleep-request\x03\0\x99\x01\x01m\x05\x05asked\x03day\x04h\
-urt\x05moved\x08bed-gone\x04\0\x0bwake-reason\x03\0\x9b\x01\x01r\x03\x06player\x01\
-\x03bed!\x06reason\x9c\x01\x04\0\x0cwake-request\x03\0\x9d\x01\x01r\x02\x06playe\
-r\x01\x05block!\x04\0\x15respawn-point-request\x03\0\x9f\x01\x01r\x03\x06player\x01\
-\x06killer\xcf\0\x04kinds\x04\0\x0ddeath-request\x03\0\xa1\x01\x01r\x02\x06playe\
-r\x01\x02tos\x04\0\x0frespawn-request\x03\0\xa3\x01\x01r\x0a\x06player\x01\x08at\
-tacker\xcf\0\x04kinds\x06damagex\x05armorx\x09toughnessx\x13armor-effectivenessx\
-\x0aresistancex\x0aprotectionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\xa5\x01\
-\x01r\x02\x07consoley\x07command\xdf\0\x04\0\x0fconsole-command\x03\0\xa7\x01\x01\
-r\x04\x04item;\x05block;\x05point\x0e\x0bafter-click\x7f\x04\0\x0bclick-facts\x03\
-\0\xa9\x01\x01r\x03\x06player\x01\x05block!\x04types\x04\0\x08step-act\x03\0\xab\
-\x01\x01r\x04\x06player\x01\x05block!\x05front\x7f\x05lines6\x04\0\x08sign-act\x03\
-\0\xad\x01\x01r\x04\x06player\x01\x04slot}\x05pages6\x05title;\x04\0\x08book-act\
-\x03\0\xaf\x01\x01r\x03\x06player\x01\x05block!\x04items\x04\0\x0blectern-act\x03\
-\0\xb1\x01\x01r\x06\x06player\x01\x05block!\x04items\x06button}\x05levely\x04cos\
-ty\x04\0\x0benchant-act\x03\0\xb3\x01\x01m\x05\x03orb\x0badvancement\x06plugin\x0a\
-enchanting\x05anvil\x04\0\x10experience-cause\x03\0\xb5\x01\x01r\x04\x06player\x01\
-\x06amountx\x06levels\x7f\x05cause\xb6\x01\x04\0\x0eexperience-act\x03\0\xb7\x01\
-\x01q\x06\x0dstep-on-block\x01\xac\x01\0\x09edit-sign\x01\xae\x01\0\x09edit-book\
-\x01\xb0\x01\0\x11take-lectern-book\x01\xb2\x01\0\x0cenchant-item\x01\xb4\x01\0\x0a\
-experience\x01\xb8\x01\0\x04\0\x0aplayer-act\x03\0\xb9\x01\x01k\xaa\x01\x01r\x05\
-\x06player\x01\x03seqw\x07arrival\xfa\0\x06action\xfe\0\x05click\xbb\x01\x04\0\x0c\
-client-event\x03\0\xbc\x01\x03\0\x1aorewyn:player/events@0.1.0\x059\x02\x03\06\x0c\
-ping-request\x02\x03\06\x04span\x02\x03\06\x0csample-entry\x02\x03\07\x0dlogin-r\
-equest\x02\x03\07\x0cjoin-request\x02\x03\07\x0cclient-event\x02\x03\07\x0cblock\
--change\x02\x03\07\x0dportal-travel\x02\x03\07\x0dsleep-request\x02\x03\07\x0cwa\
-ke-request\x02\x03\07\x15respawn-point-request\x02\x03\07\x0ddeath-request\x02\x03\
-\07\x0frespawn-request\x02\x03\07\x0edamage-request\x02\x03\07\x0fconsole-comman\
-d\x02\x03\07\x0citem-request\x02\x03\07\x13item-damage-request\x02\x03\07\x0echa\
-nge-request\x02\x03\07\x10lightning-strike\x02\x03\07\x0dbreak-request\x02\x03\0\
-7\x0dplace-request\x02\x03\07\x0buse-request\x02\x03\07\x0eeffect-request\x02\x03\
-\07\x0aplayer-act\x01B\x84\x01\x02\x03\x02\x01:\x04\0\x0cping-request\x03\0\0\x02\
-\x03\x02\x01;\x04\0\x04span\x03\0\x02\x02\x03\x02\x01<\x04\0\x0csample-entry\x03\
-\0\x04\x02\x03\x02\x01=\x04\0\x0dlogin-request\x03\0\x06\x02\x03\x02\x01>\x04\0\x0c\
-join-request\x03\0\x08\x02\x03\x02\x01?\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\
-\x01@\x04\0\x0cblock-change\x03\0\x0c\x02\x03\x02\x01A\x04\0\x0dportal-travel\x03\
-\0\x0e\x02\x03\x02\x01B\x04\0\x0dsleep-request\x03\0\x10\x02\x03\x02\x01C\x04\0\x0c\
-wake-request\x03\0\x12\x02\x03\x02\x01D\x04\0\x15respawn-point-request\x03\0\x14\
-\x02\x03\x02\x01E\x04\0\x0ddeath-request\x03\0\x16\x02\x03\x02\x01F\x04\0\x0fres\
-pawn-request\x03\0\x18\x02\x03\x02\x01G\x04\0\x0edamage-request\x03\0\x1a\x02\x03\
-\x02\x01H\x04\0\x0fconsole-command\x03\0\x1c\x02\x03\x02\x01I\x04\0\x0citem-requ\
-est\x03\0\x1e\x02\x03\x02\x01J\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\
-\x01K\x04\0\x0echange-request\x03\0\"\x02\x03\x02\x01L\x04\0\x10lightning-strike\
-\x03\0$\x02\x03\x02\x01M\x04\0\x0dbreak-request\x03\0&\x02\x03\x02\x01N\x04\0\x0d\
-place-request\x03\0(\x02\x03\x02\x01O\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01\
-P\x04\0\x0eeffect-request\x03\0,\x02\x03\x02\x01Q\x04\0\x0aplayer-act\x03\0.\x02\
-\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\00\x02\x03\x02\x01\x01\x04\0\x0cworl\
-d-handle\x03\02\x01p}\x01r\x03\x09components\x04data4\x09unchanged\x7f\x04\0\x06\
-column\x03\05\x01p6\x01r\x05\x05querys\x04rowsy\x07handles4\x11handles-unchanged\
-\x7f\x07columns7\x04\0\x0cquery-result\x03\08\x01r\x03\x05querys\x09components\x04\
-data4\x04\0\x0cwrite-column\x03\0:\x01r\x02\x05level}\x07messages\x04\0\x08log-l\
-ine\x03\0<\x01r\x02\x05events\x07payload4\x04\0\x0braise-event\x03\0>\x01q\x02\x03\
-log\x01=\0\x05raise\x01?\0\x04\0\x07command\x03\0@\x01r\x04\x05scopes\x0aworld-n\
-ames\x0cworld-handle3\x0aregion-keyw\x04\0\x0dscope-context\x03\0B\x01r\x08\x04k\
-inds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0b\
-entity-info\x03\0D\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0F\x01k\xc5\0\x01\
-k\xc7\0\x01r\x06\x05events\x06player1\x0aworld-names\x0bother-worlds\x06entity\xc8\
-\0\x05chunk\xc9\0\x04\0\x0bworld-event\x03\0J\x01r\x04\x0afrom-worlds\x0bfrom-re\
-gionw\x03seqw\x07payload4\x04\0\x07message\x03\0L\x01p\x03\x01ps\x01q\x08\x04tex\
-t\x01\xce\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x014\0\x05entry\x01\x05\0\x06\
-player\x011\0\x04flag\0\0\x07strings\x01\xcf\0\0\x04\0\x05value\x03\0P\x01r\x02\x03\
-lowu\x04highu\x04\0\x0bclamp-range\x03\0R\x01q\x03\x04plus\x01u\0\x05times\x01u\0\
-\x05clamp\x01\xd3\0\0\x04\0\x08modifier\x03\0T\x01q\x04\x06prefix\x01\xce\0\0\x06\
-suffix\x01\xce\0\0\x05color\x01s\0\x07replace\x01\xce\0\0\x04\0\x04step\x03\0V\x01\
-q\x08\x05allow\0\0\x06cancel\0\0\x08override\x01\xd1\0\0\x03set\x01\xd1\0\0\x06m\
-odify\x01\xd5\0\0\x03add\x01\xd1\0\0\x06remove\x01\xd1\0\0\x09transform\x01\xd7\0\
-\0\x04\0\x02op\x03\0X\x01r\x02\x05fields\x02op\xd9\0\x04\0\x08decision\x03\0Z\x01\
-q\x1a\x04ping\x01\x01\0\x05login\x01\x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\
-\x07console\x01\x1d\0\x05block\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01%\0\
-\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0drespawn-point\x01\x15\0\x05death\x01\x17\
-\0\x07respawn\x01\x19\0\x06damage\x01\x1b\0\x0deffect-change\x01-\0\x09drop-item\
-\x01\x1f\0\x0bpickup-item\x01\x1f\0\x0cconsume-item\x01\x1f\0\x0bdamage-item\x01\
-!\0\x0bbreak-block\x01'\0\x0bplace-block\x01)\0\x06change\x01#\0\x0ause-bucket\x01\
-+\0\x06ignite\x01+\0\x03act\x01/\0\x06custom\x014\0\x04\0\x04body\x03\0\\\x01r\x03\
-\x02idw\x0aworld-names\x04body\xdd\0\x04\0\x0aevent-item\x03\0^\x01p\xdf\0\x01r\x02\
-\x05events\x05items\xe0\0\x04\0\x05batch\x03\0a\x01p\xd1\0\x01r\x02\x05fields\x06\
-values\xe3\0\x04\0\x0cfield-result\x03\0d\x01p\xe5\0\x01r\x05\x05events\x02idw\x0a\
-world-names\x04body\xdd\0\x06fields\xe6\0\x04\0\x08reaction\x03\0g\x01r\x05\x05e\
-vents\x02idw\x0aworld-names\x07payload4\x06fields\xe6\0\x04\0\x0dapply-request\x03\
-\0i\x01p\xdb\0\x01r\x01\x09decisions\xeb\0\x04\0\x0eitem-decisions\x03\0l\x01p\xed\
-\0\x01r\x02\x05events\x05items\xee\0\x04\0\x0fbatch-decisions\x03\0o\x01ks\x01r\x01\
-\x0cfailed-check\xf1\0\x04\0\x07verdict\x03\0r\x01p9\x01p\xe2\0\x01p\xe8\0\x01k\xea\
-\0\x01p\xcb\0\x01p\xcd\0\x01r\x07\x04tickw\x07queries\xf4\0\x06decide\xf5\0\x05r\
-eact\xf6\0\x05apply\xf7\0\x06events\xf8\0\x08messages\xf9\0\x04\0\x0atick-input\x03\
-\0z\x01p;\x01p\xc1\0\x01p\xf0\0\x01k\xf3\0\x01r\x04\x06writes\xfc\0\x08commands\xfd\
-\0\x07decided\xfe\0\x07verdict\xff\0\x04\0\x0btick-output\x03\0\x80\x01\x01r\x02\
-\x05reads\xcf\0\x09contracts\xcf\0\x04\0\x0crequirements\x03\0\x82\x01\x03\0\x19\
-orewyn:plugin/types@0.4.0\x05R\x04\0@orewyn:plugin/block-plugin-with-all-of-its-\
-exports-removed@0.4.0\x04\0\x0b2\x01\0,block-plugin-with-all-of-its-exports-remo\
-ved\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10\
-wit-bindgen-rust\x060.64.1";
+get\x01\x02atw\x05statey\x07updatesy\0\x08\x04\0\x03set\x01\x09\x01@\x02\x06targ\
+et\x01\x02atw\0\x08\x04\0\x07destroy\x01\x0a\x01j\0\x01s\x01@\x04\x06target\x01\x02\
+atw\x05delayy\x08priorityz\0\x0b\x04\0\x08schedule\x01\x0c\x01@\x04\x06target\x01\
+\x02atw\x02id}\x05param}\0\x0b\x04\0\x05event\x01\x0d\x01@\x04\x06target\x01\x02\
+atw\x05eventz\x04dataz\0\x0b\x04\0\x06effect\x01\x0e\x03\0\x17host:blocks/level@\
+0.2.0\x05\x02\x02\x03\0\0\x0dplayer-handle\x01B\x1b\x02\x03\x02\x01\x03\x04\0\x0d\
+player-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\
+s\x01s\x01@\0\0\x04\x04\0\x03all\x01\x05\x01j\x01\x03\x01s\x01@\x01\x0aworld-nam\
+es\0\x06\x04\0\x06lookup\x01\x07\x01@\x01\x06target\x03\0\x04\x04\0\x02id\x01\x08\
+\x04\0\x04kind\x01\x08\x04\0\x05spawn\x01\x08\x01j\x01w\x01s\x01@\x01\x06target\x03\
+\0\x09\x04\0\x04time\x01\x0a\x04\0\x07weather\x01\x08\x04\0\x0adifficulty\x01\x08\
+\x01@\x02\x06target\x03\x04names\0\x04\x04\0\x04rule\x01\x0b\x04\0\x06border\x01\
+\x08\x01j\x01y\x01s\x01@\x01\x06target\x03\0\x0c\x04\0\x0cplayer-count\x01\x0d\x01\
+@\x01\x06player\x01\0\x06\x04\0\x08world-of\x01\x0e\x03\0\x16host:worlds/read@0.\
+5.0\x05\x04\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\
+\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\x01\x03\x01s\x01@\x05\x0aworld-nam\
+es\x05spawns\x08templates\x09generators\x04seeds\0\x04\x04\0\x06create\x01\x05\x01\
+j\0\x01s\x01@\x01\x06target\x03\0\x06\x04\0\x05reset\x01\x07\x04\0\x06unload\x01\
+\x07\x01@\x02\x06target\x03\x08day-timew\0\x06\x04\0\x08set-time\x01\x08\x01@\x03\
+\x06target\x03\x07weathers\x05ticksy\0\x06\x04\0\x0bset-weather\x01\x09\x01@\x02\
+\x06target\x03\x0adifficultys\0\x06\x04\0\x0eset-difficulty\x01\x0a\x01@\x03\x06\
+target\x03\x04names\x05values\0\x06\x04\0\x08set-rule\x01\x0b\x01@\x02\x06target\
+\x03\x06centers\0\x06\x04\0\x11set-border-center\x01\x0c\x01@\x03\x06target\x03\x04\
+sizes\x05ticksw\0\x06\x04\0\x0fset-border-size\x01\x0d\x01@\x04\x06target\x03\x04\
+harms\x0ewarning-blocksy\x0dwarning-ticksy\0\x06\x04\0\x0fset-border-harm\x01\x0e\
+\x01@\x02\x06target\x03\x08positions\0\x06\x04\0\x09set-spawn\x01\x0f\x01@\x02\x06\
+player\x01\x06target\x03\0\x06\x04\0\x0bmove-player\x01\x10\x01@\x03\x06player\x01\
+\x06target\x03\x08positions\0\x06\x04\0\x0emove-player-to\x01\x11\x01@\x03\x06ta\
+rget\x03\x01xz\x01zz\0\x06\x04\0\x0akeep-chunk\x01\x12\x04\0\x0drelease-chunk\x01\
+\x12\x03\0\x18host:worlds/manage@0.5.0\x05\x05\x01B\x05\x02\x03\x02\x01\x03\x04\0\
+\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\
+\x04send\x01\x03\x03\0\x1ahost:players/message@0.3.0\x05\x06\x01B\x08\x02\x03\x02\
+\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\
+\x04\0\x06vitals\x01\x03\x04\0\x07effects\x01\x03\x01@\x02\x06player\x01\x04name\
+s\0\x02\x04\0\x09attribute\x01\x04\x03\0\x18host:players/state@0.3.0\x05\x07\x01\
+B\x15\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06\
+player\x01\x06vitalss\0\x02\x04\0\x0aset-vitals\x01\x03\x01@\x03\x06player\x01\x04\
+kinds\x06amounts\0\x02\x04\0\x06damage\x01\x04\x01@\x02\x06player\x01\x06pointsy\
+\0\x02\x04\0\x0fgive-experience\x01\x05\x01@\x05\x06player\x01\x06effects\x09amp\
+lifiery\x08durationz\x09particles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\x01@\x02\
+\x06player\x01\x06effects\0\x02\x04\0\x0dremove-effect\x01\x07\x01@\x01\x06playe\
+r\x01\0\x02\x04\0\x0dclear-effects\x01\x08\x01@\x03\x06player\x01\x04names\x05va\
+lues\0\x02\x04\0\x0dset-attribute\x01\x09\x01@\x02\x06player\x01\x04names\0\x02\x04\
+\0\x0freset-attribute\x01\x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\x04\0\x0c\
+set-velocity\x01\x0b\x03\0\x19host:players/change@0.3.0\x05\x08\x01B\x08\x02\x03\
+\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02to\x01\x07\
+payload\x02\0\x03\x04\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\0\x03\x04\
+\0\x0bsend-region\x01\x05\x03\0\x13host:bus/send@0.3.0\x05\x09\x01B\x07\x01j\0\x01\
+s\x01@\x02\x04names\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01\
+j\x01\x7f\x01s\x01@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:sch\
+edule/timers@0.1.0\x05\x0a\x01B\x12\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\
+\x09abilities\x01\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06pl\
+ayer\x01\0\x04\x04\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x04\0\x06riding\x01\
+\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x0eoperator-level\x01\x07\
+\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0apermissions\0\x08\x04\0\x0ehas-perm\
+ission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\x0b\x01B\x16\x02\x03\x02\x01\
+\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06player\x01\x06reason\
+s\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\x08positions\0\x02\x04\0\x08\
+teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\x04\0\x0dset-game-mode\x01\
+\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\x0dset-abilities\x01\x06\x01\
+@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\x07\x01p}\x01@\x03\x06pla\
+yer\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-payload\x01\x09\x01@\x03\x06\
+player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-cookie\x01\x0a\x01@\x03\x06p\
+layer\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\x0b\x01@\x02\x06player\x01\
+\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\x03\0\x19host:clients/mana\
+ge@0.1.0\x05\x0c\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03keys\0\0\x04\0\x03get\x01\x01\
+\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\x02\x01p}\x01j\x01\x03\x01s\
+\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\x04tree\x01\x05\x03\0\x18ho\
+st:settings/read@0.1.0\x05\x0d\x01B\x03\x01j\x01\x7f\x01s\x01@\x04\x04paths\x03k\
+eys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\0\x19host:settings/write@\
+0.1.0\x05\x0e\x01B^\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01\
+j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\x07message\x01\x04\x01@\x02\
+\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-console\x01\x05\x01@\x02\x06ticke\
+ty\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0aaction-bar\x01\x04\x01@\x06\
+\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-iny\x04stayy\x08fade-outy\0\x03\
+\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\x04\0\x0bclear-title\x01\x08\
+\x01@\x06\x06player\x01\x03bary\x04name\x02\x08progressy\x05colors\x07notches}\0\
+\x03\x04\0\x08boss-bar\x01\x09\x01@\x02\x06player\x01\x03bary\0\x03\x04\0\x0frem\
+ove-boss-bar\x01\x0a\x01@\x03\x06player\x01\x05title\x02\x05lines\x02\0\x03\x04\0\
+\x07sidebar\x01\x0b\x01@\x04\x06player\x01\x05title\x02\x05lines\x02\x06scores\x02\
+\0\x03\x04\0\x0escored-sidebar\x01\x0c\x04\0\x0dclear-sidebar\x01\x08\x01@\x06\x06\
+player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05colors\x07memberss\0\x03\x04\0\
+\x04team\x01\x0d\x01@\x09\x06player\x01\x04teams\x06prefix\x02\x06suffix\x02\x05\
+colors\x07memberss\x09name-tagss\x09collisions\x0dsee-invisible\x7f\0\x03\x04\0\x0a\
+ruled-team\x01\x0e\x01@\x02\x06player\x01\x04teams\0\x03\x04\0\x0bremove-team\x01\
+\x0f\x01@\x03\x06player\x01\x05title\x02\x06scoress\0\x03\x04\0\x0abelow-name\x01\
+\x10\x04\0\x10clear-below-name\x01\x08\x01@\x02\x06player\x01\x06scoress\0\x03\x04\
+\0\x0blist-scores\x01\x11\x04\0\x11clear-list-scores\x01\x08\x01@\x03\x06player\x01\
+\x04timew\x05moves\x7f\0\x03\x04\0\x0bplayer-time\x01\x12\x04\0\x11reset-player-\
+time\x01\x08\x01@\x02\x06player\x01\x07weathers\0\x03\x04\0\x0eplayer-weather\x01\
+\x13\x04\0\x14reset-player-weather\x01\x08\x01@\x03\x06player\x01\x06squares\x07\
+warningy\0\x03\x04\0\x0dplayer-border\x01\x14\x04\0\x13reset-player-border\x01\x08\
+\x01@\x04\x06player\x01\x08particles\x02ats\x05county\0\x03\x04\0\x08particle\x01\
+\x15\x01@\x02\x06player\x01\x05batch\x02\0\x03\x04\0\x09particles\x01\x16\x01@\x07\
+\x06player\x01\x05sounds\x08categorys\x02ats\x06volumey\x05pitchy\x04seedx\0\x03\
+\x04\0\x05sound\x01\x17\x01@\x07\x06player\x01\x06source\x01\x05sounds\x08catego\
+rys\x06volumey\x05pitchy\x04seedx\0\x03\x04\0\x0cplayer-sound\x01\x18\x01@\x07\x06\
+player\x01\x03npcy\x05sounds\x08categorys\x06volumey\x05pitchy\x04seedx\0\x03\x04\
+\0\x09npc-sound\x01\x19\x01@\x03\x06player\x01\x05sounds\x08categorys\0\x03\x04\0\
+\x0astop-sound\x01\x1a\x01@\x03\x06viewer\x01\x06player\x01\x06unlist\x7f\0\x03\x04\
+\0\x0bhide-player\x01\x1b\x01@\x02\x06viewer\x01\x06player\x01\0\x03\x04\0\x0bsh\
+ow-player\x01\x1c\x01@\x02\x06player\x01\x06unlist\x7f\0\x03\x04\0\x14hide-playe\
+r-from-all\x01\x1d\x04\0\x12show-player-to-all\x01\x08\x01@\x03\x06player\x01\x06\
+header\x02\x06footer\x02\0\x03\x04\0\x0atab-header\x01\x1e\x01@\x02\x06header\x02\
+\x06footer\x02\0\x03\x04\0\x0etab-header-all\x01\x1f\x01@\x02\x06player\x01\x05e\
+ntry\x02\0\x03\x04\0\x09tab-entry\x01\x20\x01@\x03\x06viewer\x01\x06player\x01\x05\
+entry\x02\0\x03\x04\0\x0dtab-entry-for\x01!\x01@\x02\x06player\x01\x05linkss\0\x03\
+\x04\0\x0cserver-links\x01\"\x04\0\x12clear-server-links\x01\x08\x01@\x01\x05lin\
+kss\0\x03\x04\0\x19server-links-for-everyone\x01#\x01@\0\0\x03\x04\0\x1fclear-se\
+rver-links-for-everyone\x01$\x01@\x02\x06player\x01\x06blocks\x02\0\x03\x04\0\x0b\
+fake-blocks\x01%\x01@\x04\x06player\x01\x02at\x02\x05front\x02\x04back\x02\0\x03\
+\x04\0\x09fake-sign\x01&\x01@\x02\x06player\x01\x09positions\x02\0\x03\x04\0\x11\
+clear-fake-blocks\x01'\x04\0\x15clear-all-fake-blocks\x01\x08\x01@\x03\x06player\
+\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblock-crack\x01(\x01@\x03\x06viewer\x01\x06\
+player\x01\x05colors\0\x03\x04\0\x0eoutline-player\x01)\x04\0\x14clear-player-ou\
+tline\x01\x1c\x01@\x02\x06player\x01\x05colors\0\x03\x04\0\x16outline-player-for\
+-all\x01*\x04\0\x1cclear-player-outline-for-all\x01\x08\x03\0\x18host:display/wr\
+ite@0.1.0\x05\x0f\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
+p}\x01j\0\x01s\x01@\x03\x06player\x01\x06dialogy\x0adefinition\x02\0\x03\x04\0\x04\
+show\x01\x04\x01@\x02\x06player\x01\x06dialogy\0\x03\x04\0\x05close\x01\x05\x01@\
+\x02\x06player\x01\x05pages\x02\0\x03\x04\0\x09open-book\x01\x06\x01@\x03\x06pla\
+yer\x01\x06editory\x05lines\x02\0\x03\x04\0\x10open-sign-editor\x01\x07\x03\0\x18\
+host:dialogs/write@0.2.0\x05\x10\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-ha\
+ndle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06player\x01\x04pack}\x03urls\x04sha1s\x08\
+required\x7f\x06prompt\x02\0\x03\x04\0\x05offer\x01\x04\x01@\x02\x06player\x01\x04\
+pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\x1fhost:resource-packs/write@0.1.0\x05\
+\x11\x01B\x11\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01\
+s\x01@\x05\x06player\x01\x04menuy\x04rows}\x05title\x02\x05items\x02\0\x03\x04\0\
+\x04open\x01\x04\x01@\x05\x06player\x01\x04menuy\x06screens\x05title\x02\x05item\
+s\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01@\x06\x06player\x01\x04menuy\x06scre\
+ens\x05title\x02\x05items\x02\x0aopen-slots\x02\0\x03\x04\0\x0fopen-with-slots\x01\
+\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\x04menuy\0\x07\x04\0\x0aslot-items\
+\x01\x08\x01@\x02\x06player\x01\x07stations\0\x03\x04\0\x0copen-station\x01\x09\x01\
+@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05close\x01\x0a\x03\0\x16host:menus/wr\
+ite@0.2.0\x05\x12\x01B\x0d\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\
+\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\x01\x04\x01s\x01@\x01\
+\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01j\x01}\x01s\x01@\x01\x06player\x01\
+\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
+\0\x09container\x01\x09\x03\0\x19host:inventory/read@0.1.0\x05\x13\x01B\x13\x02\x03\
+\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-h\
+andle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x05items\x04\0\x05\x04\0\
+\x03set\x01\x06\x04\0\x04give\x01\x06\x01@\x03\x06player\x01\x04items\x05county\0\
+\x05\x04\0\x04take\x01\x07\x01@\x01\x06player\x01\0\x05\x04\0\x05clear\x01\x08\x01\
+@\x02\x06player\x01\x04slot}\0\x05\x04\0\x06select\x01\x09\x01@\x05\x06target\x03\
+\x01xz\x01yz\x01zz\x05items\x04\0\x05\x04\0\x0dset-container\x01\x0a\x01@\x04\x06\
+target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fclear-container\x01\x0b\x03\0\x1ahos\
+t:inventory/write@0.1.0\x05\x14\x01B\"\x02\x03\x02\x01\x03\x04\0\x0dplayer-handl\
+e\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x06\
+\x06target\x03\x03npcy\x04names\x04poses\x04skins\x0askin-parts}\0\x04\x04\0\x05\
+spawn\x01\x05\x01@\x02\x06target\x03\x03npcy\0\x04\x04\0\x06remove\x01\x06\x01p}\
+\x01@\x03\x06target\x03\x03npcy\x05items\x07\0\x04\x04\0\x05equip\x01\x08\x01@\x04\
+\x06target\x03\x03npcy\x04kinds\x04data\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\
+\x06target\x03\x03npcy\x05shown\x7f\0\x04\x04\0\x0aname-shown\x01\x0a\x01@\x03\x06\
+target\x03\x03npcy\x02on\x7f\0\x04\x04\0\x0bviewer-skin\x01\x0b\x01@\x03\x06targ\
+et\x03\x03npcy\x09animations\0\x04\x04\0\x07animate\x01\x0c\x01@\x04\x06target\x03\
+\x03npcy\x06viewer\x01\x06angless\0\x04\x04\0\x04turn\x01\x0d\x01@\x03\x06target\
+\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x0e\x04\0\x04show\x01\x0e\x01\
+@\x02\x06target\x03\x06numbery\0\x04\x04\0\x0dhide-from-all\x01\x0f\x04\0\x0bsho\
+w-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\
+\x04\0\x07outline\x01\x10\x04\0\x0dclear-outline\x01\x0e\x01@\x03\x06target\x03\x06\
+numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x11\x04\0\x15clear-outline-\
+for-all\x01\x0f\x03\0\x15host:npcs/write@0.1.0\x05\x15\x01B\x0b\x02\x03\x02\x01\x01\
+\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\
+\x02\x04\0\x06entity\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\
+\x04\0\x08entities\x01\x06\x01@\x03\x06target\x01\x06numbery\x09components\0\x05\
+\x04\0\x09component\x01\x07\x03\0\x18host:entities/read@0.1.0\x05\x16\x01B%\x02\x03\
+\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-h\
+andle\x03\0\x02\x01j\0\x01s\x01@\x04\x06target\x03\x06numbery\x04kinds\x04poses\0\
+\x04\x04\0\x05spawn\x01\x05\x01p}\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x08en\
+tities\x06\0\x04\x04\0\x07restore\x01\x07\x01@\x06\x06target\x03\x01xz\x01yz\x01\
+zz\x08entities\x06\x03tagy\0\x04\x04\0\x0erestore-tagged\x01\x08\x01@\x02\x06tar\
+get\x03\x03tagy\0\x04\x04\0\x0fremove-restored\x01\x09\x01@\x03\x06target\x03\x06\
+numbery\x04poses\0\x04\x04\0\x08teleport\x01\x0a\x01@\x03\x06target\x03\x06numbe\
+ry\x04data\x06\0\x04\x04\0\x08describe\x01\x0b\x01@\x02\x06target\x03\x06drives\x06\
+\0\x04\x04\0\x05drive\x01\x0c\x01@\x02\x06target\x03\x06numbery\0\x04\x04\0\x06r\
+emove\x01\x0d\x01@\x04\x06target\x03\x06numbery\x09components\x04data\x06\0\x04\x04\
+\0\x06attach\x01\x0e\x01@\x03\x06target\x03\x06numbery\x09components\0\x04\x04\0\
+\x06detach\x01\x0f\x01@\x03\x06target\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04\
+hide\x01\x10\x04\0\x04show\x01\x10\x04\0\x0dhide-from-all\x01\x0d\x04\0\x0bshow-\
+to-all\x01\x0d\x01@\x04\x06target\x03\x06numbery\x06viewer\x01\x05colors\0\x04\x04\
+\0\x07outline\x01\x11\x04\0\x0dclear-outline\x01\x10\x01@\x03\x06target\x03\x06n\
+umbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x12\x04\0\x15clear-outline-f\
+or-all\x01\x0d\x03\0\x19host:entities/write@0.1.0\x05\x17\x01B\x19\x02\x03\x02\x01\
+\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\
+\x08state-id\x01\x03\x01j\x01s\x01s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\
+\x01\x05\x01p}\x01j\x01\x06\x01s\x01@\x02\x06target\x01\x09positions\x06\0\x07\x04\
+\0\x06blocks\x01\x08\x01@\x05\x06target\x01\x01xz\x01yz\x01zz\x05knownw\0\x07\x04\
+\0\x07section\x01\x09\x04\0\x06biomes\x01\x08\x01@\x03\x06target\x01\x04kind}\x07\
+columns\x06\0\x07\x04\0\x06height\x01\x0a\x01@\x02\x06target\x01\x05moves\x06\0\x07\
+\x04\0\x07collide\x01\x0b\x04\0\x05light\x01\x08\x01@\x02\x06target\x01\x07colum\
+ns\x06\0\x07\x04\0\x0eblock-entities\x01\x0c\x01j\x01w\x01s\x01@\x02\x06target\x01\
+\x07columns\x06\0\x0d\x04\0\x05fetch\x01\x0e\x03\0\x16host:blocks/read@0.2.0\x05\
+\x18\x01B\x12\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01\
+s\x01@\x03\x06target\x01\x06blocks\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\
+\x01@\x02\x06target\x01\x08entities\x02\0\x03\x04\0\x12set-block-entities\x01\x05\
+\x01@\0\0\x03\x04\0\x04wake\x01\x06\x01@\x05\x06target\x01\x02ats\x05powery\x04f\
+ire\x7f\x06breaks\x7f\0\x03\x04\0\x07explode\x01\x07\x01@\x03\x06target\x01\x02a\
+ts\x08harmless\x7f\0\x03\x04\0\x10strike-lightning\x01\x08\x01@\x04\x06target\x01\
+\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbreak-naturally\x01\x09\x04\0\x09bone-meal\x01\
+\x09\x04\0\x09grow-tree\x01\x09\x03\0\x17host:blocks/write@0.2.0\x05\x19\x01B\x0a\
+\x01j\x01s\x01s\x01@\x01\x05tables\0\0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\
+\x02\x05tables\x04jsons\0\x02\x04\0\x03set\x01\x03\x01@\x03\x05tables\x04names\x04\
+jsons\0\x02\x04\0\x08add-pool\x01\x04\x01@\x02\x05tables\x04seedx\0\0\x04\0\x04r\
+oll\x01\x05\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\
+\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06r\
+emove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x03\x01j\0\x01s\x01@\
+\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@\
+0.1.0\x05\x1c\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
+s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
+z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
+\0\x18host:progress/read@0.1.0\x05\x1d\x01B\x0c\x02\x03\x02\x01\x03\x04\0\x0dpla\
+yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
+\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
+keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
+nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\
+\x04icons\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progres\
+s/write@0.1.0\x05\x1e\x01B\x0f\x01j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05bl\
+ock\x01\x01\x01@\x01\x04names\0\0\x04\0\x04item\x01\x02\x01@\x02\x08registrys\x03\
+tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06\
+members\0\x04\x04\0\x06tagged\x01\x05\x01@\x02\x04items\x05statey\0\x04\x04\0\x0c\
+correct-tool\x01\x06\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x07\
+\x04\0\x0dwith-property\x01\x08\x03\0\x18host:registry/read@0.1.0\x05\x1f\x01B\x0a\
+\x01j\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01\
+@\x01\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04p\
+aths\x06offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1\
+.0\x05\x20\x01B\x09\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\
+\x01\x02\x01s\x01@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\
+\0\x01s\x01@\x04\x06target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-he\
+ights\x01\x06\x03\0\x1ahost:old-chunks/read@0.1.0\x05!\x01B\x05\x02\x03\x02\x01\x01\
+\x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-na\
+mes\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@\
+0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01\x01\
+\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\x02\x04\0\x06cr\
+eate\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01\
+@\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\
+\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05#\x01B\x03\x01j\
+\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost:\
+saved-worlds/delete@0.1.0\x05$\x01B\x0d\x02\x03\x02\x01\x01\x04\0\x0cworld-handl\
+e\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\x01\
+p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-stored\
+-blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\x04\
+\0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0dex\
+port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05%\x01B\x04\x01p}\x01j\x01\
+w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:databas\
+e/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01\
+p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06radius\
+y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05'\x01B\x06\
+\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
+\x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host:paths/qu\
+ery@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05sense\x01\x04\x03\
+\0\x18host:sensors/query@0.1.0\x05)\x01B\x06\x02\x03\x02\x01\x01\x04\0\x0cworld-\
+handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04rays\x02\0\x03\x04\
+\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05*\x01B\x06\x02\x03\x02\x01\
+\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x04\
+view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05+\x01\
+B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05input\0\0\x01\x04\0\x05start\x01\x02\x03\0\
+\x13host:jobs/run@0.1.0\x05,\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
+\x08functions\x04args\0\0\x01\x04\0\x04call\x01\x02\x03\0\x1bhost:cluster/servic\
+es@0.1.0\x05-\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
+\x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uuid\x01\x02\x03\0\x1ahost:profiles/looku\
+p@0.1.0\x05.\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
+\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05/\x01B\x04\x01p}\x01\
+j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x04send\x01\x02\x03\0\x14host:http\
+/send@0.1.0\x050\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
+\x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecr\
+aft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\
+\x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\
+\x04\0\x0fplugin-versions\x01\x03\x04\0\x0dinstance-name\x01\x03\x03\0\x18host:i\
+nstance/read@0.1.0\x051\x01B\x10\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\
+\0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06target\x01\0\x03\x04\0\x05world\x01\x04\x01\
+@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x05\x01@\x04\x06target\x01\
+\x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x06\x01@\x01\x04uuids\0\x03\x04\0\x06\
+player\x01\x07\x01@\x03\x06target\x01\x06plugins\x06numbery\0\x03\x04\0\x06entit\
+y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\0\
+\x14host:data/read@0.1.0\x052\x01B\x10\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\
+\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x03keys\x05entry\x02\0\x03\x04\
+\0\x09set-world\x01\x04\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\
+\x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\
+\x05entry\x02\0\x03\x04\0\x09set-block\x01\x06\x01@\x03\x04uuids\x03keys\x05entr\
+y\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\x06target\x01\x06plugins\x06num\
+bery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-entity\x01\x08\x01@\x04\x06target\x01\
+\x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0eset-any-entity\x01\x09\x03\0\x15ho\
+st:data/write@0.1.0\x053\x01B\x05\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04keyss\0\x02\x04\0\x03get\x01\x03\x03\
+\0\x1chost:placeholders/read@0.1.0\x054\x01B\x07\x02\x03\x02\x01\x03\x04\0\x0dpl\
+ayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\
+\0\x03set\x01\x03\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x05clear\x01\x04\x03\
+\0\x1dhost:placeholders/write@0.1.0\x055\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
+\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x056\x01B\x0b\
+\x01p}\x01j\0\x01s\x01@\x03\x05level}\x07messages\x0aattributes\0\0\x01\x04\0\x03\
+log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\x04\0\x07measure\x01\x03\x01j\x01y\x01\
+s\x01@\x02\x04names\x0aattributes\0\0\x04\x04\0\x09open-span\x01\x05\x01@\x03\x04\
+spany\x05errors\x0aattributes\0\0\x01\x04\0\x0aclose-span\x01\x06\x03\0\x1ahost:\
+telemetry/write@0.1.0\x057\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
+lor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids\x04\
+\0\x0csample-entry\x03\0\x05\x01p\x04\x01p\x06\x01r\x07\x04motd\x07\x0cversion-n\
+ames\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bstatu\
+s-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06\
+onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/p\
+ing@0.4.0\x058\x01B\xbe\x01\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01\
+p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\
+\x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06online\
+y\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\
+\x04uuids\x04names\x04\0\x0cjoin-request\x03\0\x08\x01r\x03\x01xu\x01yu\x01zu\x04\
+\0\x08position\x03\0\x0a\x01r\x02\x03yawv\x05pitchv\x04\0\x08rotation\x03\0\x0c\x01\
+k\x0b\x01k\x0d\x01r\x04\x08position\x0e\x08rotation\x0f\x09on-ground\x7f\x14hori\
+zontal-collision\x7f\x04\0\x08movement\x03\0\x10\x01r\x04\x04kinds\x04uuids\x08p\
+osition\x0b\x08steering\x7f\x04\0\x04ride\x03\0\x12\x01r\x04\x07vehicle\x13\x02t\
+o\x0b\x08rotation\x0d\x09on-ground\x7f\x04\0\x0cvehicle-move\x03\0\x14\x01m\x08\x05\
+sneak\x09submerged\x06thrown\x08teleport\x0cvehicle-gone\x05death\x09spectator\x0c\
+world-change\x04\0\x0fdismount-reason\x03\0\x16\x01r\x02\x07vehicle\x13\x06reaso\
+n\x17\x04\0\x08dismount\x03\0\x18\x01m\x02\x04main\x03off\x04\0\x04hand\x03\0\x1a\
+\x01m\x06\x04down\x02up\x05north\x05south\x04west\x04east\x04\0\x0ablock-face\x03\
+\0\x1c\x01m\x03\x05start\x05abort\x06finish\x04\0\x09dig-stage\x03\0\x1e\x01r\x03\
+\x01xz\x01yz\x01zz\x04\0\x0eblock-position\x03\0\x20\x01r\x03\x05stage\x1f\x05bl\
+ock!\x04face\x1d\x04\0\x03dig\x03\0\"\x01r\x05\x04hand\x1b\x05block!\x04face\x1d\
+\x06cursor\x0b\x06inside\x7f\x04\0\x0cuse-on-block\x03\0$\x01r\x02\x04hand\x1b\x08\
+rotation\x0d\x04\0\x08use-item\x03\0&\x01r\x02\x07channels\x04data\x02\x04\0\x07\
+payload\x03\0(\x01r\x05\x06plugins\x04menuy\x04slot}\x06button}\x05shift\x7f\x04\
+\0\x0amenu-click\x03\0*\x01r\x03\x06plugins\x04menuy\x04texts\x04\0\x09menu-text\
+\x03\0,\x01r\x02\x06plugins\x04menuy\x04\0\x0bmenu-closed\x03\0.\x01q\x03\x04tex\
+t\x01s\0\x04flag\x01\x7f\0\x06number\x01v\0\x04\0\x0cdialog-value\x03\00\x01o\x02\
+s1\x01p2\x01r\x04\x06plugins\x06dialogy\x06button}\x06values3\x04\0\x0ddialog-an\
+swer\x03\04\x01ps\x01r\x03\x06plugins\x06editory\x05lines6\x04\0\x0bsign-answer\x03\
+\07\x01r\x03\x06plugins\x02idy\x04datas\x04\0\x0dmessage-click\x03\09\x01ks\x01k\
+!\x01r\x03\x02ids\x07payload;\x04sign<\x04\0\x0ccustom-click\x03\0=\x01m\x08\x06\
+loaded\x08declined\x0ffailed-download\x08accepted\x0adownloaded\x0binvalid-url\x0d\
+failed-reload\x09discarded\x04\0\x0apack-state\x03\0?\x01r\x03\x06plugins\x04pac\
+k}\x05state\xc0\0\x04\0\x0dresource-pack\x03\0A\x01m\x07\x06pickup\x0aquick-move\
+\x04swap\x05clone\x05throw\x0bquick-craft\x0apickup-all\x04\0\x0aclick-mode\x03\0\
+C\x01r\x05\x06windowz\x05block<\x04slot|\x06button~\x04mode\xc4\0\x04\0\x0fconta\
+iner-click\x03\0E\x01r\x02\x06windowz\x05block!\x04\0\x10opened-container\x03\0G\
+\x01r\x05\x06windowz\x05block<\x04items\x05count}\x03all\x7f\x04\0\x0fcontainer-\
+craft\x03\0I\x01p|\x01r\x03\x06windowz\x05block<\x05slots\xcb\0\x04\0\x0econtain\
+er-drag\x03\0L\x01o\x03uuu\x01k\x01\x01r\x04\x04uuids\x04kinds\x08position\xce\0\
+\x06player\xcf\0\x04\0\x0ecommand-entity\x03\0P\x01r\x03\x04uuids\x04names\x06pl\
+ayer\xcf\0\x04\0\x0fcommand-profile\x03\0R\x01p\x01\x01p\xd1\0\x01q\x0a\x04text\x01\
+s\0\x03int\x01z\0\x04flag\x01\x7f\0\x07players\x01\xd4\0\0\x08position\x01\xce\0\
+\0\x07decimal\x01u\0\x08duration\x01y\0\x08entities\x01\xd5\0\0\x07profile\x01\xd3\
+\0\0\x06absent\0\0\x04\0\x0dcommand-value\x03\0V\x01r\x05\x06tickety\x04lines\x07\
+patterns\x08arguments\x05typeds\x04\0\x0fcommand-suggest\x03\0X\x01p\xd7\0\x01r\x02\
+\x07patterns\x04args\xda\0\x04\0\x0ccommand-call\x03\0[\x01k\xdc\0\x01r\x03\x04l\
+ines\x04call\xdd\0\x04sign<\x04\0\x0dcommand-event\x03\0^\x01r\x03\x06player\x01\
+\x04items\x05count}\x04\0\x0citem-request\x03\0`\x01m\x02\x03add\x06remove\x04\0\
+\x0deffect-action\x03\0b\x01r\x06\x06player\x01\x06effects\x06action\xe3\0\x09am\
+plifier}\x08durationz\x09particles\x7f\x04\0\x0eeffect-request\x03\0d\x01r\x04\x06\
+player\x01\x04items\x06damagey\x06breaks\x7f\x04\0\x13item-damage-request\x03\0f\
+\x01r\x03\x05block!\x04fromy\x02toy\x04\0\x0cblock-update\x03\0h\x01r\x02\x04ite\
+ms\x05county\x04\0\x0ablock-drop\x03\0j\x01p\xe9\0\x01p\xeb\0\x01r\x06\x06player\
+\x01\x05block!\x07updates\xec\0\x04tool;\x05drops\xed\0\x0aexperiencey\x04\0\x0d\
+break-request\x03\0n\x01r\x04\x06player\x01\x07against!\x07updates\xec\0\x04item\
+s\x04\0\x0dplace-request\x03\0p\x01r\x06\x04kinds\x06plugins\x06numbery\x09uuid-\
+highw\x08uuid-loww\x08position\x0b\x04\0\x0dtarget-entity\x03\0r\x01q\x02\x06pla\
+yer\x01\x01\0\x06entity\x01\xf3\0\0\x04\0\x0ahit-target\x03\0t\x01r\x02\x06targe\
+t\xf5\0\x04hand\x1b\x04\0\x0aentity-use\x03\0v\x01r\x04\x06player\x01\x05block!\x07\
+updates\xec\0\x04items\x04\0\x0buse-request\x03\0x\x01ky\x01r\x0e\x05movesy\x07a\
+ctionsy\x07screensy\x04chaty\x07repliesy\x05othery\x05bytesy\x05bursty\x0bstale-\
+movesy\x0funasked-repliesy\x07invalidy\x0bbudget-usedy\x0dround-trip-ms\xfa\0\x0a\
+waiting-msy\x04\0\x11connection-health\x03\0{\x01q\x1d\x08movement\x01\x11\0\x0c\
+vehicle-move\x01\x15\0\x04pong\x01z\0\x0aconnection\x01\xfc\0\0\x05swing\0\0\x06\
+attack\x01\xf5\0\0\x0finteract-entity\x01\xf7\0\0\x03dig\x01#\0\x0cuse-on-block\x01\
+%\0\x08use-item\x01'\0\x09held-slot\x01}\0\x07payload\x01)\0\x0amenu-click\x01+\0\
+\x09menu-text\x01-\0\x0bmenu-closed\x01/\0\x0ddialog-answer\x015\0\x0dmessage-cl\
+ick\x01:\0\x0dresource-pack\x01\xc2\0\0\x0ccustom-click\x01>\0\x04chat\x01s\0\x07\
+command\x01\xdf\0\0\x0fcommand-suggest\x01\xd9\0\0\x0fcontainer-click\x01\xc6\0\0\
+\x0econtainer-open\x01!\0\x0fcontainer-craft\x01\xca\0\0\x0econtainer-drag\x01\xcd\
+\0\0\x0fcontainer-close\x01\xc8\0\0\x0aswap-hands\0\0\x0bsign-answer\x018\0\x04\0\
+\x0dclient-action\x03\0}\x01m\x04\x08survival\x08creative\x09adventure\x09specta\
+tor\x04\0\x0egame-mode-kind\x03\0\x7f\x01m\x04\x07command\x06plugin\x0bender-pea\
+rl\x0espectator-menu\x04\0\x0eteleport-cause\x03\0\x81\x01\x01r\x04\x05worlds\x08\
+position\x0b\x08rotation\x0d\x05cause\x82\x01\x04\0\x0fteleport-change\x03\0\x83\
+\x01\x01m\x03\x07command\x06plugin\x05world\x04\0\x0fgame-mode-cause\x03\0\x85\x01\
+\x01r\x03\x04from\x80\x01\x02to\x80\x01\x05cause\x86\x01\x04\0\x10game-mode-chan\
+ge\x03\0\x87\x01\x01r\x02\x08velocity\xce\0\x04adds\x7f\x04\0\x0bplayer-push\x03\
+\0\x89\x01\x01q\x0b\x05sneak\x01\x7f\0\x06sprint\x01\x7f\0\x05glide\x01\x7f\0\x06\
+flight\x01\x7f\0\x04jump\0\0\x05mount\x01\x13\0\x08dismount\x01\x19\0\x08setting\
+s\0\0\x04push\x01\x8a\x01\0\x08teleport\x01\x84\x01\0\x09game-mode\x01\x88\x01\0\
+\x04\0\x0dplayer-change\x03\0\x8b\x01\x01r\x02\x06player\x01\x06change\x8c\x01\x04\
+\0\x0echange-request\x03\0\x8d\x01\x01r\x03\x04from!\x02to!\x05statey\x04\0\x0cb\
+lock-change\x03\0\x8f\x01\x01m\x04\x07weather\x0achanneling\x07command\x04trap\x04\
+\0\x0flightning-cause\x03\0\x91\x01\x01r\x02\x08position!\x05cause\x92\x01\x04\0\
+\x10lightning-strike\x03\0\x93\x01\x01m\x02\x06nether\x03end\x04\0\x0bportal-kin\
+d\x03\0\x95\x01\x01r\x04\x06player\x01\x06portal\x96\x01\x05block!\x02tos\x04\0\x0d\
+portal-travel\x03\0\x97\x01\x01r\x02\x06player\x01\x03bed!\x04\0\x0dsleep-reques\
+t\x03\0\x99\x01\x01m\x05\x05asked\x03day\x04hurt\x05moved\x08bed-gone\x04\0\x0bw\
+ake-reason\x03\0\x9b\x01\x01r\x03\x06player\x01\x03bed!\x06reason\x9c\x01\x04\0\x0c\
+wake-request\x03\0\x9d\x01\x01r\x02\x06player\x01\x05block!\x04\0\x15respawn-poi\
+nt-request\x03\0\x9f\x01\x01r\x03\x06player\x01\x06killer\xcf\0\x04kinds\x04\0\x0d\
+death-request\x03\0\xa1\x01\x01r\x02\x06player\x01\x02tos\x04\0\x0frespawn-reque\
+st\x03\0\xa3\x01\x01r\x0a\x06player\x01\x08attacker\xcf\0\x04kinds\x06damagex\x05\
+armorx\x09toughnessx\x13armor-effectivenessx\x0aresistancex\x0aprotectionx\x0aab\
+sorptionx\x04\0\x0edamage-request\x03\0\xa5\x01\x01r\x02\x07consoley\x07command\xdf\
+\0\x04\0\x0fconsole-command\x03\0\xa7\x01\x01r\x04\x04item;\x05block;\x05point\x0e\
+\x0bafter-click\x7f\x04\0\x0bclick-facts\x03\0\xa9\x01\x01r\x03\x06player\x01\x05\
+block!\x04types\x04\0\x08step-act\x03\0\xab\x01\x01r\x04\x06player\x01\x05block!\
+\x05front\x7f\x05lines6\x04\0\x08sign-act\x03\0\xad\x01\x01r\x04\x06player\x01\x04\
+slot}\x05pages6\x05title;\x04\0\x08book-act\x03\0\xaf\x01\x01r\x03\x06player\x01\
+\x05block!\x04items\x04\0\x0blectern-act\x03\0\xb1\x01\x01r\x06\x06player\x01\x05\
+block!\x04items\x06button}\x05levely\x04costy\x04\0\x0benchant-act\x03\0\xb3\x01\
+\x01m\x05\x03orb\x0badvancement\x06plugin\x0aenchanting\x05anvil\x04\0\x10experi\
+ence-cause\x03\0\xb5\x01\x01r\x04\x06player\x01\x06amountx\x06levels\x7f\x05caus\
+e\xb6\x01\x04\0\x0eexperience-act\x03\0\xb7\x01\x01q\x06\x0dstep-on-block\x01\xac\
+\x01\0\x09edit-sign\x01\xae\x01\0\x09edit-book\x01\xb0\x01\0\x11take-lectern-boo\
+k\x01\xb2\x01\0\x0cenchant-item\x01\xb4\x01\0\x0aexperience\x01\xb8\x01\0\x04\0\x0a\
+player-act\x03\0\xb9\x01\x01k\xaa\x01\x01r\x05\x06player\x01\x03seqw\x07arrival\xfa\
+\0\x06action\xfe\0\x05click\xbb\x01\x04\0\x0cclient-event\x03\0\xbc\x01\x03\0\x1a\
+orewyn:player/events@0.1.0\x059\x02\x03\06\x0cping-request\x02\x03\06\x04span\x02\
+\x03\06\x0csample-entry\x02\x03\07\x0dlogin-request\x02\x03\07\x0cjoin-request\x02\
+\x03\07\x0cclient-event\x02\x03\07\x0cblock-change\x02\x03\07\x0dportal-travel\x02\
+\x03\07\x0dsleep-request\x02\x03\07\x0cwake-request\x02\x03\07\x15respawn-point-\
+request\x02\x03\07\x0ddeath-request\x02\x03\07\x0frespawn-request\x02\x03\07\x0e\
+damage-request\x02\x03\07\x0fconsole-command\x02\x03\07\x0citem-request\x02\x03\0\
+7\x13item-damage-request\x02\x03\07\x0echange-request\x02\x03\07\x10lightning-st\
+rike\x02\x03\07\x0dbreak-request\x02\x03\07\x0dplace-request\x02\x03\07\x0buse-r\
+equest\x02\x03\07\x0eeffect-request\x02\x03\07\x0aplayer-act\x01B\x84\x01\x02\x03\
+\x02\x01:\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x01;\x04\0\x04span\x03\0\x02\
+\x02\x03\x02\x01<\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01=\x04\0\x0dlogi\
+n-request\x03\0\x06\x02\x03\x02\x01>\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\
+\x01?\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01@\x04\0\x0cblock-change\x03\
+\0\x0c\x02\x03\x02\x01A\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01B\x04\0\x0d\
+sleep-request\x03\0\x10\x02\x03\x02\x01C\x04\0\x0cwake-request\x03\0\x12\x02\x03\
+\x02\x01D\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01E\x04\0\x0ddea\
+th-request\x03\0\x16\x02\x03\x02\x01F\x04\0\x0frespawn-request\x03\0\x18\x02\x03\
+\x02\x01G\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01H\x04\0\x0fconsole-co\
+mmand\x03\0\x1c\x02\x03\x02\x01I\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01\
+J\x04\0\x13item-damage-request\x03\0\x20\x02\x03\x02\x01K\x04\0\x0echange-reques\
+t\x03\0\"\x02\x03\x02\x01L\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01M\x04\
+\0\x0dbreak-request\x03\0&\x02\x03\x02\x01N\x04\0\x0dplace-request\x03\0(\x02\x03\
+\x02\x01O\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01P\x04\0\x0eeffect-request\x03\
+\0,\x02\x03\x02\x01Q\x04\0\x0aplayer-act\x03\0.\x02\x03\x02\x01\x03\x04\0\x0dpla\
+yer-handle\x03\00\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\02\x01p}\x01r\x03\
+\x09components\x04data4\x09unchanged\x7f\x04\0\x06column\x03\05\x01p6\x01r\x05\x05\
+querys\x04rowsy\x07handles4\x11handles-unchanged\x7f\x07columns7\x04\0\x0cquery-\
+result\x03\08\x01r\x03\x05querys\x09components\x04data4\x04\0\x0cwrite-column\x03\
+\0:\x01r\x02\x05level}\x07messages\x04\0\x08log-line\x03\0<\x01r\x02\x05events\x07\
+payload4\x04\0\x0braise-event\x03\0>\x01q\x02\x03log\x01=\0\x05raise\x01?\0\x04\0\
+\x07command\x03\0@\x01r\x04\x05scopes\x0aworld-names\x0cworld-handle3\x0aregion-\
+keyw\x04\0\x0dscope-context\x03\0B\x01r\x08\x04kinds\x06plugins\x06numbery\x09uu\
+id-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0bentity-info\x03\0D\x01r\x02\x01\
+xz\x01zz\x04\0\x0achunk-info\x03\0F\x01k\xc5\0\x01k\xc7\0\x01r\x06\x05events\x06\
+player1\x0aworld-names\x0bother-worlds\x06entity\xc8\0\x05chunk\xc9\0\x04\0\x0bw\
+orld-event\x03\0J\x01r\x04\x0afrom-worlds\x0bfrom-regionw\x03seqw\x07payload4\x04\
+\0\x07message\x03\0L\x01p\x03\x01ps\x01q\x08\x04text\x01\xce\0\0\x03str\x01s\0\x03\
+int\x01x\0\x05bytes\x014\0\x05entry\x01\x05\0\x06player\x011\0\x04flag\0\0\x07st\
+rings\x01\xcf\0\0\x04\0\x05value\x03\0P\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp\
+-range\x03\0R\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xd3\0\0\x04\0\
+\x08modifier\x03\0T\x01q\x04\x06prefix\x01\xce\0\0\x06suffix\x01\xce\0\0\x05colo\
+r\x01s\0\x07replace\x01\xce\0\0\x04\0\x04step\x03\0V\x01q\x08\x05allow\0\0\x06ca\
+ncel\0\0\x08override\x01\xd1\0\0\x03set\x01\xd1\0\0\x06modify\x01\xd5\0\0\x03add\
+\x01\xd1\0\0\x06remove\x01\xd1\0\0\x09transform\x01\xd7\0\0\x04\0\x02op\x03\0X\x01\
+r\x02\x05fields\x02op\xd9\0\x04\0\x08decision\x03\0Z\x01q\x1a\x04ping\x01\x01\0\x05\
+login\x01\x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\x07console\x01\x1d\0\x05bl\
+ock\x01\x0d\0\x06portal\x01\x0f\0\x09lightning\x01%\0\x05sleep\x01\x11\0\x04wake\
+\x01\x13\0\x0drespawn-point\x01\x15\0\x05death\x01\x17\0\x07respawn\x01\x19\0\x06\
+damage\x01\x1b\0\x0deffect-change\x01-\0\x09drop-item\x01\x1f\0\x0bpickup-item\x01\
+\x1f\0\x0cconsume-item\x01\x1f\0\x0bdamage-item\x01!\0\x0bbreak-block\x01'\0\x0b\
+place-block\x01)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x03act\
+\x01/\0\x06custom\x014\0\x04\0\x04body\x03\0\\\x01r\x03\x02idw\x0aworld-names\x04\
+body\xdd\0\x04\0\x0aevent-item\x03\0^\x01p\xdf\0\x01r\x02\x05events\x05items\xe0\
+\0\x04\0\x05batch\x03\0a\x01p\xd1\0\x01r\x02\x05fields\x06values\xe3\0\x04\0\x0c\
+field-result\x03\0d\x01p\xe5\0\x01r\x05\x05events\x02idw\x0aworld-names\x04body\xdd\
+\0\x06fields\xe6\0\x04\0\x08reaction\x03\0g\x01r\x05\x05events\x02idw\x0aworld-n\
+ames\x07payload4\x06fields\xe6\0\x04\0\x0dapply-request\x03\0i\x01p\xdb\0\x01r\x01\
+\x09decisions\xeb\0\x04\0\x0eitem-decisions\x03\0l\x01p\xed\0\x01r\x02\x05events\
+\x05items\xee\0\x04\0\x0fbatch-decisions\x03\0o\x01ks\x01r\x01\x0cfailed-check\xf1\
+\0\x04\0\x07verdict\x03\0r\x01p9\x01p\xe2\0\x01p\xe8\0\x01k\xea\0\x01p\xcb\0\x01\
+p\xcd\0\x01r\x07\x04tickw\x07queries\xf4\0\x06decide\xf5\0\x05react\xf6\0\x05app\
+ly\xf7\0\x06events\xf8\0\x08messages\xf9\0\x04\0\x0atick-input\x03\0z\x01p;\x01p\
+\xc1\0\x01p\xf0\0\x01k\xf3\0\x01r\x04\x06writes\xfc\0\x08commands\xfd\0\x07decid\
+ed\xfe\0\x07verdict\xff\0\x04\0\x0btick-output\x03\0\x80\x01\x01r\x02\x05reads\xcf\
+\0\x09contracts\xcf\0\x04\0\x0crequirements\x03\0\x82\x01\x03\0\x19orewyn:plugin\
+/types@0.4.0\x05R\x04\0@orewyn:plugin/block-plugin-with-all-of-its-exports-remov\
+ed@0.4.0\x04\0\x0b2\x01\0,block-plugin-with-all-of-its-exports-removed\x03\0\0\0\
+G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bindge\
+n-rust\x060.64.1";
 
 #[cfg(not(target_family = "wasm"))]
 const _: () = {

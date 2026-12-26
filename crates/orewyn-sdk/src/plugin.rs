@@ -72,6 +72,94 @@ pub trait Handlers {
     ) {
     }
 
+    /// A scheduled tick of a claimed block is due (`#[orewyn::scheduled_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn scheduled_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`).
+    #[cfg(orewyn_blocks)]
+    fn neighbour_changed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A claimed block is told to take its shape from a neighbour (`#[orewyn::shape_changed]`).
+    #[cfg(orewyn_blocks)]
+    fn shape_changed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
+    #[cfg(orewyn_blocks)]
+    fn entity_inside(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A claimed block was set where `old` was (`#[orewyn::placed]`).
+    #[cfg(orewyn_blocks)]
+    fn placed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _old: crate::blocks::BlockState,
+    ) {
+    }
+
+    /// A claimed block, `old`, is gone (`#[orewyn::removed]`).
+    #[cfg(orewyn_blocks)]
+    fn removed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _old: crate::blocks::BlockState,
+    ) {
+    }
+
+    /// A block event of a claimed block is due (`#[orewyn::block_event]`).
+    #[cfg(orewyn_blocks)]
+    fn block_event(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _id: u8,
+        _param: u8,
+    ) {
+    }
+
+    /// A player right-clicks a claimed block; true takes the use (`#[orewyn::use_block]`).
+    #[cfg(orewyn_blocks)]
+    fn use_block(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _player: crate::handles::PlayerHandle,
+        _face: u8,
+        _item: &str,
+    ) -> bool {
+        false
+    }
+
     /// A message from another copy arrived.
     fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 

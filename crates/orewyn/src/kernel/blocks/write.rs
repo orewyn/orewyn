@@ -11,6 +11,7 @@ use super::pistons::Push;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::explosion::Blast;
 use crate::kernel::store::EntityId;
+use crate::plugin::BlockHook;
 
 /// The changes of one tick in one world, waiting to be sent.
 #[derive(Debug, Default)]
@@ -158,7 +159,11 @@ impl<'a> Editor<'a> {
             self.chunks.live.test_blocks.remove(&pos);
             self.chunks.forget_moving(pos);
             let moved = flags.has(Flags::MOVED);
-            if moved || flags.has(Flags::NEIGHBORS) {
+            let claimed = &mut self.chunks.ticks.claimed;
+            let was = Some(u64::from(old));
+            if !claimed.note(old, BlockHook::Removing, pos, was)
+                && (moved || flags.has(Flags::NEIGHBORS))
+            {
                 self.live(old, |live, level| live.removed(level, pos, old, moved));
             }
         }
@@ -166,6 +171,11 @@ impl<'a> Editor<'a> {
         if flags.has(Flags::SKIP_ON_PLACE)
             || self.chunks.state(pos).map(|s| self.chunks.block_of(s)) != Some(block)
         {
+            return true;
+        }
+        let claimed = &mut self.chunks.ticks.claimed;
+        if claimed.note(state, BlockHook::Placing, pos, Some(u64::from(old))) {
+            self.spread(pos, old, state, flags);
             return true;
         }
         let placed = self.on_place(pos, state);

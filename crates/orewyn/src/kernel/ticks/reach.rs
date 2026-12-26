@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::random;
 use crate::kernel::blocks::react::Reactor;
+use crate::plugin::BlockHook;
 
 /// Keeps the draws of the weather ticks apart from those of the random ticks.
 const WEATHER_SALT: i64 = 0x1CE;
@@ -69,12 +70,11 @@ impl Reactor<'_> {
         let Some(state) = chunks.state(pos) else {
             return;
         };
-        let owner = chunks.ticks.claimed.owner.get(state as usize);
-        if let Some(&owner) = owner.filter(|&&o| o != 0) {
-            let at = orewyn_shared::world::packed::block(pos);
-            self.editor.chunks.ticks.claimed.picked.push((owner, at));
+        let claimed = &mut self.editor.chunks.ticks.claimed;
+        if claimed.note(state, BlockHook::RandomTick, pos, None) {
             return;
         }
+        let chunks = &*self.editor.chunks;
         if chunks.ticks.randomly.get(state as usize) != Some(&true) {
             return;
         }

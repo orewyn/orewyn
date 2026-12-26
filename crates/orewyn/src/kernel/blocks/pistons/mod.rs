@@ -5,6 +5,7 @@ mod geometry;
 mod nbt;
 mod push;
 
+use crate::plugin::BlockHook;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use orewyn_shared::world::ChunkPos;
@@ -136,6 +137,11 @@ impl Editor<'_> {
                 continue;
             };
             if self.chunks.block_of(state) != queued {
+                continue;
+            }
+            let data = Some(u64::from(id) | u64::from(param) << 8);
+            let claimed = &mut self.chunks.ticks.claimed;
+            if claimed.note(state, BlockHook::BlockEvent, pos, data) {
                 continue;
             }
             if self.holds_piston(event, state, approved) {

@@ -7,6 +7,7 @@
 use alloc::vec::Vec;
 use core::any::Any;
 
+use self::blocks::BlockInstance;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::events::convert::RawReaction;
@@ -15,8 +16,10 @@ use crate::hooks::{RegionHooks, StateEntry, StateHooks};
 use crate::messages::Message;
 use crate::plugin::{Handlers, Plugin};
 
+mod blocks;
+
 /// Every plugin that has handlers and hooks is an instance. Not for plugin code.
-pub trait Instance: Any {
+pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::start`].
     fn start(&mut self, ctx: &mut Ctx) -> Result<(), Error>;
     /// See [`Handlers::decide`].
@@ -25,14 +28,6 @@ pub trait Instance: Any {
     fn react(&mut self, ctx: &mut Ctx, reaction: &RawReaction);
     /// See [`Handlers::world_event`].
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent);
-    /// See [`Handlers::random_tick`].
-    #[cfg(orewyn_blocks)]
-    fn random_tick(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-    );
     /// See [`Handlers::message`].
     fn message(&mut self, ctx: &mut Ctx, message: &Message);
     /// See [`Handlers::timer`].
@@ -100,16 +95,6 @@ impl<P: Plugin + Handlers + StateHooks + RegionHooks> Instance for P {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         Handlers::world_event(self, ctx, event);
     }
-    #[cfg(orewyn_blocks)]
-    fn random_tick(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-    ) {
-        Handlers::random_tick(self, ctx, level, at);
-    }
-
     fn message(&mut self, ctx: &mut Ctx, message: &Message) {
         Handlers::message(self, ctx, message);
     }

@@ -68,7 +68,7 @@ impl Level {
         self.world
     }
 
-    fn check(&self, world: Handle) -> Result<(), String> {
+    pub(super) fn check(&self, world: Handle) -> Result<(), String> {
         if world == self.world {
             Ok(())
         } else {
@@ -101,6 +101,34 @@ impl Level {
         Ok(Some((version, words)))
     }
 
+    fn count(&mut self) -> Result<(), String> {
+        self.sets = self.sets.saturating_add(1);
+        if self.sets > MAX_SETS {
+            return Err(format!("at most {MAX_SETS} blocks in one call"));
+        }
+        Ok(())
+    }
+
+    /// Breaks a block, which drops its loot and tells the neighbours, and gives the sections
+    /// whose copies are stale because of it.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, or more than 32,768 blocks in one call.
+    pub fn destroy(&mut self, world: Handle, at: u64) -> Result<Vec<u64>, String> {
+        self.check(world)?;
+        self.count()?;
+        self.chunks.journal = Some(Vec::new());
+        Editor::new(&mut self.chunks, &mut self.changed).destroy(packed::block_at(at));
+        let journal = self.chunks.journal.take().unwrap_or_default();
+        let outdated: BTreeSet<u64> = journal
+            .into_iter()
+            .map(|(p, _)| packed::section_of(p))
+            .filter(|s| self.held.sections.contains_key(s))
+            .collect();
+        Ok(outdated.into_iter().collect())
+    }
+
     /// Sets a block as vanilla's `setBlock` does with these update flags, and gives the
     /// sections whose copies are stale because of what else changed.
     ///
@@ -116,10 +144,7 @@ impl Level {
         flags: u32,
     ) -> Result<Vec<u64>, String> {
         self.check(world)?;
-        self.sets = self.sets.saturating_add(1);
-        if self.sets > MAX_SETS {
-            return Err(format!("at most {MAX_SETS} blocks in one call"));
-        }
+        self.count()?;
         let count = self
             .chunks
             .registry()

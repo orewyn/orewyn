@@ -30,4 +30,18 @@ interface level {
   /// once, and the blocks of the core around it react before the call returns. The answer is
   /// the packed sections whose copies are stale because of it, beside the block that was set.
   set: func(target: world-handle, at: u64, state: u32, updates: u32) -> result<list<u64>, string>;
+
+  /// Breaks a block, which drops its loot and tells the neighbours. The answer is as for `set`,
+  /// with the section of the block itself.
+  destroy: func(target: world-handle, at: u64) -> result<list<u64>, string>;
+
+  /// Schedules a tick for the block at `at`, `delay` ticks from now, with vanilla's priority
+  /// from -3 to 3. A second one for the same block is ignored.
+  schedule: func(target: world-handle, at: u64, delay: u32, priority: s32) -> result<_, string>;
+
+  /// Raises a block event of the block at `at`.
+  event: func(target: world-handle, at: u64, id: u8, param: u8) -> result<_, string>;
+
+  /// Plays a vanilla level event (a sound or particles that the client knows by number).
+  effect: func(target: world-handle, at: u64, event: s32, data: s32) -> result<_, string>;
 }
