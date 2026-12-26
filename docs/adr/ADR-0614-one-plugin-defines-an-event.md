@@ -1,4 +1,4 @@
-# ADR-0610. One plugin defines an event
+# ADR-0614. One plugin defines an event
 
 ## Context
 
