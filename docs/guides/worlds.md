@@ -212,7 +212,16 @@ Unlike vanilla ([ADR-0461](../adr/ADR-0461-jigsaw-blocks-read-the-data-packs.md)
 
 ## Links inside a world
 
-orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there. A linked folder, such as `region/` on another disk, still works ([ADR-0529](../adr/ADR-0529-no-write-through-a-link-in-a-world.md)).
+orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there ([ADR-0529](../adr/ADR-0529-no-write-through-a-link-in-a-world.md)).
+
+A linked folder inside a world, such as `region/` on another disk, works only when you allow its target ([ADR-0654](../adr/ADR-0654-linked-folders-of-a-world-need-approval.md)):
+
+```toml
+[worlds]
+allowed-links = ["/mnt/disk/region"]
+```
+
+A world with a link to any other folder outside itself is refused: a configured world stops the start, and `orewyn upgrade` and `orewyn convert` refuse it too. The message names the link and its target. Remove a link that you did not make: a world that you downloaded can hold one. A read-only world is not checked. A backup still cannot hold a link.
 
 ## File size limits
 

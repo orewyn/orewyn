@@ -97,6 +97,7 @@ pub(crate) fn chunked(
     for w in order {
         kept::check_named(w, p)?;
         let (world, spawn) = one_world(&shared, p, w, &mut out.generators, replay)?;
+        kept::check_links(config, w)?;
         if let Some(spawn) = spawn {
             out.spawns.insert(w.id.clone(), spawn);
         }

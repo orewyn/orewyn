@@ -46,6 +46,7 @@ pub fn upgrade_world(config: &Config, id: &str) -> anyhow::Result<Upgraded> {
         &blocks,
         &biomes,
         config.worlds.keep_upgrade_backup,
+        &config.worlds.allowed_links,
     )?
     .with_region_format(format);
     // The lock is held until the last region file is written.

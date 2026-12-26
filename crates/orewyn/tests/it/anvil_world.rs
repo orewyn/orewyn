@@ -5,6 +5,8 @@
 
 use crate::common;
 
+mod linked_folders;
+
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
