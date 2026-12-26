@@ -69,9 +69,17 @@ Both use the `[[console]]` entries of a scenario: commands that the runner types
 | `world:survival` | Players 1000 blocks apart on `vanilla:overworld` in survival on hard, hovering at y = 100 with resistance, so the spawn cycle, mob AI and block ticks run in one area for each player. Needs `cargo xtask extract-data`. |
 | `world:pen` | `size` cows in a fenced pen on the flat world with the spawn cycle and cramming off: the cost of one mob. |
 
+## Speedup per core
+
+`core:cores` runs one load on 1, 2, 4 and all cores (`tick.workers`): eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy. It prints the time of each step of a tick on one worker, how many times faster it is on each other count, and the share that stays on one thread on the most workers ([ADR i1599](../adr/i1599-speedup-per-core-is-measured-per-step.md)). The row `systems` is the tick calls of the plugins and `events` their event handlers. It needs `cargo xtask extract-data` and `cargo xtask plugins`, takes about 20 minutes and, like every benchmark, blocks no merge.
+
+```sh
+cargo run --profile bench -p orewyn --features bench,metrics --bin orewyn-bench -- run core:cores
+```
+
 ## Write a scenario and a behaviour
 
-A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test packages: the test plugin `orewyn-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`. Each run starts with the plugin cache off, so every size compiles its plugins and the baseline is like the others.
+A scenario is one TOML file in `bench/scenarios/`; a behaviour is one in `bench/behaviours/`. Copy a neighbour. Then add the scenario to `bench/curves.toml` (a test checks that every scenario without `speedup` has an entry). A behaviour is a list of steps on the player's clock (ticks of 50 ms): `join`, `leave`, `ping`, `wait`, `send`, `move`, `repeat`. The schedule is a pure function of scenario, seed, size and player index. Plugins of a scenario are test packages: the test plugin `orewyn-test-behaviors` does what its ID says (`test:bench/modify-N`, `rows-N`, `quadratic-N`, `empty-N`, `login-N`); build packages with `cargo xtask plugins`. Each run starts with the plugin cache off, so every size compiles its plugins and the baseline is like the others.
 
 Choose `gate-sizes` so that the stressor is at work in most ticks at every size. The tick metrics are medians: when fewer than half the ticks hold the stressor, the median tick measures how close the busy share is to a half, and the curve looks steeper than it is and changes class from run to run. `core:login-events` had this at 2, 4 and 8 players of `churn`, which logs in once in 21 ticks; its gate sizes are 16, 32 and 64.
 
