@@ -12,7 +12,7 @@ const TIMERS: &str = "host:schedule/timers";
 
 impl State {
     /// The end of a tick: publishes, and takes away the views that hold too much.
-    pub(crate) fn publish_views(&mut self) {
+    pub(crate) fn publish_tick_view(&mut self) {
         if self.tick.is_multiple_of(CHECK_EVERY) {
             let moved = self.worlds.drop_heavy_views(self.cfg.view_memory);
             self.tell_views(moved);

@@ -93,8 +93,8 @@ pub struct Worlds {
     catalog: Table<Catalog>,
     /// The operator level that each named permission needs.
     permissions: Table<BTreeMap<String, u8>>,
-    /// The time of day of each world.
-    day_times: Table<BTreeMap<String, u64>>,
+    /// The day clock and the dimension type of each world.
+    clocks: Table<BTreeMap<String, world_settings::WorldClock>>,
     /// The other settings of each world, published by the kernel.
     states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
@@ -120,7 +120,7 @@ pub struct Worlds {
     /// The chunks that plugins keep loaded.
     tickets: Arc<Mutex<chunk_tickets::TicketBooks>>,
     /// What plugins read of their entities, published by the kernel.
-    entity_views: Table<imbl::OrdMap<EntityKey, EntityView>>,
+    entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
     named: plugin_data::NamedEntities,
     /// Where the values that plugins store on players are read from.
@@ -186,7 +186,7 @@ mod timers;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
-pub(crate) use rays::Target;
+pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
@@ -204,6 +204,7 @@ mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
+pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;

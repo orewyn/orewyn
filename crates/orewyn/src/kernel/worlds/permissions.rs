@@ -42,20 +42,21 @@ impl Worlds {
 
     /// Publishes the time of day of a world.
     pub(crate) fn set_day_time(&self, id: &str, day: u64) {
-        if let Ok(mut t) = self.day_times.write()
-            && t.get(id) != Some(&day)
+        // Only a change unshares the table: a view then stays the newest.
+        if let Ok(mut all) = self.clocks.write()
+            && all.get(id).is_none_or(|c| c.day != day)
         {
-            t.insert(id.to_owned(), day);
+            all.entry(id.to_owned()).or_default().day = day;
         }
     }
 
     /// The time of day of a world, counted over all days.
     #[must_use]
     pub fn day_time(&self, id: &str) -> u64 {
-        self.day_times
+        self.clocks
             .read()
             .ok()
-            .and_then(|t| t.get(id).copied())
+            .and_then(|all| all.get(id).map(|c| c.day))
             .unwrap_or(0)
     }
 }

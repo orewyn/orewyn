@@ -11,9 +11,10 @@ use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit};
 
 use super::collide::Published;
-use super::{Table, Worlds, lock_err};
-pub(crate) use crowd::Target;
-use crowd::{Crowd, share};
+use super::table::{Table, Writer};
+use super::{Worlds, lock_err};
+use crowd::share;
+pub(crate) use crowd::{Crowd, Target};
 
 /// The largest list of rays of one call, in bytes.
 const MAX_BYTES: usize = 1 << 20;
@@ -83,12 +84,14 @@ impl Worlds {
         self.targets.wanted.load(Ordering::Relaxed)
     }
 
-    /// Replaces the boxes of every world.
-    pub(crate) fn publish_targets(&self, targets: BTreeMap<String, Vec<Target>>) {
-        let crowds = targets
-            .into_iter()
-            .map(|(world, targets)| (world, Crowd::new(targets)));
-        self.targets.of.set(crowds.collect());
+    /// Changes the boxes of the worlds.
+    pub(crate) fn update_targets(
+        &self,
+        change: impl FnOnce(&mut Writer<'_, BTreeMap<String, Crowd>>),
+    ) {
+        if let Ok(mut held) = self.targets.of.write() {
+            change(&mut held);
+        }
     }
 
     fn physics_of(&self, world: &str) -> Result<Option<Arc<dyn Physics>>, String> {

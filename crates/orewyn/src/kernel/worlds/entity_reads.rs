@@ -1,5 +1,7 @@
 //! Reads many entities of a plugin in one look.
 
+use std::sync::Arc;
+
 use super::{EntityView, Sender, Worlds, lock_err};
 use crate::plugin::contracts::Handle;
 
@@ -22,7 +24,7 @@ impl Worlds {
             .iter()
             .map(|number| {
                 key.number = *number;
-                read(views.get(&key))
+                read(views.get(&key).map(Arc::as_ref))
             })
             .collect())
     }

@@ -2,15 +2,17 @@
 //! as a zombie of the spawn cycle or a placed armour stand
 //! ([ADR i1140](../../../../../../docs/adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use uuid::Uuid;
 
-use super::super::{Table, Worlds, lock_err};
+use super::super::table::{Table, Writer};
+use super::super::{Worlds, lock_err};
 use crate::plugin::contracts::Handle;
 
 /// What each entity of a world holds, by its world and UUID.
-pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Vec<u8>>;
+pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Arc<[u8]>>;
 
 /// What plugins read of entities that they name by UUID, published by the kernel while a
 /// plugin may ask.
@@ -30,16 +32,10 @@ impl Worlds {
         self.named.wanted.load(Ordering::Relaxed)
     }
 
-    /// Replaces the values of every entity.
-    pub(crate) fn publish_named_entities(&self, values: NamedValues) {
-        self.named.values.set(values);
-    }
-
-    /// Adds an entity that appeared in this tick, so that the plugins that hear of it can
-    /// name it before the kernel publishes again.
-    pub(crate) fn publish_named_entity(&self, name: (String, Uuid), values: Vec<u8>) {
+    /// Changes what plugins read of the values of the entities.
+    pub(crate) fn update_named_entities(&self, change: impl FnOnce(&mut Writer<'_, NamedValues>)) {
         if let Ok(mut held) = self.named.values.write() {
-            held.insert(name, values);
+            change(&mut held);
         }
     }
 
@@ -51,7 +47,7 @@ impl Worlds {
     ) -> Result<((String, Uuid), Vec<u8>), String> {
         let name = (self.known(world)?, uuid);
         let values = self.named.values.read().map_err(|_| lock_err())?;
-        let held = values.get(&name).cloned();
+        let held = values.get(&name).map(|v| v.to_vec());
         let held = held.ok_or_else(|| format!("no entity {uuid} in this world"))?;
         Ok((name, held))
     }

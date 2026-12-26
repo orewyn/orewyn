@@ -93,6 +93,8 @@ pub(crate) struct State {
     pub cameras: crate::kernel::spectate::Cameras,
     /// The other entities.
     pub entities: crate::kernel::entities::Entities,
+    /// What plugins were given of the entities after the last tick.
+    pub reads: crate::kernel::reads::Reads,
     /// The NPCs that plugins spawned.
     pub npcs: crate::kernel::npcs::Npcs,
     /// The pause links and resource packs of plugins.
@@ -208,7 +210,7 @@ impl State {
         self.apply_recipe_edits();
         // What entities and systems did to claimed blocks, still in this tick.
         self.run_claimed();
-        self.publish_reads();
+        self.timed("publish", Self::publish_reads);
         self.flush_blocks();
         self.tick_senses();
         self.track_entities();
@@ -224,7 +226,7 @@ impl State {
         self.tick_backup();
         drop(save);
         self.close_tap();
-        self.publish_views();
+        self.publish_tick_view();
         self.mark_tick();
         self.publish_gauges();
     }

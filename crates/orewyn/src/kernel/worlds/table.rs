@@ -51,14 +51,3 @@ impl<T> Table<T> {
         Arc::ptr_eq(&self.share(), &frozen.share())
     }
 }
-
-impl<T: PartialEq> Table<T> {
-    /// Replaces the value, unless it is the same: a view then stays the newest.
-    pub(crate) fn set(&self, value: T) {
-        if let Ok(mut held) = self.0.write()
-            && **held != value
-        {
-            *held = Arc::new(value);
-        }
-    }
-}

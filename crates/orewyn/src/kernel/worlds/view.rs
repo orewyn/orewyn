@@ -91,7 +91,7 @@ impl Worlds {
         facts,
         catalog,
         permissions,
-        day_times,
+        clocks,
         states,
         searchable,
         physics,

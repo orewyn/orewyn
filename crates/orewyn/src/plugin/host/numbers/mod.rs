@@ -5,6 +5,7 @@
 mod display;
 mod entities;
 mod players;
+mod rest;
 mod worlds;
 
 use std::sync::Arc;

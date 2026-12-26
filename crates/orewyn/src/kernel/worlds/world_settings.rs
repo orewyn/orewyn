@@ -3,6 +3,7 @@
 //! ([ADR i0520](../../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
 
 use crate::model::Difficulty;
+use crate::model::time::WorldTime;
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::{GameRule, GameRules, RuleValue};
@@ -62,6 +63,19 @@ pub enum Setting {
     },
     /// The spawn point.
     Spawn(f64, f64, f64),
+}
+
+/// What plugins read of the day clock and the dimension of a world.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct WorldClock {
+    /// The time of day over all days.
+    pub day: u64,
+    /// Ticks of day time for each tick of the world.
+    pub rate: f32,
+    /// Whether the clock stands still.
+    pub paused: bool,
+    /// The ID of the dimension type.
+    pub dimension: String,
 }
 
 impl Worlds {
@@ -130,12 +144,57 @@ impl Worlds {
             .ok_or_else(|| format!("`{id}` has not started yet"))
     }
 
+    /// Publishes the day clock and the dimension type of a world, each tick.
+    pub(crate) fn publish_clock(&self, id: &str, time: &WorldTime, dimension: &str) {
+        let Ok(mut all) = self.clocks.write() else {
+            return;
+        };
+        let (day, rate, paused) = (time.day, time.rate, time.paused);
+        let same = |old: &WorldClock| {
+            (old.day, old.rate.to_bits(), old.paused) == (day, rate.to_bits(), paused)
+                && old.dimension == dimension
+        };
+        if all.get(id).is_some_and(same) {
+            return;
+        }
+        if let Some(old) = all.get_mut(id) {
+            (old.day, old.rate, old.paused) = (day, rate, paused);
+            if old.dimension != dimension {
+                dimension.clone_into(&mut old.dimension);
+            }
+        } else {
+            let clock = WorldClock {
+                day,
+                rate,
+                paused,
+                dimension: dimension.to_owned(),
+            };
+            all.insert(id.to_owned(), clock);
+        }
+    }
+
+    /// The day clock and the dimension type of a world, from its first tick on.
+    ///
+    /// # Errors
+    ///
+    /// The handle is not a world that has run a tick.
+    pub(crate) fn clock_of(&self, world: Handle) -> Result<WorldClock, String> {
+        let id = self
+            .handles
+            .resolve_world(world)
+            .ok_or("not a live world handle")?;
+        let all = self.clocks.read().map_err(|_| lock_err())?;
+        all.get(&id)
+            .cloned()
+            .ok_or_else(|| format!("`{id}` has not started yet"))
+    }
+
     /// Drops what was published about a world that unloaded.
     pub(crate) fn drop_state(&self, id: &str) {
         if let Ok(mut all) = self.states.write() {
             all.remove(id);
         }
-        if let Ok(mut times) = self.day_times.write() {
+        if let Ok(mut times) = self.clocks.write() {
             times.remove(id);
         }
     }

@@ -567,6 +567,26 @@ The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` o
 
 `bed` is the head of the bed, `block` the bed's head or the respawn anchor. A `wake` for `Day`, `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
 
+A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises none of the three events.
+
+```rust
+# use orewyn::prelude::*;
+# fn nap(ctx: &mut Ctx, player: PlayerHandle, world: WorldHandle, bed: BlockPos) -> Result<(), Error> {
+if ctx.bed(player)?.is_none() {
+    ctx.sleep(player, bed)?;
+}
+ctx.set_respawn_point(player, world, bed, 0.0, false)?;
+let point = ctx.respawn_point(player)?;
+ctx.wake(player)?;
+ctx.clear_respawn_point(player)
+# }
+# let _ = nap;
+```
+
+`sleep` asks for no light, monsters or reach. It does nothing when the block is no bed, the bed is taken, or the player sleeps already, is dead or is a spectator. A point without `forced` is dropped at respawn when its bed or charged anchor is gone.
+
+To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
+
 ```rust
 use orewyn::prelude::*;
 

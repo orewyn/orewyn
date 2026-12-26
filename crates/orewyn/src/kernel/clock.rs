@@ -7,6 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::PlayerCommand;
 use crate::model::time::WorldTime;
 use crate::plugin::Part;
+use orewyn_shared::world::DimensionType;
+use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::ADVANCE_TIME;
 
 use crate::kernel::store::EntityId;
@@ -53,8 +55,10 @@ impl State {
                     time.game += 1;
                 }
             }
-            let day = time.day;
-            self.worlds.set_day_time(&world, day);
+            let time = *time;
+            let chunks = self.chunks.get(&world);
+            let dimension = chunks.map_or(DimensionType::OVERWORLD, |c| c.dimension_type());
+            self.worlds.publish_clock(&world, &time, dimension);
             self.publish_settings(&world);
         }
         let again = self.tick.is_multiple_of(SHOW_EVERY);

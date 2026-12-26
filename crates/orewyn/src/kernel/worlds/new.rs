@@ -45,7 +45,7 @@ impl Worlds {
             timers: Arc::default(),
             tickets: Arc::default(),
             permissions: Table::default(),
-            day_times: Table::default(),
+            clocks: Table::default(),
             states: Table::default(),
             storage: Arc::default(),
             number: 0,
