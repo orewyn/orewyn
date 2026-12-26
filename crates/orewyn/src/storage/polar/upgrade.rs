@@ -143,11 +143,10 @@ pub(super) fn chunk(polar: &Polar, data_version: i32, raw: &mut RawChunk) -> Res
             .ok_or("a block entity is not a compound")?;
         target.id = new.get("id").and_then(Nbt::as_str).map(str::to_owned);
         let mut nbt = NbtCompound::new();
-        for (k, v) in new.iter() {
-            if !["id", "x", "y", "z"].contains(&k) {
-                nbt.insert(k, v.clone());
-            }
-        }
+        let kept = new
+            .iter()
+            .filter(|(k, _)| !["id", "x", "y", "z"].contains(k));
+        nbt.extend(kept.map(|(k, v)| (k.to_owned(), v.clone())));
         target.nbt = nbt;
     }
     Ok(())

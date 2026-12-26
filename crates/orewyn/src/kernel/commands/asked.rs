@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, VecDeque};
 
 use uuid::Uuid;
 
-use super::answers::Answer;
 use super::{Heard, Source};
+use crate::kernel::plugin::HostMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -69,9 +69,9 @@ pub(crate) struct Runs {
     count: u32,
     /// The answers that each plugin got in this tick.
     pub(super) answered: BTreeMap<String, u32>,
-    /// The answers over that, in the order of their lines. No line runs while it holds
-    /// [`MAX_RUNS`].
-    pub(super) waiting: VecDeque<Answer>,
+    /// The answers of each plugin over that, in the order of their lines. No line of a
+    /// plugin runs while [`MAX_RUNS`] of its answers wait.
+    pub(super) waiting: BTreeMap<String, VecDeque<HostMessage>>,
     grants: Vec<Grant>,
 }
 
@@ -174,7 +174,8 @@ impl State {
         if self.asked.tick != self.tick {
             (self.asked.tick, self.asked.count) = (self.tick, 0);
         }
-        let full = self.asked.waiting.len() >= MAX_RUNS as usize;
+        let waiting = self.asked.waiting.get(&ask.plugin);
+        let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);
         if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS || full {
             // Not answered, so that a plugin that asks again cannot go on for ever.
             tracing::warn!(
