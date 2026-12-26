@@ -11,7 +11,8 @@
 /data/vanilla/
 /test/plugins/**/target
 .play/
-cache/
+/cache/
+/crates/*/cache/
 /logs
 /crash-reports
 # What an instance that a test starts in its crate folder writes there.
