@@ -92,6 +92,23 @@ async fn a_saved_world_is_there_after_a_restart() {
     instance.shutdown().await;
 }
 
+/// An unload moves its players out and drops the chunks in one tick. They are sent again on the
+/// way back, also when no other world has chunks.
+#[tokio::test]
+async fn a_reloaded_world_is_sent_again_to_a_player_who_left_it() {
+    common::logs::capture();
+    let tmp = tempfile::tempdir().unwrap();
+    let (instance, mut ann) = start(tmp.path()).await;
+    run(&mut ann, "sw create test:a", "done").await;
+    write_gold(&mut ann, "test:a", 1).await;
+    expect(&mut ann, [1, 70, 1], GOLD).await;
+    run(&mut ann, "sw unload test:a", "done").await;
+    run(&mut ann, "sw load test:a", "done").await;
+    run(&mut ann, "sw go test:a", "done").await;
+    expect(&mut ann, [1, 70, 1], GOLD).await;
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn copies_change_alone_and_a_delete_removes_one() {
     common::logs::capture();
