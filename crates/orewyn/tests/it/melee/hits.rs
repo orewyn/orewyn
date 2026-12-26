@@ -63,10 +63,11 @@ async fn a_plugin_hears_what_is_hit_and_used() {
     let npc = found.iter().find(|(_, at)| at.0 > 0.0).unwrap().0;
     said(&mut ann).await;
     for (id, name) in [
-        (stand, "armor_stand \"\" 0"),
-        (frame, "item_frame \"\" 0"),
-        (plugin, "interaction \"test:hits\" 1"),
-        (npc, "player \"test:hits\" 2"),
+        (stand, "armor_stand \"\" 0 0.5x1.975"),
+        // It lies on the floor, so it is as high as it is thick.
+        (frame, "item_frame \"\" 0 0.75x0.0625"),
+        (plugin, "interaction \"test:hits\" 1 1x1"),
+        (npc, "player \"test:hits\" 2 0.6x1.8"),
     ] {
         // The use comes first: a hit breaks an empty frame.
         ann.use_entity(id, InteractionHand::OffHand).await.unwrap();
@@ -74,6 +75,17 @@ async fn a_plugin_hears_what_is_hit_and_used() {
         ann.attack(id).await.unwrap();
         assert_eq!(said(&mut ann).await, [format!("attack {name}")]);
     }
+    // A use opens the chest of a cart, so one is only hit, and last.
+    ann.set_creative_slot(HOTBAR, item("rail")).await.unwrap();
+    ann.use_item_on([2, 62, 2], BlockFace::Up, 3).await.unwrap();
+    others(&mut ann, 300).await;
+    let cart = put_cart(&mut ann).await;
+    said(&mut ann).await;
+    ann.attack(cart).await.unwrap();
+    assert_eq!(
+        said(&mut ann).await,
+        ["attack chest_minecart \"\" 0 0.98x0.7"],
+    );
     instance.shutdown().await;
 }
 

@@ -15,6 +15,8 @@ pub struct TargetEntity {
     pub uuid: u128,
     /// Where it is.
     pub position: [f64; 3],
+    /// The width and height of its hit box; 0 for one that has none.
+    pub size: [f64; 2],
 }
 
 /// Who or what is hit or used.
@@ -26,5 +28,5 @@ pub enum HitTarget {
     Entity(TargetEntity),
 }
 
-// A position is finite, so equality is total.
+// A position and a size are finite, so equality is total.
 impl Eq for HitTarget {}

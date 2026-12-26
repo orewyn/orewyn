@@ -12,7 +12,7 @@ mod change;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
 
 use crate::kernel::store::EntityId;
-use crate::kernel::structure_blocks::placed_box;
+use crate::kernel::structure_blocks::{placed_box, placed_size};
 use crate::kernel::tick::State;
 use crate::model::item::{Equip, index_of};
 use crate::model::{GameMode, Hand};
@@ -35,9 +35,8 @@ impl State {
         let placed = self.placed_by_uuid(world, uuid)?;
         let body = placed_box(&placed, self.hanging_size(&placed));
         let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
-        let size = |a: usize| body.max[a] - body.min[a];
-        let width = size(0).max(size(2));
-        self.reaches_box(player, [x, body.min[1], z], width, size(1))
+        let [width, height] = placed_size(&placed, self.hanging_size(&placed));
+        self.reaches_box(player, [x, body.min[1], z], width, height)
             .then(|| (world.clone(), placed))
     }
 

@@ -61,7 +61,7 @@ use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
 pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
-pub(crate) use sizes::{living_size, target_size};
+pub(crate) use sizes::{kind_size, living_size, target_size};
 pub(crate) use table::Role;
 use uuid::Uuid;
 pub(crate) use zombies::Doors;
