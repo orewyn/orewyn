@@ -3,6 +3,7 @@
 
 use uuid::Uuid;
 
+use crate::kernel::entities::Entity;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
@@ -89,8 +90,13 @@ impl State {
         }
     }
 
+    /// Whether it is a mob with a body, which takes damage and wears gear.
+    fn can_be_hurt(&self, id: EntityId) -> bool {
+        self.entities.all.get(&id).is_some_and(Entity::has_body)
+    }
+
     fn kill_entity(&mut self, id: EntityId) {
-        if self.entities.all.get(&id).is_some_and(|e| e.has_body()) {
+        if self.can_be_hurt(id) {
             // One that is dying already has no `mob_at`, and keeps its death.
             self.harm_mob(id, "generic_kill", KILL);
         } else {
@@ -137,7 +143,7 @@ impl State {
     }
 
     fn equip_mob(&mut self, id: EntityId, slots: Vec<(EquipmentSlot, Option<ItemStack>)>) {
-        if !self.entities.all.get(&id).is_some_and(|e| e.has_body()) {
+        if !self.can_be_hurt(id) {
             return;
         }
         for (slot, stack) in slots {

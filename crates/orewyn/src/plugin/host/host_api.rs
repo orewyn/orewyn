@@ -142,9 +142,6 @@ pub fn call(
             f,
             [Value::Handle(h), rest @ ..],
         ) => shown(worlds, caller, &by, contract, f, *h, rest),
-        ("host:entities/any", f, args) => {
-            crate::plugin::host::host_entities::any::call(worlds, &by, f, args)
-        }
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
@@ -155,7 +152,7 @@ pub fn call(
     }
 }
 
-/// The contracts of what plugins store: old chunks, values on chunks and blocks, placeholders.
+/// The other contracts: old chunks, values on chunks and blocks, placeholders, any entity.
 fn stored(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -164,6 +161,9 @@ fn stored(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     match contract {
+        "host:entities/any" => {
+            crate::plugin::host::host_entities::any::call(worlds, by, function, args)
+        }
         "host:data/read" | "host:data/write" => host_plugin_data::call(worlds, by, function, args),
         "host:old-chunks/read" => {
             crate::plugin::host::host_old_chunks::call(worlds, function, args)
