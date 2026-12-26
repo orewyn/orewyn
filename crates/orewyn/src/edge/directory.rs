@@ -9,6 +9,10 @@ use uuid::Uuid;
 
 use crate::model::ListedPlayer;
 
+/// The most entries kept for one game instance: more players than one can hold,
+/// and a limit on what a link that names made-up ones costs the proxy.
+const MAX_LISTED: usize = 10_000;
+
 type Games = BTreeMap<String, BTreeMap<Uuid, ListedPlayer>>;
 
 /// Who is listed on which game instance.
@@ -30,6 +34,9 @@ impl Directory {
     pub(crate) fn list(&self, game: &str, player: ListedPlayer) {
         let mut games = self.games();
         let listed = games.entry(game.to_owned()).or_default();
+        if listed.len() >= MAX_LISTED && !listed.contains_key(&player.entry.uuid) {
+            return;
+        }
         listed.insert(player.entry.uuid, player);
         drop(games);
         self.changed.send_replace(());
@@ -63,3 +70,6 @@ impl Directory {
         others.find_map(|(_, listed)| listed.get(&uuid).cloned())
     }
 }
+
+#[cfg(test)]
+mod tests;

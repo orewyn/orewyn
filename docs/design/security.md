@@ -40,7 +40,6 @@ The code does not meet the model in these places yet. The change that closes one
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
 - [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
 - [#1836](https://github.com/orewyn/orewyn/issues/1836): the link listener gives one address no share of its handshake places.
-- [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
 - [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
 - [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
 - [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
@@ -174,9 +173,16 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
+- **test** (`edge/directory/tests.rs`): a proxy keeps at most 10,000 entries of one game instance for its player list. **review**: it drops the entries past that, and the size of one entry is bounded only by the frame limit.
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
+
+### The link between a game instance and the service instance
+
+The writes and claims of the shared storage ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)). A game instance can change any shared data through an honest claim and write. It cannot shut others out of a key:
+
+- **test** (`crates/orewyn/tests/it/cluster/fences.rs`): a write or release has the stored epoch of its key, which only a claim raises, and an entry of an access list cannot be claimed ([ADR-0613](../adr/ADR-0613-a-write-has-the-stored-epoch.md)).
 
 ### External instances
 

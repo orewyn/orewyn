@@ -115,12 +115,15 @@ async fn writes_over_a_cut_link_arrive_once_and_in_order() {
     let mut deliveries = Vec::new();
     for n in 0..WRITES {
         let key = format!("player-{}", n % 4);
-        deliveries.push(outbox.put(&key, 2, &value(n)).await.unwrap());
+        deliveries.push(outbox.put(&key, 0, &value(n)).await.unwrap());
     }
     let stale = outbox.put("player-0", 1, b"old").await.unwrap();
     all_written(deliveries).await;
     let written = tokio::time::timeout(WAIT, stale.written()).await;
-    assert!(!written.unwrap().unwrap(), "an older epoch is refused");
+    assert!(
+        !written.unwrap().unwrap(),
+        "an epoch of no claim is refused"
+    );
 
     let log: Vec<Vec<u8>> = sqlx::query_scalar("SELECT value FROM log ORDER BY n")
         .fetch_all(&mut database)
@@ -148,15 +151,15 @@ async fn waiting_writes_survive_a_restart_of_the_game_instance() {
     };
     let game = start_game(dir.path(), &address).await;
     let outbox = game.outbox().unwrap();
-    assert!(outbox.put("a", 1, b"").await.is_err());
-    assert!(outbox.put("", 1, b"x").await.is_err());
-    let first = outbox.put("a", 1, b"one").await.unwrap();
+    assert!(outbox.put("a", 0, b"").await.is_err());
+    assert!(outbox.put("", 0, b"x").await.is_err());
+    let first = outbox.put("a", 0, b"one").await.unwrap();
     game.shutdown().await;
     let stopped = tokio::time::timeout(WAIT, first.written()).await.unwrap();
     assert!(stopped.is_err(), "no answer came");
 
     let game = start_game(dir.path(), &address).await;
-    let second = game.outbox().unwrap().put("a", 1, b"two").await.unwrap();
+    let second = game.outbox().unwrap().put("a", 0, b"two").await.unwrap();
     let service = Service::start(&service_config(dir.path(), &address))
         .await
         .unwrap();
