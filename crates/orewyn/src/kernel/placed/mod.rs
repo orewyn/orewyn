@@ -8,6 +8,7 @@
 
 mod apply;
 mod change;
+mod plugins;
 
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
 
@@ -18,6 +19,7 @@ use crate::model::item::{Equip, index_of};
 use crate::model::{GameMode, Hand};
 
 pub(crate) use change::{Change, PlacedChange};
+pub use plugins::PlacedEdit;
 
 /// The slot of the main hand in [`Stand::equipment`], and the order in which a stand is
 /// undressed.
@@ -42,9 +44,8 @@ impl State {
 
     pub(crate) fn placed_by_uuid(&self, world: &str, uuid: [u8; 16]) -> Option<SavedPlaced> {
         let chunks = self.chunks.get(world)?.placed_chunks();
-        chunks
-            .flat_map(|c| c.placed.clone().into_iter().flatten())
-            .find(|p| p.uuid == uuid)
+        let mut chunks = chunks;
+        chunks.find_map(|c| c.placed.iter().flatten().find(|p| p.uuid == uuid).cloned())
     }
 
     /// Returns whether `target` is a stand or a frame, which a use is then about.

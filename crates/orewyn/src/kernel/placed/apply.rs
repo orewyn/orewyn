@@ -52,7 +52,7 @@ impl State {
         }
     }
 
-    fn keep_placed(&mut self, world: &str, placed: SavedPlaced) {
+    pub(super) fn keep_placed(&mut self, world: &str, placed: SavedPlaced) {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.update_placed(placed);
         }
@@ -137,6 +137,10 @@ impl State {
     ) -> Result<(), &'static str> {
         let held = &change.held;
         let worn = stand.equipment.get(at).ok_or("no such slot")?.clone();
+        // Before the hand is touched: a shut slot neither takes an item nor gives one.
+        let format = self.inventories.data.format.as_ref();
+        let open = format.and_then(|f| f.dress_stand(&placed.nbt, at, None, true));
+        open.ok_or("the slot is shut")?;
         let stack = if matches!(change.change, Change::Dress(_)) {
             if !worn.is_empty() {
                 return Err("the slot is taken");
@@ -153,7 +157,7 @@ impl State {
             None
         };
         let format = self.inventories.data.format.as_ref().ok_or("no format")?;
-        let dressed = format.dress_stand(&placed.nbt, at, stack.as_ref());
+        let dressed = format.dress_stand(&placed.nbt, at, stack.as_ref(), true);
         let (item, nbt) = dressed.ok_or("the slot is shut")?;
         if let Some(place) = stand.equipment.get_mut(at) {
             place.clone_from(&item);

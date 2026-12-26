@@ -2,7 +2,10 @@
 //! call and event did, while the first watches.
 #![no_std]
 
+extern crate alloc;
+
 mod displays;
+mod placed;
 
 use orewyn::entities::EntityData;
 use orewyn::prelude::*;
@@ -141,6 +144,26 @@ impl Stand {
         };
         ctx.spawn_entity(world, 3, "minecraft:armor_stand", LATE, [0.0, 0.0])?;
         panic!("a trap after the spawn of an entity")
+    }
+
+    #[orewyn::command("stand placed")]
+    fn placed(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::list(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("stand decorate")]
+    fn decorate(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::decorate(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("stand lock")]
+    fn lock(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::lock(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("stand strip")]
+    fn strip(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        placed::strip(ctx, cmd.player()?)
     }
 
     #[orewyn::tick]

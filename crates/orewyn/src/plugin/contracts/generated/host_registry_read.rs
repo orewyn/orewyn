@@ -29,6 +29,9 @@ pub const INFO: ContractInfo = ContractInfo {
         "tagged",
         "correct-tool",
         "with-property",
+        "biome-id",
+        "biome-name",
+        "biome-climate",
     ],
 };
 
@@ -75,6 +78,24 @@ pub trait RegistryRead: Send + Sync {
         property: String,
         value: String,
     ) -> Result<u32, ContractError>;
+    /// `biome-id`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn biome_id(&self, name: String) -> Result<u32, ContractError>;
+    /// `biome-name`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn biome_name(&self, biome: u32) -> Result<String, ContractError>;
+    /// `biome-climate`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn biome_climate(&self, biome: u32) -> Result<String, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -106,6 +127,15 @@ impl RegistryRead for Guard {
         value: String,
     ) -> Result<u32, ContractError> {
         self.inner.with_property(state, property, value)
+    }
+    fn biome_id(&self, name: String) -> Result<u32, ContractError> {
+        self.inner.biome_id(name)
+    }
+    fn biome_name(&self, biome: u32) -> Result<String, ContractError> {
+        self.inner.biome_name(biome)
+    }
+    fn biome_climate(&self, biome: u32) -> Result<String, ContractError> {
+        self.inner.biome_climate(biome)
     }
 }
 
@@ -159,6 +189,24 @@ impl DynContract for Adapter {
                     .with_property(state, property, value)
                     .map(Value::from)
             }
+            "biome-id" => {
+                let mut a = Args::new("biome-id", args);
+                let name = a.string()?;
+                a.done()?;
+                self.0.biome_id(name).map(Value::from)
+            }
+            "biome-name" => {
+                let mut a = Args::new("biome-name", args);
+                let biome = a.u32()?;
+                a.done()?;
+                self.0.biome_name(biome).map(Value::from)
+            }
+            "biome-climate" => {
+                let mut a = Args::new("biome-climate", args);
+                let biome = a.u32()?;
+                a.done()?;
+                self.0.biome_climate(biome).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -206,6 +254,15 @@ impl RegistryRead for Proxy {
                 Value::from(value),
             ],
         )?)
+    }
+    fn biome_id(&self, name: String) -> Result<u32, ContractError> {
+        from_value(self.0.call("biome-id", vec![Value::from(name)])?)
+    }
+    fn biome_name(&self, biome: u32) -> Result<String, ContractError> {
+        from_value(self.0.call("biome-name", vec![Value::from(biome)])?)
+    }
+    fn biome_climate(&self, biome: u32) -> Result<String, ContractError> {
+        from_value(self.0.call("biome-climate", vec![Value::from(biome)])?)
     }
 }
 

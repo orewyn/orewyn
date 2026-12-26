@@ -41,7 +41,7 @@ let late = ctx.tick_time().as_millis() > 40;
 # }
 ```
 
-## Blocks and items
+## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR i0524](../../adr/i0524-plugins-read-block-and-item-facts.md)):
 
@@ -53,6 +53,8 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
+| `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR i1694](../../adr/i1694-plugins-read-biomes-by-name.md)) |
+| `ctx.biome_climate(biome)` | `temperature` (before the height cools it), `frozen`, `precipitation`, `increased_fire_burnout` |
 
 All may be called in decide. No answer changes while the instance runs, so a plugin may keep one.
 
@@ -561,6 +563,34 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 - An entity that is spawned or teleported into a chunk that is not loaded makes that chunk load, or generate, so that the entity is saved with it.
 - If the plugin is off when the chunk loads, or has another version of a component, the entity stays in the world files and is not shown.
 - `entity-spawned` and `entity-removed` are raised when it loads and unloads.
+
+## Placed entities
+
+A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(StandSlot::Head)` of a stand and `framed()` of a frame.
+
+Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
+
+```rust
+use orewyn::entities::StandSlot;
+use orewyn::prelude::*;
+
+fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for found in ctx.placed_entities(world, [0.5, 64.0, 0.5], 16.0)? {
+        match found.kind.as_str() {
+            "armor_stand" => {
+                ctx.turn_stand(world, found.uuid, [45.0, 0.0])?;
+                let worn = [(StandSlot::Head, Some(Item::new("golden_helmet")))];
+                ctx.dress_stand(world, found.uuid, &worn)?;
+            }
+            "item_frame" => ctx.set_frame(world, found.uuid, Some(&Item::new("diamond")), 0)?,
+            _ => {}
+        }
+    }
+    Ok(())
+}
+```
+
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
 
 ## Player NPCs
 

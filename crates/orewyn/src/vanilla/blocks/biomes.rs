@@ -14,6 +14,8 @@ pub(crate) struct Climate {
     pub(crate) has_precipitation: bool,
 }
 
+// ponytail: only the biomes of the vanilla data, the only ones that are in the registry.
+// Upgrade path: read the biomes of data packs here once orewyn loads them (#424).
 pub(super) fn biome_climates(vanilla_dir: &Path) -> BTreeMap<String, Climate> {
     json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
         .filter_map(|(id, doc)| {
