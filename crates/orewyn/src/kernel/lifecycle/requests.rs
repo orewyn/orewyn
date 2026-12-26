@@ -78,7 +78,7 @@ impl State {
                     }
                 }
                 op @ (Op::ConsoleAnswer { .. } | Op::CommandResult(..) | Op::Suggest { .. }) => {
-                    self.answered(op)
+                    self.answered(op);
                 }
                 Op::Client { entity, op } => self.client_asked(entity, op),
                 op @ Op::Placeholder { .. } => self.placeholder_asked(op),

@@ -47,7 +47,6 @@ mod commands;
 mod commands_block_data;
 mod commands_blocks;
 mod commands_messages;
-mod commands_nested;
 mod commands_tag;
 mod commands_typed;
 mod common;
