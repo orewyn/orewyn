@@ -63,12 +63,13 @@ The [run guide](docs/guides/run.md) has the full list.
 ## Add a plugin
 
 > [!WARNING]
-> By default, a plugin gets every permission that it asks for. Install only plugins that you trust.
+> A plugin gets only the permissions that you approve. Read them before you approve them, and install only plugins that you trust.
 
 1. Copy the `.wasm` file into the `plugins` folder, next to `orewyn.toml`.
-2. Restart the instance. The log names each plugin that starts.
+2. Restart the instance. A plugin that asks for permissions stays off, and the instance prints the lines that approve it.
+3. Add those lines to `orewyn.toml`, then restart. The log names each plugin that starts.
 
-To approve permissions yourself, see the [plugin guide](docs/guides/plugins.md). To write a plugin, see [getting started](docs/guides/sdk/getting-started.md).
+See the [plugin guide](docs/guides/plugins.md). To write a plugin, see [getting started](docs/guides/sdk/getting-started.md).
 
 ## Contribute
 

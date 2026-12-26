@@ -333,6 +333,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `max-packets-per-second` | 500 | A vanilla client sends far fewer; a flood ends |
 | `services-discovery-url` | Mojang's `https` URL | The session check is on TLS |
 | `plugin-limits.*` | 64 MiB, 5 ms soft, 20 ms hard, 10 s for a job, 3 traps, 1024 entities | A plugin cannot take the tick, and the entities that it makes the instance hold and tick are bounded |
+| `plugins.approve-all-permissions` | `false` | A plugin runs only with the permissions that the admin approved ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md)) |
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
@@ -349,7 +350,6 @@ A config value that would remove a limit is refused, not accepted with a warning
 
 | What | Why | Until |
 |---|---|---|
-| `plugins.approve-all-permissions = true` | The owner asked for it while plugins are local test builds ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Every plugin in the folder gets every permission it requests; the instance logs a warning at start. The sandbox still holds. | [security review](../milestones/security-review.md) changes the default to `false`. An admin with plugins from others sets it to `false` today. |
 | Positions from the client are trusted | Movement validation is its own milestone ([ADR 0070](../adr/0070-positions-without-validation.md)) | [movement](../milestones/movement.md) |
 | `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, Query, the cluster link) bind to loopback by default |
 

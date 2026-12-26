@@ -50,10 +50,6 @@ fn config(file: &Path, scratch: &Path) -> Config {
             world.path = scratch.join(&world.path).display().to_string();
         }
     }
-    // Listed permissions must be complete, so that they also work without the blanket approval.
-    if !config.plugins.approved.is_empty() {
-        config.plugins.approve_all = false;
-    }
     config
 }
 
