@@ -29,15 +29,51 @@ pub struct Acted {
 impl Eq for Acted {}
 
 impl Acted {
-    /// An action, or `None` when a value is not finite: such a position has
-    /// no section.
+    /// An action, or `None` when a value is not finite (such a position has no
+    /// section) or a position is outside the range of the world
+    /// ([ADR i1424](../../../../../docs/adr/i1424-refuse-a-position-outside-the-world.md)).
     #[must_use]
     pub fn new(uuid: Uuid, action: ClientAction) -> Option<Self> {
-        action.is_finite().then_some(Self {
+        action.is_valid().then_some(Self {
             uuid,
             action,
             arrival: 0,
             received: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+    use crate::model::{Movement, Ride, Steering, VehicleMove};
+
+    fn coordinate() -> impl Strategy<Value = f64> {
+        prop_oneof![any::<f64>(), -4e7..4e7, Just(3e7), Just(-2e7)]
+    }
+
+    proptest! {
+        #[test]
+        fn only_a_position_in_the_range_of_the_world_is_taken(
+            position in [coordinate(), coordinate(), coordinate()],
+        ) {
+            let [x, y, z] = position;
+            let inside = x.abs() <= 3e7 && y.abs() <= 2e7 && z.abs() <= 3e7;
+            let walk = ClientAction::Move(Movement {
+                position: Some(position),
+                rotation: None,
+                on_ground: false,
+                horizontal_collision: false,
+            });
+            let drive = ClientAction::VehicleMove(Box::new(VehicleMove {
+                to: Steering { position, yaw: 0.0, pitch: 0.0, on_ground: false },
+                ride: Ride::default(),
+            }));
+            for action in [walk, drive] {
+                prop_assert_eq!(Acted::new(Uuid::nil(), action).is_some(), inside);
+            }
+        }
     }
 }
