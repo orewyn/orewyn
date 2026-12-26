@@ -22,18 +22,15 @@ const PER_TICK: usize = 32;
 pub(crate) struct Stream {
     world: String,
     center: Option<ChunkPos>,
+    /// Whether the client's queue has not taken `center`. No chunk goes before it does, since
+    /// the client ignores one outside the view it knows.
+    center_due: bool,
+    /// Chunks that the client holds and has to forget, until its queue takes that.
+    forget: BTreeSet<ChunkPos>,
     sent: BTreeSet<ChunkPos>,
     /// Chunks in view that are at `full` and that the client has not got as they are now. One
     /// in `sent` too is held by the client, with a change that did not fit in its queue.
     waiting: BTreeSet<ChunkPos>,
-}
-
-/// What a client must hear in a tick.
-#[derive(Default)]
-struct News {
-    moved: bool,
-    gone: Vec<ChunkPos>,
-    fresh: Vec<ChunkPos>,
 }
 
 /// Whether `p` is in the view square around `center`.
@@ -42,15 +39,16 @@ fn in_view(center: ChunkPos, view: i32, p: ChunkPos) -> bool {
 }
 
 impl Stream {
-    /// Moves the view to `here`, takes in what changed, and picks what to send.
-    fn update(&mut self, here: ChunkPos, chunks: &WorldChunks, changed: Option<&Report>) -> News {
+    /// Moves the view to `here`, takes in what changed, and picks the chunks to send.
+    fn update(
+        &mut self,
+        here: ChunkPos,
+        chunks: &WorldChunks,
+        changed: Option<&Report>,
+    ) -> Vec<ChunkPos> {
         let view = i32::try_from(chunks.view_distance()).unwrap_or(i32::MAX / 4);
-        let mut news = News {
-            moved: self.center != Some(here),
-            ..News::default()
-        };
-        if news.moved {
-            self.look(here, view, chunks, &mut news.gone);
+        if self.center != Some(here) {
+            self.look(here, view, chunks);
         }
         if let Some(report) = changed {
             let ready = report.ready.iter().copied();
@@ -58,24 +56,27 @@ impl Stream {
                 .extend(ready.filter(|p| in_view(here, view, *p) && !self.sent.contains(p)));
             for p in &report.unloaded {
                 self.waiting.remove(p);
-                if self.sent.contains(p) && in_view(here, view, *p) {
-                    news.gone.push(*p);
+                if in_view(here, view, *p) && self.sent.remove(p) {
+                    self.forget.insert(*p);
                 }
             }
         }
-        for p in &news.gone {
-            self.sent.remove(p);
-        }
-        news.gone.sort_unstable();
-        news.fresh = self.next(here);
-        news
+        self.next(here)
     }
 
-    /// Takes in a new view centre: the sent chunks that left the view go to `gone`, and the
-    /// ready ones that are new in it wait.
-    fn look(&mut self, here: ChunkPos, view: i32, chunks: &WorldChunks, gone: &mut Vec<ChunkPos>) {
+    /// Takes in a new view centre: the sent chunks that left the view are to be forgotten,
+    /// and the ready ones that are new in it wait.
+    fn look(&mut self, here: ChunkPos, view: i32, chunks: &WorldChunks) {
         self.center = Some(here);
-        gone.extend(self.sent.iter().filter(|p| !in_view(here, view, **p)));
+        self.center_due = true;
+        let forget = &mut self.forget;
+        self.sent.retain(|p| {
+            let stays = in_view(here, view, *p);
+            if !stays {
+                forget.insert(*p);
+            }
+            stays
+        });
         self.waiting
             .retain(|p| self.sent.contains(p) && in_view(here, view, *p));
         for z in here.z - view..=here.z + view {
@@ -107,6 +108,8 @@ impl Stream {
     fn delivered(&mut self, chunks: &[ChunkPos]) {
         for p in chunks {
             self.waiting.remove(p);
+            // A forget that is still due must not take away what was sent after it.
+            self.forget.remove(p);
         }
         self.sent.extend(chunks);
     }
@@ -157,6 +160,26 @@ impl State {
         self.send_noted(entity, command)
     }
 
+    /// Queues the view centre and the forgets that are due, and keeps what does not fit.
+    /// Whether the client has the centre, so that chunks may follow.
+    fn tell_view(&mut self, entity: EntityId) -> bool {
+        let Some(stream) = self.streams.get(&entity) else {
+            return false;
+        };
+        let center = stream.center.filter(|_| stream.center_due);
+        let gone: Vec<_> = stream.forget.iter().map(|p| (p.x, p.z)).collect();
+        let centred =
+            center.is_none_or(|p| self.push(entity, PlayerCommand::ViewCenter { x: p.x, z: p.z }));
+        let forgot = !gone.is_empty() && self.push(entity, PlayerCommand::Forget(gone));
+        if let Some(stream) = self.streams.get_mut(&entity) {
+            stream.center_due = !centred;
+            if forgot {
+                stream.forget.clear();
+            }
+        }
+        centred
+    }
+
     /// Queues the chunks that each client has not seen and forgets the ones that left its view.
     /// `changed` is what the chunks of each world did in this tick.
     pub(crate) fn stream_chunks(&mut self, changed: &Reports) {
@@ -187,29 +210,17 @@ impl State {
                     ..Stream::default()
                 };
             }
-            let news = stream.update(here, chunks, changed.get(world));
-            let batch: Vec<_> = news.fresh.iter().filter_map(|p| chunks.full(*p)).collect();
+            let fresh = stream.update(here, chunks, changed.get(world));
+            let batch: Vec<_> = fresh.iter().filter_map(|p| chunks.full(*p)).collect();
             // A player who joined as the distance changed was told the old one.
             if let Some(view) = told.filter(|_| entered) {
                 self.push(entity, PlayerCommand::ViewDistance(view));
             }
-            if news.moved {
-                self.push(
-                    entity,
-                    PlayerCommand::ViewCenter {
-                        x: here.x,
-                        z: here.z,
-                    },
-                );
-            }
-            if !news.gone.is_empty() {
-                let gone = news.gone.iter().map(|p| (p.x, p.z)).collect();
-                self.push(entity, PlayerCommand::Forget(gone));
-            }
-            if (batch.is_empty() || self.push(entity, PlayerCommand::Chunks(batch)))
+            if self.tell_view(entity)
+                && (batch.is_empty() || self.push(entity, PlayerCommand::Chunks(batch)))
                 && let Some(stream) = self.streams.get_mut(&entity)
             {
-                stream.delivered(&news.fresh);
+                stream.delivered(&fresh);
             }
         }
     }
