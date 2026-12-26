@@ -1,12 +1,50 @@
 //! Plugin log lines in the instance log, each with its plugin ID.
+//!
+//! A line has a size limit, and each plugin a number of lines of each level in a window of
+//! 10 seconds, so that a plugin cannot fill the log
+//! ([ADR i0291](../../../../docs/adr/i0291-limits-the-review-left-open.md)).
 
+use std::collections::BTreeMap;
 use std::fmt::{self, Display};
+use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
 
 use orewyn_shared::world::telemetry::Value;
+
+use crate::model::window::{Pass, Window};
 
 /// The target of a plugin's own lines, by which `log-level` of its table finds
 /// them.
 pub(crate) const TARGET: &str = "orewyn::plugin";
+
+/// The most bytes of one message; the rest is cut off.
+const MESSAGE_BYTES: usize = 4096;
+
+/// The lines of one level that one plugin writes in a window. Each level has its own, so a
+/// flood of debug lines takes no warning with it.
+const LINES: u32 = 1000;
+
+/// The window of each plugin and level. The log is one for the process, and so are these.
+static WINDOWS: Mutex<BTreeMap<(String, u8), Window>> = Mutex::new(BTreeMap::new());
+
+fn admit(plugin: &str, level: u8) -> Pass {
+    // The counts stay usable after a panic elsewhere.
+    let mut windows = WINDOWS.lock().unwrap_or_else(PoisonError::into_inner);
+    let window = windows
+        .entry((plugin.to_owned(), level.min(4)))
+        .or_default();
+    window.pass(Instant::now(), LINES)
+}
+
+/// `message`, cut at a character so that it has at most [`MESSAGE_BYTES`], and the mark
+/// that says so.
+fn bounded(message: &str) -> (&str, &'static str) {
+    if message.len() <= MESSAGE_BYTES {
+        return (message, "");
+    }
+    let end = message.floor_char_boundary(MESSAGE_BYTES);
+    (message.get(..end).unwrap_or_default(), " [cut]")
+}
 
 /// The attributes that a plugin gave its line, by their full names.
 ///
@@ -35,6 +73,19 @@ pub fn line(plugin: impl Display, level: u8, message: &str) {
 
 /// Writes a line with attributes.
 pub(crate) fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttributes) {
+    let plugin = plugin.to_string();
+    match admit(&plugin, level) {
+        Pass::Yes => {}
+        Pass::FirstRefusal => {
+            tracing::warn!(
+                plugin.id = %plugin,
+                "the plugin writes too many log lines; some are left out"
+            );
+            return;
+        }
+        Pass::No => return,
+    }
+    let (message, cut) = bounded(message);
     let own: Option<&(dyn std::error::Error + 'static)> =
         if own.0.is_empty() { None } else { Some(own) };
     macro_rules! write_at {
@@ -42,7 +93,7 @@ pub(crate) fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttr
             tracing::$level!(
                 target: TARGET,
                 { plugin.id = %plugin, plugin.attributes = own },
-                "{message}"
+                "{message}{cut}"
             )
         };
     }
@@ -54,3 +105,6 @@ pub(crate) fn with(plugin: impl Display, level: u8, message: &str, own: &OwnAttr
         _ => write_at!(error),
     }
 }
+
+#[cfg(test)]
+mod tests;
