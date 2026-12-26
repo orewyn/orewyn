@@ -4,10 +4,14 @@
 
 use crate::common;
 
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::Intent;
 use orewyn::tools::testclient::protocol::{Uuid, VERSION_NAME};
 use orewyn::tools::testclient::{LoginOutcome, StubSessionService, TestClient};
 use serde_json::json;
+use std::time::Duration;
+use tokio::io::AsyncReadExt;
+use tokio::net::{TcpSocket, TcpStream};
 
 const OFFLINE: &str = "online-mode = false";
 
@@ -97,13 +101,50 @@ async fn a_connection_over_the_limit_is_told_why() {
     let instance = common::start("online-mode = false\nmax-connections-per-address = 1").await;
     let _first = TestClient::connect(instance.local_addr()).await.unwrap();
     // Let the instance count the first connection.
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    tokio::time::sleep(Duration::from_millis(100)).await;
     let mut second = TestClient::connect(instance.local_addr()).await.unwrap();
     let outcome = second.login("Steve", |_, _| {}).await.unwrap();
     assert_eq!(
         reason(outcome),
         json!({ "text": "Too many connections from your address." })
     );
+    instance.shutdown().await;
+}
+
+/// A socket that connects and sends nothing, from `source`.
+async fn silent(instance: &Instance, source: &str) -> TcpStream {
+    let socket = TcpSocket::new_v4().unwrap();
+    socket.bind(format!("{source}:0").parse().unwrap()).unwrap();
+    socket.connect(instance.local_addr()).await.unwrap()
+}
+
+/// Whether the instance closes `socket`, long before the login deadline.
+async fn closes(socket: &mut TcpStream) -> bool {
+    let mut byte = [0];
+    let read = tokio::time::timeout(Duration::from_secs(5), socket.read(&mut byte));
+    read.await.is_ok()
+}
+
+#[tokio::test]
+async fn a_silent_socket_over_the_total_closes_at_once() {
+    let instance = common::start("online-mode = false\nmax-connections = 2").await;
+    let _first = silent(&instance, "127.0.0.1").await;
+    let _second = silent(&instance, "127.0.0.1").await;
+    assert!(closes(&mut silent(&instance, "127.0.0.1").await).await);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_address_over_its_share_takes_no_place_from_others() {
+    let instance =
+        common::start("online-mode = false\nmax-connections = 2\nmax-connections-per-address = 1")
+            .await;
+    let _held = silent(&instance, "127.0.0.2").await;
+    let _over = silent(&instance, "127.0.0.2").await;
+    let _more = silent(&instance, "127.0.0.2").await;
+    let mut other = TestClient::connect(instance.local_addr()).await.unwrap();
+    let outcome = other.login("Steve", |_, _| {}).await.unwrap();
+    assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
     instance.shutdown().await;
 }
 
