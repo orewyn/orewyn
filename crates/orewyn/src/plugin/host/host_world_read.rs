@@ -36,10 +36,6 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
             }
             .to_owned(),
         )),
-        "spawn" => Ok(Value::Str(format!(
-            "{} {} {}",
-            row.spawn.0, row.spawn.1, row.spawn.2
-        ))),
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         other => Err(bad(other)),
     }

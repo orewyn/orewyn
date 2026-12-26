@@ -14,20 +14,21 @@
     reason = "a benchmark prints"
 )]
 
+mod arguments;
 mod common;
 
 use std::hint::black_box;
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+use arguments::{argument_calls, floor, joined};
 use common::{host, package_bytes, settings, temp, wasm};
-use orewyn::kernel::{PluginInstance, SharedHandles};
+use orewyn::kernel::{EntityId, PluginInstance, SharedHandles};
 use orewyn::model::WorldSet;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle, Value};
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use std::alloc::System;
 
@@ -101,10 +102,24 @@ fn stage(dir: &std::path::Path, component: &str, manifest: &str) {
 fn world_call() {
     let dir = temp("world-call");
     let manifest = "id = \"bench:api\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
-        [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
+        [permissions]\nrequest = [\"host:log/write\", \"host:worlds/read\", \"host:entities/write\", \"host:players/state\"]\n[provides]\n\"test:world-api/api\" = \"1.0.0\"\n";
     stage(&dir, "orewyn_test_world_api_provider", manifest);
     let settings = settings(&dir, std::path::Path::new(""));
-    let host = host(&settings, &common::one_world(), Vec::new());
+    // Its own queues, to join a player that the argument calls ask about.
+    let (link, events) = orewyn::model::edge_channel(8, 8, Duration::from_millis(100));
+    let host = Host::start(
+        &settings,
+        common::limits(),
+        &common::one_world(),
+        Vec::new(),
+        events,
+        Duration::from_millis(50),
+        common::pipeline(
+            orewyn::config::ReloadSettings::default(),
+            &orewyn::config::EventSettings::default(),
+        ),
+    )
+    .expect("host starts");
     let api = world_api::get(&host.registry()).expect("a provider");
     // A new handle table gives the first world the handle that the host gave it.
     let world = SharedHandles::new().ensure_world("bench:w");
@@ -112,6 +127,17 @@ fn world_call() {
         black_box(api.answer_for(black_box(world)).expect("an answer"));
     });
     host_calls(api.as_ref(), world);
+    let _player = link.feed(joined());
+    // The first player's handle follows the world's in a new table.
+    let table = SharedHandles::new();
+    let _ = table.ensure_world("bench:w");
+    let who = table.ensure(EntityId(1));
+    let waited = Instant::now();
+    while api.health(who, 1).is_err() && waited.elapsed().as_secs() < 10 {
+        std::thread::yield_now();
+    }
+    argument_calls("teleport", |times| api.moves(world, times));
+    argument_calls("vitals", |times| api.health(who, times));
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -178,22 +204,6 @@ fn block_reads() {
     }
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
-}
-
-/// The chunk at the origin, with a floor and some other blocks in its lowest section at y 0.
-fn floor() -> Chunk {
-    let formats = Formats {
-        blocks: Strategy::Blocks { global_bits: 15 },
-        biomes: Strategy::Biomes { global_bits: 7 },
-    };
-    let pos = ChunkPos { x: 0, z: 0 };
-    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
-    for i in 0..4_096 {
-        if i < 256 || i % 7 == 0 {
-            let _ = chunk.set_block(i & 15, i >> 8, (i >> 4) & 15, 1 + (i % 20).unsigned_abs());
-        }
-    }
-    chunk
 }
 
 fn main() {

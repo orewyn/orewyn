@@ -12,7 +12,8 @@ impl State {
     /// [`LootBook::entity_drops`](orewyn_shared::world::loot::LootBook::entity_drops).
     pub(super) fn entity_drops(&mut self, loot: EntityLoot<'_>) -> Vec<LootStack> {
         let (space, path) = loot.entity.split_once(':').unwrap_or_default();
-        let name = id(&format!("{space}:entities/{path}"));
+        let own = || id(&format!("{space}:entities/{path}"));
+        let name = loot.table.map_or_else(own, id);
         let Some(table) = self.tables.get(&name) else {
             return Vec::new();
         };

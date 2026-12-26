@@ -3,10 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::Metadata;
-use crate::plugin::contracts::Handle;
-use orewyn_shared::world::mobs::MobState;
-use orewyn_shared::world::physics::Drive;
+use crate::{model::Metadata, plugin::contracts::Handle};
+use orewyn_shared::world::{mobs::MobState, physics::Drive};
 
 use super::{EntityTarget, Op, Sender, Worlds, lock_err};
 
@@ -32,6 +30,8 @@ pub enum EntityChange {
         position: [f64; 3],
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
+        /// What can be hurt of it, for a mob.
+        body: Option<orewyn_shared::world::MobBody>,
     },
     /// It is somewhere else.
     Teleport {
@@ -92,7 +92,12 @@ pub struct EntityView {
 }
 
 impl Worlds {
-    fn entity_key(&self, by: &Sender<'_>, world: Handle, number: u32) -> Result<EntityKey, String> {
+    pub(super) fn entity_key(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        number: u32,
+    ) -> Result<EntityKey, String> {
         let world = self
             .handles
             .resolve_world(world)

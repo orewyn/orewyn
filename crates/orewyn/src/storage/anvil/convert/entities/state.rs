@@ -2,7 +2,7 @@
 
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::spawning::Category;
-use orewyn_shared::world::{SavedNatural, SavedOwner, SavedState};
+use orewyn_shared::world::{MAX_BODY_HEALTH, MobBody, SavedNatural, SavedOwner, SavedState};
 
 use crate::storage::anvil::convert::bad;
 use crate::storage::anvil::error::AnvilError;
@@ -79,6 +79,21 @@ fn read_owner(c: &NbtCompound) -> Option<SavedOwner> {
                 Some((name, count(c, "version"), bytes(c, "row")))
             })
             .collect(),
+        body: c.get("body").and_then(Nbt::as_compound).and_then(read_body),
+    })
+}
+
+fn read_body(c: &NbtCompound) -> Option<MobBody> {
+    let Some(&Nbt::Float(health)) = c.get("health") else {
+        return None;
+    };
+    (health.is_finite() && health > 0.0).then(|| MobBody {
+        health: health.min(MAX_BODY_HEALTH),
+        loot: c
+            .get("loot")
+            .and_then(Nbt::as_str)
+            .unwrap_or_default()
+            .to_owned(),
     })
 }
 
@@ -121,6 +136,12 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
             .with("components", Nbt::List(list));
         if !state.values.is_empty() {
             plugin.insert("values", array(&state.values));
+        }
+        if let Some(body) = &owner.body {
+            let body = NbtCompound::new()
+                .with("health", Nbt::Float(body.health))
+                .with("loot", Nbt::String(body.loot.clone()));
+            plugin.insert("body", Nbt::Compound(body));
         }
         out.insert("owner", Nbt::Compound(plugin));
     } else if !state.values.is_empty() {

@@ -75,13 +75,16 @@ impl State {
         let e = self.entities.all.get(&target)?;
         // One whose death waits for the plugins has no health left.
         let waits = e.wounds.health.is_some_and(|h| h <= 0.0);
-        if e.owner.is_some() || e.steered || e.wounds.is_dying() || waits {
+        if !e.has_body() || e.wounds.is_dying() || waits {
             return None;
         }
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
-        let max = mobs.health(name, e.tame.is_some())?;
-        let monster = mobs.monster(name);
+        let max = match &e.body {
+            Some(body) => body.health,
+            None => mobs?.health(name, e.tame.is_some())?,
+        };
+        let monster = mobs.and_then(|m| m.monster(name));
         let traits = Traits {
             inverted_heal_and_harm: undead(name),
             sensitive_to_smite: monster.is_some_and(|m| m.undead),

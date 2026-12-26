@@ -73,11 +73,12 @@ mod calls {
             world: WorldHandle,
             [x, y, z]: [f64; 3],
         ) -> Result<(), Error> {
-            let position = alloc::format!("{x} {y} {z}");
             Ok(manage::move_player_to(
                 player.to_wit(),
                 world.to_wit(),
-                &position,
+                x,
+                y,
+                z,
             )?)
         }
 

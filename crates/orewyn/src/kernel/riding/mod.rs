@@ -2,6 +2,7 @@
 //! names a kind of vehicle: a vehicle says where it is each tick, and takes its riders along.
 //! Players and mobs ride.
 
+mod bodies;
 mod leave;
 mod mobs;
 #[cfg(test)]

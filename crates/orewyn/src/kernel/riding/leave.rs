@@ -47,9 +47,16 @@ impl State {
     pub(crate) fn ride_of(&self, rider: EntityId) -> Option<Ride> {
         let riding = &self.entities.riding;
         let vehicle = riding.vehicle_of(rider)?;
-        let (kind, uuid) = riding.label(vehicle)?;
+        // A mob is named by its entity, a boat or cart by its label.
+        let mob = self.entities.all.get(&vehicle);
+        let (kind, uuid) = match mob.and_then(|e| Some((e.kind.info()?.name, e.uuid))) {
+            Some((name, uuid)) => (format!("minecraft:{name}"), uuid),
+            None => riding
+                .label(vehicle)
+                .map(|(kind, uuid)| (kind.to_owned(), uuid))?,
+        };
         Some(Ride {
-            kind: kind.to_owned(),
+            kind,
             uuid,
             position: riding.hull(vehicle)?.position,
             steering: riding.riders(vehicle).first() == Some(&rider),

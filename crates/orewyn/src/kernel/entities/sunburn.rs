@@ -24,7 +24,7 @@ impl State {
         let mut burning = self.entities.all.with(Role::Living);
         burning.retain(|id| {
             let e = self.entities.all.get(id);
-            e.is_some_and(|e| !e.wounds.is_dying() && self.simulates(e))
+            e.is_some_and(|e| e.owner.is_none() && !e.wounds.is_dying() && self.simulates(e))
         });
         burning.retain(|&id| self.stands_in_the_sun(id));
         for id in burning {

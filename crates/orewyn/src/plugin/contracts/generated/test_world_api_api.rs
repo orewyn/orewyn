@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: true,
     engine: false,
-    functions: &["where-is", "answer-for", "players"],
+    functions: &["where-is", "answer-for", "players", "moves", "health"],
 };
 
 /// The contract `test:world-api/api`.
@@ -45,6 +45,18 @@ pub trait WorldApiApi: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn players(&self, target: Handle, times: u32) -> Result<u32, ContractError>;
+    /// `moves`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn moves(&self, target: Handle, times: u32) -> Result<u32, ContractError>;
+    /// `health`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn health(&self, who: Handle, times: u32) -> Result<u32, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -71,6 +83,18 @@ impl WorldApiApi for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.players(target, times)
+    }
+    fn moves(&self, target: Handle, times: u32) -> Result<u32, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.moves(target, times)
+    }
+    fn health(&self, who: Handle, times: u32) -> Result<u32, ContractError> {
+        if !self.handles.is_valid(who) {
+            return Err(ContractError::InvalidHandle(who));
+        }
+        self.inner.health(who, times)
     }
 }
 
@@ -99,6 +123,20 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.players(target, times).map(Value::from)
             }
+            "moves" => {
+                let mut a = Args::new("moves", args);
+                let target = a.handle()?;
+                let times = a.u32()?;
+                a.done()?;
+                self.0.moves(target, times).map(Value::from)
+            }
+            "health" => {
+                let mut a = Args::new("health", args);
+                let who = a.handle()?;
+                let times = a.u32()?;
+                a.done()?;
+                self.0.health(who, times).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -118,6 +156,18 @@ impl WorldApiApi for Proxy {
         from_value(
             self.0
                 .call("players", vec![Value::from(target), Value::from(times)])?,
+        )
+    }
+    fn moves(&self, target: Handle, times: u32) -> Result<u32, ContractError> {
+        from_value(
+            self.0
+                .call("moves", vec![Value::from(target), Value::from(times)])?,
+        )
+    }
+    fn health(&self, who: Handle, times: u32) -> Result<u32, ContractError> {
+        from_value(
+            self.0
+                .call("health", vec![Value::from(who), Value::from(times)])?,
         )
     }
 }

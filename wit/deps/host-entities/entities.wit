@@ -8,9 +8,31 @@ package host:entities@0.1.0;
 interface read {
   use host:types/handles@0.2.0.{world-handle};
 
-  /// `kind x y z yaw pitch` of the entity with this number in a world, with
-  /// `kind` without `minecraft:`; empty when there is none.
-  entity: func(target: world-handle, number: u32) -> result<string, string>;
+  /// Where an entity is. `kind` is without `minecraft:`.
+  record entity-row {
+    kind: string,
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f32,
+    pitch: f32,
+  }
+
+  /// The entity with this number in a world; none when there is none.
+  entity: func(target: world-handle, number: u32) -> result<option<entity-row>, string>;
+
+  /// `entity` for many entities in one call. `numbers` is a list: its length as
+  /// a little-endian `u32`, then each number as one. The answer is a list with one
+  /// entry for each number, in order: a byte that is 0 for none, or 1 and then the
+  /// type (a `u32` length and UTF-8), `x`, `y`, `z` (`f64`), `yaw` and `pitch`
+  /// (`f32`), all little-endian. It takes at most as many numbers as the plugin
+  /// may have entities.
+  places: func(target: world-handle, numbers: list<u8>) -> result<list<u8>, string>;
+
+  /// `component` for many entities in one call, with `numbers` as in `places`.
+  /// The answer is a list with the bytes of one component for each number, in
+  /// order, each a list too; empty where the entity or the component is not there.
+  components: func(target: world-handle, numbers: list<u8>, component: string) -> result<list<u8>, string>;
 
   /// Every entity of this plugin in a world, by number: its place, velocity, health
   /// and components, as the last tick left them. The bytes are the SDK's list of
@@ -32,9 +54,16 @@ interface write {
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// Spawns an entity. `kind` is a vanilla entity type other than `player`,
-  /// such as `armor_stand` (`minecraft:` may come first). `pose` is
-  /// `x y z yaw pitch`. Fails when the number is in use.
-  spawn: func(target: world-handle, number: u32, kind: string, pose: string) -> result<_, string>;
+  /// such as `armor_stand` (`minecraft:` may come first). It stands at `x`,
+  /// `y`, `z` and looks to `yaw` and `pitch`. Fails when the number is in use.
+  spawn: func(target: world-handle, number: u32, kind: string, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
+
+  /// Spawns a mob as `spawn` does, with a body that the core runs: it takes damage and
+  /// effects by the rules of vanilla, wears gear, dies and drops, can be led and
+  /// ridden, and keeps all of it when it is saved. Its mind stays the plugin's. `kind`
+  /// is a type that lives, `health` is above 0 and at most 1024, and `loot` is the
+  /// loot table that it drops, such as `minecraft:entities/cow`; empty for none.
+  spawn-mob: func(target: world-handle, number: u32, kind: string, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, health: f32, loot: string) -> result<_, string>;
 
   /// Places saved entities, such as those of a schematic, as new ones with the
   /// block `x y z` as their origin, at the end of the tick, after the blocks of
@@ -62,8 +91,16 @@ interface write {
   /// that are not loaded stay.
   remove-restored: func(target: world-handle, tag: u32) -> result<_, string>;
 
-  /// Puts the entity at `x y z yaw pitch`.
-  teleport: func(target: world-handle, number: u32, pose: string) -> result<_, string>;
+  /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
+  teleport: func(target: world-handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
+
+  /// `teleport` for many entities in one call. `moves` is a list: its length as
+  /// a little-endian `u32`, then 36 bytes for each move: the number (`u32`), `x`,
+  /// `y`, `z` (`f64`), `yaw` and `pitch` (`f32`). Fails, with nothing moved, when
+  /// the list cannot be read or a value is not finite; a number with no entity
+  /// fails after the moves before it. It takes at most as many moves as the
+  /// plugin may have entities.
+  teleport-many: func(target: world-handle, moves: list<u8>) -> result<_, string>;
 
   /// Changes how a display or interaction entity looks and how big it is,
   /// or whether any entity glows. `data` is a binary NBT compound of the

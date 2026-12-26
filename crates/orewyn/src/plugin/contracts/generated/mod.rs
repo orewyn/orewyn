@@ -139,17 +139,11 @@ pub fn provide_dynamic(
     match contract {
         "host:advancements/tree" => host_advancements_tree::provide_dynamic(reg, plugin, provider),
         "host:blocks/read" => host_blocks_read::provide_dynamic(reg, plugin, provider),
-        "host:blocks/write" => host_blocks_write::provide_dynamic(reg, plugin, provider),
-        "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
-        "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
         "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
         "host:data/read" => host_data_read::provide_dynamic(reg, plugin, provider),
         "host:data/write" => host_data_write::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),
         "host:dialogs/write" => host_dialogs_write::provide_dynamic(reg, plugin, provider),
-        "host:display/write" => host_display_write::provide_dynamic(reg, plugin, provider),
-        "host:entities/read" => host_entities_read::provide_dynamic(reg, plugin, provider),
-        "host:entities/write" => host_entities_write::provide_dynamic(reg, plugin, provider),
         "host:http/send" => host_http_send::provide_dynamic(reg, plugin, provider),
         "host:http/serve" => host_http_serve::provide_dynamic(reg, plugin, provider),
         "host:images/render" => host_images_render::provide_dynamic(reg, plugin, provider),
@@ -160,16 +154,13 @@ pub fn provide_dynamic(
         "host:log/log" => host_log_log::provide_dynamic(reg, plugin, provider),
         "host:loot/tables" => host_loot_tables::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
-        "host:npcs/write" => host_npcs_write::provide_dynamic(reg, plugin, provider),
         "host:old-chunks/read" => host_old_chunks_read::provide_dynamic(reg, plugin, provider),
         "host:paths/query" => host_paths_query::provide_dynamic(reg, plugin, provider),
         "host:placeholders/read" => host_placeholders_read::provide_dynamic(reg, plugin, provider),
         "host:placeholders/write" => {
             host_placeholders_write::provide_dynamic(reg, plugin, provider)
         }
-        "host:players/change" => host_players_change::provide_dynamic(reg, plugin, provider),
         "host:players/message" => host_players_message::provide_dynamic(reg, plugin, provider),
-        "host:players/state" => host_players_state::provide_dynamic(reg, plugin, provider),
         "host:profiles/lookup" => host_profiles_lookup::provide_dynamic(reg, plugin, provider),
         "host:progress/read" => host_progress_read::provide_dynamic(reg, plugin, provider),
         "host:progress/write" => host_progress_write::provide_dynamic(reg, plugin, provider),
@@ -182,9 +173,6 @@ pub fn provide_dynamic(
         "host:saved-worlds/delete" => {
             host_saved_worlds_delete::provide_dynamic(reg, plugin, provider)
         }
-        "host:saved-worlds/manage" => {
-            host_saved_worlds_manage::provide_dynamic(reg, plugin, provider)
-        }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
         "host:sensors/query" => host_sensors_query::provide_dynamic(reg, plugin, provider),
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
@@ -196,8 +184,6 @@ pub fn provide_dynamic(
         "host:vanilla-data/files" => {
             host_vanilla_data_files::provide_dynamic(reg, plugin, provider)
         }
-        "host:worlds/manage" => host_worlds_manage::provide_dynamic(reg, plugin, provider),
-        "host:worlds/read" => host_worlds_read::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/api" => orewyn_world_gen_api::provide_dynamic(reg, plugin, provider),
         "orewyn:world-gen/structures" => {
             orewyn_world_gen_structures::provide_dynamic(reg, plugin, provider)

@@ -20,12 +20,12 @@ interface write {
 
   /// Writes a world, stored and loaded chunks alike, to `path`: a file or folder relative
   /// to the instance, without `..`, that does not exist yet (an empty folder also counts).
-  /// `format` is `anvil` (a folder), `polar`, `slime` or `schem` (files). `region` is empty
+  /// `codec` is `anvil` (a folder), `polar`, `slime` or `schem` (files). `region` is empty
   /// for the whole world, or two corners as six little-endian `s32` (both included): a
   /// schematic is exactly that box and needs it, the other formats take the chunks that it
   /// touches. The export starts at the end of the tick and runs beside it; a plugin runs one
   /// export at a time. Ask `export-status` for the result.
-  export-world: func(target: world-handle, format: string, path: string, region: list<u8>) -> result<_, string>;
+  export-world: func(target: world-handle, codec: string, path: string, region: list<u8>) -> result<_, string>;
 
   /// `false` while the export to `path` runs and `true` once it is written. Fails with the
   /// reason when it did not work, or when this plugin started no export to `path`. A plugin's

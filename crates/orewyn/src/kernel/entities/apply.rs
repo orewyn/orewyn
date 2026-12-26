@@ -180,6 +180,7 @@ impl State {
     }
 
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.throw_riders(id);
         self.release(id);
         self.raise_entity(REMOVED, id);
         if let Some(key) = self.entities.all.get(&id).and_then(|e| e.owner.clone()) {

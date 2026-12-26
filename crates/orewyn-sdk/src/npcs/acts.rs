@@ -30,7 +30,6 @@ pub enum NpcAnimation {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::format;
     use alloc::vec::Vec;
 
     use super::{NpcAnimation, NpcSlot};
@@ -134,12 +133,12 @@ mod calls {
             viewer: PlayerHandle,
             (yaw, pitch): (f32, f32),
         ) -> Result<(), Error> {
-            let angles = format!("{yaw} {pitch}");
             Ok(write::turn(
                 world.to_wit(),
                 number,
                 viewer.to_wit(),
-                &angles,
+                yaw,
+                pitch,
             )?)
         }
     }

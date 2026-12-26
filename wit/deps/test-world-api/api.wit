@@ -15,4 +15,12 @@ interface api {
   /// The players of a world, as the host answered the last of `times` calls of
   /// `host:worlds/read.player-count`: what a benchmark measures a host call by.
   players: func(target: world-handle, times: u32) -> result<u32, string>;
+
+  /// Moves the entity 1 of the copy, which it spawns first, `times` times with
+  /// `host:entities/write.teleport`: what a benchmark measures a host call by.
+  moves: func(target: world-handle, times: u32) -> result<u32, string>;
+
+  /// Reads the vitals of a player `times` times with
+  /// `host:players/state.vitals`, and answers their health.
+  health: func(who: player-handle, times: u32) -> result<u32, string>;
 }
