@@ -3,7 +3,7 @@
 
 mod anvil;
 mod chests;
-mod enchanting;
+pub(crate) mod enchanting;
 mod experience;
 mod menu_slots;
 mod plugins;

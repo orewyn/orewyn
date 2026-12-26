@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+mod acts;
 mod advancements;
 mod after_moves;
 mod backup;

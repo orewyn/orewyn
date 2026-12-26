@@ -87,6 +87,8 @@ pub enum Value {
     Player(PlayerHandle),
     /// A flag with no value.
     Flag,
+    /// Lines of text, such as the pages of a book.
+    Strings(Vec<String>),
 }
 
 /// What a decision does.

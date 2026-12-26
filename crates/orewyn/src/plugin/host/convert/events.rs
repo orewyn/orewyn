@@ -9,6 +9,7 @@ use crate::model::SampleEntry;
 use crate::plugin::contracts::Handle;
 use uuid::Uuid;
 
+use super::act_events::act_to_wit;
 use super::build_events::build_to_wit;
 use super::changes::change_to_wit;
 use super::client::{
@@ -38,6 +39,7 @@ fn datum_to_wit(d: Datum) -> wit::Value {
         Datum::Entry(e) => wit::Value::Entry(sample_to_wit(&e)),
         Datum::Player(h) => wit::Value::Player(handle_to_wit(h)),
         Datum::Flag => wit::Value::Flag,
+        Datum::Strings(s) => wit::Value::Strings(s),
     }
 }
 
@@ -56,6 +58,7 @@ fn datum_from_wit(v: wit::Value) -> Result<Datum, String> {
             generation: h.generation,
         }),
         wit::Value::Flag => Datum::Flag,
+        wit::Value::Strings(s) => Datum::Strings(s),
     })
 }
 
@@ -91,6 +94,7 @@ fn body_to_wit(b: Body) -> wit::Body {
         Body::Life(call) => life_to_wit(&call),
         Body::Change(call) => change_to_wit(&call),
         Body::Item(call) => item_to_wit(&call),
+        Body::Act(call) => act_to_wit(&call),
         Body::Build(call) => build_to_wit(&call),
         Body::Damage(d) => wit::Body::Damage(damage_to_wit(&d)),
         Body::Effect(call) => effect_to_wit(&call),

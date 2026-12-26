@@ -1,8 +1,6 @@
 //! Item stacks in vanilla's NBT: `id`, `count` and `components`, in the `Items` of a container
-//! block entity and in a player file
-//! ([ADR 0247](../../../docs/adr/0247-items-in-the-vanilla-format.md)).
-//!
-//! An item that the data does not have is left out, with a warning.
+//! block entity and in a player file. One that the data does not have is left out, with a
+//! warning ([ADR 0247](../../../docs/adr/0247-items-in-the-vanilla-format.md)).
 
 use super::{block_data, convert::dress_stand};
 use crate::model::item::{
@@ -134,6 +132,16 @@ impl ContainerFormat for VanillaContainers {
         let mut out = Vec::new();
         c.encode(&mut out);
         out
+    }
+
+    fn edit_book(
+        &self,
+        table: &ItemTable,
+        book: &ItemStack,
+        pages: &[String],
+        signed: Option<(&str, &str)>,
+    ) -> Option<ItemStack> {
+        held::edit_book(table, book, pages, signed)
     }
 
     fn pages(&self, components: &[u8]) -> usize {

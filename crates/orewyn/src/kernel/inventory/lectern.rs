@@ -5,8 +5,10 @@ use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 
 use super::container::Kind;
 use super::layout::Open;
+use crate::kernel::acts::Intent;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::events::wire::PlayerAct;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemStack};
@@ -14,6 +16,7 @@ use crate::model::statistics::StatType;
 use crate::model::{BlockDeed, GameMode, Hand};
 
 /// The buttons of the screen; from `TO_PAGE` on, a button names the page to turn to.
+const TAKE_BOOK: &str = "orewyn:player/take-lectern-book";
 const PREVIOUS: i32 = 1;
 const NEXT: i32 = 2;
 const TAKE: i32 = 3;
@@ -113,7 +116,7 @@ impl State {
         let page = match button {
             PREVIOUS => data.page.saturating_sub(1),
             NEXT => data.page.saturating_add(1),
-            TAKE => return self.take_book(player, open, data),
+            TAKE => return self.take_book(player, open, &data),
             _ if button >= TO_PAGE => button - TO_PAGE,
             _ => return,
         };
@@ -149,13 +152,37 @@ impl State {
         self.show_viewers(world, pos, None);
     }
 
-    fn take_book(&mut self, player: EntityId, open: &Open, mut data: ContainerData) {
+    fn take_book(&mut self, player: EntityId, open: &Open, data: &ContainerData) {
         // Vanilla lets no one who may not build take it.
         if self.game_mode(player) == GameMode::Adventure {
             return;
         }
-        let Some((_, book)) = data.items.pop() else {
+        let Some((_, book)) = data.items.last() else {
             return;
+        };
+        if !self.watched(TAKE_BOOK) {
+            // The lectern has the book, which is all that taking it checks.
+            let _ = self.take_book_now(player, open);
+        } else if !self.acts.waits(player, TAKE_BOOK) {
+            let act = PlayerAct::TakeLecternBook {
+                block: open.used,
+                item: book.kind.name.clone(),
+            };
+            self.acts.hold(player, act, Intent::TakeBook(open.clone()));
+        }
+    }
+
+    pub(crate) fn take_book_now(
+        &mut self,
+        player: EntityId,
+        open: &Open,
+    ) -> Result<(), &'static str> {
+        if !self.has_open(player, open) {
+            return Err("the lectern is closed");
+        }
+        let mut data = self.read_container(&open.world, open.used);
+        let Some((_, book)) = data.items.pop() else {
+            return Err("the book is gone");
         };
         data.page = 0;
         let (world, pos) = (&open.world, open.used);
@@ -164,5 +191,6 @@ impl State {
         self.store_or_drop(player, book);
         // Nobody can read a book that is gone.
         self.shut_lost_lids();
+        Ok(())
     }
 }

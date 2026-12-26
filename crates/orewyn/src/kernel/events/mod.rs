@@ -3,6 +3,7 @@
 //! The merge code is pure and has no plugin runtime, so most tests need no
 //! Wasmtime ([ADR 0043](../../../docs/adr/0043-the-merge-sort-key.md)).
 
+mod act_call;
 mod apply_call;
 mod build_call;
 pub mod catalog;

@@ -58,11 +58,15 @@ impl Ctx {
     /// The block at a position, or `None` if its chunk is neither loaded
     /// nor fetched.
     ///
+    /// The first read in a section of 16 by 16 by 16 blocks copies the section, so that the
+    /// next reads there cost no host call. The copies last for this call of the plugin. As
+    /// with every read, a block that this call sets is not seen yet.
+    ///
     /// # Errors
     ///
     /// When the world handle is stale or the permission is missing.
     pub fn block(&mut self, world: WorldHandle, at: [i32; 3]) -> Result<Option<BlockState>, Error> {
-        Ok(self.blocks(world, &[at])?.pop().flatten())
+        self.sections.block(world, at)
     }
 
     /// The blocks at positions, in order; `None` where the chunk is neither
