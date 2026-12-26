@@ -40,3 +40,7 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 `frame_decode` fuzzes the frame and compression decoder, `rcon_packet` the RCON packet reader and `session_answer` the readers of the answers of the session, discovery and profile services. `template_pool` fuzzes the template pools and templates that a jigsaw block reads from data packs.
 
 `management_message` fuzzes what `orewyn::net` reads from a management client: any text is a request, an error or a close, never a panic.
+
+`processor_list` fuzzes the processor lists of data packs, `access_lists` the operator, allow and ban lists, and `management_client` the handshake, messages and parameters of a management client.
+
+`plugin_http` fuzzes the HTTP listener of the plugins (the bytes of a client and the response of a plugin), `fetched_answer` the answer to a request that a plugin sends, and `backup_restore` the manifest of a backup that is restored.

@@ -40,7 +40,7 @@ impl Budget {
 
 impl State {
     /// The place of an entity: its world, position and rotation.
-    pub(super) fn place_of(&self, id: EntityId) -> Option<(String, [f64; 3], [f32; 2])> {
+    pub(in crate::kernel) fn place_of(&self, id: EntityId) -> Option<(String, [f64; 3], [f32; 2])> {
         if let Some(e) = self.entities.all.get(&id) {
             return Some((e.world().clone(), e.position, e.rotation));
         }

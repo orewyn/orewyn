@@ -79,8 +79,9 @@ impl State {
         }
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
-        let max = match &e.body {
-            Some(body) => body.health,
+        let own = e.body.as_ref().map(|body| body.health);
+        let max = match e.max_health.or(own) {
+            Some(max) => max,
             None => mobs?.health(name, e.tame.is_some())?,
         };
         let monster = mobs.and_then(|m| m.monster(name));

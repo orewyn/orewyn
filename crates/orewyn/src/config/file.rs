@@ -9,6 +9,7 @@ use crate::config::limits::LimitsFile;
 use crate::config::plugins::PluginsFile;
 use crate::config::templates::TemplatesFile;
 use crate::config::worlds::WorldsFile;
+use crate::secret::Secret;
 
 /// The config file. Every key is optional; missing keys take the defaults.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -60,7 +61,7 @@ pub struct ConfigFile {
     pub max_packets_per_second: u32,
     /// URL of the Minecraft services discovery document, which names the
     /// session check endpoint.
-    pub services_discovery_url: String,
+    pub services_discovery_url: Secret,
     /// Milliseconds each request to the session service may take.
     pub session_timeout_ms: u64,
     /// Directory created by `cargo xtask extract-data`.
@@ -181,7 +182,7 @@ impl Default for ConfigFile {
             max_logins_per_address_per_minute: 60,
             max_packets_per_second: 500,
             services_discovery_url: "https://discovery.minecraftservices.com/minecraft/client"
-                .to_owned(),
+                .into(),
             session_timeout_ms: 10_000,
             data_dir: "data/vanilla".to_owned(),
             ops_file: "ops.json".to_owned(),

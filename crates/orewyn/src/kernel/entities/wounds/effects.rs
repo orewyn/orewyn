@@ -7,7 +7,7 @@
 use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::effects::look;
 use crate::kernel::entities::Entity;
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Role, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, MetadataValue};
@@ -54,6 +54,19 @@ fn affects(kind: &str, effect: Effect) -> bool {
         Effect::Poison => !undead(kind) && !spider,
         Effect::Wither => !matches!(kind, "wither" | "wither_skeleton"),
         _ => true,
+    }
+}
+
+/// Sets `jump_strength` or `step_height` of a mob that walks.
+fn set_build(e: &mut Entity, name: &str, value: Option<f32>) {
+    let own = e.kind.info().and_then(|k| walker(k.name, e.position));
+    let (Some(body), Some(own)) = (&mut e.living, own) else {
+        return;
+    };
+    if name == "step_height" {
+        body.build.step = value.unwrap_or(own.build.step);
+    } else {
+        body.build.jump = value.unwrap_or(own.build.jump);
     }
 }
 
@@ -113,6 +126,53 @@ impl State {
         }
         if let Some(mut mob) = self.mob_at(id) {
             mob.living.add_effect(effect);
+            self.keep_mob(id, &mob.living);
+        }
+    }
+
+    /// Takes one effect off a mob, or all of them with `None`.
+    pub(crate) fn take_mob_effects(&mut self, id: EntityId, only: Option<Effect>) {
+        let Some(mut mob) = self.mob_at(id) else {
+            return;
+        };
+        let had: Vec<Effect> = mob.living.effects.iter().map(|e| e.effect).collect();
+        for effect in had.into_iter().filter(|&e| only.is_none_or(|o| o == e)) {
+            mob.living.remove_effect(effect);
+        }
+        self.keep_mob(id, &mob.living);
+    }
+
+    /// Sets an attribute of a mob that it heeds, or gives it its own again with `None`.
+    ///
+    /// `ponytail:` `max_health`, `jump_strength` and `step_height` only, gone when the mob
+    /// unloads. Upgrade path: the attribute table of each type, saved with the mob.
+    pub(crate) fn set_mob_attribute(&mut self, id: EntityId, name: &str, value: Option<f64>) {
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the ranges of the attributes fit"
+        )]
+        let value = value.map(|v| v as f32);
+        match name {
+            "max_health" => self.set_mob_max_health(id, value),
+            "jump_strength" | "step_height" => {
+                if let Some(e) = self.entities.all.get_mut(&id) {
+                    set_build(e, name, value);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Keeps the health that the mob has, up to the new maximum.
+    fn set_mob_max_health(&mut self, id: EntityId, max: Option<f32>) {
+        let Some(health) = self.mob_at(id).map(|mob| mob.living.health) else {
+            return;
+        };
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.max_health = max;
+        }
+        if let Some(mut mob) = self.mob_at(id) {
+            mob.living.health = health.min(mob.living.max_health());
             self.keep_mob(id, &mob.living);
         }
     }

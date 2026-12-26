@@ -35,6 +35,7 @@ mod crystal;
 mod death;
 mod difficulty;
 mod drops;
+mod due;
 mod effects;
 pub(crate) mod entities;
 mod entity_acts;
@@ -186,7 +187,7 @@ pub use claims::{Answer, Brewed, ClaimedBlocks, Level, Offered, Question, Smelte
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
 pub use config::KernelConfig;
-pub use entities::{EntityOp, walker};
+pub use entities::{Act, EntityOp, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use lifecycle::{ENTERED, LEFT};

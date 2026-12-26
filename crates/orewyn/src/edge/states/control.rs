@@ -165,6 +165,7 @@ impl Control {
             PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::MoveVehicle(at) => world::move_vehicle(io, at).await,
+            PlayerCommand::Turn(to) => self.turn(io, to).await,
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
             c @ (PlayerCommand::Teleport { .. } | PlayerCommand::Revive { .. }) => {
                 self.put(io, ctx, player, c).await

@@ -7,6 +7,7 @@
 //!
 //! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 
+mod act;
 mod anger;
 mod apply;
 mod body;
@@ -53,6 +54,7 @@ mod zombies;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
+pub use act::Act;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
