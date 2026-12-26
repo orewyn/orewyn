@@ -130,9 +130,10 @@ jobs:
       - name: Dependencies
         run: cargo deny --locked check bans licenses sources
       - name: Format, lints, generated code and standards
-        env:
-          SCOPE: ${{ github.event_name == 'pull_request' && '--changed' || '' }}
-        run: cargo xtask check $SCOPE --fast
+        run: |
+          scope=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then scope=(--changed); fi
+          cargo xtask check "${scope[@]}" --fast
       - name: Title of the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -144,7 +145,7 @@ jobs:
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
       - name: Keep the build for the pull requests
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
@@ -225,7 +226,7 @@ jobs:
           cargo xtask plugins
           cargo nextest run --no-run --all-features -p orewyn
       - name: Keep the build for the pull requests
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
@@ -369,7 +370,7 @@ jobs:
   # job as passed.
   result:
     name: Result
-    if: always() && !github.event.repository.private && github.event.action != 'closed'
+    if: ${{ !cancelled() && !github.event.repository.private && github.event.action != 'closed' }}
     needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5
