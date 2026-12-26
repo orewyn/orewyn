@@ -58,8 +58,16 @@ fn today() -> Date {
     OffsetDateTime::now_utc().date()
 }
 
+/// Opens `path` to append. A new file is for its owner and group only, since
+/// the log tells who plays.
 fn append_to(path: &Path) -> io::Result<File> {
-    OpenOptions::new().create(true).append(true).open(path)
+    let mut options = OpenOptions::new();
+    options.create(true).append(true);
+    // ponytail: on Windows the file takes the folder's access list; set one
+    // there when Windows hosting needs it.
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o640);
+    options.open(path)
 }
 
 impl State {

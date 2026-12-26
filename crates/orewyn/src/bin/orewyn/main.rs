@@ -71,6 +71,7 @@ async fn main() -> anyhow::Result<()> {
     if created {
         tracing::info!(file.path = %path.display(), "created a config file with the defaults");
     }
+    orewyn::instance::warn_readable_secrets(&config);
     if let Some(world) = &args.upgrade {
         return upgrade(&config, world);
     }

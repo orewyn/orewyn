@@ -3,7 +3,7 @@
 use std::fmt::Write as _;
 use std::path::Path;
 
-use crate::config::{Config, ConfigError, KEYS, default_of, upgrade};
+use crate::config::{Config, ConfigError, KEYS, default_of, upgrade, write_private};
 
 impl Config {
     /// Reads and checks a config file.
@@ -50,7 +50,7 @@ impl Config {
         if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
             std::fs::create_dir_all(dir).map_err(write_error)?;
         }
-        std::fs::write(path, default_file_text()).map_err(write_error)?;
+        write_private(path, &default_file_text()).map_err(write_error)?;
         Self::load(path).map(|c| (c, true))
     }
 }
