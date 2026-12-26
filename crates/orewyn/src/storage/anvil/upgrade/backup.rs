@@ -1,10 +1,13 @@
 //! The originals of the files that an upgrade changes, in `<world>/upgrade-backup/<version>/`.
 //! A file is copied once, before the first change, so a second run keeps the first copy.
 
+use std::fs::File;
+use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::region::external_files;
+use crate::storage::file::create_fresh;
 
 /// The folder of the backups inside a world.
 const FOLDER: &str = "upgrade-backup";
@@ -76,7 +79,9 @@ fn copy_file(from: &Path, to: &Path) -> Result<(), AnvilError> {
         std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
     }
     let tmp = to.with_extension("partial");
-    std::fs::copy(from, &tmp).map_err(|e| AnvilError::io(from, e))?;
+    File::open(from)
+        .and_then(|mut from| io::copy(&mut from, &mut create_fresh(&tmp)?))
+        .map_err(|e| AnvilError::io(from, e))?;
     std::fs::rename(&tmp, to).map_err(|e| AnvilError::io(to, e))
 }
 

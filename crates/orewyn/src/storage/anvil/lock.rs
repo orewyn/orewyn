@@ -12,6 +12,7 @@ use std::sync::{Arc, Weak};
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;
+use crate::storage::file::open_no_link;
 
 /// What vanilla writes in the file: the snowman, as Java's `writeUTF` (a length, then the bytes).
 const SNOWMAN: [u8; 5] = [0, 3, 0xE2, 0x98, 0x83];
@@ -31,13 +32,9 @@ impl SessionLock {
     /// Fails if the file cannot be written, or another process holds the lock (then the
     /// message names the file and says that the world is in use).
     pub fn acquire(path: &Path) -> Result<Self, AnvilError> {
-        let mut file = OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(path)
-            .map_err(|e| AnvilError::io(path, e))?;
+        let mut options = OpenOptions::new();
+        options.create(true).truncate(false).read(true).write(true);
+        let mut file = open_no_link(&options, path).map_err(|e| AnvilError::io(path, e))?;
         try_lock(&file).map_err(|e| {
             if e.kind() == std::io::ErrorKind::WouldBlock {
                 AnvilError::Invalid(format!(

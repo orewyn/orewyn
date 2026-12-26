@@ -14,6 +14,7 @@ use super::{byte, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::level::write_gzip_nbt;
 use crate::storage::anvil::world::WorldFolder;
+use crate::storage::write_atomic;
 
 const FILE: &str = "world_clocks.dat";
 /// The clock of the overworld, which also says how old the save is.
@@ -65,7 +66,7 @@ impl AnvilClock {
         if all.is_empty() {
             std::fs::remove_file(path)
         } else {
-            std::fs::write(path, serde_json::to_string(&all)?)
+            write_atomic(&path, serde_json::to_string(&all)?.as_bytes())
         }
     }
 
