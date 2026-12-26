@@ -51,3 +51,23 @@ fn a_plugin_mob_walks_around_a_wall_to_a_player() {
         .steps(80)
         .assert(|view| walked_around(view, "silverfish"));
 }
+
+#[test]
+fn a_provider_runs_the_mobs_of_the_arena() {
+    let herd = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/plugins/target/packages/orewyn_test_herd.wasm");
+    Scenario::new()
+        .arena()
+        .plugin(herd)
+        .mobs("test:herd")
+        .player("alice")
+        .watch_entities("alice")
+        // The cows of the herd walk ahead and look at no player; vanilla's would stroll.
+        .console(1, "summon minecraft:cow 8.5 64 0.5")
+        .steps(20)
+        .assert(|view| {
+            let cows = view.entities("alice");
+            let went = cows.iter().any(|s| s.at[2] > 4.0);
+            assert!(went, "{cows:?}");
+        });
+}
