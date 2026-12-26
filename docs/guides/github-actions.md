@@ -8,14 +8,14 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 |---|---|
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories, `cargo xtask check --fast`, and the title of the pull request, which becomes the commit |
-| Vanilla data | Takes Mojang's data and the recordings from the cache, or makes them with [`test-data.sh`](../../.github/scripts/test-data.sh) |
+| Vanilla data | Takes Mojang's data and the recordings from the cache, or makes them with [`test-data.sh`](../../.github/scripts/test-data.sh). The cache is named by the Minecraft version and a number. Only main makes the recordings, which takes hours; until it has, a pull request extracts Mojang's data alone and the tests that read a recording skip themselves |
 | Tests of the change | `cargo xtask check --changed --tests`, only for a pull request |
 | Build the tests | Builds the test plugins and every test once |
-| Full suite | Runs what was built, in shards; a missing recording fails |
+| Full suite | Runs what was built, in shards; a missing recording fails, except in a pull request before main has made them |
 | Doc tests, Templates, Skill examples | The rest of the full check |
 | Result | Passes when every job that had to run passed |
 
-A new push to a pull request ends its older run.
+A new push to a pull request ends its older run, and so does its merge.
 
 ## Before the repository is public
 
@@ -47,7 +47,9 @@ git push origin FETCH_HEAD:refs/heads/fork-<number>
 - Read the diff of `actions.lock` as you read code: a changed `commit` is what runs next, and a changed `owner_id` or `repo_id` means that another repository answers to the name.
 - Dependabot opens a pull request with new versions and their lock entries once a week, a week after their release.
 - A tool is a line in [`install-tool.sh`](../../.github/scripts/install-tool.sh) with its address and checksum.
+- Raise the number in the name of the vanilla data (step *Name the data* of `check.yml`) when a change to `test-data.sh` or to a recorder needs new data for the same Minecraft version. Nothing overwrites a cache. Run *Check* by hand on the branch to test the change with new recordings before the merge.
+- Call the standard actions directly: this repository has no actions of its own.
 - Give a job `permissions` of its own, and check out with `persist-credentials: false`.
 - Pass a title, a branch name or any other text of a pull request through `env`, never inside `run`.
 - Put no Mojang data and no secret in an artifact or a log: both are public.
-- Run `actionlint -ignore 'specifying action "\$/'` and `zizmor --persona pedantic .github` before you push.
+- Run `actionlint` and `zizmor --persona pedantic .github` before you push.
