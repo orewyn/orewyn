@@ -97,8 +97,16 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
         moved(s, cow, |(_, y, _), _| y > 63.5)
     })
     .await;
-    act(&instance, &mut ann, "kill @e[type=cow]", |s| {
+    instance.command("any kill @e[type=cow]");
+    let death = next(&mut ann, |s| {
         s.contains(&Other::Signalled(cow, 3)) && removed(s, cow)
+    })
+    .await;
+    let drops = spawned(&death, "item");
+    assert!(!drops.is_empty(), "{death:#?}");
+    // `kill` takes away what is no mob, such as what the cow dropped.
+    act(&instance, &mut ann, "kill @e[type=item]", |s| {
+        drops.iter().all(|&item| removed(s, item))
     })
     .await;
     let second = summon(&instance, &mut ann).await;

@@ -5,7 +5,7 @@
 use crate::model::Steering;
 use crate::model::{BlockPlace, Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
-    CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, Respawn,
+    CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, PlayerRotation, Respawn,
     SetDefaultSpawnPosition, SystemChat, TabList,
 };
 use crate::protocol::generated::types::{

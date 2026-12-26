@@ -191,7 +191,8 @@ interface write {
 interface any {
   use host:types/handles@0.2.0.{world-handle};
 
-  /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`.
+  /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`. A
+  /// player who is dead stays dead where they are.
   teleport: func(uuid: string, target: world-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
   /// Turns the entity to `yaw` and `pitch` where it is.

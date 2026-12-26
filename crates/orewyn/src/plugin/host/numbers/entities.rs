@@ -173,19 +173,14 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let (position, rotation) = pose([x, y, z], [yaw, pitch])?;
             let place = Act::Place {
                 world: None,
-                position: Some(position),
+                position,
                 rotation,
             };
             act(call, &uuid, Some(handle(w)), place)
         }),
         "turn" => import.answer(|call, (uuid, yaw, pitch): (String, f32, f32)| {
             let (_, rotation) = pose([0.0; 3], [yaw, pitch])?;
-            let turn = Act::Place {
-                world: None,
-                position: None,
-                rotation,
-            };
-            act(call, &uuid, None, turn)
+            act(call, &uuid, None, Act::Turn(rotation))
         }),
         "damage" => import.answer(|call, (uuid, kind, amount): (String, String, f32)| {
             let hurt = Act::Body(host_players::damage(&kind, amount)?);

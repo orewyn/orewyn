@@ -11158,7 +11158,8 @@ pub mod host {
             use super::super::super::_rt;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
             #[allow(unused_unsafe, clippy::all)]
-            /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`.
+            /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`. A
+            /// player who is dead stays dead where they are.
             #[allow(async_fn_in_trait)]
             pub fn teleport(
                 uuid: &str,

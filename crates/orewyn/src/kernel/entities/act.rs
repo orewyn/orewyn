@@ -9,7 +9,7 @@ use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{BodyChange, EquipmentSlot};
+use crate::model::{BodyChange, EquipmentSlot, PlayerCommand};
 
 /// The damage of a kill, more than any health.
 const KILL: f32 = 1.0e9;
@@ -21,11 +21,13 @@ pub enum Act {
     Place {
         /// The world ID; `None` keeps its own.
         world: Option<String>,
-        /// Where; `None` keeps its own place.
-        position: Option<[f64; 3]>,
+        /// Where.
+        position: [f64; 3],
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
     },
+    /// Turn it where it is, to `[yaw, pitch]`; it stays on what it rides.
+    Turn([f32; 2]),
     /// Take it away, unless it is a player.
     Remove,
     /// Kill a player or a mob; take anything else away.
@@ -49,6 +51,7 @@ impl State {
                 position,
                 rotation,
             } => self.put_at(id, world, position, rotation),
+            Act::Turn(rotation) => self.turn(id, rotation),
             Act::Remove if player.is_none() => self.remove_entity(id),
             Act::Remove => {}
             Act::Kill if player.is_some() => self.change_body(id, killed()),
@@ -64,14 +67,17 @@ impl State {
         &mut self,
         id: EntityId,
         world: Option<String>,
-        position: Option<[f64; 3]>,
+        position: [f64; 3],
         rotation: [f32; 2],
     ) {
-        let Some((own, at, _)) = self.place_of(id) else {
+        let Some((own, ..)) = self.place_of(id) else {
             return;
         };
-        let world = world.unwrap_or(own);
-        let position = position.unwrap_or(at);
+        let world = world.unwrap_or_else(|| own.clone());
+        // It may have unloaded since the call; a dead player would come back to life.
+        if self.worlds.row(&world).is_none() || self.deaths.is_dead(id) {
+            return;
+        }
         if self.entities.all.contains_key(&id) {
             self.entities.move_to(id, &world);
         }
@@ -80,13 +86,24 @@ impl State {
             e.velocity = [0.0; 3];
         } else {
             let to = Teleport {
+                moves: world != own,
                 world,
                 position,
                 rotation,
                 cause: TeleportCause::Plugin,
-                moves: true,
             };
             self.ask_teleport(id, to);
+        }
+    }
+
+    fn turn(&mut self, id: EntityId, rotation: [f32; 2]) {
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.rotation = rotation;
+        } else if let Some(old) = self.activity.positions.get(&id).copied()
+            && !self.deaths.is_dead(id)
+        {
+            self.set_position(id, old.moved(None, Some(rotation)));
+            self.send_command(id, PlayerCommand::Turn(rotation));
         }
     }
 
@@ -95,11 +112,18 @@ impl State {
         self.entities.all.get(&id).is_some_and(Entity::has_body)
     }
 
+    /// Whether a mob has no health left: its death plays, or waits for the plugins.
+    fn fallen(&self, id: EntityId) -> bool {
+        self.entities
+            .all
+            .get(&id)
+            .is_some_and(|e| e.wounds.is_dying() || e.wounds.health.is_some_and(|h| h <= 0.0))
+    }
+
     fn kill_entity(&mut self, id: EntityId) {
-        if self.can_be_hurt(id) {
-            // One that is dying already has no `mob_at`, and keeps its death.
+        if self.mob_at(id).is_some() {
             self.harm_mob(id, "generic_kill", KILL);
-        } else {
+        } else if !self.fallen(id) {
             self.remove_entity(id);
         }
     }
@@ -143,7 +167,8 @@ impl State {
     }
 
     fn equip_mob(&mut self, id: EntityId, slots: Vec<(EquipmentSlot, Option<ItemStack>)>) {
-        if !self.can_be_hurt(id) {
+        // What a fallen mob drops is decided already.
+        if !self.can_be_hurt(id) || self.fallen(id) {
             return;
         }
         for (slot, stack) in slots {
