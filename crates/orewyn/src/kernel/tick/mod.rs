@@ -30,11 +30,10 @@ use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin};
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::plugin::{BusMessage, WorldEvent};
+use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::{EntityId, Store};
-use crate::kernel::world_plugin::WorldPlugin;
 use crate::kernel::worlds::Worlds;
 
 /// Everything the tick loop owns.
@@ -56,13 +55,10 @@ pub(crate) struct State {
     pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
-    /// Regions that merged away, by world and key, and the region that took them.
-    pub absorbed: BTreeMap<(String, u64), u64>,
     /// Region maps, positions and the partitions that follow.
     pub parts: crate::kernel::partition::Partitions,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
-    pub world_plugins: Vec<WorldPlugin>,
     /// The chunks of the worlds that load them.
     pub chunks: BTreeMap<String, crate::kernel::chunks::WorldChunks>,
     /// What temporary worlds are made from.
@@ -73,7 +69,7 @@ pub(crate) struct State {
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::kernel::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
-    pub parked: BTreeMap<(PluginId, String, u64), (String, Vec<crate::kernel::reload::StateEntry>)>,
+    pub parked: BTreeMap<PluginId, (String, Vec<crate::kernel::reload::StateEntry>)>,
     pub pending_events: Vec<WorldEvent>,
     /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
@@ -117,8 +113,8 @@ pub(crate) struct State {
     pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
-    /// Bus messages by plugin, world and region (0 below region scope).
-    pub inboxes: BTreeMap<(String, String, u64), Vec<BusMessage>>,
+    /// The answers of host services and the due timers that wait for each plugin.
+    pub inboxes: BTreeMap<String, Vec<HostMessage>>,
     /// The path searches of `host:paths`.
     pub paths: crate::kernel::paths::Paths,
     pub diagnostics: crate::kernel::profiler::Diagnostics,

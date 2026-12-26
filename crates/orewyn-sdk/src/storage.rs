@@ -4,12 +4,12 @@
 //! ```
 //! use orewyn::prelude::*;
 //!
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn back_up(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     ctx.save_world(world)?;
 //!     ctx.export_world(world, ExportFormat::Polar, "backups/lobby.polar", None)
 //! }
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx, WorldHandle) -> Result<(), Error> = back_up;
 //! ```
 

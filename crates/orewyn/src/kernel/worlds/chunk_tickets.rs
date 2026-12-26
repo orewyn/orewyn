@@ -14,18 +14,15 @@ pub(crate) const MAX_PLUGIN_TICKETS: usize = 256;
 
 type Chunks = BTreeSet<(String, ChunkPos)>;
 
-/// A plugin copy, as plugin, world and region.
-type CopyId = (String, String, u64);
-
 /// Who holds which chunk. The kernel changes `held` between calls, so every
-/// copy of a tick reads the same.
+/// plugin of a tick reads the same.
 #[derive(Debug, Default)]
 pub(super) struct TicketBooks {
     /// The chunks of each plugin, as world and position.
     held: BTreeMap<String, Chunks>,
-    /// What each copy, as plugin, world and region, asked for in this tick.
-    /// A copy sees its own requests only, so threads decide nothing.
-    asked: BTreeMap<CopyId, BTreeMap<(String, ChunkPos), bool>>,
+    /// What each plugin asked for in this tick. A plugin sees its own requests only, so
+    /// threads decide nothing.
+    asked: BTreeMap<String, BTreeMap<(String, ChunkPos), bool>>,
 }
 
 impl TicketBooks {
@@ -34,10 +31,10 @@ impl TicketBooks {
         self.asked.clear();
     }
 
-    /// Whether the plugin, with what this copy asked for, may hold `at` too.
-    fn room(&self, copy: &CopyId, at: &(String, ChunkPos)) -> bool {
-        let mut held = self.held.get(&copy.0).cloned().unwrap_or_default();
-        for (chunk, keep) in self.asked.get(copy).into_iter().flatten() {
+    /// Whether the plugin, with what it asked for, may hold `at` too.
+    fn room(&self, plugin: &str, at: &(String, ChunkPos)) -> bool {
+        let mut held = self.held.get(plugin).cloned().unwrap_or_default();
+        for (chunk, keep) in self.asked.get(plugin).into_iter().flatten() {
             if *keep {
                 held.insert(chunk.clone());
             } else {
@@ -78,17 +75,16 @@ impl Worlds {
         }
         let chunk = ChunkPos { x, z };
         let at = (world.clone(), chunk);
-        let copy = (
-            by.plugin.to_owned(),
-            by.world.unwrap_or_default().to_owned(),
-            by.region,
-        );
         {
             let mut books = self.tickets.lock().map_err(|_| lock_err())?;
-            if keep && !books.room(&copy, &at) {
+            if keep && !books.room(by.plugin, &at) {
                 return Err(refused());
             }
-            books.asked.entry(copy).or_default().insert(at, keep);
+            books
+                .asked
+                .entry(by.plugin.to_owned())
+                .or_default()
+                .insert(at, keep);
         }
         let op = Op::ChunkTicket {
             plugin: by.plugin.to_owned(),
@@ -116,7 +112,6 @@ impl Worlds {
             .held
             .get(&plugin)
             .is_some_and(|held| held.len() >= MAX_PLUGIN_TICKETS && !held.contains(&at));
-        // Several copies of one plugin can pass the check of the call together.
         if keep && full {
             tracing::warn!(plugin.id = %plugin, "a chunk was not kept: {}", refused());
             return false;

@@ -66,12 +66,7 @@ impl Worlds {
     fn push_sound(&self, by: &Sender<'_>, listener: Handle, op: ClientOp) -> Result<(), String> {
         let entity = self.player(listener)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let who = (
-            by.plugin.to_owned(),
-            by.world.unwrap_or_default().to_owned(),
-            by.region,
-            entity,
-        );
+        let who = (by.plugin.to_owned(), entity);
         let sent = q.sounds.entry(who).or_default();
         if *sent >= MAX_SOUNDS_PER_TICK {
             return Err(format!(

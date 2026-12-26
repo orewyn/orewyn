@@ -20,15 +20,12 @@ package = "orewyn-test-worlds"
 id = "test:world-counter"
 copies = 1
 manifest = '''
-[scaling]
-safe = ["world"]
 [permissions]
-request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message", "host:bus/send"]
+request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worlds/manage", "host:players/message"]
 [events."orewyn:world/player-entered"]
 [events."orewyn:world/player-left"]
 '''
-config = '''scope = "world"
-worlds = {worlds}'''
+config = '''worlds = {worlds}'''
 
 [[group]]
 count = 8

@@ -12,9 +12,6 @@ use common::clients::only;
 use common::inventory::Player;
 use common::plugins;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 /// Its number in the enchantment registry.
 const SILK_TOUCH: i32 = 34;
 
@@ -90,26 +87,24 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
 
 #[tokio::test]
 async fn the_break_event_starts_at_what_coal_ore_gives() {
-    for scope in SCOPES {
-        let dir = only("test:build-see", scope);
-        let config = plugins::config(&dir, &world("survival", 0.5, None));
-        let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-            .await
-            .unwrap();
-        let mut ann = ann_in(&instance, "netherite_pickaxe").await;
-        let mut said = 0;
-        // Coal gives 0 to 2 points, so a few of them.
-        for dug in 0..6 {
-            for text in mine(&instance, &mut ann, 2 * dug + 1, "coal_ore").await {
-                let points = text.split_once(" xp ").map(|(_, p)| p.parse::<i32>());
-                said += points.map_or(0, Result::unwrap);
-            }
+    let dir = only("test:build-see");
+    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap();
+    let mut ann = ann_in(&instance, "netherite_pickaxe").await;
+    let mut said = 0;
+    // Coal gives 0 to 2 points, so a few of them.
+    for dug in 0..6 {
+        for text in mine(&instance, &mut ann, 2 * dug + 1, "coal_ore").await {
+            let points = text.split_once(" xp ").map(|(_, p)| p.parse::<i32>());
+            said += points.map_or(0, Result::unwrap);
         }
-        ann.wait(2_000).await;
-        assert!((0..=12).contains(&said), "{scope} {said}");
-        assert_eq!(total(&ann), said, "{scope}");
-        instance.shutdown().await;
     }
+    ann.wait(2_000).await;
+    assert!((0..=12).contains(&said), "{said}");
+    assert_eq!(total(&ann), said);
+    instance.shutdown().await;
 }
 
 #[tokio::test]

@@ -29,5 +29,5 @@ pub(crate) fn declares(contract: &str, function: &str) -> bool {
     CONTRACTS
         .iter()
         .find(|c| c.id == contract)
-        .is_some_and(|c| c.functions.iter().any(|(name, _)| *name == function))
+        .is_some_and(|c| c.functions.contains(&function))
 }

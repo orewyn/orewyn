@@ -44,7 +44,7 @@ A plugin's SQL runs with the rights of the user in the URL. On SQLite the host r
 
 ## In a plugin
 
-The plugin needs a world-aware plugin world (the feature `world-plugin` or `scoped-plugin` of `orewyn-sdk`).
+The plugin needs a world-aware plugin world (the feature `world-plugin` or `stateful-world-plugin` of `orewyn-sdk`).
 
 - `ctx.migrate(&[Migration::new(1, "visits", "CREATE TABLE {{visits}} (n BIGINT NOT NULL)")])`, usually in `#[orewyn::start]`. Pass every migration each time. The instance applies the new ones once, however many instances start. Never edit one that has run; add the next version.
 - `ctx.execute(sql, &params)` runs one statement, `ctx.transaction(statements)` several, all or none.

@@ -32,6 +32,8 @@ async fn basement(on: bool) -> [ShownEntity; 2] {
     let instance = Instance::start(&plugins::config(&dir, IGLOO))
         .await
         .expect("instance starts");
+    // A zombie villager that spawns in a cave nearby would be a second one.
+    instance.command("gamerule spawn_mobs false");
     let (mut ann, _) = join(&instance, "Ann").await;
     generated_chunks(&mut ann).await;
     // One who joins now is told of every mob that is there.

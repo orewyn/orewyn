@@ -238,6 +238,8 @@ broadcast-rcon-to-ops = false
 
 ## Turn commands off and change levels
 
+A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR i1543.2](../adr/i1543.2-a-plugin-takes-a-vanilla-name.md)).
+
 ```toml
 [commands]
 disabled = ["seed"]
@@ -267,4 +269,4 @@ A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin gu
 [`/execute`](#execute) and [functions](#functions) run plugin commands too, as the entity, at the place and in the world that they set, and `return run` reads their result ([ADR i1543](../adr/i1543-plugin-commands-run-where-they-stand.md)).
 
 - RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
-- The plugin's copy of the default world gets the command, or else of the first world where the plugin runs. A region-scope plugin gets it in one of its regions, and answers `The plugin of <name> does not run now` while it has none.
+- The plugin gets the command.

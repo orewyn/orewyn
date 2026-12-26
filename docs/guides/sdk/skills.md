@@ -11,7 +11,6 @@ orewyn ships skills that teach a coding agent to build a plugin: which kind, whi
 | `orewyn-foundation` | implementing engine contracts |
 | `orewyn-generator` | writing a world generator |
 | `orewyn-contracts` | defining, providing or calling a contract |
-| `orewyn-scopes` | making a plugin world-safe or region-safe |
 | `orewyn-reload` | keeping state across a reload or a trap |
 | `orewyn-testing` | writing or debugging tests |
 | `orewyn-mob` | making a mob of your own |

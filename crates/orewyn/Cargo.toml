@@ -199,10 +199,6 @@ required-features = ["xtask"]
 workspace = true
 
 [[bench]]
-name = "bystanders"
-harness = false
-
-[[bench]]
 name = "calls"
 harness = false
 
@@ -228,10 +224,6 @@ harness = false
 
 [[bench]]
 name = "host_events"
-harness = false
-
-[[bench]]
-name = "host_worlds"
 harness = false
 
 [[bench]]

@@ -10,23 +10,19 @@ use orewyn::tools::witgen::plugin::{PluginWorld, bindings};
 
 use crate::project::Crate;
 
-/// The platform world whose imports and exports the manifests need.
-pub fn base_world(manifests: &[Manifest]) -> &'static str {
+/// The platform world whose imports and exports the crate needs.
+pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
     let wants = |p: &str| manifests.iter().any(|m| m.permissions.request.contains(p));
-    let scoped = manifests
-        .iter()
-        .any(|m| m.scaling.safe.iter().any(|s| s != "instance"));
     if wants("host:blocks/behaviour") {
         "block-plugin"
-    } else if scoped {
-        "scoped-plugin"
+    } else if stateful {
+        "stateful-world-plugin"
     } else if [
         "host:worlds/read",
         "host:worlds/manage",
         "host:players/message",
         "host:players/state",
         "host:players/change",
-        "host:bus/send",
         "host:schedule/timers",
         "host:clients/read",
         "host:clients/manage",
@@ -119,7 +115,7 @@ pub fn environment(krate: &Crate, manifests: &[Manifest]) -> Result<Vec<(&'stati
     }
     // A contract that the crate both provides and requires is a cycle the host refuses.
     imports.retain(|c| !exports.contains(c));
-    let base = base_world(manifests);
+    let base = base_world(manifests, krate.stateful);
     let spec = PluginWorld {
         platform,
         wit: &dirs,

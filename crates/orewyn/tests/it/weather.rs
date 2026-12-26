@@ -69,7 +69,7 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
 /// The move builds a new level on the client, which starts with a clear sky.
 #[tokio::test]
 async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
-    let mover = plugins::world("test:world-mover-arena", "extension", &[], "");
+    let mover = plugins::world("test:world-mover-arena", "extension", "");
     let dir = plugins::stage(&[("orewyn_test_worlds", &[mover])]);
     // Only a world with a generator has a sky for weather. It is flat and narrow,
     // as a login waits while the kernel makes the arena's chunks.

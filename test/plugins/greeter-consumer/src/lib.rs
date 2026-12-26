@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::guest::columns::handles;
 use orewyn_shared::guest::greeter_consumer::exports::orewyn::plugin::entry::{
-    Guest, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::greeter_consumer::host::types::handles::PlayerHandle;
 use orewyn_shared::guest::greeter_consumer::orewyn::status::ping::Span;
@@ -31,7 +31,7 @@ impl Guest for Consumer {
         })
     }
 
-    fn start(_context: ScopeContext) -> Result<(), String> {
+    fn start() -> Result<(), String> {
         Ok(())
     }
 

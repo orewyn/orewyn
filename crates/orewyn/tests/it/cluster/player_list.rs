@@ -69,7 +69,7 @@ fn names(names: &[&str]) -> BTreeSet<String> {
 async fn a_proxy_lists_the_players_of_all_its_game_instances() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("player-list");
-    let package = only("test:hide", "");
+    let package = only("test:hide");
     let mut toggles = String::new();
     for (id, on) in &package.toggles {
         write!(toggles, ", {id:?} = {{ enabled = {on} }}").unwrap();

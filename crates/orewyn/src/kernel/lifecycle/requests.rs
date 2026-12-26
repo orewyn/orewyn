@@ -2,26 +2,23 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{PlayerCommand, RegionKey, WorldInfo};
+use crate::model::{PlayerCommand, WorldInfo};
 
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
-use crate::kernel::plugin::BusMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{ClientOp, Op, Sent};
+use crate::kernel::worlds::{ClientOp, Op};
 
 impl State {
-    /// Applies what plugins asked for in this tick, then delivers the bus
-    /// messages to the copies for the next tick.
+    /// Applies what plugins asked for in this tick.
     pub(crate) fn apply_requests(&mut self) {
-        let (ops, bus) = self.worlds.take();
+        let ops = self.worlds.take();
         self.worlds.drop_fetched();
         self.apply_asked(ops);
-        self.deliver_bus(bus);
     }
 
-    /// Applies what plugins have asked for so far, in the middle of a tick. Their bus
-    /// messages and the limits of the tick stay until [`Self::apply_requests`].
+    /// Applies what plugins have asked for so far, in the middle of a tick.
+    /// The limits of the tick stay until [`Self::apply_requests`].
     pub(crate) fn apply_ops(&mut self) {
         // What a plugin that is turned off has asked for goes first.
         self.settle_traps();
@@ -66,11 +63,7 @@ impl State {
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
-                Op::Wake {
-                    plugin,
-                    world,
-                    region,
-                } => self.wake(plugin, world, region),
+                Op::Wake { plugin } => self.wake(plugin),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
@@ -95,37 +88,6 @@ impl State {
         self.write_player_data(players);
         // After the answers of this tick, which the ops above hold.
         self.finish_console_commands();
-    }
-
-    /// Puts the bus messages of this tick into the inboxes of the copies that they are for.
-    fn deliver_bus(&mut self, mut bus: Vec<Sent>) {
-        crate::kernel::worlds::sort_bus(&mut bus);
-        for m in bus {
-            let to = self.absorbed_into(&m.to, m.to_region);
-            let live = self.slots.iter().any(|s| {
-                s.on && s.id().as_str() == m.plugin
-                    && s.world.as_deref() == Some(m.to.as_str())
-                    && s.region.map_or(0, |r| r.0) == to
-            });
-            if live {
-                self.inboxes
-                    .entry((m.plugin, m.to, to))
-                    .or_default()
-                    .push(BusMessage {
-                        from: m.from,
-                        from_region: (m.from_region != 0).then_some(RegionKey(m.from_region)),
-                        seq: m.seq,
-                        payload: m.payload,
-                    });
-            } else {
-                tracing::warn!(
-                    plugin.id = %m.plugin,
-                    minecraft.world.id = %m.to,
-                    minecraft.world.region.id = m.to_region,
-                    "a bus message was dropped: no copy runs there"
-                );
-            }
-        }
     }
 }
 

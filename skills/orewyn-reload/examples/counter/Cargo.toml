@@ -15,7 +15,7 @@ crate-type = ["cdylib", "rlib"]
 # Preview: git or path dependencies only. `cargo orewyn new` points the path at
 # your checkout of orewyn; to use git, write
 #   orewyn = { package = "orewyn-sdk", git = "https://github.com/orewyn/orewyn", rev = "<commit>", ... }
-orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["scoped-plugin"] }
+orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["stateful-world-plugin"] }
 
 [dev-dependencies]
 orewyn = { package = "orewyn-sdk", path = "../../../../crates/orewyn-sdk", default-features = false, features = ["test"] }

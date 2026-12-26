@@ -7,7 +7,6 @@ use crate::kernel::reload::ReloadPlan;
 use crate::plugin::{Manifest, PluginId, Resolved};
 
 use crate::plugin::host::discover::Package;
-use crate::plugin::host::placement::Placement;
 use crate::plugin::host::start::Provider;
 
 /// The plugins that run, as the last successful start or reload left them.
@@ -27,7 +26,7 @@ pub(crate) struct Live {
     /// The graph of the plugins that run.
     pub(crate) graph: Resolved,
     /// Where each runs.
-    pub(crate) placements: BTreeMap<PluginId, Placement>,
+    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
     /// How to register the contracts of each WebAssembly plugin.
     pub(crate) providers: BTreeMap<PluginId, Provider>,
 }

@@ -132,7 +132,7 @@ async fn pour(client: &mut TestClient, pitch: f32, sequence: i32) {
 async fn a_plugin_cancels_a_water_bucket_and_no_water_appears() {
     logs::capture();
     // `test:hands` cancels an item use that looks straight up.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     // Water poured against the block above appears below it.
     let ceiling = with([0, 66, 0], "stone", None);

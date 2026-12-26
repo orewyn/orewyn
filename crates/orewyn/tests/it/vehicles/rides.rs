@@ -12,7 +12,6 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item};
-use crate::common::clients::SCOPES;
 use crate::common::plugins;
 use crate::common::worlds::{TWO_WORLDS, join, others_until, seen};
 use crate::minecarts::spawned;
@@ -120,53 +119,46 @@ async fn moves(ann: &mut TestClient, bob: &mut TestClient, boat: i32, at: (f64, 
 
 #[tokio::test]
 async fn a_plugin_hears_of_rides_and_refuses_a_move_of_a_boat() {
-    for (at, scope) in SCOPES.into_iter().enumerate() {
-        let dir = plugins::package_of("orewyn_test_rides");
-        let dir = if scope.is_empty() {
-            dir
-        } else {
-            dir.set("test:rides", scope)
-        };
-        let path = std::env::temp_dir().join(format!(
-            "orewyn-test-{}-rides-{at}.orewynrpl",
-            std::process::id()
-        ));
-        let worlds = TWO_WORLDS.replace(
-            "spawn = [0.5, 64.0, 0.5]\n",
-            "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\n",
-        );
-        let extra = format!(
-            "{worlds}\n[replay]\nrecord = true\nfull-outputs = true\npath = {:?}\n",
-            path.display().to_string()
-        );
-        let instance = plugins::start(&dir, &extra).await;
-        let (mut bob, _) = join(&instance, "Bob").await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        heard(&mut ann, "riding nothing").await;
-        let (boat, place) = set_boat(&instance, &mut ann).await;
+    let dir = plugins::package_of("orewyn_test_rides");
+    let path = std::env::temp_dir().join(format!(
+        "orewyn-test-{}-rides.orewynrpl",
+        std::process::id()
+    ));
+    let worlds = TWO_WORLDS.replace(
+        "spawn = [0.5, 64.0, 0.5]\n",
+        "spawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\n",
+    );
+    let extra = format!(
+        "{worlds}\n[replay]\nrecord = true\nfull-outputs = true\npath = {:?}\n",
+        path.display().to_string()
+    );
+    let instance = plugins::start(&dir, &extra).await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    heard(&mut ann, "riding nothing").await;
+    let (boat, place) = set_boat(&instance, &mut ann).await;
 
-        use_boat(&mut ann, boat).await;
-        moves(&mut ann, &mut bob, boat, place).await;
+    use_boat(&mut ann, boat).await;
+    moves(&mut ann, &mut bob, boat, place).await;
 
-        ann.sneak(true).await.unwrap();
-        heard(&mut ann, "dismounted Sneak").await;
-        ann.sneak(false).await.unwrap();
-        use_boat(&mut ann, boat).await;
-        instance.command("tp Ann 2.0 64 -1.0");
-        heard(&mut ann, "dismounted Teleport").await;
-        seen(&mut ann, 300).await;
-        use_boat(&mut ann, boat).await;
-        // A rider cannot break its own boat: Bob does.
-        instance.command("gamemode creative Bob");
-        instance.command("tp Bob 2.0 64 -1.0");
-        seen(&mut bob, 300).await;
-        bob.attack(boat).await.unwrap();
-        heard(&mut ann, "dismounted VehicleGone").await;
-        instance.shutdown().await;
+    ann.sneak(true).await.unwrap();
+    heard(&mut ann, "dismounted Sneak").await;
+    ann.sneak(false).await.unwrap();
+    use_boat(&mut ann, boat).await;
+    instance.command("tp Ann 2.0 64 -1.0");
+    heard(&mut ann, "dismounted Teleport").await;
+    seen(&mut ann, 300).await;
+    use_boat(&mut ann, boat).await;
+    // A rider cannot break its own boat: Bob does.
+    instance.command("gamemode creative Bob");
+    instance.command("tp Bob 2.0 64 -1.0");
+    seen(&mut bob, 300).await;
+    bob.attack(boat).await.unwrap();
+    heard(&mut ann, "dismounted VehicleGone").await;
+    instance.shutdown().await;
 
-        let file = read(&std::fs::read(&path).unwrap()).unwrap();
-        let outcome = run(&plugins::config(&dir, &extra), &file, Vec::new(), false).unwrap();
-        assert_eq!(outcome.divergence, None, "{scope}");
-        let _ = std::fs::remove_file(path);
-    }
+    let file = read(&std::fs::read(&path).unwrap()).unwrap();
+    let outcome = run(&plugins::config(&dir, &extra), &file, Vec::new(), false).unwrap();
+    assert_eq!(outcome.divergence, None);
+    let _ = std::fs::remove_file(path);
 }

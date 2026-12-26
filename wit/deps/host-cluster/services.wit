@@ -10,7 +10,7 @@ interface services {
   /// arguments in the plain-value bytes of `orewyn_shared::world::cluster`, together at most
   /// 256 KiB; a handle cannot be one.
   ///
-  /// The answer comes in a later tick as a bus message from `host:cluster` whose sequence
+  /// The answer comes in a later tick as a message from `host:cluster` whose sequence
   /// number is the ticket, with the answer bytes of the same module. With no link to the
   /// service instance the answer says that the call did not run; a link that ends before the
   /// answer gives another error, because the provider may have run the call. The host does

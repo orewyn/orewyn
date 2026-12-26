@@ -14,6 +14,17 @@ use crate::config::cluster::InstanceMode;
 use crate::config::log::LogLevel;
 use crate::config::settings::ConfigError;
 
+/// The value of a key that is gone. Only that the file has it counts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(from = "serde::de::IgnoredAny")]
+pub struct Gone;
+
+impl From<serde::de::IgnoredAny> for Gone {
+    fn from(_: serde::de::IgnoredAny) -> Self {
+        Self
+    }
+}
+
 /// The `[plugins]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -26,9 +37,9 @@ pub struct PluginsFile {
     /// Approve every permission that a plugin asks for.
     #[serde(rename = "approve-all-permissions")]
     pub approve_all_permissions: bool,
-    /// A preset: `performance` puts every first-party plugin that declares
-    /// `region` in `[scaling] safe` at region scope. A `scope` set for a plugin wins.
-    pub preset: String,
+    /// Gone: only refused, with a message that says why.
+    #[serde(skip_serializing)]
+    pub preset: Option<Gone>,
     /// One entry for each plugin ID.
     #[serde(flatten)]
     pub entries: BTreeMap<String, PluginEntry>,
@@ -40,7 +51,7 @@ impl Default for PluginsFile {
             dir: "plugins".to_owned(),
             cache_dir: "cache/plugins".to_owned(),
             approve_all_permissions: true,
-            preset: String::new(),
+            preset: None,
             entries: BTreeMap::new(),
         }
     }
@@ -67,8 +78,9 @@ pub struct PluginTable {
     /// Give the plugin the higher call limits that its manifest asks for.
     #[serde(rename = "raise-limits")]
     pub raise_limits: bool,
-    /// `instance` (default), `world` or `region`. Missing follows the parent ID.
-    pub scope: Option<String>,
+    /// Gone: only refused, with a message that says why.
+    #[serde(skip_serializing)]
+    pub scope: Option<Gone>,
     /// The worlds where the plugin runs; an entry can end with `*`. Missing
     /// follows the parent ID.
     pub worlds: Option<Vec<String>>,
@@ -118,16 +130,12 @@ pub struct PluginSettings {
     pub hosts: BTreeMap<String, Hosts>,
     /// The plugin IDs that may have the call limits that their manifest asks for.
     pub raised: BTreeSet<String>,
-    /// The scope of each plugin ID that has one: `instance`, `world` or `region`.
-    pub scopes: BTreeMap<String, String>,
     /// The `worlds` list of each plugin ID that has one.
     pub worlds: BTreeMap<String, Vec<String>>,
     /// The band of each plugin ID that the config moves.
     pub bands: BTreeMap<String, String>,
     /// The log level of each plugin ID that has one.
     pub log_levels: BTreeMap<String, LogLevel>,
-    /// The preset that picks scopes for plugins with no `scope` of their own.
-    pub preset: Preset,
     /// The `database` table of each plugin ID that has one.
     pub namespaces: BTreeMap<String, crate::config::database::NamespaceFile>,
 }
@@ -151,15 +159,8 @@ impl Hosts {
     }
 }
 
-/// `[plugins] preset`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Preset {
-    /// No preset: every plugin is at instance scope unless the config says otherwise.
-    #[default]
-    None,
-    /// First-party plugins that declare region-safe run at region scope.
-    Performance,
-}
+/// Why a config that still has a key of the plugin scopes is refused.
+pub(crate) const RUNS_ONCE: &str = "the plugin now runs once, so delete this key";
 
 pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
     ConfigError::Value {
@@ -170,21 +171,13 @@ pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
 
 // complexity: 25, from before the limit (#1446)
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
-    let preset = match f.preset.as_str() {
-        "" => Preset::None,
-        "performance" => Preset::Performance,
-        other => {
-            return Err(bad(
-                "plugins.preset",
-                &format!("`{other}` is not a preset; the only preset is `performance`"),
-            ));
-        }
-    };
+    if f.preset.is_some() {
+        return Err(bad("plugins.preset", RUNS_ONCE));
+    }
     let mut toggles = BTreeMap::new();
     let mut approved = BTreeMap::new();
     let mut raised = BTreeSet::new();
     let mut hosts = BTreeMap::new();
-    let mut scopes = BTreeMap::new();
     let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
     let mut namespaces = BTreeMap::new();
@@ -198,8 +191,8 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
                 if let Some(on) = t.enabled {
                     toggles.insert(id.clone(), on);
                 }
-                if let Some(scope) = t.scope {
-                    scopes.insert(id.clone(), scope);
+                if t.scope.is_some() {
+                    return Err(bad("plugins.<id>.scope", RUNS_ONCE));
                 }
                 if let Some(band) = t.band {
                     bands.insert(id.clone(), band);
@@ -231,10 +224,8 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
         approved,
         hosts,
         raised,
-        scopes,
         worlds,
         bands,
-        preset,
         namespaces,
         log_levels,
     })

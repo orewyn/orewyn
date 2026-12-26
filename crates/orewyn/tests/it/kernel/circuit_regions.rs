@@ -114,7 +114,7 @@ fn world(dust: bool) -> ChunkWorld {
 fn one_region(dust: bool) -> bool {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
-    let (mut parts, link) = parts_full(Vec::new(), Vec::new(), worlds, 3, EventSettings::default());
+    let (mut parts, link) = parts_full(Vec::new(), worlds, 3, EventSettings::default());
     parts.chunk_worlds = BTreeMap::from([(id, world(dust))]);
     let mut stepper = Stepper::new(parts, false);
     let uuids = [Uuid::from_u128(1), Uuid::from_u128(2)];

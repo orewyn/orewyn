@@ -22,6 +22,13 @@ fn tagged(registry: &str) -> ArgumentParser {
     })
 }
 
+/// An entry of a registry.
+fn entry(registry: &str) -> ArgumentParser {
+    Identifier::minecraft(registry).map_or(ArgumentParser::Word, |registry| {
+        ArgumentParser::Resource { registry }
+    })
+}
+
 /// The parser of an argument, and the completions the client cannot make
 /// itself.
 fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
@@ -75,6 +82,28 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
             Some(SuggestionProvider::AskServer),
         ),
         ArgKind::OfflinePlayer => plain(ArgumentParser::GameProfile),
+        ArgKind::Angle => plain(ArgumentParser::Angle),
+        ArgKind::Vec2 => plain(ArgumentParser::Vec2 {
+            center_correct: true,
+        }),
+        ArgKind::ColumnPos => plain(ArgumentParser::ColumnPos),
+        ArgKind::Swizzle => plain(ArgumentParser::Swizzle),
+        ArgKind::IntRange => plain(ArgumentParser::IntRange),
+        ArgKind::FloatRange => plain(ArgumentParser::FloatRange),
+        ArgKind::Id => plain(ArgumentParser::ResourceLocation),
+        ArgKind::Resource(r) => plain(entry(r)),
+        ArgKind::ResourceOrTag(r) => plain(tagged(r)),
+        ArgKind::Uuid => plain(ArgumentParser::Uuid),
+        ArgKind::Quoted => plain(ArgumentParser::QuotedString),
+        ArgKind::Component => plain(ArgumentParser::Component),
+        ArgKind::Nbt => plain(ArgumentParser::NbtCompoundTag),
+        ArgKind::NbtTag => plain(ArgumentParser::NbtTag),
+        ArgKind::NbtPath => plain(ArgumentParser::NbtPath),
+        ArgKind::ItemPredicate => plain(ArgumentParser::ItemPredicate),
+        ArgKind::Slot => plain(ArgumentParser::ItemSlot),
+        ArgKind::Slots => plain(ArgumentParser::ItemSlots),
+        ArgKind::Particle => plain(ArgumentParser::Particle),
+        ArgKind::Message => plain(ArgumentParser::Message),
         ArgKind::Choice(c) => {
             let values = c.iter().map(|v| BoundedString::truncated(v)).collect();
             let provider = PrefixedVec::new(values)

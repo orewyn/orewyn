@@ -6,7 +6,7 @@ use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 
 /// `orewyn:advancement/load`: advancements can be added, in the first tick and after
-/// each reload. Instance-scope plugins get it; react to it with
+/// each reload. React to it with
 /// `#[orewyn::react("orewyn:advancement/load")]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AdvancementLoad;

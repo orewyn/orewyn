@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::kernel::replay::{ReloadFile, ReloadRecord};
-use crate::plugin::{Manifest, PluginId, Scope};
+use crate::plugin::{Manifest, PluginId};
 
 use super::Live;
 use super::checks::Candidate;
@@ -53,8 +53,8 @@ pub(super) fn hash_of(p: &Package) -> u64 {
 /// What each plugin of the set needs.
 pub(super) enum Kind {
     Replace,
-    /// The scope or the worlds change: new copies, with the state routed.
-    Rescope,
+    /// The worlds change: a new copy, with the state restored.
+    Restart,
     Add,
     Remove,
 }
@@ -84,8 +84,8 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
                 let new_hash = package_of(c, id).map(hash_of);
                 let code = new_hash != live.hashes.get(id).copied();
                 let manifest = manifest_of(c, id) != live.manifests.iter().find(|m| &m.id == id);
-                if placed(live, c, id) != placed_then(live, id) {
-                    Kind::Rescope
+                if c.placements.get(id) != live.placements.get(id) {
+                    Kind::Restart
                 } else if code || manifest || raised_changed(live, c, id) {
                     Kind::Replace
                 } else {
@@ -103,17 +103,4 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
 fn raised_changed(live: &Live, c: &Candidate, id: &PluginId) -> bool {
     let id = id.to_string();
     live.settings.raised.contains(&id) != c.inputs.settings.raised.contains(&id)
-}
-
-fn placed(live: &Live, c: &Candidate, id: &PluginId) -> Option<(Scope, String)> {
-    let _ = live;
-    c.placements
-        .get(id)
-        .map(|p| (p.scope, format!("{:?}", p.select)))
-}
-
-fn placed_then(live: &Live, id: &PluginId) -> Option<(Scope, String)> {
-    live.placements
-        .get(id)
-        .map(|p| (p.scope, format!("{:?}", p.select)))
 }

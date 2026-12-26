@@ -197,14 +197,6 @@ impl Partitions {
         std::mem::take(&mut self.published_stale)
     }
 
-    /// The region of each entity, for the directory that plugins reach.
-    pub(crate) fn snapshot(&self) -> BTreeMap<EntityId, (String, u64)> {
-        self.region
-            .iter()
-            .map(|(e, (w, k))| (*e, (w.clone(), k.0)))
-            .collect()
-    }
-
     /// Forgets an entity.
     pub(crate) fn forget(&mut self, entity: EntityId) {
         self.positions.remove(&entity);

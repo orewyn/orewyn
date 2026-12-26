@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("set", true), ("clear", true)],
+    functions: &["set", "clear"],
 };
 
 /// The contract `host:placeholders/write`.

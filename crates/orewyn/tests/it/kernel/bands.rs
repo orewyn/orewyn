@@ -57,7 +57,7 @@ async fn a_protection_value_beats_a_gameplay_value_until_the_config_moves_it() {
     settings
         .bands
         .insert("t:game".parse().unwrap(), Band::Admin);
-    let run = start_full(slots(), Vec::new(), WorldSet::default(), 3, settings);
+    let run = start_full(slots(), WorldSet::default(), 3, settings);
     assert_eq!(ping(&run.link).await.motd.unwrap().to_plain(), "game");
     run.kernel.shutdown();
 }
@@ -151,7 +151,6 @@ async fn two_overrides_of_one_value_agree() {
     };
     let run = start_full(
         vec![one("t:a"), one("t:b")],
-        Vec::new(),
         WorldSet::default(),
         3,
         settings,

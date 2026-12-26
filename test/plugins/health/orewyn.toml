@@ -5,9 +5,6 @@ version = "0.0.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:players/message"]
 

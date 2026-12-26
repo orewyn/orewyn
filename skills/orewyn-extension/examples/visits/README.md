@@ -4,8 +4,6 @@ Preview: this API changes before 0.7.3.
 
 The smallest useful plugin. It shows one event handler with a Set decision (the MOTD), one shared component and one query.
 
-Declares: instance scope only.
-
 ```
 cargo orewyn build      # the package is target/orewyn/<name>.wasm
 cargo orewyn test       # builds, then runs tests/ with the harness

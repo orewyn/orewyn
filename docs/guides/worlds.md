@@ -25,7 +25,7 @@ spawn = [0.5, 100.0, 0.5]
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A built-in storage: `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage`. A plugin cannot provide one ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Empty: chunks stay in memory. Needs `path`. |
   | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
-  | `preset` | The vanilla [world preset](#world-presets) of `vanilla:overworld`: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
+  | `preset` | The vanilla [world preset](#world-presets) of a generator that has it: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. `orewyn:flat` takes its `layers`. |
   | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
@@ -349,7 +349,7 @@ A `Schem` file also holds the entities that are saved with their chunks and are 
 
 ## Run a plugin in each world
 
-See [plugins](plugins.md#scope-and-worlds): `scope = "world"` and `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
+See [plugins](plugins.md#worlds): `worlds = [...]` in the plugin's table. An extension with no `worlds` list runs in the default world only.
 
 ## Add a Nether world
 

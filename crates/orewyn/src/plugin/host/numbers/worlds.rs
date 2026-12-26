@@ -39,12 +39,12 @@ fn spawn_point(spawn: Spawn) -> Result<Spawn, ContractError> {
 }
 
 fn set(call: &Call<'_>, world: Id, setting: Setting) -> Result<(), ContractError> {
-    let (worlds, by) = call.at([world])?;
+    let (worlds, by) = call.by();
     done_unit(worlds.change_setting(&by, handle(world), setting))
 }
 
 fn cause(call: &Call<'_>, world: Id, deed: Deed) -> Result<(), ContractError> {
-    let (worlds, by) = call.at([world])?;
+    let (worlds, by) = call.by();
     done_unit(worlds.cause(&by, handle(world), deed))
 }
 
@@ -53,14 +53,14 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     let saved = import.contract.starts_with("host:saved-worlds/");
     Some(match import.function {
         "spawn" => import.answer(|call, (w,): (Id,)| {
-            let (worlds, _) = call.at([w])?;
+            let (worlds, _) = call.by();
             let (_, row) = worlds
                 .row_of(handle(w))
                 .ok_or_else(|| failed("not a live world handle"))?;
             Ok(row.spawn)
         }),
         "border" => import.answer(|call, (w,): (Id,)| {
-            let (worlds, _) = call.at([w])?;
+            let (worlds, _) = call.by();
             let border = worlds.state_of(handle(w)).map_err(failed)?.border;
             let (center_x, center_z) = border.center();
             Ok(BorderRow {
@@ -91,7 +91,7 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             set(call, w, Setting::Spawn(x, y, z))
         }),
         "move-player-to" => import.answer(|call, (p, w, x, y, z): (Id, Id, f64, f64, f64)| {
-            let (worlds, by) = call.at([p, w])?;
+            let (worlds, by) = call.by();
             let at = point(x, y, z)?;
             done_unit(worlds.move_player(&by, handle(p), handle(w), Some(at)))
         }),
@@ -104,7 +104,7 @@ fn creating(import: Import<'_, '_>, saved: bool) -> Option<wasmtime::Result<()>>
     Some(match import.function {
         "create" if saved => import.answer(
             |call, (id, spawn, generator, seed): (String, Spawn, String, String)| {
-                let (worlds, by) = call.at([])?;
+                let (worlds, by) = call.by();
                 let new = NewWorld {
                     id,
                     spawn: spawn_point(spawn)?,
@@ -124,7 +124,7 @@ fn creating(import: Import<'_, '_>, saved: bool) -> Option<wasmtime::Result<()>>
                     String,
                     String,
                 )| {
-                    let (worlds, by) = call.at([])?;
+                    let (worlds, by) = call.by();
                     let from = CopyRequest {
                         template: given(&template),
                         generator: given(&generator),

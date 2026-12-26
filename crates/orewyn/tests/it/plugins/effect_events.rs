@@ -16,16 +16,13 @@ use common::inventory::Player;
 use common::plugins;
 use common::worlds::join;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 // IDs in vanilla's registries.
 const SPEED: i32 = 0;
 const POISON: i32 = 18;
 
 /// Ann in a survival world, with only the plugin `id`.
-async fn ann_with(id: &str, scope: &str) -> (Instance, TestClient, plugins::Dir) {
-    let dir = only(id, scope);
+async fn ann_with(id: &str) -> (Instance, TestClient, plugins::Dir) {
+    let dir = only(id);
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -58,93 +55,85 @@ fn started(got: &[Effected], id: i32) -> Option<(i32, i32)> {
 
 #[tokio::test]
 async fn a_refused_effect_is_not_given_or_taken() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:effects-stop", scope).await;
-        instance.command("effect give Ann speed 30");
-        let got = watch(&mut ann, 700).await;
-        assert_eq!(started(&got, SPEED), None, "{scope}: {got:?}");
+    let (instance, mut ann, _dir) = ann_with("test:effects-stop").await;
+    instance.command("effect give Ann speed 30");
+    let got = watch(&mut ann, 700).await;
+    assert_eq!(started(&got, SPEED), None, "{got:?}");
 
-        instance.command("effect give Ann poison infinite");
-        let got = watch(&mut ann, 700).await;
-        assert!(started(&got, POISON).is_some(), "{scope}: {got:?}");
-        instance.command("effect clear Ann");
-        let got = watch(&mut ann, 700).await;
-        assert!(!got.contains(&Effected::Ended(POISON)), "{scope}: {got:?}");
-        instance.shutdown().await;
-    }
+    instance.command("effect give Ann poison infinite");
+    let got = watch(&mut ann, 700).await;
+    assert!(started(&got, POISON).is_some(), "{got:?}");
+    instance.command("effect clear Ann");
+    let got = watch(&mut ann, 700).await;
+    assert!(!got.contains(&Effected::Ended(POISON)), "{got:?}");
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_changed_effect_has_the_level_and_time_that_the_plugin_chose() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:effects-change", scope).await;
-        instance.command("effect give Ann speed 2");
-        let got = watch(&mut ann, 700).await;
-        assert_eq!(started(&got, SPEED), Some((2, 80)), "{scope}: {got:?}");
-        instance.command("effect give Ann poison infinite");
-        let got = watch(&mut ann, 700).await;
-        assert_eq!(started(&got, POISON), Some((2, -1)), "{scope}: {got:?}");
-        instance.shutdown().await;
-    }
+    let (instance, mut ann, _dir) = ann_with("test:effects-change").await;
+    instance.command("effect give Ann speed 2");
+    let got = watch(&mut ann, 700).await;
+    assert_eq!(started(&got, SPEED), Some((2, 80)), "{got:?}");
+    instance.command("effect give Ann poison infinite");
+    let got = watch(&mut ann, 700).await;
+    assert_eq!(started(&got, POISON), Some((2, -1)), "{got:?}");
+    instance.shutdown().await;
 }
 
 /// Food and the command raise it, and a removal tells what the player had.
 #[tokio::test]
 async fn a_plugin_hears_of_effects_that_come_and_go() {
-    for scope in SCOPES {
-        let (instance, client, _dir) = ann_with("test:effects-see", scope).await;
-        let mut ann = Player::new(client);
-        instance.command("effect give Ann speed infinite 1");
-        let told = ann.wait(700).await;
-        let line = "effect add speed 1 -1";
-        assert!(told.iter().any(|m| m == line), "{scope}: {told:?}");
+    let (instance, client, _dir) = ann_with("test:effects-see").await;
+    let mut ann = Player::new(client);
+    instance.command("effect give Ann speed infinite 1");
+    let told = ann.wait(700).await;
+    let line = "effect add speed 1 -1";
+    assert!(told.iter().any(|m| m == line), "{told:?}");
 
-        instance.command("effect clear Ann speed");
-        let told = ann.wait(700).await;
-        assert!(
-            told.iter().any(|m| m.starts_with("effect remove speed 1 ")),
-            "{scope}: {told:?}"
-        );
+    instance.command("effect clear Ann speed");
+    let told = ann.wait(700).await;
+    assert!(
+        told.iter().any(|m| m.starts_with("effect remove speed 1 ")),
+        "{told:?}"
+    );
 
-        instance.command("give Ann golden_apple");
-        ann.until(|p| p.own.at(36).is_some()).await;
-        let hand = InteractionHand::MainHand;
-        ann.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
-        let told = ann.wait(3_000).await;
-        let line = "effect add regeneration 1 100";
-        assert!(told.iter().any(|m| m == line), "{scope}: {told:?}");
-        instance.shutdown().await;
-    }
+    instance.command("give Ann golden_apple");
+    ann.until(|p| p.own.at(36).is_some()).await;
+    let hand = InteractionHand::MainHand;
+    ann.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
+    let told = ann.wait(3_000).await;
+    let line = "effect add regeneration 1 100";
+    assert!(told.iter().any(|m| m == line), "{told:?}");
+    instance.shutdown().await;
 }
 
 /// What waits for the plugins counts as if it had happened.
 #[tokio::test]
 async fn a_watched_change_is_not_lost_to_another_that_waits() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:effects-see", scope).await;
-        instance.command("effect give Ann poison 30");
-        instance.command("effect clear Ann");
-        watch(&mut ann, 700).await;
-        instance.command("effect give Ann speed 2 1");
-        watch(&mut ann, 500).await;
-        // Weaker and longer: it returns when the stronger one ends.
-        instance.command("effect give Ann speed 30");
-        let got = watch(&mut ann, 3_000).await;
-        let back = got.iter().any(|e| {
-            matches!(
-                *e,
-                Effected::Started {
-                    effect: SPEED,
-                    amplifier: 0,
-                    ..
-                }
-            )
-        });
-        assert!(back, "{scope}: {got:?}");
-        assert!(
-            !got.iter()
-                .any(|e| matches!(e, Effected::Started { effect: POISON, .. }))
-        );
-        instance.shutdown().await;
-    }
+    let (instance, mut ann, _dir) = ann_with("test:effects-see").await;
+    instance.command("effect give Ann poison 30");
+    instance.command("effect clear Ann");
+    watch(&mut ann, 700).await;
+    instance.command("effect give Ann speed 2 1");
+    watch(&mut ann, 500).await;
+    // Weaker and longer: it returns when the stronger one ends.
+    instance.command("effect give Ann speed 30");
+    let got = watch(&mut ann, 3_000).await;
+    let back = got.iter().any(|e| {
+        matches!(
+            *e,
+            Effected::Started {
+                effect: SPEED,
+                amplifier: 0,
+                ..
+            }
+        )
+    });
+    assert!(back, "{got:?}");
+    assert!(
+        !got.iter()
+            .any(|e| matches!(e, Effected::Started { effect: POISON, .. }))
+    );
+    instance.shutdown().await;
 }

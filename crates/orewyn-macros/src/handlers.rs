@@ -14,10 +14,9 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 23] = [
+const PLAIN: [&str; 18] = [
     "tick",
     "timer",
-    "message",
     "database",
     "located",
     "pathed",
@@ -34,10 +33,6 @@ const PLAIN: [&str; 23] = [
     "start",
     "save",
     "restore",
-    "merge_out",
-    "merge_in",
-    "split_out",
-    "split_in",
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
@@ -56,15 +51,8 @@ const BLOCKS: [&str; 12] = [
     "enchant_offers",
 ];
 
-/// The plain methods that are hooks of the `scoped-plugin` world.
-const HOOKS: [&str; 6] = [
-    "save",
-    "restore",
-    "merge_out",
-    "merge_in",
-    "split_out",
-    "split_in",
-];
+/// The plain methods that are hooks of the `stateful-world-plugin` world.
+const HOOKS: [&str; 2] = ["save", "restore"];
 
 pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     let mut id = None;
@@ -105,8 +93,8 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     } else {
         commands
     };
-    let (handlers, state, region) = impls(&marked, &commands);
-    // Without the scoped world these methods are never called.
+    let (handlers, state) = impls(&marked, &commands);
+    // Without the stateful world these methods are never called.
     let needs_hooks = marked
         .iter()
         .any(|m| matches!(m.role, Role::Plain(n) if HOOKS.contains(&n)))
@@ -125,6 +113,5 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
 
         impl ::orewyn::plugin::Handlers for #self_ty { #handlers }
         impl ::orewyn::hooks::StateHooks for #self_ty { #state }
-        impl ::orewyn::hooks::RegionHooks for #self_ty { #region }
     })
 }

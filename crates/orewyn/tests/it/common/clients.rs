@@ -3,7 +3,6 @@
 #![allow(dead_code, reason = "each test file uses some helpers")]
 
 use super::plugins::{self, Dir};
-use super::worlds::WORLD_SCOPE;
 
 const ALL: [&str; 64] = [
     "test:hits",
@@ -72,20 +71,12 @@ const ALL: [&str; 64] = [
     "test:respawn-send",
 ];
 
-/// Each test runs at instance, world and region scope.
-pub const SCOPES: [&str; 3] = ["", WORLD_SCOPE, "scope = \"region\""];
-
-/// The test package with only `on` turned on, at `scope`.
-pub fn only(on: &str, scope: &str) -> Dir {
-    only_in(plugins::package_of("orewyn_test_clients"), on, scope)
+/// The test package with only `on` turned on.
+pub fn only(on: &str) -> Dir {
+    only_in(plugins::package_of("orewyn_test_clients"), on)
 }
 
 /// The same in a directory that holds more packages than the test package.
-pub fn only_in(packages: Dir, on: &str, scope: &str) -> Dir {
-    let dir = ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on));
-    if scope.is_empty() {
-        dir
-    } else {
-        dir.set(on, scope)
-    }
+pub fn only_in(packages: Dir, on: &str) -> Dir {
+    ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on))
 }

@@ -27,12 +27,11 @@ fn no_starting_project_already_meets_its_task() {
 }
 
 #[test]
-fn the_templates_and_the_broken_example_read_as_what_they_are() {
+fn the_templates_read_as_what_they_are() {
     let extension = facts("extension");
     assert!(expected(&extension, 1));
     assert_eq!(extension.manifests.len(), 1);
     assert!(extension.broken.is_empty(), "{:?}", extension.broken);
     assert!(extension.score(&TASKS[0]).iter().all(|(_, holds)| *holds));
     assert_eq!(facts("foundation").manifests.len(), 2);
-    assert!(expected(&facts("tests/wrong-scope"), 6));
 }

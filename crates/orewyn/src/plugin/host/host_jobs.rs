@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::kernel::{Job, ScopeContext, Worlds};
+use crate::kernel::{Job, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::LinkerInstance;
 
@@ -44,7 +44,6 @@ fn start(
     let ticket = reply.ticket;
     let work = Work {
         shared: Arc::clone(&data.shared),
-        context: ScopeContext::instance(),
         input: input.clone(),
         reply,
         files: Arc::clone(&services.vanilla),

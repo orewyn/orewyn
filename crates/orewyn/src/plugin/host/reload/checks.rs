@@ -10,7 +10,7 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 use super::{Context, Live};
 use crate::plugin::host::collect::collect;
 use crate::plugin::host::discover::{Package, discover};
-use crate::plugin::host::placement::{self, Placement};
+use crate::plugin::host::placement;
 use crate::plugin::host::plan::{initial_off, plan};
 
 /// What a reload set is made of: every package and the plugin settings.
@@ -26,7 +26,7 @@ pub(crate) struct Candidate {
     pub(crate) inputs: Inputs,
     pub(crate) manifests: Vec<Manifest>,
     pub(crate) graph: Resolved,
-    pub(crate) placements: BTreeMap<PluginId, Placement>,
+    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
 }
 
 /// Reads the plugin directory and the config file as they are now.

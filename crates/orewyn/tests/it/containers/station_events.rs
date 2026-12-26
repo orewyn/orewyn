@@ -15,7 +15,7 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 /// packages: the instance turns the plugin off when it goes, so the caller keeps it.
 async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world(mode, x, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -94,7 +94,7 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
 /// An instance with `test:station`, which opens a station when a hotbar slot is selected.
 async fn stations(item: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:station", "");
+    let dir = only("test:station");
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

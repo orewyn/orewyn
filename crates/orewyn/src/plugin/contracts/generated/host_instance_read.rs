@@ -23,14 +23,14 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("offline-mode", false),
-        ("orewyn-version", false),
-        ("minecraft-version", false),
-        ("tick-time-micros", false),
-        ("max-players", false),
-        ("plugins", false),
-        ("plugin-versions", false),
-        ("instance-name", false),
+        "offline-mode",
+        "orewyn-version",
+        "minecraft-version",
+        "tick-time-micros",
+        "max-players",
+        "plugins",
+        "plugin-versions",
+        "instance-name",
     ],
 };
 

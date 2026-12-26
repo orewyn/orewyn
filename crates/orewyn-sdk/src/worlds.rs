@@ -1,0 +1,94 @@
+//! Looking up worlds, moving players between them and telling them things
+//! (`world-plugin` or `stateful-world-plugin`).
+
+#[cfg(orewyn_worlds)]
+mod calls {
+    use crate::ctx::Ctx;
+    use crate::error::Error;
+    use crate::handles::{PlayerHandle, WorldHandle};
+    use crate::world::host::{
+        players::message as players,
+        worlds::{manage, read},
+    };
+
+    impl Ctx {
+        /// Looks up a world by name.
+        ///
+        /// # Errors
+        ///
+        /// When the world does not exist or the permission is missing.
+        pub fn world(&self, name: &str) -> Result<WorldHandle, Error> {
+            Ok(WorldHandle::from_wit(read::lookup(name)?))
+        }
+
+        /// The time of day of a world in ticks, counted over all days: 0 is
+        /// sunrise and one day is 24000.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is not a live world handle.
+        pub fn world_time(&self, world: WorldHandle) -> Result<u64, Error> {
+            Ok(read::time(world.to_wit())?)
+        }
+
+        /// The number of players in a world. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn player_count(&self, world: WorldHandle) -> Result<u32, Error> {
+            Ok(read::player_count(world.to_wit())?)
+        }
+
+        /// Unloads a temporary world; its players go to the default world.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale or the world is not temporary.
+        pub fn unload_world(&mut self, world: WorldHandle) -> Result<(), Error> {
+            Ok(manage::unload(world.to_wit())?)
+        }
+
+        /// Moves a player to a world; the client shows it after this tick.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale.
+        pub fn move_player(
+            &mut self,
+            player: PlayerHandle,
+            world: WorldHandle,
+        ) -> Result<(), Error> {
+            Ok(manage::move_player(player.to_wit(), world.to_wit())?)
+        }
+
+        /// Moves a player to a position of a world, which may be the one the player is in.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale.
+        pub fn move_player_to(
+            &mut self,
+            player: PlayerHandle,
+            world: WorldHandle,
+            [x, y, z]: [f64; 3],
+        ) -> Result<(), Error> {
+            Ok(manage::move_player_to(
+                player.to_wit(),
+                world.to_wit(),
+                x,
+                y,
+                z,
+            )?)
+        }
+
+        /// Sends a plain system message to a player. Needs `host:players/message`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn tell(&mut self, player: PlayerHandle, text: &str) -> Result<(), Error> {
+            Ok(players::send(player.to_wit(), text)?)
+        }
+    }
+}

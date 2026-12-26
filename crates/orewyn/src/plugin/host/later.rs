@@ -42,14 +42,10 @@ pub(crate) fn link(
 pub(crate) fn open(worlds: &Worlds, caller: &Caller, job: Job) -> Result<HostReply, ContractError> {
     let sender = Sender {
         plugin: &caller.plugin,
-        world: caller.world.as_deref(),
-        region: caller.region,
     };
     Ok(HostReply {
         ticket: worlds.open_job(&sender, job).map_err(failed)?,
         plugin: caller.plugin.clone(),
-        world: caller.world.clone().unwrap_or_default(),
-        region: caller.region,
         bytes: Vec::new(),
     })
 }

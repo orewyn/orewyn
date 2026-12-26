@@ -11,7 +11,7 @@ interface query {
   /// `orewyn_world::paths::PathQuery`.
   ///
   /// The searches run as pool jobs, under a limit of work for each tick. The call returns
-  /// a ticket. The answers arrive in later ticks as bus messages from `host:paths` whose
+  /// a ticket. The answers arrive in later ticks as messages from `host:paths` whose
   /// sequence number is the ticket and whose bytes are a list of
   /// `orewyn_world::paths::PathAnswer`; one call may be answered in several messages.
   /// A plugin has at most 1024 queries waiting: a call that would pass it takes none and

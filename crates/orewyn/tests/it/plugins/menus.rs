@@ -5,7 +5,7 @@
 
 use crate::common;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, next_seen, seen};
 use orewyn::tools::testclient::{Seen, ShownItem};
@@ -32,43 +32,39 @@ fn items(got: &Seen, bread: i32) {
 
 #[tokio::test]
 async fn a_plugin_opens_changes_and_closes_a_menu() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:menu", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("no item `no_such_item`".into())
-        );
-        assert_eq!(next_seen(&mut ann).await, opened());
-        items(&next_seen(&mut ann).await, 1);
-        // A click moves nothing: the contents come again. The plugin hears it.
-        ann.click_menu(4, 0).await.unwrap();
-        items(&next_seen(&mut ann).await, 1);
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("click 1 4 0 false".into())
-        );
-        // The plugin changes the open menu: no new screen.
-        items(&next_seen(&mut ann).await, 2);
-        assert_eq!(next_seen(&mut ann).await, Seen::MenuClosed);
-        instance.shutdown().await;
-    }
+    let instance = plugins::start(&only("test:menu"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message("no item `no_such_item`".into())
+    );
+    assert_eq!(next_seen(&mut ann).await, opened());
+    items(&next_seen(&mut ann).await, 1);
+    // A click moves nothing: the contents come again. The plugin hears it.
+    ann.click_menu(4, 0).await.unwrap();
+    items(&next_seen(&mut ann).await, 1);
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message("click 1 4 0 false".into())
+    );
+    // The plugin changes the open menu: no new screen.
+    items(&next_seen(&mut ann).await, 2);
+    assert_eq!(next_seen(&mut ann).await, Seen::MenuClosed);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_hears_the_player_close_a_menu() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:menu", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        next_seen(&mut ann).await;
-        assert_eq!(next_seen(&mut ann).await, opened());
-        items(&next_seen(&mut ann).await, 1);
-        ann.close_menu().await.unwrap();
-        assert_eq!(next_seen(&mut ann).await, Seen::Message("closed 1".into()));
-        // The plugin stopped changing the menu that the player closed.
-        assert_eq!(seen(&mut ann, 800).await, []);
-        instance.shutdown().await;
-    }
+    let instance = plugins::start(&only("test:menu"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    next_seen(&mut ann).await;
+    assert_eq!(next_seen(&mut ann).await, opened());
+    items(&next_seen(&mut ann).await, 1);
+    ann.close_menu().await.unwrap();
+    assert_eq!(next_seen(&mut ann).await, Seen::Message("closed 1".into()));
+    // The plugin stopped changing the menu that the player closed.
+    assert_eq!(seen(&mut ann, 800).await, []);
+    instance.shutdown().await;
 }
 
 /// The registry IDs of the screens that `test:kinds` opens in turn, with their slots.
@@ -93,7 +89,7 @@ const KINDS: [(i32, usize); 16] = [
 
 #[tokio::test]
 async fn a_plugin_opens_every_vanilla_screen() {
-    let instance = plugins::start(&only("test:kinds", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:kinds"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     for (screen, slots) in KINDS {
         assert_eq!(
@@ -128,28 +124,26 @@ fn names(got: &Seen) -> Vec<(usize, String)> {
 
 #[tokio::test]
 async fn a_plugin_hears_what_is_typed_in_an_anvil() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:anvil", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        next_seen(&mut ann).await;
-        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
-        ann.type_in_menu("Bob").await.unwrap();
-        // The contents go again first, which takes away what the client made up.
-        assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
-        assert_eq!(
-            next_seen(&mut ann).await,
-            Seen::Message("typed 1 Bob".into())
-        );
-        assert_eq!(
-            names(&next_seen(&mut ann).await),
-            [(0, "Name".to_owned()), (2, "Bob".to_owned())]
-        );
-        // Longer than vanilla's anvil takes: not heard.
-        ann.type_in_menu(&"a".repeat(51)).await.unwrap();
-        next_seen(&mut ann).await;
-        assert_eq!(seen(&mut ann, 500).await, []);
-        instance.shutdown().await;
-    }
+    let instance = plugins::start(&only("test:anvil"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    next_seen(&mut ann).await;
+    assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
+    ann.type_in_menu("Bob").await.unwrap();
+    // The contents go again first, which takes away what the client made up.
+    assert_eq!(names(&next_seen(&mut ann).await), [(0, "Name".to_owned())]);
+    assert_eq!(
+        next_seen(&mut ann).await,
+        Seen::Message("typed 1 Bob".into())
+    );
+    assert_eq!(
+        names(&next_seen(&mut ann).await),
+        [(0, "Name".to_owned()), (2, "Bob".to_owned())]
+    );
+    // Longer than vanilla's anvil takes: not heard.
+    ann.type_in_menu(&"a".repeat(51)).await.unwrap();
+    next_seen(&mut ann).await;
+    assert_eq!(seen(&mut ann, 500).await, []);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
@@ -162,18 +156,16 @@ async fn a_plugin_reads_the_operator_level_from_ops_json() {
     )
     .unwrap();
     let toml = format!("ops-file = {:?}\n{TWO_WORLDS}", ops.display().to_string());
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:operator", scope), &toml).await;
-        for (name, level) in [("Ann", 3), ("Bob", 0)] {
-            let (mut client, _) = join(&instance, name).await;
-            // Wait for the message itself: a busy machine can take over a second to join.
-            assert_eq!(
-                next_seen(&mut client).await,
-                Seen::Message(format!("operator level {level}"))
-            );
-            assert_eq!(seen(&mut client, 300).await, []);
-        }
-        instance.shutdown().await;
+    let instance = plugins::start(&only("test:operator"), &toml).await;
+    for (name, level) in [("Ann", 3), ("Bob", 0)] {
+        let (mut client, _) = join(&instance, name).await;
+        // Wait for the message itself: a busy machine can take over a second to join.
+        assert_eq!(
+            next_seen(&mut client).await,
+            Seen::Message(format!("operator level {level}"))
+        );
+        assert_eq!(seen(&mut client, 300).await, []);
     }
+    instance.shutdown().await;
     std::fs::remove_file(ops).unwrap();
 }

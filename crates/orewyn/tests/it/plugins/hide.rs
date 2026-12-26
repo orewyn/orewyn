@@ -8,7 +8,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::lists::run;
 use common::plugins;
 use common::rcon::Rcon;
@@ -78,84 +78,77 @@ async fn three(instance: &Instance) -> ([TestClient; 3], [i32; 2]) {
 
 #[tokio::test]
 async fn a_hidden_player_is_lost_to_one_viewer_also_after_it_reconnects() {
-    for scope in SCOPES {
-        let dir = only("test:hide", scope);
-        let instance = plugins::start(&dir, TWO_WORLDS).await;
-        let ([mut ann, mut bob, mut carl], [bob_id, carl_id]) = three(&instance).await;
-        let b = offline_uuid("Bob");
+    let dir = only("test:hide");
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let ([mut ann, mut bob, mut carl], [bob_id, carl_id]) = three(&instance).await;
+    let b = offline_uuid("Bob");
 
-        ann.command("vis hide Bob").await.unwrap();
-        let got = others(&mut ann).await;
-        assert!(removed(&got, bob_id), "{scope}: {got:?}");
-        assert!(!unlisted(&got, b), "{scope}: the tab entry stays: {got:?}");
-        let got = others(&mut carl).await;
-        assert!(
-            !removed(&got, bob_id),
-            "{scope}: the other keeps it: {got:?}"
-        );
+    ann.command("vis hide Bob").await.unwrap();
+    let got = others(&mut ann).await;
+    assert!(removed(&got, bob_id), "{got:?}");
+    assert!(!unlisted(&got, b), "the tab entry stays: {got:?}");
+    let got = others(&mut carl).await;
+    assert!(!removed(&got, bob_id), "the other keeps it: {got:?}");
 
-        ann.command("vis sound Bob").await.unwrap();
-        assert_eq!(heard(&mut ann).await, Vec::<i32>::new(), "{scope}");
-        ann.command("vis sound Carl").await.unwrap();
-        assert_eq!(heard(&mut ann).await, [carl_id], "{scope}");
+    ann.command("vis sound Bob").await.unwrap();
+    assert_eq!(heard(&mut ann).await, Vec::<i32>::new());
+    ann.command("vis sound Carl").await.unwrap();
+    assert_eq!(heard(&mut ann).await, [carl_id]);
 
-        drop(bob);
-        let got = others(&mut ann).await;
-        assert!(unlisted(&got, b), "{scope}: {got:?}");
-        (bob, _) = join(&instance, "Bob").await;
-        let got = others(&mut ann).await;
-        assert!(listed(&got, b), "{scope}: {got:?}");
-        assert_eq!(spawned(&got, b), None, "{scope}: {got:?}");
-        let got = others(&mut carl).await;
-        assert!(spawned(&got, b).is_some(), "{scope}: {got:?}");
+    drop(bob);
+    let got = others(&mut ann).await;
+    assert!(unlisted(&got, b), "{got:?}");
+    (bob, _) = join(&instance, "Bob").await;
+    let got = others(&mut ann).await;
+    assert!(listed(&got, b), "{got:?}");
+    assert_eq!(spawned(&got, b), None, "{got:?}");
+    let got = others(&mut carl).await;
+    assert!(spawned(&got, b).is_some(), "{got:?}");
 
-        ann.command("vis show Bob").await.unwrap();
-        let got = others(&mut ann).await;
-        let bob_id = spawned(&got, b).unwrap();
+    ann.command("vis show Bob").await.unwrap();
+    let got = others(&mut ann).await;
+    let bob_id = spawned(&got, b).unwrap();
 
-        ann.command("vis unlist Bob").await.unwrap();
-        let got = others(&mut ann).await;
-        assert!(removed(&got, bob_id), "{scope}: {got:?}");
-        assert!(unlisted(&got, b), "{scope}: {got:?}");
+    ann.command("vis unlist Bob").await.unwrap();
+    let got = others(&mut ann).await;
+    assert!(removed(&got, bob_id), "{got:?}");
+    assert!(unlisted(&got, b), "{got:?}");
 
-        // Without its package, the next reload removes the plugin and what it hid.
-        std::fs::remove_dir_all(&dir.path).unwrap();
-        let got = ann.others_for(Duration::from_secs(4)).await.unwrap();
-        assert!(listed(&got, b), "{scope}: {got:?}");
-        assert!(spawned(&got, b).is_some(), "{scope}: {got:?}");
-        drop(bob);
-        instance.shutdown().await;
-    }
+    // Without its package, the next reload removes the plugin and what it hid.
+    std::fs::remove_dir_all(&dir.path).unwrap();
+    let got = ann.others_for(Duration::from_secs(4)).await.unwrap();
+    assert!(listed(&got, b), "{got:?}");
+    assert!(spawned(&got, b).is_some(), "{got:?}");
+    drop(bob);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_player_hidden_from_all_is_not_seen_by_those_who_join_later() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:hide", scope), TWO_WORLDS).await;
-        let ([mut ann, mut bob, _carl], _) = three(&instance).await;
-        let a = offline_uuid("Ann");
+    let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
+    let ([mut ann, mut bob, _carl], _) = three(&instance).await;
+    let a = offline_uuid("Ann");
 
-        ann.command("vis vanish").await.unwrap();
-        let got = others(&mut bob).await;
-        assert!(unlisted(&got, a), "{scope}: {got:?}");
-        assert!(
-            got.iter().any(|o| matches!(o, Other::Removed(_))),
-            "{scope}: {got:?}"
-        );
-        let (mut dave, _) = join(&instance, "Dave").await;
-        let got = others(&mut dave).await;
-        assert!(!listed(&got, a), "{scope}: {got:?}");
-        assert_eq!(spawned(&got, a), None, "{scope}: {got:?}");
+    ann.command("vis vanish").await.unwrap();
+    let got = others(&mut bob).await;
+    assert!(unlisted(&got, a), "{got:?}");
+    assert!(
+        got.iter().any(|o| matches!(o, Other::Removed(_))),
+        "{got:?}"
+    );
+    let (mut dave, _) = join(&instance, "Dave").await;
+    let got = others(&mut dave).await;
+    assert!(!listed(&got, a), "{got:?}");
+    assert_eq!(spawned(&got, a), None, "{got:?}");
 
-        others(&mut bob).await;
-        ann.command("vis back").await.unwrap();
-        for client in [&mut bob, &mut dave] {
-            let got = others(client).await;
-            assert!(listed(&got, a), "{scope}: {got:?}");
-            assert!(spawned(&got, a).is_some(), "{scope}: {got:?}");
-        }
-        instance.shutdown().await;
+    others(&mut bob).await;
+    ann.command("vis back").await.unwrap();
+    for client in [&mut bob, &mut dave] {
+        let got = others(client).await;
+        assert!(listed(&got, a), "{got:?}");
+        assert!(spawned(&got, a).is_some(), "{got:?}");
     }
+    instance.shutdown().await;
 }
 
 /// What `/list` answers, and the names that `/msg` completes to.
@@ -179,64 +172,60 @@ fn told(names: &[&str]) -> (Vec<Seen>, Vec<Seen>) {
 #[tokio::test]
 async fn an_unlisted_player_is_not_named_to_the_viewer() {
     let rcon = "\n[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-    for scope in SCOPES {
-        // Each client waits while another one asks, longer than the worlds give it to
-        // answer a keep-alive.
-        let worlds = TWO_WORLDS.replace("timeout-ms = 4000", "timeout-ms = 60000");
-        let extra = format!("{worlds}{rcon}");
-        let instance = plugins::start(&only("test:hide", scope), &extra).await;
-        let ([mut ann, _bob, mut carl], _) = three(&instance).await;
-        let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
-        assert!(console.login("eight888").await.unwrap());
-        let everyone = told(&["Ann", "Bob", "Carl"]);
+    // Each client waits while another one asks, longer than the worlds give it to
+    // answer a keep-alive.
+    let worlds = TWO_WORLDS.replace("timeout-ms = 4000", "timeout-ms = 60000");
+    let extra = format!("{worlds}{rcon}");
+    let instance = plugins::start(&only("test:hide"), &extra).await;
+    let ([mut ann, _bob, mut carl], _) = three(&instance).await;
+    let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(console.login("eight888").await.unwrap());
+    let everyone = told(&["Ann", "Bob", "Carl"]);
 
-        ann.command("vis hide Bob").await.unwrap();
-        others(&mut ann).await;
-        assert_eq!(named(&mut ann).await, everyone, "{scope}: keeps its entry");
+    ann.command("vis hide Bob").await.unwrap();
+    others(&mut ann).await;
+    assert_eq!(named(&mut ann).await, everyone, "keeps its entry");
 
-        ann.command("vis unlist Bob").await.unwrap();
-        others(&mut ann).await;
-        assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]), "{scope}");
-        assert_eq!(named(&mut carl).await, everyone, "{scope}");
-        let said = console.run("list").await;
-        assert!(said.ends_with("online: Ann, Bob, Carl"), "{scope}: {said}");
+    ann.command("vis unlist Bob").await.unwrap();
+    others(&mut ann).await;
+    assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]));
+    assert_eq!(named(&mut carl).await, everyone);
+    let said = console.run("list").await;
+    assert!(said.ends_with("online: Ann, Bob, Carl"), "{said}");
 
-        // Hidden from all, a player is still told of itself.
-        ann.command("vis vanish").await.unwrap();
-        others(&mut carl).await;
-        assert_eq!(named(&mut carl).await, told(&["Bob", "Carl"]), "{scope}");
-        assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]), "{scope}");
-        instance.shutdown().await;
-    }
+    // Hidden from all, a player is still told of itself.
+    ann.command("vis vanish").await.unwrap();
+    others(&mut carl).await;
+    assert_eq!(named(&mut carl).await, told(&["Bob", "Carl"]));
+    assert_eq!(named(&mut ann).await, told(&["Ann", "Carl"]));
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn npcs_and_entities_are_hidden_from_chosen_viewers() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:hide", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let (mut bob, _) = join(&instance, "Bob").await;
-        others(&mut ann).await;
-        others(&mut bob).await;
-        ann.command("vis spawn").await.unwrap();
-        let [of_ann, of_bob] = [others(&mut ann).await, others(&mut bob).await];
-        let ids = |got: &[Other]| [2.5, -1.5].map(|x| spawned_at(got, x).unwrap());
+    let instance = plugins::start(&only("test:hide"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    others(&mut ann).await;
+    others(&mut bob).await;
+    ann.command("vis spawn").await.unwrap();
+    let [of_ann, of_bob] = [others(&mut ann).await, others(&mut bob).await];
+    let ids = |got: &[Other]| [2.5, -1.5].map(|x| spawned_at(got, x).unwrap());
 
-        ann.command("vis mine").await.unwrap();
-        let got = others(&mut bob).await;
-        for id in ids(&of_bob) {
-            assert!(removed(&got, id), "{scope}: {got:?}");
-        }
-        let got = others(&mut ann).await;
-        for id in ids(&of_ann) {
-            assert!(!removed(&got, id), "{scope}: {got:?}");
-        }
-
-        ann.command("vis things").await.unwrap();
-        let got = others(&mut ann).await;
-        for id in ids(&of_ann) {
-            assert!(removed(&got, id), "{scope}: {got:?}");
-        }
-        instance.shutdown().await;
+    ann.command("vis mine").await.unwrap();
+    let got = others(&mut bob).await;
+    for id in ids(&of_bob) {
+        assert!(removed(&got, id), "{got:?}");
     }
+    let got = others(&mut ann).await;
+    for id in ids(&of_ann) {
+        assert!(!removed(&got, id), "{got:?}");
+    }
+
+    ann.command("vis things").await.unwrap();
+    let got = others(&mut ann).await;
+    for id in ids(&of_ann) {
+        assert!(removed(&got, id), "{got:?}");
+    }
+    instance.shutdown().await;
 }

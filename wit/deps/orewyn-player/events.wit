@@ -334,6 +334,12 @@ interface events {
     decimal(f64),
     /// A time, in ticks.
     duration(u32),
+    /// Yaw and pitch, with `~` already counted from the source.
+    rotation(tuple<f32, f32>),
+    /// Two coordinates, `x z`, with `~` already counted.
+    pair(tuple<f64, f64>),
+    /// The two ends of a range, at least one.
+    range(tuple<option<f64>, option<f64>>),
     /// The entities that a name, a UUID or a selector means, at least one.
     entities(list<command-entity>),
     /// One player who may be offline.
@@ -523,6 +529,10 @@ interface events {
     uuid-high: u64,
     uuid-low: u64,
     position: position,
+    /// The width and height of its hit box, in blocks; both 0 for one that has
+    /// none, such as a display.
+    width: f64,
+    height: f64,
   }
 
   /// What a player hits or uses.

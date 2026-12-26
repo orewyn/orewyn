@@ -154,6 +154,14 @@ pub(crate) fn link(
     files: &Arc<VanillaFiles>,
 ) -> wasmtime::Result<()> {
     let (files, name) = (Arc::clone(files), function.to_owned());
+    // Static types: as dynamic values each byte of a part is one `Val`, and a report of some
+    // MiB takes most of a second ([ADR i0337](../../../docs/adr/i0337-calls-have-static-types.md)).
+    if function == "read" {
+        return def.func_wrap(function, move |_, (path, offset): (String, u64)| {
+            let answered = files.read(&path, offset);
+            Ok((answered.map_err(|why| failed(why).to_string()),))
+        });
+    }
     def.func_new(function, move |_, _, params, results| {
         let answered = params
             .iter()

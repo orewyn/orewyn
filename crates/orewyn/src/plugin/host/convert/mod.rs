@@ -1,6 +1,6 @@
 //! Between the kernel's types and the generated WIT types.
 
-use crate::kernel::{Command, QueryInput, ScopeContext, TickInput, TickOutput, WriteColumn};
+use crate::kernel::{Command, QueryInput, TickInput, TickOutput, WriteColumn};
 use crate::model::{Extra, SampleEntry, Span, StatusRequest, StatusView, Style, Text};
 
 mod act_events;
@@ -133,26 +133,11 @@ pub fn input_to_wit(input: TickInput) -> wit::TickInput {
             .messages
             .into_iter()
             .map(|m| wit::Message {
-                from_world: m.from,
-                from_region: m.from_region.map_or(0, |r| r.0),
+                sender: m.from,
                 seq: m.seq,
                 payload: m.payload,
             })
             .collect(),
-    }
-}
-
-/// The scope context as the guest reads it.
-#[must_use]
-pub fn context_to_wit(c: &ScopeContext) -> wit::ScopeContext {
-    wit::ScopeContext {
-        scope: c.scope.as_str().to_owned(),
-        world_name: c.world.clone(),
-        world_handle: handles::WorldHandle {
-            slot: c.handle.slot,
-            generation: c.handle.generation,
-        },
-        region_key: c.region.map_or(0, |r| r.0),
     }
 }
 

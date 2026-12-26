@@ -53,14 +53,9 @@ impl State {
                     return None;
                 }
                 let act = asking.act.clone();
-                let region = match asking.player {
-                    Some(player) => self.parts.region_of(player).map(|(_, k)| *k),
-                    None => self.impact_region(&asking.world, &asking.intent),
-                };
                 Some(New {
                     event: act.event().to_owned(),
                     world: asking.world.clone(),
-                    region,
                     body: Body::EntityAct(EntityActCall { act, ticket }),
                     reply: None,
                 })
