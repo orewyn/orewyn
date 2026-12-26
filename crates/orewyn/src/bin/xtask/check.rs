@@ -1,8 +1,8 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it lints what differs from main and runs
 //! only the tests of the changed files ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
-//! `--fast` leaves the tests out and `--tests` the static checks, so that the
-//! jobs of a pull request each run one half.
+//! `--fast` leaves the tests out. `--tests` leaves out the static checks, the
+//! templates and the skill examples: those have jobs of their own in a pull request.
 
 use std::path::Path;
 use std::process::Command;
@@ -11,7 +11,7 @@ use anyhow::{Context, Result, ensure};
 
 use crate::workspace::{self, Member};
 use crate::{hooks, standards, workspace_root};
-use affected::Selection;
+use affected::{Selection, Step};
 
 mod affected;
 mod game;
@@ -38,11 +38,14 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
          Watching main: {FULL}=1 cargo xtask check"
     );
     let members = workspace::members(&root)?;
-    let scope = if changed {
+    let mut scope = if changed {
         affected::since_main(&root)?
     } else {
         Selection::full()
     };
+    if only_tests {
+        scope.steps.retain(|step| *step == Step::Plugins);
+    }
     hooks::ensure_installed()?;
     if !fast && scope.tests_anything() {
         suite::tools_installed(&root)?;

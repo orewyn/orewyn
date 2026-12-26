@@ -15,11 +15,11 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
 | Doc tests, Templates, Skill examples | The rest of the full check |
 
-The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md)). They show as failed on the pull request when something else broke.
+The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves.
 
-A new push to a pull request ends its older run, and so does its merge.
+A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs, so the build for the pull requests stays fresh while a full suite runs. `Result` runs in pull requests only.
 
 Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow when main has not finished a run with the same `Cargo.lock`, and after a change that everything depends on.
 

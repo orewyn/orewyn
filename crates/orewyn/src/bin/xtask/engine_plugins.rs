@@ -17,19 +17,23 @@ const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/landmarks", "orewyn-test-landmarks"),
 ];
 
-/// Builds each test fixture and writes its package to `out`.
+/// Builds each test fixture and writes its package to `out`. Each has a target folder of
+/// its own: the bindings are an input of the SDK, so in a shared one cargo would compile
+/// the SDK again for each fixture on every run.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     crate::cargo_orewyn::build(root)?;
     for (dir, name) in FIXTURES {
         eprintln!("plugin: {name}");
         let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
+        let target = target_dir(root).join("with-wit").join(name);
         let status = deny_warnings(nested(root, &mut command))
+            .env("CARGO_TARGET_DIR", &target)
             .current_dir(root.join(dir))
             .args(["orewyn", "build", "--release"])
             .status()
             .context("running cargo orewyn")?;
         ensure!(status.success(), "cargo orewyn build failed for {name}");
-        let from = target_dir(root).join("orewyn").join(format!("{name}.wasm"));
+        let from = target.join("orewyn").join(format!("{name}.wasm"));
         std::fs::copy(&from, out.join(format!("{}.wasm", name.replace('-', "_"))))
             .with_context(|| format!("copying {}", from.display()))?;
     }
