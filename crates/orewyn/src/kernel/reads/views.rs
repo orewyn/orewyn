@@ -87,12 +87,12 @@ impl State {
             .iter()
             .map(|(name, row)| (name.as_str(), row.as_slice()));
         e.kind.info().is_some_and(|k| k.name == view.kind)
-            && view.position == e.position
-            && view.rotation == e.rotation
-            && view.velocity == e.velocity
+            && view.position.map(f64::to_bits) == e.position.map(f64::to_bits)
+            && view.rotation.map(f32::to_bits) == e.rotation.map(f32::to_bits)
+            && view.velocity.map(f64::to_bits) == e.velocity.map(f64::to_bits)
             && view.on_ground == e.on_ground
             && view.values == e.values
-            && view.health == self.health_of(e)
+            && view.health.map(f32::to_bits) == self.health_of(e).map(f32::to_bits)
             && rows.eq(self.store.rows_of(id))
     }
 

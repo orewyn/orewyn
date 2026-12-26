@@ -1,7 +1,6 @@
 //! What plugins ask about their entities, what they read of them, and how
 //! many each may have ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::{model::Metadata, plugin::contracts::Handle};

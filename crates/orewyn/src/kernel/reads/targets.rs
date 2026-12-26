@@ -113,15 +113,14 @@ impl State {
     }
 
     /// The boxes of the players that rays can hit, by their entities.
-    fn player_targets(&mut self) -> BTreeMap<EntityId, (String, Target)> {
-        let players: Vec<(Uuid, EntityId)> = self.players.iter().map(|(&u, &i)| (u, i)).collect();
+    fn player_targets(&self) -> BTreeMap<EntityId, (String, Target)> {
+        let players = self.players.iter();
         players
-            .into_iter()
-            .filter_map(|(uuid, id)| Some((id, self.player_target(uuid, id)?)))
+            .filter_map(|(&uuid, &id)| Some((id, self.player_target(uuid, id)?)))
             .collect()
     }
 
-    fn player_target(&mut self, uuid: Uuid, id: EntityId) -> Option<(String, Target)> {
+    fn player_target(&self, uuid: Uuid, id: EntityId) -> Option<(String, Target)> {
         let world = self.members.get(&id)?;
         if self.mode_of(id) == GameMode::Spectator || self.deaths.is_dead(id) {
             return None;
