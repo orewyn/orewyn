@@ -64,20 +64,24 @@ impl ClientAction {
         }
     }
 
-    pub(super) fn is_finite(&self) -> bool {
+    /// Whether every number is finite and every position in the range of the world.
+    pub(super) fn is_valid(&self) -> bool {
         match self {
             Self::Move(m) => {
-                m.position.is_none_or(|p| p.iter().all(|v| v.is_finite()))
+                m.position.is_none_or(in_world)
                     && m.rotation.is_none_or(|r| r.iter().all(|v| v.is_finite()))
             }
             Self::VehicleMove(m) => {
-                m.to.position.iter().all(|v| v.is_finite())
-                    && m.to.yaw.is_finite()
-                    && m.to.pitch.is_finite()
+                in_world(m.to.position) && m.to.yaw.is_finite() && m.to.pitch.is_finite()
             }
             Self::UseOnBlock(u) => u.cursor.iter().all(|v| v.is_finite()),
             Self::UseItem(u) => u.rotation.iter().all(|v| v.is_finite()),
             _ => true,
         }
     }
+}
+
+/// Vanilla's range: 3.0E7 blocks across, 2.0E7 up and down. NaN is in no range.
+fn in_world([x, y, z]: [f64; 3]) -> bool {
+    x.abs() <= 3.0e7 && y.abs() <= 2.0e7 && z.abs() <= 3.0e7
 }

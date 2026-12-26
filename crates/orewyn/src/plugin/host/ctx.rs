@@ -1,6 +1,6 @@
 //! What a plugin copy's store holds.
 
-use wasmtime::{ResourceLimiter, StoreLimits};
+use crate::plugin::host::limits::MemoryLimits;
 
 /// Who is calling the host.
 #[derive(Debug, Clone)]
@@ -9,64 +9,6 @@ pub struct Caller {
     pub plugin: String,
     /// The row size of each component that the plugin's manifest defines.
     pub components: std::collections::BTreeMap<String, usize>,
-}
-
-/// The limits of a copy, which also count the linear memory it holds.
-pub struct MemoryLimits {
-    limits: StoreLimits,
-    /// Bytes of all linear memories of the copy.
-    pub held: usize,
-}
-
-impl MemoryLimits {
-    /// Counts from nothing under `limits`.
-    pub(crate) const fn new(limits: StoreLimits) -> Self {
-        Self { limits, held: 0 }
-    }
-}
-
-impl ResourceLimiter for MemoryLimits {
-    fn memory_growing(
-        &mut self,
-        current: usize,
-        desired: usize,
-        maximum: Option<usize>,
-    ) -> wasmtime::Result<bool> {
-        let grows = self.limits.memory_growing(current, desired, maximum)?;
-        if grows {
-            self.held = self.held.saturating_add(desired.saturating_sub(current));
-        }
-        Ok(grows)
-    }
-
-    fn memory_grow_failed(&mut self, error: wasmtime::Error) -> wasmtime::Result<()> {
-        self.limits.memory_grow_failed(error)
-    }
-
-    fn table_growing(
-        &mut self,
-        current: usize,
-        desired: usize,
-        maximum: Option<usize>,
-    ) -> wasmtime::Result<bool> {
-        self.limits.table_growing(current, desired, maximum)
-    }
-
-    fn table_grow_failed(&mut self, error: wasmtime::Error) -> wasmtime::Result<()> {
-        self.limits.table_grow_failed(error)
-    }
-
-    fn instances(&self) -> usize {
-        self.limits.instances()
-    }
-
-    fn tables(&self) -> usize {
-        self.limits.tables()
-    }
-
-    fn memories(&self) -> usize {
-        self.limits.memories()
-    }
 }
 
 /// The store data of one plugin copy.

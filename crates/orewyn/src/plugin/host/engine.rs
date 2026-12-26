@@ -9,6 +9,12 @@ use wasmtime::{
     Cache, CacheConfig, Config, Engine, InstanceAllocationStrategy, PoolingAllocationConfig,
 };
 
+/// The share of one component. One that `cargo orewyn build` makes has 3 core instances,
+/// 1 memory and 2 tables.
+const CORE_INSTANCES: u32 = 8;
+const MEMORIES: u32 = 2;
+const TABLES: u32 = 4;
+
 /// The engine, and the clock that advances its epoch.
 pub struct HostEngine {
     engine: Engine,
@@ -35,10 +41,15 @@ impl HostEngine {
             .max_wasm_stack(256 * 1024);
         let n = u32::try_from(copies.saturating_mul(2).max(16)).unwrap_or(u32::MAX);
         let mut pool = PoolingAllocationConfig::new();
+        // The pool has each share once for every copy, so no component takes the places of
+        // another ([ADR i1415](../../../docs/adr/i1415-a-memory-limit-holds-for-the-whole-copy.md)).
         pool.total_component_instances(n)
-            .total_core_instances(n.saturating_mul(2))
-            .total_memories(n.saturating_mul(2))
-            .total_tables(n.saturating_mul(2))
+            .max_core_instances_per_component(CORE_INSTANCES)
+            .total_core_instances(n.saturating_mul(CORE_INSTANCES))
+            .max_memories_per_component(MEMORIES)
+            .total_memories(n.saturating_mul(MEMORIES))
+            .max_tables_per_component(TABLES)
+            .total_tables(n.saturating_mul(TABLES))
             // The most that any copy can have. Each store sets its own limit, and a
             // reload can bring a plugin with a higher one.
             .max_memory_size((MAX_MEMORY_MIB as usize) << 20);

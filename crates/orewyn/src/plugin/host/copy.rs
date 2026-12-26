@@ -6,13 +6,14 @@ use std::time::Instant;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput};
 use wasmtime::component::Instance;
-use wasmtime::{Store, StoreLimitsBuilder, UpdateDeadline};
+use wasmtime::{Store, UpdateDeadline};
 
 use crate::plugin::host::bindings::Plugin;
 use crate::plugin::host::convert::{input_to_wit, output_from_wit};
 use crate::plugin::host::copy_calls::Export;
-use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
+use crate::plugin::host::ctx::{Caller, Ctx};
 use crate::plugin::host::deadline::{arm, millis};
+use crate::plugin::host::limits::{MemoryLimits, bind};
 pub use crate::plugin::host::shared::Shared;
 use crate::plugin::host::shared_cache;
 use crate::plugin::host::telemetry::OpenSpans;
@@ -46,12 +47,7 @@ impl Copy {
         let mut store = Store::new(
             &shared.engine,
             Ctx {
-                limits: MemoryLimits::new(
-                    StoreLimitsBuilder::new()
-                        .memory_size((limits.memory_mib as usize) << 20)
-                        .trap_on_grow_failure(true)
-                        .build(),
-                ),
+                limits: MemoryLimits::new(limits.memory_mib),
                 overrun: false,
                 deciding: false,
                 holder: shared_cache::next_holder(),
@@ -75,7 +71,7 @@ impl Copy {
                 },
             },
         );
-        store.limiter(|c| &mut c.limits);
+        bind(&mut store, |c| &mut c.limits);
         let extra = millis(limits.hard_deadline).saturating_sub(millis(limits.soft_deadline));
         let id = shared.manifest.id.to_string();
         store.epoch_deadline_callback(move |mut cx| {

@@ -20,7 +20,7 @@ pub(super) fn tell(ctx: &EdgeContext, me: Uuid, packet: &Serverbound) {
                 },
                 ride: Ride::default(),
             }));
-            // A move that holds no number is dropped.
+            // A move to no number, or out of the world, is dropped.
             if let Some(taken) = Acted::new(me, moved) {
                 ctx.link.acted(taken);
             }
