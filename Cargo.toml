@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-exclude = ["test/plugins", "test/fuzz"]
+exclude = ["test/plugins", "test/fuzz", "vendor"]
 members = ["crates/*"]
 
 [workspace.package]
@@ -203,3 +203,7 @@ lto = "thin"
 [profile.gate]
 inherits = "release"
 lto = "off"
+
+# sqlx with a limit on what a database server sends (ADR-0643, vendor/sqlx-core/PATCH.md).
+[patch.crates-io]
+sqlx-core = { path = "vendor/sqlx-core" }

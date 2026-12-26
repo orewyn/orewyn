@@ -29,7 +29,8 @@ impl Source {
 }
 
 /// Reads the files that git tracks and the new ones it does not ignore, in
-/// path order.
+/// path order. A copy of someone else's crate under `vendor/` is left as its
+/// authors wrote it.
 pub(super) fn read(root: &Path) -> Result<Vec<Source>> {
     let out = super::git(root)
         .args([
@@ -39,7 +40,7 @@ pub(super) fn read(root: &Path) -> Result<Vec<Source>> {
             "--others",
             "--exclude-standard",
         ])
-        .args(["--", "*.rs"])
+        .args(["--", "*.rs", ":(exclude)vendor"])
         .output()
         .context("git ls-files")?;
     ensure!(out.status.success(), "git ls-files failed");

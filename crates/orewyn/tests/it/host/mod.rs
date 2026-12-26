@@ -3,6 +3,7 @@
 
 mod database_files;
 mod database_limits;
+mod database_messages;
 mod database_tls;
 mod databases;
 mod engine;
