@@ -3,6 +3,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod name_tags;
+
 use std::path::Path;
 use std::time::{Duration, Instant};
 

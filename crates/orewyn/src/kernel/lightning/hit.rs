@@ -162,8 +162,11 @@ impl State {
             .filter(|(i, _)| *i == BABY && kind == "zombified_piglin")
             .cloned()
             .collect();
+        let name = old.name_taken();
         let new = self.add_lasting(&world, kind, at, rotation[0])?;
-        self.entities.all.get_mut(&new)?.describe(baby);
+        let turned = self.entities.all.get_mut(&new)?;
+        turned.describe(baby);
+        turned.take_name(name);
         let tags = self.entities.tags.saved(id);
         self.entities.tags.load(new, &tags);
         self.remove_entity(id);
