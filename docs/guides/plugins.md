@@ -199,7 +199,8 @@ The instance does not start, and names the plugins and the contract, when:
 - a plugin requires a contract that nobody provides, or only at another version;
 - the dependency graph has a cycle;
 - two plugins provide an exclusive contract;
-- two plugins set the same field of an event, or two define the same component or event;
+- two plugins set the same field of an event, or two define the same component;
+- two installed plugins define the same event, also when one is off (remove one of them);
 - a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.

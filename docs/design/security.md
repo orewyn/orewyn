@@ -37,7 +37,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1828](https://github.com/orewyn/orewyn/issues/1828): spectator clicks, key permission warnings, some file readers and the time of command answers miss their limits.
 
 ## Rules
@@ -118,7 +117,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR-0560](../adr/ADR-0560-mob-bodies.md)).
 - **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - **test** (`plugin/commands.rs`): a plugin cannot set the level of another plugin's named permission. A start or a reload with a name in two manifests is refused, generated command names included ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)).
-- **test** (`plugin/graph.rs`): a plugin cannot take over the event of another plugin that is on. A start or a reload with an event that two plugins define is refused ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)).
+- **test** (`plugin/graph.rs`): a plugin cannot take over the event of another installed plugin, also one that is off. A start or a reload with an event that two installed plugins define is refused ([ADR-0632](../adr/ADR-0632-an-installed-plugin-keeps-its-events.md)).
 - **test** (`plugins/command_owner.rs`): only the plugin of a command of standard input or RCON that waits adds to its answer, sets its result and runs lines with its RCON mark. The numbers of these commands can be guessed, so each use checks the owner.
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 - **test** (`plugin/logs/tests.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): the message of a log line of a plugin is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds.
@@ -439,6 +438,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | Events of a plugin that is off ([#1875](https://github.com/orewyn/orewyn/issues/1875)) | An event in two installed manifests stops a start and a reload, so turning a plugin off does not free its events. Reproduced and tested ([ADR-0632](../adr/ADR-0632-an-installed-plugin-keeps-its-events.md)). No new parser, key, listener, queue or log line. |
 | 2026-12-26 | Parse errors of the config and of plugin configs ([#1826](https://github.com/orewyn/orewyn/issues/1826)) | An error names line, column and reason, without the line's text or a refused value, so a typo leaves no secret in a log or on stderr. A file that an upgrade step changed has no line and names the key. Tested ([ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)). |
 | 2026-12-26 | Events across plugins ([#1818](https://github.com/orewyn/orewyn/issues/1818)) | An event in two manifests stops a start and a reload, so no plugin raises, applies or redefines the event of another that is on; one whose owner is off is open ([#1875](https://github.com/orewyn/orewyn/issues/1875)). Tested ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)). |
 | 2026-12-26 | Named permissions across plugins ([#1817](https://github.com/orewyn/orewyn/issues/1817)) | A name in two manifests stops a start and a reload, generated command names included, so no plugin lowers another's level; only the config changes it. Tested ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)). |
