@@ -44,6 +44,21 @@ fn bind(query: Bound<'_>, value: Value) -> Bound<'_> {
     }
 }
 
+/// The length of a text or bytes, read without a copy; 0 for other values.
+fn size(row: &MySqlRow, i: usize) -> Result<usize, Error> {
+    let raw = row.try_get_raw(i)?;
+    if raw.is_null() {
+        return Ok(0);
+    }
+    Ok(match raw.type_info().name() {
+        "CHAR" | "VARCHAR" | "TINYTEXT" | "TEXT" | "MEDIUMTEXT" | "LONGTEXT" | "ENUM"
+        | "BINARY" | "VARBINARY" | "TINYBLOB" | "BLOB" | "MEDIUMBLOB" | "LONGBLOB" => {
+            row.try_get_unchecked::<&[u8], _>(i)?.len()
+        }
+        _ => 0,
+    })
+}
+
 fn value(row: &MySqlRow, i: usize) -> Result<Value, Error> {
     let raw = row.try_get_raw(i)?;
     if raw.is_null() {
@@ -95,6 +110,7 @@ pub(super) async fn batch(
         true,
         pool.begin(),
         bind,
+        size,
         value
     )
 }
