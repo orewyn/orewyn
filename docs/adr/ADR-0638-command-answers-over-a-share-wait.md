@@ -1,4 +1,4 @@
-# ADR-0635. A plugin's command answers over a share of the tick wait
+# ADR-0638. A plugin's command answers over a share of the tick wait
 
 ## Context
 

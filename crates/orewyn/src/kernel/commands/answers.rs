@@ -1,5 +1,5 @@
 //! The answers of the lines that plugins run, each plugin's share of a tick of them
-//! ([ADR-0635](../../../../docs/adr/ADR-0635-command-answers-over-a-share-wait.md)).
+//! ([ADR-0638](../../../../docs/adr/ADR-0638-command-answers-over-a-share-wait.md)).
 
 use std::collections::VecDeque;
 
