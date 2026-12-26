@@ -3,7 +3,7 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.4.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, death-request, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -100,6 +100,26 @@ interface types {
     chunk: option<chunk-info>,
   }
 
+  /// A mob about to be hurt: the body of `orewyn:world/entity-damage`.
+  record entity-damage-request {
+    entity: entity-info,
+    /// The amounts, as for a player. Its `player` handle is never live.
+    hit: damage-request,
+  }
+
+  /// A mob with no health left: the body of `orewyn:world/entity-death`.
+  record entity-death-request {
+    entity: entity-info,
+    /// The player who dealt the last blow, if one did.
+    killer: option<player-handle>,
+    /// The damage type, such as `minecraft:player_attack`.
+    kind: string,
+    /// What the mob drops, one entry for each kind of item.
+    drops: list<block-drop>,
+    /// The experience points that it leaves, which drop as orbs.
+    experience: u32,
+  }
+
   /// A message from another copy of the same plugin.
   record message {
     from-world: string,
@@ -177,6 +197,8 @@ interface types {
     death(death-request),
     respawn(respawn-request),
     damage(damage-request),
+    entity-damage(entity-damage-request),
+    entity-death(entity-death-request),
     effect-change(effect-request),
     drop-item(item-request),
     pickup-item(item-request),

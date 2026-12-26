@@ -10,14 +10,14 @@ use tokio::task::{AbortHandle, JoinSet};
 use uuid::Uuid;
 
 use super::super::PlayerHolds;
-use super::super::protocol::{self, Gate, PlayerIdentity, ToGame, ToProxy, ViewSource};
+use super::super::protocol::{self, Gate, PlayerIdentity, ToProxy, ViewSource};
 use super::Kernel;
 use super::drain::Leaving;
 use super::listing;
 use super::owners::Owners;
 use super::send::send;
+use crate::model::EdgeLink;
 use crate::model::access::Access;
-use crate::model::{Acted, EdgeLink};
 use crate::net::link::{LinkReceiver, LinkSender, Peer};
 
 /// Logins and status requests that wait for the kernel at once, for each link.
@@ -169,52 +169,9 @@ impl Players {
     }
 
     /// The player of a session that still speaks for them.
-    fn player(&self, session: u64) -> Option<Uuid> {
+    pub(super) fn player(&self, session: u64) -> Option<Uuid> {
         let stay = self.stays.get(&session)?;
         self.owners.owns(stay.uuid, stay.owner).then_some(stay.uuid)
-    }
-
-    /// Feeds one message to the kernel. It never waits, so a full send queue
-    /// cannot stop the reading.
-    fn take(&mut self, message: ToGame) {
-        match message {
-            ToGame::Joined {
-                session,
-                uuid,
-                connection,
-                properties,
-            } => self.join(session, uuid, connection, properties),
-            ToGame::Left { session } => {
-                if let Some(stay) = self.stays.remove(&session) {
-                    self.leave(&stay);
-                }
-            }
-            ToGame::Client { session, change } => {
-                if let Some(uuid) = self.player(session) {
-                    self.edge.client(uuid, change);
-                }
-            }
-            ToGame::Acted { session, action } => {
-                // `new` refuses the numbers that the edge would not have let in.
-                if let Some(acted) = self.player(session).and_then(|u| Acted::new(u, action)) {
-                    self.edge.acted(acted);
-                }
-            }
-            ToGame::LoginAbandoned { uuid } => self.abandon(uuid),
-            ToGame::Login {
-                id,
-                identity,
-                connection,
-                cookies,
-            } => self.login(id, &identity, connection, cookies),
-            ToGame::Status { id, request } => {
-                let edge = self.edge.clone();
-                self.request(async move {
-                    let decision = edge.status(request).await;
-                    ToProxy::Status { id, decision }
-                });
-            }
-        }
     }
 
     /// Waits for an answer in a task of its own. With too many waiting, the

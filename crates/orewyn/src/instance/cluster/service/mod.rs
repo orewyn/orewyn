@@ -4,6 +4,7 @@
 
 mod accept;
 mod backup;
+mod claim;
 mod client;
 mod link;
 pub(super) mod messages;

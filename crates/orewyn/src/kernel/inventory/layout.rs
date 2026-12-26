@@ -95,7 +95,6 @@ fn own() -> Layout {
 }
 
 /// The slots of a container, above the player's own.
-// complexity: 22, from before the limit (#1446)
 fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
     match open.kind {
         Kind::Ender => (0..27).map(|i| (SlotRef::Ender(i), Rule::Any)).collect(),
@@ -155,28 +154,37 @@ fn upper(open: &Open) -> Vec<(SlotRef, Rule)> {
                 (SlotRef::Menu(i), rule)
             })
             .collect(),
-        kind => {
-            let size = kind.entity().map_or(0, |e| usize::from(e.1));
-            let claimed = open.claimed;
-            let rule = move |i| match kind {
-                Kind::Furnace(_) if i == 1 => Rule::Fuel,
-                Kind::Furnace(_) if i == 2 => Rule::Output,
-                Kind::Brewing if i < 3 && claimed => Rule::Single,
-                Kind::Brewing if i < 3 => Rule::Bottle,
-                Kind::Brewing if i == 3 && claimed => Rule::Any,
-                Kind::Brewing if i == 3 => Rule::Reagent,
-                Kind::Brewing => Rule::BrewFuel,
-                Kind::Shulker => Rule::NoShulker,
-                _ => Rule::Any,
-            };
-            if open.vehicle.is_some() {
-                return (0..size).map(|i| (SlotRef::Cart(i), rule(i))).collect();
-            }
-            open.at
-                .iter()
-                .flat_map(|at| (0..size).map(move |i| (SlotRef::Block(*at, i), rule(i))))
-                .collect()
-        }
+        kind => container(open, kind),
+    }
+}
+
+/// The slots of a block or a minecart that keeps items.
+fn container(open: &Open, kind: Kind) -> Vec<(SlotRef, Rule)> {
+    let size = kind.entity().map_or(0, |e| usize::from(e.1));
+    let rule = move |i| match kind {
+        Kind::Furnace(_) if i == 1 => Rule::Fuel,
+        Kind::Furnace(_) if i == 2 => Rule::Output,
+        Kind::Brewing => brewing(i, open.claimed),
+        Kind::Shulker => Rule::NoShulker,
+        _ => Rule::Any,
+    };
+    if open.vehicle.is_some() {
+        return (0..size).map(|i| (SlotRef::Cart(i), rule(i))).collect();
+    }
+    open.at
+        .iter()
+        .flat_map(|at| (0..size).map(move |i| (SlotRef::Block(*at, i), rule(i))))
+        .collect()
+}
+
+/// What slot `i` of a brewing stand takes; a claimed stand takes what its plugin may.
+fn brewing(i: usize, claimed: bool) -> Rule {
+    match i {
+        0..3 if claimed => Rule::Single,
+        0..3 => Rule::Bottle,
+        3 if claimed => Rule::Any,
+        3 => Rule::Reagent,
+        _ => Rule::BrewFuel,
     }
 }
 

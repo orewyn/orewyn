@@ -5,6 +5,8 @@ use crate::model::item::{Cooking, CookingKind, ItemStack};
 use super::{Active, FUEL, INPUT, OUTPUT};
 use crate::kernel::inventory::click::split;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
+use orewyn_shared::world::behaviour::Pos;
 
 impl State {
     /// One tick of one furnace. Returns whether its items changed.
@@ -84,5 +86,28 @@ impl State {
             f.slots[FUEL] = left;
         }
         true
+    }
+
+    /// What the input of a furnace cooks into: the answer of the plugin that claims the
+    /// block, or else the recipe.
+    pub(super) fn cooking(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        furnace: &mut Active,
+    ) -> Option<Cooking> {
+        let input = furnace.slots[INPUT].clone()?;
+        let Some(owner) = self.station(world, pos, BlockHook::Smelt) else {
+            let recipes = &self.inventories.data.recipes;
+            return recipes.cooking.get(&(furnace.kind, input.kind.id)).cloned();
+        };
+        if !furnace.asked.as_ref().is_some_and(|a| a.0.same_as(&input)) {
+            let answer = self.claimed_cooking(world, pos, owner, &input);
+            if let Some(cooking) = &answer {
+                furnace.times.cook_total = cooking.time;
+            }
+            furnace.asked = Some((input, answer));
+        }
+        furnace.asked.as_ref()?.1.clone()
     }
 }

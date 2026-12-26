@@ -88,20 +88,22 @@ fn horizontal([x, _, z]: [f64; 3]) -> f64 {
 }
 
 impl VanillaPhysics {
-    /// The boxes of each block that `area` can touch, with the block. The block
-    /// below counts too: a fence is one and a half blocks tall.
+    /// Calls `visit` for each block that `area` can touch and that has a shape, with the
+    /// boxes of the shape and where the block is. The block below counts too: a fence is one
+    /// and a half blocks tall. It collects nothing: mobs move on the workers, and they would
+    /// wait for each other at the allocator.
     pub(crate) fn around(
         &self,
         blocks: &dyn BlockReader,
         area: Aabb,
         who: Option<Who>,
-    ) -> Vec<([i32; 3], Vec<Aabb>)> {
+        mut visit: impl FnMut([i32; 3], &[Aabb], [f64; 3]),
+    ) {
         let range = |a: usize, below: i32| {
             let lo = floor(at(area.min, a) - EPSILON).saturating_sub(below);
             let hi = floor(at(area.max, a) + EPSILON);
             lo..=hi.min(lo.saturating_add(MAX_SPAN))
         };
-        let mut out = Vec::new();
         for y in range(1, 1) {
             for z in range(2, 0) {
                 for x in range(0, 0) {
@@ -111,13 +113,11 @@ impl VanillaPhysics {
                     let shape = self.shape_for(state, y, who);
                     if !shape.is_empty() {
                         let origin = [f64::from(x), f64::from(y), f64::from(z)];
-                        let moved = shape.iter().map(|b| b.moved(origin)).collect();
-                        out.push(([x, y, z], moved));
+                        visit([x, y, z], &shape, origin);
                     }
                 }
             }
         }
-        out
     }
 
     /// Whether no block shape shares volume with `body`.
@@ -127,9 +127,11 @@ impl VanillaPhysics {
         body: Aabb,
         who: Option<Who>,
     ) -> bool {
-        self.around(blocks, body, who)
-            .iter()
-            .all(|(_, block)| !block.iter().any(|b| b.intersects(&body)))
+        let mut free = true;
+        self.around(blocks, body, who, |_, shape, origin| {
+            free = free && !shape.iter().any(|b| b.moved(origin).intersects(&body));
+        });
+        free
     }
 
     /// The motion after collision, stepping up when vanilla would.
@@ -142,10 +144,13 @@ impl VanillaPhysics {
         (on_ground, who): (bool, Option<Who>),
     ) -> [f64; 3] {
         let boxes = |area| {
-            let found = self.around(blocks, area, who);
-            found.into_iter().map(|(_, b)| b).collect::<Vec<_>>()
+            let mut found = Vec::new();
+            self.around(blocks, area, who, |_, shape, origin| {
+                found.extend(shape.iter().map(|b| b.moved(origin)));
+            });
+            found
         };
-        let near = boxes(body.expanded(motion)).concat();
+        let near = boxes(body.expanded(motion));
         let flat = slide(&near, body, motion);
         let [mx, my, mz] = motion;
         let [fx, fy, fz] = flat;
@@ -164,9 +169,8 @@ impl VanillaPhysics {
         if !lands {
             area = area.expanded([0.0, -f64::from(1.0e-5_f32), 0.0]);
         }
-        let shapes = boxes(area);
-        let heights = step_heights(&shapes, at(base.min, 1), step, fy);
-        let all = shapes.concat();
+        let all = boxes(area);
+        let heights = step_heights(&all, at(base.min, 1), step, fy);
         for h in heights {
             let [x, y, z] = slide(&all, base, [mx, f64::from(h), mz]);
             if horizontal([x, y, z]) > horizontal(flat) {
@@ -184,25 +188,13 @@ impl VanillaPhysics {
     clippy::float_cmp,
     reason = "vanilla compares floats"
 )]
-fn step_heights(shapes: &[Vec<Aabb>], feet: f64, step: f32, fallen: f64) -> Vec<f32> {
-    let mut heights = Vec::new();
-    for shape in shapes {
-        let mut ys: Vec<f64> = shape
-            .iter()
-            .flat_map(|b| [at(b.min, 1), at(b.max, 1)])
-            .collect();
-        ys.sort_by(f64::total_cmp);
-        for y in ys {
-            let h = (y - feet) as f32;
-            if h < 0.0 || h == fallen as f32 {
-                continue;
-            }
-            if h > step {
-                break;
-            }
-            heights.push(h);
-        }
-    }
+fn step_heights(boxes: &[Aabb], feet: f64, step: f32, fallen: f64) -> Vec<f32> {
+    let mut heights: Vec<f32> = boxes
+        .iter()
+        .flat_map(|b| [at(b.min, 1), at(b.max, 1)])
+        .map(|y| (y - feet) as f32)
+        .filter(|&h| h >= 0.0 && h <= step && h != fallen as f32)
+        .collect();
     heights.sort_by(f32::total_cmp);
     heights.dedup();
     heights

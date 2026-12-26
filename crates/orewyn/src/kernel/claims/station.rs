@@ -4,6 +4,7 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::packed;
 
+use super::calls;
 use crate::kernel::tick::State;
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::Handle;
@@ -103,7 +104,7 @@ impl State {
     ) -> Option<Answer> {
         let at = packed::block(pos);
         self.lend(world, owner, |slot, level, seed| {
-            slot.instance.station(level, seed, at, question)
+            calls::of(slot)?.station(level, seed, at, question)
         })
     }
 }

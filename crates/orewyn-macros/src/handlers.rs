@@ -14,19 +14,7 @@ mod dispatch;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 35] = [
-    "random_tick",
-    "scheduled_tick",
-    "neighbour_changed",
-    "shape_changed",
-    "entity_inside",
-    "placed",
-    "removed",
-    "block_event",
-    "use_block",
-    "smelt",
-    "brew",
-    "enchant_offers",
+const PLAIN: [&str; 23] = [
     "tick",
     "timer",
     "message",

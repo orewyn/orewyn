@@ -7,6 +7,7 @@
     reason = "tests fail loudly"
 )]
 
+mod cluster_traces;
 mod collector;
 mod of_plugins;
 mod otlp;

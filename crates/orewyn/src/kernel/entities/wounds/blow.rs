@@ -2,16 +2,20 @@
 //! panic, as `LivingEntity.hurtServer` of 26.4.1. The stages of a hit are those of players
 //! ([`crate::kernel::combat`]).
 //!
-//! `ponytail:` no plugin hears of the damage, and no kill is counted. Upgrade path: the
-//! damage event for every living entity, then the statistics (#931).
+//! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
+use super::death::MOB_DEATH;
 use super::effects::show;
 use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
-use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, Stance, Traits};
+use crate::kernel::combat::{
+    ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance, Traits,
+};
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::events::resolve::Resolution;
+use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
-use crate::kernel::melee::{Blow, Struck, velocity_of};
+use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
@@ -69,7 +73,9 @@ impl State {
     /// The living entity that `target` is, if it is a mob that can be hurt now.
     pub(crate) fn mob_at(&self, target: EntityId) -> Option<Target> {
         let e = self.entities.all.get(&target)?;
-        if e.owner.is_some() || e.steered || e.wounds.is_dying() {
+        // One whose death waits for the plugins has no health left.
+        let waits = e.wounds.health.is_some_and(|h| h <= 0.0);
+        if e.owner.is_some() || e.steered || e.wounds.is_dying() || waits {
             return None;
         }
         let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
@@ -99,8 +105,26 @@ impl State {
         })
     }
 
-    /// Applies a blow that reached a mob. Returns whether it counted.
+    /// Deals a blow that reached a mob: now, or after the plugins decided when one watches.
+    /// Returns whether it counts.
     pub(crate) fn wound(&mut self, data: &CombatData, mut mob: Target, blow: &Blow) -> bool {
+        if !self.watched(MOB_DAMAGE) {
+            return self.land_wound(data, mob, blow, None);
+        }
+        let hurts = self.prepare_wound(data, &mut mob, blow).is_some();
+        if hurts {
+            self.melee.asked.push(blow.clone());
+        }
+        hurts
+    }
+
+    /// The hit of a blow against the mob as it is now.
+    pub(crate) fn prepare_wound(
+        &mut self,
+        data: &CombatData,
+        mob: &mut Target,
+        blow: &Blow,
+    ) -> Option<PendingHit> {
         let difficulty = self.difficulty_of(&mob.world);
         let stance = Stance {
             position: mob.position,
@@ -108,12 +132,24 @@ impl State {
             raised_shield: None,
         };
         let amount = self.past_shell(blow.target, blow.amount);
-        let Some(hit) = mob
-            .living
+        mob.living
             .prepare(data, blow.source, amount, &stance, difficulty)
-        else {
+    }
+
+    /// Applies a blow to a mob. Returns whether it counted.
+    pub(crate) fn land_wound(
+        &mut self,
+        data: &CombatData,
+        mut mob: Target,
+        blow: &Blow,
+        decided: Option<(&DamageCall, &Resolution)>,
+    ) -> bool {
+        let Some(mut hit) = self.prepare_wound(data, &mut mob, blow) else {
             return false;
         };
+        if let Some((call, res)) = decided {
+            decide(&mut hit, call, res);
+        }
         let outcome = mob.living.apply(data, &hit);
         if !outcome.success {
             return false;
@@ -128,9 +164,12 @@ impl State {
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
         let fights_back = self.fights_back(blow.target);
+        let asks_death = self.watched(MOB_DEATH);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
             return false;
         };
+        // A death that plugins watch waits for them, with no health and alive.
+        let asked = dies && asks_death;
         e.wounds = Wounds {
             health: Some(mob.living.health),
             invulnerable: mob.living.invulnerable_ticks,
@@ -149,12 +188,14 @@ impl State {
             credit: if by_player { CREDIT } else { e.wounds.credit },
             by: blow.attacker.filter(|_| by_player).or(e.wounds.by),
             dark: e.wounds.dark,
-            dead: dies.then_some(0),
+            dead: (dies && !asked).then_some(0),
             exposure: e.wounds.exposure,
             effects: mob.living.effects.clone(),
             absorption: mob.living.absorption,
         };
-        show(e, &mob.living);
+        if !asked {
+            show(e, &mob.living);
+        }
         e.life.love = 0;
         let before = e.velocity;
         if let Some(velocity) = velocity {
@@ -188,7 +229,10 @@ impl State {
         if let Some(velocity) = swam {
             self.squirt(blow.target, velocity);
         }
-        if dies {
+        if dies && self.watched(MOB_DEATH) {
+            let death = (blow.target, blow.attacker, blow.source.kind);
+            self.melee.dying.push(death);
+        } else if dies {
             self.kill_mob(blow.target, blow.attacker);
         } else if let Some(attacker) = blow.attacker {
             self.provoke(blow.target, attacker);

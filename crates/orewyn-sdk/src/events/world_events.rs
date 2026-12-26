@@ -147,13 +147,18 @@ pub(crate) fn world_event(
         player: PlayerHandle::from_wit(e.player),
         world: e.world_name,
         other_world: e.other_world,
-        entity: e.entity.map(|i| EventEntity {
-            kind: i.kind,
-            plugin: i.plugin,
-            number: i.number,
-            uuid: (u128::from(i.uuid_high) << 64) | u128::from(i.uuid_low),
-            position: [i.x, i.y, i.z],
-        }),
+        entity: e.entity.map(event_entity),
         chunk: e.chunk.map(|c| [c.x, c.z]),
     })
+}
+
+/// The SDK's entity of an event.
+pub(super) fn event_entity(i: crate::world::orewyn::plugin::types::EntityInfo) -> EventEntity {
+    EventEntity {
+        kind: i.kind,
+        plugin: i.plugin,
+        number: i.number,
+        uuid: (u128::from(i.uuid_high) << 64) | u128::from(i.uuid_low),
+        position: [i.x, i.y, i.z],
+    }
 }

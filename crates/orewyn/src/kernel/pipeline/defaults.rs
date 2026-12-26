@@ -59,17 +59,8 @@ fn of(core: &Core) -> Defaults {
                 drops, experience, ..
             },
             ..
-        }) => {
-            d.many.insert(
-                "drops".to_owned(),
-                drops
-                    .iter()
-                    .map(|(item, count)| Datum::Str(drop_element(item, *count)))
-                    .collect(),
-            );
-            let points = Datum::Int(i64::from(*experience));
-            d.one.insert("experience".to_owned(), points);
-        }
+        }) => of_drops(drops, *experience, &mut d),
+        Body::MobDeath(c) => of_drops(&c.drops, c.experience, &mut d),
         Body::Effect(c) => {
             let effect = match &c.change {
                 EffectChange::Give(new) => Some(new),
@@ -90,6 +81,16 @@ fn of(core: &Core) -> Defaults {
         _ => {}
     }
     d
+}
+
+/// What a broken block or a dead mob leaves.
+fn of_drops(drops: &[(String, u32)], experience: u32, d: &mut Defaults) {
+    let elements = drops
+        .iter()
+        .map(|(item, count)| Datum::Str(drop_element(item, *count)));
+    d.many.insert("drops".to_owned(), elements.collect());
+    let points = Datum::Int(i64::from(experience));
+    d.one.insert("experience".to_owned(), points);
 }
 
 /// What the client sent or vanilla would do.

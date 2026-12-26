@@ -67,9 +67,15 @@ async fn run(root: &std::path::Path, lib: &Library, args: &[String]) -> anyhow::
     let gate = args.iter().any(|a| a == "--gate");
     let build = if gate { Build::Gate } else { Build::Shipped };
     let verify = args.iter().any(|a| a == "--verify-codecs");
-    let runner = Runner::new(root.to_owned(), build, verify)?;
     for id in ids {
         let mut scenario = lib.scenario(id)?.clone();
+        // A second build with the same features does nothing.
+        let build = if scenario.speedup {
+            Build::Uncounted
+        } else {
+            build
+        };
+        let runner = Runner::new(root.to_owned(), build, verify)?;
         if gate {
             scenario = scenario.for_gate();
         }
