@@ -46,6 +46,8 @@ struct Lane<'a> {
 impl State {
     /// Runs the jobs of one phase and returns the results in slot order.
     pub(crate) fn run_jobs(&mut self, jobs: Vec<Job>) -> Vec<Done> {
+        // Plugins run inside the tick, so what they read is the state of this phase.
+        self.worlds.publish_view();
         if jobs.is_empty() {
             return Vec::new();
         }

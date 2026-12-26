@@ -40,6 +40,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
+        name: "plugin-limits.view-memory-mib",
+        doc: "Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096.",
+    },
+    Key {
         name: "plugin-limits.job-deadline-ms",
         doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000.",
     },

@@ -76,6 +76,10 @@ In 0.0.1 only codec and compression benchmarks exist (criterion, no target).
 
 `orewyn-bench reaction <address>` joins two players to a running creative instance in offline mode (`spawn-protection = 0`), breaks blocks with one and times until the other sees them gone. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)).
 
+## The view that plugins read
+
+Publishing a view ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once. A kept view costs the tick a count of its chunks every 20 ticks.
+
 ## Measured unit costs (0.0.5)
 
 Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.

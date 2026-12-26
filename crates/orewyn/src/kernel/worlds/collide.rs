@@ -46,7 +46,7 @@ impl BoxMove {
 }
 
 /// The physics of each world that has one, by world ID.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct Physics(BTreeMap<String, Arc<dyn orewyn_shared::world::physics::Physics>>);
 
 impl Physics {
@@ -66,7 +66,7 @@ impl fmt::Debug for Physics {
 
 /// The published chunks of one world. The last chunk is kept: the next block is mostly in it.
 pub(super) struct Published<'a> {
-    chunks: Option<&'a BTreeMap<ChunkPos, Arc<Chunk>>>,
+    chunks: Option<&'a imbl::OrdMap<ChunkPos, Arc<Chunk>>>,
     last: RefCell<Option<(ChunkPos, Option<&'a Chunk>)>>,
 }
 

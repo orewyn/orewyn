@@ -2,6 +2,7 @@
 
 use wasmtime::Store;
 
+use crate::kernel::Reading;
 use crate::plugin::host::clock::Running;
 use crate::plugin::host::copy::Shared;
 use crate::plugin::host::ctx::Ctx;
@@ -12,13 +13,24 @@ pub(crate) fn millis(d: std::time::Duration) -> u64 {
 }
 
 /// Starts the clock of a call: the soft deadline first. When the result is dropped, the clock
-/// stops and the spans that the call left open end.
-pub(crate) fn arm(store: &mut Store<Ctx>, shared: &Shared) -> (Running, EndSpans) {
+/// stops, the spans that the call left open end and the view that it read is let go.
+pub(crate) fn arm(store: &mut Store<Ctx>, shared: &Shared) -> (Running, EndSpans, EndReading) {
     let running = shared.clock.run();
     let soft = millis(shared.limits.soft_deadline);
     let data = store.data_mut();
     data.overrun = false;
     store.set_epoch_deadline(soft);
     let spans = EndSpans(store.data().spans.clone());
-    (running, spans)
+    let reading = store.data().reading.clone();
+    reading.end();
+    (running, spans, EndReading(reading))
+}
+
+/// Lets go of the view of a call when it ends, so that an old view is freed.
+pub(crate) struct EndReading(Reading);
+
+impl Drop for EndReading {
+    fn drop(&mut self) {
+        self.0.end();
+    }
 }

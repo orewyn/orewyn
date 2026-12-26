@@ -131,6 +131,7 @@ pub mod telemetry;
 pub mod temporary;
 #[cfg(orewyn_worlds)]
 pub mod vanilla_data;
+pub mod views;
 pub mod world_settings;
 mod worlds;
 /// The plugin test harness: scenarios and observations.

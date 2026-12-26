@@ -35,7 +35,7 @@ impl State {
                 }
                 published.entry(id).or_insert_with(|| key.clone());
             }
-            debug_assert!(*views == self.all_views(), "a change was not published");
+            debug_assert!(**views == self.all_views(), "a change was not published");
         });
         self.reads.views = published;
     }

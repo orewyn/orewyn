@@ -12,7 +12,7 @@ use orewyn_shared::world::weather::Weather;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// What the kernel holds of one world, as of its last tick.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorldState {
     /// The game rules.
     pub rules: GameRules,
@@ -121,12 +121,10 @@ impl Worlds {
 
     /// Publishes the settings of a world.
     pub(crate) fn publish_state(&self, id: &str, state: &WorldState) {
-        if let Ok(mut all) = self.states.write() {
-            if let Some(old) = all.get_mut(id) {
-                *old = *state;
-            } else {
-                all.insert(id.to_owned(), *state);
-            }
+        if let Ok(mut all) = self.states.write()
+            && all.get(id) != Some(state)
+        {
+            all.insert(id.to_owned(), *state);
         }
     }
 
@@ -152,6 +150,13 @@ impl Worlds {
             return;
         };
         let (day, rate, paused) = (time.day, time.rate, time.paused);
+        let same = |old: &WorldClock| {
+            (old.day, old.rate.to_bits(), old.paused) == (day, rate.to_bits(), paused)
+                && old.dimension == dimension
+        };
+        if all.get(id).is_some_and(same) {
+            return;
+        }
         if let Some(old) = all.get_mut(id) {
             (old.day, old.rate, old.paused) = (day, rate, paused);
             if old.dimension != dimension {

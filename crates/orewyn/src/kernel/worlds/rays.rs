@@ -3,14 +3,15 @@
 //! ([ADR i0523](../../../../../docs/adr/i0523-plugins-trace-rays-in-the-call.md)).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
 
 use orewyn_shared::world::db;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit};
 
 use super::collide::Published;
+use super::table::{Table, Writer};
 use super::{Worlds, lock_err};
 use crowd::share;
 pub(crate) use crowd::{Crowd, Target};
@@ -69,8 +70,8 @@ fn read(bytes: &[u8]) -> Result<Vec<Ray>, String> {
 /// What rays can hit, published by the kernel while a plugin may ask.
 #[derive(Debug, Default)]
 pub(super) struct Targets {
-    wanted: AtomicBool,
-    of: RwLock<BTreeMap<String, Crowd>>,
+    pub(super) wanted: AtomicBool,
+    pub(super) of: Table<BTreeMap<String, Crowd>>,
 }
 
 impl Worlds {
@@ -84,7 +85,10 @@ impl Worlds {
     }
 
     /// Changes the boxes of the worlds.
-    pub(crate) fn update_targets(&self, change: impl FnOnce(&mut BTreeMap<String, Crowd>)) {
+    pub(crate) fn update_targets(
+        &self,
+        change: impl FnOnce(&mut Writer<'_, BTreeMap<String, Crowd>>),
+    ) {
         if let Ok(mut held) = self.targets.of.write() {
             change(&mut held);
         }
