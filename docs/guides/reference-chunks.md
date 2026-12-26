@@ -81,7 +81,7 @@ cargo xtask extract-data
 cargo xtask reference-upgrades --accept-eula
 ```
 
-The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--version <id>` records one old version. All five take about ten minutes.
+The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--java <path>` uses that one Java for every version; Java 25 runs them all. `--version <id>` records one old version. All five take about ten minutes.
 
 For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` holds:
 
