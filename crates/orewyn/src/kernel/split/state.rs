@@ -121,6 +121,7 @@ impl State {
             inboxes: _,
             diagnostics: _,
             tick: _,
+            ticking: _,
             cfg: _,
             stats: _,
             facts: _,

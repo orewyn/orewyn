@@ -98,7 +98,7 @@ fn client(target: &Target) -> Result<reqwest::Client, String> {
         .map_err(|_| "the request could not be made".to_owned())
 }
 
-fn redirected(url: &Url, response: &reqwest::Response) -> Result<Option<Url>, String> {
+pub(super) fn redirected(url: &Url, response: &reqwest::Response) -> Result<Option<Url>, String> {
     if !matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308) {
         return Ok(None);
     }
@@ -116,7 +116,7 @@ fn redirected(url: &Url, response: &reqwest::Response) -> Result<Option<Url>, St
     Ok(Some(next))
 }
 
-async fn read(mut response: reqwest::Response) -> Outcome {
+pub(super) async fn read(mut response: reqwest::Response) -> Outcome {
     let status = response.status().as_u16();
     // Nothing keeps cookies, and a recording would hold them.
     let headers = response

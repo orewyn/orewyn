@@ -204,6 +204,6 @@ lto = "thin"
 inherits = "release"
 lto = "off"
 
-# sqlx with a limit on what a database server sends (ADR-0643, vendor/sqlx-core/PATCH.md).
+# sqlx with a limit on what a database server sends (ADR-0647, vendor/sqlx-core/PATCH.md).
 [patch.crates-io]
 sqlx-core = { path = "vendor/sqlx-core" }

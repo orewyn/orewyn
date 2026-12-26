@@ -99,7 +99,9 @@ impl State {
             self.respawn(player);
         }
         self.tick_sleep();
-        self.spawn_phantoms();
+        if !self.ticking.stands() {
+            self.spawn_phantoms();
+        }
     }
 
     /// Gets a player who leaves out of its bed and forgets it.

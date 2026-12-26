@@ -1,6 +1,6 @@
 //! How a file that does not parse is told. The line at fault can hold a secret, so it is
 //! never quoted and no value is repeated (CWE-209, CWE-532,
-//! [security](../../../../docs/design/security.md#identity-and-encryption)).
+//! [security](../../../docs/design/security.md#identity-and-encryption)).
 
 use std::ops::Range;
 

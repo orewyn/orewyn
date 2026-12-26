@@ -1,5 +1,6 @@
 //! `pause-when-empty-seconds`: the worlds stand still while nobody is online.
 
+use crate::kernel::due::Held;
 use crate::kernel::split::{Part, Split};
 use crate::kernel::tick::State;
 
@@ -14,8 +15,8 @@ pub(crate) struct PlayState {
     paused: bool,
     /// Whether the simulation distance changed since the start.
     pub(crate) distance_changed: bool,
-    /// The players whose queue has not taken the view distance.
-    pub(crate) view_due: std::collections::BTreeSet<crate::kernel::store::EntityId>,
+    /// The settings that players' queues have not taken.
+    pub(crate) due: std::collections::BTreeSet<(crate::kernel::store::EntityId, Held)>,
     /// The players who float, and for how many ticks.
     pub(crate) floating: std::collections::BTreeMap<crate::kernel::store::EntityId, u32>,
 }
@@ -56,14 +57,14 @@ impl Split for PlayState {
             empty_ticks,
             paused,
             distance_changed,
-            view_due,
+            due,
             floating,
         } = self;
         Self {
             empty_ticks: *empty_ticks,
             paused: *paused,
             distance_changed: *distance_changed,
-            view_due: view_due.split(part),
+            due: due.split(part),
             floating: floating.split(part),
         }
     }
@@ -73,11 +74,11 @@ impl Split for PlayState {
             empty_ticks: _,
             paused: _,
             distance_changed,
-            view_due,
+            due,
             floating,
         } = other;
         self.distance_changed |= distance_changed;
-        self.view_due.join(view_due);
+        self.due.join(due);
         self.floating.join(floating);
     }
 }

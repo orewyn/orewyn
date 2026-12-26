@@ -97,7 +97,7 @@ impl Exchange {
     }
 }
 
-fn written(from: http::Response) -> Response<Full<Bytes>> {
+pub(super) fn written(from: http::Response) -> Response<Full<Bytes>> {
     let mut to = Response::new(Full::new(Bytes::from(from.body)));
     *to.status_mut() =
         StatusCode::from_u16(from.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);

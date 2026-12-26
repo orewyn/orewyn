@@ -155,6 +155,8 @@ impl TestClient {
                 self.time = Some((t.game_time, day));
             }
             Clientbound::InitializeBorder(b) => self.border = Some(b.clone()),
+            Clientbound::TickingState(t) => self.ticking.0 = Some((t.tick_rate, t.frozen)),
+            Clientbound::TickingStep(t) => self.ticking.1 = Some(t.steps.0),
             Clientbound::GameEvent(e) => self.sky.hear(e.event, e.param),
             Clientbound::LightUpdate(p) => {
                 let pos = ChunkPos { x: p.x.0, z: p.z.0 };

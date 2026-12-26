@@ -10,7 +10,7 @@ use crate::io::{AsyncRead, AsyncReadExt, ProtocolDecode, ProtocolEncode};
 const DEFAULT_BUF_SIZE: usize = 8192;
 
 // orewyn: the longest message that is read, 4 MiB of values and what frames
-// them (ADR-0643). MySQL, MariaDB and PostgreSQL all read through here.
+// them (ADR-0647). MySQL, MariaDB and PostgreSQL all read through here.
 const MAX_MESSAGE: usize = 5 * 1024 * 1024;
 
 pub struct BufferedSocket<S> {

@@ -1,19 +1,27 @@
 //! Errors, written for the admin who reads the log.
 
 use crate::plugin::id::PluginId;
+use crate::plugin::visible::visible;
 
 /// Why a manifest or a package was refused.
+///
+/// Every string that a manifest can choose is shown through `visible`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ManifestError {
     /// The text is not valid TOML or has an unknown key.
-    #[error("invalid manifest: {0}")]
+    #[error("invalid manifest: {}", visible(.0))]
     Toml(String),
     /// The plugin ID is not `namespace:name`.
     #[error("invalid plugin ID {0:?}: use lowercase `namespace:name`, nest the name with `/`")]
     BadId(String),
     /// A version or a version requirement does not parse.
-    #[error("{plugin}: invalid version {value:?} for `{key}`: {reason}")]
+    #[error(
+        "{}: invalid version {value:?} for `{}`: {}",
+        visible(.plugin),
+        visible(.key),
+        visible(.reason)
+    )]
     BadVersion {
         /// The plugin.
         plugin: String,
@@ -25,7 +33,7 @@ pub enum ManifestError {
         reason: String,
     },
     /// The manifest asks for something 0.0.2 does not run.
-    #[error("{plugin}: {reason}")]
+    #[error("{}: {}", visible(.plugin), visible(.reason))]
     Unsupported {
         /// The plugin.
         plugin: String,
@@ -33,7 +41,7 @@ pub enum ManifestError {
         reason: String,
     },
     /// The manifest contradicts itself or the platform.
-    #[error("{plugin}: {reason}")]
+    #[error("{}: {}", visible(.plugin), visible(.reason))]
     Invalid {
         /// The plugin.
         plugin: String,
@@ -41,7 +49,7 @@ pub enum ManifestError {
         reason: String,
     },
     /// The WebAssembly file could not be read.
-    #[error("not a WebAssembly file: {0}")]
+    #[error("not a WebAssembly file: {}", visible(.0))]
     Wasm(String),
     /// A package has no `orewyn:manifest` section.
     #[error("the package has no `orewyn:manifest` custom section")]
@@ -52,11 +60,13 @@ pub enum ManifestError {
 }
 
 /// Why the plugins cannot start together.
+///
+/// Every string that a manifest can choose is shown through `visible`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum GraphError {
     /// Two plugins add a command with one name.
-    #[error("{first} and {second} both add the command `{command}`")]
+    #[error("{first} and {second} both add the command `{}`", visible(.command))]
     CommandConflict {
         /// The name.
         command: String,
@@ -68,7 +78,8 @@ pub enum GraphError {
     /// Two plugins declare one named permission, or one declares the name that a command of
     /// the other generates.
     #[error(
-        "{first} and {second} both declare the permission `{permission}`; one plugin holds a name, so disable one of them"
+        "{first} and {second} both declare the permission `{}`; one plugin holds a name, so disable one of them",
+        visible(.permission)
     )]
     PermissionConflict {
         /// The name.
@@ -79,7 +90,7 @@ pub enum GraphError {
         second: PluginId,
     },
     /// Two plugins define the same event.
-    #[error("{first} and {second} both define the event {event}; remove one of them")]
+    #[error("{first} and {second} both define the event {}; remove one of them", visible(.event))]
     EventConflict {
         /// The event.
         event: String,
@@ -89,7 +100,7 @@ pub enum GraphError {
         second: PluginId,
     },
     /// A plugin requires a contract that no plugin provides.
-    #[error("{plugin} requires the contract {contract}, but no plugin provides it")]
+    #[error("{plugin} requires the contract {}, but no plugin provides it", visible(.contract))]
     Missing {
         /// The plugin that asks.
         plugin: PluginId,
@@ -97,7 +108,12 @@ pub enum GraphError {
         contract: String,
     },
     /// A provider exists, but not at a version that the plugin accepts.
-    #[error("{plugin} requires {contract} {wanted}, but {found}")]
+    #[error(
+        "{plugin} requires {} {}, but {}",
+        visible(.contract),
+        visible(.wanted),
+        visible(.found)
+    )]
     VersionConflict {
         /// The plugin that asks.
         plugin: PluginId,
@@ -112,7 +128,10 @@ pub enum GraphError {
     #[error("plugins depend on each other in a cycle: {}", .0.iter().map(PluginId::as_str).collect::<Vec<_>>().join(" -> "))]
     Cycle(Vec<PluginId>),
     /// Two plugins provide an exclusive contract.
-    #[error("{contract} is exclusive, but {first} and {second} both provide it; disable one")]
+    #[error(
+        "{} is exclusive, but {first} and {second} both provide it; disable one",
+        visible(.contract)
+    )]
     TwoProviders {
         /// The contract.
         contract: String,
@@ -122,7 +141,10 @@ pub enum GraphError {
         second: PluginId,
     },
     /// A plugin provides or requires a contract that no WIT file defines.
-    #[error("{plugin} names the contract {contract}, which no WIT file in wit/ defines")]
+    #[error(
+        "{plugin} names the contract {}, which no WIT file in wit/ defines",
+        visible(.contract)
+    )]
     UnknownContract {
         /// The plugin.
         plugin: PluginId,
@@ -130,7 +152,10 @@ pub enum GraphError {
         contract: String,
     },
     /// Two plugins define the same component.
-    #[error("{first} and {second} both define the component {component}; disable one of them")]
+    #[error(
+        "{first} and {second} both define the component {}; disable one of them",
+        visible(.component)
+    )]
     ComponentConflict {
         /// The component.
         component: String,
@@ -141,7 +166,8 @@ pub enum GraphError {
     },
     /// Two plugins claim the same hook of a block.
     #[error(
-        "{first} and {second} both claim the {hook} of {block}; one plugin holds a pair, so disable one of them"
+        "{first} and {second} both claim the {hook} of {}; one plugin holds a pair, so disable one of them",
+        visible(.block)
     )]
     BlockConflict {
         /// The block.
@@ -154,7 +180,10 @@ pub enum GraphError {
         second: PluginId,
     },
     /// A query names a component that no enabled plugin defines.
-    #[error("{plugin} uses the component {component}, which no enabled plugin defines")]
+    #[error(
+        "{plugin} uses the component {}, which no enabled plugin defines",
+        visible(.component)
+    )]
     UnknownComponent {
         /// The plugin.
         plugin: PluginId,

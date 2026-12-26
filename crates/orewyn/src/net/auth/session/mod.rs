@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use tokio::sync::Mutex;
 
+use crate::secret::Secret;
 use crate::telemetry::spans;
 use crate::telemetry::{HttpResult, Instruments};
 #[cfg(any(test, feature = "bench"))]
@@ -49,7 +50,7 @@ fn failed(e: reqwest::Error) -> SessionError {
 pub struct SessionService {
     http: reqwest::Client,
     instruments: Instruments,
-    discovery_url: String,
+    discovery_url: Secret,
     /// The discovery document, once it is read.
     discovery: Mutex<Option<serde_json::Value>>,
 }
@@ -73,7 +74,7 @@ impl SessionService {
         Ok(Self {
             http,
             instruments: Instruments::default(),
-            discovery_url: discovery_url.to_owned(),
+            discovery_url: discovery_url.into(),
             discovery: Mutex::new(None),
         })
     }
@@ -184,7 +185,7 @@ impl SessionService {
 
     async fn read_discovery(&self) -> Result<serde_json::Value, SessionError> {
         let response = self
-            .send(self.http.get(&self.discovery_url))
+            .send(self.http.get(&*self.discovery_url))
             .await
             .and_then(reqwest::Response::error_for_status)
             .map_err(failed)?;

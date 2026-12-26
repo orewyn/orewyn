@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::config::{ConfigNode, ConfigValue};
 use toml::de::{DeTable, DeValue};
 
-use crate::config::toml_error::{told, told_de};
+use crate::toml_error::{told, told_de};
 
 /// Reads the values that `get` answers, each as text: a string as it is, a
 /// number or a boolean as TOML writes it, a list as its items separated by

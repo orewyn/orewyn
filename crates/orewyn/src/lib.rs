@@ -21,8 +21,10 @@ pub mod net;
 pub mod plugin;
 #[cfg(feature = "java")]
 pub mod protocol;
+pub mod secret;
 pub mod storage;
 pub mod telemetry;
+pub(crate) mod toml_error;
 pub mod tools;
 pub mod vanilla;
 pub mod version;

@@ -313,3 +313,45 @@ path = "fuzz_targets/template_pool.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "processor_list"
+path = "fuzz_targets/processor_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "access_lists"
+path = "fuzz_targets/access_lists.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "management_client"
+path = "fuzz_targets/management_client.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "plugin_http"
+path = "fuzz_targets/plugin_http.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fetched_answer"
+path = "fuzz_targets/fetched_answer.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "backup_restore"
+path = "fuzz_targets/backup_restore.rs"
+test = false
+doc = false
+bench = false

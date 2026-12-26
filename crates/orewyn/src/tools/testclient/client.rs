@@ -72,6 +72,8 @@ pub struct TestClient {
     pub(crate) border: Option<InitializeBorder>,
     /// The weather as the instance told it.
     pub(crate) sky: Sky,
+    /// The last `(tick rate, frozen)`, and the ticks of the last step.
+    pub(crate) ticking: (Option<(f32, bool)>, Option<i32>),
     /// Whether every received frame is checked to encode again unchanged.
     verify: bool,
     /// What the client says about itself in configuration.
@@ -126,6 +128,7 @@ impl TestClient {
             time: None,
             border: None,
             sky: Sky::default(),
+            ticking: (None, None),
             recipe_book: true,
             query_answer: None,
             cookies: std::collections::BTreeMap::new(),

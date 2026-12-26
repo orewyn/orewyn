@@ -29,6 +29,7 @@ mod permissions;
 mod report;
 mod section;
 mod toggles;
+mod visible;
 
 pub use band::Band;
 pub use conflicts::{block_conflicts, event_conflicts, field_conflicts};
@@ -55,3 +56,5 @@ pub use section::{
     wasm_with_manifests,
 };
 pub use toggles::Toggles;
+#[cfg(feature = "instance")]
+pub(crate) use visible::visible;

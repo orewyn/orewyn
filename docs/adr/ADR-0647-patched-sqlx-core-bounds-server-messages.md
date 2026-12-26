@@ -1,8 +1,8 @@
-# ADR-0643. A patched sqlx-core bounds what a database server sends
+# ADR-0647. A patched sqlx-core bounds what a database server sends
 
 ## Context
 
-The `sqlx` drivers for MySQL, MariaDB and PostgreSQL read a whole message before the host sees its size, so approved plugin SQL such as `SELECT repeat('x', 500000000)` costs the host that much memory. Neither server nor driver has a setting for it (CWE-789, CWE-400).
+The last limit left by [ADR-0644](ADR-0644-the-host-kills-abandoned-mysql-connections.md): the `sqlx` drivers for MySQL, MariaDB and PostgreSQL read a whole message before the host sees its size, so approved plugin SQL such as `SELECT repeat('x', 500000000)` costs the host that much memory. Neither server nor driver has a setting for it (CWE-789, CWE-400).
 
 ## Decision
 

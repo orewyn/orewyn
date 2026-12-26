@@ -1,6 +1,9 @@
 //! The security defaults of the config, pinned, and what tells that they are off.
 
-use orewyn::config::{Config, DatabaseFile, DatabaseSettings};
+use std::time::Duration;
+
+use orewyn::config::{Config, ConfigFile, DatabaseFile, DatabaseSettings};
+use orewyn::net::auth::session::SessionService;
 
 use crate::common;
 use crate::common::logs;
@@ -115,9 +118,25 @@ fn debug_of_the_database_settings_holds_no_password() {
     let settings = DatabaseSettings {
         url,
         max_connections: 1,
-        timeout: std::time::Duration::from_secs(1),
+        timeout: Duration::from_secs(1),
     };
     for text in [format!("{file:?}"), format!("{settings:?}")] {
         assert!(!text.contains("planted-password"), "{text}");
+    }
+}
+
+#[test]
+fn debug_output_shows_no_credential_of_the_discovery_url() {
+    let url = "https://name:planted@discovery.example/planted?key=planted";
+    let text = format!("services-discovery-url = {url:?}");
+    let file: ConfigFile = toml::from_str(&text).unwrap();
+    let config = Config::from_toml(&text).unwrap();
+    let service = SessionService::new(url, Duration::from_secs(1)).unwrap();
+    for shown in [
+        format!("{file:?}"),
+        format!("{config:?}"),
+        format!("{service:?}"),
+    ] {
+        assert!(!shown.contains("planted"), "{shown}");
     }
 }

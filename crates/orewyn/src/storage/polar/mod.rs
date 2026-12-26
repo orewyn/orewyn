@@ -14,6 +14,8 @@ mod upgrade;
 mod write;
 
 #[cfg(test)]
+mod hostile_tests;
+#[cfg(test)]
 mod releases;
 #[cfg(test)]
 mod tests;

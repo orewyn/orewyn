@@ -8,6 +8,18 @@ use std::task::{Context, Poll, Waker};
 use crate::instance::{functions, game_tests, rcon};
 use crate::model::GameTests as _;
 
+pub use crate::instance::management::fuzz::{
+    management_call, management_handshake, management_message,
+};
+pub use crate::instance::plugin_fetch::fuzz::fetched_answer;
+pub use crate::instance::plugin_http::fuzz::{http_request, plugin_response};
+
+/// Reads `text` as the processor list of a data pack; whether it was taken.
+#[must_use]
+pub fn processor_list(text: &str) -> bool {
+    crate::vanilla::worldgen::features::processor_fuzz::processor_list(text)
+}
+
 /// Reads `bytes` as the packets of an RCON client, up to the first that is
 /// refused.
 pub fn rcon_packets(mut bytes: &[u8]) {

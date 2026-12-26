@@ -4,7 +4,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::plugin::{Manifest, PluginId};
+use crate::plugin::{Manifest, PluginId, visible};
 
 use super::Live;
 
@@ -23,28 +23,25 @@ pub(super) fn check(
             continue;
         };
         defined(m, old)?;
-        for name in old.components.keys() {
-            if m.components.contains_key(name) {
-                continue;
-            }
-            if !m.dropped.contains(name) {
-                return Err(format!(
-                    "{} no longer defines {name}; list it in dropped-components or keep it",
-                    m.id
-                ));
-            }
-        }
     }
-    readers(live, manifests, enabled)
+    readers(&live.manifests, &now)
 }
 
 /// One plugin's components against the version that runs.
 fn defined(m: &Manifest, old: &Manifest) -> Result<(), String> {
+    let id = &m.id;
+    let gone = |name: &&String| !m.components.contains_key(*name) && !m.dropped.contains(*name);
+    if let Some(name) = old.components.keys().find(gone) {
+        return Err(format!(
+            "{id} no longer defines {}; list it in dropped-components or keep it",
+            visible(name)
+        ));
+    }
     for (name, def) in &m.components {
         let Some(was) = old.components.get(name) else {
             continue;
         };
-        let id = &m.id;
+        let name = visible(name);
         if def.version < was.version {
             return Err(format!(
                 "{id}: component {name} goes from version {} to {}; a reload cannot lower a schema version",
@@ -69,30 +66,21 @@ fn defined(m: &Manifest, old: &Manifest) -> Result<(), String> {
 
 /// Every plugin that reads a component reads the version that it will be at,
 /// and nobody reads a component that goes.
-fn readers(
-    live: &Live,
-    manifests: &[Manifest],
-    enabled: &BTreeSet<PluginId>,
-) -> Result<(), String> {
-    let running: Vec<&Manifest> = manifests
-        .iter()
-        .filter(|m| enabled.contains(&m.id) && !live.natives.contains(&m.id))
-        .collect();
-    for reader in &running {
+fn readers(old: &[Manifest], running: &[&Manifest]) -> Result<(), String> {
+    for reader in running {
         for (query, q) in &reader.queries {
             for component in &q.read {
                 let owner = running
                     .iter()
                     .find(|m| m.components.contains_key(component));
-                let was = live
-                    .manifests
-                    .iter()
-                    .find_map(|m| m.components.get(component));
+                let was = old.iter().find_map(|m| m.components.get(component));
                 let (Some(owner), Some(was)) = (owner, was) else {
                     if was.is_some() && owner.is_none() {
                         return Err(format!(
-                            "{} reads {component} in query `{query}`, which no plugin defines any more",
-                            reader.id
+                            "{} reads {} in query `{}`, which no plugin defines any more",
+                            reader.id,
+                            visible(component),
+                            visible(query)
                         ));
                     }
                     continue;
@@ -103,9 +91,13 @@ fn readers(
                 let declared = q.read_versions.get(component).copied().unwrap_or(1);
                 if def.version != was.version && declared != def.version && owner.id != reader.id {
                     return Err(format!(
-                        "{} reads {component} at version {declared}, and {} moves it to version {}; \
+                        "{} reads {} at version {declared}, and {} moves it to version {}; \
                          put the reader in the same set with `read-versions` at {}",
-                        reader.id, owner.id, def.version, def.version
+                        reader.id,
+                        visible(component),
+                        owner.id,
+                        def.version,
+                        def.version
                     ));
                 }
             }
@@ -113,3 +105,7 @@ fn readers(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "schema/tests.rs"]
+mod tests;
