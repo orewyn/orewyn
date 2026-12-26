@@ -128,3 +128,22 @@ async fn the_files_hide_an_address_unless_the_key_shows_it() {
         }
     }
 }
+
+#[tokio::test]
+async fn the_files_hide_the_database_url_and_the_forwarding_secret() {
+    let dir = tempfile::tempdir().unwrap();
+    let plugins = stage(&[]);
+    let url = "postgres://orewyn:planted-password@db.invalid/orewyn";
+    std::fs::write(dir.path().join("forwarding.secret"), "planted-secret\n").unwrap();
+    let toml = format!(
+        "{}\n[database]\nurl = \"{url}\"\n[forwarding]\nmode = \"velocity\"\n",
+        config_text(&plugins, "")
+    );
+    // Each unknown command is a line of the log, with what was typed.
+    let printed = run(dir.path(), &toml, &format!("planted-secret\n{url}\n")).await;
+    let file = std::fs::read_to_string(dir.path().join("logs/latest.log")).unwrap();
+    for log in [&printed, &file] {
+        assert!(log.contains("<redacted>"), "{log}");
+        assert!(!log.contains("planted"), "{log}");
+    }
+}
