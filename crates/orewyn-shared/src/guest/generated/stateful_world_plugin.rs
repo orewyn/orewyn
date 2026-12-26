@@ -3381,7 +3381,8 @@ pub mod host {
             /// `players`, `position`, `block_pos` or `rotation`; `sender`, `executor`, `world`, `place`,
             /// `level` and `console` are those of `run`. The answer comes after this call, as one
             /// message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
-            /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`.
+            /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`. Over 128 words,
+            /// or words that match over 65536 entities and players together, the answer is an `error`.
             #[allow(async_fn_in_trait)]
             pub fn resolve(
                 words: &str,

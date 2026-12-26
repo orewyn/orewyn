@@ -10,6 +10,11 @@ use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 use crate::plugin::contracts::Handle;
 
+/// The most words of one request.
+const MAX_WORDS: usize = 128;
+/// The most entities and players in one answer, over all its words.
+const MAX_FOUND: usize = 1 << 16;
+
 fn kind(name: &str) -> Option<ArgKind> {
     Some(match name {
         "entity" => ArgKind::Entity,
@@ -59,20 +64,42 @@ fn value(value: CommandValue) -> Option<Tag> {
 
 impl State {
     /// One `kind text` line resolved.
-    fn resolve_line(&mut self, by: &Source, line: &str) -> Result<Tag, String> {
+    fn resolve_line(&mut self, by: &Source, line: &str) -> Result<CommandValue, String> {
         let (name, text) = line.split_once(' ').unwrap_or((line, ""));
         let kind = kind(name).ok_or_else(|| format!("No words of the kind {name}"))?;
-        let found = self.value(by, &kind, text)?;
-        value(found).ok_or_else(|| format!("Cannot resolve {name}"))
+        self.value(by, &kind, text)
+    }
+
+    /// The values of the lines, up to [`MAX_WORDS`] lines and [`MAX_FOUND`] matches, so
+    /// that a short request cannot build a huge answer in host memory.
+    fn resolve_lines(&mut self, by: &Source, lines: &str) -> Result<Vec<Tag>, String> {
+        if lines.lines().nth(MAX_WORDS).is_some() {
+            return Err(format!("At most {MAX_WORDS} words are resolved at once"));
+        }
+        let mut found = 0;
+        lines
+            .lines()
+            .map(|line| {
+                let resolved = self.resolve_line(by, line)?;
+                found += match &resolved {
+                    CommandValue::Entities(all) => all.len(),
+                    CommandValue::Players(all) => all.len(),
+                    _ => 0,
+                };
+                if found > MAX_FOUND {
+                    return Err(format!(
+                        "The words match more than {MAX_FOUND} entities and players"
+                    ));
+                }
+                let name = line.split_once(' ').map_or(line, |(name, _)| name);
+                value(resolved).ok_or_else(|| format!("Cannot resolve {name}"))
+            })
+            .collect()
     }
 
     /// The answer to the words of `ask`: the values, or why the first that failed did.
     pub(super) fn resolve_words(&mut self, by: &Source, ask: &Asked) -> Vec<u8> {
-        let values: Result<Vec<Tag>, String> = ask
-            .line
-            .lines()
-            .map(|line| self.resolve_line(by, line))
-            .collect();
+        let values = self.resolve_lines(by, &ask.line);
         let mut out = Compound::from([
             ("tag".to_owned(), Tag::Int(ask.tag.cast_signed())),
             ("console".to_owned(), Tag::Int(ask.console.cast_signed())),
