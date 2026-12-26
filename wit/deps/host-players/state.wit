@@ -7,6 +7,24 @@ package host:players@0.3.0;
 interface state {
   use host:types/handles@0.2.0.{player-handle};
 
+  /// Where a player respawns: a block of a world, and the way the player then looks.
+  /// Unless `forced`, a point with no bed and no charged respawn anchor at respawn time
+  /// is dropped.
+  record respawn-point-row {
+    world-id: string,
+    x: s32,
+    y: s32,
+    z: s32,
+    yaw: f32,
+    forced: bool,
+  }
+
+  /// The player's respawn point; `none` for the spawn point of the world.
+  respawn-point: func(player: player-handle) -> result<option<respawn-point-row>, string>;
+
+  /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
+  bed: func(player: player-handle) -> result<option<tuple<s32, s32, s32>>, string>;
+
   /// How a player's body is. `progress` is of the next level, 0 to below 1,
   /// and `total` is the experience points ever collected.
   record vitals-row {
@@ -38,7 +56,7 @@ interface state {
 ///
 /// orewyn:contract host
 interface change {
-  use host:types/handles@0.2.0.{player-handle};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
   set-health: func(player: player-handle, health: f32) -> result<_, string>;
@@ -87,4 +105,22 @@ interface change {
   /// Launches the player: replaces its velocity with `x`, `y` and `z`, in blocks
   /// per tick, each from -3.9 to 3.9. Movement validation allows for it.
   set-velocity: func(player: player-handle, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// Lays the player in the bed that has a half at `x`, `y`, `z` in the player's world.
+  /// The plugin decides when: light, monsters and reach are not asked, and no
+  /// `orewyn:player/sleep` is raised. Does nothing when the block is no bed, the bed is
+  /// taken, or the player already sleeps, is dead or is a spectator. With `vanilla:sleep` on, the player gets up at
+  /// daylight as any sleeper.
+  sleep: func(player: player-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Gets a sleeper up. No `orewyn:player/wake` is raised.
+  wake: func(player: player-handle) -> result<_, string>;
+
+  /// Sets where the player respawns, silently and with no `orewyn:player/respawn-point`.
+  /// Works for a dead player, before the client asks to respawn. See `respawn-point-row`
+  /// for `yaw` and `forced`.
+  set-respawn-point: func(player: player-handle, target: world-handle, x: s32, y: s32, z: s32, yaw: f32, forced: bool) -> result<_, string>;
+
+  /// Makes the player respawn at the spawn point of the world again.
+  clear-respawn-point: func(player: player-handle) -> result<_, string>;
 }

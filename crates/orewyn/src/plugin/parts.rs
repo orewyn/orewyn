@@ -24,8 +24,10 @@ pub enum Part {
     Crafting,
     /// Exhaustion, starving, healing by food and eating's food.
     Hunger,
-    /// The day cycle, weather that changes by itself and sleep.
+    /// The day cycle and weather that changes by itself.
     Daylight,
+    /// Beds: lying down, the respawn point that a bed sets and the night that sleepers skip.
+    Sleep,
     /// Vanilla's advancements.
     Advancements,
     /// Vanilla's counting of statistics.
@@ -55,6 +57,7 @@ impl Part {
             Self::Crafting => "vanilla:crafting",
             Self::Hunger => "vanilla:hunger",
             Self::Daylight => "vanilla:daylight",
+            Self::Sleep => "vanilla:sleep",
             Self::Advancements => "vanilla:advancements",
             Self::Statistics => "vanilla:statistics",
             Self::RecipeBook => "vanilla:recipe-book",
@@ -69,7 +72,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 15] = [
+    const ALL: [Self; 16] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
@@ -78,6 +81,7 @@ impl Part {
         Self::Crafting,
         Self::Hunger,
         Self::Daylight,
+        Self::Sleep,
         Self::Advancements,
         Self::Statistics,
         Self::RecipeBook,
