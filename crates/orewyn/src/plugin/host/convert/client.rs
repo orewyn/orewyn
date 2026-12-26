@@ -4,6 +4,7 @@
 mod answers;
 mod command;
 mod health;
+mod hit;
 mod screen;
 mod target;
 
@@ -11,18 +12,15 @@ use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
+pub(super) use hit::{hit_to_wit, lightning_to_wit};
 use screen::screen;
 use target::target_to_wit;
 
-use super::entity_to_wit;
 use super::events::handle_to_wit;
-use crate::kernel::events::wire::{
-    BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
-};
+use crate::kernel::events::wire::{BlockChange, ClientEvent, PortalKind, PortalTravel};
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
-use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 
 fn hand(h: Hand) -> pe::Hand {
     match h {
@@ -182,45 +180,6 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
         },
         block: block(travel.block),
         to: travel.to.clone(),
-    }
-}
-
-pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
-    pe::LightningStrike {
-        position: block(call.position),
-        cause: match call.cause {
-            LightningCause::Weather => pe::LightningCause::Weather,
-            LightningCause::Channeling => pe::LightningCause::Channeling,
-            LightningCause::Command => pe::LightningCause::Command,
-            LightningCause::Trap => pe::LightningCause::Trap,
-        },
-    }
-}
-
-/// A hit on a player, or on a mob.
-pub(super) fn hit_to_wit(call: DamageCall) -> wit::Body {
-    let hit = damage_to_wit(&call);
-    match call.mob {
-        Some(mob) => wit::Body::EntityDamage(wit::EntityDamageRequest {
-            entity: entity_to_wit(mob),
-            hit,
-        }),
-        None => wit::Body::Damage(hit),
-    }
-}
-
-fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
-    pe::DamageRequest {
-        player: handle_to_wit(call.player),
-        attacker: call.attacker.map(handle_to_wit),
-        kind: call.kind.clone(),
-        damage: call.damage,
-        armor: call.armor,
-        toughness: call.toughness,
-        armor_effectiveness: call.armor_effectiveness,
-        resistance: call.resistance,
-        protection: call.protection,
-        absorption: call.absorption,
     }
 }
 

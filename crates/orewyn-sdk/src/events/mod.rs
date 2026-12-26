@@ -33,6 +33,7 @@ mod command;
 mod connection;
 mod containers;
 pub(crate) mod convert;
+pub(crate) mod convert_values;
 mod custom;
 mod custom_click;
 mod damage;
