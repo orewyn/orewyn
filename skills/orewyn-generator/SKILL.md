@@ -10,7 +10,7 @@ A world generator is a foundation that provides `orewyn:world-gen/api`. The kern
 
 ## Steps
 
-1. Make a foundation plugin that provides `orewyn:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo orewyn build`; plain `cargo build` has no bindings for an engine contract.
+1. Make a foundation plugin that provides `orewyn:world-gen/api` and asks for `host:blocks/read` (the IDs of block states). Build it with `cargo orewyn build`; plain `cargo build` has no bindings for an engine contract. Set `opt-level = 3` in `[profile.release]` in place of the `"s"` of the templates: a generator that does maths runs about a fifth faster.
 2. Implement `statuses`, `generate`, `spawn` and `dimension-types` with `#[orewyn::provides("orewyn:world-gen/api@0.1")]`. Use `orewyn::chunks` for the chunk model: decode the chunk with `orewyn::chunks::codec::decode_chunk`, change it, set the `status`, and encode it with `encode_chunk`. Scheduled ticks that the chunk should start with go in `chunk.ticks`, with the delay counted from the time the chunk reaches `full`.
 3. Make `generate` pure: the answer depends on the seed, the chunk position, the status and the neighbours only. No clock, no randomness that the seed does not feed.
 4. Set the four heightmaps and give blocks by ID (`read::state_id("minecraft:stone")`; a name is bare or gives every property).
