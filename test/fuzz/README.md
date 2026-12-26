@@ -16,7 +16,7 @@ cargo xtask fuzz --seconds 600 play_serverbound    # the named targets
 
 The command takes the target names from `fuzz_targets/`, runs them one at a time with one job, and fails if a target crashes or does not build. It passes `-malloc_limit_mb=128`, which fails the run on any single allocation over the limit, which checks that decoders respect their length limits. The first build takes about 10 GB of memory and about 17 minutes on 4 cores; later targets reuse it. The command passes `--codegen-units 16` to `cargo fuzz`, whose default of one unit needs more than 15 GB for the `orewyn` library. Pass the same flag when you call `cargo fuzz` yourself (`tmin` too), or it builds everything again with one unit.
 
-The crate is not in the main workspace. A new target needs a file in `fuzz_targets/` and a `[[bin]]` entry in `Cargo.toml`.
+The crate is not in the main workspace, so `cargo xtask check` builds every target with the stable toolchain (`cargo check --bins`) after a change to `crates/`, `test/fuzz/`, a `Cargo.*` file or the toolchain ([ADR-0643](../../docs/adr/ADR-0643-the-check-builds-every-fuzz-target.md)). A new target needs a file in `fuzz_targets/` and a `[[bin]]` entry in `Cargo.toml`.
 
 For a crash, the input is in `artifacts/<target>/`. Minimise it with `cargo +nightly fuzz tmin --codegen-units 16 <target> <input>`, then add a regression test to the owning crate before the fix.
 
