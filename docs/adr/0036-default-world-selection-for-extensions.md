@@ -1,6 +1,6 @@
 # 0036. An extension with no `worlds` list runs in the default world
 
-Status: accepted
+Status: superseded by [ADR i1707](i1707-plugins-run-on-the-whole-instance.md)
 
 ## Context
 

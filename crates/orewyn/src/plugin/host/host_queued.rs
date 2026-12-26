@@ -18,6 +18,10 @@ pub(crate) fn timers(
             .schedule(by, name, *ticks, function == "every")
             .map(|()| Value::Unit)
             .map_err(failed),
+        ("after-applied", [Value::Str(name)]) => worlds
+            .after_applied(by.plugin, name)
+            .map(|()| Value::Unit)
+            .map_err(failed),
         ("cancel", [Value::Str(name)]) => {
             worlds.unschedule(by, name).map(Value::Bool).map_err(failed)
         }

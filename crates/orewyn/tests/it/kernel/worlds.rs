@@ -12,7 +12,6 @@ use common::{Running, by, join_rx, manifest, start_in, until, world_change};
 use fixtures::{CreateVoid, native};
 use orewyn::kernel::{PluginSlot, TickOutput, WorldEvent};
 use orewyn::model::{PlayerCommand, WorldInfo, WorldSet};
-use orewyn::plugin::WorldSelect;
 
 fn set(max: usize) -> WorldSet {
     let w = |id: &str, y: f64| WorldInfo {
@@ -30,7 +29,7 @@ fn set(max: usize) -> WorldSet {
 type Events = Arc<Mutex<Vec<WorldEvent>>>;
 
 /// A plugin that records the events it gets.
-fn recorder(select: WorldSelect, events: &Events) -> PluginSlot {
+fn recorder(events: &Events) -> PluginSlot {
     let events = Arc::clone(events);
     let m = manifest(
         "t:rec",
@@ -40,7 +39,7 @@ fn recorder(select: WorldSelect, events: &Events) -> PluginSlot {
         events.lock().unwrap().extend(i.events.iter().cloned());
         Ok(TickOutput::default())
     });
-    PluginSlot::new(m, Box::new(handler)).selecting(select)
+    PluginSlot::new(m, Box::new(handler))
 }
 
 fn running(max: usize, plugins: Vec<PluginSlot>) -> Running {
@@ -48,48 +47,37 @@ fn running(max: usize, plugins: Vec<PluginSlot>) -> Running {
 }
 
 #[tokio::test]
-async fn a_plugin_gets_the_events_of_the_worlds_where_it_is_enabled() {
-    let (all, lobby): (Events, Events) = Default::default();
-    let r = running(8, vec![recorder(WorldSelect::All, &all)]);
-    let only = recorder(WorldSelect::Patterns(vec!["t:lobby".into()]), &lobby);
-    let other = running(8, vec![only]);
-    for (running, events, expected) in [(&r, &all, 3), (&other, &lobby, 2)] {
-        let (_uuid, mut rx) = join_rx(&running.link, "Ann");
-        until(|| !events.lock().unwrap().is_empty()).await;
-        let player = events.lock().unwrap()[0].player;
-        let arena = running.worlds.row("t:arena").unwrap().handle;
-        running
-            .worlds
-            .move_player(&by(), player, arena, None)
-            .unwrap();
-        until(|| events.lock().unwrap().len() == expected).await;
-        let respawn = world_change(&mut rx).await.unwrap();
-        assert_eq!(
-            respawn,
-            PlayerCommand::Respawn(WorldInfo {
-                id: "t:arena".to_owned(),
-                spawn: (0.5, 100.0, 0.5)
-            })
-        );
-    }
+async fn a_plugin_gets_the_events_of_every_world() {
+    let events: Events = Arc::default();
+    let r = running(8, vec![recorder(&events)]);
+    let (_uuid, mut rx) = join_rx(&r.link, "Ann");
+    until(|| !events.lock().unwrap().is_empty()).await;
+    let player = events.lock().unwrap()[0].player;
+    let arena = r.worlds.row("t:arena").unwrap().handle;
+    r.worlds.move_player(&by(), player, arena, None).unwrap();
+    until(|| events.lock().unwrap().len() == 3).await;
+    let respawn = world_change(&mut rx).await.unwrap();
+    assert_eq!(
+        respawn,
+        PlayerCommand::Respawn(WorldInfo {
+            id: "t:arena".to_owned(),
+            spawn: (0.5, 100.0, 0.5)
+        })
+    );
     // `left` in the old world, then `entered` in the new one.
-    let seen = all.lock().unwrap().clone();
+    let seen = events.lock().unwrap().clone();
     assert_eq!(
         (seen[1].event, &*seen[1].other),
         (orewyn::kernel::LEFT, "t:arena")
     );
     assert_eq!((&*seen[2].world, &*seen[2].other), ("t:arena", "t:lobby"));
     r.kernel.shutdown();
-    other.kernel.shutdown();
 }
 
 #[tokio::test]
 async fn unloading_a_world_moves_its_players_to_the_default_world() {
     let events: Events = Arc::default();
-    let rec = recorder(
-        WorldSelect::Patterns(vec!["t:lobby".into(), "t:temp-*".into()]),
-        &events,
-    );
+    let rec = recorder(&events);
     let r = running(8, vec![rec]);
     let temp = r
         .worlds

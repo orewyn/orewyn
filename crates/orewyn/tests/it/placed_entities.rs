@@ -137,8 +137,7 @@ async fn copies_hold_the_entities(format: Format) {
     drop(ann);
     instance.shutdown().await;
 
-    let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]");
+    let dir = plugins::package_of("orewyn_test_templates");
     let config = plugins::config(
         &dir,
         &format!(

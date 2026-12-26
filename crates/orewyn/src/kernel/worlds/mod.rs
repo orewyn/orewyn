@@ -3,7 +3,9 @@
 //! ([ADR 0034](../../../docs/adr/0034-worlds-as-store-partitions.md)).
 
 use std::collections::BTreeMap;
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex};
+
+use table::Table;
 
 use crate::plugin::contracts::Handle;
 
@@ -29,12 +31,12 @@ pub struct WorldRow {
     pub seed: i64,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 struct Directory {
     worlds: BTreeMap<String, WorldRow>,
-    player_world: BTreeMap<EntityId, String>,
+    player_world: imbl::OrdMap<EntityId, String>,
     /// What plugins can read about each player's client.
-    player_client: BTreeMap<EntityId, ClientRow>,
+    player_client: imbl::OrdMap<EntityId, ClientRow>,
 }
 
 #[derive(Debug, Default)]
@@ -61,78 +63,84 @@ struct Queue {
     sounds: BTreeMap<(String, EntityId), u32>,
 }
 
-/// The worlds, shared between the kernel thread and the plugin host.
+/// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
+/// copy of it, a view, that plugins read while the kernel changes this one (`view`): each
+/// [`Table`] is frozen in a view, and each `Arc` is the same in all of them.
 #[derive(Debug)]
 pub struct Worlds {
     handles: SharedHandles,
     default: String,
     limits: WorldLimits,
-    dir: RwLock<Directory>,
-    queue: Mutex<Queue>,
+    dir: Table<Directory>,
+    queue: Arc<Mutex<Queue>>,
     /// The folder of each plugin ID.
-    folders: settings::Folders,
+    folders: Arc<settings::Folders>,
     /// The chunks that plugins read, published by the kernel.
-    chunks: RwLock<blocks::Snapshot>,
+    chunks: Table<blocks::Snapshot>,
     /// The version of each section of `chunks`.
-    versions: RwLock<blocks::sections::Versions>,
+    versions: Table<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
-    fetched: RwLock<blocks::Snapshot>,
+    fetched: Table<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
-    registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
+    registry: Table<Option<Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
-    loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    loot: Table<Option<Arc<dyn orewyn_shared::world::loot::LootBook>>>,
     /// The storage of each world that has one, for `host:old-chunks`.
-    old_chunks: old_chunks::Storages,
+    old_chunks: Arc<old_chunks::Storages>,
     /// The advancements and statistics that plugins reach.
-    progress: advancements::Progress,
+    progress: Arc<advancements::Progress>,
     /// The facts of blocks and items that `host:registry` answers with.
-    facts: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>>>,
+    facts: Table<Option<Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// The templates and generators that temporary worlds can name.
-    catalog: RwLock<Catalog>,
+    catalog: Table<Catalog>,
     /// The operator level that each named permission needs.
-    permissions: RwLock<BTreeMap<String, u8>>,
+    permissions: Table<BTreeMap<String, u8>>,
     /// The critical plugins, each with what makes it so.
-    critical: critical::Critical,
+    critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
-    clocks: RwLock<BTreeMap<String, world_settings::WorldClock>>,
+    clocks: Table<BTreeMap<String, world_settings::WorldClock>>,
     /// The other settings of each world, published by the kernel.
-    states: RwLock<BTreeMap<String, WorldState>>,
+    states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
-    searchable: RwLock<BTreeMap<String, Searchable>>,
+    searchable: Table<BTreeMap<String, Searchable>>,
     /// The names of the biomes, by their IDs in the biome registry.
-    biomes: std::sync::OnceLock<std::sync::Arc<[String]>>,
+    biomes: Arc<std::sync::OnceLock<Arc<[String]>>>,
     /// The physics of each world that has one.
-    physics: RwLock<collide::Physics>,
+    physics: Table<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
-    storage: Mutex<storage::Storage>,
+    storage: Arc<Mutex<storage::Storage>>,
     /// What the instance knows about items, and how containers are stored.
-    items: RwLock<std::sync::Arc<crate::model::item::ItemData>>,
+    items: Table<Arc<crate::model::item::ItemData>>,
     /// What each player carries, as of the start of this tick.
-    carried: RwLock<inventory::Snapshot>,
+    carried: Table<inventory::Snapshot>,
     /// What lies in the open slots of the plugin menus that players have open.
-    menus: RwLock<inventory::Menus>,
+    menus: Table<inventory::Menus>,
     /// The paths that plugins wait for.
-    paths: Mutex<paths::PathBooks>,
+    paths: Arc<Mutex<paths::PathBooks>>,
     /// The mobs that plugins ask about.
-    senses: Mutex<sensors::SenseBooks>,
+    senses: Arc<Mutex<sensors::SenseBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
     /// The placed entities and carts that plugins read.
     placed: placed::Placements,
     /// What plugins run later.
-    timers: Mutex<timers::TimerBooks>,
+    timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
-    tickets: Mutex<chunk_tickets::TicketBooks>,
+    tickets: Arc<Mutex<chunk_tickets::TicketBooks>>,
     /// What plugins read of their entities, published by the kernel.
-    entity_views: RwLock<EntityViews>,
+    entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
     named: plugin_data::NamedEntities,
     /// Where the values that plugins store on players are read from.
-    player_data: RwLock<plugin_data::Players>,
+    player_data: Table<plugin_data::Players>,
     /// The values that plugins store on each world.
-    values: RwLock<world_data::WorldValues>,
+    values: Table<world_data::WorldValues>,
     /// The named texts that plugins set for players.
-    placeholders: RwLock<placeholders::Placeholders>,
+    placeholders: Table<placeholders::Placeholders>,
+    /// The number of this view; 0 for the worlds that the kernel changes.
+    number: u64,
+    /// The newest view, the views that plugins keep and who waits for one.
+    books: view::Books,
 }
 
 pub(super) fn lock_err() -> String {
@@ -141,7 +149,7 @@ pub(super) fn lock_err() -> String {
 
 impl Worlds {
     /// Gives the loot tables that `host:loot` answers with.
-    pub fn set_loot_book(&self, book: std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>) {
+    pub fn set_loot_book(&self, book: Arc<dyn orewyn_shared::world::loot::LootBook>) {
         if let Ok(mut loot) = self.loot.write() {
             *loot = Some(book);
         }
@@ -149,8 +157,8 @@ impl Worlds {
 
     /// The loot tables, when this instance has them.
     #[must_use]
-    pub fn loot_book(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>> {
-        self.loot.read().ok().and_then(|l| l.clone())
+    pub fn loot_book(&self) -> Option<Arc<dyn orewyn_shared::world::loot::LootBook>> {
+        self.loot.read().ok().and_then(|l| (**l).clone())
     }
 
     /// The handle table.
@@ -182,7 +190,9 @@ mod op;
 mod paths;
 mod rays;
 mod sensors;
+pub(super) mod table;
 mod timers;
+mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, Op};
 pub(crate) use placed::Seen;
@@ -232,5 +242,6 @@ pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::Sender;
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
+pub(crate) use view::Reading;
 mod world_settings;
 pub use world_settings::{Setting, WeatherKind, WorldState};

@@ -11,4 +11,4 @@ Public API: `Registry`, `Value`, `Handle`, `HandleCheck`, `ContractError`, `Regi
 
 Must not depend on: `orewyn::protocol`.
 
-Since 0.0.3: `ContractInfo::functions` marks each function routable or not, and `ContractError::UnavailableInWorld`.
+Since 0.0.3: `ContractInfo::functions` marks each function routable or not.

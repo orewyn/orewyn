@@ -26,7 +26,7 @@ memory-mib = 128         # 1 to 4096
 
 ## Preview limits of the SDK
 
-- The `random` generator is seeded from a hash of the scope key, because the host offers no world seed yet.
+- `Random` takes its seed from values that the plugin picks, such as an ID, the tick and a hash of the world name, because the host offers no world seed yet.
 - A test player cannot be placed in a named world without a plugin that moves players.
 - A harness step is three server ticks; there is no finer control.
 - Contracts defined by a plugin are registered as exclusive and show no description in the host's catalogue ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).

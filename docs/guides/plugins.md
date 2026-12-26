@@ -89,7 +89,7 @@ enabled = true
 # port = 8765
 ```
 
-The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. Only its instance-scope copy serves. The SDK side is in [Data](sdk/data.md#serve-http).
+The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. The SDK side is in [Data](sdk/data.md#serve-http).
 
 The instance checks no password and has no TLS. The plugin checks its callers. To reach it from another machine, use a reverse proxy that sends `Host: 127.0.0.1` (nginx does by default), or set `bind`.
 
@@ -110,7 +110,7 @@ A request body and an answer body are at most 1 MiB, a plugin has at most 8 requ
 
 ## Plugin folders
 
-`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, scope, worlds, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
+`orewyn.toml` holds what the instance needs to know about a plugin: whether it is on, its permissions, band and database tables. Everything else is in the plugin's own folder next to the packages, named after its ID with `.` for `:` and `/`:
 
 ```
 plugins/
@@ -211,18 +211,9 @@ Plugins are written with the [Rust SDK](sdk/getting-started.md) (preview, since 
 
 ## Worlds
 
-A plugin runs once on an instance. `worlds` chooses the worlds whose events, rows and calls it gets.
+A plugin is on for the whole instance or off. It gets the events, rows and calls of every world, temporary ones included, and its block claims hold in all of them. Events and rows say which world they are from. A plugin meant for some worlds [chooses them in its own code](sdk/scopes.md#choose-worlds-in-the-plugin).
 
-```toml
-# the config
-[plugins."acme:bedwars"]
-worlds = ["orewyn:arena", "acme:match-*"]     # an entry can end with *
-```
-
-- A foundation with no `worlds` runs in all worlds. An extension with none runs in the default world only, and the log says so once.
-- A child ID inherits `worlds` from its parent. A setting on the child wins.
-- The instance does not start when a `worlds` entry without `*` names no persistent world.
-- The config key `scope` and the manifest table `[scaling]` are gone. Delete them: the instance refuses both.
+The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now runs once, so delete this key`). It also refuses the manifest table `[scaling]`. Delete them.
 
 ### Host contracts for worlds
 

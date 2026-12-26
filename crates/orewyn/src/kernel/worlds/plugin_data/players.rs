@@ -24,7 +24,7 @@ pub struct PlayerWrite {
 }
 
 /// What the values of players are read from, and who has no file yet.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Players {
     store: Option<Arc<dyn PlayerStore>>,
     online: BTreeSet<Uuid>,

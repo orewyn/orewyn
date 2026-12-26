@@ -11,12 +11,10 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use crate::kernel::entities::Entity;
 use crate::plugin::PluginId;
 
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
 use crate::kernel::slot::PluginSlot;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// What a job adds to the input of its call.
@@ -46,6 +44,8 @@ struct Lane<'a> {
 impl State {
     /// Runs the jobs of one phase and returns the results in slot order.
     pub(crate) fn run_jobs(&mut self, jobs: Vec<Job>) -> Vec<Done> {
+        // Plugins run inside the tick, so what they read is the state of this phase.
+        self.worlds.publish_view();
         if jobs.is_empty() {
             return Vec::new();
         }
@@ -56,8 +56,6 @@ impl State {
         let view = View {
             store: &self.store,
             handles: &self.handles,
-            members: &self.members,
-            entities: &self.entities,
             tick: self.tick,
         };
         // The workers of the pool do not know the span that waits for them.
@@ -118,30 +116,16 @@ fn lanes<'a>(
 struct View<'a> {
     store: &'a crate::kernel::store::Store,
     handles: &'a crate::kernel::handles::SharedHandles,
-    members: &'a BTreeMap<EntityId, String>,
-    entities: &'a crate::kernel::entities::Entities,
     tick: u64,
 }
 
 impl View<'_> {
-    /// Whether a plugin enabled in the selected worlds sees an entity in its queries.
-    fn sees(&self, entity: EntityId, select: &crate::plugin::WorldSelect) -> bool {
-        let player = self.members.get(&entity);
-        let other = self.entities.all.get(&entity);
-        player.or_else(|| other.map(Entity::world)).map_or_else(
-            || matches!(select, crate::plugin::WorldSelect::All),
-            |w| select.selects(w),
-        )
-    }
-
     /// Packs the batch of a plugin, fills the input and runs the call.
     fn run(&self, job: &mut LaneJob<'_>) -> Done {
         let slot = &mut *job.slot;
-        let select = slot.select.clone();
-        let visible = |e: EntityId| self.sees(e, &select);
         let queries = slot
             .state
-            .pack(self.store, self.handles, &slot.manifest.queries, &visible);
+            .pack(self.store, self.handles, &slot.manifest.queries);
         let mut input = TickInput {
             tick: self.tick,
             queries,

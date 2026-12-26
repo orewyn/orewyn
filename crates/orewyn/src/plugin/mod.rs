@@ -28,7 +28,6 @@ mod parts;
 mod permissions;
 mod report;
 mod section;
-mod select;
 mod toggles;
 
 pub use band::Band;
@@ -55,5 +54,4 @@ pub use section::{
     COMMANDS_SECTION, MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm,
     wasm_with_manifests,
 };
-pub use select::{WorldLists, WorldSelect, valid_pattern, world_matches};
 pub use toggles::Toggles;

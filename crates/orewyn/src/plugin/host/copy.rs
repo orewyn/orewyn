@@ -54,6 +54,7 @@ impl Copy {
                 deciding: false,
                 spans: OpenSpans::default(),
                 level: None,
+                reading: crate::kernel::Reading::default(),
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),

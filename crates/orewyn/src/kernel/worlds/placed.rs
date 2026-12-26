@@ -2,18 +2,18 @@
 //! frames ([ADR i1367](../../../../docs/adr/i1367-plugins-name-placed-entities-by-uuid.md)).
 
 use std::collections::BTreeMap;
-use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use uuid::Uuid;
 
+use super::table::Table;
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::entities::EntityOp;
 use crate::kernel::placed::PlacedEdit;
 use crate::plugin::contracts::Handle;
 
 /// One placed entity, cart or boat as the last tick left it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Seen {
     pub uuid: u128,
     /// Without `minecraft:`.
@@ -29,7 +29,21 @@ pub(crate) struct Seen {
 #[derive(Debug, Default)]
 pub(super) struct Placements {
     wanted: AtomicBool,
-    of: RwLock<BTreeMap<String, Vec<Seen>>>,
+    of: Table<BTreeMap<String, Vec<Seen>>>,
+}
+
+impl Placements {
+    /// A copy for a view.
+    pub(super) fn freeze(&self) -> Self {
+        Self {
+            wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
+            of: self.of.freeze(),
+        }
+    }
+
+    pub(super) fn same(&self, frozen: &Self) -> bool {
+        self.of.same(&frozen.of)
+    }
 }
 
 impl Worlds {
@@ -44,7 +58,9 @@ impl Worlds {
 
     /// Replaces the placed entities of every world.
     pub(crate) fn publish_placed_views(&self, placed: BTreeMap<String, Vec<Seen>>) {
-        if let Ok(mut held) = self.placed.of.write() {
+        if let Ok(mut held) = self.placed.of.write()
+            && *held != placed
+        {
             *held = placed;
         }
     }

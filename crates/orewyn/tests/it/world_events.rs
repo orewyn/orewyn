@@ -56,8 +56,7 @@ async fn a_plugin_hears_worlds_and_chunks_load_and_go_once() {
     logs::capture();
     let saved = tempfile::tempdir().unwrap();
     let from = logs::lines().len();
-    let dir = package_of("orewyn_test_chunks")
-        .set("test:chunks", "worlds = [\"orewyn:world\", \"test:*\"]");
+    let dir = package_of("orewyn_test_chunks");
     // Chunk 6 is in the player's region and outside its view, so that the instance hears it go.
     settings(
         &dir,

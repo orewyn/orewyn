@@ -20,13 +20,12 @@ use crate::model::appearance::Packed;
 use orewyn_shared::world::mobs::Life;
 
 impl State {
-    /// The spawn rules of the plugins that see a world, each with its plugin.
-    pub(super) fn spawn_rules(&self, world: &str) -> Vec<(&str, &SpawnRule)> {
-        // A plugin has one copy for each world or region; the copies share the manifest.
+    /// The spawn rules of the plugins that run, each with its plugin.
+    pub(super) fn spawn_rules(&self) -> Vec<(&str, &SpawnRule)> {
         let plugins: BTreeMap<&str, &[SpawnRule]> = self
             .slots
             .iter()
-            .filter(|s| s.on && s.sees(world))
+            .filter(|s| s.on)
             .map(|s| (s.id().as_str(), s.manifest.spawns.as_slice()))
             .collect();
         plugins

@@ -1,7 +1,7 @@
 //! `host:data`: what plugins store on a world
 //! ([ADR i0988](../../../../docs/adr/i0988-data-that-a-world-stores.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data;
@@ -9,9 +9,9 @@ use orewyn_shared::world::plugin_data;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The values of the worlds, and what is left to save of them.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(super) struct WorldValues {
-    held: BTreeMap<String, Vec<u8>>,
+    held: imbl::OrdMap<String, Vec<u8>>,
     /// The worlds whose values changed since they were saved.
     changed: BTreeSet<String>,
 }
@@ -72,9 +72,13 @@ impl Worlds {
 
     /// The worlds to save, which count as saved until they are marked again.
     pub(crate) fn take_changed_values(&self) -> BTreeSet<String> {
-        let book = self.values.write().ok();
-        book.map(|mut b| std::mem::take(&mut b.changed))
-            .unwrap_or_default()
+        let Ok(mut book) = self.values.write() else {
+            return BTreeSet::new();
+        };
+        if book.changed.is_empty() {
+            return BTreeSet::new();
+        }
+        std::mem::take(&mut book.changed)
     }
 
     /// Marks a world whose values were not written, so that it is tried again.

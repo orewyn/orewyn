@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "plugin-reload.enabled",
-        doc: "Look for changed, added and removed plugin files, and for changed toggles, permissions and `worlds` lists in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
+        doc: "Look for changed, added and removed plugin files, and for changed toggles and permissions in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
     },
     Key {
         name: "plugin-reload.poll-ms",
@@ -38,6 +38,10 @@ pub(super) const KEYS: &[Key] = &[
     Key {
         name: "plugin-limits.memory-mib",
         doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
+    },
+    Key {
+        name: "plugin-limits.view-memory-mib",
+        doc: "Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096.",
     },
     Key {
         name: "plugin-limits.job-deadline-ms",

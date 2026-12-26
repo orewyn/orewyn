@@ -33,9 +33,9 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR i0205](docs/adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md)) |
 | `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
-| `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios, scope comparison |
+| `crates/orewyn/src/tools/harness` | The plugin test harness (preview): scenarios |
 | `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
-| `templates` | Plugin templates for `cargo orewyn new`; `templates/tests` holds the broken examples |
+| `templates` | Plugin templates for `cargo orewyn new` |
 | `crates/orewyn/src/tools/witgen` | The contract generator (WIT to contract code and guest bindings) |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |

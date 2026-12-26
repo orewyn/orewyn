@@ -66,8 +66,6 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         version: crate::plugin::contracts::generated::orewyn_world_gen_api::INFO
             .version
             .to_owned(),
-        select: crate::plugin::WorldSelect::All,
-        worlds: Arc::clone(&worlds),
     };
     (Arc::new(provider), Value::Handle(world))
 }

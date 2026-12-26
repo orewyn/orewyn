@@ -6,7 +6,7 @@ use crate::common;
 
 use common::plugins::{self, stage, world};
 
-use common::worlds::{BOTH_WORLDS, TWO_WORLDS, join, message, next_seen, respawn, seen};
+use common::worlds::{TWO_WORLDS, join, message, next_seen, respawn, seen};
 use orewyn::tools::testclient::KeptAlive;
 use std::time::Duration;
 
@@ -60,8 +60,7 @@ async fn a_plugin_that_keeps_state_for_two_worlds_keeps_each_worlds_own() {
             world("test:world-counter", "extension", ""),
             world("test:world-mover2-arena", "extension", ""),
         ],
-    )])
-    .set("test:world-counter", BOTH_WORLDS);
+    )]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let mut all = Vec::new();
     let mut clients = Vec::new();
@@ -95,8 +94,7 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
             ),
             world("test:world-mover2-arena", "extension", ""),
         ],
-    )])
-    .set("test:world-sampler", BOTH_WORLDS);
+    )]);
     // Without the names that the instance itself puts in the sample.
     let toml = format!("hide-online-players = true\n{TWO_WORLDS}");
     let instance = plugins::start(&dir, &toml).await;
@@ -128,15 +126,7 @@ async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_b
             world("test:world-matchmaker", "extension", ""),
             world("test:world-counter", "extension", ""),
         ],
-    )])
-    .set(
-        "test:world-counter",
-        "worlds = [\"orewyn:lobby\", \"test:match-*\"]",
-    )
-    .set(
-        "test:world-matchmaker",
-        "worlds = [\"orewyn:lobby\", \"test:match-*\"]",
-    );
+    )]);
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;

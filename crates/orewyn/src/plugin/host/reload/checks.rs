@@ -10,7 +10,6 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 use super::{Context, Live};
 use crate::plugin::host::collect::collect;
 use crate::plugin::host::discover::{Package, discover};
-use crate::plugin::host::placement;
 use crate::plugin::host::plan::{initial_off, plan};
 
 /// What a reload set is made of: every package and the plugin settings.
@@ -26,7 +25,6 @@ pub(crate) struct Candidate {
     pub(crate) inputs: Inputs,
     pub(crate) manifests: Vec<Manifest>,
     pub(crate) graph: Resolved,
-    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
 }
 
 /// Reads the plugin directory and the config file as they are now.
@@ -146,8 +144,6 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
     unapproved(live, &packages, &off)?;
     unexpected(live, &graph, &manifests, &off)?;
     super::schema::check(live, &manifests, &graph.enabled.iter().cloned().collect())?;
-    let placements = placement::decide(&manifests, &graph.enabled, &settings, &ctx.world_set)
-        .map_err(|e| e.to_string())?;
     Ok(Candidate {
         inputs: Inputs {
             packages,
@@ -157,7 +153,6 @@ pub(crate) fn candidate(ctx: &Context, live: &Live, inputs: Inputs) -> Result<Ca
         },
         manifests,
         graph,
-        placements,
     })
 }
 

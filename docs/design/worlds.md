@@ -65,6 +65,8 @@ Redstone ore and deepslate redstone ore light when a player hits them at the sta
 
 Not built: other entities that step on the ore, and a click with a held item that is no block also uses the item.
 
+Plugins read blocks from the published view, not from the chunks that the tick changes ([ADR i1594](../adr/i1594-plugins-read-a-published-view.md)). A chunk that a view still holds is copied before its next change.
+
 ## Sounds and block effects
 
 Players hear and see what others do to blocks ([ADR 0696](../adr/0696-sounds-and-block-effects-are-cues.md)). The kernel sends `sound`, `level_event` and `block_event` packets at the end of the tick, after the changed blocks. A sound of volume 1 or less carries 16 blocks and a louder one 16 times its volume; level and block events carry 64 blocks, a particle 32, and an end portal that opens is heard everywhere, unless the game rule `global_sound_events` of its world is off. The client that placed, broke or used a block has played its own sound, so it gets none back; level and block events go to it too. Where vanilla picks a random pitch (doors, trapdoors, fence gates, container lids, flint and steel, fire charges, water that boils away), the kernel rolls it once for all who hear it.
@@ -274,11 +276,11 @@ The core places no structures in terrain: the generator plugin does, and answers
 
 ## Sharding
 
-Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so plugins need no change when sharding arrives.
+Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so a plugin that follows them needs no change when sharding arrives.
 
 Rules in the core API from v1:
 
-- A plugin runs once on each instance. A sharded world needs its state in components and cluster services.
+- A plugin's memory stays on one instance. State that a sharded world shares between instances goes in components or cluster services.
 - An effect across a shard border is a message. It arrives at the next tick.
 - All component data is serialisable.
 

@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["after", "every", "cancel"],
+    functions: &["after", "every", "after-applied", "cancel"],
 };
 
 /// The contract `host:schedule/timers`.
@@ -39,6 +39,12 @@ pub trait ScheduleTimers: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn every(&self, name: String, ticks: u32) -> Result<(), ContractError>;
+    /// `after-applied`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn after_applied(&self, name: String) -> Result<(), ContractError>;
     /// `cancel`.
     ///
     /// # Errors
@@ -59,6 +65,9 @@ impl ScheduleTimers for Guard {
     }
     fn every(&self, name: String, ticks: u32) -> Result<(), ContractError> {
         self.inner.every(name, ticks)
+    }
+    fn after_applied(&self, name: String) -> Result<(), ContractError> {
+        self.inner.after_applied(name)
     }
     fn cancel(&self, name: String) -> Result<bool, ContractError> {
         self.inner.cancel(name)
@@ -84,6 +93,12 @@ impl DynContract for Adapter {
                 let ticks = a.u32()?;
                 a.done()?;
                 self.0.every(name, ticks).map(Value::from)
+            }
+            "after-applied" => {
+                let mut a = Args::new("after-applied", args);
+                let name = a.string()?;
+                a.done()?;
+                self.0.after_applied(name).map(Value::from)
             }
             "cancel" => {
                 let mut a = Args::new("cancel", args);
@@ -111,6 +126,9 @@ impl ScheduleTimers for Proxy {
             self.0
                 .call("every", vec![Value::from(name), Value::from(ticks)])?,
         )
+    }
+    fn after_applied(&self, name: String) -> Result<(), ContractError> {
+        from_value(self.0.call("after-applied", vec![Value::from(name)])?)
     }
     fn cancel(&self, name: String) -> Result<bool, ContractError> {
         from_value(self.0.call("cancel", vec![Value::from(name)])?)

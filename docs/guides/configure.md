@@ -130,7 +130,7 @@ A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<pl
 
 ## What applies without a restart
 
-With `plugin-reload.enabled`, the instance watches the plugin folder and the config file and applies changes to plugin files, toggles, permissions and scopes between two ticks. Every other key is read at start, and so are the switches of the [parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival).
+With `plugin-reload.enabled`, the instance watches the plugin folder and the config file and applies changes to plugin files, toggles and permissions between two ticks. Every other key is read at start, and so are the switches of the [parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival).
 
 ## Keep passwords out of the file
 

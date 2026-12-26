@@ -59,6 +59,16 @@ mod calls {
             Ok(timers::every(name, ticks)?)
         }
 
+        /// Runs the `#[orewyn::timer]` method once with `name`, when a view shows what this
+        /// plugin has written so far ([`crate::views`]).
+        ///
+        /// # Errors
+        ///
+        /// When the name is too long, too many names wait or the permission is missing.
+        pub fn after_applied(&mut self, name: &str) -> Result<(), Error> {
+            Ok(timers::after_applied(name)?)
+        }
+
         /// Removes the timer `name`. False when there was none.
         ///
         /// # Errors

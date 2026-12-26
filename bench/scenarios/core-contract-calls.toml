@@ -27,7 +27,6 @@ request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worl
 [provides]
 "test:world-api/api" = "1.0.0"
 '''
-config = '''worlds = {worlds}'''
 
 [[instance.plugins]]
 package = "orewyn-test-world-api-caller"
@@ -41,7 +40,6 @@ request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worl
 [requires]
 "test:world-api/api" = "^1"
 '''
-config = '''worlds = {worlds}'''
 
 [[group]]
 count = "size"

@@ -49,7 +49,7 @@ impl Ord for Along {
 
 /// The targets of one world, in the order of their west sides, so that one that moves is
 /// put in its place without a sort of the others.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Crowd {
     targets: OrdMap<(Along, EntityId), Arc<Target>>,
     /// How many targets have each width along x.

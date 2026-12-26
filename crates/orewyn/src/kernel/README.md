@@ -13,7 +13,7 @@ Notes: the kernel thread is the only writer of the store and of the handle table
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, Wasmtime.
 
-Since 0.0.3: worlds. Each world is a partition of the store (a membership list), with `Worlds` as the directory and request queue that plugins reach, world events and query routing by world ([ADR 0034](../../../../docs/adr/0034-worlds-as-store-partitions.md)). A plugin has one slot, whatever worlds it is enabled in ([ADR i1582](../../../../docs/adr/i1582-each-plugin-runs-once-per-instance.md)). New API: `Worlds`, `WorldLimits`, `WorldEvent`.
+Since 0.0.3: worlds. Each world is a partition of the store (a membership list), with `Worlds` as the directory and request queue that plugins reach, world events and query routing by world ([ADR 0034](../../../../docs/adr/0034-worlds-as-store-partitions.md)). A plugin has one slot and serves every world ([ADR i1707](../../../../docs/adr/i1707-plugins-run-on-the-whole-instance.md)). New API: `Worlds`, `WorldLimits`, `WorldEvent`.
 
 Since 0.0.4: the event pipeline. `events::Catalog`, the typestate `Event<S>`, `Chain` (children depth-first, react generations), the pure merge rules in `events::merge`, `resolve`, the `Inspector`, `EventSettings` and the `Driver` trait that separates the state machine from the plugin calls. The server list, login and join run through it ([ADR 0044](../../../../docs/adr/0044-typestate-events.md)). Decide, apply and react are separate plugin calls.
 
@@ -51,6 +51,8 @@ Since 0.4.0 (in part): the sections of a loaded circuit that reaches a player's 
 `beacons` ticks beacons and conduits ([ADR i0413](../../../../docs/adr/i0413-beacons-and-conduits-are-sources-of-a-world.md)).
 
 Since 0.3.0: `grid` (`SpatialGrid`: box, radius and nearest queries over entity positions) and `tracking` (`Tracker`, `Tracked`, `Watcher`, `Report`, `EntityKind`: who sees which entity and what changed, with vanilla's ranges and intervals), not yet wired to the tick ([ADR 0218](../../../../docs/adr/0218-spatial-grid-and-tracking.md)). Benchmark: `cargo bench -p orewyn --bench tracking`.
+
+`worlds/view` publishes what plugins read: `Worlds::publish_view` freezes the tables (`worlds/table.rs`) into a view that shares them until they next change ([ADR i1594](../../../../docs/adr/i1594-plugins-read-a-published-view.md)). A table that plugins read is a `Table` and is named in the `tables!` list of `view.rs`; a large one is a persistent map.
 
 Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the random tick dispatcher, run for the chunks within the simulation distance ([ADR 0281](../../../../docs/adr/0281-scheduled-and-random-ticks.md)); `falling`, the blocks in the air ([ADR 0630](../../../../docs/adr/0630-falling-blocks.md)); `minecart`, the carts and their rides ([ADR i0633](../../../../docs/adr/i0633-minecarts.md)). `sim::Sim` ticks the blocks of one world on demand, for tests that compare with vanilla tick by tick: `cargo test -p orewyn --test it falling`, with cases in `crates/orewyn/tests/falling`, recorded by `cargo xtask falling-record --accept-eula`.
 
