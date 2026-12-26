@@ -1,0 +1,68 @@
+//! A player is sent more commands than one queue holds, and then a creeper explodes beside a
+//! cow. The replay has no client that reads the queue, and still records the same ticks.
+
+use std::time::{Duration, Instant};
+
+use crate::common;
+
+use common::plugins;
+use common::worlds::join;
+use orewyn::instance::replay::{request, run};
+use orewyn::instance::{Instance, WorldProviders};
+use orewyn::kernel::replay::read;
+use orewyn::tools::testclient::Other;
+
+/// More than a player's command queue holds.
+const QUEUE: usize = 256;
+
+use super::{recording_path, replay_table};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_replay_sends_more_than_a_command_queue_holds() {
+    let dir = plugins::package_of("orewyn_test_flat");
+    let path = recording_path("long-queue");
+    let extra = format!(
+        "{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
+         [worlds.\"orewyn:world\"]\nspawn = [0.5, 63.0, 0.5]\ngenerator = \"test:flat\"\n\
+         physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
+        replay_table(&path)
+    );
+    let config = plugins::config(&dir, &extra);
+    let recorder = request(&config).unwrap();
+    let providers = WorldProviders::default();
+    let instance = Instance::start_full(&config, Vec::new(), recorder, &providers)
+        .await
+        .unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    common::worlds::generated_chunks(&mut ann).await;
+    instance.command("summon cow 3.5 63 3.5");
+    // Each round changes nine chunks in view, so Ann is told of each.
+    for round in 0..QUEUE / 9 + 8 {
+        let block = ["stone", "air"][round % 2];
+        for (x, z) in (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))) {
+            instance.command(&format!("setblock {} 70 {} {block}", x * 16, z * 16));
+        }
+        ann.others_for(Duration::from_millis(100)).await.unwrap();
+    }
+    instance.command("summon creeper 5.5 63 5.5 {ignited:1b}");
+    let deadline = Instant::now() + Duration::from_mins(2);
+    let mut exploded = false;
+    while !exploded {
+        assert!(Instant::now() < deadline, "the creeper did not explode");
+        let seen = ann.others_for(Duration::from_millis(100)).await.unwrap();
+        exploded = seen.iter().any(|o| matches!(o, Other::Exploded { .. }));
+    }
+    drop(ann);
+    instance.shutdown().await;
+    let file = read(&std::fs::read(&path).unwrap()).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let changes: usize = file
+        .ticks
+        .iter()
+        .flat_map(|t| t.outputs.iter().flatten())
+        .filter(|line| line.contains("ChunkChanged"))
+        .count();
+    assert!(changes > QUEUE, "{changes} chunk changes");
+    let outcome = run(&config, &file, Vec::new(), true).unwrap();
+    assert_eq!(outcome.divergence.map(|d| d.to_string()), None);
+}

@@ -1,4 +1,5 @@
-//! The stores of a replay: they read what is there and write nothing.
+//! What stands in for a save and for the players of a replay: stores that read what is there
+//! and write nothing, and the end that each player's commands go to.
 
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeSet;
@@ -7,7 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
 use crate::model::statistics::Statistics;
-use crate::model::{PlayerStore, SavedPlayer};
+use crate::model::{Fed, PlayerStore, SavedPlayer};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
@@ -182,4 +183,13 @@ pub(crate) fn progress(
     let biomes = crate::instance::world_providers::biome_registry(registries);
     players.advancements = crate::instance::advancements::replayed(config, &players.items, biomes);
     players.statistic_keys = crate::instance::vanilla::statistic_keys(&config.data_dir);
+}
+
+/// Takes what the tick sent to the players, as their connections did.
+pub(super) fn read_commands(kept: &mut [Fed]) {
+    for fed in kept {
+        if let Fed::Commands(queue) = fed {
+            while queue.try_recv().is_ok() {}
+        }
+    }
 }
