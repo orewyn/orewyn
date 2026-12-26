@@ -7,12 +7,13 @@ mod health;
 mod screen;
 mod target;
 
+pub(super) use target::{entity_to_wit, target_to_wit};
+
 use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click, sign_answer};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
 use screen::screen;
-use target::target_to_wit;
 
 use super::events::handle_to_wit;
 use crate::kernel::events::wire::{

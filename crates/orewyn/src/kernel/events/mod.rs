@@ -13,6 +13,7 @@ mod command_call;
 mod damage_call;
 pub mod decision;
 mod effect_call;
+mod entity_act_call;
 pub mod ingest;
 pub mod inspector;
 mod item_call;

@@ -10,7 +10,7 @@ use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
 /// An entity that is not a player.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct TargetEntity {
     /// Its type, without `minecraft:`, such as `item_frame`.
     pub kind: String,
@@ -117,7 +117,7 @@ pub(super) fn interact(player: PlayerHandle, seq: u64, used: pe::EntityUse) -> R
     })
 }
 
-fn hit_target(target: pe::HitTarget) -> HitTarget {
+pub(super) fn hit_target(target: pe::HitTarget) -> HitTarget {
     match target {
         pe::HitTarget::Player(p) => HitTarget::Player(PlayerHandle::from_wit(p)),
         pe::HitTarget::Entity(e) => HitTarget::Entity(TargetEntity {

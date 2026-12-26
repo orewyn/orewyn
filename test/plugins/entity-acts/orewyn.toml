@@ -1,0 +1,139 @@
+# The test plugins of the acts on entities and projectiles (issue #1601), one for each
+# behaviour, safe at every scope.
+[[plugin]]
+id = "test:entity-acts-stop"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/leash-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/unleash-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/shear-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/fish"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/shoot"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:world/projectile-hit"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-stand"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/break-hanging"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/place-hanging"]
+sets = ["cancel"]
+
+[[plugin]]
+id = "test:entity-acts-see"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/leash-entity"]
+react = true
+
+[plugin.events."orewyn:player/unleash-entity"]
+react = true
+
+[plugin.events."orewyn:player/shear-entity"]
+react = true
+
+[plugin.events."orewyn:player/fish"]
+react = true
+
+[plugin.events."orewyn:player/shoot"]
+react = true
+
+[plugin.events."orewyn:world/projectile-hit"]
+react = true
+
+[plugin.events."orewyn:player/edit-stand"]
+react = true
+
+[plugin.events."orewyn:player/break-hanging"]
+react = true
+
+[plugin.events."orewyn:player/place-hanging"]
+react = true
+
+[[plugin]]
+id = "test:entity-acts-change"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/shear-entity"]
+decide = { drops = ["add", "remove"] }
+
+[plugin.events."orewyn:player/fish"]
+decide = { catch = ["add", "remove"], experience = ["set"] }
+
+[plugin.events."orewyn:player/shoot"]
+decide = { speed = ["set"] }
+
+[[plugin]]
+id = "test:entity-acts-slack"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/fish"]
+sets = ["cancel"]
+
+[[plugin]]
+id = "test:entity-acts-keep"
+version = "0.5.0"
+kind = "extension"
+roles = ["game"]
+
+[plugin.scaling]
+safe = ["world", "region"]
+
+[plugin.permissions]
+request = ["host:players/message"]
+
+[plugin.events."orewyn:player/unleash-entity"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:world/projectile-hit"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-stand"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/break-hanging"]
+sets = ["cancel"]

@@ -13,7 +13,15 @@ impl State {
         if let Some(hit) = self.players.values().copied().find(|p| p.0 == target) {
             return Some(HitTarget::Player(self.handles.ensure(hit)));
         }
-        let world = self.members.get(&player)?;
+        let world = self.members.get(&player)?.clone();
+        self.target_in(&world, target)
+    }
+
+    /// The player or entity of `world` with the kernel ID `target`.
+    pub(crate) fn target_in(&mut self, world: &str, target: u64) -> Option<HitTarget> {
+        if let Some(hit) = self.players.values().copied().find(|p| p.0 == target) {
+            return Some(HitTarget::Player(self.handles.ensure(hit)));
+        }
         let id = EntityId(target);
         self.spawned_target(world, id)
             .or_else(|| self.placed_target(world, id))
@@ -23,7 +31,7 @@ impl State {
             .map(HitTarget::Entity)
     }
 
-    fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
+    pub(crate) fn spawned_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
         let e = self.entities.all.get(&id).filter(|e| e.world == world)?;
         let owner = e.owner.as_ref();
         Some(TargetEntity {

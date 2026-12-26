@@ -106,6 +106,7 @@ pub(crate) struct State {
     pub(crate) acts: crate::kernel::acts::Acts,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::kernel::blocks::Blocks,
+    pub entity_acts: crate::kernel::entity_acts::EntityActs,
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,

@@ -567,6 +567,117 @@ max     = 100000
 [event."orewyn:player/place-block"]
 world = true
 
+
+# A player is about to tie a lead to an entity, or to move its leash to a fence or back.
+[event."orewyn:player/leash-entity"]
+world = true
+
+[event."orewyn:player/leash-entity".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to take a lead off an entity.
+[event."orewyn:player/unleash-entity"]
+world = true
+
+[event."orewyn:player/unleash-entity".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to shear an entity. `drops` starts as what the shears take, each element
+# as `<item> <count>`.
+[event."orewyn:player/shear-entity"]
+world = true
+
+[event."orewyn:player/shear-entity".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/shear-entity".field.drops]
+type    = "string"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+# A line is about to be cast, to get a bite, to be reeled in or to lose its bite. `catch` and
+# `experience` start as what a reel brings up.
+[event."orewyn:player/fish"]
+world = true
+
+[event."orewyn:player/fish".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/fish".field.catch]
+type    = "string"
+merge   = "set-ops"
+kinds   = ["add", "remove"]
+timeout = "open"
+
+[event."orewyn:player/fish".field.experience]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 100000
+
+# A player is about to shoot a bow, a crossbow or a trident, or to throw an item. `speed` is
+# in thousandths of a block per tick.
+[event."orewyn:player/shoot"]
+world = true
+
+[event."orewyn:player/shoot".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+[event."orewyn:player/shoot".field.speed]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set", "modify"]
+timeout = "open"
+min     = 0
+max     = 10000
+
+# A player is about to put, take or turn the item of an armour stand or an item frame.
+[event."orewyn:player/edit-stand"]
+world = true
+
+[event."orewyn:player/edit-stand".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to break an item frame or a painting.
+[event."orewyn:player/break-hanging"]
+world = true
+
+[event."orewyn:player/break-hanging".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# A player is about to hang an item frame or a painting.
+[event."orewyn:player/place-hanging"]
+world = true
+
+[event."orewyn:player/place-hanging".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
 [event."orewyn:player/place-block".field.cancel]
 type    = "flag"
 merge   = "veto"

@@ -19,6 +19,7 @@ mod display;
 mod displays;
 mod effect_events;
 mod entities;
+mod entity_acts;
 mod environment;
 mod events;
 mod facts;

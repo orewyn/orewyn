@@ -16,6 +16,7 @@ use super::client::{
     block_to_wit, client_to_wit, console_to_wit, damage_to_wit, lightning_to_wit, portal_to_wit,
 };
 use super::effect_events::effect_to_wit;
+use super::entity_act_events::entity_act_to_wit;
 use super::item_events::item_to_wit;
 use super::rest::rest_to_wit;
 use super::{request_to_wit, sample_to_wit, text_from_wit, text_to_wit};
@@ -96,6 +97,7 @@ fn body_to_wit(b: Body) -> wit::Body {
         Body::Item(call) => item_to_wit(&call),
         Body::Act(call) => act_to_wit(&call),
         Body::Build(call) => build_to_wit(&call),
+        Body::EntityAct(call) => entity_act_to_wit(call),
         Body::Damage(d) => wit::Body::Damage(damage_to_wit(&d)),
         Body::Effect(call) => effect_to_wit(&call),
         Body::Custom(p) => wit::Body::Custom(p),

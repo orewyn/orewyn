@@ -94,6 +94,20 @@ impl State {
         }
     }
 
+    /// Shows the item and the turn that the frame `uuid` of `world` has now.
+    pub(crate) fn frame_changed(&mut self, world: &str, uuid: [u8; 16], frame: &Frame) {
+        let Some(id) = self.placed_number(world, uuid) else {
+            return;
+        };
+        let item = stack(&self.player_settings.items, &frame.item);
+        let item = item.map_or(MetadataValue::NoItem, MetadataValue::Item);
+        let data = vec![
+            (FRAME_ITEM, item),
+            (FRAME_TURN, MetadataValue::Int(frame.turn.into())),
+        ];
+        self.tracking.bodies.redescribed.push(id, data);
+    }
+
     /// The placed entity of `world` that clients know as `id`, for plugins.
     pub(crate) fn placed_target(&self, world: &str, id: EntityId) -> Option<TargetEntity> {
         let uuid = self.placed_uuid(world, id)?;

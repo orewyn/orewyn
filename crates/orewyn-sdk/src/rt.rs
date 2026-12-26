@@ -9,7 +9,8 @@ use core::any::Any;
 use orewyn_shared::guest::state::Single;
 
 use crate::ctx::Ctx;
-use crate::events::convert::{decision_out, raised, raw_reaction, world_event};
+use crate::events::convert::{raised, raw_reaction, world_event};
+use crate::events::outward::decision_out;
 use crate::hooks::{RegionHooks, StateHooks};
 use crate::messages::Message;
 use crate::plugin::{Handlers, Plugin};

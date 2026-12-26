@@ -5,12 +5,12 @@
 use orewyn_shared::world::behaviour::Pos;
 use uuid::Uuid;
 
-use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, SNAP};
+use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, SNAP, Tie};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::events::wire::UNLEASH;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 
 const SALT: u64 = 0x0000_6b6e_6f74;
@@ -46,11 +46,19 @@ impl State {
             return false;
         }
         if holder == Some(player) {
-            self.set_leash(target, None);
-            if self.mode_of(player) != GameMode::Creative {
-                self.drop_lead(target);
-            }
-            self.lead_sound(&world, position, "untied");
+            let drops = self.mode_of(player) != GameMode::Creative;
+            self.leash(
+                player,
+                &Leashing {
+                    mob: target,
+                    from: holder,
+                    to: None,
+                    lead: None,
+                    shears: None,
+                    drops,
+                    sound: Some("untied"),
+                },
+            );
             return true;
         }
         // Nobody takes what another player leads.
@@ -63,19 +71,16 @@ impl State {
         let Some((slot, _)) = lead else {
             return false;
         };
-        if self.leash_length(target, player).is_none_or(|d| d > SNAP) {
-            return false;
-        }
-        if holder.is_some() {
-            self.drop_lead(target);
-        }
-        self.set_leash(target, Some(player));
-        self.count(player, StatType::Used, LEAD, 1);
-        if self.mode_of(player) != GameMode::Creative {
-            self.use_up(player, slot, LEAD);
-        }
-        self.lead_sound(&world, position, "tied");
-        true
+        let change = Leashing {
+            mob: target,
+            from: holder,
+            to: Some(Tie::Player),
+            lead: Some(slot),
+            shears: None,
+            drops: holder.is_some(),
+            sound: Some("tied"),
+        };
+        self.leash(player, &change) != Moved::No
     }
 
     /// Ties what the player leads to the knot, or takes over what is tied to it.
@@ -86,29 +91,37 @@ impl State {
         if !self.reaches_box(player, position, KNOT_WIDTH, KNOT_HEIGHT) {
             return;
         }
-        let mut moved = self.move_leashes(player, knot);
-        if !moved && !self.body(player).stance.sneaking {
-            moved = self.move_leashes(knot, player);
+        let fence = Tie::Fence(crate::kernel::drops::block_of(position));
+        let mut moved = self.move_leashes(player, (player, knot), fence);
+        if moved == Moved::No && !self.body(player).stance.sneaking {
+            moved = self.move_leashes(player, (knot, player), Tie::Player);
         }
-        if moved {
+        if moved == Moved::Now {
             self.lead_sound(world, position, "tied");
         }
     }
 
     /// Passes the mobs of one holder to another that is near enough to them.
-    fn move_leashes(&mut self, from: EntityId, to: EntityId) -> bool {
-        let mut moved = false;
+    fn move_leashes(
+        &mut self,
+        player: EntityId,
+        (from, holder): (EntityId, EntityId),
+        to: Tie,
+    ) -> Moved {
+        let mut moved = Moved::No;
         for mob in self.led_by(from) {
-            if self.leash_length(mob, to).is_some_and(|d| d <= SNAP) {
-                self.set_leash(mob, Some(to));
-                moved = true;
+            if self.leash_length(mob, holder).is_some_and(|d| d <= SNAP) {
+                let one = self.leash(player, &tied(mob, from, to));
+                if moved != Moved::Now && one != Moved::No {
+                    moved = one;
+                }
             }
         }
         moved
     }
 
     /// A player uses the fence at `pos`: what they lead is tied to a knot on it, which is
-    /// made if there is none. Returns whether a mob was tied.
+    /// made if there is none. Returns whether a mob was tied, or is asked about.
     pub(crate) fn tie_to_fence(&mut self, player: EntityId, pos: Pos, hand: Hand) -> bool {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
@@ -116,24 +129,25 @@ impl State {
         if self.mode_of(player) == GameMode::Spectator
             || !self.is_fence(&world, pos)
             || !self.reaches(player, pos)
-            || self.led_by(player).is_empty()
         {
             return false;
         }
-        let old = self.knot_at(&world, pos);
-        let Some(knot) = old.or_else(|| self.tie_knot(&world, pos)) else {
-            return false;
-        };
-        let tied = self.move_leashes(player, knot);
-        if tied {
+        let asked: Vec<Moved> = self
+            .led_by(player)
+            .into_iter()
+            .map(|mob| self.leash(player, &tied(mob, player, Tie::Fence(pos))))
+            .collect();
+        let now = asked.contains(&Moved::Now);
+        let taken = now || asked.contains(&Moved::Held);
+        if taken {
             self.swing(player, hand);
-            let at = self.entities.all.get(&knot).map(|k| k.position);
-            self.lead_sound(&world, at.unwrap_or_default(), "tied");
-        } else if old.is_none() {
-            self.entities.knots.remove(&knot);
-            self.remove_entity(knot);
         }
-        tied
+        if now {
+            let knot = self.knot_at(&world, pos);
+            let at = knot.and_then(|k| self.entities.all.get(&k).map(|e| e.position));
+            self.lead_sound(&world, at.unwrap_or_default(), "tied");
+        }
+        taken
     }
 
     /// Ties a mob that was saved tied to the fence at `pos` to a knot there again.
@@ -144,7 +158,7 @@ impl State {
         }
     }
 
-    fn tie_knot(&mut self, world: &str, pos: Pos) -> Option<EntityId> {
+    pub(super) fn tie_knot(&mut self, world: &str, pos: Pos) -> Option<EntityId> {
         let kind = EntityKind::by_name("leash_knot")?;
         let [x, y, z] = pos.map(f64::from);
         let id = self.store.spawn();
@@ -171,9 +185,40 @@ impl State {
             && self.members.get(&player) == Some(&world)
             && self.reaches_box(player, position, KNOT_WIDTH, KNOT_HEIGHT)
         {
-            self.lead_sound(&world, position, "untied");
-            self.remove_entity(target);
+            self.untie_knot(player, target, &world, position);
         }
         true
+    }
+
+    /// Breaks a knot, or asks about each mob that it holds.
+    fn untie_knot(&mut self, player: EntityId, knot: EntityId, world: &str, at: [f64; 3]) {
+        let held = self.led_by(knot);
+        if held.is_empty() || !self.watched(UNLEASH) {
+            self.lead_sound(world, at, "untied");
+            self.remove_entity(knot);
+            return;
+        }
+        for mob in held {
+            let change = Leashing {
+                to: None,
+                drops: true,
+                sound: Some("untied"),
+                ..tied(mob, knot, Tie::Player)
+            };
+            self.leash(player, &change);
+        }
+    }
+}
+
+/// A change that only passes a leash on.
+const fn tied(mob: EntityId, from: EntityId, to: Tie) -> Leashing {
+    Leashing {
+        mob,
+        from: Some(from),
+        to: Some(to),
+        lead: None,
+        shears: None,
+        drops: false,
+        sound: None,
     }
 }
