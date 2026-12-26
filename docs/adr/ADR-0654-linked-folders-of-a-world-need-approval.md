@@ -1,4 +1,4 @@
-# ADR-0649. Linked folders of a world need the admin's approval
+# ADR-0654. Linked folders of a world need the admin's approval
 
 ## Context
 

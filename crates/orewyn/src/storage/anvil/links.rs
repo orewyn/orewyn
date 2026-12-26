@@ -1,5 +1,5 @@
 //! Linked folders inside a world
-//! ([ADR-0649](../../../../../docs/adr/ADR-0649-linked-folders-of-a-world-need-approval.md)).
+//! ([ADR-0654](../../../../../docs/adr/ADR-0654-linked-folders-of-a-world-need-approval.md)).
 
 use std::collections::BTreeSet;
 use std::io;
