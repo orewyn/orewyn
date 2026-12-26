@@ -20,13 +20,15 @@ pub mod frame;
 pub mod handshake;
 mod identity;
 mod limits;
+mod listener;
 mod name;
 pub mod token;
 
 pub use connection::{Link, LinkReceiver, LinkSender, TrySendError};
-pub use endpoint::{Incoming, Listener, connect};
+pub use endpoint::connect;
 pub use error::LinkError;
 pub use handshake::{Version, Versions};
 pub use identity::Identity;
 pub use limits::{HARD_MAX_FRAME, Limits};
+pub use listener::{Incoming, Listener};
 pub use name::{InstanceName, NameError, Peer, Role};

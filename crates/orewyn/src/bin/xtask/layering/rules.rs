@@ -78,9 +78,10 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
     ("net::auth", &["telemetry"]),
-    // The link knows no message meaning
+    // The link knows no message meaning; from the transport it takes the places
+    // of a listener
     // ([ADR-0145](../../../docs/adr/ADR-0145-the-link-crate.md)).
-    ("net::link", &[]),
+    ("net::link", &["net"]),
     ("plugin", &["model"]),
     ("plugin::contracts", &[]),
     (
