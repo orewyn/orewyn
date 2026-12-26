@@ -5,6 +5,7 @@
 
 use crate::common;
 
+mod long_queue;
 mod mobs_workers;
 mod world;
 
