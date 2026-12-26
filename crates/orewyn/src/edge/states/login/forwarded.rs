@@ -49,6 +49,9 @@ pub(super) async fn run(
         Some(Err(e)) => e.to_string(),
         None => "no forwarding data".to_owned(),
     };
-    tracing::warn!(exception.message = %why, "forwarded login refused");
+    // Anyone who reaches the port can cause this, with no login budget.
+    if ctx.shared.unforwarded.tell() {
+        tracing::warn!(exception.message = %why, "forwarded login refused");
+    }
     Err(disconnect(io, plain(REFUSED)).await)
 }

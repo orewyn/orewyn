@@ -60,6 +60,9 @@ impl SessionService {
     pub fn new(discovery_url: &str, timeout: Duration) -> Result<Self, SessionError> {
         let http = reqwest::Client::builder()
             .timeout(timeout)
+            // A redirect could leave TLS, or take the request to a host that
+            // the discovery document does not name.
+            .redirect(reqwest::redirect::Policy::none())
             .user_agent(concat!("orewyn/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(failed)?;
@@ -139,7 +142,8 @@ impl SessionService {
             .query(&[("username", name), ("serverId", server_id)]);
         let response = self.send(asked).await.map_err(failed)?;
         let status = response.status();
-        if status.is_server_error() {
+        // Only a redirect that nobody follows: the endpoint has moved.
+        if status.is_server_error() || status.is_redirection() {
             self.forget_endpoints().await;
             return Err(unavailable(format!("status {status}")));
         }
@@ -161,15 +165,15 @@ impl SessionService {
         *self.discovery.lock().await = None;
     }
 
-    /// The address at `pointer` in the discovery document.
+    /// The address at `pointer` in the discovery document. A document is
+    /// kept only while it answers: a bad one is read again next time.
     async fn endpoint(&self, pointer: &str) -> Result<String, SessionError> {
         let mut cached = self.discovery.lock().await;
         let doc = match cached.take() {
             Some(doc) => doc,
             None => self.read_discovery().await?,
         };
-        let url = cached
-            .insert(doc)
+        let url = doc
             .pointer(pointer)
             .and_then(serde_json::Value::as_str)
             .ok_or_else(|| unavailable(format!("the discovery document has no {pointer}")))?;
@@ -178,7 +182,9 @@ impl SessionService {
                 "the discovery document names an endpoint that is not https",
             ));
         }
-        Ok(url.to_owned())
+        let url = url.to_owned();
+        *cached = Some(doc);
+        Ok(url)
     }
 
     async fn read_discovery(&self) -> Result<serde_json::Value, SessionError> {
