@@ -34,17 +34,46 @@ pub enum Act {
     Kill,
     /// Damage, velocity, effects or an attribute.
     Body(BodyChange),
+    /// Damage that comes from somewhere.
+    Strike {
+        /// The damage type, without `minecraft:`.
+        kind: String,
+        /// How much.
+        amount: f32,
+        /// Where from.
+        origin: Origin,
+    },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
 }
 
+/// Where a hit comes from, as vanilla's `damage` says it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Origin {
+    /// A point.
+    At([f64; 3]),
+    /// The entity `by` that touches the victim, and the one that caused it.
+    By {
+        /// What the knockback pushes away from.
+        by: Uuid,
+        /// Who the death message names.
+        cause: Uuid,
+    },
+}
+
 impl State {
+    /// The player or entity with `uuid`.
+    pub(crate) fn any_by_uuid(&self, uuid: Uuid) -> Option<EntityId> {
+        let player = self.players.get(&uuid).copied();
+        player.or_else(|| self.entities.by_uuid.get(&uuid).copied())
+    }
+
     /// Does nothing when no player or entity has the UUID.
     pub(crate) fn apply_any_act(&mut self, uuid: Uuid, act: Act) {
-        let player = self.players.get(&uuid).copied();
-        let Some(id) = player.or_else(|| self.entities.by_uuid.get(&uuid).copied()) else {
+        let Some(id) = self.any_by_uuid(uuid) else {
             return;
         };
+        let player = self.players.get(&uuid);
         match act {
             Act::Place {
                 world,
@@ -58,6 +87,11 @@ impl State {
             Act::Kill => self.kill_entity(id),
             Act::Body(change) if player.is_some() => self.change_body(id, change),
             Act::Body(change) => self.change_mob(id, change),
+            Act::Strike {
+                kind,
+                amount,
+                origin,
+            } => self.strike_from(id, &kind, amount, origin),
             Act::Equip(slots) if player.is_some() => self.equip_player(id, slots),
             Act::Equip(slots) => self.equip_mob(id, slots),
         }
@@ -108,7 +142,7 @@ impl State {
     }
 
     /// Whether it is a mob with a body, which takes damage and wears gear.
-    fn can_be_hurt(&self, id: EntityId) -> bool {
+    pub(crate) fn can_be_hurt(&self, id: EntityId) -> bool {
         self.entities.all.get(&id).is_some_and(Entity::has_body)
     }
 

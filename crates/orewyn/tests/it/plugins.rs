@@ -18,6 +18,7 @@ mod connection;
 mod console_commands;
 mod contracts;
 mod critical;
+mod damage_origin;
 mod data;
 mod database;
 mod dialogs;

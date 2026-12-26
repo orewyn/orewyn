@@ -613,6 +613,8 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `teleport_any`, `turn_any` | Moves it to a world, place and rotation, or turns it where it is. |
 | `remove_any`, `kill_any` | Takes it away without drops (a player stays), or kills a player or mob by `generic_kill`, which drops its loot. `kill_any` removes anything else. |
 | `damage_any`, `push_any` | Hurts a player or mob as any hurt, or gives it a velocity. |
+| `damage_any_at` | Hurts it from a point, which the knockback pushes it away from. |
+| `damage_any_by` | Hurts it by an entity, from whom it is pushed away, and caused by a second one, such as the shooter of an arrow, whom the death message names. |
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |

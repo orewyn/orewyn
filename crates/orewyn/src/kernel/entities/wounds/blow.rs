@@ -205,7 +205,7 @@ impl State {
             (e.velocity, e.pushed) = (velocity, true);
         }
         let kind = data.damage_type(blow.source.kind);
-        let smash = kind.is_some_and(|t| t.name == "mace_smash");
+        let smash = !blow.commanded && kind.is_some_and(|t| t.name == "mace_smash");
         let hurt = Hurt {
             kind: kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name)),
             attacker: blow.attacker.map(|a| a.0),

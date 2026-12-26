@@ -24,7 +24,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks` | Biomes: [#1744](https://github.com/orewyn/orewyn/issues/1744) |
-| `damage` | `ctx.damage_player`; other entities `damage_any` | Cause and attacker: [#1731](https://github.com/orewyn/orewyn/issues/1731) |
+| `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities | Entities, players, storage: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | It lasts until the instance stops, as with the built-in command. |

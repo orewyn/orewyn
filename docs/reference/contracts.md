@@ -193,6 +193,8 @@ Version 0.1.0; implemented by the host.
 - `remove(uuid: String) -> ()`
 - `kill(uuid: String) -> ()`
 - `damage(uuid: String, kind: String, amount: f32) -> ()`
+- `damage-at(uuid: String, kind: String, amount: f32, x: f64, y: f64, z: f64) -> ()`
+- `damage-by(uuid: String, kind: String, amount: f32, by: String, cause: String) -> ()`
 - `push(uuid: String, x: f64, y: f64, z: f64) -> ()`
 - `add-effect(uuid: String, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(uuid: String, effect: String) -> ()`

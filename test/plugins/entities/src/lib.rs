@@ -158,6 +158,39 @@ impl Stand {
         who.iter().try_for_each(|one| any::act(ctx, what, one))
     }
 
+    #[orewyn::command("hit-at <who:entities> <amount:decimal> <x:decimal>")]
+    fn hit_at(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        amount: f64,
+        x: f64,
+    ) -> Result<(), Error> {
+        let at = [x, 63.0, 0.5];
+        who.iter()
+            .try_for_each(|one| ctx.damage_any_at(&one.uuid, "mob_attack", amount as f32, at))
+    }
+
+    #[orewyn::command("hit-by <who:entities> <amount:decimal> <by:entities> <cause:entities>")]
+    fn hit_by(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        amount: f64,
+        by: &[orewyn::cmd::Entity],
+        cause: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        let (Some(by), Some(cause)) = (by.first(), cause.first()) else {
+            return Ok(());
+        };
+        who.iter().try_for_each(|one| {
+            let (by, cause) = (&by.uuid, Some(cause.uuid.as_str()));
+            ctx.damage_any_by(&one.uuid, "mob_attack", amount as f32, by, cause)
+        })
+    }
+
     #[orewyn::command("stand placed")]
     fn placed(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         placed::list(ctx, cmd.player()?)
