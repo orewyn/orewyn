@@ -63,6 +63,12 @@ pub enum CommandValue {
     Decimal(f64),
     /// A time, in ticks.
     Duration(u32),
+    /// Yaw and pitch, with `~` already counted from the source.
+    Rotation([f32; 2]),
+    /// Two coordinates, `x z`, with `~` already counted.
+    Pair([f64; 2]),
+    /// The two ends of a range, at least one.
+    Range(Option<f64>, Option<f64>),
     /// The entities that a name, a UUID or a selector means, at least one.
     Entities(Vec<CommandEntity>),
     /// One player who may be offline.

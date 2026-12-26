@@ -2,7 +2,7 @@
 //! `[named-permissions]` table of its manifest
 //! ([ADR 0280](../../../../docs/adr/0280-commands-are-declared-in-code.md)).
 
-use crate::model::command::{ArgKind, Part, RESERVED, Syntax, parse_optional, parse_syntax};
+use crate::model::command::{Part, RESERVED, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
 
 mod permissions;
@@ -80,8 +80,15 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
         Part::Literal(_) => 0,
         Part::Arg { kind, .. } => match kind {
             K::Choice(_) => 1,
-            K::Int { .. } | K::Decimal { .. } | K::Duration | K::Bool => 2,
-            K::Position | K::BlockPos | K::Rotation => 3,
+            K::Int { .. }
+            | K::Decimal { .. }
+            | K::Duration
+            | K::Bool
+            | K::Angle
+            | K::IntRange
+            | K::FloatRange
+            | K::Uuid => 2,
+            K::Position | K::BlockPos | K::Rotation | K::Vec2 | K::ColumnPos => 3,
             K::Player | K::Players | K::Entity | K::Entities => 4,
             K::Word
             | K::Block
@@ -91,8 +98,21 @@ fn specificity(s: &CommandSyntax) -> (Vec<u8>, &str) {
             | K::Poi
             | K::Item
             | K::World
-            | K::OfflinePlayer => 5,
-            K::Text => 6,
+            | K::OfflinePlayer
+            | K::Swizzle
+            | K::Id
+            | K::Resource(_)
+            | K::ResourceOrTag(_)
+            | K::Quoted
+            | K::Component
+            | K::Nbt
+            | K::NbtTag
+            | K::NbtPath
+            | K::ItemPredicate
+            | K::Slot
+            | K::Slots
+            | K::Particle => 5,
+            K::Text | K::Message => 6,
         },
     };
     (s.syntax.iter().map(rank).collect(), &s.pattern)
@@ -119,18 +139,6 @@ fn syntax_of(
 ) -> Result<(Syntax, usize), ManifestError> {
     let fail = |why: String| invalid(&manifest.id, format!("command `{pattern}`{why}"));
     let (mut syntax, required) = parse_optional(rest).map_err(|e| fail(format!(": {e}")))?;
-    let rotation = |p: &Part| {
-        matches!(
-            p,
-            Part::Arg {
-                kind: ArgKind::Rotation,
-                ..
-            }
-        )
-    };
-    if syntax.iter().any(rotation) {
-        return Err(fail(": a plugin takes no rotation".to_owned()));
-    }
     mark_suggested(&mut syntax, suggests)
         .map_err(|arg| fail(format!(" has no argument `{arg}` to complete")))?;
     Ok((syntax, required))

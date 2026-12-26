@@ -43,6 +43,30 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
             decimal_range(t).ok_or("the range is `decimal(min..max)`")?
         }
         "duration" => ArgKind::Duration,
+        "angle" => ArgKind::Angle,
+        "vec2" => ArgKind::Vec2,
+        "column_pos" => ArgKind::ColumnPos,
+        "swizzle" => ArgKind::Swizzle,
+        "int_range" => ArgKind::IntRange,
+        "float_range" => ArgKind::FloatRange,
+        "id" => ArgKind::Id,
+        "uuid" => ArgKind::Uuid,
+        "string" => ArgKind::Quoted,
+        "component" => ArgKind::Component,
+        "nbt" => ArgKind::Nbt,
+        "nbt_tag" => ArgKind::NbtTag,
+        "nbt_path" => ArgKind::NbtPath,
+        "item_predicate" => ArgKind::ItemPredicate,
+        "slot" => ArgKind::Slot,
+        "slots" => ArgKind::Slots,
+        "particle" => ArgKind::Particle,
+        "message" => ArgKind::Message,
+        t if t.starts_with("resource(") => {
+            ArgKind::Resource(registry(t, "resource(").ok_or("the registry is unknown")?)
+        }
+        t if t.starts_with("resource_or_tag(") => ArgKind::ResourceOrTag(
+            registry(t, "resource_or_tag(").ok_or("the registry is unknown")?,
+        ),
         "item" => ArgKind::Item,
         "world" => ArgKind::World,
         "offline_player" => ArgKind::OfflinePlayer,
@@ -56,6 +80,11 @@ fn kind(text: &str) -> Result<ArgKind, &'static str> {
         }
         _ => return Err("the kind is unknown"),
     })
+}
+
+fn registry(t: &str, kind: &str) -> Option<String> {
+    let name = t.strip_prefix(kind)?.strip_suffix(')')?;
+    super::REGISTRIES.contains(&name).then(|| name.to_owned())
 }
 
 fn range(t: &str) -> Option<ArgKind> {
@@ -107,14 +136,8 @@ pub fn parse_syntax(text: &str) -> Result<Syntax, SyntaxError> {
             part: word.to_owned(),
             reason,
         };
-        if matches!(
-            out.last(),
-            Some(Part::Arg {
-                kind: ArgKind::Text,
-                ..
-            })
-        ) {
-            return Err(fail("nothing comes after a `text` argument"));
+        if matches!(out.last(), Some(Part::Arg { kind, .. }) if kind.greedy()) {
+            return Err(fail("nothing comes after a `text` or `message` argument"));
         }
         out.push(part(word).map_err(fail)?);
     }

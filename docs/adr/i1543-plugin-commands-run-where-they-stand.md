@@ -13,6 +13,8 @@ A plugin's command could be typed by a player, clicked on a sign or sent by stan
 - The command has a result: 1, 0 when it returns an error, or what `host:display/write` `command-result` gave. `return run` reads it.
 - A line that a player, a sign, standard input or RCON runs directly stays the event `orewyn:player/command`, which other plugins see and cancel. A command inside `execute` or a function raises no event of its own, as built-in commands there do not.
 
+A plugin's pattern takes every kind of argument that vanilla's commands do, with the client's parser for it. The instance resolves what needs the source (positions, rotations, selectors, a message); the rest reaches the plugin as checked text, which keeps the contract small. Vanilla's types that are only a list of words are choices.
+
 ## Consequences
 
 - A plugin's command costs a call of the plugin for each source that runs it, bounded by the budgets of `max_command_forks` and `max_command_sequence_length` and by the call deadline.

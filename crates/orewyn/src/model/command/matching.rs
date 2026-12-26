@@ -84,8 +84,8 @@ fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize
             Part::Arg { name, kind, .. } => {
                 let take = match kind {
                     ArgKind::Position | ArgKind::BlockPos => 3,
-                    ArgKind::Rotation => 2,
-                    ArgKind::Text => words.len().saturating_sub(at).max(1),
+                    ArgKind::Rotation | ArgKind::Vec2 | ArgKind::ColumnPos => 2,
+                    k if k.greedy() => words.len().saturating_sub(at).max(1),
                     _ => 1,
                 };
                 let found = words.get(at..at + take).ok_or((at, None))?;
@@ -99,7 +99,7 @@ fn start(syntax: &Syntax, line: &str) -> Result<(BTreeMap<String, String>, usize
                 }
                 let value = match (kind, found.first()) {
                     // The text keeps its spaces.
-                    (ArgKind::Text, Some((start, _))) => {
+                    (k, Some((start, _))) if k.greedy() => {
                         line.get(*start..).unwrap_or_default().to_owned()
                     }
                     _ => found.iter().map(|(_, w)| *w).collect::<Vec<_>>().join(" "),

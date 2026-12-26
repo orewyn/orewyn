@@ -102,3 +102,26 @@ async fn execute_and_functions_run_a_plugin_command_at_their_place() {
         instance.shutdown().await;
     }
 }
+
+#[tokio::test]
+async fn the_kinds_of_vanilla_commands_reach_a_plugin_typed() {
+    let folder = tempfile::tempdir().unwrap();
+    let (_dir, instance, _ann, mut console) = served(folder.path(), "kinds", "").await;
+    assert_eq!(
+        console
+            .run("execute positioned 10 64 20 rotated 90 10 run kinds ~1 ~ ~ 3 ~ 5 7 ~ ~5 ~-90 ..4")
+            .await,
+        "[11, 64, 20] [3, 20] [5.5, 7.5] [90.0, 15.0] 0 None Some(4.0)"
+    );
+    assert_eq!(
+        console
+            .run("names speed diamond \"a b\" {Count:2} hello @a[limit=1] there")
+            .await,
+        "minecraft:speed minecraft:diamond [a b] {Count:2} hello Ann there"
+    );
+    assert_eq!(
+        console.run("names speed Bad \"x\" {} hi").await,
+        "Not an ID: Bad"
+    );
+    instance.shutdown().await;
+}
