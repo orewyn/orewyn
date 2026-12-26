@@ -37,7 +37,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- [#1831](https://github.com/orewyn/orewyn/issues/1831): the memory that a logged-in client can cause has no bound.
 - [#1832](https://github.com/orewyn/orewyn/issues/1832): joins and leaves share a queue that one player can fill.
 - [#1833](https://github.com/orewyn/orewyn/issues/1833): the connection limits of the game port do not bound open sockets or count an IPv6 `/64` as one.
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
@@ -71,6 +70,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
 - **review** ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)): client actions are applied between ticks, so a flood runs as it arrives. A batch is at most 256 actions from a queue with a bound, none starts in the last 5 ms before a tick, and the packet budget of each client stays. The batch takes actions in queue order, so one player's flood delays the others by no more than it did at the start of a tick.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
+- **test** (`crates/orewyn/tests/it/plugins/clients.rs`, [ADR i1831](../adr/i1831-registered-channels-are-bounded.md)): of the channels that a client registers, the instance keeps at most 128 valid identifiers of at most 128 bytes, and its copies of a client's information share them.
 - **test** (`crates/orewyn/tests/it/hostile.rs`): a client in play has a packet budget (`max-packets-per-second`, a burst of 7 seconds). Over it, the client is disconnected with `disconnect.spam`.
 - **test** (`crates/orewyn/tests/it/chat.rs`, [ADR i1422](../adr/i1422-throttle-command-suggestions.md)): a request to complete a command line is checked for illegal characters and throttled as chat is, with numbers that fit typing. **test** (`kernel/commands/specs.rs`): the command table of a level is built once, not for each request.
 - **test**: every wait on a peer has a timeout, and the way from connect to play has one total deadline (`pre-play-timeout-ms`), so a slow or silent client cannot hold a connection or a player's place. The exceptions are the times to accept the code of conduct and to load the resource pack, which have their own limits (`join.code-of-conduct-timeout-ms`, [ADR i0432](../adr/i0432-server-links-and-code-of-conduct.md); `join.resource-pack.timeout-ms`, [ADR i0289](../adr/i0289-the-resource-pack-of-an-instance.md)).
