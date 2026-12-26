@@ -1,0 +1,86 @@
+//! `orewyn:world/entity-damage` and `entity-death`: the blows that mobs take, and their death.
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use super::build::{BREAK_FIELDS, build_event};
+use super::damage::{DAMAGE_FIELDS, real};
+use super::decisions::{Cancellable, FieldDef, Leaves};
+use super::world_events::{EventEntity, event_entity};
+use super::{BlockDrop, Event, Raised};
+use crate::handles::PlayerHandle;
+use crate::world::orewyn::plugin::types as t;
+
+/// `orewyn:world/entity-damage`: a mob is about to be hurt. The amounts are those of
+/// [`PlayerDamage`](super::PlayerDamage). A cancel keeps the mob unhurt.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityDamage {
+    /// Who is hurt.
+    pub entity: EventEntity,
+    /// The player who did it, if one did.
+    pub attacker: Option<PlayerHandle>,
+    /// The damage type, such as `minecraft:player_attack`.
+    pub kind: String,
+    /// Damage that enters the armour stage.
+    pub damage: f32,
+    /// Armour points.
+    pub armor: f32,
+    /// Armour toughness.
+    pub toughness: f32,
+    /// Added to the armour fraction by the weapon.
+    pub armor_effectiveness: f32,
+    /// Resistance level; 0 is none, 5 stops everything.
+    pub resistance: u32,
+    /// Enchantment protection points.
+    pub protection: f32,
+    /// Absorption hit points that may be used.
+    pub absorption: f32,
+}
+
+/// `orewyn:world/entity-death`: a mob has no health left. A cancel leaves it alive with full
+/// health.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityDeath {
+    /// Who dies.
+    pub entity: EventEntity,
+    /// The player who dealt the last blow, if one did.
+    pub killer: Option<PlayerHandle>,
+    /// The damage type, such as `minecraft:fall`.
+    pub kind: String,
+    /// What it drops.
+    pub drops: Vec<BlockDrop>,
+    /// The experience points that it leaves, which drop as orbs.
+    pub experience: u32,
+}
+
+build_event!(EntityDamage, "orewyn:world/entity-damage", DAMAGE_FIELDS);
+build_event!(EntityDeath, "orewyn:world/entity-death", BREAK_FIELDS);
+
+impl Leaves for EntityDeath {}
+
+pub(super) fn damage(r: t::EntityDamageRequest) -> Raised {
+    let d = r.hit;
+    Raised::EntityDamage(EntityDamage {
+        entity: event_entity(r.entity),
+        attacker: d.attacker.map(PlayerHandle::from_wit),
+        kind: d.kind,
+        damage: real(d.damage),
+        armor: real(d.armor),
+        toughness: real(d.toughness),
+        armor_effectiveness: real(d.armor_effectiveness),
+        resistance: u32::try_from(d.resistance).unwrap_or(0),
+        protection: real(d.protection),
+        absorption: real(d.absorption),
+    })
+}
+
+pub(super) fn death(r: t::EntityDeathRequest) -> Raised {
+    let drops = r.drops.into_iter();
+    Raised::EntityDeath(EntityDeath {
+        entity: event_entity(r.entity),
+        killer: r.killer.map(PlayerHandle::from_wit),
+        kind: r.kind,
+        drops: drops.map(|d| BlockDrop::new(d.item, d.count)).collect(),
+        experience: r.experience,
+    })
+}

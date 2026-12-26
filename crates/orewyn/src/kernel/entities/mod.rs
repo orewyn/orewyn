@@ -232,3 +232,5 @@ impl Entities {
             .unwrap_or(0)
     }
 }
+pub(crate) use plugins::event_entity;
+pub(crate) use wounds::Fallen;

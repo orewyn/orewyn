@@ -370,6 +370,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-mob-events"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-mobs"
 version = "0.0.2"
 dependencies = [

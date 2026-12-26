@@ -36,6 +36,7 @@ use super::lightning::LightningStrike;
 use super::loot::LootLoad;
 use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
 use super::message_click::PlayerMessageClick;
+use super::mob::{EntityDamage, EntityDeath};
 use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
@@ -70,6 +71,10 @@ pub enum Raised {
     PlayerInteractEntity(PlayerInteractEntity),
     /// `orewyn:player/damage`.
     PlayerDamage(PlayerDamage),
+    /// `orewyn:world/entity-damage`.
+    EntityDamage(EntityDamage),
+    /// `orewyn:world/entity-death`.
+    EntityDeath(EntityDeath),
     /// A step of digging a block.
     PlayerDig(PlayerDig),
     /// The held item used on a block.

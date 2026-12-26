@@ -1,0 +1,181 @@
+//! The death of a mob and what plugins decide about it (`orewyn:world/entity-death`).
+
+use orewyn_shared::world::game_rules::MOB_DROPS;
+use orewyn_shared::world::physics::Drive;
+use orewyn_shared::world::ticks::TickRandom;
+
+use super::effects::show;
+use crate::kernel::blocks::asked::{decided_experience, tally};
+use crate::kernel::entities::event_entity;
+use crate::kernel::events::chain::{Applied, New};
+use crate::kernel::events::resolve::Resolution;
+use crate::kernel::events::wire::{Body, MobDeathCall};
+use crate::kernel::item_flow::Cause;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
+use crate::model::{Deed, EquipmentSlot};
+
+/// The event of a mob that has no health left.
+pub(super) const MOB_DEATH: &str = "orewyn:world/entity-death";
+/// The entity event of a death.
+const DIES: i8 = 3;
+const SALT: u64 = 0x0064_6965;
+
+/// What a mob leaves behind.
+#[derive(Debug, Default)]
+struct Spoils {
+    drops: Vec<ItemStack>,
+    /// The slots whose gear is among the drops.
+    gear: Vec<EquipmentSlot>,
+    experience: u32,
+}
+
+/// A death that waits for the plugins.
+#[derive(Debug)]
+pub(crate) struct Fallen {
+    id: EntityId,
+    killer: Option<EntityId>,
+    spoils: Spoils,
+}
+
+impl State {
+    /// What the mob leaves when it dies now.
+    fn spoils(&mut self, id: EntityId, killer: Option<EntityId>) -> Spoils {
+        let mut spoils = Spoils::default();
+        let Some(e) = self.entities.all.get(&id) else {
+            return spoils;
+        };
+        let (world, baby) = (e.world.clone(), e.life.is_baby());
+        let credited = e.wounds.credit > 0;
+        if !self.rules_of(&world).bool(MOB_DROPS) {
+            return spoils;
+        }
+        for (slot, stack) in self.gear_drops(id, killer, credited, baby) {
+            spoils.gear.push(slot);
+            spoils.drops.push(stack);
+        }
+        let monster = self.monster_of(id);
+        // Baby animals leave nothing else.
+        if baby && monster.is_none() {
+            return spoils;
+        }
+        spoils.drops.extend(self.mob_loot(&world, id, killer));
+        if credited {
+            let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
+            spoils.experience = monster.map_or_else(
+                || 1 + random.next_below(3),
+                |m| m.experience[usize::from(baby)],
+            );
+        }
+        spoils
+    }
+
+    /// The death of a mob that no plugin watches.
+    pub(super) fn kill_mob(&mut self, id: EntityId, killer: Option<EntityId>) {
+        let spoils = self.spoils(id, killer);
+        self.end_mob(id, killer, spoils);
+    }
+
+    /// The animation of a death starts, the lead comes off and the spoils drop.
+    fn end_mob(&mut self, id: EntityId, killer: Option<EntityId>, spoils: Spoils) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        e.wounds.dead = Some(0);
+        if let Some(body) = &mut e.living {
+            // No inputs, but a flier or a swimmer stays held up as before.
+            body.drive = body.drive.map(|d| Drive {
+                flight: d.flight,
+                ..Drive::default()
+            });
+        }
+        let (world, position) = (e.world.clone(), e.position);
+        let riders = e.riders.clone();
+        let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
+        self.tracking.status(world.clone(), id, DIES);
+        if let Some((killer, kind)) = killer.zip(kind) {
+            self.deed(killer, || Deed::Killed(kind));
+        }
+        self.release(id);
+        // A body is not saved, so nothing may stay on it.
+        for rider in riders {
+            self.entities.get_off(rider);
+        }
+        for slot in spoils.gear {
+            self.set_gear(id, slot, None);
+        }
+        for stack in spoils.drops {
+            self.making(Cause::Loot, |st| st.drop_from_mob(&world, position, stack));
+        }
+        self.award_experience(&world, position, spoils.experience);
+    }
+
+    /// The events of the deaths of mobs of the last tick.
+    pub(crate) fn mob_death_events(&mut self) -> Vec<New> {
+        std::mem::take(&mut self.melee.dying)
+            .into_iter()
+            .filter_map(|(id, killer, kind)| {
+                let e = self.entities.all.get(&id)?;
+                let (world, entity) = (e.world.clone(), event_entity(e)?);
+                let [x, _, z] = e.position;
+                #[expect(clippy::cast_possible_truncation, reason = "a block position")]
+                let (x, z) = (x.floor() as i32, z.floor() as i32);
+                let region = self.parts.region_at(&world, x, z);
+                let data = self.player_settings.combat.as_ref();
+                let kind = data.and_then(|d| d.damage_type(kind));
+                let kind = kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
+                let spoils = self.spoils(id, killer);
+                self.melee.numbered += 1;
+                let seq = self.melee.numbered;
+                let call = MobDeathCall {
+                    entity,
+                    killer: killer
+                        .filter(|k| self.members.contains_key(k))
+                        .map(|k| self.handles.ensure(k)),
+                    kind,
+                    drops: tally(&spoils.drops),
+                    experience: spoils.experience,
+                    seq,
+                };
+                self.melee.fallen.insert(seq, Fallen { id, killer, spoils });
+                Some(New {
+                    event: MOB_DEATH.to_owned(),
+                    world,
+                    region,
+                    body: Body::MobDeath(call),
+                    reply: None,
+                })
+            })
+            .collect()
+    }
+
+    /// The mob dies and leaves what the plugins settled on.
+    pub(crate) fn apply_mob_death(&mut self, call: &MobDeathCall, res: &Resolution) -> Applied {
+        let Some(Fallen { id, killer, spoils }) = self.melee.fallen.remove(&call.seq) else {
+            return Applied::Refused("the mob is gone".to_owned());
+        };
+        let spoils = Spoils {
+            drops: self.decided_drops(&spoils.drops, res),
+            experience: decided_experience(spoils.experience, res),
+            gear: spoils.gear,
+        };
+        self.end_mob(id, killer, spoils);
+        Applied::Ok(Vec::new())
+    }
+
+    /// A cancelled death leaves the mob alive with full health.
+    pub(crate) fn cancel_mob_death(&mut self, call: &MobDeathCall) {
+        let Some(fallen) = self.melee.fallen.remove(&call.seq) else {
+            return;
+        };
+        if let Some(e) = self.entities.all.get_mut(&fallen.id) {
+            e.wounds.health = None;
+        }
+        if let Some(mob) = self.mob_at(fallen.id)
+            && let Some(e) = self.entities.all.get_mut(&fallen.id)
+        {
+            show(e, &mob.living);
+        }
+    }
+}

@@ -41,6 +41,7 @@ impl State {
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Life(call) => self.apply_life(call, res),
             Body::Damage(call) => self.apply_damage(call, res),
+            Body::MobDeath(call) => self.apply_mob_death(call, res),
             Body::Effect(call) => self.apply_effect_change(&core.world, call, res),
             Body::Item(call) => self.apply_item(&core.world, call),
             Body::Build(call) => self.apply_build(&core.world, call, res),

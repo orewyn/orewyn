@@ -245,7 +245,7 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 The surroundings hurt them as they hurt players, by the same code ([ADR i1234](../adr/i1234-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
-Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, no plugin hears of the damage, and no kill is counted.
+Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR i1365](../adr/i1365-plugins-hear-the-damage-of-mobs.md)).
 
 ### Potions and effects
 

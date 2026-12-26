@@ -14,6 +14,7 @@ use health::connection;
 use screen::screen;
 use target::target_to_wit;
 
+use super::entity_to_wit;
 use super::events::handle_to_wit;
 use crate::kernel::events::wire::{
     BlockChange, ClientEvent, DamageCall, LightningCall, LightningCause, PortalKind, PortalTravel,
@@ -21,6 +22,7 @@ use crate::kernel::events::wire::{
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
+use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 
 fn hand(h: Hand) -> pe::Hand {
     match h {
@@ -193,7 +195,19 @@ pub(super) fn lightning_to_wit(call: &LightningCall) -> pe::LightningStrike {
     }
 }
 
-pub(super) fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
+/// A hit on a player, or on a mob.
+pub(super) fn hit_to_wit(call: DamageCall) -> wit::Body {
+    let hit = damage_to_wit(&call);
+    match call.mob {
+        Some(mob) => wit::Body::EntityDamage(wit::EntityDamageRequest {
+            entity: entity_to_wit(mob),
+            hit,
+        }),
+        None => wit::Body::Damage(hit),
+    }
+}
+
+fn damage_to_wit(call: &DamageCall) -> pe::DamageRequest {
     pe::DamageRequest {
         player: handle_to_wit(call.player),
         attacker: call.attacker.map(handle_to_wit),

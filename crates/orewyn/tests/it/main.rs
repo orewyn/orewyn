@@ -138,6 +138,7 @@ mod metrics;
 mod mobs;
 mod mobs_anger;
 mod mobs_breeding;
+mod mobs_events;
 mod mobs_fish;
 mod mobs_graze;
 mod mobs_hives;

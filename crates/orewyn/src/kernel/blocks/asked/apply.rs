@@ -122,7 +122,7 @@ impl State {
 
     /// The stacks of the `drops` field: an element that the loot gave keeps its stacks with
     /// their components, one that a plugin added becomes plain stacks.
-    fn decided_drops(&self, loot: &[ItemStack], res: &Resolution) -> Vec<ItemStack> {
+    pub(crate) fn decided_drops(&self, loot: &[ItemStack], res: &Resolution) -> Vec<ItemStack> {
         // Without a decision the loot stands. A set that the decisions emptied has no
         // field, only its winners.
         if !res.winners.contains_key("drops") {
@@ -178,7 +178,7 @@ impl State {
 }
 
 /// The `experience` field: what the block gives, unless a plugin decided otherwise.
-fn decided_experience(gives: u32, res: &Resolution) -> u32 {
+pub(crate) fn decided_experience(gives: u32, res: &Resolution) -> u32 {
     if !res.winners.contains_key("experience") {
         return gives;
     }

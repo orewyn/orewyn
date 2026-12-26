@@ -1,5 +1,4 @@
-//! What crosses the plugin boundary for events, in neutral types. The
-//! plugin host maps them to the WIT records of `orewyn:plugin`.
+//! The events at the plugin boundary, in neutral types; the host maps them to `orewyn:plugin`.
 
 mod block_change;
 
@@ -16,7 +15,7 @@ pub use super::change_call::{Change, ChangeCall, ModeCause, Teleport, TeleportCa
 pub use super::command_call::{
     CommandCall, CommandEntity, CommandProfile, CommandValue, ConsoleCommand,
 };
-pub use super::damage_call::DamageCall;
+pub use super::damage_call::{DamageCall, EventEntity, MobDeathCall};
 pub use super::effect_call::EffectCall;
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::life_call::LifeCall;
@@ -150,8 +149,7 @@ pub struct ClientEvent {
     pub arrival: Option<u32>,
     /// What it did.
     pub action: ClientAction,
-    /// For `orewyn:player/command`: the declaration of a plugin that the line
-    /// matched; `None` for a built-in command and for other events.
+    /// The declaration that the line of an `orewyn:player/command` matched, unless built in.
     pub command: Option<CommandCall>,
     /// For `orewyn:player/attack` and `interact-entity`: what is hit or used.
     pub target: Option<HitTarget>,
@@ -186,6 +184,8 @@ pub enum Body {
     Build(BuildCall),
     /// A player about to be hurt.
     Damage(DamageCall),
+    /// A mob with no health.
+    MobDeath(MobDeathCall),
     /// A player about to get or lose a status effect.
     Effect(EffectCall),
     /// A player about to die or respawn.

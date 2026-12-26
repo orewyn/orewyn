@@ -19,6 +19,7 @@ impl State {
             self.life_events(),
             self.change_events(),
             self.damage_events(),
+            self.mob_death_events(),
             self.effect_events(),
             self.action_events(),
             self.exertion_events(),

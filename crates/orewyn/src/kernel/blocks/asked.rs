@@ -5,7 +5,9 @@
 //! applied, so a cancel has nothing to undo but what the client did on its own.
 
 mod apply;
+pub(crate) use apply::decided_experience;
 mod hold;
+pub(crate) use hold::tally;
 mod using;
 
 use std::collections::BTreeMap;

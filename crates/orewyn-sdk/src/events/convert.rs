@@ -156,6 +156,8 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Wake(r) => super::rest::wake(r),
         t::Body::RespawnPoint(r) => super::rest::respawn_point(r),
         t::Body::Damage(d) => super::damage::damage(d),
+        t::Body::EntityDamage(r) => super::mob::damage(r),
+        t::Body::EntityDeath(r) => super::mob::death(r),
         t::Body::DropItem(r) => super::item::drop_item(r),
         t::Body::PickupItem(r) => super::item::pickup_item(r),
         t::Body::EffectChange(r) => super::effect::change(r),

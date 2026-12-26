@@ -151,28 +151,28 @@ impl FieldDef {
 /// Defines one method of a decision builder. The field table of the event
 /// is checked against it in debug builds.
 macro_rules! decide_fn {
-    ($(#[$m:meta])* $name:ident, $fields:ident, $field:literal, value $kind:ident($arg:ty) => $wrap:expr) => {
+    ($(#[$m:meta])* $name:ident, $fields:expr, $field:literal, value $kind:ident($arg:ty) => $wrap:expr) => {
         $(#[$m])*
         #[must_use]
         pub fn $name(self, v: $arg) -> Self {
             self.add_op($fields, $field, $crate::events::Op::$kind(($wrap)(v)))
         }
     };
-    ($(#[$m:meta])* $name:ident, $fields:ident, $field:literal, into $kind:ident($arg:ty) => $variant:path) => {
+    ($(#[$m:meta])* $name:ident, $fields:expr, $field:literal, into $kind:ident($arg:ty) => $variant:path) => {
         $(#[$m])*
         #[must_use]
         pub fn $name(self, v: $arg) -> Self {
             self.add_op($fields, $field, $crate::events::Op::$kind($variant(v.into())))
         }
     };
-    ($(#[$m:meta])* $name:ident, $fields:ident, $field:literal, $kind:ident($arg:ty)) => {
+    ($(#[$m:meta])* $name:ident, $fields:expr, $field:literal, $kind:ident($arg:ty)) => {
         $(#[$m])*
         #[must_use]
         pub fn $name(self, v: $arg) -> Self {
             self.add_op($fields, $field, $crate::events::Op::$kind(v))
         }
     };
-    ($(#[$m:meta])* $name:ident, $fields:ident, $field:literal, $kind:ident) => {
+    ($(#[$m:meta])* $name:ident, $fields:expr, $field:literal, $kind:ident) => {
         $(#[$m])*
         #[must_use]
         pub fn $name(self) -> Self {
@@ -193,6 +193,13 @@ impl<E> super::Decisions<E> {
         self.push(field, op)
     }
 }
+
+/// A blow that is about to land, on a player or on a mob. One set of methods serves both,
+/// so that `Decisions::new()` takes its event from the handler's signature.
+pub trait Hit: Cancellable {}
+
+/// Something that leaves drops and experience: a broken block or a dead mob.
+pub trait Leaves: Cancellable {}
 
 /// An event that a plugin can cancel. One pair of methods serves every such
 /// event, so that `Decisions::new().cancel()` takes its event from the

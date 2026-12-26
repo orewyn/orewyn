@@ -5,7 +5,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
+use super::decisions::{Cancellable, FieldDef, Kind, Leaves, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Value};
 use crate::blocks::BlockState;
 use crate::handles::PlayerHandle;
@@ -122,20 +122,24 @@ macro_rules! build_event {
     };
 }
 
+pub(super) use build_event;
+
 build_event!(PlayerBreakBlock, "orewyn:player/break-block", BREAK_FIELDS);
 build_event!(PlayerPlaceBlock, "orewyn:player/place-block", PLACE_FIELDS);
 
-impl Decisions<PlayerBreakBlock> {
+impl Leaves for PlayerBreakBlock {}
+
+impl<E: Leaves> Decisions<E> {
     decide_fn!(
-        /// Drops these items too. An item that the block drops already is one entry with the
+        /// Drops these items too. An item that is dropped already is one entry with the
         /// event's count, so add a different count, or remove that entry first.
-        add_drop, BREAK_FIELDS, "drops", value Add(BlockDrop) => |d| Value::Str(element(&d)));
+        add_drop, E::FIELDS, "drops", value Add(BlockDrop) => |d| Value::Str(element(&d)));
     decide_fn!(
         /// Does not drop one of the event's entries, given as the event has it.
-        remove_drop, BREAK_FIELDS, "drops", value Remove(BlockDrop) => |d| Value::Str(element(&d)));
+        remove_drop, E::FIELDS, "drops", value Remove(BlockDrop) => |d| Value::Str(element(&d)));
     decide_fn!(
-        /// Makes the blocks drop this many experience points.
-        set_experience, BREAK_FIELDS, "experience", value Set(u32) => |p| Value::Int(i64::from(p)));
+        /// Leaves this many experience points.
+        set_experience, E::FIELDS, "experience", value Set(u32) => |p| Value::Int(i64::from(p)));
 }
 
 pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {

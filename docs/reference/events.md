@@ -588,6 +588,31 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/entity-damage`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `absorption` | int | value | override, set, modify | open: the field keeps its default |
+| `armor` | int | value | override, set, modify | open: the field keeps its default |
+| `armor-effectiveness` | int | value | override, set, modify | open: the field keeps its default |
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `damage` | int | value | override, set, modify | open: the field keeps its default |
+| `protection` | int | value | override, set, modify | open: the field keeps its default |
+| `resistance` | int | value | override, set, modify | open: the field keeps its default |
+| `toughness` | int | value | override, set, modify | open: the field keeps its default |
+
+## `orewyn:world/entity-death`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `drops` | string | set-ops | add, remove | open: the field keeps its default |
+| `experience` | int | value | override, set, modify | open: the field keeps its default |
+
 ## `orewyn:world/entity-removed`
 
 Raised with a world: yes.
