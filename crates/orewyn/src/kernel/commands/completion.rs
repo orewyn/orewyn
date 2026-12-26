@@ -118,6 +118,7 @@ impl State {
     pub(crate) fn answered(&mut self, op: Op) {
         match op {
             Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
+            Op::CommandResult(console, value) => self.console_result(console, value),
             Op::Suggest {
                 plugin,
                 ticket,

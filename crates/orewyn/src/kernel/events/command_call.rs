@@ -9,6 +9,41 @@ pub struct CommandCall {
     pub pattern: String,
     /// One value for each argument of the declaration, in its order.
     pub args: Vec<CommandValue>,
+    /// Who runs it, as whom and where.
+    pub source: CommandSource,
+}
+
+/// Who runs a command, as whom and where.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandSource {
+    /// The player who sent the line.
+    pub sender: Option<Handle>,
+    /// What `@s` means.
+    pub executor: Option<CommandEntity>,
+    /// The ID of the world.
+    pub world: String,
+    /// The point that `~` counts from, at the feet.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// The operator level.
+    pub level: u8,
+    /// Who hears what the command says.
+    pub heard: Heard,
+}
+
+// Positions and rotations are finite, never `NaN`.
+impl Eq for CommandSource {}
+
+/// How much of what a command says is heard. Each hears less than the one before.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Heard {
+    /// Everything.
+    All,
+    /// Not why it failed: `execute` runs it for each of several.
+    NoFailures,
+    /// A sign or a function runs it.
+    Nothing,
 }
 
 /// The value of an argument of a command.

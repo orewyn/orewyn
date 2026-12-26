@@ -123,6 +123,36 @@ impl Commands {
         Ok("never heard from a sign")
     }
 
+    /// Says who runs it and where.
+    #[orewyn::command("whoami")]
+    fn whoami(&mut self, _ctx: &mut Ctx, cmd: &Command) -> String {
+        let executor = cmd.executor().map_or("nothing", |e| e.kind.as_str());
+        let [x, y, z] = cmd.position();
+        format!("{executor} at {x:.1} {y:.1} {z:.1} in {}", cmd.world())
+    }
+
+    /// Puts stone at a point.
+    #[orewyn::command("mark <at:position>")]
+    fn mark(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
+        let world = ctx.world(cmd.world())?;
+        let stone = ctx.block_state("minecraft:stone")?;
+        // Positive in every test, so a cast is the block.
+        let pos = at.map(|v| v as i32);
+        ctx.set_blocks(world, &[(pos, stone)], false)
+    }
+
+    /// Gives its argument as its result.
+    #[orewyn::command("score <value:int>")]
+    fn score(&mut self, ctx: &mut Ctx, cmd: &Command, value: i32) -> String {
+        cmd.set_result(ctx, value);
+        format!("scored {value}")
+    }
+
+    #[orewyn::command("fail")]
+    fn fail(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> Result<(), &'static str> {
+        Err("it failed")
+    }
+
     /// Says each `custom` click.
     #[orewyn::react("orewyn:player/custom-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerCustomClick>) {

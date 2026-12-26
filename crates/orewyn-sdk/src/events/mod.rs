@@ -92,7 +92,9 @@ pub use change::{
     TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
-pub use command::{COMMAND_FIELDS, PlayerCommand, PlayerCommandSuggest};
+pub use command::{
+    COMMAND_FIELDS, CommandCall, CommandHeard, CommandSource, PlayerCommand, PlayerCommandSuggest,
+};
 pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };

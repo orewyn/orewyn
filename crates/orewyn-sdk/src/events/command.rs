@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};
-use crate::cmd::Arg;
+use crate::cmd::{Arg, Entity};
 use crate::handles::PlayerHandle;
 
 /// `orewyn:player/command`: a player typed a command that exists and that the
@@ -13,9 +13,10 @@ use crate::handles::PlayerHandle;
 /// event: write a `#[orewyn::command]` method (see [`crate::cmd`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerCommand {
-    /// Who typed it; `None` for standard input and RCON.
+    /// Who typed it; `None` for standard input, RCON and functions that run by themselves.
     pub player: Option<PlayerHandle>,
-    /// For standard input and RCON: what `answer_console` takes.
+    /// What `answer_console` takes, for a command that no player's line raised: from
+    /// standard input or RCON, or run by a function or `execute`.
     pub console: Option<u32>,
     /// Orders this against other client events; 0 for the console.
     pub seq: u64,
@@ -53,6 +54,39 @@ pub struct CommandCall {
     pub pattern: String,
     /// One value for each argument of the declaration.
     pub args: Vec<Arg>,
+    /// Who runs it, as whom and where.
+    pub source: CommandSource,
+}
+
+/// Who runs a command, as whom and where. `execute` and functions change it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommandSource {
+    /// The player who sent the line; `None` for standard input, RCON and functions that
+    /// run by themselves.
+    pub sender: Option<PlayerHandle>,
+    /// What `@s` means; `None` for nothing.
+    pub executor: Option<Entity>,
+    /// The ID of the world.
+    pub world: String,
+    /// The point that `~` counts from, at the feet.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+    /// The operator level, 0 to 4.
+    pub level: u8,
+    /// Who hears what the command says.
+    pub heard: CommandHeard,
+}
+
+/// Who hears what a command says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommandHeard {
+    /// Everything.
+    All,
+    /// Not why it failed: `execute` runs it for one of several.
+    NoFailures,
+    /// Nothing: a function or a sign runs it.
+    Nothing,
 }
 
 /// The fields of `orewyn:player/command`.
