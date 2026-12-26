@@ -26,6 +26,15 @@ impl EnchantingTable for Book {
         })
     }
 
+    fn number(&self, enchantment: &str) -> Option<i32> {
+        self.with(|state| {
+            let at = state.tables.data.enchantments.index(enchantment);
+            Ok(at.and_then(|at| i32::try_from(at).ok()))
+        })
+        .ok()
+        .flatten()
+    }
+
     fn gives_power(&self, block: &str) -> bool {
         self.tagged("minecraft:enchantment_power_provider", block)
     }

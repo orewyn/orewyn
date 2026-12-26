@@ -96,6 +96,17 @@ mod calls {
             Ok(write::answer_console(console, &text.to_wire())?)
         }
 
+        /// Gives a command its result, with the number of
+        /// [`crate::events::PlayerCommand::console`]; 0 means that it failed. A command
+        /// method does this through [`crate::cmd::Command::set_result`].
+        ///
+        /// # Errors
+        ///
+        /// When the plugin has no grant.
+        pub fn command_result(&mut self, console: u32, value: i32) -> Result<(), Error> {
+            Ok(write::command_result(console, value)?)
+        }
+
         /// Completes what a player types, for [`crate::events::PlayerCommandSuggest`].
         /// `#[orewyn::suggests]` calls this with what its method returns.
         ///

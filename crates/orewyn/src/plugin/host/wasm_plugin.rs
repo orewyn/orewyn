@@ -26,32 +26,8 @@ impl PluginInstance for WasmPlugin {
         }
     }
 
-    fn block_hook(
-        &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
-        hook: crate::plugin::BlockHook,
-        seed: u64,
-        starts: &[u64],
-    ) -> Result<(), PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.block_hook(level, hook, seed, starts),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
-    }
-
-    fn block_use(
-        &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
-        seed: u64,
-        at: u64,
-        player: crate::plugin::contracts::Handle,
-        face: u8,
-        item: &str,
-    ) -> Result<bool, PluginFault> {
-        match self.cell.lock() {
-            Ok(mut c) => c.block_use(level, seed, at, player, face, item),
-            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        }
+    fn claimed(&mut self) -> Option<&mut dyn crate::kernel::ClaimedBlocks> {
+        Some(self)
     }
 
     fn take_traps(&mut self) -> u32 {
@@ -158,6 +134,49 @@ impl PluginInstance for WasmPlugin {
     fn disabled(&mut self) {
         if let Ok(c) = self.cell.lock() {
             c.spares.close();
+        }
+    }
+}
+
+impl crate::kernel::ClaimedBlocks for WasmPlugin {
+    fn block_hook(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        starts: &[u64],
+    ) -> Result<(), PluginFault> {
+        match self.cell.lock() {
+            Ok(mut c) => c.block_hook(level, hook, seed, starts),
+            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
+        }
+    }
+
+    fn block_use(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        seed: u64,
+        at: u64,
+        player: crate::plugin::contracts::Handle,
+        face: u8,
+        item: &str,
+    ) -> Result<bool, PluginFault> {
+        match self.cell.lock() {
+            Ok(mut c) => c.block_use(level, seed, at, player, face, item),
+            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
+        }
+    }
+
+    fn station(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        seed: u64,
+        at: u64,
+        question: &crate::kernel::Question,
+    ) -> Result<crate::kernel::Answer, PluginFault> {
+        match self.cell.lock() {
+            Ok(mut c) => c.station(level, seed, at, question),
+            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
     }
 }

@@ -22,9 +22,10 @@ impl Known {
         let mut attributes: BTreeSet<String> = ["on", "react", "on_world", "interact"]
             .map(String::from)
             .into();
-        let plain = handlers.split("PLAIN").nth(1).unwrap_or_default();
-        let plain = plain.split("];").next().unwrap_or_default();
-        attributes.extend(quoted(plain));
+        for list in ["const PLAIN", "const BLOCKS"] {
+            let names = handlers.split(list).nth(1).unwrap_or_default();
+            attributes.extend(quoted(names.split("];").next().unwrap_or_default()));
+        }
         let lib = read("crates/orewyn-macros/src/lib.rs");
         for pair in lib.split("pub fn ").skip(1) {
             attributes.extend(pair.split('(').next().map(String::from));

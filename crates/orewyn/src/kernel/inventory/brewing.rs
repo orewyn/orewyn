@@ -6,8 +6,10 @@ use std::collections::BTreeMap;
 use crate::kernel::store::EntityId;
 use crate::model::item::{BrewingTimes, ContainerData, ItemStack, Timers};
 use crate::model::{Deed, SoundCategory};
+use crate::plugin::BlockHook;
 use orewyn_shared::world::behaviour::Pos;
 
+use super::claimed::{Brew, RETRY_TICKS};
 use super::container::Kind;
 use super::layout::Open;
 use crate::kernel::tick::State;
@@ -29,6 +31,10 @@ pub(crate) struct Stand {
     times: BrewingTimes,
     /// The item that the running brew was started with.
     brews: Option<i32>,
+    /// What a plugin answered for the bottles and ingredient that it was asked about.
+    asked: Option<([Option<ItemStack>; BOTTLES + 1], Option<Brew>)>,
+    /// The tick at which a plugin whose call failed is asked again.
+    retry: u64,
 }
 
 impl Stand {
@@ -117,7 +123,9 @@ impl State {
         }
         let key = (world.to_owned(), pos);
         // A brew keeps the ingredient that it began with; a loaded one, the one it has.
-        let brews = match self.inventories.stands.active.get(&key) {
+        let old = self.inventories.stands.active.get(&key);
+        let asked = old.and_then(|s| s.asked.clone());
+        let brews = match old {
             Some(old) => old.brews,
             None => slots[INGREDIENT].as_ref().map(|s| s.kind.id),
         };
@@ -125,6 +133,8 @@ impl State {
             slots,
             times: data.brewing,
             brews,
+            asked,
+            retry: 0,
         };
         self.write_container(world, pos, Kind::Brewing, &stand.data());
         self.inventories.stands.active.insert(key, stand);
@@ -135,10 +145,12 @@ impl State {
         let keys: Vec<(String, Pos)> = self.inventories.stands.active.keys().cloned().collect();
         for key in keys {
             let (world, pos) = (&key.0, key.1);
-            let kind = self.container_at(world, pos).map(|c| c.0);
             let Some(mut stand) = self.inventories.stands.active.remove(&key) else {
                 continue;
             };
+            // Before the block is looked at: a plugin that is asked may change it.
+            let claimed = self.brewing(world, pos, &mut stand);
+            let kind = self.container_at(world, pos).map(|c| c.0);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
             let written = self
@@ -148,7 +160,9 @@ impl State {
             if !written || kind != Some(Kind::Brewing) {
                 continue;
             }
-            let done = step::step(&mut stand, &self.inventories.data);
+            let data = &self.inventories.data;
+            let (made, time) = claimed.unwrap_or_else(|| step::recipes(&stand, data));
+            let done = step::step(&mut stand, data, made, time);
             // A new fuel or a new brew is kept at once; the countdown now and then.
             if done.changed || self.tick.is_multiple_of(WRITE_EVERY) {
                 self.write_container(world, pos, Kind::Brewing, &stand.data());
@@ -167,10 +181,28 @@ impl State {
             self.set_flags(world, pos, &flags);
             // After a change, the next tick may have more to do, such as a new brew with
             // the ingredient that was swapped in.
-            if stand.times.brew_time > 0 || done.changed {
+            if stand.times.brew_time > 0 || done.changed || stand.retry > self.tick {
                 self.inventories.stands.active.insert(key.clone(), stand);
             }
             self.show_viewers(world, pos, None);
         }
+    }
+
+    /// What the plugin that claims the stand at `pos` answers for its slots, or `None` for a
+    /// stand that brews by the recipes.
+    fn brewing(&mut self, world: &str, pos: Pos, stand: &mut Stand) -> Option<Brew> {
+        let owner = self.station(world, pos, BlockHook::Brew)?;
+        let slots = std::array::from_fn(|i| stand.slots[i].clone());
+        if !stand.asked.as_ref().is_some_and(|a| a.0 == slots) && stand.retry <= self.tick {
+            match self.claimed_brew(world, pos, owner, &slots) {
+                Ok(answer) => stand.asked = Some((slots, answer)),
+                // Without an ingredient there is nothing to ask again.
+                Err(_) if slots[INGREDIENT].is_some() => stand.retry = self.tick + RETRY_TICKS,
+                Err(_) => {}
+            }
+        }
+        // An answer of nothing still keeps the recipes out of a claimed stand.
+        let answer = stand.asked.as_ref().and_then(|a| a.1.clone());
+        Some(answer.unwrap_or_default())
     }
 }

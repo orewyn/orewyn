@@ -15,7 +15,7 @@ pub(crate) use super::build_call::drop_element;
 pub use super::build_call::{BuildAct, BuildCall};
 pub use super::change_call::{Change, ChangeCall, ModeCause, Teleport, TeleportCause};
 pub use super::command_call::{
-    CommandCall, CommandEntity, CommandProfile, CommandValue, ConsoleCommand,
+    CommandCall, CommandEntity, CommandProfile, CommandSource, CommandValue, ConsoleCommand, Heard,
 };
 pub use super::damage_call::{DamageCall, EventEntity, MobDeathCall};
 pub use super::effect_call::EffectCall;

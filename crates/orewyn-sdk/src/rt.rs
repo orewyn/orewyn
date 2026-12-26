@@ -23,6 +23,8 @@ mod messages;
 mod queries;
 #[cfg(orewyn_stateful)]
 pub mod saved;
+#[cfg(orewyn_blocks)]
+pub mod station;
 
 pub use instance::Instance;
 

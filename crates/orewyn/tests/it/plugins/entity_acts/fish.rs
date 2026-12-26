@@ -90,3 +90,16 @@ async fn a_plugin_changes_the_catch_and_its_experience() {
         .await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_watched_reel_still_brings_experience() {
+    let (instance, mut ann, _bob, _dir) = pool("test:entity-acts-see").await;
+    use_rod(&mut ann, EAST, 1).await;
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let bite = until(&mut ann.client, read, splashed).await;
+    assert!(splashed(&bite), "{bite:?}");
+    use_rod(&mut ann, EAST, 2).await;
+    ann.until(|a| a.experience.is_some_and(|(_, t)| t > 0))
+        .await;
+    instance.shutdown().await;
+}

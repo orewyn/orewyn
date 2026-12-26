@@ -68,10 +68,11 @@ async fn a_plugin_hears_what_is_hit_and_used() {
         (plugin, "interaction \"test:hits\" 1"),
         (npc, "player \"test:hits\" 2"),
     ] {
-        ann.attack(id).await.unwrap();
-        assert_eq!(said(&mut ann).await, [format!("attack {name}")]);
+        // The use comes first: a hit breaks an empty frame.
         ann.use_entity(id, InteractionHand::OffHand).await.unwrap();
         assert_eq!(said(&mut ann).await, [format!("use Off {name}")]);
+        ann.attack(id).await.unwrap();
+        assert_eq!(said(&mut ann).await, [format!("attack {name}")]);
     }
     instance.shutdown().await;
 }

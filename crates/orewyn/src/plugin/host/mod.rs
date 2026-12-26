@@ -89,6 +89,7 @@ mod setup;
 mod shared;
 mod spares;
 mod start;
+mod station_call;
 mod telemetry;
 mod typed;
 mod val;

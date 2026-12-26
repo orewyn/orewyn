@@ -43,6 +43,10 @@ impl State {
     }
 
     fn return_run_nested(&mut self, by: &Source, command: &str) {
+        let by = &Source {
+            nested: true,
+            ..by.clone()
+        };
         // A `return run` inside one already answers where the outer one does.
         let returning = self
             .functions
@@ -64,7 +68,7 @@ impl State {
         let before = runner.added.len();
         runner.inherit = Some((then, name, call));
         self.functions.outcome = None;
-        if self.parse_inner(by, command).is_ok() {
+        if self.parse_command(by, command).is_ok() {
             let _ = self.run_part(by, command);
         } else {
             self.functions.outcome = Some(0);

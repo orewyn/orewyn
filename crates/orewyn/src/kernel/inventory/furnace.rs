@@ -3,7 +3,7 @@
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
 
-use crate::model::item::{ContainerData, CookingKind, FurnaceTimes, ItemStack};
+use crate::model::item::{ContainerData, Cooking, CookingKind, FurnaceTimes, ItemStack};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::container::Kind;
@@ -24,6 +24,10 @@ pub(crate) struct Active {
     slots: [Option<ItemStack>; 3],
     times: FurnaceTimes,
     used: BTreeMap<String, u32>,
+    /// What a plugin answered for the input that it was asked about.
+    asked: Option<(ItemStack, Option<Cooking>)>,
+    /// The tick at which a plugin whose call failed is asked again.
+    retry: u64,
 }
 
 impl Active {
@@ -104,11 +108,16 @@ impl State {
         let idle = times.lit == 0 && (slots[INPUT].is_none() || slots[FUEL].is_none());
         let key = (world.to_owned(), pos);
         let used = data.recipes_used.clone();
+        // The answer goes with the input, which `cooking` compares.
+        let old = self.inventories.furnaces.active.get(&key);
+        let asked = old.and_then(|f| f.asked.clone());
         let data = Active {
             kind,
             slots,
             times,
             used,
+            asked,
+            retry: 0,
         };
         self.write_container(world, pos, Kind::Furnace(kind), &data.data());
         if idle && times.cooked == 0 {
@@ -123,7 +132,6 @@ impl State {
         self.tick_campfires();
         let keys: Vec<(String, Pos)> = self.inventories.furnaces.active.keys().cloned().collect();
         for (world, pos) in keys {
-            let there = self.container_at(&world, pos).map(|c| c.0);
             let Some(mut furnace) = self
                 .inventories
                 .furnaces
@@ -132,6 +140,9 @@ impl State {
             else {
                 continue;
             };
+            // Before the block is looked at: a plugin that is asked may change it.
+            let recipe = self.cooking(&world, pos, &mut furnace);
+            let there = self.container_at(&world, pos).map(|c| c.0);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
             let written = self
@@ -143,12 +154,13 @@ impl State {
             }
             let burned = furnace.times.lit > 0;
             let had = self.flowing().then(|| furnace.slots.clone());
-            let changed = self.burn(&mut furnace);
+            let changed = self.burn(&mut furnace, recipe.as_ref());
             if let Some(had) = had {
                 self.smelted(&world, pos, &had, &furnace.slots);
             }
             let lit = furnace.times.lit > 0;
-            let done = !lit && furnace.times.cooked == 0;
+            let waits = furnace.retry > self.tick;
+            let done = !lit && furnace.times.cooked == 0 && !waits;
             let kind = Kind::Furnace(furnace.kind);
             if changed || done || burned != lit || self.tick.is_multiple_of(WRITE_EVERY) {
                 self.write_container(&world, pos, kind, &furnace.data());

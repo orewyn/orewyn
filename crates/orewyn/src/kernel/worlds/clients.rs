@@ -195,6 +195,15 @@ impl Worlds {
         self.push(by, Op::ConsoleAnswer { console, text })
     }
 
+    /// Gives the plugin command `console` its result.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub fn command_result(&self, by: &Sender<'_>, console: u32, value: i32) -> Result<(), String> {
+        self.push(by, Op::CommandResult(console, value))
+    }
+
     /// Completes what a player types, with the words that a plugin has, one a line.
     ///
     /// # Errors

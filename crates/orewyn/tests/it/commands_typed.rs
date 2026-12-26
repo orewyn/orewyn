@@ -13,6 +13,8 @@ use common::lists::{Lists, may, run};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
 
+mod nested;
+
 #[tokio::test]
 async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
     let lists = Lists::new("typed");

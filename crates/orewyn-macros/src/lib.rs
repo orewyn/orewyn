@@ -5,7 +5,7 @@
 //! - `#[orewyn::plugin]` on a struct makes it a plugin of `orewyn.toml`.
 //! - `#[orewyn::handlers]` on an impl block finds the handler methods
 //!   (`#[orewyn::on("event")]`, `#[orewyn::react("event")]`,
-//!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::timer]`, `#[orewyn::random_tick]` and the other block hooks (`#[orewyn::scheduled_tick]`, `#[orewyn::neighbour_changed]`, `#[orewyn::shape_changed]`, `#[orewyn::entity_inside]`, `#[orewyn::placed]`, `#[orewyn::removed]`, `#[orewyn::block_event]`, `#[orewyn::use_block]`), `#[orewyn::database]`,
+//!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::timer]`, `#[orewyn::random_tick]` and the other block hooks (`#[orewyn::scheduled_tick]`, `#[orewyn::neighbour_changed]`, `#[orewyn::shape_changed]`, `#[orewyn::entity_inside]`, `#[orewyn::placed]`, `#[orewyn::removed]`, `#[orewyn::block_event]`, `#[orewyn::use_block]`), the station hooks `#[orewyn::smelt]`, `#[orewyn::brew]` and `#[orewyn::enchant_offers]`, `#[orewyn::database]`,
 //!   `#[orewyn::located]`, `#[orewyn::pathed]`, `#[orewyn::sensed]`, `#[orewyn::rendered]`, `#[orewyn::job]`, `#[orewyn::job_done]`, `#[orewyn::cluster_done]`, `#[orewyn::profiled]`, `#[orewyn::settings_changed]`, `#[orewyn::http]`, `#[orewyn::http_reply]`, `#[orewyn::fetched]`,
 //!   `#[orewyn::start]` and the hooks `#[orewyn::save]`, `#[orewyn::restore]`) and the commands (`#[orewyn::command("name <arg:kind>")]`).
 //! - `#[orewyn::provides("vendor:pkg/iface@1.0")]` on an impl block exports a contract.

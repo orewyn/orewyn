@@ -219,6 +219,14 @@ A plugin with `host:http/send` sends HTTP requests ([ADR i0528](../adr/i0528-plu
 - **test**: a replay holds each answer and sends nothing.
 - **review**: a URL can carry a secret, so no log line or error holds it. A recording holds the answers, without `set-cookie`.
 
+### Station blocks of plugins
+
+Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR i1534](../adr/i1534-plugins-run-station-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
+- **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
+- **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR i0515](../adr/i0515-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):
@@ -383,3 +391,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | `host:blocks/read.section`, a new host import | It needs `host:blocks/read` and a live world handle; the arguments are five numbers, any value of which gives an answer of at most 16 KiB and no panic, as a section outside the loaded chunks or the height of the world has no states; it loads and generates nothing; no queue, listener, file reader or config key; nothing is logged ([ADR i1590](../adr/i1590-a-plugin-reads-a-section-in-one-call.md)). |
 | 2026-12-25 | `orewyn:world-gen/structures`, `host:old-chunks/read` and the entities of a generated chunk | The answers of a generator are read by bounded readers that return an error on bad bytes (`codec/search.rs`); entities are read by the reader of saved chunks, and one that cannot be read stays data; `host:old-chunks/read` needs its permission, takes a live world handle and reads only that world's storage, one chunk a call; calls have the plugin's deadlines; no listener, queue or config key. |
 | 2026-12-26 | `host:clients/read.riding`, a new host import; the events `orewyn:player/mount`, `dismount` and `vehicle-move` | The import takes only a player handle and needs `host:clients/read`. A move of a vehicle joins the same bounded action queue as a move of a player, one that holds no finite number is dropped at the edge, and only the rider who steers raises the event. The instance checks an accepted move as before. A cancel holds the driver's moves until the client is back, so it can only take away. Nothing is computed for events that no plugin subscribes to |
+| 2026-12-26 | Plugin commands run by `execute` and functions, and `command-result` of `host:display/write`, a new host import | A plugin command there needs the level of the source (a function runs at level 2 or its caller's), so a data pack file, which only an admin writes, can now call a plugin. Each call counts against `max_command_forks` or `max_command_sequence_length` and has the call deadline. `command-result` carries one number and names only a command that waits, so a wrong number is ignored; a result is at most one queued change a call; no decoder, key, queue or listener; nothing is logged ([ADR i1543](../adr/i1543-plugin-commands-run-where-they-stand.md)). |

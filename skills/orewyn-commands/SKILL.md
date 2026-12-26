@@ -85,12 +85,14 @@ The client completes choices, players, items and blocks by itself. For words tha
 
 - The description is the first doc comment line, or `description = "..."`.
 - `level = 0..4` or `permission = "vendor:name"` from `[plugin.named-permissions]`, not both. Admins change levels with `[commands.permissions]`. A click that runs a command (text, button, book) needs no permission; the client asks an operator first only when the command needs a level, so a command everyone may run that costs the player something asks for itself.
-- The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` is the player who typed it, or `None` for standard input and RCON, which run every command unless it says `needs_player`. A method that uses its sender says `needs_player` and reads `cmd.player()?`.
+- The return is `()`, `Text`, `String`, `&str` or a `Result` of one; an `Err` shows in red. `cmd.reply(ctx, ...)` sends more. `cmd.sender` is the player who sent the line, or `None` for standard input and RCON, which run every command unless it says `needs_player`. A method that acts on a player says `needs_player` and reads `cmd.player()?`, the player that `@s` means, which `execute as` changes.
+- `/execute` and functions run plugin commands. `cmd.executor()`, `cmd.world()`, `cmd.position()`, `cmd.rotation()` and `cmd.level()` say as whom and where; act there, not where the sender stands. In a function the command says nothing.
+- Its result, which `return run` reads, is 1, or 0 for an `Err`; `cmd.set_result(ctx, n)` gives a count. Needs `host:display/write`.
 - A click on a sign runs commands too, at operator level 2, with `~` at the middle of the sign and `cmd.sign` set. `cmd.reply` and the return value then say nothing; check `cmd.sign` before you message the sender another way.
 
 ## Limits
 
-A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. `/execute` cannot run a plugin command. RCON shows only what the command says while it runs. An item takes no components, and no argument is a rotation.
+A name may not be a built-in command (such as `transfer` or `kick`) or another plugin's. RCON shows only what the command says while it runs. An item takes no components, and no argument is a rotation.
 
 ## Does not cover
 

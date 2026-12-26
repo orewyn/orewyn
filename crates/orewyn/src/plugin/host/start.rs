@@ -21,13 +21,38 @@ mod provide;
 pub(crate) use provide::Provider;
 use provide::provide_all;
 
-fn has_behaviour(engine: &HostEngine, component: &Component) -> bool {
-    use crate::plugin::host::claim_call::{BEHAVIOUR, BEHAVIOUR_VERSION};
-    let name = format!("{BEHAVIOUR}@{BEHAVIOUR_VERSION}");
+fn exports(engine: &HostEngine, component: &Component, (name, version): (&str, &str)) -> bool {
+    let name = format!("{name}@{version}");
     component
         .component_type()
         .exports(engine.engine())
         .any(|(export, _)| export == name)
+}
+
+/// Refuses a plugin that claims blocks without the export that its hooks need.
+fn check_claims(
+    engine: &HostEngine,
+    component: &Component,
+    manifest: &Manifest,
+) -> Result<(), String> {
+    use crate::plugin::host::claim_call::{BEHAVIOUR, BEHAVIOUR_VERSION, STATION, STATION_VERSION};
+    let claims = |station| {
+        let mut hooks = manifest.blocks.values().flatten();
+        hooks.any(|h| h.station() == station)
+    };
+    let needed = [
+        (claims(false), (BEHAVIOUR, BEHAVIOUR_VERSION)),
+        (claims(true), (STATION, STATION_VERSION)),
+    ];
+    match needed
+        .into_iter()
+        .find(|&(claimed, export)| claimed && !exports(engine, component, export))
+    {
+        Some((_, (name, _))) => Err(format!(
+            "it claims blocks (`[blocks]`) but exports no {name}"
+        )),
+        None => Ok(()),
+    }
 }
 
 /// A started WebAssembly plugin and the handle to register its contracts.
@@ -124,11 +149,7 @@ pub(crate) fn wasm(
     manifest: &Manifest,
     select: Option<&WorldSelect>,
 ) -> Result<Wasm, String> {
-    if !manifest.blocks.is_empty() && !has_behaviour(env.engine, component) {
-        return Err(
-            "it claims blocks (`[blocks]`) but exports no orewyn:block/behaviour".to_owned(),
-        );
-    }
+    check_claims(env.engine, component, manifest)?;
     let shared = code(env, component, manifest)?;
     let select = select.cloned().unwrap_or(WorldSelect::All);
     let traps = Arc::new(AtomicU32::new(0));

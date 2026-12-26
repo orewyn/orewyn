@@ -12,6 +12,7 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         "message",
         "answer-console",
+        "command-result",
         "suggest",
         "action-bar",
         "title",

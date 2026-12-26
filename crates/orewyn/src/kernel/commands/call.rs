@@ -7,7 +7,9 @@ use crate::model::command::{ArgKind, CommandSpec, Invocation, Part, ticks};
 use super::Source;
 use super::block_arg;
 use super::lookup::Away;
-use crate::kernel::events::wire::{CommandCall, CommandEntity, CommandProfile, CommandValue};
+use crate::kernel::events::wire::{
+    CommandCall, CommandEntity, CommandProfile, CommandSource, CommandValue,
+};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -24,6 +26,39 @@ impl State {
             .map(|s| (s.pattern.clone(), s.omitted))
     }
 
+    /// An entity or a player as a plugin command names it.
+    fn command_entity(&self, id: EntityId) -> Option<CommandEntity> {
+        let position = self.feet_of(id)?;
+        if let Some(uuid) = self.player_id(id) {
+            return Some(CommandEntity {
+                uuid: uuid.to_string(),
+                kind: "minecraft:player".to_owned(),
+                position,
+                player: Some(self.handles.ensure(id)),
+            });
+        }
+        let e = self.entities.all.get(&id)?;
+        Some(CommandEntity {
+            uuid: e.uuid.to_string(),
+            kind: format!("minecraft:{}", e.kind.info()?.name),
+            position,
+            player: None,
+        })
+    }
+
+    /// The source as a plugin command sees it.
+    fn command_source(&self, by: &Source) -> CommandSource {
+        CommandSource {
+            sender: by.player.map(|p| self.handles.ensure(p)),
+            executor: by.executor.and_then(|e| self.command_entity(e)),
+            world: by.world.clone(),
+            position: by.position,
+            rotation: by.rotation,
+            level: by.level,
+            heard: by.heard,
+        }
+    }
+
     /// The entities that a word means.
     fn command_entities(
         &self,
@@ -32,25 +67,10 @@ impl State {
         word: &str,
     ) -> Result<CommandValue, String> {
         let found = self.find(by, kind, word)?;
-        let entity = |id: EntityId| {
-            let position = self.feet_of(id)?;
-            if let Some(uuid) = self.player_id(id) {
-                return Some(CommandEntity {
-                    uuid: uuid.to_string(),
-                    kind: "minecraft:player".to_owned(),
-                    position,
-                    player: Some(self.handles.ensure(id)),
-                });
-            }
-            let e = self.entities.all.get(&id)?;
-            Some(CommandEntity {
-                uuid: e.uuid.to_string(),
-                kind: format!("minecraft:{}", e.kind.info()?.name),
-                position,
-                player: None,
-            })
-        };
-        let found: Vec<_> = found.into_iter().filter_map(entity).collect();
+        let found: Vec<_> = found
+            .into_iter()
+            .filter_map(|id| self.command_entity(id))
+            .collect();
         if found.is_empty() {
             return Err("No entity was found".to_owned());
         }
@@ -164,7 +184,12 @@ impl State {
             }
         }
         args.extend(std::iter::repeat_n(CommandValue::Absent, omitted));
-        Ok(Some(CommandCall { pattern, args }))
+        let source = self.command_source(by);
+        Ok(Some(CommandCall {
+            pattern,
+            args,
+            source,
+        }))
     }
 
     /// The call that a player's line makes now, if it is a plugin's command
