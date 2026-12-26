@@ -146,3 +146,17 @@ fn a_query_of_a_component_nobody_defines_is_refused() {
         Err(GraphError::UnknownComponent { .. })
     ));
 }
+
+#[test]
+fn a_plugin_cannot_define_the_event_of_another() {
+    let define = "[events.defines.\"acme:shop/sale\"]\n";
+    let shop = manifest("acme:shop", define);
+    let other = manifest("acme:zzz", define);
+    for set in [[&shop, &other], [&other, &shop]] {
+        let err = field_conflicts(&set).unwrap_err().to_string();
+        assert_eq!(
+            err,
+            "acme:shop and acme:zzz both define the event acme:shop/sale; disable one of them"
+        );
+    }
+}
