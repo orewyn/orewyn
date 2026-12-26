@@ -122,7 +122,7 @@ mod tests {
 
     fn parse(permission: &str, blocks: &str) -> Result<Manifest, String> {
         let text = format!(
-            "id = \"a:b\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+            "id = \"a:b\"\nversion = \"1.0.0\"\n\
              [permissions]\nrequest = [{permission}]\n[blocks]\n{blocks}\n"
         );
         Manifest::parse(&text).map_err(|e| e.to_string())

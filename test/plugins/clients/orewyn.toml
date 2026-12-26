@@ -6,22 +6,20 @@
 [[plugin]]
 id = "test:kicker"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:setback"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -32,11 +30,10 @@ read = ["host:player/position"]
 [[plugin]]
 id = "test:creative"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -47,11 +44,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:info"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -62,11 +58,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:settings"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -79,22 +74,20 @@ max-speed = 0.5
 [[plugin]]
 id = "test:display"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:button"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -103,22 +96,20 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:richtext"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:richevents"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state"]
 
 [plugin.events."orewyn:status/ping"]
 decide = { motd = ["set"] }
@@ -133,11 +124,10 @@ react = true
 [[plugin]]
 id = "test:bossbar"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -148,11 +138,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:board"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -163,11 +152,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:scores"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -178,33 +166,30 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:team-move"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:particles"
 version = "0.0.11"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:blocks"
 version = "0.1.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -215,22 +200,20 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:operator"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:menu"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/menu-click"]
 [plugin.events."orewyn:player/menu-closed"]
@@ -243,11 +226,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:kinds"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/menu-click"]
 [plugin.events."orewyn:world/player-entered"]
@@ -255,11 +237,10 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:anvil"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/menu-text"]
 [plugin.events."orewyn:world/player-entered"]
@@ -267,11 +248,10 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:station"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/held-slot"]
 react = true
@@ -282,11 +262,10 @@ react = true
 [[plugin]]
 id = "test:moves"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/move"]
 sets = ["cancel"]
@@ -295,22 +274,20 @@ react = true
 [[plugin]]
 id = "test:payloads"
 version = "0.2.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
 [[plugin]]
 id = "test:pings"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -322,11 +299,10 @@ react = true
 [[plugin]]
 id = "test:hands"
 version = "0.0.12"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/dig"]
 sets = ["cancel"]
@@ -395,11 +371,10 @@ react = true
 [[plugin]]
 id = "test:chat"
 version = "0.2.4"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/join"]
 react = true
@@ -410,11 +385,10 @@ decide = { cancel = ["cancel"], message = ["set"], format = ["set"], recipients 
 [[plugin]]
 id = "test:builds"
 version = "0.2.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
@@ -422,7 +396,6 @@ react = true
 [[plugin]]
 id = "test:commands"
 version = "0.2.4"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -436,11 +409,10 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:npc"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -451,11 +423,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:npc-acts"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -469,11 +440,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:sounds"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -484,11 +454,10 @@ read = ["host:player/profile"]
 [[plugin]]
 id = "test:portal-stop"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/portal"]
 sets = ["cancel"]
@@ -496,11 +465,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:lightning-stop"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:world/lightning-strike"]
 sets = ["cancel"]
@@ -508,11 +476,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:portal-send"
 version = "0.2.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/portal"]
 decide = { to = ["set"] }
@@ -521,11 +488,10 @@ react = true
 [[plugin]]
 id = "test:rest-stop"
 version = "0.5.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/sleep"]
 sets = ["cancel"]
@@ -536,11 +502,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:rest-keep"
 version = "0.5.2"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/wake"]
 decide = { cancel = ["cancel"] }
@@ -555,11 +520,10 @@ react = true
 [[plugin]]
 id = "test:form"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/dialog-answer"]
 [plugin.events."orewyn:world/player-entered"]
@@ -567,11 +531,10 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:screens"
 version = "0.6.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write", "host:players/state"]
 
 [plugin.events."orewyn:player/dialog-answer"]
 [plugin.events."orewyn:world/player-entered"]
@@ -580,12 +543,11 @@ request = ["host:clients/read", "host:clients/manage", "host:players/message", "
 [[plugin]]
 id = "test:traveller"
 version = "0.4.0"
-kind = "extension"
 roles = ["game"]
 cookies = ["test:ticket", "test:unset"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/login"]
 decide = { cancel = ["cancel"], reason = ["set"] }
@@ -595,11 +557,10 @@ decide = { cancel = ["cancel"], reason = ["set"] }
 [[plugin]]
 id = "test:pacifist"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/attack"]
 sets = ["cancel"]
@@ -610,11 +571,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:hits"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write", "host:players/state"]
 
 [plugin.events."orewyn:player/attack"]
 react = true
@@ -625,11 +585,10 @@ react = true
 [[plugin]]
 id = "test:sturdy"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/damage"]
 decide = { damage = ["modify"], cancel = ["cancel"] }
@@ -637,11 +596,10 @@ decide = { damage = ["modify"], cancel = ["cancel"] }
 [[plugin]]
 id = "test:links"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
@@ -649,11 +607,10 @@ react = true
 [[plugin]]
 id = "test:packs"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
@@ -662,29 +619,26 @@ react = true
 [[plugin]]
 id = "test:tablist"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [[plugin]]
 id = "test:fakes"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [[plugin]]
 id = "test:items-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/drop-item"]
 sets = ["cancel"]
@@ -701,11 +655,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:items-unworn"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/damage-item"]
 sets = ["cancel"]
@@ -713,11 +666,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:effects-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/effect-change"]
 sets = ["cancel"]
@@ -725,11 +677,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:effects-change"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/effect-change"]
 sets = ["amplifier"]
@@ -738,11 +689,10 @@ decide = { duration = ["modify"] }
 [[plugin]]
 id = "test:effects-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/effect-change"]
 react = true
@@ -750,11 +700,10 @@ react = true
 [[plugin]]
 id = "test:items-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/drop-item"]
 react = true
@@ -771,20 +720,18 @@ react = true
 [[plugin]]
 id = "test:hide"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [[plugin]]
 id = "test:changes-see"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/toggle-sneak"]
 react = true
@@ -820,11 +767,10 @@ react = true
 [[plugin]]
 id = "test:changes-stop"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/toggle-glide"]
 sets = ["cancel"]
@@ -844,11 +790,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:environment"
 version = "0.5.3"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
@@ -856,11 +801,10 @@ react = true
 [[plugin]]
 id = "test:build-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/break-block"]
 sets = ["cancel"]
@@ -877,11 +821,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:build-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 # It watches the dig and the use too, so that the break and the placement wait a tick.
 
@@ -906,11 +849,10 @@ react = true
 [[plugin]]
 id = "test:build-change"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/break-block"]
 decide = { drops = ["add", "remove"], experience = ["set"] }
@@ -918,11 +860,10 @@ decide = { drops = ["add", "remove"], experience = ["set"] }
 [[plugin]]
 id = "test:build-none"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/break-block"]
 decide = { drops = ["remove"] }
@@ -931,12 +872,11 @@ decide = { drops = ["remove"] }
 [[plugin]]
 id = "test:config"
 version = "0.0.10"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
 # A package imports what all its plugins use, so each asks for all of it.
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/state"]
 
 [plugin.events."orewyn:world/player-entered"]
 
@@ -950,11 +890,10 @@ names = ["pit", "sky"]
 [[plugin]]
 id = "test:death-stop"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/death"]
 sets = ["cancel"]
@@ -962,11 +901,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:death-keep"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/death"]
 decide = { keep-inventory = ["set"] }
@@ -975,11 +913,10 @@ react = true
 [[plugin]]
 id = "test:respawn-stop"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/respawn"]
 sets = ["cancel"]
@@ -987,11 +924,10 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:respawn-send"
 version = "0.3.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
+request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
 [plugin.events."orewyn:player/respawn"]
 decide = { to = ["set"] }

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A one-core machine pays for a pool with thread hand-offs and atomics, and gets nothing back. 0.0.5 behaviour and benchmark numbers must not move with one worker and no region-scope plugin.
+A one-core machine pays for a pool with thread hand-offs and atomics, and gets nothing back. The behaviour and benchmark numbers of the benchmark tool milestone must not move with one worker and no region-scope plugin.
 
 ## Decision
 
@@ -14,4 +14,4 @@ A one-core machine pays for a pool with thread hand-offs and atomics, and gets n
 
 ## Consequences
 
-The phase barrier of the single-worker path is the end of a loop. A plugin call that reads what an earlier plugin call wrote in the same phase no longer sees it: reads come from the state at the start of the phase, and writes apply when the phase ends, in plugin-ID order. This is the rule of the Decide phase since 0.0.4; 0.0.6 applies it to React and system calls too, so that a pool cannot change what a call sees.
+The phase barrier of the single-worker path is the end of a loop. A plugin call that reads what an earlier plugin call wrote in the same phase no longer sees it: reads come from the state at the start of the phase, and writes apply when the phase ends, in plugin-ID order. This is the rule of the Decide phase since the event pipeline milestone; the parallel regions milestone applies it to React and system calls too, so that a pool cannot change what a call sees.

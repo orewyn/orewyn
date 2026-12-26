@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[ADR 0198](0198-collision-shapes-and-vanilla-physics.md) left `vanilla:physics` with collision and step-up. [Milestone 0.2.0](../milestones/0.2.0.md) asks for fluids, climbing, the blocks that change movement, elytra and creative flight. Vanilla's client computes these; its server only checks distance and collision. A check can bound them or compute them.
+[ADR 0198](0198-collision-shapes-and-vanilla-physics.md) left `vanilla:physics` with collision and step-up. The [movement milestone](../milestones/movement.md) asks for fluids, climbing, the blocks that change movement, elytra and creative flight. Vanilla's client computes these; its server only checks distance and collision. A check can bound them or compute them.
 
 ## Decision
 

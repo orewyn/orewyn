@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:ai"
 version = "0.1.0"
-kind = "extension"
 roles = ["game", "proxy"]
 
 [plugin.events."orewyn:status/ping"]

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A proxy moves players between game instances through the configuration state ([ADR i0268](i0268-switching-instances.md)) and carries players on external instances without reading their packets ([ADR i0271](i0271-external-instances.md)). The two have to meet: a player moves between them on one connection ([milestone 0.6.1](../milestones/0.6.1.md)). No orewyn code runs on an external instance.
+A proxy moves players between game instances through the configuration state ([ADR i0268](i0268-switching-instances.md)) and carries players on external instances without reading their packets ([ADR i0271](i0271-external-instances.md)). The two have to meet: a player moves between them on one connection ([external instances milestone](../milestones/external-instances.md)). No orewyn code runs on an external instance.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.7.0 needs crash reports with the version, the config without secrets, the plugin list and the last ticks' replay when recording is on. A replay file cannot be cut to its last ticks: each tick builds on all before it.
+The operations milestone needs crash reports with the version, the config without secrets, the plugin list and the last ticks' replay when recording is on. A replay file cannot be cut to its last ticks: each tick builds on all before it.
 
 ## Decision
 

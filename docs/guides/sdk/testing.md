@@ -1,11 +1,11 @@
 # Testing plugins
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 `cargo orewyn test` builds the package, then runs your `tests/` with the harness, `orewyn::test`, which your crate turns on in its dev-dependencies (`orewyn = { .., features = ["test"] }`). The harness starts a real core in the test process, loads your package (`OREWYN_PACKAGE`) and any others, connects simulated players on the real protocol and records what they see. It is not a mock of the host: a passing test means the real host did it ([design](../../design/testing.md)).
 
 ```rust,ignore
-// templates/extension/tests/scenario.rs
+// templates/plugin/tests/scenario.rs
 Scenario::new()
     .plugin_under_test()
     .player("alice")

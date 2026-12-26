@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:entity-acts-stop"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -39,7 +38,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:entity-acts-see"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -75,7 +73,6 @@ react = true
 [[plugin]]
 id = "test:entity-acts-change"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -93,7 +90,6 @@ decide = { speed = ["set"] }
 [[plugin]]
 id = "test:entity-acts-slack"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -105,7 +101,6 @@ sets = ["cancel"]
 [[plugin]]
 id = "test:entity-acts-keep"
 version = "0.5.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

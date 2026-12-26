@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.2.3 needs scheduled ticks in vanilla's order, saved in chunk data, and random ticks. Fluids, gravity, fire and crops build on both, and redstone (0.4.x) on the first. Until now the ticks of a vanilla chunk stayed in its opaque part.
+The fluids and portals milestone needs scheduled ticks in vanilla's order, saved in chunk data, and random ticks. Fluids, gravity, fire and crops build on both, and redstone (redstone milestones) on the first. Until now the ticks of a vanilla chunk stayed in its opaque part.
 
 ## Decision
 
@@ -12,7 +12,7 @@ Milestone 0.2.3 needs scheduled ticks in vanilla's order, saved in chunk data, a
 - While a chunk is loaded in a running world, the kernel's queue holds its ticks, with the tick they are due. The queue writes them back, with delays counted from the save, when the chunk is saved. A chunk with waiting ticks is saved again when it unloads and at shutdown.
 - The order is vanilla's `LevelTicks`: each chunk sorts by due tick, priority and order added, and the world takes from the chunk whose first due tick has the highest priority and was added first. Ticks of a saved chunk count as added before newer ones. One tick waits for each position and block. A world runs at most 65,536 block ticks in a tick; the rest run in the next one and the log says so.
 - Only chunks within the simulation distance of a player tick.
-- The fluid queue is loaded, kept and saved, and not run: without fluids, running it would only lose the ticks of a vanilla save. The fluids of 0.2.3 run it.
+- The fluid queue is loaded, kept and saved, and not run: without fluids, running it would only lose the ticks of a vanilla save. The fluids of the fluids and portals milestone run it.
 - Random ticks pick `tick.random-tick-speed` positions (vanilla's default 3) in each chunk section that holds a state that ticks randomly. The positions come from a source seeded with the world seed, the chunk and the tick, so a replay matches. They are not vanilla's positions.
 - `orewyn:block-behaviour/api` providers answer four new questions: whether a block that was set or told of a neighbour change wants a tick, what a scheduled tick does, which states tick randomly (asked once for each state when the world opens), and what a random tick does. They answer with blocks to set and ticks to schedule.
 - The tick speed is a config key until the game rules of `vanilla:rules` reach a running world.

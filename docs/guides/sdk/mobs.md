@@ -1,6 +1,6 @@
 # Mobs of your own
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A mob of a plugin is an entity that the plugin spawned and runs. It looks like a vanilla type; what it does is the plugin's code. `cargo orewyn new my-mob --template mob` gives a working one, the worm: it walks to the nearest player around walls and lava, wanders, and goes away when nobody is near. More worms come by themselves in the dark.
 

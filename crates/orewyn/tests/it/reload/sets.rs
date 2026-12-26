@@ -1,6 +1,6 @@
 //! What a reload set may do: contracts between plugins, the graph, event
 //! fields, permissions, added and removed packages, toggles and native
-//! foundations ([ADR 0076](../../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
+//! native plugins ([ADR 0076](../../../../docs/adr/0076-the-reload-trigger-and-reload-sets.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

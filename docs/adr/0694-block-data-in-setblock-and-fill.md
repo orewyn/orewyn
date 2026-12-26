@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-[Milestone 0.2.4](../milestones/0.2.4.md) asks for the `{...}` data of a block in [`setblock` and `fill`](0591-setblock-fill-and-locate.md). The data is NBT written as text, and it comes from the sender of the command.
+The [chat and commands milestone](../milestones/chat-and-commands.md) asks for the `{...}` data of a block in [`setblock` and `fill`](0591-setblock-fill-and-locate.md). The data is NBT written as text, and it comes from the sender of the command.
 
 ## Decision
 

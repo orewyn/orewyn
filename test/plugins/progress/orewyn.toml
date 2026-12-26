@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:progress"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

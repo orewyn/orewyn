@@ -1,7 +1,6 @@
 [[plugin]]
 id = "test:vitals"
 version = "0.0.1"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

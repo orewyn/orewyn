@@ -46,7 +46,6 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         )));
     }
     limits(m, &invalid)?;
-    super::kinds::check(m, &invalid)?;
     components(m, &invalid)?;
     queries(m, &invalid)?;
     events(m, &invalid)

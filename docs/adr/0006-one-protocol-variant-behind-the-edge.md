@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-v1 supports only the latest Java Edition release. Other Java versions and Bedrock come later and must not need a rewrite.
+At first, orewyn supports only the latest Java Edition release. Other Java versions and Bedrock come later and must not need a rewrite.
 
 ## Decision
 

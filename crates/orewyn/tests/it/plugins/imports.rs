@@ -13,7 +13,7 @@ use common::reload;
 use super::status::status;
 
 /// The manifest of the hostile plugin.
-const MANIFEST: &str = "id = \"test:hostile\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+const MANIFEST: &str = "id = \"test:hostile\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:log/write\", \"host:instance/read\"]\n";
 
 /// A component that imports `function` of `interface` with no result and calls it as it

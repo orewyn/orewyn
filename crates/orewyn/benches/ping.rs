@@ -33,7 +33,7 @@ fn manifest(i: usize) -> String {
     .get(i)
     .map_or(String::new(), |f| format!("\"{f}\""));
     format!(
-        "id = \"bench:p{i}\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+        "id = \"bench:p{i}\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:log/write\"]\n\
          [events.\"orewyn:status/ping\"]\nsets = [{sets}]\n"
     )

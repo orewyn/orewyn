@@ -1,6 +1,6 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of advancements in [milestone 0.5.1](../milestones/0.5.1.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/i1095-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
+`orewyn::vanilla::progress` is the core of advancements in the [advancements milestone](../milestones/advancements.md) ([ADR 0180](../adr/0180-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR i0252](../adr/i0252-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/i1095-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
 
 ## Parts
 

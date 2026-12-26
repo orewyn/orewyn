@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.3.0 asks for block, item and text display entities and interaction entities. A plugin already spawns and removes entities ([ADR i0194](i0194-plugin-entities.md)); what they show is synchronised entity data, a list of numbered, typed values that differs between versions. A wrong index or type makes a client disconnect, so a plugin must not write the list itself.
+The entities milestone asks for block, item and text display entities and interaction entities. A plugin already spawns and removes entities ([ADR i0194](i0194-plugin-entities.md)); what they show is synchronised entity data, a list of numbered, typed values that differs between versions. A wrong index or type makes a client disconnect, so a plugin must not write the list itself.
 
 ## Decision
 

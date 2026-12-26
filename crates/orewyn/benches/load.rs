@@ -73,7 +73,7 @@ const LOADS: [Load; 4] = [
 ];
 
 /// The manifest of the query plugin.
-const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+const QUERY: &str = "id = \"test:bench/rows-0\"\nversion = \"1.0.0\"\n\
     [permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [queries.players]\nread = [\"host:player/profile\"]\n";
 

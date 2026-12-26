@@ -4,7 +4,7 @@ Status: accepted; the count of jobs is replaced by the positions of the steps in
 
 ## Context
 
-A replay ran with no chunk worlds, so a recording of any session that loaded chunks differed at its first chunk tick. Which tick a chunk is ready in depends on the clock: a tick runs generation and lighting jobs until its share of the tick time is spent ([0115](0115-chunk-loading-tickets-and-pool-jobs.md)). Milestone 0.1.0 asks that job results are recorded like inputs, so that a replay does not run the generator again.
+A replay ran with no chunk worlds, so a recording of any session that loaded chunks differed at its first chunk tick. Which tick a chunk is ready in depends on the clock: a tick runs generation and lighting jobs until its share of the tick time is spent ([0115](0115-chunk-loading-tickets-and-pool-jobs.md)). The overworld milestone asks that job results are recorded like inputs, so that a replay does not run the generator again.
 
 ## Decision
 

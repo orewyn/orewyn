@@ -86,3 +86,41 @@ async fn a_decision_on_the_format_or_message_alone_keeps_every_recipient() {
     assert_eq!(heard(&mut ann).await, []);
     instance.shutdown().await;
 }
+
+/// Whether the instance disconnects the client soon, and with which translation key.
+async fn kicked(client: &mut TestClient, key: &str) -> bool {
+    while let Ok(Some(s)) = client.next_seen(PATIENCE).await {
+        if let Seen::Disconnected(why) = s {
+            return why.contains(key);
+        }
+    }
+    false
+}
+
+/// orewyn/orewyn#1422: requests for completions were never counted. A client sends one
+/// with each key typed, so a long command does not disconnect.
+#[tokio::test]
+async fn a_player_who_floods_completions_is_disconnected() {
+    let instance = common::start("online-mode = false\n").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    for _ in 0..100 {
+        ann.complete("/msg A").await.unwrap();
+    }
+    ann.say("typed").await.unwrap();
+    assert!(heard(&mut ann).await.contains(&said("<Ann> typed")));
+    for _ in 0..600 {
+        // The instance may close the connection before the last request.
+        let _ = ann.complete("/msg A").await;
+    }
+    assert!(kicked(&mut ann, "disconnect.spam").await);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_completion_of_a_line_with_an_illegal_character_is_refused() {
+    let instance = common::start("online-mode = false\n").await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    ann.complete("/msg \u{a7}c").await.unwrap();
+    assert!(kicked(&mut ann, "multiplayer.disconnect.illegal_characters").await);
+    instance.shutdown().await;
+}

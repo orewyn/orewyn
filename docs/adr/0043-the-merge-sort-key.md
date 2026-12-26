@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The result of an event must not depend on the order in which plugins were called, because 0.0.6 calls them in parallel. Float multiplication is not associative, so the order of the multipliers matters too.
+The result of an event must not depend on the order in which plugins were called, because the parallel regions milestone calls them in parallel. Float multiplication is not associative, so the order of the multipliers matters too.
 
 ## Decision
 

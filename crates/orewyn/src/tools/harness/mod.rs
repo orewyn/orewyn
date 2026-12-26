@@ -1,4 +1,4 @@
-//! Preview: this API changes before 0.7.3.
+//! Preview: this API can still change.
 //!
 //! The test harness for orewyn plugins. It runs a real core with real plugins in
 //! one process, with simulated players on the real protocol, and tests what a

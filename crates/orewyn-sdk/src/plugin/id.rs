@@ -13,7 +13,6 @@
 /// }
 /// impl Handlers for Quiet {}
 /// impl StateHooks for Quiet {}
-/// impl RegionHooks for Quiet {}
 /// assert_eq!(Quiet::ID, "acme:quiet");
 /// ```
 pub trait Plugin: Default + 'static {

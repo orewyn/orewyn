@@ -31,8 +31,10 @@ const MAX_SQUARED: (f64, f64) = (100.0, 300.0);
 /// differ from what the blocks allow.
 const WRONG_SQUARED: f64 = 0.0625;
 
-/// Where a player started this tick and how many moves it sent since.
-pub(crate) type Moves = BTreeMap<EntityId, (Position, u32)>;
+mod budget;
+
+/// The moves of each player since the tick began.
+pub(crate) type Moves = BTreeMap<EntityId, budget::TickMoves>;
 
 /// The blocks of the loaded chunks of a world. As in vanilla, a chunk that is
 /// not loaded stops nothing, so a client that flies ahead of world generation
@@ -118,17 +120,20 @@ impl State {
         };
         let body = self.bodies.get(&player).copied().unwrap_or_default();
         let limited = self.checks_speed(player, body.stance.gliding);
-        let (start, count) = self.moves.entry(player).or_insert((from, 0));
-        *count += 1;
+        let moves = self
+            .moves
+            .entry(player)
+            .or_insert_with(|| budget::TickMoves::new(from));
+        moves.count += 1;
         // As vanilla, more than five packets in a tick count as five.
         let allowed = if body.stance.gliding {
             MAX_SQUARED.1
         } else {
             MAX_SQUARED.0
-        } * f64::from((*count).min(5));
+        } * f64::from(moves.count.min(5));
         let squared: f64 = to
             .iter()
-            .zip(start.block())
+            .zip(moves.start.block())
             .map(|(a, b)| (a - b) * (a - b))
             .sum();
         if limited && squared > allowed {
@@ -137,6 +142,14 @@ impl State {
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         if mode == Some(GameMode::Spectator) {
             return Ok(());
+        }
+        let [fx, fy, fz] = from.block();
+        let [x, y, z] = to;
+        let motion = [x - fx, y - fy, z - fz];
+        // The tallest pose and its step up, so no scan below is larger.
+        let tallest = Aabb::of_entity(from.block(), WIDTH, HEIGHTS[0] + STEP);
+        if !moves.affords(tallest, motion) {
+            return Err("moved too far in one tick");
         }
         let blocks = self.loaded(player);
         let pose = usize::from(if body.stance.gliding || body.stance.swimming {
@@ -152,9 +165,6 @@ impl State {
             .unwrap_or(HEIGHTS[2]);
         let old = Aabb::of_entity(from.block(), WIDTH, height);
         let new = Aabb::of_entity(to, WIDTH, height);
-        let [fx, fy, fz] = from.block();
-        let [x, y, z] = to;
-        let motion = [x - fx, y - fy, z - fz];
         let [rx, _, rz] = physics.collide(&blocks, old, motion, STEP, body.on_ground);
         let (dx, dz) = (motion[0] - rx, motion[2] - rz);
         // Vanilla ignores the height here, and forgives creative players.

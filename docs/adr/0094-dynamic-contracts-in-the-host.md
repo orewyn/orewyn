@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Until 0.0.7 the host knew only the contracts compiled into it from `wit/`: the linker refused an import of any other contract, and the registry refused to register a provider for one. A plugin could therefore not define, provide and consume its own contract, which milestone 0.0.8 requires ([ADR 0089](0089-plugin-defined-contracts-and-where-bindings-go.md)). The owner approved a minimal host change on 2026-12-21.
+Until the hot reload milestone the host knew only the contracts compiled into it from `wit/`: the linker refused an import of any other contract, and the registry refused to register a provider for one. A plugin could therefore not define, provide and consume its own contract, which the Rust SDK milestone requires ([ADR 0089](0089-plugin-defined-contracts-and-where-bindings-go.md)). The owner approved a minimal host change on 2026-12-21.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The scope of 0.2.1 asks for structure block data with block entities in `host:blocks/write`. Large builds already write blocks and block entities ([ADR 0560](0560-large-builds-by-plugins.md)), but a plugin could not read the file that a structure block saves.
+The scope of the breaking and placing milestone asks for structure block data with block entities in `host:blocks/write`. Large builds already write blocks and block entities ([ADR 0560](0560-large-builds-by-plugins.md)), but a plugin could not read the file that a structure block saves.
 
 ## Decision
 

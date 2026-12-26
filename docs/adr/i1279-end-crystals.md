@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-An end crystal stands where it was put and never moves, and any hit sets it off. It must be saved, shown to clients and generated on the spikes of the End ([issue #1279](https://github.com/orewyn/orewyn/issues/1279)). The dragon fight (0.3.6) will heal from crystals and place them again.
+An end crystal stands where it was put and never moves, and any hit sets it off. It must be saved, shown to clients and generated on the spikes of the End ([issue #1279](https://github.com/orewyn/orewyn/issues/1279)). The dragon fight (End mobs milestone) will heal from crystals and place them again.
 
 ## Decision
 

@@ -1,4 +1,4 @@
-//! Preview: this API changes before 0.7.3.
+//! Preview: this API can still change.
 //!
 //! `cargo orewyn new | build | test`: the cargo subcommand for orewyn plugins.
 //! It adds nothing that cargo does not do, and prints each cargo command
@@ -22,7 +22,7 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo orewyn <command>
 
 commands:
-  new <name> [--template extension|contract|foundation|mob] [--no-skills]   copy a template into ./<name> and install the agent skills
+  new <name> [--template plugin|contract|provider|mob] [--no-skills]   copy a template into ./<name> and install the agent skills
   build [--release]                                    build the package into target/orewyn/
   test [--replay <file>]                               build, then run the plugin's own tests
   skills                                               update the installed agent skills to the rev of the SDK";

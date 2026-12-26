@@ -2,7 +2,7 @@
 
 ## Design (TDD)
 
-Game instances run no Minecraft protocol code. The edge translates between the neutral internal model and each variant. v1 supports one variant: the latest Java version. Other Java versions and Bedrock come after v1 as more adapters. Thus v1 keeps the neutral model separate from the Java protocol, and generates its codecs from the versioned schema.
+Game instances run no Minecraft protocol code. The edge translates between the neutral internal model and each variant. The stable release supports one variant: the latest Java version. Other Java versions and Bedrock come after it as more adapters. Thus orewyn keeps the neutral model separate from the Java protocol, and generates its codecs from the versioned schema.
 
 Adapters:
 
@@ -19,14 +19,14 @@ java    = ["1.8.9", "1.20.5..latest"]
 bedrock = ["latest-2..latest"]
 ```
 
-Mixed clients in one world (after v1):
+Mixed clients in one world (after the stable release):
 
 - The world simulates once, at the newest enabled content level.
 - A client that does not have a block or item gets a fallback (the nearest known one). Plugins can override fallbacks.
 - A world can set a minimum variant. The proxy then routes older clients to other worlds.
 - The world's plugins set the mechanics (combat, movement checks). The client does not.
 
-## The Java adapter in 0.0.1
+## The Java adapter
 
 The adapter lives in `orewyn::edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR 0007](../adr/0007-typestate-connection.md)).
 
@@ -52,6 +52,6 @@ Rules:
 
 Keep-alive: the instance sends a keep-alive every 15 seconds (vanilla), the first one 15 seconds after the client enters play ([ADR 0286](../adr/0286-the-first-keep-alive-waits-an-interval.md)). A client that does not answer within 30 seconds is disconnected with `disconnect.timeout`. Both values are configurable for tests.
 
-## The edge and the kernel (0.0.2)
+## The edge and the kernel
 
 The edge turns Java packets into `orewyn::model` types and talks to the kernel through two bounded queues ([ADR 0029](../adr/0029-tick-loop-and-channels.md)): players (joined, left) and status requests. The edge answers a status request with its defaults when the queue is full, the kernel is gone or the wait ends. A joined player never depends on a plugin answer. The favicon is a 64 x 64 PNG that the edge turns into a data URL.

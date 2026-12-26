@@ -14,14 +14,14 @@ use crate::instance::{
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink};
-use crate::plugin::host::{ClusterCalls, Host, NativeFoundation, PipelineSettings};
+use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PipelineSettings};
 
 use super::TICK;
 
 /// What the start was asked for.
 pub(super) struct Start<'a> {
     pub(super) config: &'a Config,
-    pub(super) natives: Vec<Box<dyn NativeFoundation>>,
+    pub(super) natives: Vec<Box<dyn NativePlugin>>,
     pub(super) recording: Option<RecordingRequest>,
     pub(super) providers: &'a WorldProviders,
     pub(super) access: Arc<Access>,

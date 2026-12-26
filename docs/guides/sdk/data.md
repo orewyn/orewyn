@@ -1,6 +1,6 @@
 # Data: components and queries
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A plugin reads and writes the server's data through **queries**: named lists of rows. A row is an entity (a player, or an [entity of a plugin](#entities-of-a-plugin)) that has all the components the query reads. The host fills the columns before the call and applies your writes after it.
 
@@ -127,7 +127,7 @@ Rows come in entity-ID order, and the columns of one query line up: row `i` of e
 
 ## Cost
 
-Reading a column is a slice over memory the host copied in: no per-row call. The benchmark in the [milestone report](../../milestones/0.0.8.md) shows the cost at 1, 100 and 10,000 rows. Prefer one query for many rows over many calls.
+Reading a column is a slice over memory the host copied in: no per-row call. The benchmark in the [milestone report](../../milestones/rust-sdk.md) shows the cost at 1, 100 and 10,000 rows. Prefer one query for many rows over many calls.
 
 ## Sense what is near
 

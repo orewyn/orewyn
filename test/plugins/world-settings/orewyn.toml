@@ -3,7 +3,6 @@
 [[plugin]]
 id = "test:settings"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -14,7 +13,6 @@ request = ["host:worlds/read", "host:worlds/manage", "host:players/message"]
 [[plugin]]
 id = "test:settings-watch"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

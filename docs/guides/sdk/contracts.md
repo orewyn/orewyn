@@ -1,6 +1,6 @@
 # Contracts
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A contract is a typed interface between plugins, written in WIT. One plugin provides it, others call it, and a call returns a `Result` because the provider can be off, can trap, or can refuse ([contracts design](../../design/plugins.md)).
 
@@ -53,7 +53,6 @@ A contract whose provider keeps state for the whole cluster runs once, on the [s
 [[plugin]]
 id = "acme:bank"
 version = "0.1.0"
-kind = "extension"
 roles = ["service"]
 
 [plugin.provides]
@@ -66,7 +65,6 @@ The caller runs on a game instance. It asks for the contract, which the admin ap
 [[plugin]]
 id = "acme:shop"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 cluster-services = ["acme:bank/api"]

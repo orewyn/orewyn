@@ -2,7 +2,7 @@
 name: orewyn-commands
 description: Use when adding a command to an orewyn plugin: the #[orewyn::command] attribute, typed arguments, replies, operator levels and named permissions.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Add a command
 
@@ -19,7 +19,6 @@ A method with `#[orewyn::command("...")]` in the handlers block is a command. Th
 [[plugin]]
 id = "acme:warps"
 version = "0.1.0"
-kind = "extension"
 
 [plugin.permissions]
 request = ["host:display/write", "host:clients/manage"]
@@ -101,4 +100,4 @@ A name may not be another plugin's or that of a command that operates the instan
 
 ## Does not cover
 
-Watching or cancelling any command (`orewyn:player/command`) and other events: `orewyn-extension`. Guides: [events](../../docs/guides/sdk/events.md), [commands for admins](../../docs/guides/commands.md), [the call for each vanilla command](../../docs/guides/sdk/vanilla-commands.md).
+Watching or cancelling any command (`orewyn:player/command`) and other events: `orewyn-game-logic`. Guides: [events](../../docs/guides/sdk/events.md), [commands for admins](../../docs/guides/commands.md), [the call for each vanilla command](../../docs/guides/sdk/vanilla-commands.md).

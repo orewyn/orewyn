@@ -1,7 +1,6 @@
 [[plugin]]
 id = "acme:template-provider"
 version = "0.1.0"
-kind = "extension"
 
 # The contract this plugin implements, and its version.
 [plugin.provides]

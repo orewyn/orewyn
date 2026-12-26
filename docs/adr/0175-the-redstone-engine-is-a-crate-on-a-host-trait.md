@@ -4,8 +4,8 @@ Status: accepted
 
 ## Context
 
-0.4.0 needs a parity redstone engine. The block behaviour contract (0.2.1) and scheduled ticks
-(0.2.3) that it runs on are not built yet, and the engine should be testable without them.
+The redstone milestone needs a parity redstone engine. The block behaviour contract (breaking and placing milestone) and scheduled ticks
+(fluids and portals milestone) that it runs on are not built yet, and the engine should be testable without them.
 
 ## Decision
 
@@ -18,5 +18,5 @@ plugin implements the trait by calling the kernel. It is not a second block beha
 ## Consequences
 
 The engine can be built and verified before the kernel is ready, and a layering rule keeps it
-that way. The trait must be fitted to the contract of 0.2.1 when that exists; the parts that
+that way. The trait must be fitted to the contract of the breaking and placing milestone when that exists; the parts that
 differ are adapted in the plugin.

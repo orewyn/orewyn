@@ -2,7 +2,6 @@
 [[plugin]]
 id = "test:fishing"
 version = "0.5.0"
-kind = "extension"
 
 [plugin.permissions]
 request = [

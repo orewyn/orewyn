@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin must see what each client does, packet by packet, and stop it at the source ([0.0.12](../milestones/0.0.12.md)). Movement, pings, swings, digging and menu clicks are all of that kind. Until now the edge sent only a position, and the kernel kept the last one of each tick. Three threads build client events at once, so the path has to be shared.
+A plugin must see what each client does, packet by packet, and stop it at the source ([client events milestone](../milestones/client-events.md)). Movement, pings, swings, digging and menu clicks are all of that kind. Until now the edge sent only a position, and the kernel kept the last one of each tick. Three threads build client events at once, so the path has to be shared.
 
 ## Decision
 

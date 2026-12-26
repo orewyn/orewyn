@@ -10,16 +10,16 @@ use crate::project;
 /// Copies a template into `./<name>` and sets the plugin ID and crate name.
 pub fn run(args: &[String]) -> Result<()> {
     let name = args.first().context(
-        "usage: cargo orewyn new <name> [--template extension|contract|foundation|mob] [--no-skills]",
+        "usage: cargo orewyn new <name> [--template plugin|contract|provider|mob] [--no-skills]",
     )?;
     let template = args
         .iter()
         .position(|a| a == "--template")
         .and_then(|i| args.get(i + 1))
-        .map_or("extension", String::as_str);
+        .map_or("plugin", String::as_str);
     ensure!(
-        matches!(template, "extension" | "contract" | "foundation" | "mob"),
-        "unknown template {template:?}; use extension, contract, foundation or mob"
+        matches!(template, "plugin" | "contract" | "provider" | "mob"),
+        "unknown template {template:?}; use plugin, contract, provider or mob"
     );
     let root = templates_root()?;
     let from = root.join(template);
@@ -60,7 +60,7 @@ fn templates_root() -> Result<std::path::PathBuf> {
     // cargo-orewyn installed from the checkout (`cargo install --path crates/orewyn/src/bin/cargo-orewyn`)
     // or run from its target folder: look upwards for `templates/`.
     for dir in exe.ancestors() {
-        if dir.join("templates/extension").exists() {
+        if dir.join("templates/plugin").exists() {
             return Ok(dir.join("templates"));
         }
     }

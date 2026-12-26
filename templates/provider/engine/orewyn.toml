@@ -1,0 +1,16 @@
+# The manifest of this crate: one [[plugin]] table for each plugin.
+# `cargo orewyn build` checks it and writes it into the package.
+
+[[plugin]]
+id = "acme:template"
+version = "0.1.0"
+
+# A plugin may provide several engine contracts, and contracts of its own
+# beside them.
+[plugin.provides]
+"test:engine-motion/api" = "1.0"
+"test:engine-collision/api" = "1.0"
+
+# The game logic: one event. The plugin sets the MOTD of the server list.
+[plugin.events."orewyn:status/ping"]
+sets = ["motd"]

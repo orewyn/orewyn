@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A vanilla client signs chat. Checking and relaying signatures needs the players' session keys, the message chain and the client's record of the messages it last saw. [Milestone 0.2.4](../milestones/0.2.4.md) does not enforce signatures.
+A vanilla client signs chat. Checking and relaying signatures needs the players' session keys, the message chain and the client's record of the messages it last saw. The [chat and commands milestone](../milestones/chat-and-commands.md) does not enforce signatures.
 
 ## Decision
 

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A plugin sends alerts to staff, so a plugin must ask who is an operator ([milestone 0.0.12](../milestones/0.0.12.md)). Commands and `op` come in 0.2.4. Vanilla keeps operators in `ops.json`.
+A plugin sends alerts to staff, so a plugin must ask who is an operator ([client events milestone](../milestones/client-events.md)). Commands and `op` come in the chat and commands milestone. Vanilla keeps operators in `ops.json`.
 
 ## Decision
 
@@ -15,4 +15,4 @@ A plugin sends alerts to staff, so a plugin must ask who is an operator ([milest
 ## Consequences
 
 - A server owner copies their `ops.json` over.
-- A change of the file needs a restart. `ponytail:` 0.2.4's `op` and `deop` commands change the running list and write the file.
+- A change of the file needs a restart. `ponytail:` the `op` and `deop` commands of the chat and commands milestone change the running list and write the file.

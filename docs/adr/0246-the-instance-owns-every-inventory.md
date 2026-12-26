@@ -13,7 +13,7 @@ A client predicts what its clicks do. A server that trusts the prediction duplic
 - After every click the client gets the whole window again. A click on another window, or on a block that changed or is out of reach, is not carried out.
 - Items come from a client only in creative mode. Plugin menus stay in the edge and never touch the engine.
 - Clicks apply one after another on the tick thread, so two players on one chest cannot take the same stack.
-- There are no items on the ground before 0.3.0: what vanilla would drop goes to the inventory and is deleted with a warning when it is full.
+- There are no items on the ground before the entities milestone: what vanilla would drop goes to the inventory and is deleted with a warning when it is full.
 
 ## Consequences
 

@@ -15,7 +15,7 @@ mod blocks;
 mod check;
 mod commands;
 mod cookies;
-mod kinds;
+mod engine;
 mod parts;
 mod role;
 mod spawns;
@@ -25,7 +25,7 @@ pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
 pub(crate) use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
-pub use kinds::{ENGINE_CONTRACTS, Kinds};
+pub use engine::ENGINE_CONTRACTS;
 
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
@@ -35,22 +35,11 @@ pub use role::Role;
 pub use subscription::EventSub;
 use subscription::RawEvents;
 
-/// Foundation or extension. A plugin has one or both ([`Kinds`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    /// Implements an engine contract.
-    Foundation,
-    /// Adds game logic.
-    Extension,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Raw {
     id: String,
     version: String,
-    kind: kinds::RawKinds,
     #[serde(default = "default_roles")]
     roles: Vec<Role>,
     #[serde(default)]
@@ -59,6 +48,9 @@ struct Raw {
     optional: BTreeMap<String, String>,
     #[serde(default)]
     provides: BTreeMap<String, String>,
+    /// Gone: accepted and ignored, with a warning when the plugin loads.
+    #[serde(default)]
+    kind: Option<toml::Value>,
     /// Gone: only refused, with a message that says why.
     #[serde(default)]
     scaling: Option<toml::Value>,
@@ -101,8 +93,8 @@ pub struct Manifest {
     pub id: PluginId,
     /// The plugin version.
     pub version: Version,
-    /// Foundation, extension or both.
-    pub kind: Kinds,
+    /// Whether the manifest still has the removed key `kind`.
+    pub has_removed_kind: bool,
     /// Where it runs.
     pub roles: Vec<Role>,
     /// Contracts it needs. It does not load without them.
@@ -210,7 +202,7 @@ impl Manifest {
             cookies: raw.cookies,
             id,
             version,
-            kind: raw.kind.checked(&plugin)?,
+            has_removed_kind: raw.kind.is_some(),
             roles: raw.roles,
             requires: reqs(raw.requires, "requires")?,
             optional: reqs(raw.optional, "optional")?,

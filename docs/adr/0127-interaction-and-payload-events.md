@@ -4,7 +4,7 @@ Status: accepted. The acknowledgement changed in [0161](0195-block-changes-apply
 
 ## Context
 
-A plugin must see each thing a client does with its hands and channels (milestone 0.0.12, track B): swing, dig, use an item on a block, use an item, select a hotbar slot and send a custom payload. No client can break or place a block yet (0.2.1), and plugins write no blocks before 0.1.3. [ADR 0132](0132-client-events.md) gives one ordered path for every client event.
+A plugin must see each thing a client does with its hands and channels (client events milestone, track B): swing, dig, use an item on a block, use an item, select a hotbar slot and send a custom payload. No client can break or place a block yet (breaking and placing milestone), and plugins write no blocks before the temporary worlds milestone. [ADR 0132](0132-client-events.md) gives one ordered path for every client event.
 
 ## Decision
 
@@ -18,4 +18,4 @@ A plugin must see each thing a client does with its hands and channels (mileston
 
 ## Consequences
 
-A plugin can check and refuse a dig or a placement before the blocks exist. When clients can change blocks (0.2.1), the apply step of these two events changes the block and the ack follows the apply, not the packet. A client that floods payloads fills the shared action queue, which then drops actions of other clients too; a per-client limit would fix that.
+A plugin can check and refuse a dig or a placement before the blocks exist. When clients can change blocks (breaking and placing milestone), the apply step of these two events changes the block and the ack follows the apply, not the packet. A client that floods payloads fills the shared action queue, which then drops actions of other clients too; a per-client limit would fix that.

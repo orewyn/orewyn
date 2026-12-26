@@ -5,7 +5,7 @@ Status: accepted
 ## Context
 
 The expected states on each tick must come from vanilla, and the cases must run against any
-engine (0.4.3 adds a second one). [ADR 0133](0133-recorded-vanilla-results-as-test-data.md)
+engine (the fast redstone milestone adds a second one). [ADR 0133](0133-recorded-vanilla-results-as-test-data.md)
 permits committed recordings.
 
 ## Decision
@@ -18,5 +18,5 @@ state that the test world needs. The test compares the two.
 ## Consequences
 
 The commit checks need no vanilla server. A changed case needs a new recording. The harness
-lives in `orewyn-redstone` because the block case harness of 0.2.1 does not exist yet; 0.2.1 and
+lives in `orewyn-redstone` because the block case harness of the breaking and placing milestone does not exist yet; that milestone and
 the plugin should take over this case format instead of adding another one.

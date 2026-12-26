@@ -11,7 +11,7 @@ use wasmtime::component::Component;
 
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
-use crate::plugin::host::native::{NativeContext, NativeFoundation};
+use crate::plugin::host::native::{NativeContext, NativePlugin};
 
 /// Where a plugin's code comes from.
 pub enum Origin {
@@ -29,8 +29,8 @@ pub struct Sources<'a> {
     pub origins: &'a BTreeMap<PluginId, Origin>,
     /// The packages.
     pub packages: &'a [Package],
-    /// The native foundations, by plugin ID.
-    pub natives: BTreeMap<PluginId, Box<dyn NativeFoundation>>,
+    /// The native plugins, by plugin ID.
+    pub natives: BTreeMap<PluginId, Box<dyn NativePlugin>>,
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
     /// The plugins that may have the limits that their manifest asks for.
@@ -180,11 +180,11 @@ pub(crate) fn compile(engine: &HostEngine, pkg: &Package) -> Result<Component, S
 }
 
 fn native(
-    f: Option<Box<dyn NativeFoundation>>,
+    f: Option<Box<dyn NativePlugin>>,
     manifest: &Manifest,
     registry: &Arc<Registry>,
 ) -> Result<PluginSlot, String> {
-    let f = f.ok_or_else(|| "the foundation was not given".to_owned())?;
+    let f = f.ok_or_else(|| "the native plugin was not given".to_owned())?;
     let ctx = NativeContext {
         plugin: manifest.id.clone(),
         registry: Arc::clone(registry),

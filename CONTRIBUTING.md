@@ -10,16 +10,16 @@ Thank you for helping orewyn grow.
 
 ## Making a change
 
-1. Run `cargo xtask check --changed`. It installs the git hooks, which run the fast checks of what you changed before each commit.
+1. Run `cargo xtask check --changed --fast`. It installs the git hooks, which run the fast checks of what you changed before each commit.
 2. Make the change. Packet changes go into `schema/java/`, followed by `cargo xtask codegen`. Never edit generated code.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`.
-4. No hook and no merge runs tests: they run on main after the merge. To run the tests of the files you changed first, run `cargo xtask check --changed`. Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
+4. No hook and no merge runs tests: they run on main after the merge. Run the tests you wrote first, by name: `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
 6. Open a pull request and squash merge it with `cargo xtask merge <number>`. The command builds `xtask` as it will be on main and refuses a merge that breaks it. A failing full check on main does not hold it ([ADR 0673](docs/adr/0673-a-failing-main-does-not-pause-merges.md)).
 
 ## Vanilla data
 
-`data/vanilla/` holds data from Minecraft, owned by Mojang. It is not covered by the MIT licence and is never committed. Create it with `cargo xtask extract-data` (Java 25+ and network needed) before you run the instance or the full test suite. [The guide](docs/guides/vanilla-data.md) says what it writes.
+`data/vanilla/` holds data from Minecraft, owned by Mojang. It is never committed. Create it with `cargo xtask extract-data` (Java 25+ and network needed) before you run the instance or the full test suite. [The guide](docs/guides/vanilla-data.md) says what it writes.
 
 ## Issues
 

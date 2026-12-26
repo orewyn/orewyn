@@ -12,4 +12,4 @@ Status: accepted
 
 ## Consequences
 
-Plugins cannot name either trait, so both can change after 1.0. `ENTITIES_KEY` stays in `orewyn::chunks`, because a generator writes it.
+Plugins cannot name either trait, so both can change after the stable release. `ENTITIES_KEY` stays in `orewyn::chunks`, because a generator writes it.

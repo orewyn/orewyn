@@ -4,7 +4,7 @@ Status: accepted; its assumptions were checked against the tool in [ADR i0305](i
 
 ## Context
 
-Milestone 0.8.1 stores a world in the Slime format of AdvancedSlimePaper (ASP), which is GPL-3.0; orewyn is MIT, so the reader is written from the `SLIME_FORMAT` description and from files only. The description gives the layout of version 13 and, for older versions, only a change log. It contradicts itself on the order of the block tick and fluid tick parts and leaves some lengths out. No file written by an ASP tool could be checked: running the downloaded importer jar was not permitted in the environment that built this, and no other sample file was at hand.
+The Slime milestone stores a world in the Slime format of AdvancedSlimePaper (ASP), which is GPL-3.0; orewyn is MIT, so the reader is written from the `SLIME_FORMAT` description and from files only. The description gives the layout of version 13 and, for older versions, only a change log. It contradicts itself on the order of the block tick and fluid tick parts and leaves some lengths out. No file written by an ASP tool could be checked: running the downloaded importer jar was not permitted in the environment that built this, and no other sample file was at hand.
 
 ## Decision
 

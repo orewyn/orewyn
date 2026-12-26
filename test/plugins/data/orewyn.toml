@@ -4,7 +4,6 @@
 [[plugin]]
 id = "test:data"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
@@ -22,7 +21,6 @@ react = true
 [[plugin]]
 id = "test:other"
 version = "1.0.0"
-kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]

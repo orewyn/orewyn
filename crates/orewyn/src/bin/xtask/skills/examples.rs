@@ -36,11 +36,7 @@ fn install(root: &Path) -> Result<()> {
     let work = root.join("target/skills-install");
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work)?;
-    let out = cargo_orewyn::run(
-        root,
-        &work,
-        &["new", "installed", "--template", "extension"],
-    )?;
+    let out = cargo_orewyn::run(root, &work, &["new", "installed", "--template", "plugin"])?;
     ensure!(
         out.status.success(),
         "cargo orewyn new failed:\n{}",
@@ -77,11 +73,11 @@ fn install(root: &Path) -> Result<()> {
         problems.push("skills/.orewyn-rev is missing".to_owned());
     }
     let text_of =
-        fs::read_to_string(krate.join("skills/orewyn-extension/SKILL.md")).unwrap_or_default();
+        fs::read_to_string(krate.join("skills/orewyn-game-logic/SKILL.md")).unwrap_or_default();
     if text_of.contains("](../../docs/") || !text_of.contains(&format!("blob/{}/docs/", rev.trim()))
     {
         problems.push(
-            "skills/orewyn-extension/SKILL.md: doc links are not pinned to the rev of .orewyn-rev"
+            "skills/orewyn-game-logic/SKILL.md: doc links are not pinned to the rev of .orewyn-rev"
                 .to_owned(),
         );
     }

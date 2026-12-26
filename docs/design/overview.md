@@ -15,13 +15,13 @@ Goals:
 - Support survival with the full vanilla experience (parity Tier 1, nothing broken), and minigames, with one core.
 - Supply each game feature as an optional plugin: world generation, each mob, redstone, chat, commands.
 - Operate as a game server, a reverse proxy, or both.
-- v1: connect clients of the latest Java version. After v1: Bedrock and other Java versions in the same cluster.
+- Stable release: connect clients of the latest Java version. After it: Bedrock and other Java versions in the same cluster.
 - Know how the cost of each stressor grows, and keep each growth curve as flat as possible.
-- Scale on more CPU cores. Scale across instances with sharding (after v1).
+- Scale on more CPU cores. Scale across instances with sharding (after the stable release).
 - Reload plugins while the instance runs.
 - Let any developer write plugins in any language that compiles to WebAssembly components.
 
-Not in v1:
+Not in the stable release:
 
 - Bedrock.
 - Java versions other than the latest.

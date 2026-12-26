@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A proxy disconnected the players of a game instance whose link ended. [Milestone 0.6.3](../milestones/0.6.3.md) asks for them to stand in a fallback or a holding world within a stated time. The proxy runs no world, so it cannot hold anyone itself.
+A proxy disconnected the players of a game instance whose link ended. The [failover milestone](../milestones/failover.md) asks for them to stand in a fallback or a holding world within a stated time. The proxy runs no world, so it cannot hold anyone itself.
 
 ## Decision
 

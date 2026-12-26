@@ -152,6 +152,7 @@ mod mobs_taming;
 mod mobs_vanilla;
 mod model;
 mod movement;
+mod movement_budget;
 mod movement_physics;
 mod movement_unloaded;
 mod net;

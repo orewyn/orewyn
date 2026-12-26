@@ -5,7 +5,7 @@
 
 # orewyn::net::link
 
-Purpose: the link between two instances of one cluster. It moves opaque messages and knows no meaning of any of them: the proxy protocol (0.6.0), cluster services (0.6.2) and the proxy pair (0.6.3) put their own messages on it.
+Purpose: the link between two instances of one cluster. It moves opaque messages and knows no meaning of any of them: the proxy protocol, cluster services and the proxy pair put their own messages on it.
 
 It does: TCP with mutual TLS 1.3, a handshake in which each side states the range of versions that it speaks, length framing with limits, bounded queues with backpressure, keep-alives and timeouts. It also makes the cluster certificates and signs and checks identity tokens. Decisions: [ADR 0193](../../../../../docs/adr/0193-the-link-crate.md) to [ADR 0163](../../../../../docs/adr/0163-signed-identity-tokens.md). Operator guide: [clusters](../../../../../docs/guides/clusters.md).
 
