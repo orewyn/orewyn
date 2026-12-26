@@ -1,6 +1,7 @@
 //! Checks that need more than one field of a manifest.
 
 mod cluster;
+mod names;
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
@@ -10,6 +11,8 @@ use crate::plugin::permissions::WRITE_PREFIX;
 
 /// The largest row of a component, in bytes.
 const MAX_COMPONENT_SIZE: u32 = 1024;
+
+pub(super) use names::visible as visible_names;
 
 pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
     let plugin = m.id.to_string();
