@@ -4,7 +4,10 @@
 
 mod bucket;
 mod layout;
+mod unpacked;
 
+use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::fs::File;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
@@ -15,6 +18,7 @@ use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::region::{ChunkData, REGION_CHUNKS};
 use bucket::{MAX_REGION, Record};
 use layout::{CHUNKS, Layout};
+use unpacked::Unpacked;
 
 /// An open Linear region file.
 #[derive(Debug)]
@@ -22,10 +26,7 @@ pub struct LinearRegion {
     path: PathBuf,
     region: (i32, i32),
     layout: Layout,
-    /// The bucket that was unpacked last: neighbouring chunks share it.
-    cached: Option<(usize, Vec<Record>)>,
-    /// Which chunks are stored, once every bucket has been looked at.
-    stored: Option<Vec<bool>>,
+    unpacked: Unpacked,
 }
 
 impl LinearRegion {
@@ -61,50 +62,46 @@ impl LinearRegion {
         Ok(Self {
             path: path.to_owned(),
             region,
+            unpacked: Unpacked::new(layout.buckets.len(), MAX_REGION),
             layout,
-            cached: None,
-            stored: None,
         })
     }
 
-    fn unpack(&self, bucket: usize) -> Result<Vec<Record>, AnvilError> {
+    fn load(&mut self, bucket: usize) -> Result<&[Record], AnvilError> {
         let packed = self
             .layout
             .buckets
             .get(bucket)
             .map_or(&[][..], Vec::as_slice);
-        bucket::unpack(packed, self.layout.slots()).map_err(|e| corrupt(&self.path, e))
+        self.unpacked
+            .load(bucket, packed, self.layout.slots())
+            .map_err(|e| corrupt(&self.path, e))
     }
 
-    fn stored(&mut self) -> Result<&mut Vec<bool>, AnvilError> {
-        if self.stored.is_none() {
-            let mut stored = vec![false; CHUNKS];
-            // One bucket at a time: a damaged file cannot make all of them be in memory.
-            for bucket in 0..self.layout.buckets.len() {
-                let records = self.unpack(bucket)?;
-                for (index, flag) in stored.iter_mut().enumerate() {
-                    let (b, slot) = self.layout.place(index);
-                    if b == bucket {
-                        *flag = records.get(slot).is_some_and(|r| !r.nbt.is_empty());
-                    }
-                }
-            }
-            self.stored = Some(stored);
+    /// Which chunks of the table are stored: every bucket is looked at.
+    fn stored(&mut self) -> Result<Vec<bool>, AnvilError> {
+        for bucket in 0..self.layout.buckets.len() {
+            self.load(bucket)?;
         }
-        Ok(self.stored.get_or_insert_default())
+        Ok((0..CHUNKS)
+            .map(|index| {
+                let (b, slot) = self.layout.place(index);
+                let record = self.unpacked.record(b, slot);
+                record.is_some_and(|r| !r.nbt.is_empty())
+            })
+            .collect())
     }
 
     /// Puts records at table indexes and writes the file. Nothing changes if it fails.
     fn replace(&mut self, changes: Vec<(usize, Record)>) -> Result<(), AnvilError> {
-        let mut layout = self.layout.clone();
-        let mut stored = self.stored()?.clone();
-        let mut buckets = std::collections::BTreeMap::new();
+        let mut stored = self.stored()?;
+        let mut buckets = BTreeMap::new();
         let mut newest = 0;
         for (index, record) in changes {
-            let (b, slot) = layout.place(index);
+            let (b, slot) = self.layout.place(index);
             let records = match buckets.entry(b) {
-                std::collections::btree_map::Entry::Occupied(e) => e.into_mut(),
-                std::collections::btree_map::Entry::Vacant(e) => e.insert(self.unpack(b)?),
+                Entry::Occupied(e) => e.into_mut(),
+                Entry::Vacant(e) => e.insert(self.load(b)?.to_vec()),
             };
             newest = newest.max(record.timestamp);
             if let Some(flag) = stored.get_mut(index) {
@@ -114,27 +111,29 @@ impl LinearRegion {
                 *target = record;
             }
         }
-        for (b, records) in buckets {
-            let packed = bucket::pack(&records).map_err(|e| corrupt(&self.path, e))?;
-            if let Some(target) = layout.buckets.get_mut(b) {
-                *target = packed;
-            }
-        }
-        // ponytail: the newest timestamp of the header is that of this write, which is the
-        // newest unless the clock went back.
-        let bytes = layout
-            .encode(self.region, newest, &stored)
+        let mut layout = self.layout.clone();
+        let (path, region) = (&self.path, self.region);
+        self.unpacked
+            .replace(buckets, |buckets| {
+                for (b, records) in buckets {
+                    let packed = bucket::pack(records)?;
+                    if let Some(target) = layout.buckets.get_mut(*b) {
+                        *target = packed;
+                    }
+                }
+                // ponytail: the newest timestamp of the header is that of this write, which
+                // is the newest unless the clock went back.
+                let bytes = layout.encode(region, newest, &stored)?;
+                crate::storage::file::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
+                tracing::debug!(
+                    file.path = %path.display(),
+                    file.size = bytes.len(),
+                    "wrote a Linear region"
+                );
+                Ok(())
+            })
             .map_err(|e| corrupt(&self.path, e))?;
-        crate::storage::file::write_atomic(&self.path, &bytes)
-            .map_err(|e| AnvilError::io(&self.path, e))?;
-        tracing::debug!(
-            file.path = %self.path.display(),
-            file.size = bytes.len(),
-            "wrote a Linear region"
-        );
         self.layout = layout;
-        self.stored = Some(stored);
-        self.cached = None;
         Ok(())
     }
 }
@@ -143,18 +142,15 @@ impl RegionContainer for LinearRegion {
     fn chunks(&mut self) -> Result<Vec<(i32, i32)>, AnvilError> {
         let stored = self.stored()?;
         Ok((0..REGION_CHUNKS * REGION_CHUNKS)
-            .zip(stored.iter())
-            .filter(|(_, stored)| **stored)
+            .zip(stored)
+            .filter(|(_, stored)| *stored)
             .map(|(i, _)| (i % REGION_CHUNKS, i / REGION_CHUNKS))
             .collect())
     }
 
     fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError> {
         let (b, slot) = self.layout.place(table_index(x, z)?);
-        if self.cached.as_ref().is_none_or(|(at, _)| *at != b) {
-            self.cached = Some((b, self.unpack(b)?));
-        }
-        let record = self.cached.as_ref().and_then(|(_, r)| r.get(slot));
+        let record = self.load(b)?.get(slot);
         Ok(record.map(|r| r.nbt.clone()).filter(|n| !n.is_empty()))
     }
 
@@ -182,16 +178,17 @@ impl RegionContainer for LinearRegion {
 
     fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError> {
         let index = table_index(x, z)?;
-        if self.stored()?.get(index) != Some(&true) {
+        let (b, slot) = self.layout.place(index);
+        if self.load(b)?.get(slot).is_none_or(|r| r.nbt.is_empty()) {
             return Ok(());
         }
         self.replace(vec![(index, Record::default())])
     }
 
+    // ponytail: unpacked buckets stay until the region closes, so a world with many large
+    // regions keeps fewer of them open. Dropping the least used records first would keep more.
     fn held_bytes(&self) -> usize {
-        let cached = self.cached.iter().flat_map(|(_, r)| r);
-        self.layout.buckets.iter().map(Vec::len).sum::<usize>()
-            + cached.map(|r| r.nbt.len()).sum::<usize>()
+        self.layout.buckets.iter().map(Vec::len).sum::<usize>() + self.unpacked.held_bytes()
     }
 
     fn chunk_name(&self, x: i32, z: i32) -> String {
