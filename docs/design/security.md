@@ -214,7 +214,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 - **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
 - **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
-- **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance; its databases are for the instance user only ([ADR-0634](../adr/ADR-0634-owner-only-database-backups.md)).
+- **review**: a backup holds what the worlds hold, player data among it, with the access rights of the files of the instance; its databases are for the instance user only ([ADR-0637](../adr/ADR-0637-owner-only-database-backups.md)).
 - **review**: off by default: nothing is copied until a command or `backup.interval` asks.
 - **review**: a service instance takes its backups on the schedule only ([ADR-0467](../adr/ADR-0467-the-service-instance-backs-up-its-storage.md)): no peer of a link can start, list or restore one.
 
@@ -359,7 +359,7 @@ A test instance block reads the data packs of the default world and saves struct
 - **review**: a file that holds native code or secrets (the plugin cache, the cluster keys) is written for the instance user only ([ADR-0065](../adr/ADR-0065-the-precompiled-plugin-cache.md)).
 - **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR-0535](../adr/ADR-0535-owner-only-config-and-logs.md)): on Unix a generated or imported config file is created with mode 0600 and a log file with 0640. A start warns when other users can read a file that holds a secret: the config file with a password in it, the forwarding secret, `management.secret-file` and `management.tls-key`. It also warns for the cluster key of the instance, a `ca.key` beside it, and the cluster database of the instance: `service.path` or `cluster.outbox`.
 - **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR-0628](../adr/ADR-0628-owner-only-cluster-databases.md)): on Unix a new `service.db` or `outbox.db` has mode 0600, and so do its WAL files. A file that exists keeps its mode.
-- **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR-0634](../adr/ADR-0634-owner-only-database-backups.md)): on Unix a database in a backup, `service.db` or a plugin database, has mode 0600, and so does a database that `orewyn restore` puts back.
+- **test** (`crates/orewyn/tests/it/secret_files.rs`, [ADR-0637](../adr/ADR-0637-owner-only-database-backups.md)): on Unix a database in a backup, `service.db` or a plugin database, has mode 0600, and so does a database that `orewyn restore` puts back.
 - **test** (`crates/orewyn/tests/it/secret_files.rs`): on Unix a replay recording is a new file with mode 0600, since it holds player addresses and console, RCON and chat lines. An earlier recording at `replay.path` is removed first; a link or a special file there stops the start ([ADR-0531](../adr/ADR-0531-owner-only-recordings.md)).
 - Mojang data is never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)); a downloaded jar is checked against its SHA-1.
 
