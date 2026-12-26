@@ -40,7 +40,6 @@ The code does not meet the model in these places yet. The change that closes one
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
 - [#1838](https://github.com/orewyn/orewyn/issues/1838): some log lines that a peer causes have no rate limit, and the login throttle stops at a full table.
 - [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
-- [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
 - [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
@@ -133,6 +132,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/plugins/http.rs`, [ADR-0407](../adr/ADR-0407-one-address-has-a-share-of-the-http-places.md)): one address (an IPv6 `/64` is one address) holds at most `http.max-connections-per-address` connections, 16 by default. A connection over it is closed.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR-0232](../adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
+- **test** (`crates/orewyn/tests/it/crash.rs`, [ADR-0618](../adr/ADR-0618-a-crash-replay-drops-http-data.md)): the replay of a crash report keeps of an HTTP request the method, the plugin prefix of the path and the values of `accept`, `content-length`, `content-type`, `host` and `user-agent`. The rest of the path, the query, the body and every other header value are removed.
 
 ### The Query listener
 
@@ -144,6 +144,8 @@ The code does not meet the model in these places yet. The change that closes one
 
 ### RCON
 
+- **test** (`crates/orewyn/tests/it/rcon_places.rs`): a client has 10 seconds to take an answer, so one that stops reading is closed and gives its place back.
+- **review**: a stop of the instance ends a write that waits.
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR-0405](../adr/ADR-0405-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
 - **review**: off and on loopback by default ([#1821](https://github.com/orewyn/orewyn/issues/1821) pins it). **test** (`secure_defaults.rs`): RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
 - **test** (`orewyn::instance`, `guard`; `rcon_lockout.rs`): five wrong passwords refuse an address (an IPv6 `/64` counts as one) for five minutes. Loopback, which is one count, is never refused: further wrong passwords are answered after 1, 2, 4 and then 8 seconds, with their places held, and the right one is answered at once. A right password clears the count, and a full table forgets the address with the fewest failures first ([ADR-0536](../adr/ADR-0536-loopback-is-never-locked-out.md)).
