@@ -44,7 +44,7 @@ log-level = "warn" # this plugin only, and the IDs under it
 
 On Unix, the `orewyn.toml` that a start or `orewyn import` creates has mode 0600, and a new log file has mode 0640. orewyn does not change the mode of a file that exists. Files that you make yourself take your umask.
 
-A start warns when every user of the machine can read a file that holds a secret: `orewyn.toml` with a password or secret in it, `forwarding.secret-file`, `management.secret-file` and `management.tls-key`. Run `chmod 600 <file>`. A file that the group can read gives no warning.
+A start warns when every user of the machine can read a file that holds a secret: `orewyn.toml` with a password or secret in it, `forwarding.secret-file`, `management.secret-file`, `management.tls-key` and the key of the instance's [cluster certificate](clusters.md). Run `chmod 600 <file>`. A file that the group can read gives no warning. A start of a cluster instance also warns when `ca.key` is in its certificate folder: move it off the instance.
 
 ## Metrics
 

@@ -105,3 +105,36 @@ fn a_config_without_a_secret_may_be_readable() {
     let printed = orewyn(dir.path(), &["--check-plugins"]);
     assert!(!printed.contains(WARNING), "{printed}");
 }
+
+#[test]
+fn a_start_warns_of_the_keys_of_a_cluster_on_an_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    let certificates = dir.path().join("cluster-certs");
+    std::fs::create_dir(&certificates).unwrap();
+    write(
+        &dir.path().join("orewyn.toml"),
+        "mode = \"game\"\n[cluster]\nname = \"survival\"\n",
+        0o644,
+    );
+    let warnings = |key_mode| {
+        write(&certificates.join("survival.key"), "key", key_mode);
+        orewyn(dir.path(), &["--check-plugins"])
+    };
+    let readable = warnings(0o644);
+    assert!(
+        readable
+            .lines()
+            .any(|l| l.contains(WARNING) && l.contains("survival.key")),
+        "{readable}"
+    );
+    assert!(!readable.contains("ca.key"), "{readable}");
+    // The CA's key has no place on an instance, whatever its mode.
+    write(&certificates.join("ca.key"), "key", 0o600);
+    let kept = warnings(0o600);
+    assert!(!kept.contains(WARNING), "{kept}");
+    assert!(
+        kept.lines()
+            .any(|l| l.contains("the key of the cluster CA") && l.contains("ca.key")),
+        "{kept}"
+    );
+}

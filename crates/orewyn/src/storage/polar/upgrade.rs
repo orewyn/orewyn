@@ -2,7 +2,7 @@
 //! reference hands its data converter the palettes and block entities.
 
 use crate::model::world_upgrade::UPGRADE_CHUNK;
-use crate::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 
 use super::Polar;
 use super::raw::{Names, RawChunk, RawEntity, text};
@@ -117,7 +117,7 @@ pub(super) fn chunk(polar: &Polar, data_version: i32, raw: &mut RawChunk) -> Res
     if out == input {
         return Ok(());
     }
-    let out = NbtCompound::decode(&mut out.as_slice()).map_err(text)?;
+    let out = NbtCompound::decode_stored(&mut out.as_slice()).map_err(text)?;
     let sections = match out.get("sections") {
         Some(Nbt::List(l)) => l.items(),
         _ => &[],

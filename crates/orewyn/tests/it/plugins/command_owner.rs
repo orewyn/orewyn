@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use std::time::Duration;
+
 use crate::common;
 
 use common::clients::only_in;
@@ -28,5 +30,19 @@ async fn another_plugin_cannot_answer_a_waiting_rcon_command() {
     // The result of `each` stays its own, not the 77 that `flood` gave every number.
     admin.run("rerun each Ann flood 50").await;
     assert_eq!(admin.run("ran").await, "Some((5, 1, true))");
+    instance.shutdown().await;
+}
+
+/// Each answer is a call with a deadline of its own, so a plugin gets 64 in a tick (CWE-400).
+#[tokio::test]
+async fn answers_over_the_share_of_a_tick_wait_for_the_next() {
+    let packages = plugins::packages_of(&["orewyn_test_clients"]);
+    let instance = plugins::start(&only_in(packages, "test:commands"), RCON).await;
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+
+    admin.run("burst 100").await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert_eq!(admin.run("bursts").await, "100 answers in 2 ticks");
     instance.shutdown().await;
 }
