@@ -27,8 +27,10 @@ impl HostEngine {
         let cache = open_cache(&mut config, cache_dir);
         config
             .epoch_interruption(true)
-            // Determinism: NaN results are canonical, and relaxed SIMD is off.
-            .cranelift_nan_canonicalization(true)
+            // Determinism: relaxed SIMD is off. NaN results are not made canonical, so their
+            // bits are those of the processor
+            // ([ADR i1570](../../../../docs/adr/i1570-nan-bits-are-the-processors.md)).
+            .cranelift_nan_canonicalization(false)
             .wasm_relaxed_simd(false)
             .max_wasm_stack(256 * 1024);
         let n = u32::try_from(copies.saturating_mul(2).max(16)).unwrap_or(u32::MAX);
