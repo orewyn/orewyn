@@ -9,9 +9,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use orewyn_shared::world::db::{decode, encode};
-use orewyn_shared::world::mobs::{
-    MobAnswer, MobBatch, MobMind, MobSense, MobType, Monster, NativeMobs, RemoteMobs,
-};
+use orewyn_shared::world::mobs::{MobAnswer, MobBatch, MobSense, MobType, RemoteMobs};
 
 use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_mobs_api as mobs_api;
@@ -20,6 +18,7 @@ use crate::plugin::host::BootError;
 
 mod broken;
 mod isolate;
+mod types;
 
 use broken::{Broken, Turn};
 use mobs_api::MobsApi;
@@ -196,58 +195,5 @@ impl RemoteMobs for WasmMobs {
             }
         }
         answers
-    }
-}
-
-impl NativeMobs for WasmMobs {
-    fn plugin(&self) -> Option<&str> {
-        Some(&self.plugin)
-    }
-
-    fn remote(&self) -> Option<&dyn RemoteMobs> {
-        Some(self)
-    }
-
-    fn runs(&self, kind: &str) -> bool {
-        self.kind(kind).is_some()
-    }
-
-    fn mind(&self, _kind: &str, _seed: u64) -> Option<Box<dyn MobMind>> {
-        None
-    }
-
-    fn eats(&self, kind: &str, item: &str) -> bool {
-        self.kind(kind)
-            .is_some_and(|t| t.eats.iter().any(|food| food == item))
-    }
-
-    fn health(&self, kind: &str, tamed: bool) -> Option<f32> {
-        let (wild, owned) = self.kind(kind)?.health?;
-        Some(if tamed { owned } else { wild })
-    }
-
-    fn bite(&self, kind: &str) -> Option<f32> {
-        self.kind(kind)?.bite
-    }
-
-    fn monster(&self, kind: &str) -> Option<Monster> {
-        self.kind(kind)?.monster
-    }
-
-    fn tamed_by(&self, kind: &str) -> Option<&str> {
-        self.kind(kind)?.tamed_by.as_deref()
-    }
-
-    fn leashes(&self, kind: &str) -> bool {
-        self.kind(kind).is_some_and(|t| t.leashes)
-    }
-
-    fn swells(&self, kind: &str) -> bool {
-        self.kind(kind).is_some_and(|t| t.swells)
-    }
-
-    fn forages(&self, kind: &str) -> Option<Vec<String>> {
-        let kind = self.kind(kind)?;
-        (!kind.forages.is_empty()).then(|| kind.forages.clone())
     }
 }
