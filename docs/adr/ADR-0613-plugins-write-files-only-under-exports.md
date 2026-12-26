@@ -1,4 +1,4 @@
-# ADR-0612. Plugins write files only under `exports/`
+# ADR-0613. Plugins write files only under `exports/`
 
 ## Context
 

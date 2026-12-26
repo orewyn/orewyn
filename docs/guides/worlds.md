@@ -354,7 +354,7 @@ ctx.export_world(lobby, ExportFormat::Schem, "exports/spawn.schem", Some(([0, 60
 ```
 
 - `save_world` and `set_stored_blocks` need a persistent world with `storage` that is not `read-only`. A block in a chunk that storage does not hold is left out. A plugin reaches at most 64 chunks with stored writes in one tick, within the 32768 blocks of `set_blocks`.
-- `export_world` writes any world, temporary and read-only ones too. The path is under `exports/` in the folder of the instance, has no `..`, and holds nothing yet ([ADR-0612](../adr/ADR-0612-plugins-write-files-only-under-exports.md)).
+- `export_world` writes any world, temporary and read-only ones too. The path is under `exports/` in the folder of the instance, has no `..`, and holds nothing yet ([ADR-0613](../adr/ADR-0613-plugins-write-files-only-under-exports.md)).
 
 | Format | Written as | Without a region |
 |---|---|---|
