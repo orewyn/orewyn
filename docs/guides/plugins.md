@@ -145,7 +145,7 @@ soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
 job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
-traps-before-disable = 3    # then the plugin and its hard dependents are turned off
+traps-before-disable = 3    # then the plugin and its hard dependents are turned off, unless a world uses it
 ```
 
 These are the limits of every plugin. A plugin that needs more says so in its manifest, and gets it only when you allow it for that plugin ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)):
@@ -159,6 +159,25 @@ Without it the plugin runs with the limits above, and the log says what it asked
 
 A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
 
+## Plugins that a world uses
+
+A plugin is critical while a world uses it:
+
+- a world names it as its `generator`;
+- it claims blocks or stations (`[blocks]`);
+- a critical plugin requires it.
+
+The instance never turns a critical plugin off while it runs.
+
+| What happens | What the instance does |
+|---|---|
+| The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
+| It traps `traps-before-disable` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
+| A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
+| You turn it off or remove its package | Logs a warning. The change applies at the next start. |
+| You replace its package | Reloads it. The old code answers until the new code is ready. |
+
 ## What startup refuses
 
 The instance does not start, and names the plugins and the contract, when:
@@ -167,9 +186,10 @@ The instance does not start, and names the plugins and the contract, when:
 - a plugin requires a contract that nobody provides, or only at another version;
 - the dependency graph has a cycle;
 - two plugins provide an exclusive contract;
-- two plugins set the same field of an event, or two define the same component.
+- two plugins set the same field of an event, or two define the same component;
+- a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
 
-A plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
+Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
 ## The plugins in this repository
 
@@ -311,7 +331,7 @@ Read the log:
 
 Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does; a plugin that the config moves from instance to world scope while it holds instance state.
 
-Native foundations never reload. Changing their toggle applies at the next start, and the log says so.
+Native foundations never reload. Changing their toggle applies at the next start, and the log says so. The same applies to the toggle of a [plugin that a world uses](#plugins-that-a-world-uses).
 
 The cache directory holds native code that the host loads without further checks. Let only the user that runs the instance write to it.
 

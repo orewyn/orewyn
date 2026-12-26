@@ -8,7 +8,9 @@ use std::time::Instant;
 use crate::kernel::chunks::{Reports, WorldChunks};
 use crate::kernel::tick::State;
 use crate::model::pregen::Run;
-use orewyn_shared::world::ChunkPos;
+
+mod missing;
+use missing::Missing;
 
 /// The chunks of a run that are asked for at once: enough for every worker to have steps to
 /// take, and few enough to stay small beside the views of the players.
@@ -19,8 +21,6 @@ const AT_ONCE: u64 = 64;
 const LOG_EVERY: u64 = 600;
 /// Ticks with no chunk done, after which a run that failed chunks hold up is paused.
 const STUCK: u64 = 1200;
-/// The chunks that could not be made that the progress names.
-const MAX_NAMED: u64 = 20;
 
 /// A run as the kernel works on it.
 #[derive(Debug)]
@@ -30,10 +30,8 @@ pub(crate) struct Active {
     pub done: u64,
     /// The chunks before this index have been asked for.
     asked: u64,
-    /// How many chunks could not be loaded or generated.
-    pub failed: u64,
-    /// The first of them.
-    missing: Vec<ChunkPos>,
+    /// The chunks that could not be loaded or generated.
+    missing: Missing,
     /// When `done` started to count, and from where, for the speed.
     since: (Instant, u64),
     /// Ticks since `done` last rose.
@@ -46,8 +44,7 @@ impl Active {
             run,
             done: run.saved,
             asked: run.saved,
-            failed: 0,
-            missing: Vec::new(),
+            missing: Missing::default(),
             since: (crate::kernel::replay::clock::now(), run.saved),
             idle: 0,
         }
@@ -69,23 +66,7 @@ impl Active {
             let minutes = (total - done).div_ceil(speed.saturating_mul(60));
             out = format!("{out}, {speed} chunks/s, about {minutes} min left");
         }
-        if self.failed > 0 {
-            let names: Vec<String> = self
-                .missing
-                .iter()
-                .map(|c| format!("{} {}", c.x, c.z))
-                .collect();
-            let more = if self.failed > MAX_NAMED {
-                " and more"
-            } else {
-                ""
-            };
-            out = format!(
-                "{out}, {} chunks could not be made: {}{more}",
-                self.failed,
-                names.join(", ")
-            );
-        }
+        self.missing.tell(&mut out);
         out
     }
 
@@ -116,10 +97,7 @@ impl Active {
             };
             chunks.withdraw(chunk);
             if !ok {
-                self.failed += 1;
-                if self.failed <= MAX_NAMED {
-                    self.missing.push(chunk);
-                }
+                self.missing.add(chunk);
             }
             self.done += 1;
             self.idle = 0;

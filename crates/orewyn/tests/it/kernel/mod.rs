@@ -14,6 +14,7 @@ mod circuit_regions;
 mod columns;
 mod combat;
 mod common;
+mod critical;
 mod decisions;
 mod determinism;
 mod event_cost;

@@ -1,6 +1,6 @@
 //! Trap counting and disabling.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use crate::plugin::PluginId;
 
@@ -55,22 +55,11 @@ impl State {
                     minecraft.operation.limit = limit,
                     "the plugin trapped; a new copy runs it"
                 );
+                let due = *total >= limit;
                 if kept.contains_key(&id) {
                     let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
-                    recent.retain(|at| at + WINDOW > tick);
-                    let before = recent.len();
-                    recent.extend(std::iter::repeat_n(tick, n.min(limit) as usize));
-                    while recent.len() > limit as usize {
-                        recent.pop_front();
-                    }
-                    if before < limit as usize && recent.len() == limit as usize {
-                        tracing::error!(
-                            target: "orewyn::alert",
-                            { plugin.id = %id, minecraft.operation.limit = limit },
-                            "a critical plugin keeps trapping; it stays on"
-                        );
-                    }
-                } else if *total >= limit && !off.contains(&id) {
+                    note_kept_trap(recent, &id, n, limit, tick);
+                } else if due && !off.contains(&id) {
                     off.push(id);
                 }
             }
@@ -148,5 +137,23 @@ impl State {
             self.publish_running();
         }
         self.work_out_critical();
+    }
+}
+
+/// Keeps the latest traps of a critical plugin, and raises an alert when there are `limit` of
+/// them within the window.
+fn note_kept_trap(recent: &mut VecDeque<u64>, id: &PluginId, n: u32, limit: u32, tick: u64) {
+    recent.retain(|at| at + WINDOW > tick);
+    let before = recent.len();
+    recent.extend(std::iter::repeat_n(tick, n.min(limit) as usize));
+    while recent.len() > limit as usize {
+        recent.pop_front();
+    }
+    if before < limit as usize && recent.len() == limit as usize {
+        tracing::error!(
+            target: "orewyn::alert",
+            { plugin.id = %id, minecraft.operation.limit = limit },
+            "a critical plugin keeps trapping; it stays on"
+        );
     }
 }
