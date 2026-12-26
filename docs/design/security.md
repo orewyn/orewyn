@@ -33,6 +33,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test**: a plugin chooses the signature of its imports, so a host function never indexes its result slice, and an import that does not return the one `result` of its contract is refused when the plugin loads.
 - **lint** (the panic lints of the coding standards): no `unwrap`, `expect` or `panic` outside tests.
 - **test**: every reader of outside bytes has a fuzz target in `test/fuzz/fuzz_targets` and a property test that it never panics. A new reader adds its target in the same commit.
+- **test** (`wire/nbt/read/tests.rs`, fuzz target `stored_nbt`, [ADR i1417](../adr/i1417-stored-nbt-has-a-memory-budget.md)): one NBT value from a file takes at most 100 MiB of decoded memory, counted as for the network, so a small world or data file cannot fill the memory. **test** (`storage/anvil/template.rs`): a structure file that decompresses to over 8 MiB is refused.
 - **review**: decompression has a limit on the output, checked while reading, not after. A file is opened with a size limit when its size comes from outside (`orewyn::storage::anvil` reads a `.mcc` file only up to the chunk limit).
 - **review**: a number from outside is finite and in range before it reaches the kernel (`Acted::new` drops a position that is not finite). Use checked arithmetic on outside values.
 

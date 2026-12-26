@@ -141,17 +141,21 @@ pub(crate) fn decode_gzip_nbt(bytes: &[u8], path: &Path) -> Result<NbtCompound, 
     decode_gzip_nbt_within(bytes, path, MAX_DECOMPRESSED)
 }
 
-/// As [`decode_gzip_nbt`], of which at most `max` decompressed bytes are read.
+/// As [`decode_gzip_nbt`], of a file that decompresses to at most `max` bytes.
 pub(crate) fn decode_gzip_nbt_within(
     bytes: &[u8],
     path: &Path,
     max: usize,
 ) -> Result<NbtCompound, AnvilError> {
+    let corrupt = |reason: String| AnvilError::corrupt(path.display().to_string(), reason);
     let mut raw = Vec::new();
     GzDecoder::new(bytes)
-        .take(u64::try_from(max).unwrap_or(u64::MAX))
+        .take(u64::try_from(max).unwrap_or(u64::MAX).saturating_add(1))
         .read_to_end(&mut raw)
-        .map_err(|e| AnvilError::corrupt(path.display().to_string(), e.to_string()))?;
+        .map_err(|e| corrupt(e.to_string()))?;
+    if raw.len() > max {
+        return Err(corrupt("decompresses to over the size limit".into()));
+    }
     let mut input = raw.as_slice();
     NbtCompound::decode_named(&mut input)
         .map(|(_, c)| c)
