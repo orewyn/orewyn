@@ -10,6 +10,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 |---|---|
 | `id`, `stressor`, `unit` | The ID such as `core:connections`, what is stressed, what one unit is |
 | `seed` | Seed of every schedule |
+| `speedup` | Sizes are worker counts (0 is all cores) and the result is the speedup of each step of the tick, not growth curves (default false) |
 | `sizes`, `gate-sizes` | Sizes of a full run and of a gate run |
 | `units-per-size` | Units of the stressor for each size (default 1) |
 | `per-tick` | Size is a rate: counters are divided by the ticks of the run |
@@ -42,6 +43,7 @@ Files under `bench/`, read by `orewyn-bench` ([guide](../guides/benchmarks.md)).
 | `core:chat-fanout` | players who receive every chat line | player | [1, 8, 64, 256, 512] |
 | `core:connections` | players | player | [16, 32, 64, 128, 256, 512, 1024] |
 | `core:contract-calls` | contract calls | call | [8, 16, 32, 64, 128, 256] |
+| `core:cores` | workers | worker | [1, 2, 4, 0] |
 | `core:decisions` | decisions on one field | decision | [1, 2, 4, 8, 16, 32, 64] |
 | `core:events-inspector` | events times handlers, inspector on | status event | [8, 16, 32, 64, 128, 256] |
 | `core:events` | events times handlers | status event | [8, 16, 32, 64, 128, 256] |

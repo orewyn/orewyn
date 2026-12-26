@@ -385,6 +385,31 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The scenario stops at 4 players until that is fixed.
 - Vanilla is not measured under this load.
 
+### Speedup per core
+
+`core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([guide](../guides/benchmarks.md#speedup-per-core), [ADR i1599](../adr/i1599-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
+
+| Work | Target on 4 cores |
+|---|---|
+| Plugins | at least 3 times as fast as on 1 |
+| The simulation of several worlds | at least 2.5 times as fast as on 1 |
+
+Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients on the same machine, bench profile with the `metrics` feature, median of 3 runs:
+
+| Step | ms a tick on 1 worker | Speedup on 2 | Speedup on 4 |
+|---|---|---|---|
+| whole tick | 12.64 | 1.02 | 1.15 |
+| `living` (mob physics) | 3.04 | 1.00 | 1.13 |
+| `native_mobs` (goals and paths) | 2.59 | 1.01 | 1.12 |
+| `send` | 1.86 | 0.92 | 1.03 |
+| `systems` (plugin ticks) | 1.79 | 1.22 | 1.45 |
+| `environment` | 1.04 | 1.01 | 1.12 |
+| `find_touching` | 0.60 | 1.01 | 1.21 |
+| `blocks` | 0.43 | 0.99 | 1.10 |
+| `contacts` | 0.35 | 1.00 | 1.12 |
+
+The simulation runs on one thread, so its speedup of 1.0 to 1.2 is the noise of the measurement: the other threads of the instance get more room with more workers. The plugins reach 1.45.
+
 ### Temporary worlds from templates (0.1.3)
 
 `world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):

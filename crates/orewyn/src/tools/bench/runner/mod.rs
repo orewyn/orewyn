@@ -2,6 +2,7 @@
 
 mod build;
 mod console;
+mod lines;
 mod process;
 mod result;
 mod stage;
@@ -12,7 +13,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 pub use build::{Build, server_binary};
-pub use result::{Line, Parts, RunResult, Window, read_lines, summarize, unix_ms};
+pub use lines::{Line, read_lines};
+pub use result::{Parts, RunResult, Window, summarize, unix_ms};
 
 use crate::tools::bench::error::BenchError;
 use crate::tools::bench::library::Library;

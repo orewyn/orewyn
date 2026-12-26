@@ -15,6 +15,7 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::thread::{self, ThreadId};
 
 use crate::kernel::ScopeContext;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
@@ -32,7 +33,7 @@ pub(crate) fn room(
     threads: &crate::config::RegionSettings,
 ) -> usize {
     let workers = match threads.workers {
-        0 => std::thread::available_parallelism().map_or(1, usize::from),
+        0 => thread::available_parallelism().map_or(1, usize::from),
         n => n as usize,
     };
     let beside = match threads.generation_threads {
@@ -51,7 +52,16 @@ pub(crate) fn room(
 struct State {
     /// The code to copy, with the limits of a job. `None`: the plugin takes no spares.
     code: Option<Arc<Shared>>,
-    idle: Vec<Copy>,
+    /// Each with the thread that it answered last.
+    idle: Vec<(ThreadId, Copy)>,
+}
+
+/// Takes the spare that answered `thread` last, or else any. What a copy keeps of the chunks
+/// that it made helps the next ones near them, and a thread stays with its tiles.
+fn take<T>(idle: &mut Vec<(ThreadId, T)>, thread: ThreadId) -> Option<T> {
+    let own = idle.iter().rposition(|(last, _)| *last == thread);
+    let at = own.or_else(|| idle.len().checked_sub(1))?;
+    Some(idle.swap_remove(at).1)
 }
 
 /// The spare copies of one plugin.
@@ -107,9 +117,11 @@ impl Spares {
         if contract != world_gen_api::INFO.id && contract != structures_api::INFO.id {
             return None;
         }
+        let thread = thread::current().id();
         let (code, idle) = {
             let mut state = self.lock();
-            (Arc::clone(state.code.as_ref()?), state.idle.pop())
+            let code = Arc::clone(state.code.as_ref()?);
+            (code, take(&mut state.idle, thread))
         };
         let copy = match idle {
             Some(copy) => Ok(copy),
@@ -138,7 +150,7 @@ impl Spares {
         } else {
             let mut state = self.lock();
             if state.code.as_ref().is_some_and(|c| Arc::ptr_eq(c, &code)) {
-                state.idle.push(copy);
+                state.idle.push((thread, copy));
             }
         }
         Some(answer)

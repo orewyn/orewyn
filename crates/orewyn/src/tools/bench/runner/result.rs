@@ -5,32 +5,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::lines::Line;
 use super::watch::Sample;
 use crate::tools::bench::swarm::{Observed, quantile};
-
-/// One line of the instance's `--metrics-out` file.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub struct Line {
-    /// Wall clock at the end of the line's second.
-    pub unix_ms: u64,
-    /// Tick durations of that second, in nanoseconds.
-    pub tick_ns: Vec<u64>,
-    /// Living mobs at the end of the second.
-    #[serde(default)]
-    pub mobs: u64,
-    /// Counters, cumulative.
-    pub packets_in: u64,
-    /// See `packets_in`.
-    pub bytes_in: u64,
-    /// See `packets_in`.
-    pub packets_out: u64,
-    /// See `packets_in`.
-    pub bytes_out: u64,
-    /// See `packets_in`.
-    pub allocs: u64,
-    /// See `packets_in`.
-    pub alloc_bytes: u64,
-}
 
 /// The measured window of a run, in the clocks of both sides.
 #[derive(Debug, Clone, Copy)]
@@ -58,6 +35,9 @@ pub struct RunResult {
     pub schedule_hash: u64,
     /// The metrics by name (see [`crate::tools::bench::metric::METRICS`]).
     pub metrics: BTreeMap<String, f64>,
+    /// Milliseconds a tick in each step, and under `tick` in the whole tick.
+    #[serde(default)]
+    pub steps: BTreeMap<String, f64>,
     /// Why the run is invalid, if it is.
     pub invalid: Option<String>,
     /// Packets that failed the codec check.
@@ -88,14 +68,6 @@ pub fn unix_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(0))
-}
-
-/// Reads the lines of a metrics file; a line that does not parse is skipped.
-#[must_use]
-pub fn read_lines(text: &str) -> Vec<Line> {
-    text.lines()
-        .filter_map(|l| serde_json::from_str(l).ok())
-        .collect()
 }
 
 fn ms(ns: f64) -> f64 {
@@ -224,6 +196,7 @@ pub fn summarize(p: &Parts<'_>) -> RunResult {
         size: p.size,
         schedule_hash: o.schedule_hash,
         metrics: m,
+        steps: super::lines::steps_per_tick(&lines),
         invalid: o.invalid().or_else(|| lost_work(p.log)),
         codec_failures: o
             .codec_failures
