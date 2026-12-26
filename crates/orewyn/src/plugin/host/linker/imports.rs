@@ -24,6 +24,9 @@ pub(super) fn link_host(
     ty: &ComponentFunc,
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
+    if contract == host_api::LEVEL {
+        return crate::plugin::host::host_level::link(def, function);
+    }
     // A plugin imports the call: from the next tick there is something to hit.
     if (contract, function) == ("host:rays/query", "trace") {
         worlds.want_targets();

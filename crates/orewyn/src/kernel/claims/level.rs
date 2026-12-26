@@ -120,7 +120,10 @@ impl Level {
         if self.sets > MAX_SETS {
             return Err(format!("at most {MAX_SETS} blocks in one call"));
         }
-        let count = self.chunks.registry().map_or(0, orewyn_shared::world::BlockRegistry::state_count);
+        let count = self
+            .chunks
+            .registry()
+            .map_or(0, orewyn_shared::world::BlockRegistry::state_count);
         if usize::try_from(state).map_or(true, |s| s >= count) {
             return Err(format!("no block state has the ID {state}"));
         }

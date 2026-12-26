@@ -83,11 +83,11 @@ pub fn section_words(blocks: &PalettedContainer) -> Vec<u64> {
         Repr::Single(v) => words(core::iter::repeat_n(*v, SECTION_WORDS * 4)),
         Repr::Indirect {
             palette, storage, ..
-        } => {
-            words(storage
+        } => words(
+            storage
                 .values()
-                .map(|i| palette.get(i as usize).copied().unwrap_or(0)))
-        }
+                .map(|i| palette.get(i as usize).copied().unwrap_or(0)),
+        ),
         Repr::Direct(storage) => words(storage.values()),
     }
 }

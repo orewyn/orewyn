@@ -52,12 +52,7 @@ pub fn decide(
             Scope::Instance
         };
         check_scope(m, scope).map_err(refuse)?;
-        if scope != Scope::Instance && !m.blocks.is_empty() {
-            return Err(refuse(format!(
-                "{}: a plugin that claims blocks (`[blocks]`) runs once for the instance; remove its `scope` from the config",
-                m.id
-            )));
-        }
+        claims_once(m, scope)?;
         if scope != Scope::Instance {
             routable(m, scope)?;
         }
@@ -86,6 +81,17 @@ pub fn decide(
         );
     }
     Ok(out)
+}
+
+/// A plugin that claims blocks runs once for the instance: one call for each world.
+fn claims_once(m: &Manifest, scope: Scope) -> Result<(), BootError> {
+    if scope == Scope::Instance || m.blocks.is_empty() {
+        return Ok(());
+    }
+    Err(refuse(format!(
+        "{}: a plugin that claims blocks (`[blocks]`) runs once for the instance; remove its `scope` from the config",
+        m.id
+    )))
 }
 
 /// A plugin can run at world or region scope only if every function of every
