@@ -45,7 +45,7 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && self.use_block(player, used, hotbar, held.as_ref())?
+            && self.use_first(player, used, hotbar, held.as_ref())?
         {
             self.swing(player, used.hand);
             return Ok(());
@@ -111,6 +111,21 @@ impl State {
             return self.hold_place(player, used.block, placing);
         }
         self.place_blocks(player, &placing)
+    }
+
+    /// The use of a clicked block, by the plugin that claims it before the core.
+    fn use_first(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+        held: Option<&ItemStack>,
+    ) -> Result<bool, String> {
+        let item = held.map_or("", |h| h.kind.name.as_str());
+        if self.use_claimed(player, used.block, side(used.face) as u8, item) {
+            return Ok(true);
+        }
+        self.use_block(player, used, hotbar, held)
     }
 
     /// Places the minecart that the held item stands for. Returns whether it is one.

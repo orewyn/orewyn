@@ -9,7 +9,6 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, BuildAct, BuildCall};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::ItemStack;
 
 /// Where the other half of a door, a tall plant or a bed is, by the properties of one half.
 fn other_half([x, y, z]: Pos, properties: &[(&str, &str)]) -> Option<Pos> {
@@ -78,7 +77,7 @@ impl State {
                 loot.extend(self.block_loot(&world, at, was, Some(player), None));
             }
         }
-        let drops = tally(&loot);
+        let drops = crate::kernel::entity_acts::totals(&loot);
         let gives = mined.filter(|m| m.harvests);
         let gives = gives.and_then(|_| self.experience_at(player, pos));
         let experience = gives.map_or(0, |(_, points)| points);
@@ -185,17 +184,4 @@ impl State {
             })
             .collect()
     }
-}
-
-/// Each kind of item among the stacks and how many of it.
-pub(crate) fn tally(loot: &[ItemStack]) -> Vec<(String, u32)> {
-    let mut drops: Vec<(String, u32)> = Vec::new();
-    for stack in loot {
-        let count = u32::from(stack.count);
-        match drops.iter_mut().find(|(item, _)| *item == stack.kind.name) {
-            Some((_, total)) => *total += count,
-            None => drops.push((stack.kind.name.clone(), count)),
-        }
-    }
-    drops
 }

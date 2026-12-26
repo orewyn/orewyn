@@ -5,8 +5,9 @@ use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::effects::show;
-use crate::kernel::blocks::asked::{decided_experience, tally};
+use crate::kernel::blocks::asked::decided_experience;
 use crate::kernel::entities::event_entity;
+use crate::kernel::entity_acts::totals;
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, MobDeathCall};
@@ -134,7 +135,7 @@ impl State {
                         .filter(|k| self.members.contains_key(k))
                         .map(|k| self.handles.ensure(k)),
                     kind,
-                    drops: tally(&spoils.drops),
+                    drops: totals(&spoils.drops),
                     experience: spoils.experience,
                     seq,
                 };
@@ -156,7 +157,7 @@ impl State {
             return Applied::Refused("the mob is gone".to_owned());
         };
         let spoils = Spoils {
-            drops: self.decided_drops(&spoils.drops, res),
+            drops: self.decided_drops(&spoils.drops, res, "drops"),
             experience: decided_experience(spoils.experience, res),
             gear: spoils.gear,
         };

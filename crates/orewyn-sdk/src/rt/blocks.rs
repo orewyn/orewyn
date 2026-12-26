@@ -1,5 +1,5 @@
-//! The export of `orewyn:block/behaviour`: the random ticks of one world, given to the
-//! plugin one position at a time.
+//! The export of `orewyn:block/behaviour`: what happened to the claimed blocks of one
+//! world, given to the plugin one start at a time.
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
@@ -9,34 +9,108 @@ use orewyn_shared::guest::state::Single;
 use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
-use crate::BlockPos;
+use crate::blocks::BlockState;
 use crate::blocks::level::{Level, Sections};
 use crate::commands::Level as LogLevel;
-use crate::handles::WorldHandle;
+use crate::handles::{PlayerHandle, WorldHandle};
+use crate::rt::instance::Instance;
 use crate::world::host::log::log;
-use crate::world::host::types::handles::WorldHandle as WitWorld;
+use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::world::orewyn::plugin::types as t;
+use crate::{BlockPos, Ctx};
 
 static SECTIONS: Single<BTreeMap<WorldHandle, Sections>> = Single::new();
 
-/// `random-ticks` of the behaviour export.
+/// Which batch of starts the host gave.
+#[derive(Debug, Clone, Copy)]
+pub enum Hook {
+    /// `random-ticks`.
+    RandomTick,
+    /// `scheduled-ticks`.
+    Scheduled,
+    /// `neighbour-changes`.
+    Neighbour,
+    /// `shapes`.
+    Shape,
+    /// `placings`.
+    Placed,
+    /// `removings`.
+    Removed,
+    /// `block-events`.
+    Event,
+    /// `entity-contacts`.
+    Entity,
+}
+
+/// Runs `run` with the level of a world.
+fn with_level<R>(
+    world: WitWorld,
+    seed: u64,
+    run: impl FnOnce(&mut dyn Instance, &mut Ctx, &mut Level<'_>) -> R,
+) -> Result<R, String> {
+    let world = WorldHandle::from_wit(world);
+    SLOT.with(Slot::default, |s| {
+        let (inst, ctx) = s.parts()?;
+        let done = SECTIONS.with(BTreeMap::new, |worlds| {
+            let mut level = Level::new(world, seed, worlds.entry(world).or_default());
+            run(inst, ctx, &mut level)
+        });
+        flush(core::mem::take(&mut ctx.commands));
+        Ok(done)
+    })
+}
+
+fn pos(at: u64) -> BlockPos {
+    let [x, y, z] = packed::block_at(at);
+    BlockPos::new(x, y, z)
+}
+
+/// A batch function of the behaviour export.
 ///
 /// # Errors
 ///
 /// When the plugin has not been initialised.
-pub fn random_ticks(world: WitWorld, seed: u64, ticks: &[u64]) -> Result<(), String> {
-    let world = WorldHandle::from_wit(world);
-    SLOT.with(Slot::default, |s| {
-        let (inst, ctx) = s.parts()?;
-        SECTIONS.with(BTreeMap::new, |worlds| {
-            let mut level = Level::new(world, seed, worlds.entry(world).or_default());
-            for &at in ticks {
-                let [x, y, z] = packed::block_at(at);
-                inst.random_tick(ctx, &mut level, BlockPos::new(x, y, z));
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the words hold a state ID or two bytes"
+)]
+pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(), String> {
+    with_level(world, seed, |inst, ctx, level| {
+        let paired = matches!(hook, Hook::Placed | Hook::Removed | Hook::Event);
+        for start in starts.chunks_exact(if paired { 2 } else { 1 }) {
+            let at = pos(start.first().copied().unwrap_or_default());
+            let data = start.get(1).copied().unwrap_or_default();
+            let old = BlockState(data as u32);
+            match hook {
+                Hook::RandomTick => inst.random_tick(ctx, level, at),
+                Hook::Scheduled => inst.scheduled_tick(ctx, level, at),
+                Hook::Neighbour => inst.neighbour_changed(ctx, level, at),
+                Hook::Shape => inst.shape_changed(ctx, level, at),
+                Hook::Entity => inst.entity_inside(ctx, level, at),
+                Hook::Placed => inst.placed(ctx, level, at, old),
+                Hook::Removed => inst.removed(ctx, level, at, old),
+                Hook::Event => inst.block_event(ctx, level, at, data as u8, (data >> 8) as u8),
             }
-        });
-        flush(core::mem::take(&mut ctx.commands));
-        Ok(())
+        }
+    })
+}
+
+/// `use-block` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn use_block(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    player: WitPlayer,
+    face: u8,
+    item: &str,
+) -> Result<bool, String> {
+    let player = PlayerHandle::from_wit(player);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.use_block(ctx, level, pos(at), player, face, item)
     })
 }
 

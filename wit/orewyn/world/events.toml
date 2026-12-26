@@ -58,6 +58,16 @@ timeout = "open"
 [event."orewyn:world/item-flow"]
 world = true
 
+# A projectile is about to hit a block or an entity. A cancel takes the effects of the hit.
+[event."orewyn:world/projectile-hit"]
+world = true
+
+[event."orewyn:world/projectile-hit".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 # A mob is about to be hurt. The fields are those of `orewyn:player/damage`.
 [event."orewyn:world/entity-damage"]
 world = true

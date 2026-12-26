@@ -7,6 +7,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::super::launch::{RADIANS, unit};
 use super::super::step::{Blocks, facing};
+use super::plugins::Pending;
 use super::{Bobber, Phase, block_of, water};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{cos, sin};
@@ -57,6 +58,10 @@ impl State {
         world: &str,
         bobber: &mut Bobber,
     ) -> bool {
+        // It stands where it is until the plugins have decided what it hooks.
+        if matches!(bobber.pending, Some(Pending::Hook(_))) {
+            return true;
+        }
         bobber.ticks = bobber.ticks.saturating_add(1);
         bobber.lying = if bobber.on_ground {
             bobber.lying + 1

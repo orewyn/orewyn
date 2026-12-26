@@ -31,6 +31,8 @@ pub struct Used {
     pub heard: Vec<String>,
     pub own: Vec<String>,
     pub screen: Option<Screen>,
+    /// The chat lines that the player was sent.
+    pub told: Vec<String>,
 }
 
 fn sounds(seen: &[Seen]) -> Vec<String> {
@@ -62,6 +64,11 @@ pub async fn farm_with(kind: &str, data: &str, tool: &str, mode: &str) -> Farm {
 /// [`farm`] with the world of `config`.
 async fn farm_in(kind: &str, data: &str, tool: &str, config: &str) -> Farm {
     let instance = start(config, "stone").await;
+    Box::pin(farm_on(instance, kind, data, tool)).await
+}
+
+/// [`farm`] on a running instance.
+pub async fn farm_on(instance: Instance, kind: &str, data: &str, tool: &str) -> Farm {
     let ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     let cal = joined(&instance, "Cal").await;
@@ -103,7 +110,12 @@ impl Farm {
             Seen::Screen(s) if s.window == 0 => Some(s.clone()),
             _ => None,
         });
+        let told = own.iter().filter_map(|s| match s {
+            Seen::Message(m) => Some(m.clone()),
+            _ => None,
+        });
         Used {
+            told: told.collect(),
             got,
             heard: sounds(&seen(&mut self.cal, 100).await),
             own: sounds(&own),

@@ -1,47 +1,73 @@
-//! Gives the claimed random ticks of each world to their plugins, in one call for each
-//! plugin and world.
-
-use std::collections::BTreeMap;
+//! Gives what happened to the claimed blocks of each world to their plugins, in one call for
+//! each plugin and hook, in the same tick.
 
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::level::Level;
+use super::table::Start;
 use crate::kernel::plugin::PluginFault;
+use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
+use crate::plugin::{BlockHook, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
 const SALT: u64 = 0xC1A1;
 
-/// The claimed blocks that random ticks picked in one world: the plugin's number and the
-/// packed position.
-type Picked = (String, Vec<(u16, u64)>);
+/// The most times that what plugins set gives them more to do before the rest waits.
+const ROUNDS: u32 = 64;
 
 impl State {
-    /// Calls the plugins that claim the picked blocks.
-    pub(crate) fn run_claimed(&mut self, picked: Vec<Picked>) {
-        for (world, picks) in picked {
-            // Each plugin's ticks, in the order of the picks.
-            let mut by_owner: BTreeMap<u16, Vec<u64>> = BTreeMap::new();
-            for (owner, at) in picks {
-                by_owner.entry(owner).or_default().push(at);
+    /// Calls the plugins until nothing waits for them.
+    pub(crate) fn run_claimed(&mut self) {
+        for _ in 0..ROUNDS {
+            let due: Vec<(String, Vec<Start>)> = self
+                .chunks
+                .iter_mut()
+                .filter(|(_, c)| !c.ticks.claimed.starts.is_empty())
+                .map(|(w, c)| (w.clone(), std::mem::take(&mut c.ticks.claimed.starts)))
+                .collect();
+            if due.is_empty() {
+                return;
             }
-            for (owner, ticks) in by_owner {
-                self.call_claimant(&world, owner, &ticks);
+            for (world, mut starts) in due {
+                // Each plugin's starts, in the order they happened.
+                starts.sort_by_key(|s| s.owner);
+                for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
+                    self.call_batch(&world, same);
+                }
             }
         }
     }
 
-    fn call_claimant(&mut self, world: &str, owner: u16, ticks: &[u64]) {
-        let Some(id) = self.claims.id(owner).cloned() else {
+    fn call_batch(&mut self, world: &str, starts: &[Start]) {
+        let Some(&Start { owner, hook, .. }) = starts.first() else {
             return;
         };
+        let words: Vec<u64> = starts
+            .iter()
+            .flat_map(|s| [Some(s.at), s.data])
+            .flatten()
+            .collect();
+        self.lend(world, owner, |slot, level, seed| {
+            slot.instance.block_hook(level, hook, seed, &words)
+        });
+    }
+
+    /// Runs `call` with the blocks of a world lent to the plugin of the number `owner`.
+    pub(super) fn lend<T>(
+        &mut self,
+        world: &str,
+        owner: u16,
+        call: impl FnOnce(&mut PluginSlot, &mut Option<Box<Level>>, u64) -> Result<T, PluginFault>,
+    ) -> Option<T> {
+        let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         let slot = self
             .slots
             .iter_mut()
             .find(|s| s.on && s.world.is_none() && *s.id() == id);
         let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
-            return;
+            return None;
         };
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
@@ -53,14 +79,12 @@ impl State {
         let key = (id, world.to_owned());
         let held = self.claims.held.remove(&key).unwrap_or_default();
         let mut level = Box::new(Level::new(handle, chunks, changed, held));
-        level.chunks.live.pistons.in_tick = true;
+        let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
         let mut lent = Some(level);
-        let result = slot.instance.random_ticks(&mut lent, seed, ticks);
+        let result = call(slot, &mut lent, seed);
         // The call gives back what it was lent.
-        let Some(mut level) = lent else {
-            return;
-        };
-        level.chunks.live.pistons.in_tick = false;
+        let mut level = lent?;
+        level.chunks.live.pistons.in_tick = in_tick;
         let Level {
             chunks,
             changed,
@@ -71,8 +95,39 @@ impl State {
         self.blocks.changed.insert(world.to_owned(), changed);
         // A new copy after a trap holds nothing; its requests say so with version 0.
         self.claims.held.insert(key, held);
-        if let Err(PluginFault::Failed(why)) = result {
-            tracing::warn!(plugin.id = %slot.id(), exception.message = %why, "the random ticks failed");
+        match result {
+            Ok(done) => Some(done),
+            Err(PluginFault::Failed(why)) => {
+                tracing::warn!(plugin.id = %slot.id(), exception.message = %why, "a block hook failed");
+                None
+            }
+            Err(_) => None,
         }
+    }
+
+    /// A player right-clicks a block. Returns whether the plugin that claims it took the use.
+    pub(crate) fn use_claimed(
+        &mut self,
+        player: crate::kernel::store::EntityId,
+        pos: [i32; 3],
+        face: u8,
+        item: &str,
+    ) -> bool {
+        let found = self.members.get(&player).and_then(|world| {
+            let chunks = self.chunks.get(world)?;
+            let state = orewyn_shared::world::behaviour::BlockView::state(chunks, pos)?;
+            let owner = chunks.ticks.claimed.owner(state, BlockHook::Use)?;
+            Some((world.clone(), owner))
+        });
+        let Some((world, owner)) = found else {
+            return false;
+        };
+        let at = orewyn_shared::world::packed::block(pos);
+        let player = self.handles.ensure(player);
+        let taken = self.lend(&world, owner, |slot, level, seed| {
+            slot.instance.block_use(level, seed, at, player, face, item)
+        });
+        self.run_claimed();
+        taken == Some(true)
     }
 }

@@ -139,11 +139,64 @@ impl<'a> Level<'a> {
         if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
             packed::set_state(&mut s.words, packed::index(pos), state.0);
         }
-        for section in outdated {
+        self.stale(outdated);
+        Ok(())
+    }
+
+    fn stale(&mut self, sections: Vec<u64>) {
+        for section in sections {
             if let Some(s) = self.sections.held.get_mut(&section) {
                 s.version = 0;
             }
         }
+    }
+
+    /// Breaks the block at `at`, which drops its loot and tells the neighbours.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, or more than 32,768 blocks in one call.
+    pub fn destroy(&mut self, at: BlockPos) -> Result<(), Error> {
+        let outdated = host::destroy(self.world.to_wit(), packed::block(words_of(at)))?;
+        self.stale(outdated);
+        Ok(())
+    }
+
+    /// Schedules a tick for the block at `at`, `delay` ticks from now, with vanilla's
+    /// priority from -3 (first) to 3. A second one for the same block is ignored.
+    ///
+    /// # Errors
+    ///
+    /// Where no chunk is loaded.
+    pub fn schedule(&mut self, at: BlockPos, delay: u32, priority: i32) -> Result<(), Error> {
+        let at = packed::block(words_of(at));
+        host::schedule(self.world.to_wit(), at, delay, priority)?;
+        Ok(())
+    }
+
+    /// Raises a block event of the block at `at`, which `#[orewyn::block_event]` gets.
+    ///
+    /// # Errors
+    ///
+    /// Where no chunk is loaded.
+    pub fn event(&mut self, at: BlockPos, id: u8, param: u8) -> Result<(), Error> {
+        host::event(self.world.to_wit(), packed::block(words_of(at)), id, param)?;
+        Ok(())
+    }
+
+    /// Plays a vanilla level event at `at`, such as 1505 for the particles of bone meal or
+    /// 3003 for waxing.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's.
+    pub fn effect(&mut self, at: BlockPos, event: i32, data: i32) -> Result<(), Error> {
+        host::effect(
+            self.world.to_wit(),
+            packed::block(words_of(at)),
+            event,
+            data,
+        )?;
         Ok(())
     }
 }

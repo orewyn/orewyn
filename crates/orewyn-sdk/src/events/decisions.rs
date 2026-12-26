@@ -200,9 +200,6 @@ impl<E> super::Decisions<E> {
 /// so that `Decisions::new()` takes its event from the handler's signature.
 pub trait Hit: Cancellable {}
 
-/// Something that leaves drops and experience: a broken block or a dead mob.
-pub trait Leaves: Cancellable {}
-
 /// An event that a plugin can cancel. One pair of methods serves every such
 /// event, so that `Decisions::new().cancel()` takes its event from the
 /// handler's return type.

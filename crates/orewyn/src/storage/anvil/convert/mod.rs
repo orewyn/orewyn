@@ -15,7 +15,7 @@ mod minecart;
 mod noise_biomes;
 mod placed;
 pub(in crate::storage::anvil) use equipment::SLOTS as EQUIPMENT_SLOTS;
-pub(super) use equipment::dress_stand;
+pub(super) use equipment::{dress_stand, fill_frame};
 mod plugin_data;
 mod points;
 mod registries;

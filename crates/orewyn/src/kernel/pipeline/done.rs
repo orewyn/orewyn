@@ -111,6 +111,9 @@ impl State {
                 Body::Build(call) if work.resolution.cancelled || core.refused.is_some() => {
                     self.cancel_build(call);
                 }
+                Body::EntityAct(call) if work.resolution.cancelled || core.refused.is_some() => {
+                    self.cancel_entity_act(call);
+                }
                 Body::Client(e) if core.refused.is_none() => {
                     self.finish_chat(e, &work.resolution);
                 }

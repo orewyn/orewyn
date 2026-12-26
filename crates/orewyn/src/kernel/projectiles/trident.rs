@@ -4,6 +4,7 @@
 use super::bow::Draw;
 use super::launch::Launch;
 use super::{Arrow, Enchanted, Shot, Thrown};
+use crate::kernel::entity_acts::Intent;
 use crate::kernel::item_events::DAMAGE as DAMAGE_ITEM;
 use crate::kernel::melee::Projectile;
 use crate::kernel::store::EntityId;
@@ -47,6 +48,12 @@ impl State {
             }
             return;
         }
+        let intent = |_| Intent::Release { draw, ticks, look };
+        let leaves = ("minecraft:trident", "trident", SPEED);
+        let at = (draw.hand, draw.hotbar);
+        let Some(speed) = self.ask_shoot(player, at, leaves, intent) else {
+            return;
+        };
         let enchanted = Enchanted::of(&shooting);
         let loyalty = i8::try_from(shooting.loyalty).unwrap_or(i8::MAX);
         let metadata = vec![(LOYALTY, MetadataValue::Byte(loyalty))];
@@ -69,7 +76,7 @@ impl State {
             look,
             turn: 0.0,
             inherits: true,
-            speed: SPEED,
+            speed,
             metadata,
             rocket: None,
             arrow: Some(Arrow {

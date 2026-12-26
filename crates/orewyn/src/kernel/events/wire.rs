@@ -19,6 +19,10 @@ pub use super::command_call::{
 };
 pub use super::damage_call::{DamageCall, EventEntity, MobDeathCall};
 pub use super::effect_call::EffectCall;
+pub(crate) use super::entity_act_call::{
+    BREAK_HANGING, EDIT_STAND, FISH, LEASH, PLACE_HANGING, PROJECTILE_HIT, SHEAR, SHOOT, UNLEASH,
+};
+pub use super::entity_act_call::{EntityAct, EntityActCall, FishState, Impact, StandAction};
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::life_call::LifeCall;
 pub use super::lightning_call::{LightningCall, LightningCause};
@@ -98,6 +102,8 @@ pub enum Body {
     Build(BuildCall),
     /// What a player is about to do that waits for plugins.
     Act(ActCall),
+    /// What a player or a projectile is about to do to an entity or with one.
+    EntityAct(EntityActCall),
     /// A player about to be hurt.
     Damage(DamageCall),
     /// A mob with no health.

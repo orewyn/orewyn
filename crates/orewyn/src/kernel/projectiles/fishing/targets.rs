@@ -53,8 +53,10 @@ impl State {
         let boxes: Vec<Aabb> = targets.iter().map(|t| t.1).collect();
         let met = flight.entity_on_way(&Blocks(chunks), physics, from, to, &boxes);
         if let Some(&(target, _)) = met.and_then(|(_, i)| targets.get(i)) {
-            bobber.phase = Phase::Hooked(target);
-            self.show_hooked(bobber, Some(target));
+            if self.ask_hook(player, world, bobber, target) {
+                bobber.phase = Phase::Hooked(target);
+                self.show_hooked(bobber, Some(target));
+            }
             *velocity = [0.0; 3];
         } else if let Some(point) = clipped {
             // Vanilla keeps the way, cut to the square of the distance to the block.
@@ -71,6 +73,7 @@ impl State {
     fn hookable(&self, player: EntityId, world: &str, bobber: &Bobber) -> Vec<(EntityId, Aabb)> {
         let players = self.players.values().filter_map(|&p| {
             (p != player || bobber.left_owner).then_some(())?;
+            (!bobber.passed.contains(&p)).then_some(())?;
             Some((p, self.player_box(world, p)?))
         });
         let others = self.entities.all.iter().filter_map(|(&id, e)| {
@@ -82,7 +85,8 @@ impl State {
                 (_, Some(loose)) if loose.item().is_some() => (SIZE, SIZE),
                 _ => return None,
             };
-            (e.world == world).then(|| (id, Aabb::of_entity(e.position, width, height)))
+            let met = e.world == world && !bobber.passed.contains(&id);
+            met.then(|| (id, Aabb::of_entity(e.position, width, height)))
         });
         players.chain(others).collect()
     }

@@ -178,73 +178,7 @@ pub mod __private {
     pub use alloc::vec::Vec;
 }
 
-/// One import for plugin code: `use orewyn::prelude::*;`.
-pub mod prelude {
-    pub use alloc::borrow::ToOwned;
-    pub use alloc::boxed::Box;
-    pub use alloc::format;
-    pub use alloc::string::{String, ToString};
-    pub use alloc::vec;
-    pub use alloc::vec::Vec;
-
-    #[cfg(orewyn_worlds)]
-    pub use crate::blocks::Explosion;
-    pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
-    pub use crate::clients::{Abilities, ClientInfo, GameMode, Ride, Stance};
-    pub use crate::cmd::Command;
-    pub use crate::commands::Level;
-    pub use crate::components::{Row, Rows};
-    #[cfg(orewyn_worlds)]
-    pub use crate::data::Data;
-    pub use crate::data::DataValue;
-    pub use crate::dialogs::{AfterAction, Dialog, DialogButton, DialogInput};
-    pub use crate::display::{BarColor, Sound, SoundCategory, TabEntry, Team, Weather};
-    #[cfg(orewyn_worlds)]
-    pub use crate::entities::EntityState;
-    pub use crate::events::{
-        AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, BlockBurn,
-        BlockDecay, BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow,
-        BlockIgnite, BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, DismountReason, EntityDamage, EntityDeath, EventEntity,
-        ExperienceCause, GameModeCause, Hand, HitTarget, InteractAction, Kind, LightningCause,
-        LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat,
-        PlayerCommand, PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem,
-        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-        PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
-        PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEditBook,
-        PlayerEditSign, PlayerEffectChange, PlayerEnchantItem, PlayerExertion, PlayerExperience,
-        PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteract, PlayerInteractEntity,
-        PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText,
-        PlayerMessageClick, PlayerMount, PlayerMove, PlayerPayload, PlayerPickupItem,
-        PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn,
-        PlayerRespawnPoint, PlayerSettings, PlayerSignAnswer, PlayerSleep, PlayerStepOnBlock,
-        PlayerSwapHands, PlayerSwing, PlayerTakeLecternBook, PlayerTeleport, PlayerToggleFlight,
-        PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
-        PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, PortalKind, Reaction, RecipeLoad,
-        SampleEntry, StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause,
-        Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
-    };
-    pub use crate::handles::{PlayerHandle, WorldHandle};
-    pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
-    pub use crate::inventory::Container;
-    pub use crate::items::{Item, slot};
-    pub use crate::menus::{Menu, MenuItem, Screen, Station};
-    pub use crate::messages::Message;
-    pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
-    #[cfg(orewyn_worlds)]
-    pub use crate::players::{StatusEffect, Vitals};
-    pub use crate::plugin::{Handlers, Plugin};
-    pub use crate::progress::{Advancement, Frame, StatKind};
-    pub use crate::random::Random;
-    pub use crate::registry::{BlockProperties, ItemProperties};
-    pub use crate::resource_packs::ResourcePack;
-    pub use crate::saved_worlds::SavedWorldOptions;
-    pub use crate::storage::ExportFormat;
-    pub use crate::temporary::WorldOptions;
-    pub use crate::text::{Span, Text};
-    pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
-    pub use crate::{BlockPos, Ctx, Error, Query, Scope, Vec3, text};
-}
+pub mod prelude;
 
 #[cfg(doctest)]
 mod guides;

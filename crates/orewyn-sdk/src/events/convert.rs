@@ -65,7 +65,7 @@ impl RawReaction {
     }
 }
 
-pub(super) fn text(spans: Vec<p::Span>) -> Text {
+fn text(spans: Vec<p::Span>) -> Text {
     Text(
         spans
             .into_iter()
@@ -155,8 +155,6 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::Wake(r) => super::rest::wake(r),
         t::Body::RespawnPoint(r) => super::rest::respawn_point(r),
         t::Body::Damage(d) => super::damage::damage(d),
-        t::Body::EntityDamage(r) => super::mob::damage(r),
-        t::Body::EntityDeath(r) => super::mob::death(r),
         t::Body::DropItem(r) => super::item::drop_item(r),
         t::Body::PickupItem(r) => super::item::pickup_item(r),
         t::Body::EffectChange(r) => super::effect::change(r),
@@ -168,6 +166,46 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         t::Body::UseBucket(r) => super::use_item::use_bucket(r),
         t::Body::Ignite(r) => super::use_item::ignite(r),
         t::Body::Act(a) => super::act_wit::act(a),
+        t::Body::LeashEntity(r) => super::entity_acts::leash(r),
+        t::Body::UnleashEntity(r) => super::entity_acts::unleash(r),
+        t::Body::ShearEntity(r) => super::entity_acts::shear(r),
+        t::Body::Fish(r) => super::entity_acts::fish(r),
+        t::Body::Shoot(r) => super::entity_acts::shoot(r),
+        t::Body::ProjectileHit(r) => super::entity_acts::projectile_hit(r),
+        t::Body::EditStand(r) => super::entity_acts::edit_stand(r),
+        t::Body::BreakHanging(r) => super::entity_acts::break_hanging(r),
+        t::Body::PlaceHanging(r) => super::entity_acts::place_hanging(r),
+        t::Body::EntityDamage(r) => super::mob::damage(r),
+        t::Body::EntityDeath(r) => super::mob::death(r),
         t::Body::Custom(payload) => super::custom::custom(event, payload),
+    }
+}
+
+fn value_in(v: t::Value) -> Value {
+    match v {
+        t::Value::Text(s) => Value::Text(text(s)),
+        t::Value::Str(s) => Value::Str(s),
+        t::Value::Int(i) => Value::Int(i),
+        t::Value::Bytes(b) => Value::Bytes(b),
+        t::Value::Entry(e) => Value::Entry(SampleEntry {
+            name: e.name,
+            uuid: e.uuid,
+        }),
+        t::Value::Player(h) => Value::Player(PlayerHandle::from_wit(h)),
+        t::Value::Flag => Value::Flag,
+        t::Value::Strings(s) => Value::Strings(s),
+    }
+}
+
+pub(crate) fn raw_reaction(r: t::Reaction) -> RawReaction {
+    RawReaction {
+        event: raised(&r.event, r.body),
+        id: r.id,
+        world: r.world_name,
+        fields: r
+            .fields
+            .into_iter()
+            .map(|f| (f.field, f.values.into_iter().map(value_in).collect()))
+            .collect(),
     }
 }

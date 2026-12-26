@@ -11,19 +11,67 @@ use crate::plugin::manifest::{Manifest, is_identifier};
 const PERMISSION: &str = "host:blocks/behaviour";
 
 /// What happens to a block. Each pair of a block and a hook has at most one plugin; a pair
-/// that no plugin claims keeps the rule of the core. The other hooks of the ADR come later.
+/// that no plugin claims keeps the rule of the core.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum BlockHook {
     /// A random tick picked the block.
     RandomTick,
+    /// A tick that was scheduled for the block is due.
+    ScheduledTick,
+    /// A neighbour of the block changed.
+    NeighbourChange,
+    /// The block is told to take its shape from a neighbour.
+    Shape,
+    /// The block was set.
+    Placing,
+    /// The block is gone.
+    Removing,
+    /// A player right-clicks the block.
+    Use,
+    /// A block event of the block is due.
+    BlockEvent,
+    /// An entity is in the block.
+    EntityContact,
+}
+
+impl BlockHook {
+    /// The number of hooks.
+    pub(crate) const COUNT: usize = 9;
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::RandomTick => "random-tick",
+            Self::ScheduledTick => "scheduled-tick",
+            Self::NeighbourChange => "neighbour-change",
+            Self::Shape => "shape",
+            Self::Placing => "placing",
+            Self::Removing => "removing",
+            Self::Use => "use",
+            Self::BlockEvent => "block-event",
+            Self::EntityContact => "entity-contact",
+        }
+    }
+
+    /// The function of `orewyn:block/behaviour` for the hook.
+    pub(crate) const fn export(self) -> &'static str {
+        match self {
+            Self::RandomTick => "random-ticks",
+            Self::ScheduledTick => "scheduled-ticks",
+            Self::NeighbourChange => "neighbour-changes",
+            Self::Shape => "shapes",
+            Self::Placing => "placings",
+            Self::Removing => "removings",
+            Self::Use => "use-block",
+            Self::BlockEvent => "block-events",
+            Self::EntityContact => "entity-contacts",
+        }
+    }
 }
 
 impl fmt::Display for BlockHook {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::RandomTick => "random-tick",
-        })
+        f.write_str(self.name())
     }
 }
 
@@ -69,7 +117,7 @@ mod tests {
             ("", wheat, "needs the permission"),
             (held, "wheat = [\"random-tick\"]", "is not a block"),
             (held, "\"minecraft:wheat\" = []", "claims no hook"),
-            (held, "\"minecraft:wheat\" = [\"use\"]", "unknown variant"),
+            (held, "\"minecraft:wheat\" = [\"mine\"]", "unknown variant"),
         ];
         for (permission, blocks, why) in cases {
             let error = parse(permission, blocks).expect_err(blocks);

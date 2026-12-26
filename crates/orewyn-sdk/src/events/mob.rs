@@ -5,7 +5,8 @@ use alloc::vec::Vec;
 
 use super::build::{BREAK_FIELDS, build_event};
 use super::damage::{DAMAGE_FIELDS, real};
-use super::decisions::{Cancellable, FieldDef, Leaves};
+use super::decisions::{Cancellable, FieldDef};
+use super::drops::{Droppable, Experienced};
 use super::world_events::{EventEntity, event_entity};
 use super::{BlockDrop, Event, Raised};
 use crate::handles::PlayerHandle;
@@ -56,7 +57,8 @@ pub struct EntityDeath {
 build_event!(EntityDamage, "orewyn:world/entity-damage", DAMAGE_FIELDS);
 build_event!(EntityDeath, "orewyn:world/entity-death", BREAK_FIELDS);
 
-impl Leaves for EntityDeath {}
+impl Droppable for EntityDeath {}
+impl Experienced for EntityDeath {}
 
 pub(super) fn damage(r: t::EntityDamageRequest) -> Raised {
     let d = r.hit;

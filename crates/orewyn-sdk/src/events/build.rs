@@ -1,12 +1,12 @@
 //! `orewyn:player/break-block` and `place-block`
 //! ([ADR i0511](../../../../docs/adr/i0511-break-and-place-events-hold-the-act-back.md)).
 
-use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Leaves, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{Cancellable, FieldDef, Kind, Rule};
+use super::drops::{Droppable, Experienced};
+use super::{Event, Raised};
 use crate::blocks::BlockState;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -39,11 +39,6 @@ impl BlockDrop {
             count,
         }
     }
-}
-
-// The element of the `drops` field, as the host reads it.
-fn element(d: &BlockDrop) -> String {
-    format!("{} {}", d.item, d.count)
 }
 
 /// `orewyn:player/break-block`: a player is about to break a block. A cancel keeps it.
@@ -127,20 +122,8 @@ pub(super) use build_event;
 build_event!(PlayerBreakBlock, "orewyn:player/break-block", BREAK_FIELDS);
 build_event!(PlayerPlaceBlock, "orewyn:player/place-block", PLACE_FIELDS);
 
-impl Leaves for PlayerBreakBlock {}
-
-impl<E: Leaves> Decisions<E> {
-    decide_fn!(
-        /// Drops these items too. An item that is dropped already is one entry with the
-        /// event's count, so add a different count, or remove that entry first.
-        add_drop, E::FIELDS, "drops", value Add(BlockDrop) => |d| Value::Str(element(&d)));
-    decide_fn!(
-        /// Does not drop one of the event's entries, given as the event has it.
-        remove_drop, E::FIELDS, "drops", value Remove(BlockDrop) => |d| Value::Str(element(&d)));
-    decide_fn!(
-        /// Leaves this many experience points.
-        set_experience, E::FIELDS, "experience", value Set(u32) => |p| Value::Int(i64::from(p)));
-}
+impl Droppable for PlayerBreakBlock {}
+impl Experienced for PlayerBreakBlock {}
 
 pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
     u.into_iter()

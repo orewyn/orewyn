@@ -85,7 +85,7 @@ impl Shot {
     /// Whether an arrow has flown through `entity` already.
     pub(super) fn has_passed(&self, entity: EntityId) -> bool {
         let passed = self.arrow.as_ref().map(|a| &a.enchanted.passed);
-        passed.is_some_and(|p| p.contains(&entity))
+        passed.is_some_and(|p| p.contains(&entity)) || self.wait.passed.contains(&entity)
     }
 }
 
