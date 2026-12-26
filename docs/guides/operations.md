@@ -63,7 +63,7 @@ acme:greeter        1.310    0.007    0.020     200       1152     0
 | `memory KiB` | Linear memory that the plugin's live copies hold at the stop; 0 for a native foundation |
 | `traps` | Traps between the start and the stop |
 
-A call to another plugin's contract counts as time of the caller. Saves, region merge and split hooks and calls from outside the tick loop, such as a world generator's, are not timed, and the spare copies of a world generator are not in its memory. A player who runs `profiler stop` is told that the report is in the instance log. A run is kept in memory only and ends with the instance.
+A call to another plugin's contract counts as time of the caller. Saves and calls from outside the tick loop, such as a world generator's, are not timed, and the spare copies of a world generator are not in its memory. A player who runs `profiler stop` is told that the report is in the instance log. A run is kept in memory only and ends with the instance.
 
 ## Failing saves and a full disk
 

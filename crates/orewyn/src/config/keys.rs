@@ -93,7 +93,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.dir",
-        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off. The parts of vanilla survival that orewyn holds itself have IDs too, read at start: `vanilla:mobs`, `vanilla:redstone`, `vanilla:growth`, `vanilla:fire`, `vanilla:copper`, `vanilla:crafting`, `vanilla:hunger`, `vanilla:daylight`, `vanilla:sleep`, `vanilla:advancements`, `vanilla:statistics`, `vanilla:recipe-book`, `vanilla:portals`, `vanilla:loot`, `vanilla:fishing` and `vanilla:commands` ([what each stops](../guides/plugins.md#turn-off-parts-of-vanilla-survival)), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. In the same table, `permissions.hosts` and `permissions.private-hosts` list where a plugin with `host:http/send` may send requests (`host` or `host:port`; only the second reaches private addresses). `raise-limits = true` in that table gives the plugin the higher `[limits]` (hard deadline, memory) that its manifest asks for; it is off by default and `approve-all-permissions` does not turn it on. A plugin runs once on an instance. The same table sets `worlds = [\"orewyn:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. A plugin's own settings and files are in its folder, `<plugins.dir>/<namespace>.<name>/`: `config.toml` holds the values that it reads with `host:settings/read`; a change reaches the plugin within seconds, with no restart.",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off. The parts of vanilla survival that orewyn holds itself have IDs too, read at start: `vanilla:mobs`, `vanilla:redstone`, `vanilla:growth`, `vanilla:fire`, `vanilla:copper`, `vanilla:crafting`, `vanilla:hunger`, `vanilla:daylight`, `vanilla:sleep`, `vanilla:advancements`, `vanilla:statistics`, `vanilla:recipe-book`, `vanilla:portals`, `vanilla:loot`, `vanilla:fishing` and `vanilla:commands` ([what each stops](../guides/plugins.md#turn-off-parts-of-vanilla-survival)), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. In the same table, `permissions.hosts` and `permissions.private-hosts` list where a plugin with `host:http/send` may send requests (`host` or `host:port`; only the second reaches private addresses). `raise-limits = true` in that table gives the plugin the higher `[limits]` (hard deadline, memory) that its manifest asks for; it is off by default and `approve-all-permissions` does not turn it on. A plugin runs once on an instance. It gets the events, rows and calls of every world. A plugin's own settings and files are in its folder, `<plugins.dir>/<namespace>.<name>/`: `config.toml` holds the values that it reads with `host:settings/read`; a change reaches the plugin within seconds, with no restart.",
     },
     Key {
         name: "plugins.cache-dir",
@@ -136,16 +136,8 @@ const REST: &[Key] = &[
         doc: "Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger.",
     },
     Key {
-        name: "regions.merge-buffer-sections",
-        doc: "Sections (128 blocks) under which two regions merge, and at or over which a gap can split a region. At least 1. Merges happen at the start of a tick, before any region ticks.",
-    },
-    Key {
-        name: "regions.split-delay-ticks",
-        doc: "Ticks that a gap inside a region must last before the region splits (600 is 30 seconds). A gap that closes first resets the timer.",
-    },
-    Key {
         name: "regions.simulation-distance-chunks",
-        doc: "Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which regions are made of. The management method `serversettings/simulation_distance/set` changes it until the instance stops.",
+        doc: "Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which is active. The management method `serversettings/simulation_distance/set` changes it until the instance stops.",
     },
     Key {
         name: "tick.workers",

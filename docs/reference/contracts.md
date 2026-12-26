@@ -73,6 +73,12 @@ Version 0.1.0; implemented by the host.
 
 - `call(contract: String, function: String, args: Vec<u8>) -> u64`
 
+## `host:commands/run`
+
+Version 0.1.0; implemented by the host.
+
+- `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.
@@ -176,6 +182,7 @@ Version 0.1.0; implemented by the host.
 - `components(target: Handle, numbers: Vec<u8>, component: String) -> Vec<u8>`
 - `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
+- `placed(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 
 ## `host:entities/write`
 
@@ -186,6 +193,9 @@ Version 0.1.0; implemented by the host.
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
 - `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
 - `remove-restored(target: Handle, tag: u32) -> ()`
+- `turn-stand(target: Handle, uuid: String, yaw: f32, pitch: f32) -> ()`
+- `dress-stand(target: Handle, uuid: String, items: Vec<u8>) -> ()`
+- `set-frame(target: Handle, uuid: String, item: Vec<u8>, turn: u8) -> ()`
 - `teleport(target: Handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `teleport-many(target: Handle, moves: Vec<u8>) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
@@ -428,6 +438,9 @@ Version 0.1.0; implemented by the host.
 - `tagged(registry: String, tag: String, member: String) -> bool`
 - `correct-tool(item: String, state: u32) -> bool`
 - `with-property(state: u32, property: String, value: String) -> u32`
+- `biome-id(name: String) -> u32`
+- `biome-name(biome: u32) -> String`
+- `biome-climate(biome: u32) -> String`
 
 ## `host:resource-packs/write`
 
@@ -457,6 +470,7 @@ Version 0.1.0; implemented by the host.
 
 - `after(name: String, ticks: u32) -> ()`
 - `every(name: String, ticks: u32) -> ()`
+- `after-applied(name: String) -> ()`
 - `cancel(name: String) -> bool`
 
 ## `host:sensors/query`
@@ -518,6 +532,14 @@ Version 0.1.0; implemented by the host.
 - `list(folder: String) -> String`
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
+
+## `host:views/read`
+
+Version 0.1.0; implemented by the host.
+
+- `number() -> u64`
+- `latest() -> u64`
+- `keep(lost: String) -> u64`
 
 ## `host:worlds/manage`
 

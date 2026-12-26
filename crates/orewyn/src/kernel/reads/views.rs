@@ -35,7 +35,7 @@ impl State {
                 }
                 published.entry(id).or_insert_with(|| key.clone());
             }
-            debug_assert!(*views == self.all_views(), "a change was not published");
+            debug_assert!(**views == self.all_views(), "a change was not published");
         });
         self.reads.views = published;
     }
@@ -56,7 +56,7 @@ impl State {
         if let Some(body) = &e.body {
             return Some(body.health);
         }
-        let mobs = self.chunks.get(&e.world)?.providers.mobs.as_ref()?;
+        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         mobs.health(e.kind.info()?.name, e.tame.is_some())
     }
 

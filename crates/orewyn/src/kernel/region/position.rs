@@ -1,9 +1,7 @@
 //! A player's position and look, and its component row.
 
+use crate::kernel::players::POSITION_SIZE;
 use crate::plugin::contracts::Handle;
-
-/// Bytes in a `host:player/position` row.
-pub const POSITION_SIZE: usize = 40;
 
 /// Where a player is and where it looks.
 #[derive(Debug, Clone, Copy, PartialEq)]

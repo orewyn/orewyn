@@ -1,0 +1,129 @@
+use std::sync::Arc;
+
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
+
+use crate::kernel::handles::SharedHandles;
+use crate::kernel::store::EntityId;
+use crate::kernel::worlds::{Reading, WorldLimits, Worlds};
+
+const AT: ChunkPos = ChunkPos { x: 0, z: 0 };
+
+fn worlds() -> Worlds {
+    let worlds = Worlds::new(
+        SharedHandles::new(),
+        "w".to_owned(),
+        WorldLimits {
+            max_worlds: 4,
+            entities: 4,
+        },
+    );
+    worlds.add_world("w", (0.0, 0.0, 0.0), true);
+    worlds
+}
+
+/// A chunk with `state` at the origin.
+fn chunk(state: u32) -> Arc<Chunk> {
+    let formats = Formats {
+        blocks: Strategy::Blocks { global_bits: 15 },
+        biomes: Strategy::Biomes { global_bits: 7 },
+    };
+    let mut chunk = Chunk::empty(AT, Dimension::OVERWORLD, formats, 0, 0);
+    let _ = chunk.set_block(0, 0, 0, state);
+    Arc::new(chunk)
+}
+
+fn block(view: &Worlds) -> Option<u32> {
+    view.blocks_at("w", &[[0, 0, 0]])[0]
+}
+
+#[test]
+fn nothing_is_published_when_nothing_changed() {
+    let worlds = worlds();
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.publish_view();
+    let first = worlds.latest_view();
+    worlds.publish_view();
+    assert!(Arc::ptr_eq(&first, &worlds.latest_view()));
+    worlds.publish_chunks("w", [chunk(2)], &[]);
+    worlds.publish_view();
+    assert_eq!(worlds.latest_view().view_number(), first.view_number() + 1);
+}
+
+#[test]
+fn a_step_that_changes_nothing_publishes_nothing() {
+    let worlds = worlds();
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.set_day_time("w", 5);
+    worlds.publish_view();
+    let first = worlds.latest_view();
+    // What the kernel does every tick, with nothing to do.
+    worlds.publish_chunks("w", [], &[]);
+    worlds.drop_fetched();
+    worlds.set_day_time("w", 5);
+    assert!(worlds.take_changed_values().is_empty());
+    worlds.publish_carried(std::iter::empty::<(EntityId, u8, std::iter::Empty<_>)>());
+    worlds.publish_view();
+    assert!(Arc::ptr_eq(&first, &worlds.latest_view()));
+}
+
+#[test]
+fn a_held_view_stays_and_takes_no_lock_of_the_live_worlds() {
+    let worlds = worlds();
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.publish_view();
+    let held = worlds.latest_view();
+    // A reader in the middle of a read: a shared lock would now block the writes below.
+    let reading = held.chunks.read().unwrap();
+    for state in 2..102 {
+        worlds.publish_chunks("w", [chunk(state)], &[]);
+        worlds.publish_view();
+    }
+    drop(reading);
+    assert_eq!(block(&held), Some(1));
+    assert_eq!(block(&worlds.latest_view()), Some(101));
+}
+
+#[test]
+fn a_view_that_nobody_reads_is_freed() {
+    let worlds = worlds();
+    worlds.publish_view();
+    let reading = Reading::default();
+    let old = Arc::downgrade(&reading.of(&worlds, "a:b"));
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.publish_view();
+    assert!(old.upgrade().is_some(), "the call still reads it");
+    reading.end();
+    assert!(old.upgrade().is_none());
+}
+
+#[test]
+fn a_plugin_over_the_limit_is_moved_to_the_newest_view_and_told() {
+    let worlds = worlds();
+    worlds.publish_chunks("w", [chunk(1)], &[]);
+    worlds.publish_view();
+    let reading = Reading::default();
+    reading.keep(&worlds, "a:b", "lost").unwrap();
+    reading.end();
+    let held = chunk(1).approx_bytes();
+    // Shared with the newest view: it holds nothing of its own.
+    assert!(worlds.drop_heavy_views(0).is_empty());
+    worlds.publish_chunks("w", [chunk(2)], &[]);
+    worlds.publish_view();
+    assert!(worlds.drop_heavy_views(held).is_empty());
+    assert_eq!(block(&reading.of(&worlds, "a:b")), Some(1));
+    reading.end();
+    let moved = worlds.drop_heavy_views(held - 1);
+    assert_eq!(moved, [("a:b".to_owned(), "lost".to_owned())]);
+    assert_eq!(block(&reading.of(&worlds, "a:b")), Some(2));
+}
+
+#[test]
+fn a_plugin_is_told_of_the_first_view_after_its_writes_were_taken() {
+    let worlds = worlds();
+    worlds.after_applied("a:b", "done").unwrap();
+    assert!(worlds.publish_applied().is_empty(), "nothing was taken");
+    let _ = worlds.take();
+    let told = worlds.publish_applied();
+    assert_eq!(told, [("a:b".to_owned(), "done".to_owned())]);
+    assert!(worlds.publish_applied().is_empty());
+}

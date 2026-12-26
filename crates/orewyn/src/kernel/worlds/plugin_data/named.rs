@@ -2,11 +2,12 @@
 //! as a zombie of the spawn cycle or a placed armour stand
 //! ([ADR i1140](../../../../../../docs/adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, RwLock};
 
 use uuid::Uuid;
 
+use super::super::table::{Table, Writer};
 use super::super::{Worlds, lock_err};
 use crate::plugin::contracts::Handle;
 
@@ -17,8 +18,8 @@ pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Arc<[u8]>>;
 /// plugin may ask.
 #[derive(Debug, Default)]
 pub(crate) struct NamedEntities {
-    wanted: AtomicBool,
-    values: RwLock<NamedValues>,
+    pub(in super::super) wanted: AtomicBool,
+    pub(in super::super) values: Table<NamedValues>,
 }
 
 impl Worlds {
@@ -32,7 +33,7 @@ impl Worlds {
     }
 
     /// Changes what plugins read of the values of the entities.
-    pub(crate) fn update_named_entities(&self, change: impl FnOnce(&mut NamedValues)) {
+    pub(crate) fn update_named_entities(&self, change: impl FnOnce(&mut Writer<'_, NamedValues>)) {
         if let Ok(mut held) = self.named.values.write() {
             change(&mut held);
         }

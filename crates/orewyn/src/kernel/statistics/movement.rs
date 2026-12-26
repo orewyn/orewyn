@@ -3,7 +3,7 @@
 use orewyn_shared::world::physics::BlockReader as _;
 
 use crate::kernel::combat::Travel;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Stance;

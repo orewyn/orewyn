@@ -41,8 +41,8 @@ impl Entities {
                     kind: a.entity_type.0,
                     data: a.data.0,
                     position: (a.x, a.y, a.z),
-                    yaw: f32::from(a.y_rot.0) * 360.0 / 256.0,
-                    pitch: f32::from(a.x_rot.0) * 360.0 / 256.0,
+                    yaw: degrees(a.y_rot.0),
+                    pitch: degrees(a.x_rot.0),
                     metadata: BTreeMap::new(),
                 };
                 self.0.insert(a.id.0, entity);
@@ -61,7 +61,11 @@ impl Entities {
                 }
             }
             Clientbound::MoveEntityPos(m) => self.shift(m.entity_id.0, &m.delta.movement),
-            Clientbound::MoveEntityPosRot(m) => self.shift(m.entity_id.0, &m.delta.movement),
+            Clientbound::MoveEntityPosRot(m) => {
+                self.shift(m.entity_id.0, &m.delta.movement);
+                self.turn(m.entity_id.0, [m.y_rot.0, m.x_rot.0]);
+            }
+            Clientbound::MoveEntityRot(m) => self.turn(m.entity_id.0, [m.y_rot.0, m.x_rot.0]),
             Clientbound::RemoveEntities(r) => {
                 for id in r.entity_ids.iter() {
                     self.0.remove(&id.0);
@@ -73,7 +77,18 @@ impl Entities {
     }
 }
 
+/// The protocol's byte of an angle in degrees.
+fn degrees(packed: u8) -> f32 {
+    f32::from(packed) * 360.0 / 256.0
+}
+
 impl Entities {
+    fn turn(&mut self, id: i32, [yaw, pitch]: [u8; 2]) {
+        if let Some(entity) = self.0.get_mut(&id) {
+            (entity.yaw, entity.pitch) = (degrees(yaw), degrees(pitch));
+        }
+    }
+
     fn shift(&mut self, id: i32, by: &Movement) {
         if let (Some(entity), Movement::Linear(d)) = (self.0.get_mut(&id), by) {
             entity.position = moved(entity.position, *d);

@@ -99,8 +99,8 @@ impl State {
         let mobs: Vec<Near> = self
             .entities
             .all
-            .iter()
-            .filter(|(_, e)| e.world == world && e.vehicle != Some(id) && self.simulates(e))
+            .of(world)
+            .filter(|(_, e)| e.vehicle != Some(id) && self.simulates(e))
             .filter_map(|(&mob_id, e)| mob(mob_id, e))
             .filter(|near| near.body.intersects(&reach))
             .collect();
@@ -144,7 +144,7 @@ impl State {
                 && self.mode_of(p) != GameMode::Spectator
         });
         players
-            .filter_map(|p| Some(self.parts.positions.get(p)?.block()))
+            .filter_map(|p| Some(self.activity.positions.get(p)?.block()))
             .filter(|&at| Aabb::of_entity(at, PLAYER[0], PLAYER[1]).intersects(area))
             .collect()
     }

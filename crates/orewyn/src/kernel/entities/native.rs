@@ -126,7 +126,7 @@ impl State {
             .filter(|(_, e)| e.vehicle.is_none() && self.simulates(e))
             .filter_map(|(id, e)| {
                 let seed = e.uuid.as_u64_pair().1;
-                Some((id, e.world.as_str(), e.kind.info()?.name, seed))
+                Some((id, e.world().as_str(), e.kind.info()?.name, seed))
             })
             .collect();
         let mut herds: BTreeMap<String, Vec<EntityId>> = BTreeMap::new();

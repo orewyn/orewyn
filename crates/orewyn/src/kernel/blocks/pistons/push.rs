@@ -187,10 +187,8 @@ impl State {
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
-        let here = self.entities.all.values_mut();
-        let mut here: Vec<&mut Entity> = here
-            .filter(|e| e.world == world && e.loose.is_some())
-            .collect();
+        let here = self.entities.all.of_mut(world).map(|(_, e)| e);
+        let mut here: Vec<&mut Entity> = here.filter(|e| e.loose.is_some()).collect();
         for push in pushes {
             let Some(state) = pushing_state(chunks, push) else {
                 continue;

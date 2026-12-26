@@ -37,7 +37,12 @@ impl State {
         let Some(hull) = self.hull_of(mob) else {
             return false;
         };
-        let same = self.entities.all.get(&mob).map(|e| &e.world) == self.members.get(&player);
+        let same = self
+            .entities
+            .all
+            .get(&mob)
+            .map(crate::kernel::entities::Entity::world)
+            == self.members.get(&player);
         let may = same
             && self.mode_of(player) != GameMode::Spectator
             && !self.body(player).stance.sneaking
@@ -64,7 +69,7 @@ impl State {
             .collect();
         for mob in mounts {
             let hull = self.hull_of(mob);
-            let world = self.entities.all.get(&mob).map(|e| e.world.clone());
+            let world = self.entities.all.get(&mob).map(|e| e.world().clone());
             for rider in self.entities.riding.riders(mob).to_vec() {
                 let sits = world.as_ref().is_some_and(|w| {
                     self.members.get(&rider) == Some(w) && self.still_sits(rider, mob, w)

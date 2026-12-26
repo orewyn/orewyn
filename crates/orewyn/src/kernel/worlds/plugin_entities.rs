@@ -197,7 +197,10 @@ impl Worlds {
     }
 
     /// Changes what plugins read of their entities.
-    pub(crate) fn update_entities(&self, change: impl FnOnce(&mut EntityViews)) {
+    pub(crate) fn update_entities(
+        &self,
+        change: impl FnOnce(&mut super::table::Writer<'_, EntityViews>),
+    ) {
         if let Ok(mut views) = self.entity_views.write() {
             change(&mut views);
         }

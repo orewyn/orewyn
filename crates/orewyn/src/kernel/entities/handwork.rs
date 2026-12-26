@@ -67,7 +67,7 @@ impl State {
             return false;
         }
         let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
-        let (world, at, baby) = (e.world.clone(), e.position, e.life.is_baby());
+        let (world, at, baby) = (e.world().clone(), e.position, e.life.is_baby());
         let scale = if baby { 0.5 } else { 1.0 };
         let (width, height, _) = living_size(kind).unwrap_or_default();
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);

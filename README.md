@@ -132,7 +132,7 @@ This builds the test plugins for `wasm32-wasip2` and writes the packages to `tes
    Turn a plugin off with `"namespace:name" = false` under `[plugins]`.
 3. Start the server. The log names each plugin that starts, and why one does not.
 
-See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits, scope and worlds.
+See [docs/guides/plugins.md](docs/guides/plugins.md) for permissions, limits and worlds.
 
 ## Develop
 

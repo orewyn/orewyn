@@ -62,7 +62,7 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let (world, position) = (e.world.clone(), e.position);
+        let (world, position) = (e.world().clone(), e.position);
         if ticks == 0 || ticks >= DOOR_BREAKS_IN {
             self.entities.doors.remove(&id);
         } else {

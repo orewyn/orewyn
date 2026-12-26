@@ -69,7 +69,6 @@ mod minecart;
 mod movement;
 mod npcs;
 mod pace;
-mod partition;
 pub mod path;
 mod paths;
 mod pause;
@@ -170,6 +169,8 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
+pub(crate) use worlds::Reading;
+pub(crate) use worlds::Seen;
 pub use worlds::{Job, Scene, Searchable};
 
 pub use crate::plugin::contracts::Registry;
@@ -180,7 +181,7 @@ pub use chunks::{
 };
 pub use claims::{Answer, Brewed, ClaimedBlocks, Level, Offered, Question, Smelted};
 pub use commands::CommandEnv;
-pub(crate) use commands::game_commands;
+pub(crate) use commands::{Asked, game_commands};
 pub use config::KernelConfig;
 pub use entities::{EntityOp, walker};
 pub use event_settings::EventSettings;
@@ -188,6 +189,7 @@ pub use handles::{SharedHandles, Target};
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use pace::Pace;
+pub use placed::PlacedEdit;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
     ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,

@@ -13,7 +13,7 @@ use orewyn_shared::world::game_rules::{
 
 use crate::kernel::chunks::{NETHER_PORTAL, WorldChunks};
 use crate::kernel::events::wire::PortalKind as Kind;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -114,7 +114,7 @@ impl State {
             .filter(|(e, _)| !self.deaths.is_dead(**e))
             .filter_map(|(&e, world)| {
                 let chunks = self.chunks.get(world)?;
-                Some((e, touched(chunks, *self.parts.positions.get(&e)?)))
+                Some((e, touched(chunks, *self.activity.positions.get(&e)?)))
             })
             .filter(|(e, at)| at.is_some() || self.portals.visits.contains_key(e))
             .collect();

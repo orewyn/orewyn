@@ -34,6 +34,9 @@ pub(crate) const HTTP_SEND: &str = "host:http/send";
 /// The contract that the linker answers with the facts of the instance.
 pub(crate) const INSTANCE: &str = "host:instance/read";
 
+/// The contract of the view that a plugin reads.
+pub(crate) const VIEWS: &str = "host:views/read";
+
 /// Each host contract with the permission that its manifest must ask for.
 pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:log/log", "host:log/write"),
@@ -44,6 +47,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:players/state", "host:players/state"),
     ("host:players/change", "host:players/change"),
     ("host:schedule/timers", "host:schedule/timers"),
+    ("host:commands/run", "host:commands/run"),
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
@@ -84,6 +88,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:http/serve", "host:http/serve"),
     (HTTP_SEND, "host:http/send"),
     (INSTANCE, "host:instance/read"),
+    (VIEWS, "host:views/read"),
     ("host:data/read", "host:data/read"),
     ("host:data/write", "host:data/write"),
     ("host:placeholders/read", "host:placeholders/read"),
@@ -119,5 +124,6 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | OLD_CHUNKS
             | TELEMETRY
             | INSTANCE
+            | VIEWS
     )
 }

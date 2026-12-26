@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use crate::config::PluginLimits;
 use crate::kernel::{PluginSlot, Worlds};
+use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
-use crate::plugin::{Manifest, WorldSelect};
 use wasmtime::component::Component;
 
 use crate::plugin::host::cell::Cell;
@@ -147,21 +147,15 @@ pub(crate) fn wasm(
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    select: Option<&WorldSelect>,
 ) -> Result<Wasm, String> {
     check_claims(env.engine, component, manifest)?;
     let shared = code(env, component, manifest)?;
-    let select = select.cloned().unwrap_or(WorldSelect::All);
     let traps = Arc::new(AtomicU32::new(0));
     let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps))?));
     let provider = Provider {
         cell: Arc::clone(&cell),
-        select: select.clone(),
     };
-    provide_all(manifest, env.registry, env.worlds, &provider)?;
+    provide_all(manifest, env.registry, &provider)?;
     let slot = PluginSlot::new(manifest.clone(), Box::new(WasmPlugin { cell, traps }));
-    Ok(Wasm {
-        slot: slot.selecting(select),
-        provider,
-    })
+    Ok(Wasm { slot, provider })
 }

@@ -21,7 +21,6 @@ use crate::plugin::host::error::BootError;
 use crate::plugin::host::events::PipelineSettings;
 use crate::plugin::host::load::{Origin, Sources, load};
 use crate::plugin::host::native::NativeFoundation;
-use crate::plugin::host::placement;
 use crate::plugin::host::plan::initial_off;
 use crate::plugin::host::setup::{
     Start, checked_plan, kernel_config, live_of, make_engine, reload_context,
@@ -95,7 +94,6 @@ pub(crate) fn prepare(
     let (manifests, origins, native_map) = collect(&packages, natives)?;
     let off = initial_off(&manifests, settings)?;
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
-    let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
     let spares = spares::room(&manifests, &graph.enabled, &pipeline.regions);
     let engine = make_engine(settings, &graph, spares)?;
     let natives_ids = native_ids(&origins);
@@ -113,7 +111,6 @@ pub(crate) fn prepare(
             origins: &origins,
             packages: &packages,
             natives: native_map,
-            placements: &placements,
             raised: &settings.raised,
             worlds: Arc::clone(&worlds),
             state_max: pipeline.reload.state_max_bytes,
@@ -126,11 +123,11 @@ pub(crate) fn prepare(
     let (graph_copy, providers) = (graph.clone(), loaded.providers);
     let worlds_ctx = Arc::clone(&worlds);
     let parts = KernelParts {
+        world_set: world_set.clone(),
         events,
         commands: pipeline.commands.clone(),
         slots: loaded.slots,
         worlds,
-        world_set: world_set.clone(),
         chunk_worlds: BTreeMap::new(),
         templates: TemplateWorlds::default(),
         graph,
@@ -144,7 +141,7 @@ pub(crate) fn prepare(
         reload: Some(rx),
     };
     let reload = reload_context(
-        &engine, &registry, worlds_ctx, world_set, limits, pipeline, tx, initial,
+        &engine, &registry, worlds_ctx, limits, pipeline, tx, initial,
     );
     let live = live_of(
         settings,
@@ -153,7 +150,6 @@ pub(crate) fn prepare(
         Start {
             manifests,
             graph: graph_copy,
-            placements,
             providers,
             natives: natives_ids,
         },

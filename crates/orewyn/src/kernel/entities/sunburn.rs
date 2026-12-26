@@ -45,7 +45,7 @@ impl State {
         if gear.is_some_and(|g| g.get(EquipmentSlot::Head).is_some()) {
             return None;
         }
-        let chunks = self.chunks.get(&e.world)?;
+        let chunks = self.chunks.get(e.world())?;
         let darken = chunks.sky_darken();
         if !chunks.has_day() || !chunks.dimension().sky_light || darken >= 4 {
             return None;

@@ -86,7 +86,7 @@ impl State {
             return;
         };
         let (name, category) = e.goat_sound("eat");
-        let (world, at) = (e.world.clone(), e.position);
+        let (world, at) = (e.world().clone(), e.position);
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
         let tenths = u16::try_from(8 + random.next_below(5)).unwrap_or(10);
         let pitch = f32::from(tenths) / 10.0;

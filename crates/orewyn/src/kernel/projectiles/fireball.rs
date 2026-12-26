@@ -36,7 +36,7 @@ impl State {
         hit: Hit,
         target: Option<EntityId>,
     ) {
-        let Some(world) = self.entities.all.get(&id).map(|e| e.world.clone()) else {
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return;
         };
         if let Some(target) = target {

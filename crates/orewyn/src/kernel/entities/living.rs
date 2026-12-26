@@ -109,7 +109,7 @@ impl State {
     /// with neither holds things where they are.
     fn walk(&self, id: EntityId) -> Option<Walk<'_>> {
         let e = self.entities.all.get(&id)?;
-        let chunks = self.chunks.get(&e.world)?;
+        let chunks = self.chunks.get(e.world())?;
         let physics = chunks.providers.physics.clone()?;
         let mut body = Mover::clone(e.living.as_deref()?);
         // What others changed since the last tick: a move, a push.

@@ -86,8 +86,7 @@ pub struct EventEntity {
 }
 
 /// Something happened in a world: a player entered or left, a copy was reset,
-/// an entity appeared or went, or the world or a chunk of it loaded or went. The host raises these for the worlds that the
-/// plugin copy sees.
+/// an entity appeared or went, or the world or a chunk of it loaded or went. The host raises these for every world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorldEvent {
     /// Entered or left.

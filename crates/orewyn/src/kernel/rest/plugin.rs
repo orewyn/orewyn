@@ -48,7 +48,7 @@ impl State {
             return;
         }
         // Takes the player off its vehicle and tells its client where it lies.
-        let at = self.parts.positions.get(&player);
+        let at = self.activity.positions.get(&player);
         let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
         let position = lying(head);
         self.apply_client(player, ClientOp::Teleport { position, rotation });

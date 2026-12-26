@@ -16,7 +16,6 @@ use std::thread::JoinHandle;
 use crate::config::{PluginLimits, ReloadSettings};
 use crate::kernel::Worlds;
 use crate::kernel::reload::{ReloadRequest, ReloadSender};
-use crate::model::WorldSet;
 use crate::plugin::contracts::Registry;
 
 use crate::plugin::host::engine::HostEngine;
@@ -28,7 +27,6 @@ pub(crate) struct Context {
     pub(crate) engine: Arc<HostEngine>,
     pub(crate) registry: Arc<Registry>,
     pub(crate) worlds: Arc<Worlds>,
-    pub(crate) world_set: WorldSet,
     pub(crate) limits: PluginLimits,
     pub(crate) settings: ReloadSettings,
     pub(crate) config_path: Option<PathBuf>,
@@ -46,7 +44,7 @@ pub(crate) fn apply_record(
     record: &crate::kernel::replay::ReloadRecord,
 ) -> Result<(), String> {
     let inputs = checks::inputs_from_record(live, ctx, record)?;
-    let candidate = checks::candidate(ctx, live, inputs)?;
+    let candidate = checks::candidate(live, inputs)?;
     let Some(built) = build::build(ctx, live, candidate)? else {
         return Ok(());
     };

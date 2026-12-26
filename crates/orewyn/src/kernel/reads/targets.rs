@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::kernel::entities::{Entity, target_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::table::Writer;
 use crate::kernel::worlds::{Crowd, Target};
 use crate::model::GameMode;
 
@@ -25,7 +26,7 @@ pub(super) struct Targets {
 }
 
 /// Takes the box of `id` out of its crowd.
-fn take(places: &mut Places, crowds: &mut Crowds, id: EntityId) {
+fn take(places: &mut Places, crowds: &mut Writer<'_, Crowds>, id: EntityId) {
     let Some((world, west)) = places.remove(&id) else {
         return;
     };
@@ -38,7 +39,12 @@ fn take(places: &mut Places, crowds: &mut Crowds, id: EntityId) {
 }
 
 /// Puts the box of `id` in its place, or takes it away. One that did not change stays.
-fn put(places: &mut Places, crowds: &mut Crowds, id: EntityId, now: Option<(&str, Target)>) {
+fn put(
+    places: &mut Places,
+    crowds: &mut Writer<'_, Crowds>,
+    id: EntityId,
+    now: Option<(&str, Target)>,
+) {
     let same = now.as_ref().is_some_and(|(world, target)| {
         places.get(&id).is_some_and(|(at, west)| {
             at == world && crowds.get(at).and_then(|c| c.get(id, *west)) == Some(target)
@@ -68,7 +74,7 @@ fn of_entity(entity: &Entity) -> Option<(&str, Target)> {
         player: None,
         body: Aabb::of_entity(entity.position, width, height),
     };
-    Some((&entity.world, target))
+    Some((entity.world(), target))
 }
 
 impl State {
@@ -105,7 +111,7 @@ impl State {
                 );
             }
             debug_assert!(
-                *crowds == self.all_targets(&players),
+                **crowds == self.all_targets(&players),
                 "a change was not published"
             );
         });

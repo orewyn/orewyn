@@ -101,7 +101,7 @@ impl State {
                 e.describe(vec![(ink::DARK, MetadataValue::Int(left))]);
             }
             if gone {
-                let world = e.world.clone();
+                let world = e.world().clone();
                 self.tracking.status(world, id, POOF);
                 self.remove_entity(id);
             }

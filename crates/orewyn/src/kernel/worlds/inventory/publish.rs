@@ -6,6 +6,7 @@ use crate::model::item::{Carried, ItemStack};
 use super::Snapshot;
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::Worlds;
+use crate::kernel::worlds::table::Writer;
 
 /// Whether the published row says what the player holds. The stacks are compared by what
 /// makes them differ, so a tick without a change copies nothing.
@@ -19,7 +20,7 @@ fn same<'a>(row: &Carried, selected: u8, now: impl Iterator<Item = (u8, &'a Item
 
 /// Replaces the row of a player, if it changed.
 fn update<'a>(
-    carried: &mut Snapshot,
+    carried: &mut Writer<'_, Snapshot>,
     entity: EntityId,
     selected: u8,
     held: impl Iterator<Item = (u8, &'a ItemStack)> + Clone,
@@ -64,9 +65,14 @@ impl Worlds {
             return;
         };
         match menu {
-            Some(menu) => menus.insert(entity, menu),
-            None => menus.remove(&entity),
-        };
+            Some(menu) if menus.get(&entity) != Some(&menu) => {
+                menus.insert(entity, menu);
+            }
+            None if menus.contains_key(&entity) => {
+                menus.remove(&entity);
+            }
+            _ => {}
+        }
     }
 
     /// The same for one player.

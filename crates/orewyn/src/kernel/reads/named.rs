@@ -11,6 +11,7 @@ use super::Reads;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::table::Writer;
 use crate::kernel::worlds::{NamedValues, Worlds};
 
 /// A chunk whose placed entities are published. A chunk that changes is a new one, which
@@ -33,7 +34,7 @@ impl Reads {
         if !worlds.wants_named_entities() {
             return;
         }
-        let name = (e.world.clone(), e.uuid);
+        let name = (e.world().clone(), e.uuid);
         self.named.entities.insert(id, name.clone());
         worlds.update_named_entities(|held| {
             held.insert(name, Arc::from(e.values.as_slice()));
@@ -54,16 +55,21 @@ impl State {
         worlds.update_named_entities(|held| {
             self.name_entities(&mut named, held, changed);
             self.name_placed(&mut named, held);
-            debug_assert!(*held == self.all_named(), "a change was not published");
+            debug_assert!(**held == self.all_named(), "a change was not published");
         });
         self.reads.named = named;
     }
 
-    fn name_entities(&self, named: &mut Named, held: &mut NamedValues, changed: &[EntityId]) {
+    fn name_entities(
+        &self,
+        named: &mut Named,
+        held: &mut Writer<'_, NamedValues>,
+        changed: &[EntityId],
+    ) {
         for id in changed {
             let e = self.entities.all.get(id);
             if let Some(old) = named.entities.get(id)
-                && !e.is_some_and(|e| old.0 == e.world && old.1 == e.uuid)
+                && !e.is_some_and(|e| old.0 == *e.world() && old.1 == e.uuid)
             {
                 held.remove(old);
                 named.entities.remove(id);
@@ -76,7 +82,7 @@ impl State {
             let name = named
                 .entities
                 .entry(id)
-                .or_insert_with(|| (e.world.clone(), e.uuid));
+                .or_insert_with(|| (e.world().clone(), e.uuid));
             if held.get(name).is_none_or(|v| **v != *e.values) {
                 held.insert(name.clone(), Arc::from(e.values.as_slice()));
             }
@@ -85,7 +91,7 @@ impl State {
 
     /// Publishes the placed entities of the chunks that are new or changed, and takes away
     /// those of the chunks that are gone.
-    fn name_placed(&self, named: &mut Named, held: &mut NamedValues) {
+    fn name_placed(&self, named: &mut Named, held: &mut Writer<'_, NamedValues>) {
         let mut fresh = Vec::new();
         let mut kept = BTreeMap::new();
         for (world, chunks) in &self.chunks {
@@ -120,9 +126,9 @@ impl State {
     }
 
     /// Takes away a placed entity, unless it is now an entity of the table.
-    fn unname(&self, held: &mut NamedValues, world: &str, uuid: Uuid) {
+    fn unname(&self, held: &mut Writer<'_, NamedValues>, world: &str, uuid: Uuid) {
         let name = (world.to_owned(), uuid);
-        match self.entities.find(uuid).filter(|(_, e)| e.world == world) {
+        match self.entities.find(uuid).filter(|(_, e)| e.world() == world) {
             Some((_, e)) => held.insert(name, Arc::from(e.values.as_slice())),
             None => held.remove(&name),
         };
@@ -134,7 +140,7 @@ impl State {
         let mut all: NamedValues = stored
             .map(|e| {
                 (
-                    (e.world.clone(), e.uuid),
+                    (e.world().clone(), e.uuid),
                     Arc::<[u8]>::from(e.values.as_slice()),
                 )
             })

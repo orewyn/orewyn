@@ -2,7 +2,7 @@
 
 Preview: this API changes before 0.7.3.
 
-orewyn ships skills that teach a coding agent to build a plugin: which kind, which template, handlers, contracts, scope-safe state, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
+orewyn ships skills that teach a coding agent to build a plugin: which kind, which template, handlers, contracts, state for each world, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
 
 | Skill | Use it when |
 |---|---|
@@ -36,10 +36,10 @@ Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT co
 
 ## Evaluate the skills
 
-The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: six tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
+The milestone [0.0.9](../../milestones/0.0.9.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
 
 ```sh
-cargo xtask skill-eval list                      # the six tasks
+cargo xtask skill-eval list                      # the five tasks
 cargo xtask skill-eval setup 1 /tmp/eval/task-1  # PROMPT.md and the starting project in plugin/
 # start the agent in /tmp/eval/task-1/plugin and give it the text of PROMPT.md
 cargo xtask skill-eval check 1 /tmp/eval/task-1  # PASS or FAIL for each criterion
@@ -48,10 +48,9 @@ cargo xtask skill-eval check 1 /tmp/eval/task-1  # PASS or FAIL for each criteri
 | Task | Starting project | What `check` asks, besides `cargo orewyn test` |
 |---|---|---|
 | 1 | `extension` | the MOTD is set on the server list ping and a test reads it; a hidden test expects the number of 5 and of 7 players in it |
-| 2 | `extension` | a plugin declares the world scope and a test runs at every declared scope (not that the count is right) |
+| 2 | `extension` | a test counts in a second world (not that the count is right) |
 | 3 | `extension` | one plugin of both kinds provides both engine contracts and handles a join (not that it greets) |
 | 4 | `foundation` | the plugin with the engine contracts handles no join, and another plugin ID does |
 | 5 | `foundation` | a contract of the plugin's own is `optional` for another plugin (not that the call is handled) |
-| 6 | the broken example | the scope test is unchanged and passes |
 
 For each run, record by hand whether the right skill loaded, whether `check` passed at the first attempt, and every wrong API, key or command that the agent used. A passing score does not replace reading the solution. The runs with agents have not been done yet.

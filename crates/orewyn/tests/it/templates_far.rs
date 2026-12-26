@@ -13,9 +13,8 @@ use orewyn::instance::{Instance, WorldProviders};
 #[tokio::test]
 async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there() {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
-        .settings("test:templates", "far = \"yes\"");
+    let dir =
+        plugins::package_of("orewyn_test_templates").settings("test:templates", "far = \"yes\"");
     let config = plugins::config(
         &dir,
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\ngenerator = \"test:other\"\n",
@@ -43,9 +42,8 @@ async fn a_plugin_writes_far_chunks_of_temporary_worlds_before_anyone_is_there()
 #[tokio::test]
 async fn a_plugin_builds_in_a_void_world_of_an_instance_with_only_void_worlds() {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
-        .settings("test:templates", "void = \"yes\"");
+    let dir =
+        plugins::package_of("orewyn_test_templates").settings("test:templates", "void = \"yes\"");
     let config = plugins::config(
         &dir,
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",

@@ -9,5 +9,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["entity", "places", "components", "entities", "component"],
+    functions: &[
+        "entity",
+        "places",
+        "components",
+        "entities",
+        "component",
+        "placed",
+    ],
 };

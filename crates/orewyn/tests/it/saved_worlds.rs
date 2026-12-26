@@ -15,10 +15,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 async fn start(folder: &Path) -> (Instance, TestClient) {
-    let dir = plugins::package_of("orewyn_test_saved_worlds").set(
-        "test:saved-worlds",
-        "worlds = [\"orewyn:lobby\", \"test:*\"]",
-    );
+    let dir = plugins::package_of("orewyn_test_saved_worlds");
     // An operator, so that many commands are not chat spam.
     let lists = Lists::new("saved-worlds");
     let worlds = format!(

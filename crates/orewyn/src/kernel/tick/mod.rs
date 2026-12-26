@@ -9,8 +9,8 @@ mod names;
 mod phases;
 pub mod pool;
 mod raise;
-mod region_log;
 mod stances;
+mod views;
 mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD};
@@ -55,8 +55,8 @@ pub(crate) struct State {
     pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
-    /// Region maps, positions and the partitions that follow.
-    pub parts: crate::kernel::partition::Partitions,
+    /// Player positions and the sections of each world that are active.
+    pub activity: crate::kernel::region::Activity,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The chunks of the worlds that load them.
@@ -145,6 +145,7 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// The plugin commands of the console and RCON that are not answered yet.
     pub consoles: crate::kernel::commands::Consoles,
+    pub asked: crate::kernel::commands::Runs,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
     /// The functions of the data packs and the one that runs.
@@ -225,6 +226,7 @@ impl State {
         self.tick_backup();
         drop(save);
         self.close_tap();
+        self.publish_tick_view();
         self.mark_tick();
         self.publish_gauges();
     }

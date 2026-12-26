@@ -53,7 +53,7 @@ impl State {
         if self.deaths.is_dead(player) {
             return Some(WakeReason::Hurt);
         }
-        let moved = self.parts.positions.get(&player).is_some_and(|at| {
+        let moved = self.activity.positions.get(&player).is_some_and(|at| {
             let [x, _, z] = asleep.bed.map(f64::from);
             let [px, _, pz] = at.block();
             (px - x - 0.5).abs() > 1.0 || (pz - z - 0.5).abs() > 1.0

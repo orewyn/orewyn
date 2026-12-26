@@ -42,6 +42,12 @@ interface read {
   /// The bytes of a component of the entity; empty when the entity or the
   /// component is not there.
   component: func(target: world-handle, number: u32, component: string) -> result<list<u8>, string>;
+
+  /// The armour stands, item frames, paintings, end crystals, minecarts and boats of the loaded
+  /// chunks of a world within `radius` blocks of `x y z`, whoever placed them, nearest first,
+  /// as the last tick left them. The bytes are the SDK's list of `PlacedEntity`. A plugin that
+  /// imports it gets them from the next tick.
+  placed: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 }
 
 /// Spawns, moves and removes entities. Needs the permission
@@ -90,6 +96,22 @@ interface write {
   /// world that this plugin placed with `tag`, without drops. Those in chunks
   /// that are not loaded stay.
   remove-restored: func(target: world-handle, tag: u32) -> result<_, string>;
+
+  /// Turns the armour stand with `uuid` in a world to `yaw` and `pitch`. Like the two below it
+  /// applies at the end of the tick and does nothing when the stand is gone or `uuid` names
+  /// something else by then. `uuid` is one that `read.placed` answered.
+  turn-stand: func(target: world-handle, uuid: string, yaw: f32, pitch: f32) -> result<_, string>;
+
+  /// Sets what the armour stand with `uuid` holds and wears, also in slots that vanilla shuts
+  /// to players. `items` are entries of `orewyn_world::item_stacks`, where the slot is main
+  /// hand, off hand, feet, legs, chest or head, 0 to 5, and a count of 0 empties it. Slots
+  /// without an entry keep what they have.
+  dress-stand: func(target: world-handle, uuid: string, items: list<u8>) -> result<_, string>;
+
+  /// Puts an item into the item frame with `uuid`, or empties it, turned by `turn` eighths,
+  /// 0 to 7. `item` is one entry of `orewyn_world::item_stacks` in slot 0; a count of 0 empties
+  /// the frame; a stack of more than one fails. A replaced item is not dropped.
+  set-frame: func(target: world-handle, uuid: string, item: list<u8>, turn: u8) -> result<_, string>;
 
   /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
   teleport: func(target: world-handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;

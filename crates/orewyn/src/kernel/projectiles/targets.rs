@@ -21,7 +21,7 @@ impl State {
         let there = self.members.get(&player).is_some_and(|w| w == world);
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
-        let at = self.parts.positions.get(&player)?.block();
+        let at = self.activity.positions.get(&player)?.block();
         let height = if sneaking { SNEAKING } else { STANDING };
         (there && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(player))
             .then(|| Aabb::of_entity(at, PLAYER, height))
@@ -49,9 +49,9 @@ impl State {
             }
             Some((p, self.player_box(world, p)?))
         });
-        let mobs = self.entities.all.iter().filter_map(|(&id, e)| {
+        let mobs = self.entities.all.of(world).filter_map(|(&id, e)| {
             let body = mob_box(e)?;
-            (e.world == world && !shot.has_passed(id)).then_some((id, body))
+            (!shot.has_passed(id)).then_some((id, body))
         });
         let carts = self
             .known_carts(world)

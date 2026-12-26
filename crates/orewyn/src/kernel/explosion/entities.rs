@@ -109,10 +109,7 @@ impl State {
         });
         chunks.falls = falls;
         let mut broken = Vec::new();
-        for (&id, e) in &mut self.entities.all {
-            if e.world != world {
-                continue;
-            }
+        for (&id, e) in self.entities.all.of_mut(world) {
             let (width, height) = match e.loose.as_ref().map(|l| &l.content) {
                 Some(Content::Item(_)) => (0.25, 0.25),
                 Some(Content::Orb(_)) => (0.5, 0.5),
@@ -163,7 +160,7 @@ impl State {
             let mode = self.worlds.client_of(player).map(|c| c.mode);
             let mode = mode.unwrap_or_default();
             let (Some(at), Some(chunks)) =
-                (self.parts.positions.get(&player), self.chunks.get(world))
+                (self.activity.positions.get(&player), self.chunks.get(world))
             else {
                 continue;
             };
@@ -204,7 +201,7 @@ impl State {
             .iter()
             .filter(|(e, w)| {
                 *w == world
-                    && self.parts.positions.get(e).is_some_and(|p| {
+                    && self.activity.positions.get(e).is_some_and(|p| {
                         let d = [p.x - x, p.y - y, p.z - z];
                         d.iter().map(|v| v * v).sum::<f64>() < SHOWN * SHOWN
                     })

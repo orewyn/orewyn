@@ -49,7 +49,7 @@ impl Ord for Along {
 
 /// The targets of one world, in the order of their west sides, so that one that moves is
 /// put in its place without a sort of the others.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Crowd {
     targets: OrdMap<(Along, EntityId), Arc<Target>>,
     /// How many targets have each width along x.
@@ -92,7 +92,7 @@ impl Crowd {
     /// The first of `what` on the way of `ray`, with the share of the way that lies before it.
     ///
     /// `ponytail:` looks at every box between the ends of the ray along x. Upgrade path: the
-    /// spatial grids of the regions, once they hold sizes.
+    /// spatial grids of the worlds, once they hold sizes.
     pub(super) fn first(
         &self,
         ray: &Ray,

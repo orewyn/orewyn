@@ -17,6 +17,12 @@ interface timers {
   /// this name and period that already runs stays as it is.
   every: func(name: string, ticks: u32) -> result<_, string>;
 
+  /// Asks to be told when a view of `host:views` shows what this plugin has written so
+  /// far: when the kernel has applied it, the plugin gets one message from
+  /// `host:schedule/timers` whose payload is `name`, and reads its changes from then on.
+  /// A name is at most 256 bytes and a plugin waits for at most 1024.
+  after-applied: func(name: string) -> result<_, string>;
+
   /// Removes a timer. False when there is none of this name.
   cancel: func(name: string) -> result<bool, string>;
 }

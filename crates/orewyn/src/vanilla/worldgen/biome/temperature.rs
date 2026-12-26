@@ -51,6 +51,18 @@ impl BiomeTemperature {
         Self { base, frozen }
     }
 
+    /// The temperature before the height and the modifier.
+    #[must_use]
+    pub fn base(self) -> f32 {
+        self.base
+    }
+
+    /// Whether the temperature modifier is `frozen`.
+    #[must_use]
+    pub fn frozen(self) -> bool {
+        self.frozen
+    }
+
     /// Reads the temperature and its modifier from a biome JSON.
     ///
     /// # Errors

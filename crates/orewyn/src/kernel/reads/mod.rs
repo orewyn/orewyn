@@ -29,6 +29,7 @@ impl State {
         self.publish_views(&changed);
         self.publish_named_entities(&changed);
         self.publish_targets(&changed);
+        self.publish_placed();
     }
 
     /// The entities that changed since the last tick, each once. Some may be gone, and some

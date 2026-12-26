@@ -19,7 +19,7 @@ impl State {
             .entities
             .all
             .iter()
-            .filter(|(_, e)| e.world == world && e.kept.as_ref().is_some_and(|k| marked(&k.nbt)))
+            .filter(|(_, e)| e.world() == world && e.kept.as_ref().is_some_and(|k| marked(&k.nbt)))
             .map(|(&id, _)| id)
             .collect();
         for id in running {

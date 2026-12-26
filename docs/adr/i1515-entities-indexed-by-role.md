@@ -14,4 +14,4 @@ All entities of all worlds are in one map ordered by ID. Each step of the tick f
 
 A step visits only its own entities, in the same order as before. A role that steps ask for is one line in `Role`. Changing an entity costs a later look at its roles. A change through `iter_mut_in_place` is not looked at, so it must not change what a role reads.
 
-Still to do (issue 1515): a table for each world behind a world number, chunk buckets, and one mark per tick of which chunks are simulated.
+The table for each world is [ADR i1638](i1638-a-table-of-entities-for-each-world.md). Still to do (issue 1515): a world number, chunk buckets, and one mark per tick of which chunks are simulated.

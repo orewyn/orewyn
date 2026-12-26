@@ -61,11 +61,10 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
         dir.display().to_string()
     );
     for id in ids {
-        let list: Vec<String> = worlds.iter().map(|w| format!("{w:?}")).collect();
         let _ = writeln!(
             out,
-            "[plugins.{id:?}]\nraise-limits = true\nworlds = [{}]",
-            list.join(", ")
+            "[plugins.{id:?}]
+raise-limits = true"
         );
     }
     out
