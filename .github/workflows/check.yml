@@ -208,6 +208,12 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: rustup toolchain install
+      # Before the build: a job that finds no data must not save an empty one.
+      - uses: actions/cache/restore@v6.1.0
+        with:
+          key: ${{ needs.gate.outputs.data }}
+          path: ${{ env.DATA_PATHS }}
+          fail-on-cache-miss: true
       - uses: actions/cache/restore@v6.1.0
         id: built
         with:
@@ -217,11 +223,6 @@ jobs:
             tests-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          key: ${{ needs.gate.outputs.data }}
-          path: ${{ env.DATA_PATHS }}
-          fail-on-cache-miss: true
       - if: github.event_name == 'pull_request'
         run: cargo xtask check --changed --tests
       - name: Build what the tests of a change need
