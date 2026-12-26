@@ -1,10 +1,8 @@
 # i0490. A login releases only its own place
 
-Status: accepted
-
 ## Context
 
-A login that ended before play told the kernel that the player had left, by UUID. A second connection with the UUID of a player in play, which anyone can open in offline mode, removed that player when it dropped. It also removed the place of a first login still under way, so the instance could go over `max-players`.
+A login that ends before play must not remove a player in play or another login with the same UUID, which anyone can open in offline mode.
 
 ## Decision
 
@@ -14,4 +12,4 @@ An accepted login whose answer the edge no longer waits for is abandoned by the 
 
 ## Consequences
 
-A second connection cannot remove a player or another login's place. Every accepted login ends in exactly one join or one abandonment; a new path to or from play must keep that. A recording made before this change holds a leave where a login was abandoned, which a replay now reads as a leave from play.
+Every accepted login ends in exactly one join or one abandonment; a new path to or from play must keep that.

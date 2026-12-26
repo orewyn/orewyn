@@ -1,10 +1,8 @@
 # 0204. Unsigned chat, delivered as system messages
 
-Status: accepted
-
 ## Context
 
-A vanilla client signs chat. Checking and relaying signatures needs the players' session keys, the message chain and the client's record of the messages it last saw. The [chat and commands milestone](../milestones/chat-and-commands.md) does not enforce signatures.
+A vanilla client signs chat. Checking and relaying signatures needs the players' session keys, the message chain and the client's record of the messages it last saw.
 
 ## Decision
 
@@ -16,6 +14,4 @@ A vanilla client signs chat. Checking and relaying signatures needs the players'
 
 ## Consequences
 
-- No session keys, message chains or acknowledgements to keep.
-- Players cannot report a message to Mojang, and the client shows the messages as system messages, so its setting that hides player chat does not hide them.
-- A cluster can carry chat by giving the one delivery function a wider set of recipients.
+Players cannot report a message to Mojang, and the client's setting that hides player chat does not hide these messages.

@@ -1,19 +1,16 @@
 # 0205. Operators, bans and the whitelist in vanilla's files
 
-Status: accepted
-
 ## Context
 
-Admins move an existing server over with its `ops.json`, `banned-players.json`, `banned-ips.json` and `whitelist.json`. The login check of the edge and the commands of the kernel both need them.
+Admins move an existing server over with its `ops.json`, `banned-players.json`, `banned-ips.json` and `whitelist.json`. The login check and the commands both need them.
 
 ## Decision
 
 - One store (`orewyn::model::access::Access`) reads the four files in vanilla's formats and writes a file at once when a command changes its list.
 - The edge asks it at login; the kernel changes it.
 - A replay gets a copy with no files, so it never writes.
-- In offline mode the ID of an absent player is made from the name. In online mode only an online player can be named.
+- In offline mode the ID of an absent player is made from the name. In online mode an absent player is looked up ([ADR i0426](i0426-offline-players-by-name.md)).
 
 ## Consequences
 
-- A change by hand is read at the next start, or by `whitelist reload` for the whitelist.
-- A cluster needs a shared store behind the same methods.
+A change by hand is read at the next start, or by `whitelist reload` for the whitelist.

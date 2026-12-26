@@ -103,7 +103,7 @@ Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 1
 What the first measurements say:
 
 - `core:events` is the most expensive path per unit: about 100 µs of tick time for one status request with one handler, which is 0.2 % of a tick, so the 256 status requests of one tick take about half of it. The inspector costs about 3.3 times as much. The status queue (256) fills at size 256 requests in one tick, which the answers then show as default entries ([ADR 0029](../adr/0029-tick-loop-and-channels.md)).
-- `core:worlds` reported quadratic `alloc-bytes` (exponent 1.96). It was a step, not a curve: the join packet names every world, so between 16 and 32 worlds it passed the compression threshold, and each compressed packet allocated a new 353 KB zlib compressor. The compressors are now made once ([ADR 0155](../adr/0155-one-compressor-for-each-core.md)). At 8, 16, 32 and 64 worlds with 8 players, `alloc-bytes` is linear (exponent 1.01, 22.5 KB for each world), and a whole run of the idle instance allocates 55.8 MB instead of 91.2 MB. The other allocated-byte figures in this table are from before this change and are now too high.
+- `core:worlds` reported quadratic `alloc-bytes` (exponent 1.96). It was a step, not a curve: the join packet names every world, so between 16 and 32 worlds it passed the compression threshold, and each compressed packet allocated a new 353 KB zlib compressor. The compressors are now made once. At 8, 16, 32 and 64 worlds with 8 players, `alloc-bytes` is linear (exponent 1.01, 22.5 KB for each world), and a whole run of the idle instance allocates 55.8 MB instead of 91.2 MB. The other allocated-byte figures in this table are from before this change and are now too high.
 - The swarm, not the instance, is the limit above 512 simultaneous players on 4 cores: the runs at 1,024 are invalid (p99 schedule slip 26.7 ms against the limit of 25 ms).
 - The `metrics` feature costs nothing that this tool can see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
 
@@ -122,7 +122,7 @@ Measured on a 4-core cloud container, release (bench) profile. Run them with `ca
 | Server list ping, 1 plugin | median 21.8 ms, p95 40.8 ms |
 | Server list ping, 10 plugins | median 22.4 ms, p95 41.8 ms |
 
-The ping time is mostly the wait for the next tick (0 to 50 ms, [ADR 0030](../adr/0030-status-event-path.md)); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
+The ping time is mostly the wait for the next tick (0 to 50 ms); the plugin calls add under a millisecond. Pings that arrive in step with the tick take about 50 ms.
 
 ## Measurements: world plugins
 
@@ -263,7 +263,7 @@ The curve is linear. A save runs inside the tick on the pool, so the tick waits 
 
 ### CPU and memory of the tick
 
-What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and [ADR 0161](../adr/0161-contract-calls-with-bytes-are-typed.md) changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
+What [ADR 0160](../adr/0160-ticks-cost-what-changed.md) and ADR 0161 changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
 
 | Load | CPU before | CPU after | Memory before | Memory after |
 |---|---|---|---|---|
@@ -454,8 +454,8 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Unit cost | Value |
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p orewyn --test worldgen terrain_time -- --ignored --nocapture` |
-| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before [density was kept by cell](../adr/0362-density-is-kept-by-cell.md), 53 MB before the ore veins); gated by `cargo test -p orewyn --test terrain_cost` |
-| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; [ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)); its allocations are gated by `cargo test -p orewyn --test provider_cost` |
+| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before density was kept by cell, 53 MB before the ore veins); gated by `cargo test -p orewyn --test terrain_cost` |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself; ADR 0240); its allocations are gated by `cargo test -p orewyn --test provider_cost` |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
@@ -470,7 +470,7 @@ java -cp "/tmp/jb:$CP" JavaBench 1 30   # threads, rounds; read the last rounds
 
 Not measured: save time for each chunk, the peak memory of either side, and features against vanilla.
 
-**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it ([ADR 0370](../adr/0370-served-chunks-are-decorated-once-in-a-colour-order.md)). Measured with `cargo test --release -p orewyn features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
+**Features in the served world.** Each chunk is decorated once, in a fixed order, and what its decoration changed is kept and written into the 9 chunks around it. Measured with `cargo test --release -p orewyn features_cost -- --ignored --nocapture` on a 4-core container, 16 by 16 chunks of the forest at seed 12345, terrain and features together:
 
 | Work | 1 worker | 4 workers |
 |---|---|---|
@@ -569,7 +569,7 @@ Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 w
 | Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
 | CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
 
-- **Chunk generation misses the target:** orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph ([ADR 0148](../adr/0148-density-functions-are-one-shared-graph.md)) the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld).
+- **Chunk generation misses the target:** orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld).
 - Start time, memory and idle cost are over the target or near it, but they compare a server that does less: orewyn has no entities, block ticks or features yet. Expect these ratios to fall as those land.
 - The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
 ### Structures (in progress)
@@ -591,6 +591,6 @@ In the Nether and the End, finding the starts that reach a chunk takes 0.06 to 0
 
 The vanilla server on the same machine, timed from a command on its console to its answer, in a new world: 3.6 s for the 51 searches and 33.9 s for the 340 (10.2 s of it in the six searches that find nothing). That is 12 and 16 times orewyn's time. It is not the same on every search: 40 of the 340 are slower in orewyn, by 15 ms at most. Those are stronghold searches, where vanilla moved all ring positions to their biomes when the world loaded and orewyn moves the nearest ones when asked (about 8 ms each), and searches with several terrain heights (abandoned camps, ruined portals).
 
-Where the time went and what changed ([ADR 0215](../adr/0215-a-structure-search-asks-for-a-start-point.md)): a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
+Where the time went and what changed: a search built the whole start of every candidate chunk, and each terrain height (`base_column`) cost 1 ms. A search now asks only whether the wanted structure can start, and a column whose climate rules the structure's biomes out at every height costs 10 µs and no height. Ring positions are moved when asked, which is what took the first chunk of each worker 2.8 s.
 
 Still open: a terrain height costs 0.7 ms (0.5 ms density, 0.2 ms the aquifer's surface levels), which is the rest of the cost of a search and of a start. Each worker computes its own starts (`ponytail:` share them between workers). Vanilla's per-chunk cost with structures was not measured, so there is no ratio against Java for chunks.

@@ -16,7 +16,7 @@ pub enum GameMode {
     /// `adventure`.
     Adventure,
     /// `spectator`: what every player joins as
-    /// ([ADR 0020](../../docs/adr/0020-join-as-spectator-in-the-void.md)).
+    /// ([ADR i0794](../../docs/adr/i0794-settings-of-the-worlds.md)).
     #[default]
     Spectator,
 }

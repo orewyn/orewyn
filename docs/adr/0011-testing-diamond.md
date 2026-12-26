@@ -1,15 +1,13 @@
-# 0011. A testing diamond
-
-Status: accepted
+# 0011. Test mostly through the real protocol
 
 ## Context
 
-The server's value is what a client observes. Unit tests on internals break on refactors and miss protocol bugs.
+The value of orewyn is what a client observes, and unit tests on internals break on refactors and miss protocol bugs.
 
 ## Decision
 
-Most tests are integration tests: each starts the server in the same process on a free port and drives it with the test client over the real protocol. They assert only what a client can observe. Property tests cover codec round-trips. Capture tests check vanilla traffic. Fuzz targets cover each state and direction.
+Most tests are integration tests: each starts an instance in the same process on a free port and drives it with the test client over the real protocol. They assert only what a client can observe. Property tests cover codec round-trips, capture tests check vanilla traffic, and fuzz targets cover each state and direction.
 
 ## Consequences
 
-Tests survive refactors. Integration tests need short, configurable timeouts so they stay fast.
+Tests survive refactors. Integration tests need short, configurable timeouts to stay fast.

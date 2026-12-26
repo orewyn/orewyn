@@ -13,7 +13,7 @@ A plugin that defines its own contract keeps the WIT in its crate and names the 
 wit = "wit"
 ```
 
-`cargo orewyn build` generates the bindings from the plugin's WIT with the same generator as the platform contracts ([ADR 0089](../../adr/0089-plugin-defined-contracts.md)) and checks the contract rules (versioned names, exclusive or shared, no resources). The host registers a contract that no built-in plugin knows ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
+`cargo orewyn build` generates the bindings from the plugin's WIT with the same generator as the platform contracts ([ADR 0089](../../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)) and checks the contract rules (versioned names, exclusive or shared, no resources). The host registers a contract that no built-in plugin knows ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
 
 ## Provide one
 

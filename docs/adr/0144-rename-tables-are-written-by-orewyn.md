@@ -1,15 +1,13 @@
-# 0144. The rename tables of the fixers are written by orewyn and committed
-
-Status: accepted
+# 0144. The fixers' rename tables are written by orewyn and committed
 
 ## Context
 
-[ADR 0012](0012-vanilla-data-not-committed.md) keeps Mojang data out of git. A fixer must know that `grass` became `short_grass`, and vanilla's data generator does not report renames.
+A fixer must know the renames, vanilla's data generator does not report them, and Mojang data stays out of git ([ADR 0012](0012-vanilla-data-not-committed.md)).
 
 ## Decision
 
-Each step holds its renames as a small constant in its own module, written by orewyn from the behaviour of the vanilla upgrade, and named after the DataVersion it belongs to. They are facts about a file format. No file of Mojang is copied.
+Each step holds its renames as a small constant in its own module, named after its DataVersion. orewyn writes it from the behaviour of the vanilla upgrade. These are facts about a file format, and no Mojang file is copied.
 
 ## Consequences
 
-The tables are checked against reference upgrades that are recorded locally and never committed. A rename that the references do not exercise is covered only by its unit test.
+The tables are checked against reference upgrades recorded locally and never committed. A rename that no reference exercises is covered only by its unit test.

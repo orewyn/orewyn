@@ -46,7 +46,7 @@ Out of scope:
 - Systems run in entity-ID order. Physics for items copies vanilla.
 - Each update is encoded once and sent to all watchers.
 - Plugin-spawned entities that must not persist say so; they go when the plugin is turned off or removed. A hot reload keeps them.
-- The largest reach of one entity in one tick is declared and tested against the region merge buffer ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
+- The largest reach of one entity in one tick is declared and tested against the region merge buffer.
 
 ## Shared and reused code
 

@@ -1,6 +1,6 @@
 //! Vanilla's decoration order: the Java agent `crates/orewyn/java/DecorationOrderAgent.java` writes one
 //! line for each decorated chunk while the server runs, and this module builds the agent and reads
-//! the lines ([ADR 0310](../../../docs/adr/0310-parity-replays-vanillas-decoration-order.md)).
+//! the lines ([ADR i1535](../../../docs/adr/i1535-the-core-does-not-generate-vanilla-terrain.md)).
 
 use std::collections::BTreeSet;
 use std::fs;

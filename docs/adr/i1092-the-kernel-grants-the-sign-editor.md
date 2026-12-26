@@ -1,10 +1,8 @@
 # i1092. The kernel grants the sign editor
 
-Status: accepted
-
 ## Context
 
-A client's `sign_update` names any position and any text. Vanilla keeps the player who may edit on the sign's block entity and clears it on a tick when that player walks away.
+A client's `sign_update` names any position and any text.
 
 ## Decision
 
@@ -12,4 +10,4 @@ The kernel keeps the open editor by player, not by sign. An update counts only f
 
 ## Consequences
 
-The state is bounded by the players online and nothing about it is saved. An editor does not survive a restart or a kernel replay that starts after it was opened.
+- The state is bounded by the players online and not saved. An editor does not survive a restart, or a replay that starts after it was opened.

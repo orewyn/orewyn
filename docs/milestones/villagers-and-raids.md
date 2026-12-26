@@ -36,7 +36,7 @@ Out of scope:
 
 ## Design and rules
 
-- Each region owns the POI index of its sections, and a claim applies at once in that region, as in vanilla. A claim that waits for the next tick at a border would be Tier 2 ([parity](../design/parity.md)). Declare the POI search and raid radius and test them against the region merge buffer ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
+- Each region owns the POI index of its sections, and a claim applies at once in that region, as in vanilla. A claim that waits for the next tick at a border would be Tier 2 ([parity](../design/parity.md)). Declare the POI search and raid radius and test them against the region merge buffer.
 - Villager AI is the heaviest brain. Measure a village of 100 villagers early.
 
 ## Shared and reused code

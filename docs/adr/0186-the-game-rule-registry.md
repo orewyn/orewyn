@@ -1,10 +1,8 @@
 # 0186. A game rule registry that is a table in code
 
-Status: accepted
-
 ## Context
 
-The `gamerule` command, the config and plugins need one list of rules with names, types, defaults and change events. Vanilla 26.4.1 names rules `minecraft:<snake_case>`.
+The `gamerule` command, the config and plugins need one list of rules with names, types, defaults and change events. Vanilla names rules `minecraft:<snake_case>`.
 
 ## Decision
 
@@ -15,4 +13,4 @@ The `gamerule` command, the config and plugins need one list of rules with names
 
 ## Consequences
 
-A new Java version changes the table and the recorded list together. Rules of a datapack or a plugin need a second registry if they are ever wanted.
+A new Java version changes the table and the recorded list together. Rules of a datapack or a plugin would need a second registry.

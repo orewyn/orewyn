@@ -12,7 +12,7 @@ Goal: a player in survival or creative walks, jumps, swims, climbs and flies on 
 
 Project context:
 
-- Players join as spectators ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). Positions are trusted ([ADR 0070](../adr/0070-positions-without-validation.md)).
+- Players join as spectators. Positions are trusted.
 - [player control](player-control.md) gave plugins setback, game mode and latency. [client events](client-events.md) gave them a cancellable movement event for each move packet, ping and pong, and incoming custom payloads. This milestone builds on these and adds the instance's own check.
 - The worlds milestones give worlds with blocks. The Java client simulates its own movement; vanilla checks it and corrects it.
 

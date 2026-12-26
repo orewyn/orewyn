@@ -1,19 +1,17 @@
-# 0054. The instance runs as a child process
-
-Status: accepted
+# 0054. Benchmark the instance as a child process
 
 ## Context
 
-A benchmark that runs the swarm and the instance in one process measures both. CPU time and memory of the swarm would count as the instance's.
+Running the swarm and the instance in one process would count the swarm's CPU time and memory as the instance's.
 
 ## Decision
 
-- The runner starts the real `orewyn` binary as a child process, built with `cargo build --profile bench -p orewyn --features metrics` (for the gate `--profile gate`, [ADR 0285](0285-the-gate-measures-a-lighter-build.md)), with a generated config on a free port.
-- The operating system reports the CPU time and the peak resident memory of the child (`sysinfo`).
-- The instance writes tick durations and counters with `--metrics-out <file>`, one JSON line each second ([ADR 0062](0062-metrics-feature-and-counting-allocator.md)). `ponytail:` a file, not an endpoint; the operations milestone adds the metrics endpoint and this flag reads from it.
+- The runner starts the real `orewyn` binary as a child process, built with the `metrics` feature and the `bench` profile (the gate uses the `gate` profile, [ADR 0285](0285-the-gate-measures-a-lighter-build.md)), with a generated config on a free port.
+- The operating system reports the child's CPU time and peak resident memory.
+- The instance writes tick durations and counters to `--metrics-out <file>`, one JSON line each second.
 - The runner stops the instance with SIGTERM and checks that it exits with status 0.
-- Tests of the swarm API may also use an instance in the test process (`orewyn::Instance`); the numbers of such a run are not benchmark results.
+- Tests of the swarm API may use an instance in the test process; its numbers are not benchmark results.
 
 ## Consequences
 
-Numbers are the instance's alone. A run needs a built binary, and the first run builds it. The swarm keeps its own cores, so the machine needs spare cores for large sizes.
+A run needs a built binary, and the swarm needs spare cores for large sizes.

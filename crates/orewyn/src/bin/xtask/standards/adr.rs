@@ -2,7 +2,11 @@
 //! `iNNNN.2-title.md` for a second one of that issue
 //! ([ADR i0473](../../../docs/adr/i0473-adr-numbers-come-from-issues.md)).
 //! Issue numbers are unique, so two pull requests cannot take the same one.
-//! Older ADRs keep their `NNNN-title.md`; `.TEMPLATE.md` is not an ADR.
+//! Older ADRs keep their `NNNN-title.md`; `.TEMPLATE.md` and `README.md` are
+//! not ADRs.
+//!
+//! An ADR on main never changes ([the ADR rules](../../../docs/adr/README.md)):
+//! once main has `README.md`, editing, renaming or deleting one is refused.
 //!
 //! "New" means a file that `docs/adr/` did not have where the branch left
 //! `origin/main`.
@@ -10,42 +14,75 @@
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
 use anyhow::Result;
 
-/// The file that a new ADR starts from.
-const TEMPLATE: &str = ".TEMPLATE.md";
+/// The files of `docs/adr/` that are not ADRs.
+const NOT_ADRS: [&str; 2] = [".TEMPLATE.md", README];
+/// The rules of the ADRs. A main that has it has frozen its ADRs.
+const README: &str = "README.md";
 
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
     let mut names = Vec::new();
     for entry in fs::read_dir(root.join("docs/adr"))? {
         names.push(entry?.file_name().to_string_lossy().into_owned());
     }
-    names.retain(|name| name != TEMPLATE);
-    problems.extend(name_problems(names, on_main(root)?.as_ref()));
+    names.retain(|name| !NOT_ADRS.contains(&name.as_str()));
+    let main = on_main(root)?;
+    if let Some((base, main)) = &main
+        && main.contains(README)
+    {
+        let diff = [
+            "diff",
+            "--name-status",
+            "--no-renames",
+            base,
+            "--",
+            "docs/adr/",
+        ];
+        problems.extend(frozen_problems(&git(root, &diff)?.unwrap_or_default()));
+    }
+    problems.extend(name_problems(names, main.as_ref().map(|(_, main)| main)));
     Ok(())
 }
 
-/// The ADR file names where the branch left `origin/main`, or `None` when
-/// there is no `origin/main` to compare with.
-fn on_main(root: &Path) -> Result<Option<BTreeSet<String>>> {
-    let git = |args: &[&str]| -> Result<Option<String>> {
-        let output = Command::new("git").current_dir(root).args(args).output()?;
-        let text = String::from_utf8_lossy(&output.stdout).into_owned();
-        Ok(output.status.success().then_some(text))
-    };
-    let Some(base) = git(&["merge-base", "origin/main", "HEAD"])? else {
+/// The commit where the branch left `origin/main` and the ADR file names
+/// there, or `None` when there is no `origin/main` to compare with.
+fn on_main(root: &Path) -> Result<Option<(String, BTreeSet<String>)>> {
+    let Some(base) = git(root, &["merge-base", "origin/main", "HEAD"])? else {
         return Ok(None);
     };
-    let tree = git(&["ls-tree", "--name-only", base.trim(), "docs/adr/"])?;
+    let base = base.trim().to_owned();
+    let tree = git(root, &["ls-tree", "--name-only", &base, "docs/adr/"])?;
     Ok(tree.map(|paths| {
-        paths
+        let names = paths
             .lines()
             .filter_map(|path| path.strip_prefix("docs/adr/"))
             .map(str::to_owned)
-            .collect()
+            .collect();
+        (base, names)
     }))
+}
+
+/// What git prints, or `None` when it fails.
+fn git(root: &Path, args: &[&str]) -> Result<Option<String>> {
+    let output = super::git(root).args(args).output()?;
+    let text = String::from_utf8_lossy(&output.stdout).into_owned();
+    Ok(output.status.success().then_some(text))
+}
+
+/// The ADRs that `git diff --name-status` shows as changed or gone.
+fn frozen_problems(diff: &str) -> Vec<String> {
+    diff.lines()
+        .filter_map(|line| line.split_once('\t'))
+        .filter(|(status, path)| {
+            let name = path.strip_prefix("docs/adr/");
+            *status != "A" && name.is_some_and(|name| parse(name).is_some())
+        })
+        .map(|(_, path)| {
+            format!("{path}: an ADR on main never changes; write a new one (docs/adr/README.md)")
+        })
+        .collect()
 }
 
 /// The problems of the file names, given the names that main has.
@@ -53,12 +90,6 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
     let is_new = |name: &str| main.is_some_and(|main| !main.contains(name));
     // Main's files first, so that the new file of a clash is the one to rename.
     names.sort_by_key(|name| (is_new(name), name.clone()));
-    let old_numbers: BTreeSet<&str> = main
-        .into_iter()
-        .flatten()
-        .filter_map(|name| parse(name))
-        .map(|(id, _)| id)
-        .collect();
     let mut taken: BTreeSet<&str> = BTreeSet::new();
     let mut problems = Vec::new();
     for name in &names {
@@ -71,7 +102,7 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
         };
         let issue = id.starts_with('i');
         let fresh = taken.insert(id);
-        if !issue && is_new(name) && (!fresh || !old_numbers.contains(id)) {
+        if !issue && is_new(name) {
             problems.push(format!(
                 "docs/adr/{name}: a new ADR takes the number of its issue: name it \
                  iNNNN-{title}.md (issue 473 gives i0473-{title}.md)"
@@ -152,10 +183,11 @@ mod tests {
     }
 
     #[test]
-    fn a_retitled_old_adr_passes() {
-        let main = BTreeSet::from(["0001-a.md".to_owned()]);
-        let found = name_problems(vec!["0001-better.md".to_owned()], Some(&main));
-        assert_eq!(found, [""; 0]);
+    fn a_changed_or_deleted_adr_is_refused() {
+        let diff = "M\tdocs/adr/0001-a.md\nD\tdocs/adr/i0473-b.md\nA\tdocs/adr/i0474-c.md\nM\tdocs/adr/README.md\n";
+        let found = frozen_problems(diff);
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found[0].starts_with("docs/adr/0001-a.md"), "{found:?}");
     }
 
     #[test]

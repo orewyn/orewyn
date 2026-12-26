@@ -1,10 +1,8 @@
 # i0417. A spectator's camera lives in the kernel
 
-Status: accepted
-
 ## Context
 
-A spectator can view through an entity. The client only sets the view: the instance has to move the player with the target, so that the chunks and entities around the target reach the client. A client also ignores a camera on an entity that it has not been shown.
+The client only sets the view through an entity: the instance has to move the spectator with the target so that what is around it reaches the client. A client also ignores a camera on an entity that it has not been shown.
 
 ## Decision
 
@@ -16,4 +14,4 @@ A spectator can view through an entity. The client only sets the view: the insta
 
 ## Consequences
 
-The view survives region borders without any handover. A target that goes to another world ends the view, where vanilla leaves the spectator behind at the target's coordinates. Falling blocks cannot be targets. Every target is clicked as if it had the box of a player.
+A target that goes to another world ends the view, where vanilla leaves the spectator behind at the target's coordinates. Falling blocks cannot be targets. Every target is clicked as if it had the box of a player.

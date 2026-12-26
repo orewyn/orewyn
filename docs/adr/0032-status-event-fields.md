@@ -1,14 +1,12 @@
-# 0032. The fields of the status ping
-
-Status: accepted
+# 0032. Limit what a status decision can set
 
 ## Context
 
-The milestone prompt names the fields that a plugin may set. The edge owns what reaches the client.
+The edge owns what reaches the client.
 
 ## Decision
 
-A decision sets any of these fields; the manifest declares which.
+A decision on the server list ping sets any of these fields; the manifest declares which.
 
 | Field | Type | Limit |
 |---|---|---|
@@ -16,7 +14,7 @@ A decision sets any of these fields; the manifest declares which.
 | `version-name` | string | none beyond the JSON limit |
 | `protocol` | int | none |
 | `online`, `max` | non-negative int | none |
-| `sample` | up to 24 entries of name and UUID | 96 characters for each name; more entries and longer names are cut |
+| `sample` | entries of name and UUID | 24 entries and 96 characters for each name; the rest is cut |
 | `favicon` | PNG bytes | exactly 64 x 64, at most 12 KiB |
 
 - A field that no plugin declares keeps the edge's default. A decision for a field that the plugin did not declare is dropped with a log line.
@@ -25,4 +23,4 @@ A decision sets any of these fields; the manifest declares which.
 
 ## Consequences
 
-The limits keep the status response under the protocol's string limit. Changing a field, a limit or the request fields needs the owner's approval, because the WIT records are the plugin ABI.
+The limits keep the status response under the protocol's string limit. The WIT records are the plugin ABI.

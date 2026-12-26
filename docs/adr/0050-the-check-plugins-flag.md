@@ -1,15 +1,9 @@
-# 0050. The --check-plugins flag
-
-Status: accepted
+# 0050. Check the plugins without starting
 
 ## Context
 
-An admin changes a config and wants to know whether the instance will start before they restart it.
+An admin wants to know whether the instance will start before a restart.
 
 ## Decision
 
-`orewyn --check-plugins` loads the plugins, resolves the graph, runs the conflict report, prints it and exits with status 0 when there are no errors, without binding the port. Warnings do not change the status.
-
-## Consequences
-
-The same code path as the start decides, so the check cannot disagree with the start.
+`orewyn --check-plugins` loads the plugins, resolves the graph, prints the conflict report and exits with status 0 when there are no errors, without binding the port. Warnings do not change the status. It uses the same code path as the start.

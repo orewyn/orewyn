@@ -41,7 +41,7 @@ Out of scope:
 - Combat is a `vanilla:combat` plugin where the event pipeline allows, so an admin can replace it. The numbers come from the vanilla data where it has them.
 - A hit is checked against the reach with vanilla's distance margin; it is not trusted. Vanilla does not rewind positions for latency, so Tier 1 does not either.
 - Explosions change blocks in a random order, as vanilla does, through the block pipeline, so protection plugins can stop them.
-- The reach of a hit and of an explosion in one tick is declared and tested against the region merge buffer ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
+- The reach of a hit and of an explosion in one tick is declared and tested against the region merge buffer.
 
 ## Shared and reused code
 

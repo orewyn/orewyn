@@ -1,10 +1,8 @@
 # 0691. An RCON password has at least 8 characters
 
-Status: accepted
-
 ## Context
 
-The [security standards](../design/security.md) ask for a minimum length of the RCON password from the operations milestone. RCON took any password that was not empty. Vanilla takes any.
+A short RCON password is easy to guess.
 
 ## Decision
 
@@ -12,4 +10,4 @@ An instance with RCON enabled and a password of fewer than 8 characters does not
 
 ## Consequences
 
-Guessing is slower, together with the limit of five failures ([ADR 0252](0252-rcon-runs-the-command-registry.md)). An admin with a shorter password must change it before the instance starts.
+This is stricter than vanilla, which takes any password.

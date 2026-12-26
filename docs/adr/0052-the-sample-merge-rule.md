@@ -1,15 +1,13 @@
-# 0052. The sample merge rule
-
-Status: accepted
+# 0052. Merge the server list sample as a set
 
 ## Context
 
-In the instance plugins milestone the server list sample was a Value field, so two plugins could not both add names.
+Two plugins must both be able to add names to the server list sample.
 
 ## Decision
 
-`sample` uses Set operations (Add, Remove), and `online` and `max` accept Modify, as the design says for collections and numbers. A manifest from the instance plugins milestone that lists `sample` under `sets` means Add.
+`sample` uses Set operations (Add, Remove), and `online` and `max` accept Modify. A manifest that lists `sample` under `sets` means Add.
 
 ## Consequences
 
-Two plugins can fill the hover list. A plugin that wants the whole list to be its own cannot replace the others, only remove names it knows.
+A plugin that wants the whole list to be its own cannot replace the others, only remove names it knows.

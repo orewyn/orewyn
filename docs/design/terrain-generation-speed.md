@@ -2,7 +2,7 @@
 
 `vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.
 
-How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is [ADR 0149](../adr/0149-prune-by-bounds-then-vectorise-terrain-noise.md). Status: steps 0 to 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat); steps 7 and 8 only in part, as each step says below. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld).
+How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: what was measured, where the floor is, and the work in order of value. The decision is ADR 0149. Status: steps 0 to 6 are built, step 2 only in part (block states are interned references, not numbers, and the rule tree is not flat); steps 7 and 8 only in part, as each step says below. The measurements below are those the design started from; today's are in [performance](performance.md#vanillaoverworld).
 
 "Terrain" means what the generator does in one step today: biomes, density, aquifers, ore veins, surface rules and carvers. It does not include features or light.
 
@@ -154,13 +154,13 @@ Two traps:
 - Pick the version once at start. Keep the scalar code as the reference and the fallback, and as the path for other CPUs.
 - **No fused multiply-add and no reordering**: both change the last bit. The compiler does not do either by itself.
 
-Built as [ADR 0361](../adr/0361-noise-volumes-blend-rows-in-simd-lanes.md). It takes the terrain step from 6.32 to 5.52 billion instructions for 64 chunks and about 13% off its time, far less than the table above estimated: after step 3 few volume samples are left, many volumes are flat layers or a few points, and hashing each corner stays scalar. Most of the gain is in the scalar code (the Y part once a volume, `floor` without a call, gradients as floats). The kernel itself saves about a fifth of the volume pass, or 4% to 5% of the step. AVX2 reads ordinary tables for the hashes; AVX-512 does too, not the one-register lookup described above.
+Built as ADR 0361. It takes the terrain step from 6.32 to 5.52 billion instructions for 64 chunks and about 13% off its time, far less than the table above estimated: after step 3 few volume samples are left, many volumes are flat layers or a few points, and hashing each corner stays scalar. Most of the gain is in the scalar code (the Y part once a volume, `floor` without a call, gradients as floats). The kernel itself saves about a fifth of the volume pass, or 4% to 5% of the step. AVX2 reads ordinary tables for the hashes; AVX-512 does too, not the one-register lookup described above.
 
 ### 5. Decide by cell
 
 Keep density at the cell corners. Fill a cell whose sign is known as a block of air or rock. Interpolate the rest, 32 points of a cell column at a time, and only the functions that the cell needs. The full-size density buffers go away: they are 384 KB each today.
 
-Built as [ADR 0362](../adr/0362-density-is-kept-by-cell.md): bytes for each chunk went from 9.4 MB to 3.4 MB and instructions down by about a tenth. The interpolation of a cell is scalar.
+Built as ADR 0362: bytes for each chunk went from 9.4 MB to 3.4 MB and instructions down by about a tenth. The interpolation of a cell is scalar.
 
 ### 6. Biomes by column
 
@@ -170,7 +170,7 @@ Built as [ADR 0362](../adr/0362-density-is-kept-by-cell.md): bytes for each chun
 - Cache the carver biome of each source chunk. It is found 289 times for each chunk today, and neighbours ask for the same ones.
 - Skip the block biome jitter where all biomes around a position are equal. A fifth to two fifths of the sampled chunks have one biome.
 
-Built as [ADR 0364](../adr/0364-biomes-of-a-column-are-searched-once.md), which also gives the tie rule: the biome before wins, as in vanilla. The search went from about 23 million instructions a chunk to about 4 million.
+Built as ADR 0364, which also gives the tie rule: the biome before wins, as in vanilla. The search went from about 23 million instructions a chunk to about 4 million.
 
 ### 7. Aquifer in batches
 
@@ -178,7 +178,7 @@ Built as [ADR 0364](../adr/0364-biomes-of-a-column-are-searched-once.md), which 
 - Compute the 12 centre distances with SIMD. Skip the barrier noise when the pressure is already decided.
 - Ask the aquifer nothing above its top height, and nothing for rock.
 
-Built as [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds.md): the twelve centres are kept from block to block with a branchless choice of the nearest, and the sky is air without a lookup. Not built: the shared preliminary surface.
+Built as ADR 0363: the twelve centres are kept from block to block with a branchless choice of the nearest, and the sky is air without a lookup. Not built: the shared preliminary surface.
 
 ### 8. Fill by runs, and share between chunks
 
@@ -186,7 +186,7 @@ Built as [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds
 - Simulate the tunnels of a source chunk once and keep their ellipsoids, instead of simulating them for up to 289 target chunks.
 - Corner columns on a chunk edge are the same for both neighbours. Sharing them takes 25 columns down to about 18 for each chunk in a 4 by 4 batch, 28% less noise. Test first that the values are identical whatever the volume.
 
-Of this, [ADR 0363](../adr/0363-compile-the-surface-rules-for-what-a-chunk-holds.md) built something else first: a chunk's rules are compiled without those of biomes it does not have. Runs, cached tunnels and shared edges are open.
+Of this, ADR 0363 built something else first: a chunk's rules are compiled without those of biomes it does not have. Runs, cached tunnels and shared edges are open.
 
 ## Memory and cores
 
@@ -219,7 +219,7 @@ The figures above stop at the terrain's own buffer. A world also pays for the co
 |---|---|---|
 | Terrain step | 210 M | 68% |
 | Conversion and heightmaps, one write for each block | 98 M | 32% |
-| Conversion and heightmaps, a chunk section at a time ([ADR 0240](../adr/0240-the-provider-writes-a-chunk-section-at-a-time.md)) | 11 M | 5% |
+| Conversion and heightmaps, a chunk section at a time | 11 M | 5% |
 
 - 11 M instructions are about 1.2 ms, so the conversion alone is still above the stretch target. Its rows in the floor table (0.05 ms for block biomes, part of 0.25 ms for the fill) hold only when the fill hands over state IDs in runs and the provider never visits a block by itself.
 - Of the 11 M, about 1.6 M read the buffer one block at a time, 3 M build palettes and pack them, and 2 M find block biomes in chunks with more than one biome.

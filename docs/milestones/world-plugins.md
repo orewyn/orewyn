@@ -81,7 +81,7 @@ Kernel:
 Edge:
 
 - The edge learns of world changes through the bounded kernel channel, as neutral types from `orewyn-model`. It knows nothing of plugins.
-- A move sends the respawn sequence: `respawn` with the new dimension name and the overworld dimension type, then the player position at the new spawn, then `game_event` 13 (level chunks load start), as at join (see [ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). The client leaves the loading screen at once.
+- A move sends the respawn sequence: `respawn` with the new dimension name and the overworld dimension type, then the player position at the new spawn, then `game_event` 13 (level chunks load start), as at join (see ADR 0020). The client leaves the loading screen at once.
 - The join packet lists all persistent worlds in its dimension names. A temporary world is not listed; verify against the target release that the client accepts a respawn into a dimension name that the join packet did not list. If it does not, report it and propose options; do not resend the join packet.
 - Verify the respawn sequence against a capture of a vanilla dimension change (`cargo xtask capture`, with a scripted `/execute in minecraft:the_end run tp`) before you build it.
 

@@ -8,7 +8,7 @@
 | Folder | Contents |
 |---|---|
 | [design/](design/) | The technical design, one topic per file |
-| [adr/](adr/) | Architecture decision records |
+| [adr/](adr/) | Architecture decision records, immutable once on main ([rules](adr/README.md)) |
 | [context/](context/) | Background: problem, domain, constraints, research |
 | [milestones/](milestones/) | One prompt per milestone; player control for plugins and display for plugins are done; client events and the worlds milestones are planned or in progress; Polar is in except templates; Slime is built, checked against the current tool ([ADR i0305](adr/i0305-the-slime-format-checked-against-the-tool.md)) and loads maps of older Minecraft versions ([ADR i0306](adr/i0306-slime-maps-of-older-minecraft.md)); Linear is built ([ADR 0695](adr/0695-linear-region-files.md)); movement, breaking and placing, inventories, and chat and commands are in progress; the others up to the stable release are planned ([order](design/roadmap.md#planned-prompts)) |
 | [guides/](guides/) | Build, run and configure orewyn (plugins, worlds, events, [benchmarks](guides/benchmarks.md), [clusters](guides/clusters.md)) |

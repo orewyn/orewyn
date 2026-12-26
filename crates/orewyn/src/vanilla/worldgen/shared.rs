@@ -1,6 +1,6 @@
 //! Tables that depend only on the vanilla data, made once for the process.
 //!
-//! Each pool worker owns a generator ([ADR 0125](../../../docs/adr/0125-the-vanilla-overworld-provider.md)),
+//! Each pool worker owns a generator ([ADR 0400](../../../docs/adr/0400-a-generator-copy-for-each-worker.md)),
 //! and a generator used to read and keep its own copy of every table. The tables that never
 //! change after they are read are shared here instead, so their memory does not grow with the
 //! worker count ([ADR 0266](../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).

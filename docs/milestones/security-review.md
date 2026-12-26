@@ -25,7 +25,7 @@ In scope:
 - The threat model of [security.md](../design/security.md), checked against the code as it is then and extended for the cluster link and the admin interfaces.
 - The findings that the review of 2026-12-22 left open: a share of the action queue for each player, a size and rate limit for plugin log lines, a size budget for network NBT, permissions of the plugin cache directory.
 - Review of each area, long fuzz runs, `cargo deny`, resource exhaustion tests, the plugin sandbox and permissions.
-- The defaults for production: `plugins.approve-all-permissions` becomes false, in a new ADR that replaces [ADR 0063](../adr/0063-approve-all-permissions-by-default.md). A start that refuses a plugin prints the exact config lines that approve it.
+- The defaults for production: `plugins.approve-all-permissions` becomes false, in a new ADR that replaces ADR 0063. A start that refuses a plugin prints the exact config lines that approve it.
 - `SECURITY.md` (it exists): the supported versions and the contact for the first release.
 - Fix every high and medium finding, each with a test.
 

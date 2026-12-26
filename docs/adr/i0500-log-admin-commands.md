@@ -1,10 +1,8 @@
-# i0500. The console logs what commands changed, apart from the operators' lines
-
-Status: accepted
+# i0500. The console logs what commands changed, under its own game rule
 
 ## Context
 
-The game rule `log_admin_commands` was saved and changed nothing. Vanilla logs the line that operators see, under its own rule.
+Vanilla logs the line that operators see under its own game rule, `log_admin_commands`.
 
 ## Decision
 
@@ -12,4 +10,4 @@ As in vanilla, `success` logs `[Name: ...]` to the console while `log_admin_comm
 
 ## Consequences
 
-The rule is on by default, so the log now names each operator's changes.
+The rule is on by default, so the log names each operator's changes.

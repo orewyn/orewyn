@@ -5,7 +5,7 @@
 
 # orewyn::vanilla
 
-Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR 0218](../../docs/adr/0218-fewer-crates.md)):
+Purpose: the first-party vanilla providers, which make an orewyn world behave like a Java Edition world. One module for each provider or engine ([ADR i0313](../../docs/adr/i0313-four-crates.md)):
 
 | Module | What it is |
 |---|---|

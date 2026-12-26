@@ -1,10 +1,8 @@
 # 0202. A plugin sends custom payloads of at most 32767 bytes
 
-Status: accepted
-
 ## Context
 
-[ADR 0127](0127-interaction-and-payload-events.md) gave plugins the payloads that clients send. The [movement milestone](../milestones/movement.md) asks for the other direction with a size limit. Vanilla accepts 1048576 bytes from a server and sends at most 32767 to it.
+Plugins send payloads to clients as well as receive them ([ADR 0127](0127-interaction-and-payload-events.md)). Vanilla accepts 1048576 bytes from a server and sends at most 32767 to it.
 
 ## Decision
 

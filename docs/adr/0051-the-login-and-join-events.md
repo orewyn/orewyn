@@ -1,15 +1,17 @@
-# 0051. The login and join events
-
-Status: accepted
+# 0051. Raise login and join events
 
 ## Context
 
-The event pipeline milestone needs host events that plugins can decide, and the status ping alone has no veto and no pipeline field.
+Plugins need to refuse a login and to set what a joining player sees.
 
 ## Decision
 
-`orewyn:player/login` is raised after the session check and before login success. Its fields are `cancel` (Veto, fail closed) and `reason` (Value, fail open). A fail closed login check refuses logins when it times out or traps, and the reason says so. The edge waits at least 5 seconds for the kernel's answer before it refuses a login as busy, far longer than for a status ping, so a late tick does not refuse a player. Apply re-checks the player limit: with one free slot and two logins in a batch, the first in raise order joins. `orewyn:player/join` is raised when the player enters play and routes to the copy of the player's world. Its fields `tab-header` and `tab-footer` are Pipeline fields. Join has no Cancel. Plugins cannot change authentication.
+`orewyn:player/login` is raised after the session check and before login success. Its fields are `cancel` (Veto, fail closed) and `reason` (Value, fail open). A login check that times out or traps refuses the login, and the reason says so. The edge waits at least 5 seconds for the answer before it refuses a login as busy. Apply re-checks the player limit, so with one free slot and two logins the first in raise order joins.
+
+`orewyn:player/join` is raised when the player enters play. `tab-header` and `tab-footer` are Pipeline fields. Join has no Cancel.
+
+Plugins cannot change authentication.
 
 ## Consequences
 
-A ban plugin is a few lines. A broken ban plugin blocks logins until the admin disables it, which is the safe failure.
+A broken ban plugin blocks logins until the admin disables it, which is the safe failure.

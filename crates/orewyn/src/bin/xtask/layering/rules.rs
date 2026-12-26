@@ -158,7 +158,7 @@ pub(super) const MODULES: [ModuleRule; 39] = [
     ("tools::witgen", &[]),
     ("version", &[]),
     // The vanilla providers are pure game logic: no packet, socket, file, kernel
-    // or plugin ([ADR 0222](../../../docs/adr/0222-fewer-crates.md)).
+    // or plugin ([ADR i0313](../../../docs/adr/i0313-four-crates.md)).
     ("vanilla", &[]),
     // The Java random sources, the block state registry and the tags.
     (

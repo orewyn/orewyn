@@ -93,14 +93,14 @@ kind    = ["foundation", "extension"]
 - `kind` takes a string or a list of `foundation` and `extension`. A string means a list of one, so every existing manifest still parses unchanged. An empty list or a repeated entry is an error.
 - A plugin with `foundation` in its kind must provide at least one engine contract. One that provides an engine contract must have `foundation` in its kind. A plugin can provide any number of engine contracts, and other contracts beside them.
 - A plugin with `extension` in its kind can do what an extension does today.
-- Default worlds: a plugin with `foundation` in its kind and no `worlds` setting runs in all worlds, as a foundation does today ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). The engine contract must be there wherever the engine runs.
+- Default worlds: a plugin with `foundation` in its kind and no `worlds` setting runs in all worlds, as a foundation does today. The engine contract must be there wherever the engine runs.
 - Native code: a plugin with `extension` in its kind is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
 - Each engine contract keeps its own exclusive or shared setting. An exclusive engine contract with two providers stops the start, as any exclusive contract does today, and the message names both plugins and the contract.
 - Disabling a plugin that provides several engine contracts disables all of them. Its hard dependents are disabled as today.
 
 Engine contracts:
 
-- An engine contract is a contract that the core defines and a foundation implements. This milestone marks it in WIT with the doc line `orewyn:contract engine`, beside the existing `exclusive` or `shared` mark (`/// orewyn:contract engine exclusive`). The contract generator records the mark in `ContractInfo`, as it records the routable mark ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)).
+- An engine contract is a contract that the core defines and a foundation implements. This milestone marks it in WIT with the doc line `orewyn:contract engine`, beside the existing `exclusive` or `shared` mark (`/// orewyn:contract engine exclusive`). The contract generator records the mark in `ContractInfo`, as it records the routable mark.
 - Only WIT in the repository's `wit/` folder can carry the mark. The SDK's contract generator refuses it in a plugin's own WIT, because a plugin cannot define an engine contract.
 - Test engine contracts for this milestone: `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared), in `wit/test/`. The overworld milestone adds the first real one.
 

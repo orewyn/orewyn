@@ -1,10 +1,8 @@
 # 0663. The kernel holds the game rules
 
-Status: accepted
-
 ## Context
 
-[ADR 0186](0186-the-game-rule-registry.md) made the registry of game rules in `orewyn::vanilla::rules`, and nothing read it. The kernel applies most rules, and block behaviours read some. The kernel must not depend on `orewyn-vanilla`, and a behaviour sees only a `BlockView`.
+The kernel applies most game rules and block behaviours read some, the kernel must not depend on `orewyn::vanilla`, and a behaviour sees only a `BlockView`.
 
 ## Decision
 
@@ -15,4 +13,4 @@ Status: accepted
 
 ## Consequences
 
-A behaviour reads a rule with no new argument. A save made by vanilla keeps its own `random_tick_speed`, whatever the config says. A replay does not record the rules and starts from the defaults.
+A save made by vanilla keeps its own `random_tick_speed`, whatever the config says. A replay does not record the rules and starts from the defaults.

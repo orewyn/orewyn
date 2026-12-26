@@ -1,10 +1,8 @@
 # i1023. The /test command runs one test at a time
 
-Status: accepted
-
 ## Context
 
-Vanilla's `/test` takes a selector such as `acme:*`, lays the tests out in a grid, runs them side by side by environment and sums them up. The kernel runs one test for each world, as a test instance block's button needs, and environments change nothing yet.
+Vanilla's `/test` takes a selector, lays tests out in a grid and runs them side by side. The kernel runs one test for each world, as a test instance block's button needs.
 
 ## Decision
 
@@ -13,5 +11,5 @@ Vanilla's `/test` takes a selector such as `acme:*`, lays the tests out in a gri
 
 ## Consequences
 
-- Blocks that an operator placed by hand and blocks of `/test run` are treated alike.
-- A batch of tests needs runs side by side, a selector over the packs and vanilla's summary. That replaces this decision.
+- Blocks placed by hand and by `/test run` are treated alike.
+- There are no batches of tests.

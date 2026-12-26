@@ -1,15 +1,13 @@
-# 0006. One protocol variant, behind the edge boundary
-
-Status: accepted
+# 0006. Only the protocol and the edge know Java packets
 
 ## Context
 
-At first, orewyn supports only the latest Java Edition release. Other Java versions and Bedrock come later and must not need a rewrite.
+orewyn supports the latest Java Edition release first. Other Java versions and Bedrock must not need a rewrite.
 
 ## Decision
 
-Only `orewyn-protocol` and `orewyn-edge` know Java packet types. The edge turns packets into neutral types (player profile, disconnect reason). Other crates use only neutral types and bytes. The test client is the one exception: it exists to speak the Java protocol from the client side.
+Only `orewyn::protocol` and `orewyn::edge` know Java packet types. The edge turns packets into neutral types (player profile, disconnect reason), and other modules use only neutral types and bytes. The test client is the one exception: it speaks the Java protocol from the client side.
 
 ## Consequences
 
-A new variant adds a schema version range or a new edge, not changes in `orewyn-net`, `orewyn-auth`, `orewyn-config` or `orewyn` internals.
+A new variant adds a schema version range or a new edge, and leaves the other modules alone.

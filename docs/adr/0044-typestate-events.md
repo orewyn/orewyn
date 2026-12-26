@@ -1,15 +1,13 @@
-# 0044. Typestate events
-
-Status: accepted
+# 0044. Events are typestates
 
 ## Context
 
-An event moves through Raised, Deciding, Resolved, Applying, Reacting and Done. A handler may do different things in each state, and an illegal step (for example a change of the result in Reacting) must not compile, as for connections in [ADR 0007](0007-typestate-connection.md).
+A handler may do different things in each state of an event, and an illegal step must not compile, as for connections ([ADR 0007](0007-typestate-connection.md)).
 
 ## Decision
 
-`Event<S>` in `orewyn-kernel` carries its data and a zero-size state marker. Each transition takes `self` and returns the next state; there is no way to go back. A cancelled event goes from Resolved to Done. Decide gets read-only inputs and returns decisions; React returns a command buffer, which has no decision type. The kernel records each transition for the inspector.
+`Event<S>` in the kernel carries its data and a zero-size state marker for Raised, Deciding, Resolved, Applying, Reacting and Done. Each transition takes `self` and returns the next state, with no way back. A cancelled event goes from Resolved to Done. Decide gets read-only inputs and returns decisions; React returns a command buffer, which has no decision type. The kernel records each transition for the inspector.
 
 ## Consequences
 
-The state graph is checked by the compiler. A property test checks that the recorded states of random event chains form a path in the graph.
+The compiler checks the state graph.

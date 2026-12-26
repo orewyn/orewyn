@@ -14,7 +14,7 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 ## Structure templates
 
-The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0167](../adr/0167-structure-starts-and-templates.md)).
+The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR 0211](../adr/0211-structure-templates-are-extracted-as-json.md)).
 
 ## Advancements
 

@@ -1,10 +1,8 @@
-# i0479. A change runs only the tests of its files
-
-Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md))
+# i0479. `check --changed` picks tests by file
 
 ## Context
 
-[ADR 0360](0360-check-what-changed-and-watch-main.md) selects tests by crate: every changed crate and every crate that depends on it, and every crate for a path no rule knows. A change to a low crate or to `Cargo.lock` therefore ran most of the workspace, more than ten minutes. The owner asked, many times, that only the tests of the changed files run.
+Picking tests by crate runs most of the workspace after a change to a low crate or to `Cargo.lock`.
 
 ## Decision
 
@@ -20,6 +18,6 @@ Status: accepted (changes [ADR 0360](0360-check-what-changed-and-watch-main.md))
 
 ## Consequences
 
-- The codegen and contracts checks, which take tens of seconds, run only after a change to their inputs, output or generator. The guest bindings are marked `rustfmt::skip`: their generator formats them, and formatting them again took half a minute in each commit and after each edit of an agent session.
-- A change that breaks a test of another file is found by the full check on main, not before the merge. A behaviour change carries its integration test, which its own run includes.
-- A project's cloud threads run no hook of `.claude/settings.json`, and a session with several repositories none either. The plugin in [`tools/test-guard-plugin`](../../tools/test-guard-plugin/README.md), added to the owner's claude.ai account, runs the guard there. Without it, the default command and `OREWYN_FULL_CHECK` hold the rule.
+- The codegen and contracts checks run only after a change to their inputs, output or generator. The guest bindings are marked `rustfmt::skip`, because their generator formats them.
+- A change that breaks a test of another file is found on main, not before the merge.
+- A project's cloud threads and a session with several repositories run no hook of `.claude/settings.json`. The plugin in `tools/test-guard-plugin`, added to the owner's claude.ai account, runs the guard there.

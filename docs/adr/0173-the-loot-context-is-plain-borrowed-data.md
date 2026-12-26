@@ -1,10 +1,8 @@
 # 0173. The loot context is plain borrowed data
 
-Status: accepted
-
 ## Context
 
-Conditions and functions ask about tools, blocks, entities and the world. The crate must not depend on the kernel or on the plugin API.
+Conditions and functions ask about tools, blocks, entities and the world. The loot engine must not depend on the kernel or the plugin API.
 
 ## Decision
 
@@ -14,4 +12,4 @@ Conditions and functions ask about tools, blocks, entities and the world. The cr
 
 ## Consequences
 
-The kernel builds a context without adapters or allocation. A new fact is a new field. A table from elsewhere that asks for a fact the struct lacks fails to load ([ADR 0171](0171-loot-data-is-read-strictly.md)).
+The kernel builds a context without adapters or allocation. A new fact is a new field. A table that asks for a fact the struct lacks fails to load ([ADR 0171](0171-loot-data-is-read-strictly.md)).

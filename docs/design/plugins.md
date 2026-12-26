@@ -12,7 +12,7 @@ The [instance plugins milestone](../milestones/instance-plugins.md) builds the p
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native plugins use the same manifest and registry through the `NativePlugin` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
-- Not yet (at that milestone): hot reload, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+- Not yet (at that milestone): hot reload, the full event pipeline ([ADR 0029](../adr/0029-tick-loop-and-channels.md)), SDKs, a plugin repository.
 
 ## What exists for world plugins
 
@@ -220,7 +220,7 @@ interface api {
 
 ## Hot reload
 
-Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
+Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-reload-in-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
 
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
 2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
@@ -234,7 +234,7 @@ Built in the [hot reload milestone](../milestones/hot-reload.md) ([ADR 0076](../
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
 - Native plugins update only with a restart; a toggle of one applies at the next start and the log says so. A toggle or a removed package of a critical plugin waits for the next start too; new code of it still reloads.
-- A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
+- A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-reload-in-replay.md)).
 - One serialisation system does three tasks: save, shard migration and hot reload. The hot reload milestone builds it for save and hot reload.
 - Known limits: the pause grows with the size of the state (see [performance](performance.md)); a plugin that the traps disabled is not turned on again by a reload of the same code.
 
@@ -249,9 +249,9 @@ Wasmtime `bindgen!` makes host traits for imports and wrappers for exports. It d
 
 ## SDKs
 
-- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR 0093](../adr/0093-preview-status.md)).
+- Rust SDK: a preview exists (`orewyn-sdk`, `cargo orewyn`, templates; [guides](../guides/sdk/getting-started.md)). It wraps the generated guest bindings with typed events, queries and contracts, and macros that check the code against `orewyn.toml` at compile time. Its API is not frozen before the [API freeze](../milestones/api-freeze.md) ([ADR 0093](../adr/0093-the-sdk-is-a-preview.md)).
 - Java SDK: in the stable release if the Java to WebAssembly component toolchain is ready (WasmGC output for WASI and the component model). If not, after it. The Java plugin converter uses the same toolchain later.
-- The contract generator (`orewyn::tools::witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0088](../adr/0088-orewyn-witgen.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
+- The contract generator (`orewyn::tools::witgen`) makes the bindings for both SDKs, and for plugins that define their own contracts ([ADR 0028](../adr/0028-contract-generator-output.md), [ADR 0089](../adr/0089-plugin-defined-contracts-and-where-bindings-go.md)). The host registers a contract that no built-in plugin knows ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)).
 
 ## Java plugin conversion (after the stable release)
 

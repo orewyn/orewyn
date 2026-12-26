@@ -33,7 +33,7 @@ Out of scope:
 ## Design and rules
 
 - Two providers that claim the same block in one world stop the start, with a message that names both. If the breaking and placing milestone did not build that check, add it to the host for every shared block provider.
-- It is never on by default, and `[plugins] preset = "performance"` does not turn it on: the preset changes scope only ([ADR 0075](../adr/0075-the-performance-preset.md)).
+- It is never on by default, and `[plugins] preset = "performance"` does not turn it on: the preset changes scope only.
 - Switching engines on a saved world keeps the block states valid for both.
 - Write the engine from the behaviour, not from another project's code; check licences of anything you read.
 

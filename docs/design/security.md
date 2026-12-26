@@ -356,7 +356,7 @@ A config value that would remove a limit is refused, not accepted with a warning
 
 | What | Why | Until |
 |---|---|---|
-| Positions from the client are trusted | Movement validation is its own milestone ([ADR 0070](../adr/0070-positions-without-validation.md)) | [movement](../milestones/movement.md) |
+| Positions from the client are trusted | Movement validation is its own milestone ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)) | [movement](../milestones/movement.md) |
 | `bind = "0.0.0.0"` | A game server is public | Later listeners (RCON, metrics, Query, the cluster link) bind to loopback by default |
 
 ## What later milestones must keep

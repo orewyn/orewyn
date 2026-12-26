@@ -16,7 +16,7 @@ Project context:
 - The world plugins milestone built world scope: one copy for each world, the scope context, the `host:bus` message bus keyed by world handle, and the `host:players/message` contract that sends a player a system message. This milestone adds the region key to the scope context and the bus.
 - The event pipeline milestone built the event pipeline: decide, resolve, apply, react. This milestone runs it inside the tick phases.
 - The benchmark tool milestone built the benchmark tool, swarms of simulated players, the growth-curve gate and deterministic replay. This milestone uses all of them to prove speed-up and determinism.
-- There are still no chunks, blocks, entities other than players, or movement validation. Players are spectators in a void world ([ADR 0020](../adr/0020-join-as-spectator-in-the-void.md)). Their positions are the only thing that places work in space, so they drive regions in this milestone.
+- There are still no chunks, blocks, entities other than players, or movement validation. Players are spectators in a void world. Their positions are the only thing that places work in space, so they drive regions in this milestone.
 - Hot reload comes with the hot reload milestone, so a scope change in this milestone needs a restart. The scope test harness for third parties comes with the Rust SDK milestone; this milestone builds the internal version its own tests need.
 
 ## Scope
@@ -284,12 +284,12 @@ The owner delegated these answers on 2026-12-20. Record each in an ADR.
 
 ## As built (changes from this prompt)
 
-- Queued calls do not use Wasmtime async. Calls between scopes run in a fixed order (region key, plugin ID, call), by putting the plugins that can reach each other in one lane; the round limit counts calls of one caller in a tick. Upgrade path: Wasmtime async ([ADR 0068](../adr/0068-queued-calls-run-in-the-documented-order.md)).
+- Queued calls do not use Wasmtime async. Calls between scopes run in a fixed order (region key, plugin ID, call), by putting the plugins that can reach each other in one lane; the round limit counts calls of one caller in a tick. Upgrade path: Wasmtime async.
 - Phases run as lanes on the pool and apply their writes after the phase ([ADR 0073](../adr/0073-lanes-and-snapshot-phases.md)). Apply runs on the tick thread.
-- Regions are logical partitions (membership), not separate stores ([ADR 0072](../adr/0072-regions-are-partitions-by-membership.md)).
-- A group of sections within the merge buffer of a region it came from stays in that region; one that jumped further opens a new region at once ([ADR 0065](../adr/0065-region-merge-split-and-keys.md)).
+- Regions are logical partitions (membership), not separate stores.
+- A group of sections within the merge buffer of a region it came from stays in that region; one that jumped further opens a new region at once.
 - The status ping shows no region; the player list is the global task at instance scope.
 - Extra config key `regions.simulation-distance-chunks` (default 2).
-- "First-party" for the performance preset means a `foundation` ([ADR 0075](../adr/0075-the-performance-preset.md)).
+- "First-party" for the performance preset means a `foundation`.
 - The benchmark tool gained `spread` and `instance.extra`, and region scenarios.
 

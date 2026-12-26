@@ -1,18 +1,15 @@
-# 0090. The observation log and what it excludes
-
-Status: accepted
+# 0090. Compare runs by what can be observed
 
 ## Context
 
-The scope comparison and the reload check compare two runs. They must compare what a player or another plugin can observe, and nothing a plugin can change without changing behaviour.
+A comparison of two runs, such as with and without a reload, must not fail on changes that nobody can see.
 
 ## Decision
 
-- A run produces an ordered log of observations, sorted by tick, then by a stable key (kind, subject, then the value). Two logs with the same observations in a different order inside one tick are equal.
-- An observation is something that a simulated client sees (in neutral model types, never Java packets), an event result, a contract call result, a shared component value or a message to a player.
-- Internal state, the order of calls inside one tick, and timing are not in the log.
-- A comparison names the first tick and observation that differ, the value in each run, and the path of a saved replay for each.
+- A run produces a log of observations, sorted by tick and then by a stable key (kind, subject, value).
+- An observation is something a simulated client sees (in neutral types, never Java packets), an event result, a contract call result, a shared component value or a message to a player. Internal state, call order inside a tick and timing are not in it.
+- A failed comparison names the first differing tick and observation, both values and the path of a saved replay for each run.
 
 ## Consequences
 
-A plugin may reorder its work inside a tick without failing the test. A difference that no player can see is not a failure.
+A plugin may reorder its work inside a tick.

@@ -1,7 +1,5 @@
 # 0171. Loot data is read strictly
 
-Status: accepted
-
 ## Context
 
 A loot engine that skips a function or a condition it does not know gives wrong drops that nobody notices.
@@ -14,4 +12,4 @@ A loot engine that skips a function or a condition it does not know gives wrong 
 
 ## Consequences
 
-A new Minecraft version fails to load until the engine covers it. A coverage list is not needed; datapacks with other types would need it, and are out of scope.
+A new Minecraft version fails to load until the engine covers it. Datapacks with other types are out of scope.

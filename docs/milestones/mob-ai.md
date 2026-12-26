@@ -36,7 +36,7 @@ Out of scope:
 
 ## Design and rules
 
-- The vanilla mobs are native ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)), so this measurement is for third-party mobs. Decide where their AI code runs before you write it: measure a goal selector in WebAssembly against a native service with WebAssembly decisions, for 10,000 mobs. Measure memory too: each plugin ID has its own copy in each region ([ADR 0074](../adr/0074-no-copy-sharing-and-no-job-api.md)), at about 0.3 to 0.4 MiB today, and there will be about 80 mob IDs. Report the numbers and record the choice in an ADR. Every mob milestone depends on it. Done: [ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md).
+- The vanilla mobs are native ([ADR 0670](../adr/0670-the-vanilla-mobs-are-a-native-module.md)), so this measurement is for third-party mobs. Decide where their AI code runs before you write it: measure a goal selector in WebAssembly against a native service with WebAssembly decisions, for 10,000 mobs. Measure memory too: each plugin ID has its own copy in each region, at about 0.3 to 0.4 MiB today, and there will be about 80 mob IDs. Report the numbers and record the choice in an ADR. Every mob milestone depends on it. Done: [ADR i0205](../adr/i0205-goals-and-brains-run-in-the-mob-s-own-code.md).
 - A plugin gets one batched call for all its mobs in a tick. Sensors are host services, not per-mob calls.
 - By default AI ticks as often as in vanilla, which has no lower rate for distant mobs. The lower rate far from players of [performance](../design/performance.md) is Tier 2: a setting, off by default.
 - The path limit counts work, not time, and results apply in entity-ID order, so a replay matches on any worker count.

@@ -1,10 +1,8 @@
 # i0522. Plugins cause what vanilla causes
 
-Status: accepted
-
 ## Context
 
-Plugins need explosions, lightning, natural drops, bone meal and tree growth (#522). The kernel already does all of them for its own causes, and `set` writes raise no events.
+Plugins need explosions, lightning, natural drops, bone meal and tree growth, which the kernel already does for its own causes.
 
 ## Decision
 
@@ -15,4 +13,4 @@ Plugins need explosions, lightning, natural drops, bone meal and tree growth (#5
 
 ## Consequences
 
-A protection plugin that cancels `block/explode` or `block/grow` also stops other plugins. A handler of such an event that causes it again runs every tick until it stops itself; the per-tick caps bound it. `break-naturally` raises no event, because no vanilla cause without a player does.
+A protection plugin that cancels `block/explode` or `block/grow` also stops other plugins. A handler of such an event that causes it again runs every tick until it stops itself; the per-tick caps bound it. `break-naturally` raises no event.
