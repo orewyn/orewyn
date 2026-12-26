@@ -11,6 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
+serde_json = "1"
 bytes = "1"
 orewyn = { path = "../../crates/orewyn", features = ["bench"] }
 orewyn-shared = { path = "../../crates/orewyn-shared", features = ["report"] }
@@ -246,6 +247,41 @@ doc = false
 [[bin]]
 name = "stored_nbt"
 path = "fuzz_targets/stored_nbt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "structure_file"
+path = "fuzz_targets/structure_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "chunk_codec"
+path = "fuzz_targets/chunk_codec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "data_pack"
+path = "fuzz_targets/data_pack.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "world_files"
+path = "fuzz_targets/world_files.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "server_properties"
+path = "fuzz_targets/server_properties.rs"
 test = false
 doc = false
 bench = false
