@@ -4,7 +4,6 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use crate::kernel::reload::StateEntry;
 use crate::kernel::{PluginFault, TickInput, TickOutput};
 use crate::plugin::contracts::{ContractError, Value};
 
@@ -17,8 +16,8 @@ pub struct Cell {
     pub(crate) copy: Option<Copy>,
     /// Outside the lock, so the kernel can read it while a provider call runs.
     traps: Arc<AtomicU32>,
-    /// The last good save: the version that saved, and the entries.
-    pub(crate) saved: Option<(String, Vec<StateEntry>)>,
+    /// The last good save: the version that saved, and the state.
+    pub(crate) saved: Option<(String, Vec<u8>)>,
     /// Spare copies for the calls that make chunks.
     pub(crate) spares: Arc<Spares>,
 }
@@ -27,7 +26,7 @@ pub struct Cell {
 pub(crate) struct Pending {
     pub(crate) shared: Arc<Shared>,
     pub(crate) copy: Copy,
-    pub(crate) saved: Option<(String, Vec<StateEntry>)>,
+    pub(crate) saved: Option<(String, Vec<u8>)>,
 }
 
 impl Cell {
@@ -79,11 +78,11 @@ impl Cell {
     fn fresh_copy(&mut self) -> Option<Copy> {
         let mut copy = self.start_copy()?;
         let saved = self.saved.as_ref().filter(|s| !s.1.is_empty());
-        let Some((from, entries)) = saved.filter(|_| copy.has_state()) else {
+        let Some((from, state)) = saved.filter(|_| copy.has_state()) else {
             return Some(copy);
         };
         let id = &self.shared.manifest.id;
-        match copy.restore(from, entries) {
+        match copy.restore(from, state) {
             Ok(()) => {
                 tracing::info!(plugin.id = %id, "the new copy restored the last save");
                 Some(copy)
@@ -101,7 +100,7 @@ impl Cell {
     }
 
     /// Calls the save hook of the live copy. `None`: the plugin has none.
-    pub(crate) fn save(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
+    pub(crate) fn save(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
         let Some(copy) = self.copy.as_mut() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
@@ -119,7 +118,7 @@ impl Cell {
     pub(crate) fn save_periodic(&mut self) {
         let version = self.shared.manifest.version.to_string();
         match self.save() {
-            Ok(Some(entries)) => self.saved = Some((version, entries)),
+            Ok(Some(state)) => self.saved = Some((version, state)),
             Ok(None) => {}
             Err(e) => {
                 tracing::warn!(

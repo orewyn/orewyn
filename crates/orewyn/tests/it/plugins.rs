@@ -58,6 +58,7 @@ mod pushes;
 mod recipes;
 mod resource_packs;
 mod rest;
+mod run_fishing;
 mod server_list;
 mod sounds;
 mod status;

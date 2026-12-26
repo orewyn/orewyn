@@ -343,6 +343,18 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
+### Entities that plugins read
+
+After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR i1591](../adr/i1591-publish-what-changed.md)). `cargo bench -p orewyn --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:
+
+| Entities | That move each tick | Publishing before | Publishing after | Tick before | Tick after |
+|---|---|---|---|---|---|
+| 100 | 0 | 88 µs | 0.3 µs | 0.23 ms | 0.08 ms |
+| 10,000 | 0 | 9.7 ms | 1.7 µs | 20.0 ms | 9.2 ms |
+| 10,000 | 100 | 10.5 ms | 0.25 ms | 20.6 ms | 9.7 ms |
+
+The rest of the tick still grows with the entities that stand still, mostly in entity tracking, which builds its input from every entity each tick.
+
 ### A plugin that follows blocks
 
 `cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR i1590](../adr/i1590-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:

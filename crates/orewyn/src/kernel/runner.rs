@@ -181,6 +181,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         moves: BTreeMap::new(),
         tracking: crate::kernel::tracking::Tracking::default(),
         entities: crate::kernel::entities::Entities::default(),
+        reads: crate::kernel::reads::Reads::default(),
         npcs: crate::kernel::npcs::Npcs::default(),
         offered: crate::kernel::packs::Offered::default(),
         fakes: crate::kernel::fakes::Fakes::default(),

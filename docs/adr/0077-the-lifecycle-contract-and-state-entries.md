@@ -1,6 +1,6 @@
 # 0077. `orewyn:lifecycle`: keyed state entries and migrations
 
-Status: accepted
+Status: superseded by [i1585](i1585-the-state-of-a-plugin-is-one-piece.md)
 
 ## Context
 

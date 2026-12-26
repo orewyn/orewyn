@@ -84,7 +84,7 @@ mod presence;
 mod profiler;
 pub mod projectiles;
 mod query;
-mod rays;
+mod reads;
 pub mod region;
 pub mod reload;
 pub mod replay;

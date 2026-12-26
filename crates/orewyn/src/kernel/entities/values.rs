@@ -7,7 +7,7 @@ use uuid::Uuid;
 use orewyn_shared::world::plugin_data;
 
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{EntityTarget, EntityWrite, NamedValues};
+use crate::kernel::worlds::{EntityTarget, EntityWrite};
 
 /// `now` with the write applied. The writes of a tick apply by plugin and not as they were
 /// asked, so what the plugin may do is checked again.
@@ -55,27 +55,5 @@ impl State {
             entity.values = next;
             chunks.update_placed(entity);
         }
-    }
-
-    /// Publishes what plugins read of entities that they name by UUID.
-    pub(crate) fn publish_named_entities(&mut self) {
-        if !self.worlds.wants_named_entities() {
-            return;
-        }
-        // ponytail: copies the name and values of every entity each tick while a plugin imports
-        // the calls; keep the map as entities and chunks come and go once a profile shows it.
-        let stored = self.entities.all.values();
-        let mut named: NamedValues = stored
-            .map(|e| ((e.world.clone(), e.uuid), e.values.clone()))
-            .collect();
-        for (world, chunks) in &self.chunks {
-            for chunk in chunks.placed_chunks() {
-                for placed in chunk.placed.iter().flatten() {
-                    let name = (world.clone(), Uuid::from_bytes(placed.uuid));
-                    named.insert(name, placed.values.clone());
-                }
-            }
-        }
-        self.worlds.publish_named_entities(named);
     }
 }

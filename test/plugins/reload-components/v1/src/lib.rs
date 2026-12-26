@@ -8,9 +8,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
-    Entry, Guest as StateGuest,
-};
+use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::Guest as StateGuest;
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
@@ -68,11 +66,11 @@ impl Guest for Scores {
 }
 
 impl StateGuest for Scores {
-    fn save() -> Result<Vec<Entry>, String> {
+    fn save() -> Result<Vec<u8>, String> {
         Ok(Vec::new())
     }
 
-    fn restore(_from_version: String, _entries: Vec<Entry>) -> Result<(), String> {
+    fn restore(_from_version: String, _state: Vec<u8>) -> Result<(), String> {
         Ok(())
     }
 }
