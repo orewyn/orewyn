@@ -502,6 +502,108 @@ interface events {
     entity(target-entity),
   }
 
+  /// A player about to tie a lead to an entity, or to move its leash to a fence: the body of
+  /// `orewyn:player/leash-entity`.
+  record leash-request {
+    player: player-handle,
+    target: target-entity,
+    /// The fence that the leash goes to; empty when the player takes it.
+    fence: option<block-position>,
+  }
+
+  /// A player about to take a lead off an entity: the body of `orewyn:player/unleash-entity`.
+  record unleash-request {
+    player: player-handle,
+    target: target-entity,
+  }
+
+  /// A player about to shear an entity: the body of `orewyn:player/shear-entity`.
+  record shear-request {
+    player: player-handle,
+    target: target-entity,
+    /// What the shears take, one entry for each kind of item.
+    drops: list<block-drop>,
+  }
+
+  /// What happens with a fishing line.
+  enum fish-state {
+    cast,
+    bite,
+    reel-in,
+    miss,
+  }
+
+  /// A step of a player's fishing: the body of `orewyn:player/fish`.
+  record fish-request {
+    player: player-handle,
+    state: fish-state,
+    /// What a reel brings up, one entry for each kind of item; empty otherwise.
+    %catch: list<block-drop>,
+    /// The experience points of the catch.
+    experience: u32,
+    /// What the line hangs on as it is reeled in.
+    hooked: option<hit-target>,
+  }
+
+  /// A player about to shoot or throw: the body of `orewyn:player/shoot`.
+  record shoot-request {
+    player: player-handle,
+    /// The ID of the bow, crossbow, trident or thrown item.
+    item: string,
+    /// The entity type that leaves, without `minecraft:`, such as `arrow`.
+    projectile: string,
+    /// Its speed in thousandths of a block per tick.
+    speed: u32,
+  }
+
+  /// A projectile about to hit: the body of `orewyn:world/projectile-hit`. Either `entity`
+  /// or `block` with `face` is set.
+  record projectile-impact {
+    projectile: target-entity,
+    /// The player who shot it, if a player did and is here.
+    shooter: option<player-handle>,
+    entity: option<hit-target>,
+    block: option<block-position>,
+    face: option<block-face>,
+  }
+
+  /// What a player does with the item of an armour stand or an item frame.
+  enum stand-action {
+    put,
+    take,
+    /// Turns the item of a frame by an eighth.
+    turn,
+  }
+
+  /// A player about to change an armour stand or an item frame: the body of
+  /// `orewyn:player/edit-stand`.
+  record stand-edit {
+    player: player-handle,
+    target: target-entity,
+    action: stand-action,
+    /// The ID of the item that is put, taken or turned.
+    item: string,
+  }
+
+  /// A player about to break a frame or a painting: the body of
+  /// `orewyn:player/break-hanging`.
+  record hanging-break {
+    player: player-handle,
+    target: target-entity,
+  }
+
+  /// A player about to hang a frame or a painting: the body of
+  /// `orewyn:player/place-hanging`.
+  record hanging-place {
+    player: player-handle,
+    /// The ID of the held item.
+    item: string,
+    /// The block that the entity would take.
+    block: block-position,
+    /// The side that it would face.
+    face: block-face,
+  }
+
   /// A player using an entity: the body of `orewyn:player/interact-entity`.
   record entity-use {
     target: hit-target,

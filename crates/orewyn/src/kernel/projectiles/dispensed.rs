@@ -177,6 +177,7 @@ impl State {
             arrow,
             rocket,
             potion,
+            wait: super::impact::Wait::default(),
         }));
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);

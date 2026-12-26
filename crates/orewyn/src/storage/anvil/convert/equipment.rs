@@ -16,9 +16,9 @@ const DISABLE: [u32; 6] = [0, 5, 1, 2, 3, 4];
 pub(in crate::storage::anvil) fn dress_stand(
     nbt: &[u8],
     slot: usize,
-    stack: &NbtCompound,
+    stack: Option<&NbtCompound>,
 ) -> Option<(Vec<u8>, Vec<u8>)> {
-    let worn = encode_to_vec(stack);
+    let worn = stack.map(encode_to_vec).unwrap_or_default();
     if nbt.is_empty() {
         return Some((worn, Vec::new()));
     }
@@ -35,9 +35,41 @@ pub(in crate::storage::anvil) fn dress_stand(
         .and_then(Nbt::as_compound)
         .cloned()
         .unwrap_or_default();
-    equipment.insert(*SLOTS.get(slot)?, Nbt::Compound(stack.clone()));
+    let key = *SLOTS.get(slot)?;
+    match stack {
+        Some(stack) => {
+            equipment.insert(key, Nbt::Compound(stack.clone()));
+        }
+        None => {
+            equipment.remove(key);
+        }
+    }
     entity.insert("equipment", Nbt::Compound(equipment));
     Some((worn, encode_to_vec(&entity)))
+}
+
+/// Puts `stack` into the item frame whose compound is `nbt`, or empties it, as
+/// [`dress_stand`] does a stand.
+pub(in crate::storage::anvil) fn fill_frame(
+    nbt: &[u8],
+    stack: Option<&NbtCompound>,
+    turn: u8,
+) -> Option<(Vec<u8>, Vec<u8>)> {
+    let item = stack.map(encode_to_vec).unwrap_or_default();
+    if nbt.is_empty() {
+        return Some((item, Vec::new()));
+    }
+    let mut entity = NbtCompound::decode_stored(&mut &*nbt).ok()?;
+    match stack {
+        Some(stack) => {
+            entity.insert("Item", Nbt::Compound(stack.clone()));
+        }
+        None => {
+            entity.remove("Item");
+        }
+    }
+    entity.insert("ItemRotation", Nbt::Byte(turn.cast_signed()));
+    Some((item, encode_to_vec(&entity)))
 }
 
 /// The `equipment` of a stand that the running world made. Bytes that do not read leave the

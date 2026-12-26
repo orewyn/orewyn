@@ -6,6 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::enchanted::turns;
 use super::launch::{Launch, narrow, unit};
 use super::{Arrow, Enchanted, Thrown};
+use crate::kernel::entity_acts::Intent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
@@ -95,15 +96,29 @@ impl State {
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };
-        let same_slot = draw.hand == Hand::Off || self.inventory(player).selected == draw.hotbar;
-        let held = self.held_in(player, draw.hand, draw.hotbar);
         let Some(look) = self.parts.positions.get(&player).map(|p| [p.yaw, p.pitch]) else {
             return;
         };
-        let Some(held) = held.filter(|_| same_slot && !self.deaths.is_dead(player)) else {
+        if self.deaths.is_dead(player) {
+            return;
+        }
+        let ticks = self.tick.saturating_sub(draw.since);
+        self.release_draw(player, draw, ticks, look);
+    }
+
+    /// Lets go of a draw of `ticks`.
+    pub(crate) fn release_draw(
+        &mut self,
+        player: EntityId,
+        draw: Draw,
+        ticks: u64,
+        look: [f32; 2],
+    ) {
+        let same_slot = draw.hand == Hand::Off || self.inventory(player).selected == draw.hotbar;
+        let held = self.held_in(player, draw.hand, draw.hotbar);
+        let Some(held) = held.filter(|_| same_slot) else {
             return;
         };
-        let ticks = self.tick.saturating_sub(draw.since);
         match &*held.kind.name {
             "minecraft:bow" => self.release_bow(player, draw, ticks, look),
             "minecraft:crossbow" => self.load_crossbow(player, draw, ticks),
@@ -130,6 +145,16 @@ impl State {
             .as_ref()
             .is_some_and(|s| s.kind.name == "minecraft:arrow");
         let kept = endless || (shooting.infinite && plain);
+        if slot.is_none() && !kept {
+            return;
+        }
+        let ammo = self.ammo(stack.as_ref());
+        let intent = |_| Intent::Release { draw, ticks, look };
+        let leaves = ("minecraft:bow", ammo.entity, f64::from(power) * FULL_SPEED);
+        let at = (draw.hand, draw.hotbar);
+        let Some(speed) = self.ask_shoot(player, at, leaves, intent) else {
+            return;
+        };
         let item = match slot {
             Some(at) if !kept => self.inventory(player).take_one(at),
             _ if kept => None,
@@ -138,7 +163,6 @@ impl State {
         let critical = power >= 1.0;
         let flags = if critical { CRITICAL } else { 0 };
         let enchanted = Enchanted::of(&shooting);
-        let ammo = self.ammo(stack.as_ref());
         let mut metadata = enchanted.metadata();
         metadata.push((FLAGS, MetadataValue::Byte(flags)));
         metadata.extend(ammo.metadata());
@@ -150,7 +174,7 @@ impl State {
                 look,
                 turn,
                 inherits: true,
-                speed: f64::from(power) * FULL_SPEED,
+                speed,
                 metadata: metadata.clone(),
                 rocket: None,
                 arrow: Some(Arrow {

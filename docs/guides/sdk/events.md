@@ -517,6 +517,40 @@ fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
+### Entities and projectiles
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/leash-entity` | `PlayerLeashEntity` | `player`, `target`, `fence` | `cancel` |
+| `orewyn:player/unleash-entity` | `PlayerUnleashEntity` | `player`, `target` | `cancel` |
+| `orewyn:player/shear-entity` | `PlayerShearEntity` | `player`, `target`, `drops` | `cancel`, `add_drop`, `remove_drop` |
+| `orewyn:player/fish` | `PlayerFish` | `player`, `state`, `catch`, `experience`, `hooked` | `cancel`, `add_catch`, `remove_catch`, `set_experience` |
+| `orewyn:player/shoot` | `PlayerShoot` | `player`, `item`, `projectile`, `speed` | `cancel`, `set_speed` |
+| `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
+| `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
+| `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
+| `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
+
+- `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
+- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
+- `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
+- A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
+- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_the_sheep(ev: &PlayerShearEntity) -> Decisions<PlayerShearEntity> {
+    match ev.target.kind.as_str() {
+        "sheep" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_the_sheep;
+```
+
+The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` or `decide = { catch = ["add", "remove"], experience = ["set"] }` under `[plugin.events."orewyn:player/fish"]`. While a plugin watches one of these events, the act happens one tick later than in vanilla.
+
 ### Sleep and respawn points
 
 | Event | SDK type | Fields | Cancel |

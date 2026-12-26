@@ -2,17 +2,15 @@
 //! block entity and in a player file. One that the data does not have is left out, with a
 //! warning ([ADR 0247](../../../docs/adr/0247-items-in-the-vanilla-format.md)).
 
-use super::{block_data, convert::dress_stand};
+use super::{block_data, convert::dress_stand, convert::fill_frame};
 use crate::model::item::{
-    ContainerData, ContainerFormat, FurnaceTimes, ItemStack, ItemTable, LoadedProjectile,
-    PlacedBlock, PotionContents,
+    ContainerData, ContainerFormat, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
+    PotionContents,
 };
-use crate::wire::{Encode, Nbt, NbtCompound};
-use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
-
+use crate::wire::NbtCompound;
 pub(crate) use components::decode;
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 pub(crate) use slots::{read_slots, write_slots};
-use stack::int;
 pub(crate) use stack::read_stack;
 
 mod anvil;
@@ -24,6 +22,8 @@ mod components;
 mod cooking;
 mod crafter;
 mod crossbow;
+mod data;
+use stack::int;
 mod display;
 mod held;
 mod hive;
@@ -41,8 +41,6 @@ mod structure_block;
 mod testing;
 mod washing;
 
-use cooking::{TIMERS, read_campfire, read_used, write_cooking};
-use crafter::{DISABLED, read_disabled, write_disabled};
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VanillaContainers;
@@ -60,9 +58,18 @@ impl ContainerFormat for VanillaContainers {
         &self,
         nbt: &[u8],
         slot: usize,
-        stack: &ItemStack,
+        stack: Option<&ItemStack>,
     ) -> Option<(Vec<u8>, Vec<u8>)> {
-        dress_stand(nbt, slot, &stack.to_nbt())
+        dress_stand(nbt, slot, stack.map(ItemStack::to_nbt).as_ref())
+    }
+
+    fn fill_frame(
+        &self,
+        nbt: &[u8],
+        stack: Option<&ItemStack>,
+        turn: u8,
+    ) -> Option<(Vec<u8>, Vec<u8>)> {
+        fill_frame(nbt, stack.map(ItemStack::to_nbt).as_ref(), turn)
     }
 
     fn check(&self, nbt: &[u8]) -> Result<Vec<u8>, String> {
@@ -94,44 +101,11 @@ impl ContainerFormat for VanillaContainers {
     }
 
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData {
-        let c = decode(nbt);
-        let [lit, lit_total, cooked, cook_total] =
-            TIMERS.map(|k| u16::try_from(int(c.get(k)).unwrap_or(0)).unwrap_or(0));
-        ContainerData {
-            items: display::read_items(table, &c),
-            furnace: FurnaceTimes {
-                lit,
-                lit_total,
-                cooked,
-                cook_total,
-            },
-            brewing: brewing::read(&c),
-            recipes_used: read_used(&c),
-            campfire: read_campfire(&c),
-            disabled: read_disabled(c.get(DISABLED)),
-            beacon: beacon::read(&c),
-            song_ticks: display::read_song_ticks(&c),
-            page: display::read_page(&c),
-        }
+        data::read(table, nbt)
     }
 
     fn write(&self, old: &[u8], block_entity: &str, data: &ContainerData) -> Vec<u8> {
-        let mut c = decode(old);
-        c.insert("id", Nbt::String(block_entity.to_owned()));
-        // A beacon keeps no stacks: vanilla writes no list for it.
-        if block_entity == beacon::ID {
-            beacon::write(&mut c, data.beacon.unwrap_or_default());
-        } else if block_entity != "minecraft:conduit" {
-            display::write_items(&mut c, block_entity, data);
-        }
-        write_cooking(&mut c, block_entity, data);
-        brewing::write(&mut c, block_entity, data);
-        write_disabled(&mut c, block_entity, data.disabled);
-        display::write_song_ticks(&mut c, block_entity, data.song_ticks);
-        display::write_page(&mut c, block_entity, data);
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        out
+        data::write(old, block_entity, data)
     }
 
     fn edit_book(

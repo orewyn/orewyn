@@ -78,6 +78,8 @@ pub enum MetadataValue {
     Pose(Pose),
     /// The stack of an item, on the ground or in a display.
     Item(ItemStack),
+    /// No item, where one was.
+    NoItem,
     /// The words of a text display.
     Text(Text),
     /// A block state ID, of a block display.

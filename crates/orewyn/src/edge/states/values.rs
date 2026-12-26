@@ -80,6 +80,9 @@ pub(super) fn value(
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
+        MetadataValue::NoItem => EntityDataValue::ItemStack {
+            value: wire(&ctx.components, None),
+        },
         MetadataValue::Owner(uuid) => {
             EntityDataValue::OptionalLivingEntityReference { value: Some(uuid) }
         }
@@ -119,13 +122,8 @@ pub(super) fn value(
         MetadataValue::OptionalPos(at) => EntityDataValue::OptionalBlockPos {
             value: at.and_then(|[x, y, z]| crate::protocol::Position::new(x, y, z).ok()),
         },
-        // 0 is nothing, else the entity ID plus 1.
         MetadataValue::Hooked(hooked) => EntityDataValue::Int {
-            value: VarInt(match hooked {
-                None => 0,
-                Some(Hooked::Object(id)) => object_id(id) + 1,
-                Some(Hooked::Player(uuid)) => ctx.roster.get(uuid).map_or(0, |m| m.entity_id + 1),
-            }),
+            value: VarInt(hooked_id(ctx, hooked)),
         },
         // 0 is nobody, else the entity ID plus 1.
         MetadataValue::AttachedTo(uuid) => EntityDataValue::OptionalUnsignedInt {
@@ -146,4 +144,13 @@ pub(super) fn value(
             value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },
     })
+}
+
+/// 0 is nothing, else the entity ID plus 1.
+fn hooked_id(ctx: &EdgeContext, hooked: Option<Hooked>) -> i32 {
+    match hooked {
+        None => 0,
+        Some(Hooked::Object(id)) => object_id(id) + 1,
+        Some(Hooked::Player(uuid)) => ctx.roster.get(uuid).map_or(0, |m| m.entity_id + 1),
+    }
 }

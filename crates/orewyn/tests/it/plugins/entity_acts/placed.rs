@@ -1,0 +1,142 @@
+//! `place-hanging`, `edit-stand` and `break-hanging`, on an item frame on a wall.
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::Other;
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, EntityDataValue, InteractionHand, ItemStack,
+};
+
+use super::{instance_with, player, told};
+use crate::common;
+use common::building::item;
+use common::inventory::Player;
+use common::plugins;
+use common::worlds::entity_kind;
+
+/// The wall block that the frame hangs on.
+const WALL: [i32; 3] = [0, 63, 2];
+
+/// Ann with a frame before a wall, and Bob who watches.
+async fn wall(id: &str) -> (Instance, Player, Player, plugins::Dir) {
+    let (instance, dir) = instance_with(id).await;
+    let mut ann = player(&instance, "Ann", 0.5).await;
+    let bob = player(&instance, "Bob", 2.5).await;
+    instance.command("setblock 0 63 2 stone");
+    instance.command("give Ann item_frame");
+    ann.until(|a| a.own.total(item("item_frame")) == 1).await;
+    (instance, ann, bob, dir)
+}
+
+async fn watched(bob: &mut Player) -> Vec<Other> {
+    bob.client.others_for(Duration::from_secs(1)).await.unwrap()
+}
+
+async fn hang(ann: &mut Player) {
+    ann.client
+        .use_item_on(WALL, BlockFace::North, 1)
+        .await
+        .unwrap();
+}
+
+fn frame(seen: &[Other]) -> Option<i32> {
+    let wanted = entity_kind("item_frame");
+    seen.iter().find_map(|o| match o {
+        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+        _ => None,
+    })
+}
+
+/// The frame that Ann hangs, as Bob sees it.
+async fn hung(ann: &mut Player, bob: &mut Player) -> i32 {
+    hang(ann).await;
+    frame(&watched(bob).await).unwrap()
+}
+
+/// Whether the item in the frame was shown to be `name`.
+fn shows(seen: &[Other], frame: i32, name: &str) -> bool {
+    let wanted = item(name);
+    seen.iter().any(|o| {
+        matches!(o, Other::Described { id, values } if *id == frame && values.iter().any(|(_, v)| {
+            matches!(v, EntityDataValue::ItemStack { value: ItemStack::Stack { item, .. } }
+                if item.0 == wanted)
+        }))
+    })
+}
+
+fn removed(seen: &[Other], id: i32) -> bool {
+    seen.iter()
+        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
+}
+
+/// Ann holds a diamond where the frame was.
+async fn hold_diamond(instance: &Instance, ann: &mut Player) {
+    instance.command("give Ann diamond");
+    ann.until(|a| a.own.total(item("diamond")) == 1).await;
+}
+
+async fn use_frame(ann: &mut Player, frame: i32) {
+    ann.client
+        .use_entity(frame, InteractionHand::MainHand)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_frame_is_hung_filled_and_broken_and_each_is_heard() {
+    let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-see").await;
+    let id = hung(&mut ann, &mut bob).await;
+    told(&mut ann, &["place-hanging minecraft:item_frame"]).await;
+
+    hold_diamond(&instance, &mut ann).await;
+    use_frame(&mut ann, id).await;
+    let got = watched(&mut bob).await;
+    assert!(shows(&got, id, "diamond"), "{got:?}");
+    told(&mut ann, &["stand put minecraft:diamond"]).await;
+
+    // A hit takes the item first, and the next one the frame.
+    ann.client.attack(id).await.unwrap();
+    told(&mut ann, &["stand take minecraft:diamond"]).await;
+    ann.client.attack(id).await.unwrap();
+    let got = watched(&mut bob).await;
+    assert!(removed(&got, id), "{got:?}");
+    told(&mut ann, &["break-hanging"]).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_stopped_frame_is_not_hung() {
+    let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-stop").await;
+    hang(&mut ann).await;
+    let got = watched(&mut bob).await;
+    assert_eq!(frame(&got), None, "{got:?}");
+    ann.wait(300).await;
+    assert_eq!(ann.own.total(item("item_frame")), 1, "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_kept_frame_keeps_its_item_and_stays() {
+    let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-keep").await;
+    let id = hung(&mut ann, &mut bob).await;
+    // Empty, it may be hit, but not broken.
+    ann.client.attack(id).await.unwrap();
+    let got = watched(&mut bob).await;
+    assert!(!removed(&got, id), "{got:?}");
+
+    hold_diamond(&instance, &mut ann).await;
+    use_frame(&mut ann, id).await;
+    let got = watched(&mut bob).await;
+    assert!(shows(&got, id, "diamond"), "{got:?}");
+    ann.client.attack(id).await.unwrap();
+    use_frame(&mut ann, id).await;
+    let got = watched(&mut bob).await;
+    assert!(!removed(&got, id), "{got:?}");
+    assert!(
+        !got.iter()
+            .any(|o| matches!(o, Other::Described { id: of, .. } if *of == id)),
+        "{got:?}"
+    );
+    instance.shutdown().await;
+}

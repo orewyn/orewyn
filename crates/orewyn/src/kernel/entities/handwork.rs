@@ -5,13 +5,13 @@
 //! the food of a mooshroom.
 
 use super::sizes::living_size;
-use crate::kernel::boat;
+use crate::kernel::entity_acts::SHEAR;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, Hand, SoundCategory};
 
-const SHEARS: &str = "minecraft:shears";
+pub(super) const SHEARS: &str = "minecraft:shears";
 const BRUSH: &str = "minecraft:brush";
 const BUCKET: &str = "minecraft:bucket";
 const BOWL: &str = "minecraft:bowl";
@@ -20,13 +20,10 @@ const BRUSH_WEAR: u32 = 16;
 /// How far from the eyes a player reaches a mob, and one in creative mode.
 const REACH: f64 = 3.0;
 const CREATIVE_REACH: f64 = 5.0;
-/// The box of a leash knot, and of a standing player.
-const KNOT: (f64, f64) = (0.375, 0.5);
-const PLAYER: (f64, f64) = (0.6, 1.8);
 
 impl State {
     /// The window slot and the name of the item that a player uses with `hand`.
-    pub(super) fn used_item(
+    pub(crate) fn used_item(
         &mut self,
         player: EntityId,
         hand: Hand,
@@ -42,64 +39,8 @@ impl State {
         Some((slot, held.kind.name.clone()))
     }
 
-    /// Shears in the hand cut the leash of `target` and those that it holds, be it a mob, a
-    /// knot or a player. It comes before anything else that a use does, as in vanilla.
-    /// Returns whether there were any.
-    pub(super) fn snip(
-        &mut self,
-        player: EntityId,
-        target: EntityId,
-        hand: Hand,
-        queued: Option<u8>,
-    ) -> bool {
-        if self.mode_of(player) == GameMode::Spectator {
-            return false;
-        }
-        let shears = self.used_item(player, hand, queued);
-        let Some((slot, _)) = shears.filter(|(_, item)| item == SHEARS) else {
-            return false;
-        };
-        let Some(world) = self.members.get(&player).cloned() else {
-            return false;
-        };
-        let (at, width, height) = if let Some(e) = self.entities.all.get(&target) {
-            let knot = e.kind.info().is_some_and(|k| k.name == "leash_knot");
-            let size = e.kind.info().and_then(|k| living_size(k.name));
-            let (width, height) = size.map_or(KNOT, |s| (f64::from(s.0), f64::from(s.1)));
-            if e.world != world || (size.is_none() && !knot) {
-                return false;
-            }
-            (e.position, width, height)
-        } else if let Some((_, number)) = self
-            .tracking
-            .boat_world(target)
-            .filter(|(w, _)| *w == world)
-        {
-            // A leashed boat.
-            let boat = self.chunks.get(&world).and_then(|c| c.boats.get(number));
-            let Some(boat) = boat else {
-                return false;
-            };
-            (boat.position, boat::WIDTH, boat::HEIGHT)
-        } else {
-            let there = self.members.get(&target).is_some_and(|w| *w == world);
-            let Some(at) = self.parts.positions.get(&target).filter(|_| there) else {
-                return false;
-            };
-            ([at.x, at.y, at.z], PLAYER.0, PLAYER.1)
-        };
-        let pos = crate::kernel::drops::block_of(at);
-        let cut = self.reaches_mob(player, at, width, height)
-            && self.cut_leashes(&world, pos, target, Some(SoundCategory::Player));
-        if cut {
-            self.swing(player, hand);
-            self.wear_used(player, slot, 1);
-        }
-        cut
-    }
-
     /// Returns whether the item in the hand took something from the mob `target`.
-    pub(super) fn handwork(
+    pub(crate) fn handwork(
         &mut self,
         player: EntityId,
         target: EntityId,
@@ -141,11 +82,19 @@ impl State {
         }
         let took = match item.as_str() {
             SHEARS => {
-                let took = self.shear(&world, target, SoundCategory::Player);
-                if took {
-                    self.wear_used(player, slot, 1);
-                }
-                took
+                let Some(loot) = self.shear_yield(target) else {
+                    return false;
+                };
+                let asked = self.ask_plugins(SHEAR, |st| {
+                    st.asking_shear(player, target, slot, loot.clone())
+                });
+                let Some(decided) = asked else {
+                    return true;
+                };
+                let drops = decided.drops.unwrap_or(loot);
+                self.shear_with(&world, target, SoundCategory::Player, drops);
+                self.wear_used(player, slot, 1);
+                true
             }
             BRUSH => {
                 let took = self.brush(&world, target);
@@ -182,7 +131,13 @@ impl State {
     }
 
     /// Whether the player is near enough, which in creative mode is farther.
-    fn reaches_mob(&self, player: EntityId, at: [f64; 3], width: f64, height: f64) -> bool {
+    pub(super) fn reaches_mob(
+        &self,
+        player: EntityId,
+        at: [f64; 3],
+        width: f64,
+        height: f64,
+    ) -> bool {
         let reach = if self.mode_of(player) == GameMode::Creative {
             CREATIVE_REACH
         } else {
@@ -192,7 +147,7 @@ impl State {
     }
 
     /// Costs the tool that was used durability, which creative mode spares.
-    fn wear_used(&mut self, player: EntityId, slot: usize, cost: u32) {
+    pub(crate) fn wear_used(&mut self, player: EntityId, slot: usize, cost: u32) {
         if self.mode_of(player) != GameMode::Creative {
             self.wear_slot(player, slot, cost);
             self.show_window(player);

@@ -49,7 +49,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
         if shut || !there || !stand.equipment.get(slot).is_some_and(Vec::is_empty) {
             continue;
         }
-        let Some((worn, nbt)) = format.dress_stand(&entity.nbt, slot, &one) else {
+        let Some((worn, nbt)) = format.dress_stand(&entity.nbt, slot, Some(&one)) else {
             continue;
         };
         if let Some(place) = stand.equipment.get_mut(slot) {

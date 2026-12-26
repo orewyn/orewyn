@@ -8,6 +8,7 @@ mod build_events;
 mod changes;
 mod client;
 mod effect_events;
+mod entity_act_events;
 mod events;
 mod item_events;
 mod life;

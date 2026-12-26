@@ -4,16 +4,16 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::model::item::{GEAR_SLOTS, ItemStack};
-use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
-use orewyn_shared::world::behaviour::Pos;
-
 use super::deliver::Outbox;
+use super::redescribed::Redescribed;
 use super::scene::{Player, Scene};
 use super::source::Source;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::item::{GEAR_SLOTS, ItemStack};
+use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, Tracked};
+use orewyn_shared::world::behaviour::Pos;
 
 /// What a player holds and wears, in the order of [`GEAR_SLOTS`].
 pub(super) type Worn = [Option<ItemStack>; GEAR_SLOTS.len()];
@@ -46,6 +46,7 @@ pub(super) struct Bodies {
     pub(super) stands: BTreeMap<EntityId, Worn>,
     /// The slots that an armour stand got since the last tick.
     pub(super) dressed: Vec<(EntityId, Equipped)>,
+    pub(super) redescribed: Redescribed,
     /// The slots that changed in this tick.
     changed: BTreeMap<EntityId, Vec<Equipped>>,
     /// The arms that swung since the last tick: one swing for each, however many the client
@@ -86,6 +87,7 @@ impl Bodies {
                 }
             }
         }
+        self.redescribed.tell(scene, tracker, out);
         for (id, hurt) in &self.hurts {
             if scene.sources.contains_key(id) {
                 for &client in tracker.watchers(*id) {
@@ -146,6 +148,7 @@ impl State {
     pub(super) fn update_worn(&mut self, players: &[Player]) {
         let bodies = &mut self.tracking.bodies;
         bodies.changed.clear();
+        bodies.redescribed.turn();
         for (id, slot) in std::mem::take(&mut bodies.dressed) {
             bodies.changed.entry(id).or_default().push(slot);
         }
