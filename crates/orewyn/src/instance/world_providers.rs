@@ -17,7 +17,7 @@ use crate::instance::seed::world_seed;
 use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::model::RegistrySync;
-use crate::plugin::host::WasmGenerator;
+use crate::plugin::host::{WasmGenerator, WasmMobs};
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::preset::Preset;
 use orewyn_shared::world::provider::{WorldCtx, check_dimension};
@@ -39,6 +39,8 @@ pub(crate) struct Chunked {
     pub templates: TemplateWorlds,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
     pub generators: BTreeMap<String, Arc<WasmGenerator>>,
+    /// The mobs that are plugins, each with one world that names it.
+    pub mobs: Vec<(Arc<WasmMobs>, String)>,
 }
 
 /// Gives each world that names a provider its providers, seed and settings.
@@ -53,7 +55,9 @@ pub(crate) fn chunked(
     replay: Option<&BTreeMap<String, i64>>,
 ) -> anyhow::Result<Chunked> {
     let loads = |w: &crate::config::WorldDef| {
-        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some() || w.physics.is_some()
+        w.generator.is_some() || w.storage.is_some() || w.lighting.is_some()
+            || w.physics.is_some()
+            || w.mobs.is_some()
     };
     // Every instance reads the registries, also one with void worlds only: a plugin can name
     // block states and build in a temporary world there.
@@ -68,6 +72,7 @@ pub(crate) fn chunked(
         physics: BTreeMap::new(),
         templates: TemplateWorlds::default(),
         generators: BTreeMap::new(),
+        mobs: Vec::new(),
     };
     let mut p = p.clone();
     crate::instance::first_party::add(&mut p, config, &blocks, &biomes)?;
@@ -104,6 +109,7 @@ pub(crate) fn chunked(
         out.worlds.insert(w.id.clone(), world);
     }
     crate::instance::spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes)?;
+    out.mobs = crate::instance::mobs::add(out.worlds.iter_mut(), config)?;
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {

@@ -1,0 +1,93 @@
+//! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
+//! the block below it is solid. The mind of a sheep traps while a player holds a stick.
+
+#![no_std]
+#![forbid(unsafe_code)]
+
+extern crate alloc;
+
+use alloc::boxed::Box;
+use alloc::string::{String, ToString};
+use alloc::vec::Vec;
+
+use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobType, MobWorld};
+use orewyn::chunks::physics::Drive;
+use orewyn::mob_provider::{Minds, types};
+use orewyn::world::host::types::handles::WorldHandle;
+
+#[derive(Debug)]
+struct Walker {
+    /// A sheep, whose mind a stick breaks.
+    fragile: bool,
+}
+
+impl MobMind for Walker {
+    fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction {
+        let stick = Some("minecraft:stick");
+        let shown = senses.players.iter().any(|p| p.held[0].as_deref() == stick);
+        assert!(!(self.fragile && shown), "the sheep saw a stick");
+        let [x, y, z] = senses.feet;
+        let below = [floor(x), floor(y) - 1, floor(z)];
+        MobAction {
+            yaw: 0.0,
+            head: [0.0; 2],
+            drive: Drive {
+                side: 0.0,
+                ahead: if world.solid(below) { 0.25 } else { 0.0 },
+                speed: 0.2,
+                jump: false,
+                floats: false,
+                flight: None,
+            },
+            mate: None,
+            lays: false,
+            hop: None,
+            teleport: None,
+            bites: false,
+            enter: None,
+            gathered: false,
+            graze: None,
+            door: None,
+            jet: None,
+            curl: None,
+            fuse: None,
+        }
+    }
+}
+
+/// `f64::floor`, which `no_std` has not.
+#[allow(clippy::cast_possible_truncation)]
+fn floor(v: f64) -> i32 {
+    let whole = v as i32;
+    if f64::from(whole) > v { whole - 1 } else { whole }
+}
+
+#[orewyn::plugin]
+#[derive(Default)]
+struct Herd {
+    minds: Minds,
+}
+
+#[orewyn::handlers]
+impl Herd {}
+
+#[orewyn::provides("orewyn:mobs/api@0.1")]
+impl Herd {
+    fn types(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+        let kind = |name: &str| MobType {
+            kind: name.to_string(),
+            health: Some((10.0, 10.0)),
+            leashes: true,
+            ..MobType::default()
+        };
+        Ok(types(&[kind("cow"), kind("sheep")]))
+    }
+
+    fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
+        self.minds.think(world, &mobs, |kind, _seed| {
+            Some(Box::new(Walker {
+                fragile: kind == "sheep",
+            }))
+        })
+    }
+}

@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::BlockPos;
-use orewyn_shared::world::mobs::{MobAction, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobWorld, NativeMobs};
 use orewyn_shared::world::paths::{FoundPath, PathQuery};
 use orewyn_shared::world::physics::Physics;
 
@@ -27,6 +27,7 @@ use crate::kernel::tick::State;
 mod act;
 mod around;
 mod fuse;
+mod remote;
 mod threats;
 
 /// The metadata index of a creeper that was lit.
@@ -82,6 +83,8 @@ struct Herd {
     ids: Vec<EntityId>,
     around: Around,
     physics: Option<Arc<dyn Physics>>,
+    /// The minds, when a plugin has them.
+    mobs: Option<Arc<dyn NativeMobs>>,
 }
 
 impl State {
@@ -89,7 +92,7 @@ impl State {
     /// workers, from the worlds as they stand. Then each does what it chose, world by world
     /// in the order of their IDs.
     pub(crate) fn tick_native_mobs(&mut self) {
-        let herds: Vec<Herd> = self
+        let (remote, herds): (Vec<Herd>, Vec<Herd>) = self
             .minded()
             .into_iter()
             .map(|(world, ids)| Herd {
@@ -98,11 +101,17 @@ impl State {
                     .chunks
                     .get(&world)
                     .and_then(|c| c.providers.physics.clone()),
+                mobs: self
+                    .chunks
+                    .get(&world)
+                    .and_then(|c| c.providers.mobs.clone()),
                 world,
                 ids,
             })
-            .collect();
-        for (id, action) in self.think(&herds) {
+            .partition(|h| h.mobs.as_ref().is_some_and(|m| m.remote().is_some()));
+        let mut chosen = self.think(&herds);
+        chosen.extend(self.think_remote(&remote));
+        for (id, action) in chosen {
             self.act(id, action);
         }
     }
@@ -130,12 +139,14 @@ impl State {
             let Some(mobs) = providers.and_then(|p| p.mobs.as_ref()) else {
                 continue;
             };
-            if let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
+            if mobs.remote().is_none()
+                && let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
                 && let Some(mind) = mobs.mind(kind, seed)
             {
                 new.insert(mind);
             }
-            if minds.contains_key(&id) {
+            // A plugin's minds are its own; the host knows which types they are for.
+            if minds.contains_key(&id) || (mobs.remote().is_some() && mobs.runs(kind)) {
                 herds.entry(world.to_owned()).or_default().push(id);
             }
         }

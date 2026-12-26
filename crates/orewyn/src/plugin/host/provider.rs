@@ -4,6 +4,7 @@ use std::sync::{Arc, Mutex, TryLockError};
 
 use crate::kernel::Worlds;
 use crate::plugin::WorldSelect;
+use crate::plugin::contracts::generated::orewyn_mobs_api as mobs_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::{ContractError, DynContract, Value};
 use crate::plugin::host::cell::Cell;
@@ -29,7 +30,7 @@ impl WasmProvider {
     /// A call for a world where the plugin is not enabled is refused. The config picks the
     /// generator of a world, so the `worlds` list does not restrict it.
     fn check_world(&self, args: &[Value]) -> Result<(), ContractError> {
-        if self.contract == world_gen_api::INFO.id {
+        if [world_gen_api::INFO.id, mobs_api::INFO.id].contains(&self.contract.as_str()) {
             return Ok(());
         }
         let world = args.iter().find_map(|a| match a {

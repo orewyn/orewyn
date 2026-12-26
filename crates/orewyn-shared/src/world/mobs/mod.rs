@@ -18,7 +18,7 @@ pub use life::Life;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
 pub use native::{
     Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,
-    MobSurroundings, MobWorld, NativeMobs,
+    MobSurroundings, MobWorld, NativeMobs, RemoteMobs,
 };
 pub use tame::Tame;
 

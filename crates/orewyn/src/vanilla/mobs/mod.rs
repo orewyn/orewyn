@@ -154,8 +154,10 @@ impl NativeMobs for VanillaMobs {
         self.animal(kind).is_some_and(|a| a.hostile.is_some())
     }
 
-    fn forages(&self, kind: &str) -> Option<&[&str]> {
+    fn forages(&self, kind: &str) -> Option<Vec<String>> {
         let animal = self.animal(kind)?;
-        animal.hive.then_some(animal.food)
+        animal
+            .hive
+            .then(|| animal.food.iter().map(|&f| f.to_owned()).collect())
     }
 }

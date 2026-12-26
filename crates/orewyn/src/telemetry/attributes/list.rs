@@ -49,6 +49,7 @@ pub const ALL: &[Attribute] = &[
         "minecraft.entity.component",
         "A component of the entity store.",
     ),
+    int("minecraft.entity.id", "An entity of this instance."),
     text(
         "minecraft.entity.type",
         "An entity type, such as `minecraft:zombie`.",

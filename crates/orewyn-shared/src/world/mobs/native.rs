@@ -4,8 +4,9 @@
 
 use alloc::boxed::Box;
 use alloc::string::String;
+use alloc::vec::Vec;
 
-use super::{DoorStrike, Monster};
+use super::{DoorStrike, MobAnswer, MobBatch, Monster};
 
 use super::Fuse;
 use crate::world::paths::{FoundPath, PathQuery};
@@ -216,8 +217,23 @@ pub trait MobMind: Send + core::fmt::Debug {
     fn tick(&mut self, senses: MobSenses<'_>, world: &mut dyn MobWorld) -> MobAction;
 }
 
-/// The vanilla mobs that act.
+/// Mobs whose minds are elsewhere and choose all at once, as a plugin's do.
+pub trait RemoteMobs: Send + Sync {
+    /// What the mobs of `batch`, which are in `world`, do. A mob without an answer stands
+    /// still.
+    fn think(&self, world: &str, batch: &MobBatch) -> Vec<MobAnswer>;
+}
+
+/// The mobs of a world: what they are and what they do.
 pub trait NativeMobs: Send + Sync + core::fmt::Debug {
+    /// The minds, when they are not those of [`NativeMobs::mind`].
+    fn remote(&self) -> Option<&dyn RemoteMobs> {
+        None
+    }
+    /// Whether the mobs of a type act.
+    fn runs(&self, kind: &str) -> bool {
+        self.mind(kind, 0).is_some()
+    }
     /// The mind of a new mob of a type, without `minecraft:`; `None` for a type that does
     /// not act, or that the config turns off.
     fn mind(&self, kind: &str, seed: u64) -> Option<Box<dyn MobMind>>;
@@ -240,5 +256,5 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn swells(&self, kind: &str) -> bool;
     /// The blocks that a mob of the type gathers nectar from; `None` for one that lives in
     /// no hive.
-    fn forages(&self, kind: &str) -> Option<&[&str]>;
+    fn forages(&self, kind: &str) -> Option<Vec<String>>;
 }

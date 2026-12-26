@@ -185,6 +185,7 @@ fn start(
                 ..chunked.templates
             },
             generators: chunked.generators.into_values().collect(),
+            mobs: chunked.mobs,
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
             path_report: crate::instance::vanilla::path_report(&config.data_dir),

@@ -39,6 +39,7 @@ pub mod replay;
 mod running;
 mod seed;
 mod settings;
+mod mobs;
 mod spawning;
 mod templates;
 mod upgrade;

@@ -100,6 +100,7 @@ pub mod jobs;
 pub mod loot;
 pub mod manifest;
 pub mod menus;
+pub mod mob_provider;
 pub mod mobs;
 pub mod npcs;
 #[cfg(orewyn_worlds)]

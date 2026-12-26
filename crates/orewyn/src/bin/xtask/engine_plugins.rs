@@ -11,6 +11,7 @@ use crate::cargo_orewyn::{deny_warnings, nested, target_dir};
 /// The test plugins that implement an engine contract, as `(directory, package file)`.
 const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/flat", "orewyn-test-flat"),
+    ("test/plugins/herd", "orewyn-test-herd"),
     ("test/plugins/islands", "orewyn-test-islands"),
     ("test/plugins/landmarks", "orewyn-test-landmarks"),
 ];

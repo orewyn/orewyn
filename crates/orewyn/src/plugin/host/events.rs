@@ -28,6 +28,8 @@ pub struct PipelineSettings<'a> {
     pub templates: crate::kernel::TemplateWorlds,
     /// Generators that are WebAssembly plugins: each is bound to its plugin once the plugins load.
     pub generators: Vec<std::sync::Arc<crate::plugin::host::wasm_generator::WasmGenerator>>,
+    /// Mobs that are plugins, each with a world that names it: bound once the plugins load.
+    pub mobs: Vec<(std::sync::Arc<crate::plugin::host::WasmMobs>, String)>,
     /// The settings of the commands and what they act on.
     pub commands: crate::kernel::CommandEnv,
     /// The rules of players: game modes and view distance.

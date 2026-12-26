@@ -135,6 +135,7 @@ mod melee;
 mod melee_enchanted;
 mod melee_weapons;
 mod metrics;
+mod mobs_provider;
 mod mobs;
 mod mobs_anger;
 mod mobs_body;

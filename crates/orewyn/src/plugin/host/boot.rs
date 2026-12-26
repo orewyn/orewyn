@@ -53,6 +53,9 @@ fn connected(
         &prepared.registry,
         &parts.handles,
     )?;
+    for (mobs, world) in &pipeline.mobs {
+        mobs.bind(&prepared.registry, &parts.handles, world)?;
+    }
     parts.chunk_worlds = std::mem::take(&mut pipeline.chunk_worlds);
     crate::plugin::host::wasm_generator::prepare_worlds(&mut parts, &spawns)?;
     parts.templates = std::mem::take(&mut pipeline.templates);
