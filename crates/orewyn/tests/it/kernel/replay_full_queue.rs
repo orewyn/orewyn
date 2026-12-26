@@ -1,12 +1,16 @@
-//! A client reads too slowly and a command of the kernel does not fit in its queue. The
-//! replay has no such client, and still runs the same ticks.
+//! A client reads too slowly and a command of the kernel does not fit in its queue: a chunk
+//! change that was dropped comes again as the whole chunk. A replay has no such client, and
+//! still runs the same ticks.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use orewyn::kernel::EventSettings;
 use orewyn::kernel::replay::{Stepper, TickRecord};
-use orewyn::model::{EdgeLink, Fed, WorldSet};
+use orewyn::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
+use orewyn_shared::world::ChunkPos;
+
+use tokio::sync::mpsc::Receiver;
 
 use crate::kernel::circuit_regions::world;
 use crate::kernel::common::{join_rx, parts_full};
@@ -57,16 +61,21 @@ fn a_recording_with_a_full_command_queue_replays_the_same_ticks() {
             recorded.push(stepper.step().unwrap());
         }
     }
-    // The queue is full, so this change does not fit and the chunk leaves the player's view.
+    // The queue is full, so this change does not fit and the chunk waits to be sent again.
     change_until_told(&mut stepper, &link, &mut recorded);
     for block in ["stone", "air", "stone", "air"] {
         link.console(format!("setblock 0 70 0 {block}"));
         recorded.push(stepper.step().unwrap());
     }
 
+    assert_replays(&recorded);
+}
+
+/// Runs the recorded inputs in a new kernel, which has no client, and compares each tick.
+fn assert_replays(recorded: &[TickRecord]) {
     let (mut again, link) = kernel();
     let mut held = Vec::new();
-    for record in &recorded {
+    for record in recorded {
         for input in &record.inputs {
             if let fed @ Fed::Commands(_) = link.feed(input.clone()) {
                 held.push(fed);
@@ -76,4 +85,40 @@ fn a_recording_with_a_full_command_queue_replays_the_same_ticks() {
         let replayed = again.step().unwrap();
         assert_eq!(replayed.outputs, record.outputs, "tick {}", record.tick);
     }
+}
+
+/// Reads all that waits in the queue, and says whether the chunk at the origin is in it.
+fn sends_the_origin(queue: &mut Receiver<PlayerCommand>) -> bool {
+    // All of it is read before the search, so that the queue is empty afterwards.
+    let commands: Vec<_> = std::iter::from_fn(|| queue.try_recv().ok()).collect();
+    let origin = ChunkPos { x: 0, z: 0 };
+    commands.iter().any(
+        |command| matches!(command, PlayerCommand::Chunks(c) if c.iter().any(|c| c.pos == origin)),
+    )
+}
+
+#[test]
+fn a_chunk_change_that_did_not_fit_is_sent_again_to_a_player_who_stands_still() {
+    let (mut stepper, link) = kernel();
+    let (_, mut queue) = join_rx(&link, "slow");
+    let mut ticks = Vec::new();
+    change_until_told(&mut stepper, &link, &mut ticks);
+    assert!(sends_the_origin(&mut queue), "the chunk was never sent");
+    for message in 0..MORE_THAN_QUEUE {
+        link.console(format!("say {message}"));
+        if message % 20 == 19 {
+            ticks.push(stepper.step().unwrap());
+        }
+    }
+    // The queue is full now. The change is dropped, and so is the chunk while nothing reads.
+    link.console("setblock 0 70 0 glass".to_owned());
+    for _ in 0..5 {
+        ticks.push(stepper.step().unwrap());
+    }
+    assert!(!sends_the_origin(&mut queue), "the queue was not full");
+    ticks.push(stepper.step().unwrap());
+    assert!(sends_the_origin(&mut queue), "the chunk was not sent again");
+    ticks.push(stepper.step().unwrap());
+    assert!(!sends_the_origin(&mut queue), "the chunk was sent twice");
+    assert_replays(&ticks);
 }

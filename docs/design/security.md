@@ -173,7 +173,7 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`crates/orewyn/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
 - **test** (`orewyn::net::link`): the link's keep-alive and write timeouts end a silent one; its players leave and its logins give up their places.
-- **test** (`edge/directory/tests.rs`): a proxy keeps at most 10,000 entries of one game instance for its player list. **review**: it drops the entries past that, and the size of one entry is bounded only by the frame limit.
+- **test** (`edge/directory/tests.rs`, `edge/roster/tests.rs`, [ADR-0634](../adr/ADR-0634-a-proxy-bounds-its-player-entries.md)): a proxy keeps at most 10,000 entries of one game instance for its player list, and as many players of other proxies that it names. An entry of more than 16 KiB is left out.
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.

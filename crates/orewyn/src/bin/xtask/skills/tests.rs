@@ -203,7 +203,7 @@ fn an_orewyn_path_that_does_not_exist_fails() {
 #[test]
 fn a_manifest_block_with_an_unknown_key_fails() {
     let block = "```toml manifest\n[[plugin]]\nid = \"acme:demo\"\nversion = \"0.1.0\"\n\
-                 version = \"1\"\ncolour = \"red\"\n```";
+                 colour = \"red\"\n```";
     let problems = compile_problems("key", block);
     assert!(
         problems
