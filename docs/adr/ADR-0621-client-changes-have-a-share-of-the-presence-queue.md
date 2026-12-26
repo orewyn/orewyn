@@ -1,4 +1,4 @@
-# ADR-0618. Client changes have a share of the presence queue
+# ADR-0621. Client changes have a share of the presence queue
 
 ## Context
 

@@ -1,7 +1,7 @@
 //! Two pull requests can each take the same free ADR number and pass alone,
 //! so the merge compares the added ADRs with main as it is now, and with the
 //! commit that it made
-//! ([ADR-0619](../../../docs/adr/ADR-0619-a-record-with-a-clashing-number-is-renumbered.md)).
+//! ([ADR-0622](../../../docs/adr/ADR-0622-a-record-with-a-clashing-number-is-renumbered.md)).
 
 use anyhow::{Result, ensure};
 

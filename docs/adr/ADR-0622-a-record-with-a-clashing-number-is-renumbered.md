@@ -1,4 +1,4 @@
-# ADR-0619. A record with a clashing number is renumbered
+# ADR-0622. A record with a clashing number is renumbered
 
 ## Context
 
