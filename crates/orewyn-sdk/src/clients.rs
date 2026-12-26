@@ -20,10 +20,12 @@ use alloc::format;
 use alloc::string::String;
 
 mod info;
+mod riding;
 mod stance;
 #[cfg(orewyn_worlds)]
 mod travel;
 pub use info::ClientInfo;
+pub use riding::Ride;
 pub use stance::Stance;
 
 /// A game mode.

@@ -58,6 +58,49 @@ interface events {
     horizontal-collision: bool,
   }
 
+  /// A vehicle, as one of its riders has it.
+  record ride {
+    /// The ID of the vehicle's type, such as `minecraft:oak_boat`.
+    kind: string,
+    /// The UUID that clients know it by.
+    uuid: string,
+    /// Where the instance has it.
+    position: position,
+    /// Whether this player steers it.
+    steering: bool,
+  }
+
+  /// One move of a vehicle that the client of its driver sends.
+  record vehicle-move {
+    /// The vehicle, where the instance had it when the move arrived.
+    vehicle: ride,
+    /// Where the client says the vehicle is now.
+    to: position,
+    rotation: rotation,
+    on-ground: bool,
+  }
+
+  enum dismount-reason {
+    /// The player sneaked.
+    sneak,
+    /// The vehicle was under water for too long.
+    submerged,
+    /// The vehicle threw it off, as a bubble column does.
+    thrown,
+    /// The player was teleported.
+    teleport,
+    /// The vehicle is gone, such as a broken boat.
+    vehicle-gone,
+    death,
+    spectator,
+    world-change,
+  }
+
+  record dismount {
+    vehicle: ride,
+    reason: dismount-reason,
+  }
+
   enum hand {
     main,
     off,
@@ -515,6 +558,8 @@ interface events {
   variant client-action {
     /// `orewyn:player/move`.
     movement(movement),
+    /// `orewyn:player/vehicle-move`.
+    vehicle-move(vehicle-move),
     /// `orewyn:player/pong`: the id of the ping it answers.
     pong(s32),
     /// `orewyn:player/connection`: at most one a tick for each player, in the
@@ -640,6 +685,10 @@ interface events {
     flight(bool),
     /// `orewyn:player/jump`.
     jump,
+    /// `orewyn:player/mount`: the player got on a vehicle.
+    mount(ride),
+    /// `orewyn:player/dismount`.
+    dismount(dismount),
     /// `orewyn:player/settings`: the client sent its settings again.
     settings,
     /// `orewyn:player/push`.

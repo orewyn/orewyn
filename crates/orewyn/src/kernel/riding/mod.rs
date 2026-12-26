@@ -9,6 +9,8 @@ mod tests;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use uuid::Uuid;
+
 use crate::kernel::store::EntityId;
 
 /// Where a vehicle is, as its riders need it.
@@ -26,6 +28,8 @@ pub(crate) struct Riding {
     riders: BTreeMap<EntityId, Vec<EntityId>>,
     seats: BTreeMap<EntityId, EntityId>,
     hulls: BTreeMap<EntityId, Hull>,
+    /// The type ID and the UUID of each vehicle that a player got on.
+    labels: BTreeMap<EntityId, (&'static str, Uuid)>,
     /// The vehicles whose riders changed since the last tracking.
     pub changed: BTreeSet<EntityId>,
 }
@@ -53,6 +57,15 @@ impl Riding {
     /// Notes where a vehicle is now.
     pub(crate) fn moored(&mut self, vehicle: EntityId, hull: Hull) {
         self.hulls.insert(vehicle, hull);
+    }
+
+    pub(crate) fn label(&self, vehicle: EntityId) -> Option<(&'static str, Uuid)> {
+        self.labels.get(&vehicle).copied()
+    }
+
+    /// Notes what a vehicle is.
+    pub(crate) fn named(&mut self, vehicle: EntityId, kind: &'static str, uuid: Uuid) {
+        self.labels.insert(vehicle, (kind, uuid));
     }
 
     /// Seats `rider` on a vehicle of `seats` places. Returns whether it had room; a rider
@@ -83,6 +96,7 @@ impl Riding {
             if riders.is_empty() {
                 self.riders.remove(&vehicle);
                 self.hulls.remove(&vehicle);
+                self.labels.remove(&vehicle);
             }
         }
         self.changed.insert(vehicle);

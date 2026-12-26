@@ -293,6 +293,10 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
+### Vehicles
+
+`ctx.riding(player)` gives the `Ride` a player sits on, or `None` on foot; it needs `host:clients/read`. `orewyn:player/mount` (`PlayerMount`) and `orewyn:player/dismount` (`PlayerDismount`, with a `DismountReason`) tell of getting on and off. `orewyn:player/vehicle-move` (`PlayerVehicleMove`) is each move of a steered vehicle: `vehicle.position` is where the instance has it, `to` where the client says it is. `Decisions::new().cancel()` refuses it and puts the client's vehicle back; the manifest asks for that with `sets = ["cancel"]`. `mount` and `dismount` take only `#[orewyn::react]`, with `react = true` in the manifest.
+
 ### Connection health
 
 `PlayerConnection` (`orewyn:player/connection`) says what a player's connection did, at most once a tick. There is nothing to decide: react to it, with `react = true` under `[plugin.events."orewyn:player/connection"]`.

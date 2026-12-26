@@ -157,6 +157,8 @@ impl State {
             Change::Sneak(_)
             | Change::Sprint(_)
             | Change::Jump
+            | Change::Mount(_)
+            | Change::Dismount(..)
             | Change::Settings
             | Change::Push { .. } => {}
         }

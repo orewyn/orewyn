@@ -68,6 +68,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
             on_ground: m.on_ground,
             horizontal_collision: m.horizontal_collision,
         }),
+        ClientAction::VehicleMove(m) => super::ride::vehicle_move(m),
         ClientAction::Pong(id) => pe::ClientAction::Pong(*id),
         ClientAction::Connection(health) => connection(health),
         ClientAction::Swing => pe::ClientAction::Swing,
