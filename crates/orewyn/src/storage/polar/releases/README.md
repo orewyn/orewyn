@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # Files of the reference implementation
 
 Each `vN.polar` holds format version N, written by a release of [Polar](https://github.com/hollow-cube/polar) from Maven Central, so the reader is tested against what the reference writes and not against our idea of it. Every file has one chunk: stone and grass in the lowest section, a desert biome cell, light, a chest block entity and, where the format has it, user data. They hold no Mojang data.

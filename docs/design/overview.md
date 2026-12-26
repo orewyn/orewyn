@@ -6,7 +6,7 @@ Source: the orewyn technical design (TDD). This folder splits it into one topic 
 
 orewyn is a modular Minecraft server platform, written in Rust. orewyn is the core that every game needs; what only vanilla survival needs belongs in plugins. [What the core is](core.md) draws the line.
 
-The orewyn SDK exposes capabilities; [Satchel](https://github.com/orewyn/satchel), an optional library on top of it, turns them into features ([the boundary](https://github.com/orewyn/satchel/blob/main/docs/design/boundary.md)). orewyn never depends on Satchel ([ADR i0552](../adr/i0552-the-sdk-stands-without-satchel.md)).
+The orewyn SDK exposes capabilities; [cooper](https://github.com/orewyn/cooper), an optional library on top of it, turns them into features ([the boundary](https://github.com/orewyn/cooper/blob/main/docs/design/boundary.md)). orewyn never depends on cooper ([ADR i0552](../adr/i0552-the-sdk-stands-without-cooper.md)).
 
 First user: the author, who runs a survival server. The platform is open source.
 

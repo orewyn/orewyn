@@ -340,6 +340,7 @@ Since [ADR i1515](../adr/i1515-entities-indexed-by-role.md) the steps of the tic
 - A move that no plugin watches is not an event.
 - The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins that do not listen have region copies. A tick with 1, 64 and 1,024 such copies took 35, 92 and 1,058 µs before and 30, 27 and 89 µs after (one run each).
+- Float maths in a plugin costs no check for NaN values any more ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
 ### A walking player with vanilla physics (0.2.0)

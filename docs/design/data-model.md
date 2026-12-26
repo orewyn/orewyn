@@ -53,7 +53,7 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 - Random numbers come from a seeded generator for each entity or chunk. The seed is the world seed, the ID and the tick.
 - Tier 1 code copies Java behaviour exactly: `java.util.Random`, float and double rules, the Mth sine table.
 - Maths functions come from libm, not from the platform library.
-- WebAssembly: relaxed SIMD is off. NaN canonicalisation is on.
+- WebAssembly: relaxed SIMD is off. NaN canonicalisation is off, so the bits of a NaN are those of the processor and only they can differ between machines ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)).
 - Plugin messages and messages across regions apply in a fixed order.
 
 Advancements and [statistics](progress.md#statistics) are player data outside the store: advancements in [`orewyn::vanilla::progress`](progress.md), statistics in `orewyn::model::statistics`.

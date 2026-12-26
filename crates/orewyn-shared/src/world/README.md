@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn_shared::world
 
 Purpose: the chunk model. Chunk sections with paletted block states and biomes, heightmaps, light, block entities as data, chunk statuses, the block and biome registries, and the byte formats that the world generator contract carries. It has no I/O and no threads, and it knows no Java packet types. It is `no_std` with `alloc`, so a WebAssembly plugin can use it (the SDK re-exports it as `orewyn::chunks`); the default feature `report` adds `BlockRegistry::from_report`, which reads the vanilla block report as a stream with `serde_json` and which a plugin leaves off ([ADR 0131](../../../../docs/adr/0131-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).

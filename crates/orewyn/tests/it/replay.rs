@@ -123,6 +123,25 @@ async fn a_recording_replays_with_every_digest_equal_twice() {
     let _ = std::fs::remove_file(path);
 }
 
+/// The bits of a NaN are those of the processor, so the same machine gives them again
+/// (ADR i1570).
+#[tokio::test]
+async fn a_plugin_that_makes_nan_values_replays() {
+    let dir = stage(&[(
+        "orewyn_test_behaviors",
+        &[pings("test:nan", &["motd"], &[], "")],
+    )]);
+    let path = recording_path("nan");
+    let extra = replay_table(&path);
+    let file = record(&dir, &extra, Vec::new()).await;
+    let outputs = format!("{:?}", file.ticks);
+    assert!(outputs.contains("true 7ff8") || outputs.contains("true fff8"));
+    let outcome = run(&plugins::config(&dir, &extra), &file, Vec::new(), false).unwrap();
+    assert_eq!(outcome.divergence, None);
+    assert_eq!(outcome.ticks, file.ticks.len());
+    let _ = std::fs::remove_file(path);
+}
+
 #[tokio::test]
 async fn another_plugin_package_is_refused_by_name() {
     let dir = motd_plugin();

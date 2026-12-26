@@ -111,6 +111,24 @@ impl Guest for Behaviors {
     }
 }
 
+/// The bits of NaN values that the processor makes from `n`, which the compiler cannot
+/// work out before.
+fn nans(n: f64) -> String {
+    let n = core::hint::black_box(n);
+    let infinite = n / 0.0;
+    let made = [
+        infinite - infinite,
+        infinite * 0.0,
+        (n - n) / (n - n),
+        -(infinite - infinite),
+    ];
+    let bits: Vec<String> = made
+        .iter()
+        .map(|v| format!("{} {:016x}", v.is_nan(), v.to_bits()))
+        .collect();
+    bits.join(", ")
+}
+
 /// Bytes of output for each pair of rows, so that the pairs outweigh the cost of each row (the
 /// join of a player) even in a run with few ticks: the fitted exponent stays well over the 1.7
 /// at which the gate calls a curve quadratic.
@@ -131,6 +149,12 @@ impl State {
                     let n = self.frame % 3;
                     self.frame += 1;
                     motd(&format!("frame {n}"))
+                });
+            }
+            "test:nan" => {
+                out.decided = ping_batch(input, |_| {
+                    self.frame += 1;
+                    motd(&nans(f64::from(self.frame)))
                 });
             }
             "test:hang" if !ping_requests(input).is_empty() => loop {

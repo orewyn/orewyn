@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+</picture>
+
 # orewyn::protocol
 
 Purpose: the Java Edition wire format. Identifiers, positions, bit sets, text components and the packet codecs generated from `schema/java/`, on the primitives and NBT of [`orewyn::wire`](../wire/README.md). Only builds with the `java` feature have it.
