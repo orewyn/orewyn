@@ -3,7 +3,8 @@ description: Puts Java 17, 21 and 25 in /opt/jdk, where the recorders look, at p
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+    # zizmor reads actions.lock for workflows only; the lockfile holds this commit.
+    - uses: actions/setup-java@v6.3.0 # zizmor: ignore[unpinned-uses]
       with:
         distribution: temurin
         java-version: |

@@ -357,7 +357,7 @@ A test instance block reads the data packs of the default world and saves struct
 ### Dependencies
 
 - **check** (`cargo deny check` in [GitHub Actions](../guides/github-actions.md), and by hand; [`deny.toml`](../../deny.toml)): no yanked crate, no unknown registry or git source, no wildcard version, only the listed licences. Run it when `Cargo.lock` changes.
-- **check** (`zizmor` and `actionlint` in the job `Lint`): a workflow pins each action to a commit, takes a token that only reads, and puts no text of a pull request into a script. **review**: no workflow uses `pull_request_target`, reads a secret, or puts Mojang data in an artifact ([ADR i1765](../adr/i1765-github-actions-check-pull-requests.md)).
+- **check** (`gh actions-lock --verify`, `zizmor` and `actionlint` in the job `Lint`): each action is locked to a commit in `actions.lock` ([ADR i1842](../adr/i1842-actions-are-locked-in-a-lockfile.md)); a workflow takes a token that only reads, and puts no text of a pull request into a script. **review**: no workflow uses `pull_request_target`, reads a secret, or puts Mojang data in an artifact ([ADR i1765](../adr/i1765-github-actions-check-pull-requests.md)).
 - **check** (coding standards, "dependency versions"): one version requirement for each external crate in the whole workspace.
 - **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
 - **review**: a new dependency needs a line in [ADR 0009](../adr/0009-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
