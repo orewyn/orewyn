@@ -6,7 +6,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, entity_kind, join, others_until, seen};
 use orewyn::protocol::generated::types::{EntityDataValue, Pose};
@@ -60,74 +60,72 @@ async fn becomes(
 
 #[tokio::test]
 async fn an_npc_becomes_another_entity_with_its_look_and_stays_so() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:npc-acts", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        becomes(&mut ann, "player", |_, _| true).await;
+    let instance = plugins::start(&only("test:npc-acts"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    becomes(&mut ann, "player", |_, _| true).await;
 
-        ann.command("act lamb").await.unwrap();
-        let (id, told) = becomes(&mut ann, "sheep", |s, id| scaled(s, id).is_some()).await;
-        assert_eq!(scaled(&told, id), Some(2.0), "{scope}");
-        assert!(
-            matches!(
-                value(&told, id, 16),
-                Some(EntityDataValue::Boolean { value: true })
-            ),
-            "{scope}: a baby: {told:?}"
-        );
-        assert!(
-            matches!(
-                value(&told, id, 18),
-                Some(EntityDataValue::Byte { value: 6 })
-            ),
-            "{scope}: pink wool: {told:?}"
-        );
-        assert!(
-            matches!(
-                value(&told, id, 3),
-                Some(EntityDataValue::Boolean { value: true })
-            ),
-            "{scope}: its name shows: {told:?}"
-        );
+    ann.command("act lamb").await.unwrap();
+    let (id, told) = becomes(&mut ann, "sheep", |s, id| scaled(s, id).is_some()).await;
+    assert_eq!(scaled(&told, id), Some(2.0));
+    assert!(
+        matches!(
+            value(&told, id, 16),
+            Some(EntityDataValue::Boolean { value: true })
+        ),
+        "a baby: {told:?}"
+    );
+    assert!(
+        matches!(
+            value(&told, id, 18),
+            Some(EntityDataValue::Byte { value: 6 })
+        ),
+        "pink wool: {told:?}"
+    );
+    assert!(
+        matches!(
+            value(&told, id, 3),
+            Some(EntityDataValue::Boolean { value: true })
+        ),
+        "its name shows: {told:?}"
+    );
 
-        // It does not walk or fall, and a hit neither hurts nor removes it.
-        ann.attack(id).await.unwrap();
-        let after = ann.others_for(Duration::from_millis(500)).await.unwrap();
-        let stirred = after.iter().any(|o| {
-            matches!(o, Other::Moved { id: of, .. } | Other::Damaged(of) if *of == id)
-                || matches!(o, Other::Spawned { .. })
-        });
-        assert!(!stirred, "{scope}: {after:?}");
+    // It does not walk or fall, and a hit neither hurts nor removes it.
+    ann.attack(id).await.unwrap();
+    let after = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let stirred = after.iter().any(|o| {
+        matches!(o, Other::Moved { id: of, .. } | Other::Damaged(of) if *of == id)
+            || matches!(o, Other::Spawned { .. })
+    });
+    assert!(!stirred, "{after:?}");
 
-        ann.command("act again").await.unwrap();
-        let sneaks = |s: &[Other]| {
-            matches!(
-                value(s, id, 6),
-                Some(EntityDataValue::Pose {
-                    value: Pose::Crouching
-                })
-            )
-        };
-        let told = others_until(&mut ann, sneaks).await;
-        assert!(sneaks(&told) && npc(&told).is_none(), "{scope}: {told:?}");
+    ann.command("act again").await.unwrap();
+    let sneaks = |s: &[Other]| {
+        matches!(
+            value(s, id, 6),
+            Some(EntityDataValue::Pose {
+                value: Pose::Crouching
+            })
+        )
+    };
+    let told = others_until(&mut ann, sneaks).await;
+    assert!(sneaks(&told) && npc(&told).is_none(), "{told:?}");
 
-        // One who comes later sees the same look.
-        let (mut bob, _) = join(&instance, "Bob").await;
-        let (at_bob, told) = becomes(&mut bob, "sheep", |s, id| value(s, id, 18).is_some()).await;
-        assert!(
-            matches!(
-                value(&told, at_bob, 18),
-                Some(EntityDataValue::Byte { value: 6 })
-            ),
-            "{scope}: {told:?}"
-        );
-        instance.shutdown().await;
-    }
+    // One who comes later sees the same look.
+    let (mut bob, _) = join(&instance, "Bob").await;
+    let (at_bob, told) = becomes(&mut bob, "sheep", |s, id| value(s, id, 18).is_some()).await;
+    assert!(
+        matches!(
+            value(&told, at_bob, 18),
+            Some(EntityDataValue::Byte { value: 6 })
+        ),
+        "{told:?}"
+    );
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_villager_has_its_profession_and_pose_and_a_cow_its_variant() {
-    let instance = plugins::start(&only("test:npc-acts", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:npc-acts"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     becomes(&mut ann, "player", |_, _| true).await;
 
@@ -196,7 +194,7 @@ async fn a_villager_has_its_profession_and_pose_and_a_cow_its_variant() {
 
 #[tokio::test]
 async fn a_look_that_the_kind_does_not_have_is_refused_by_name() {
-    let instance = plugins::start(&only("test:npc-acts", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:npc-acts"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     becomes(&mut ann, "player", |_, _| true).await;
     seen(&mut ann, 200).await;
@@ -220,7 +218,7 @@ async fn a_look_that_the_kind_does_not_have_is_refused_by_name() {
 
 #[tokio::test]
 async fn a_hit_names_the_kind_that_the_npc_is() {
-    let instance = plugins::start(&only("test:npc-acts", ""), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:npc-acts"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     becomes(&mut ann, "player", |_, _| true).await;
     ann.command("act lamb").await.unwrap();

@@ -17,8 +17,3 @@ kind = ["foundation", "extension"]
 # The game logic: one event. The plugin sets the MOTD of the server list.
 [plugin.events."orewyn:status/ping"]
 sets = ["motd"]
-
-# This plugin runs once for the instance. A server list ping belongs to no world, so
-# a plugin that handles it cannot run at world or region scope. The engine contracts
-# are still routable by player, which a foundation that has no `ping` handler can use
-# (see the `orewyn-scopes` and `orewyn-foundation` skills).

@@ -13,6 +13,7 @@ use super::source::Source;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::TargetEntity;
 use crate::kernel::store::EntityId;
+use crate::kernel::structure_blocks::placed_size;
 use crate::kernel::targets::vanilla;
 use crate::kernel::tick::State;
 
@@ -117,6 +118,7 @@ impl State {
             .find(|p| p.uuid == uuid)
             .map(|p| TargetEntity {
                 uuid: u128::from_be_bytes(p.uuid),
+                size: placed_size(&p, self.hanging_size(&p)),
                 ..vanilla(kind(&p.body), p.position)
             })
     }

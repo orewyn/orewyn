@@ -19,7 +19,6 @@ fn the_motd_counts_pings() {
         .player("alice")
         .steps(6)
         .status_at(2)
-        .at_every_declared_scope()
         .assert(|view| assert_eq!(view.statuses().len(), 1));
 }
 ```
@@ -31,7 +30,6 @@ fn the_motd_counts_pings() {
 - `keep_players()` saves the default world in a temporary folder, so the instance keeps its players and a plugin can store values on them; each run starts without them ([ADR i1381](../../../../../docs/adr/i1381-a-scenario-that-keeps-its-players-saves-its-default-world.md)).
 - `arena()` makes every world a flat stone floor with physics, `console(step, line)` builds on it and makes mobs, and `watch_entities(player)` records where they stand, read with `view.reached` and `view.entities` ([ADR i0727](../../../../../docs/adr/i0727-the-arena-is-a-superflat-world.md)).
 - The result is an observation log ([ADR 0090](../../../../../docs/adr/0090-the-observation-log.md)): what players saw, sorted by step.
-- `at_every_declared_scope()` runs the scenario at instance scope and at each scope of `[scaling] safe`, forcing regions to merge and split ([ADR 0091](../../../../../docs/adr/0091-how-the-harness-forces-regions-merges-and-splits.md)). Different logs fail the test with "the declaration is wrong" and two replay files.
 - `reload_at(step)` reloads the plugin before the first tick of a step and compares with a run without a reload. A rolled back reload fails the test.
 - The harness's own tests run against `test/plugins/harness-faults` (`package_under_test(path)`), one plugin with every fault; build it with `cargo xtask plugins`.
 - A failed run saves recordings to `target/replays/`; `cargo xtask replay <file>` plays them again.

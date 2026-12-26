@@ -21,12 +21,15 @@ pub struct LimitsFile {
     pub job_deadline_ms: u64,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
-    /// Most plugin copies in the instance, over all worlds.
-    pub max_copies: u32,
-    /// Largest message payload on the message bus, in bytes.
-    pub bus_payload_bytes: u32,
-    /// Most bus messages that one copy sends in one tick.
-    pub bus_messages_per_tick: u32,
+    /// Gone: only refused, with a message that says why.
+    #[serde(skip_serializing)]
+    pub max_copies: Option<crate::config::Gone>,
+    /// Gone with the message bus: only refused.
+    #[serde(skip_serializing)]
+    pub bus_payload_bytes: Option<crate::config::Gone>,
+    /// Gone with the message bus: only refused.
+    #[serde(skip_serializing)]
+    pub bus_messages_per_tick: Option<crate::config::Gone>,
     /// Most entities that one plugin has, over all worlds, the mobs of its spawn rules
     /// included; 1 to 1000000.
     pub entities: u32,
@@ -40,9 +43,9 @@ impl Default for LimitsFile {
             memory_mib: 64,
             job_deadline_ms: 10_000,
             traps_before_disable: 3,
-            max_copies: 256,
-            bus_payload_bytes: 64 * 1024,
-            bus_messages_per_tick: 1024,
+            max_copies: None,
+            bus_payload_bytes: None,
+            bus_messages_per_tick: None,
             entities: 1024,
         }
     }
@@ -55,18 +58,12 @@ pub struct PluginLimits {
     pub soft_deadline: Duration,
     /// A call over this traps.
     pub hard_deadline: Duration,
-    /// Memory for each plugin copy and each job, in MiB.
+    /// Memory for each plugin and each job, in MiB.
     pub memory_mib: u32,
     /// A job over this is stopped.
     pub job_deadline: Duration,
     /// Traps before the plugin is disabled.
     pub traps_before_disable: u32,
-    /// Most plugin copies in the instance.
-    pub max_copies: u32,
-    /// Largest bus payload, in bytes.
-    pub bus_payload_bytes: u32,
-    /// Most bus messages that one copy sends in one tick.
-    pub bus_messages_per_tick: u32,
     /// Most entities of one plugin.
     pub entities: u32,
 }
@@ -124,16 +121,16 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.entities == 0 || f.entities > MAX_ENTITIES {
         return Err(bad("plugin-limits.entities", "must be 1 to 1000000"));
     }
-    for (key, n) in [
-        ("plugin-limits.max-copies", f.max_copies),
-        ("plugin-limits.bus-payload-bytes", f.bus_payload_bytes),
+    for (key, set) in [
+        ("plugin-limits.max-copies", &f.max_copies),
+        ("plugin-limits.bus-payload-bytes", &f.bus_payload_bytes),
         (
             "plugin-limits.bus-messages-per-tick",
-            f.bus_messages_per_tick,
+            &f.bus_messages_per_tick,
         ),
     ] {
-        if n == 0 {
-            return Err(bad(key, "must be at least 1"));
+        if set.is_some() {
+            return Err(bad(key, crate::config::plugins::RUNS_ONCE));
         }
     }
     Ok(PluginLimits {
@@ -142,9 +139,6 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         memory_mib: f.memory_mib,
         job_deadline: Duration::from_millis(f.job_deadline_ms),
         traps_before_disable: f.traps_before_disable,
-        max_copies: f.max_copies,
-        bus_payload_bytes: f.bus_payload_bytes,
-        bus_messages_per_tick: f.bus_messages_per_tick,
         entities: f.entities,
     })
 }

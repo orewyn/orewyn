@@ -2,10 +2,10 @@
 
 use std::time::{Duration, Instant};
 
-use crate::plugin::PluginId;
+use crate::plugin::{Manifest, PluginId};
 
 use super::swap::{Parked, Staged};
-use super::{Change, ReloadPlan, ReloadRequest};
+use super::{Change, Code, ReloadPlan, ReloadRequest};
 use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
 
@@ -105,8 +105,7 @@ impl State {
         Ok(())
     }
 
-    /// Step 4: save the old copies and make the new ones, with their state restored.
-    // complexity: 28, from before the limit (#1446)
+    /// Step 4: save the old instances and make the new ones, with their state restored.
     fn stage(
         &mut self,
         changes: &[Change],
@@ -116,91 +115,97 @@ impl State {
     ) -> Result<(), String> {
         for change in changes {
             match change {
-                Change::Replace { manifest, code, .. } => {
-                    let mut first = true;
-                    for i in self.copies_of(&manifest.id) {
-                        let id = manifest.id.to_string();
-                        let (from, label) = self.describe(i);
-                        let saved = clock.step(format!("{id}: save"), || {
-                            self.slots.get_mut(i).map(|s| s.instance.save_state())
-                        });
-                        let entries = match saved {
-                            Some(Ok(e)) => e,
-                            Some(Err(e)) => {
-                                return Err(format!("{id}{label}: the save hook failed: {e}"));
-                            }
-                            None => None,
-                        };
-                        clock.check()?;
-                        let made = clock.step(format!("{id}: restore"), || {
-                            self.slots.get_mut(i).map(|s| {
-                                s.instance.prepare(code, &from, entries.unwrap_or_default())
-                            })
-                        });
-                        match made {
-                            Some(Ok(mut prepared)) => {
-                                let (columns, dropped) = if first {
-                                    first = false;
-                                    self.migrate_columns(i, manifest, &mut prepared, clock)
-                                        .map_err(|e| format!("{id}: {e}"))?
-                                } else {
-                                    (Vec::new(), Vec::new())
-                                };
-                                staged.push(Staged {
-                                    slot: i,
-                                    prepared,
-                                    columns,
-                                    dropped,
-                                });
-                            }
-                            Some(Err(e)) => return Err(format!("{id}{label}: {e}")),
-                            None => {}
-                        }
-                        clock.check()?;
-                    }
+                Change::Replace { manifest, code } => {
+                    self.stage_replace(manifest, code, staged, clock)?;
                 }
                 Change::Remove(id) => {
-                    for i in self.copies_of(id) {
-                        let (from, _) = self.describe(i);
+                    if let Some(i) = self.slot_of(id) {
+                        let from = self.version_of(i);
                         if let Some(s) = self.slots.get_mut(i)
                             && let Ok(Some(entries)) = s.instance.save_state()
                         {
-                            let world = s.world.clone().unwrap_or_default();
-                            let region = s.region.map_or(0, |r| r.0);
-                            parked.push((id.clone(), world, region, from, entries));
+                            parked.push((id.clone(), from, entries));
                         }
                     }
                 }
-                Change::Add { .. } => {}
-                Change::Rescope { id, slot, world } => {
-                    self.route_state(id, slot.is_some(), world.as_ref(), parked)?;
+                Change::Restart(new) => {
+                    let id = new.id();
+                    if let Some(i) = self.slot_of(id) {
+                        let from = self.version_of(i);
+                        match self.slots.get_mut(i).map(|s| s.instance.save_state()) {
+                            Some(Ok(Some(entries))) => parked.push((id.clone(), from, entries)),
+                            Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
+                            _ => {}
+                        }
+                    }
                 }
+                Change::Add(_) => {}
             }
         }
         Ok(())
     }
 
-    /// The slots of a plugin, copies of every world and region included.
-    pub(super) fn copies_of(&self, id: &PluginId) -> Vec<usize> {
-        (0..self.slots.len())
-            .filter(|i| self.slots.get(*i).is_some_and(|s| s.id() == id))
-            .collect()
+    /// Saves the old instance of a replaced plugin and restores its state into the new one.
+    fn stage_replace(
+        &mut self,
+        manifest: &Manifest,
+        code: &Code,
+        staged: &mut Vec<Staged>,
+        clock: &mut Clock,
+    ) -> Result<(), String> {
+        let Some(i) = self.slot_of(&manifest.id) else {
+            return Ok(());
+        };
+        let id = manifest.id.to_string();
+        let from = self.version_of(i);
+        let saved = clock.step(format!("{id}: save"), || {
+            self.slots.get_mut(i).map(|s| s.instance.save_state())
+        });
+        let entries = match saved {
+            Some(Ok(e)) => e,
+            Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
+            None => None,
+        };
+        clock.check()?;
+        let made = clock.step(format!("{id}: restore"), || {
+            self.slots
+                .get_mut(i)
+                .map(|s| s.instance.prepare(code, &from, entries.unwrap_or_default()))
+        });
+        match made {
+            Some(Ok(mut prepared)) => {
+                let (columns, dropped) = self
+                    .migrate_columns(i, manifest, &mut prepared, clock)
+                    .map_err(|e| format!("{id}: {e}"))?;
+                staged.push(Staged {
+                    slot: i,
+                    prepared,
+                    columns,
+                    dropped,
+                });
+            }
+            Some(Err(e)) => return Err(format!("{id}: {e}")),
+            None => {}
+        }
+        clock.check()?;
+        Ok(())
     }
 
-    /// The version of the plugin in a slot, and a label for messages.
-    pub(super) fn describe(&self, i: usize) -> (String, String) {
-        self.slots.get(i).map_or_else(Default::default, |s| {
-            let label = s.world.as_deref().map_or_else(String::new, |w| {
-                s.region
-                    .map_or_else(|| format!(" in {w}"), |r| format!(" in {w}, region {r}"))
-            });
-            (s.manifest.version.to_string(), label)
-        })
+    /// The slot of a plugin.
+    fn slot_of(&self, id: &PluginId) -> Option<usize> {
+        self.slots.iter().position(|s| s.id() == id)
+    }
+
+    /// The version of the plugin in a slot.
+    fn version_of(&self, i: usize) -> String {
+        self.slots
+            .get(i)
+            .map_or_else(String::new, |s| s.manifest.version.to_string())
     }
 }
 
 impl State {
-    /// Saves every copy that has a save hook, every `save-interval-ticks` ticks.
+    /// Saves every plugin that has a save hook, every `save-interval-ticks` ticks.
     pub(crate) fn periodic_saves(&mut self) {
         let every = self.cfg.save_interval;
         if every == 0 || !self.tick.is_multiple_of(every) {

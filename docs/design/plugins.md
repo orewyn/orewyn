@@ -2,7 +2,7 @@
 
 ## What exists in 0.0.2
 
-Milestone 0.0.2 builds the plugin host at instance scope. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
+Milestone 0.0.2 builds the plugin host. It works for one event, the server list ping, and for the data access of [data-model](data-model.md). Guide: [plugins](../guides/plugins.md).
 
 - `orewyn::plugin::host` runs WebAssembly components in Wasmtime 52 ([ADR 0287](../adr/0287-one-copy-of-the-heavy-dependencies.md)): a pooling allocator, an epoch clock of 1 ms that moves only while a plugin call runs ([ADR 0160](../adr/0160-ticks-cost-what-changed.md), [ADR i0343](../adr/i0343-the-epoch-clock-dozes-between-calls.md)), NaN canonicalisation off ([ADR i1570](../adr/i1570-nan-bits-are-the-processors.md)), relaxed SIMD off, a 256 KiB stack, and one store with a memory limit for each plugin copy.
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
@@ -12,19 +12,14 @@ Milestone 0.0.2 builds the plugin host at instance scope. It works for one event
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
-- Not yet (as of 0.0.2): hot reload, region scope, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
+- Not yet (as of 0.0.2): hot reload, the full event pipeline ([ADR 0030](../adr/0030-status-event-path.md)), SDKs, a plugin repository.
 
 ## What exists in 0.0.3
 
-Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
+Milestone 0.0.3 adds worlds; a plugin runs once for all of them ([ADR i1582](../adr/i1582-each-plugin-runs-once.md)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
 
-- The `scope` setting. `scope = "world"` in a plugin's config table runs one copy of the plugin in each world where it is enabled. The manifest must declare it in `scaling.safe`; region-safe includes world-safe. `scope = "region"` is refused until 0.0.6. A scope that is not allowed stops the start, with a message that names the plugin and the reason.
-- The `worlds` setting. A list of world IDs, where an entry can end with `*`. It applies at every scope. A foundation with no list runs in all worlds, an extension with none in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). A child ID inherits `scope` and `worlds` from its parent, and its own setting wins.
-- Each copy gets its scope context at `start`, its own memory, deadlines and trap recovery, the events of its world, and the query rows of its world ([ADR 0034](../adr/0034-worlds-as-store-partitions.md), [ADR 0041](../adr/0041-world-plugin-abi.md)). Copies run one after another, in plugin-ID order and then world-ID order.
-- A call to a world-scope provider goes to the copy of the world of the call's first handle ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)). A world-scope plugin cannot subscribe to the status ping, which has no world. A world generator is the exception to the routing: a world asks it before it has any copy, so a world-scope or region-scope plugin answers `orewyn:world-gen/api` from a copy of its own at instance scope ([ADR 0351](../adr/0351-a-generator-at-world-scope-has-its-own-copy.md)).
-- Copies of one plugin talk through the message bus ([ADR 0038](../adr/0038-the-message-bus-order.md)). Traps count across all copies ([ADR 0039](../adr/0039-trap-counting-across-copies.md)).
-- The scope comparison test runs a scenario at instance and at world scope ([ADR 0040](../adr/0040-the-scope-comparison-test.md)).
-- New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage`, `host:players/message` and `host:bus/send`, each with a permission of the same name.
+- The `worlds` setting. A list of world IDs, where an entry can end with `*`. A foundation with no list runs in all worlds, an extension with none in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). A child ID inherits `worlds` from its parent, and its own setting wins.
+- New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage` and `host:players/message`, each with a permission of the same name.
 - 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml`, its files and their nested values ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR i0527](../adr/i0527-nested-settings-and-changes.md)).
 - 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
 - 0.2.0 checks each move after the plugins' decisions in worlds with physics ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)): a plugin sees every move in its decide handler, a move that the instance refuses reaches no react handler, and it sets the client back as a cancelled one does. No plugin can make the instance accept a refused move. It adds `send-payload` to `host:clients/manage`, at most 32767 bytes ([ADR 0202](../adr/0202-custom-payload-limit.md)).
@@ -118,9 +113,6 @@ roles   = ["game"]
 [provides]
 "acme:shop/api" = "1.4"
 
-[scaling]
-safe = ["world"]
-
 [permissions]
 network          = false
 cluster-services = ["acme:bank/api"]
@@ -179,8 +171,8 @@ interface api {
 ```
 
 - Each function returns a result. If the provider fails, the caller gets an error. The instance continues.
-- At instance scope, arguments use typed handles, not raw IDs. The host checks that each handle is valid.
-- Instance-scope calls are synchronous. Cluster-scope calls resolve at the next tick by default. A call marked immediate does not wait for the tick: on one instance, it runs when the callee copy is free; across instances, it is sent at once and its result returns as an event. Replay records the results of immediate calls, because their timing is not deterministic.
+- Arguments use typed handles, not raw IDs. The host checks that each handle is valid.
+- Calls within an instance are synchronous. Cluster-scope calls resolve at the next tick by default. A call marked immediate does not wait for the tick: on one instance, it runs when the callee copy is free; across instances, it is sent at once and its result returns as an event. Replay records the results of immediate calls, because their timing is not deterministic.
 - The provider of a cluster-scope contract runs once for the cluster, on the service instance. A game plugin lists the contract in `permissions.cluster-services` and calls it through `host:cluster/services`; the answer arrives in a later tick. The arguments are plain values, not handles, and a call without a link fails ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
 - A plugin handles one call at a time. A call cannot enter a plugin that is in a call. Use events for callbacks.
 - A plugin can call only the contracts in its manifest.
@@ -207,7 +199,7 @@ interface api {
 Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-reload-trigger-and-reload-sets.md) to [0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)). The host holds state and plugins hold code. A reload occurs between ticks.
 
 1. A watcher thread polls the plugin folder and the config file every `poll-ms` and closes a reload set after `debounce-ms` without a new change.
-2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, scopes, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
+2. The watcher reads the new manifests and checks the whole set against the plugins that run: the dependency graph, contract versions, permissions, event fields, conflicts, component versions and migrations. A failure refuses the whole set, logs why and changes nothing. The same files are not tried again until one changes.
 3. The watcher compiles the new packages through the compilation cache and links them.
 4. At the start of the next tick the kernel saves each old copy (`orewyn:lifecycle/state.save`), migrates components on copies of the columns, and restores the state into each new copy (`restore`). A copy that did not start, a hook that traps, errors or hits the hard deadline, a state over `state-max-mib`, or a total over `budget-ms` rolls everything back: the old copies and the old components stay live.
 5. On success the new copies, manifests and columns go live together. The next tick uses the new code.
@@ -216,12 +208,12 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 - Every `save-interval-ticks` ticks the kernel saves each copy that has a save hook. A copy that traps restarts from its last save instead of empty ([ADR 0079](../adr/0079-periodic-saves-for-trap-recovery.md)).
 - Components carry over with no plugin code.
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
-- A scope or worlds change is a reload of that plugin. Each saved entry goes to the copy that owns its key; an instance-key entry cannot go to a world copy and refuses the set ([ADR 0078](../adr/0078-routing-state-on-a-scope-change.md)). Changes to or from region scope are not supported yet.
+- A change of `worlds` is a reload of that plugin.
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
 - Native foundations update only with a restart; a toggle of one applies at the next start and the log says so.
 - A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
 - One serialisation system does three tasks: save, shard migration and hot reload. 0.0.7 builds it for save and hot reload.
-- Known limits: the pause grows with the size of the state (see [performance](performance.md)); region-scope plugins cannot be added or rescoped while running; a plugin that the traps disabled is not turned on again by a reload of the same code.
+- Known limits: the pause grows with the size of the state (see [performance](performance.md)); a plugin that the traps disabled is not turned on again by a reload of the same code.
 
 ## Contract code generator
 

@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: false,
     engine: true,
-    functions: &[("can-stand", true)],
+    functions: &["can-stand"],
 };
 
 /// The contract `test:engine-collision/api`.

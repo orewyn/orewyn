@@ -29,7 +29,7 @@ pub use kinds::{ENGINE_CONTRACTS, Kinds};
 
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
-    Query, Scaling, parse_version_loose,
+    Query, parse_version_loose,
 };
 pub use role::Role;
 pub use subscription::EventSub;
@@ -59,8 +59,9 @@ struct Raw {
     optional: BTreeMap<String, String>,
     #[serde(default)]
     provides: BTreeMap<String, String>,
+    /// Gone: only refused, with a message that says why.
     #[serde(default)]
-    scaling: Scaling,
+    scaling: Option<toml::Value>,
     #[serde(default)]
     permissions: Permissions,
     #[serde(default)]
@@ -110,8 +111,6 @@ pub struct Manifest {
     pub optional: BTreeMap<String, VersionReq>,
     /// Contracts it implements, with their versions.
     pub provides: BTreeMap<String, Version>,
-    /// Scopes.
-    pub scaling: Scaling,
     /// Permissions it asks for.
     pub permissions: Permissions,
     /// Where it asks for its database tables.
@@ -162,6 +161,7 @@ impl Manifest {
     fn from_raw(raw: Raw) -> Result<Self, ManifestError> {
         let id: PluginId = raw.id.parse()?;
         let plugin = id.to_string();
+        check::no_scaling(raw.scaling.as_ref(), &plugin)?;
         let bad = |key: &str, value: &str, e: &semver::Error| ManifestError::BadVersion {
             plugin: plugin.clone(),
             key: key.to_owned(),
@@ -215,7 +215,6 @@ impl Manifest {
             requires: reqs(raw.requires, "requires")?,
             optional: reqs(raw.optional, "optional")?,
             provides,
-            scaling: raw.scaling,
             permissions: raw.permissions,
             database: raw.database,
             limits: raw.limits,

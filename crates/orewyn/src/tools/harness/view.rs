@@ -2,7 +2,7 @@
 
 use crate::tools::harness::observe::{Observation, ObservationLog};
 
-/// What a test asserts on: the observation log of the run at instance scope.
+/// What a test asserts on: the observation log of the run.
 pub struct View {
     pub(crate) log: ObservationLog,
 }

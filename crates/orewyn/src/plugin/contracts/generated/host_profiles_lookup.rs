@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("by-name", false), ("by-uuid", false)],
+    functions: &["by-name", "by-uuid"],
 };
 
 /// The contract `host:profiles/lookup`.

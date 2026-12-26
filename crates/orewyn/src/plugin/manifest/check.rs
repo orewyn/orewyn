@@ -17,7 +17,6 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         plugin: plugin.clone(),
         reason,
     };
-    scaling(m, &plugin)?;
     if m.database != DatabaseRequest::default()
         && !m.permissions.request.contains("host:database/use")
     {
@@ -65,20 +64,6 @@ fn limits(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
         return Err(invalid(format!(
             "[limits] memory-mib must be 1 to {MAX_MEMORY_MIB}"
         )));
-    }
-    Ok(())
-}
-
-fn scaling(m: &Manifest, plugin: &str) -> Result<(), ManifestError> {
-    for scope in &m.scaling.safe {
-        if !matches!(scope.as_str(), "instance" | "world" | "region") {
-            return Err(ManifestError::Unsupported {
-                plugin: plugin.to_owned(),
-                reason: format!(
-                    "unknown scaling scope `{scope}`; use `instance`, `world` or `region`"
-                ),
-            });
-        }
     }
     Ok(())
 }
@@ -219,4 +204,17 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
         }
     }
     Ok(())
+}
+
+/// Refuses the `[scaling]` table, which is gone.
+pub(super) fn no_scaling(scaling: Option<&toml::Value>, plugin: &str) -> Result<(), ManifestError> {
+    if scaling.is_none() {
+        return Ok(());
+    }
+    Err(ManifestError::Unsupported {
+        plugin: plugin.to_owned(),
+        reason:
+            "`[scaling] safe` is gone: the plugin now runs once, so delete the `[scaling]` table"
+                .to_owned(),
+    })
 }

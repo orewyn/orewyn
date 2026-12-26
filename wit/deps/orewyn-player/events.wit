@@ -334,6 +334,12 @@ interface events {
     decimal(f64),
     /// A time, in ticks.
     duration(u32),
+    /// Yaw and pitch, with `~` already counted from the source.
+    rotation(tuple<f32, f32>),
+    /// Two coordinates, `x z`, with `~` already counted.
+    pair(tuple<f64, f64>),
+    /// The two ends of a range, at least one.
+    range(tuple<option<f64>, option<f64>>),
     /// The entities that a name, a UUID or a selector means, at least one.
     entities(list<command-entity>),
     /// One player who may be offline.
@@ -375,12 +381,41 @@ interface events {
     typed: string,
   }
 
+  /// Who hears what a command says.
+  enum command-heard {
+    /// Everything.
+    all,
+    /// Not why it failed: `execute` runs the command for one of several.
+    no-failures,
+    /// Nothing: a function or a sign runs it.
+    nothing,
+  }
+
+  /// Who runs a command, as whom and where, as `execute` changes them.
+  record command-source {
+    /// The player who sent the line; none for standard input, RCON and the functions
+    /// that run by themselves.
+    sender: option<player-handle>,
+    /// What `@s` means: an entity or a player, or nothing.
+    executor: option<command-entity>,
+    /// The ID of the world.
+    %world: string,
+    /// The point that `~` counts from, at the feet.
+    position: tuple<f64, f64, f64>,
+    /// Yaw and pitch.
+    rotation: tuple<f32, f32>,
+    /// The operator level, 0 to 4.
+    level: u8,
+    heard: command-heard,
+  }
+
   /// A line that matched a command of a plugin.
   record command-call {
     /// The declaration, as the plugin wrote it, such as `warp <place:a|b>`.
     pattern: string,
     /// One value for each argument of the declaration, in its order.
     args: list<command-value>,
+    source: command-source,
   }
 
   /// A command that a player typed.
@@ -494,6 +529,10 @@ interface events {
     uuid-high: u64,
     uuid-low: u64,
     position: position,
+    /// The width and height of its hit box, in blocks; both 0 for one that has
+    /// none, such as a display.
+    width: f64,
+    height: f64,
   }
 
   /// What a player hits or uses.
@@ -925,9 +964,10 @@ interface events {
   }
 
   /// The body of every client event.
-  /// `orewyn:player/command` from standard input or RCON: no player typed it.
+  /// `orewyn:player/command` that no player's line raised: from standard input or
+  /// RCON, or run by a function or `execute`, which waits for its result.
   record console-command {
-    /// What `host:display/write` `answer-console` takes to answer it.
+    /// What `host:display/write` `answer-console` and `command-result` take.
     console: u32,
     command: command-event,
   }

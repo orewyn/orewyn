@@ -20,10 +20,8 @@ pub struct ContractInfo {
     pub exclusive: bool,
     /// Marked `orewyn:contract engine`: the core defines it and a foundation implements it.
     pub engine: bool,
-    /// Each function with whether it is routable: a parameter is a host
-    /// handle that belongs to a world, so a call can go to the copy of that
-    /// world. The generator marks it from the WIT.
-    pub functions: &'static [(&'static str, bool)],
+    /// The functions of the contract.
+    pub functions: &'static [&'static str],
 }
 
 /// One registered provider.

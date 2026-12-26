@@ -53,7 +53,7 @@ struct StanceRow {
 
 /// Asks for a change of a player's client.
 pub(super) fn ask(call: &Call<'_>, player: Id, op: ClientOp) -> Result<(), ContractError> {
-    let (worlds, by) = call.at([player])?;
+    let (worlds, by) = call.by();
     worlds.client_op(&by, handle(player), op).map_err(failed)
 }
 
@@ -73,7 +73,7 @@ fn count(import: Import<'_, '_>, of: fn(u32) -> Vital) -> wasmtime::Result<()> {
 pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "vitals" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let v = &row.vitals;
@@ -91,7 +91,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "attribute" => import.answer(|call, (p, name): (Id, String)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             let a = attribute(&name)?;
             worlds
                 .with_client(handle(p), |row| {
@@ -121,7 +121,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
 pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "abilities" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let a = row.abilities;
@@ -137,7 +137,7 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "stance" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     let s = row.stance;
@@ -185,6 +185,6 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, p, ClientOp::Abilities(abilities))
             },
         ),
-        _ => return None,
+        _ => return rest::players(import),
     })
 }

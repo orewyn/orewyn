@@ -28,8 +28,6 @@ fn a_section_is_answered_again_only_when_it_changed() {
         "w".to_owned(),
         WorldLimits {
             max_worlds: 1,
-            bus_payload: 0,
-            bus_per_tick: 0,
             entities: 0,
         },
     );

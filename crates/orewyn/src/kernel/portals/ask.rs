@@ -80,20 +80,16 @@ impl State {
     pub(crate) fn portal_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.portals.asked)
             .into_iter()
-            .map(|a| {
-                let [x, _, z] = a.block;
-                New {
-                    event: PORTAL.to_owned(),
-                    region: self.parts.region_at(&a.world, x, z),
-                    body: Body::Portal(PortalTravel {
-                        player: self.handles.ensure(a.player),
-                        portal: a.portal,
-                        block: a.block,
-                        to: a.to,
-                    }),
-                    world: a.world,
-                    reply: None,
-                }
+            .map(|a| New {
+                event: PORTAL.to_owned(),
+                body: Body::Portal(PortalTravel {
+                    player: self.handles.ensure(a.player),
+                    portal: a.portal,
+                    block: a.block,
+                    to: a.to,
+                }),
+                world: a.world,
+                reply: None,
             })
             .collect()
     }

@@ -6,13 +6,17 @@
 
 mod execute;
 mod fits;
+mod kind;
 mod matching;
 mod parse;
 mod suggest;
 mod tree;
 
 pub use execute::{Chain, Op, Step, parse_chain};
-pub use fits::ticks;
+#[cfg(feature = "instance")]
+pub(crate) use fits::{bounds_of, is_snbt};
+pub use fits::{selector_at, ticks};
+pub use kind::{ArgKind, REGISTRIES};
 pub use matching::{Invocation, Mismatch, matches};
 pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};
 pub use suggest::{Completing, Suggestions, completing, suggest};
@@ -81,68 +85,6 @@ pub const RESERVED: [&str; 59] = [
     "whitelist",
     "worldborder",
 ];
-
-/// What an argument accepts.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub enum ArgKind {
-    /// One word.
-    Word,
-    /// The rest of the line.
-    Text,
-    /// A whole number in a range.
-    Int {
-        /// The least value.
-        min: i32,
-        /// The greatest value.
-        max: i32,
-    },
-    /// `true` or `false`.
-    Bool,
-    /// One player: a name or a selector.
-    Player,
-    /// Players: a name or a selector.
-    Players,
-    /// One entity: a player's name, a UUID or a selector.
-    Entity,
-    /// Entities: a player's name, a UUID or a selector.
-    Entities,
-    /// Yaw and pitch, each a number or `~` with an offset.
-    Rotation,
-    /// Three coordinates, each a number or `~` with an offset.
-    Position,
-    /// One of these words.
-    Choice(Vec<String>),
-    /// The position of a block: three coordinates, whole numbers or `~` with an offset.
-    BlockPos,
-    /// A block state, such as `oak_stairs[facing=east]`.
-    Block,
-    /// A block or a block tag, with the properties that must match.
-    BlockPredicate,
-    /// A structure or a structure tag.
-    Structure,
-    /// A biome or a biome tag.
-    Biome,
-    /// A point of interest type or a tag of them.
-    Poi,
-    /// A number with a fraction in a range.
-    Decimal {
-        /// The least value.
-        min: f64,
-        /// The greatest value.
-        max: f64,
-    },
-    /// A time such as `90`, `4.5s` or `2d`, read as ticks.
-    Duration,
-    /// The ID of an item, such as `minecraft:stone`.
-    Item,
-    /// The ID of a world.
-    World,
-    /// One player by name, who may be offline.
-    OfflinePlayer,
-}
-
-// The bounds of a decimal are finite, never `NaN`.
-impl Eq for ArgKind {}
 
 /// One step of a syntax.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

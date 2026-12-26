@@ -207,15 +207,11 @@ impl State {
         let flows = diff::flows(&last, &now, &self.inventories.flow, &self.inventories.data);
         let events = flows
             .into_iter()
-            .map(|flow| {
-                let region = self.region_at_point(&flow.world, flow.at);
-                New {
-                    event: ITEM_FLOW.to_owned(),
-                    region,
-                    body: Body::Custom(flow.payload()),
-                    world: flow.world,
-                    reply: None,
-                }
+            .map(|flow| New {
+                event: ITEM_FLOW.to_owned(),
+                body: Body::Custom(flow.payload()),
+                world: flow.world,
+                reply: None,
             })
             .collect();
         self.inventories.flow = ItemFlow {

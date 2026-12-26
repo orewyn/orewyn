@@ -1,6 +1,5 @@
 //! What plugins can ask of worlds: the shared directory of worlds and
-//! players, the queue of changes that the kernel applies once a tick, and
-//! the message bus
+//! players and the queue of changes that the kernel applies once a tick
 //! ([ADR 0034](../../../docs/adr/0034-worlds-as-store-partitions.md)).
 
 use std::collections::BTreeMap;
@@ -32,24 +31,19 @@ pub struct WorldRow {
 struct Directory {
     worlds: BTreeMap<String, WorldRow>,
     player_world: BTreeMap<EntityId, String>,
-    /// The region of each player, as of the start of this tick.
-    player_region: BTreeMap<EntityId, (String, u64)>,
     /// What plugins can read about each player's client.
     player_client: BTreeMap<EntityId, ClientRow>,
 }
 
 #[derive(Debug, Default)]
 struct Queue {
-    ops: Vec<((String, String, u64, u64), Op)>,
-    op_seq: BTreeMap<(String, String, u64), u64>,
+    ops: Vec<((String, u64), Op)>,
+    op_seq: BTreeMap<String, u64>,
     /// Worlds that this tick creates, and whether each is a copy of a template.
     pending: BTreeMap<String, bool>,
     /// The saved worlds that this tick makes.
     saving: std::collections::BTreeSet<String>,
-    bus: Vec<Sent>,
-    seq: BTreeMap<(String, String, u64), u64>,
-    this_tick: BTreeMap<(String, String, u64), u32>,
-    tickets: BTreeMap<(String, String, u64), u64>,
+    tickets: BTreeMap<String, u64>,
     /// The jobs of each plugin that have no answer yet.
     jobs: BTreeMap<(String, Job), u32>,
     /// The HTTP requests that wait for a response, by number, with their plugin.
@@ -61,8 +55,8 @@ struct Queue {
     /// The entities that each plugin has or asked for.
     entities: owned::Owned,
     data: plugin_data::Waiting,
-    /// The sound calls of this tick: by plugin copy and player.
-    sounds: BTreeMap<(String, String, u64, EntityId), u32>,
+    /// The sound calls of this tick: by plugin and player.
+    sounds: BTreeMap<(String, EntityId), u32>,
 }
 
 /// The worlds, shared between the kernel thread and the plugin host.
@@ -216,15 +210,14 @@ pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
 pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
 pub use structures::Searchable;
-mod kernel_side;
-pub(crate) use kernel_side::sort_bus;
 mod hidden;
+mod kernel_side;
 mod requests;
 mod saved;
 mod storage;
 mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
-pub use sender::{Sender, Sent};
+pub use sender::Sender;
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub use tab::TabChange;
 mod world_settings;

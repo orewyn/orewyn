@@ -6,11 +6,6 @@ id = "test:harness-faults"
 version = "0.0.2"
 kind = "extension"
 
-# A wrong promise on purpose: the count lives in memory and there are no
-# merge or split hooks.
-[plugin.scaling]
-safe = ["region"]
-
 [plugin.permissions]
 request = ["host:players/read", "host:players/message"]
 

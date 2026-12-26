@@ -119,10 +119,6 @@ impl State {
             .filter_map(|(id, killer, kind)| {
                 let e = self.entities.all.get(&id)?;
                 let (world, entity) = (e.world.clone(), event_entity(e)?);
-                let [x, _, z] = e.position;
-                #[expect(clippy::cast_possible_truncation, reason = "a block position")]
-                let (x, z) = (x.floor() as i32, z.floor() as i32);
-                let region = self.parts.region_at(&world, x, z);
                 let data = self.player_settings.combat.as_ref();
                 let kind = data.and_then(|d| d.damage_type(kind));
                 let kind = kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
@@ -143,7 +139,6 @@ impl State {
                 Some(New {
                     event: MOB_DEATH.to_owned(),
                     world,
-                    region,
                     body: Body::MobDeath(call),
                     reply: None,
                 })

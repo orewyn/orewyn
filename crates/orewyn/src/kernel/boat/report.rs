@@ -51,7 +51,6 @@ fn event(
             generation: 0,
         },
         world: world.clone(),
-        region: None,
         other: String::new(),
         entity: Some(EventEntity {
             kind: id.strip_prefix("minecraft:").unwrap_or(id).to_owned(),

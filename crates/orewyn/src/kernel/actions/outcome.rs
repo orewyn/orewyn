@@ -39,7 +39,6 @@ impl State {
                 Some(New {
                     event: action.event()?.to_owned(),
                     world: self.members.get(&entity).cloned().unwrap_or_default(),
-                    region: self.parts.region_of(entity).map(|(_, k)| *k),
                     body: Body::Client(ClientEvent {
                         player: self.handles.ensure(entity),
                         seq,

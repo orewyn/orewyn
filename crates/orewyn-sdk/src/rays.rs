@@ -6,8 +6,6 @@
 //! one call with [`crate::Ctx::trace`]: a call takes at most [`MAX_RAYS`] rays, which cross
 //! at most [`MAX_RAY_BLOCKS`] blocks together.
 //!
-//! A copy at region scope can hit a player of another region, whose handle it cannot use.
-//!
 //! ```rust,ignore
 //! use orewyn::rays::{Ray, RayHit};
 //!

@@ -132,20 +132,6 @@ doc = false
 bench = false
 
 [[bin]]
-name = "scope_settings"
-path = "fuzz_targets/scope_settings.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "bus_payload"
-path = "fuzz_targets/bus_payload.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
 name = "sidecar"
 path = "fuzz_targets/sidecar.rs"
 test = false
@@ -190,13 +176,6 @@ bench = false
 [[bin]]
 name = "snbt"
 path = "fuzz_targets/snbt.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "restore_routing"
-path = "fuzz_targets/restore_routing.rs"
 test = false
 doc = false
 bench = false

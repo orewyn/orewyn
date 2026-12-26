@@ -154,9 +154,9 @@ async fn another_plugin_package_is_refused_by_name() {
             &[pings("test:fields/motd", &["motd"], &[], "")],
         ),
         (
-            "orewyn_test_unroutable",
+            "orewyn_test_worlds",
             &[manifest(
-                "test:unroutable",
+                "test:world-other",
                 "[permissions]\nrequest = [\"host:log/write\"]\n",
             )],
         ),
@@ -165,7 +165,7 @@ async fn another_plugin_package_is_refused_by_name() {
     match run(&config, &file, Vec::new(), false) {
         Err(ReplayRunError::Differs(lines)) => {
             let text = lines.join("\n");
-            assert!(text.contains("unroutable"), "{text}");
+            assert!(text.contains("orewyn_test_worlds"), "{text}");
         }
         other => panic!("expected a refusal naming the package, got {other:?}"),
     }

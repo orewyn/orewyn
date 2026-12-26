@@ -38,8 +38,6 @@ mod rays_vanilla;
 mod region_map;
 mod regions;
 mod replay;
-mod rescope;
-mod route;
 mod tracking;
 mod tracking_common;
 mod tracking_scale;

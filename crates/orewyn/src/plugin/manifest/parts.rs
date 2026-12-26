@@ -5,15 +5,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use semver::Version;
 use serde::Deserialize;
 
-/// The scopes a plugin is safe at. Only the instance scope runs in 0.0.2.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Scaling {
-    /// The scopes, such as `instance`, `world` and `region`.
-    #[serde(default)]
-    pub safe: Vec<String>,
-}
-
 /// The permissions a plugin asks for. The admin approves each one in the config.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]

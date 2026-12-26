@@ -2,8 +2,7 @@
 # (docs/adr/i0610-plugins-add-advancements.md).
 
 # The advancements are ready for additions. Raised in the first tick and after each reload. It
-# has no field: plugins react and add with `host:advancements/tree`. It has no world, so
-# instance-scope copies get it.
+# has no field: plugins react and add with `host:advancements/tree`.
 [event."orewyn:advancement/load"]
 world = false
 

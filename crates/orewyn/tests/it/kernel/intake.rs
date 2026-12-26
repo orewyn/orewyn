@@ -12,13 +12,8 @@ const TICK: Duration = Duration::from_secs(30);
 
 #[tokio::test]
 async fn a_chat_message_does_not_wait_for_the_next_tick() {
-    let (mut parts, link) = parts_full(
-        Vec::new(),
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let (mut parts, link) =
+        parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
     parts.config.tick = TICK;
     // Queued before the start, so the first tick takes the join in.
     let (uuid, mut seen) = join_rx(&link, "Ann");

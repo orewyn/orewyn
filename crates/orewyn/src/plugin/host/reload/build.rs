@@ -4,17 +4,14 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::kernel::CopyFactory;
 use crate::kernel::reload::{Change, ReloadPlan};
-use crate::plugin::{Manifest, PluginId, Scope};
+use crate::plugin::{Manifest, PluginId, WorldSelect};
 use wasmtime::component::Component;
 
 use super::checks::Candidate;
 use super::kinds::{Kind, hash_of, kinds, manifest_of, package_of, record_of};
 use super::live::Built;
 use super::{Context, Live};
-use crate::plugin::host::factory::{Started, WasmFactory};
-use crate::plugin::host::placement::Placement;
 use crate::plugin::host::start::{self, Env, Provider};
 use crate::plugin::host::{events, folders, load};
 
@@ -43,54 +40,28 @@ fn replace(
         .providers
         .get(id)
         .cloned()
-        .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?
-        .reloaded(&shared, manifest)
-        .map_err(|e| format!("{id}: {e}"))?;
-    let factory: Option<Box<dyn CopyFactory>> =
-        (provider.scope != Scope::Instance).then(|| -> Box<dyn CopyFactory> {
-            Box::new(WasmFactory {
-                shared: Arc::clone(&shared),
-                routes: Arc::clone(&provider.routes),
-                hooks: start::has_region_hooks(&ctx.engine, component),
-            })
-        });
+        .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?;
     let change = Change::Replace {
         manifest: manifest.clone(),
         code: shared,
-        factory,
     };
     Ok((change, provider))
 }
 
-/// A plugin that starts new: an added plugin, or one that changes scope.
+/// A plugin that starts new: an added plugin, or one whose worlds change.
 fn start_new(
-    live: &Live,
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    placement: Option<&Placement>,
-    rescope: bool,
+    select: Option<&WorldSelect>,
+    restart: bool,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
-    let was_region = live
-        .placements
-        .get(id)
-        .is_some_and(|p| p.scope == Scope::Region);
-    if placement.is_some_and(|p| p.scope == Scope::Region) || (rescope && was_region) {
-        return Err(format!(
-            "{id} runs at region scope; adding it or changing its scope while running is not supported yet"
-        ));
-    }
-    let w = start::wasm(env, component, manifest, placement).map_err(|e| format!("{id}: {e}"))?;
-    let (slot, world) = match w.started {
-        Started::Slot(s) => (Some(s), None),
-        Started::World(wp) => (None, Some(wp)),
-    };
-    let id = id.clone();
-    let change = if rescope {
-        Change::Rescope { id, slot, world }
+    let w = start::wasm(env, component, manifest, select).map_err(|e| format!("{id}: {e}"))?;
+    let change = if restart {
+        Change::Restart(w.slot)
     } else {
-        Change::Add { id, slot, world }
+        Change::Add(w.slot)
     };
     Ok((change, w.provider))
 }
@@ -117,7 +88,6 @@ fn compile_set(
         raised: &c.inputs.settings.raised,
         registry: &ctx.registry,
         worlds: &ctx.worlds,
-        max_rounds: ctx.max_rounds,
         state_max: ctx.settings.state_max_bytes,
         services: &ctx.services,
     };
@@ -134,7 +104,7 @@ fn compile_set(
                 removed.push(id.clone());
                 providers.remove(id);
             }
-            Kind::Replace | Kind::Add | Kind::Rescope => {
+            Kind::Replace | Kind::Add | Kind::Restart => {
                 let (Some(pkg), Some(manifest)) = (package_of(c, id), manifest_of(c, id)) else {
                     return Err(format!("{id} has no package"));
                 };
@@ -144,13 +114,12 @@ fn compile_set(
                 let Some(component) = compiled.get(&pkg.file) else {
                     continue;
                 };
-                let placement = c.placements.get(id);
-                if matches!(kind, Kind::Add | Kind::Rescope) {
-                    let rescope = matches!(kind, Kind::Rescope);
-                    let (change, provider) =
-                        start_new(live, &env, component, manifest, placement, rescope)?;
+                if matches!(kind, Kind::Add | Kind::Restart) {
+                    let restart = matches!(kind, Kind::Restart);
+                    let select = c.placements.get(id);
+                    let (change, provider) = start_new(&env, component, manifest, select, restart)?;
                     providers.insert(id.clone(), provider.clone());
-                    if rescope {
+                    if restart {
                         registers.push((manifest.clone(), provider));
                     } else {
                         added.push(id.clone());

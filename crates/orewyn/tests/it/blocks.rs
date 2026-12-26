@@ -90,7 +90,7 @@ async fn survival_digging_takes_the_break_time() {
 async fn a_plugin_cancels_a_dig_and_a_placement() {
     common::logs::capture();
     // `test:hands` cancels what happens at x > 50.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 50.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

@@ -2,15 +2,11 @@
 
 use wasmtime::{ResourceLimiter, StoreLimits};
 
-/// Who is calling the host: the plugin and the world of the copy.
+/// Who is calling the host.
 #[derive(Debug, Clone)]
 pub struct Caller {
     /// The plugin ID.
     pub plugin: String,
-    /// The world of the copy; `None` at instance scope.
-    pub world: Option<String>,
-    /// The region key of the copy; 0 below region scope.
-    pub region: u64,
     /// The row size of each component that the plugin's manifest defines.
     pub components: std::collections::BTreeMap<String, usize>,
 }
@@ -87,16 +83,8 @@ pub struct Ctx {
     /// functions not marked read-only, return an error
     /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).
     pub deciding: bool,
-    /// Calls to another scope that this call has made so far.
-    pub queued: u32,
-    /// Most calls to another scope in one call (`tick.max-call-rounds`).
-    pub max_rounds: u32,
     /// The spans that this call has open.
     pub spans: crate::plugin::host::telemetry::OpenSpans,
     /// The blocks of the world that a claim call is for, only while it runs.
     pub level: Option<Box<crate::kernel::Level>>,
-    /// The epoch counter of the engine.
-    pub ticks: std::sync::Arc<std::sync::atomic::AtomicU64>,
-    /// The epoch at which the current call passes its deadline.
-    pub deadline_at: u64,
 }

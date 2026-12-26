@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("list", false), ("size", false), ("read", false)],
+    functions: &["list", "size", "read"],
 };
 
 /// The contract `host:vanilla-data/files`.

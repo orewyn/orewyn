@@ -48,7 +48,6 @@ fn nearest(
         return Err(crate::plugin::host::host_api::bad("nearest"));
     };
     let caller = &data.caller;
-    crate::plugin::host::host_api::outside_region(worlds, caller, args)?;
     let from = position(from).map_err(ContractError::Failed)?;
     if structure.len() > MAX_NAME {
         return Err(ContractError::Failed(format!(

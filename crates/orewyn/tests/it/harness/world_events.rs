@@ -12,7 +12,6 @@ fn a_kept_chunk_and_a_loaded_world_are_heard_once_at_every_scope() {
         .generator("test:flat")
         .player("alice")
         .steps(40)
-        .at_every_declared_scope()
         .assert(|view| {
             assert_eq!(
                 view.messages("alice"),

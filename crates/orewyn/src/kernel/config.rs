@@ -13,8 +13,6 @@ pub struct KernelConfig {
     pub status_batch: usize,
     /// Traps before a plugin is disabled.
     pub traps_before_disable: u32,
-    /// Most plugin copies at world scope, over all worlds.
-    pub max_copies: usize,
     /// Sections under which regions merge.
     pub merge_buffer: u32,
     /// Ticks that a gap lasts before its region splits.
@@ -27,8 +25,6 @@ pub struct KernelConfig {
     pub workers: usize,
     /// Threads beside the ticks that generate and light chunks; 0 is as many as the workers.
     pub generation_threads: usize,
-    /// Most rounds of queued contract calls in one tick.
-    pub max_call_rounds: u32,
     /// Time for step 4 of a reload; `None` for no limit, as in a replay.
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
@@ -43,14 +39,12 @@ impl Default for KernelConfig {
             tick: Duration::from_millis(50),
             status_batch: 256,
             traps_before_disable: 3,
-            max_copies: 256,
             merge_buffer: 1,
             split_delay: 600,
             simulation_distance: 2,
             random_tick_speed: 3,
             workers: 1,
             generation_threads: 0,
-            max_call_rounds: 8,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
             parts: Parts::default(),

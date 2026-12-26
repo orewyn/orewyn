@@ -74,7 +74,7 @@ async fn outcome(order: [&'static str; 2]) -> (String, Vec<String>) {
         .iter()
         .map(|id| contender(id, if *id == "t:a" { "from a" } else { "from b" }))
         .collect();
-    let run = start_full(slots, Vec::new(), WorldSet::default(), 3, settings);
+    let run = start_full(slots, WorldSet::default(), 3, settings);
     let motd = ping(&run.link).await.motd.unwrap().to_plain();
     let mut lines: Vec<String> = run
         .kernel

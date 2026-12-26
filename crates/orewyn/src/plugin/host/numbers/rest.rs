@@ -48,7 +48,7 @@ fn block(x: i32, y: i32, z: i32) -> Result<Pos, ContractError> {
 pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "respawn-point" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     row.respawn.as_ref().map(|point| {
@@ -66,7 +66,7 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "bed" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| {
                     row.stance.sleeping.map(|[x, y, z]| (x, y, z))
@@ -83,7 +83,7 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                     return Err(failed("a yaw is a finite number"));
                 }
                 let pos = block(x, y, z)?;
-                let (worlds, _) = call.at([p, w])?;
+                let (worlds, _) = call.by();
                 let (dimension, _) = worlds
                     .row_of(handle(w))
                     .ok_or_else(|| failed("not a live world handle"))?;
@@ -107,11 +107,11 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
 pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "dimension" => import.answer(|call, (w,): (Id,)| {
-            let (worlds, _) = call.at([w])?;
+            let (worlds, _) = call.by();
             Ok(worlds.clock_of(handle(w)).map_err(failed)?.dimension)
         }),
         "clock" => import.answer(|call, (w,): (Id,)| {
-            let (worlds, _) = call.at([w])?;
+            let (worlds, _) = call.by();
             let clock = worlds.clock_of(handle(w)).map_err(failed)?;
             Ok(ClockRow {
                 rate: clock.rate,

@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("old", true), ("keep-heights", true)],
+    functions: &["old", "keep-heights"],
 };
 
 /// The contract `host:old-chunks/read`.

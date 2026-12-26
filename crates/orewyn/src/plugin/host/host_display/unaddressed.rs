@@ -22,6 +22,10 @@ pub(crate) fn unaddressed(
             .console_answer(by, *console, text(worlds, bytes)?.to_plain())
             .map(|()| Value::Unit)
             .map_err(failed),
+        ("command-result", [Value::U32(console), Value::S32(value)]) => worlds
+            .command_result(by, *console, *value)
+            .map(|()| Value::Unit)
+            .map_err(failed),
         _ => crate::plugin::host::host_links::call(worlds, by, function, args),
     }
 }

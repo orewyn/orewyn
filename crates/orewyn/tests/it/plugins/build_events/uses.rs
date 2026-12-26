@@ -12,9 +12,6 @@ use common::inventory::{Player, some};
 use common::plugins;
 use common::worlds::join;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 const FLOOR: [i32; 3] = [2, 62, 0];
 const ON_FLOOR: [i32; 3] = [2, 63, 0];
 const SOGGY: &str = "oak_slab[waterlogged=true]";
@@ -50,8 +47,8 @@ const USES: [(&str, &str, &str, &str, &str); 7] = [
     ("tnt", "flint_and_steel", "air", "flint_and_steel", "ignite"),
 ];
 
-async fn ann_with(id: &str, scope: &str) -> (Instance, Player, plugins::Dir) {
-    let dir = only(id, scope);
+async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
+    let dir = only(id);
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -95,36 +92,32 @@ async fn use_it(
 
 #[tokio::test]
 async fn a_cancelled_use_keeps_the_blocks_and_the_item() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:build-stop", scope).await;
-        for (sequence, (there, name, ..)) in (1..).zip(USES) {
-            use_it(&instance, &mut ann, there, name, sequence).await;
-            let seen = ann.client.block_at(2, 63, 0);
-            assert_eq!(seen, state_of(there), "{scope} {name}");
-            assert_eq!(ann.own.at(36), some(name, 1), "{scope} {name}");
-        }
-        instance.shutdown().await;
+    let (instance, mut ann, _dir) = ann_with("test:build-stop").await;
+    for (sequence, (there, name, ..)) in (1..).zip(USES) {
+        use_it(&instance, &mut ann, there, name, sequence).await;
+        let seen = ann.client.block_at(2, 63, 0);
+        assert_eq!(seen, state_of(there), "{name}");
+        assert_eq!(ann.own.at(36), some(name, 1), "{name}");
     }
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_hears_each_use_and_lets_it_happen() {
-    for scope in SCOPES {
-        let (instance, mut ann, _dir) = ann_with("test:build-see", scope).await;
-        for (sequence, (there, name, leaves, left, heard)) in (1..).zip(USES) {
-            let told = use_it(&instance, &mut ann, there, name, sequence).await;
-            let expected = format!("{heard} minecraft:{name} 1");
-            assert_eq!(told, [expected], "{scope} {name}");
-            let seen = ann.client.block_at(2, 63, 0);
-            // A fire may have aged by now.
-            let aged = |age| seen == state_of(&format!("fire[age={age}]"));
-            let left_behind = seen == state_of(leaves) || (leaves == "fire" && (1..16).any(aged));
-            assert!(left_behind, "{scope} {name}: {seen:?}");
-            let kept = (!left.is_empty()).then(|| some(left, 1)).flatten();
-            // Flint and steel is worn by the use.
-            let held = ann.own.at(36).map(|s| (s.item, s.count));
-            assert_eq!(held, kept.map(|s| (s.item, s.count)), "{scope} {name}");
-        }
-        instance.shutdown().await;
+    let (instance, mut ann, _dir) = ann_with("test:build-see").await;
+    for (sequence, (there, name, leaves, left, heard)) in (1..).zip(USES) {
+        let told = use_it(&instance, &mut ann, there, name, sequence).await;
+        let expected = format!("{heard} minecraft:{name} 1");
+        assert_eq!(told, [expected], "{name}");
+        let seen = ann.client.block_at(2, 63, 0);
+        // A fire may have aged by now.
+        let aged = |age| seen == state_of(&format!("fire[age={age}]"));
+        let left_behind = seen == state_of(leaves) || (leaves == "fire" && (1..16).any(aged));
+        assert!(left_behind, "{name}: {seen:?}");
+        let kept = (!left.is_empty()).then(|| some(left, 1)).flatten();
+        // Flint and steel is worn by the use.
+        let held = ann.own.at(36).map(|s| (s.item, s.count));
+        assert_eq!(held, kept.map(|s| (s.item, s.count)), "{name}");
     }
+    instance.shutdown().await;
 }

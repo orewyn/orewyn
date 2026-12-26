@@ -170,8 +170,9 @@ impl State {
             frame.next += 1;
             let mut source = frame.source.clone();
             source.heard = Heard::Nothing;
+            source.nested = true;
             runner.returned = false;
-            if runner.take(1) && self.parse_inner(&source, &line).is_ok() {
+            if runner.take(1) && self.parse_command(&source, &line).is_ok() {
                 // Why it did not run is told to nobody.
                 let _ = self.run_part(&source, &line);
                 // Nothing in a function waits for a name, or the line of who called it

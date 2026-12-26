@@ -81,7 +81,6 @@ impl State {
         std::mem::take(&mut self.rest.asked)
             .into_iter()
             .map(|a| {
-                let [x, _, z] = a.block;
                 let event = match a.act {
                     RestAct::Sleep => SLEEP,
                     RestAct::Wake(_) => WAKE,
@@ -89,7 +88,6 @@ impl State {
                 };
                 New {
                     event: event.to_owned(),
-                    region: self.parts.region_at(&a.world, x, z),
                     body: Body::Rest(RestCall {
                         player: self.handles.ensure(a.player),
                         block: a.block,

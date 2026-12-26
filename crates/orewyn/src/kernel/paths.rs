@@ -1,6 +1,6 @@
 //! The path searches of `host:paths`: after the writes of a tick are published, the
 //! waiting queries of each world run as pool jobs under a limit of visited nodes, and
-//! the answers go to the copies that asked, which get them in the next tick
+//! the answers go to the plugins that asked, which get them in the next tick
 //! ([ADR i0204](../../../../docs/adr/i0204-plugins-ask-for-paths.md)).
 
 use std::collections::BTreeMap;
@@ -23,8 +23,6 @@ const CACHED: usize = 4_096;
 #[derive(Debug)]
 struct Owner {
     plugin: String,
-    from: String,
-    region: u64,
     ticket: u64,
     id: u32,
     world: String,
@@ -39,8 +37,8 @@ pub(crate) struct Paths {
     last: u64,
 }
 
-/// Answers by copy and ticket.
-type Replies = BTreeMap<(String, String, u64, u64), Vec<PathAnswer>>;
+/// Answers by plugin and ticket.
+type Replies = BTreeMap<(String, u64), Vec<PathAnswer>>;
 
 impl State {
     /// Queues the new queries, runs each world's share of them and replies.
@@ -64,8 +62,6 @@ impl State {
                 if service.submit(request).is_ok() {
                     let owner = Owner {
                         plugin: batch.plugin.clone(),
-                        from: batch.from.clone(),
-                        region: batch.region,
                         ticket: batch.ticket,
                         id,
                         world: batch.world.clone(),
@@ -75,11 +71,9 @@ impl State {
             }
         }
         let replies = self.search_paths();
-        for ((plugin, world, region, ticket), answers) in replies {
+        for ((plugin, ticket), answers) in replies {
             let reply = HostReply {
                 plugin,
-                world,
-                region,
                 ticket,
                 bytes: db::encode(&answers),
             };
@@ -120,7 +114,7 @@ impl State {
         for (number, path) in done {
             if let Some(owner) = owners.remove(&number) {
                 worlds.path_answered(&owner.plugin);
-                let key = (owner.plugin, owner.from, owner.region, owner.ticket);
+                let key = (owner.plugin, owner.ticket);
                 let answer = PathAnswer { id: owner.id, path };
                 replies.entry(key).or_default().push(answer);
             }

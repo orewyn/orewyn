@@ -1,16 +1,14 @@
 //! `cargo xtask templates`: every template builds and passes `cargo orewyn test`
-//! after `cargo orewyn new`, the broken example fails the way it should
-//! ([ADR 0092](../../docs/adr/0092-templates.md)), the first-party SDK
+//! after `cargo orewyn new`
+//! ([ADR 0092](../../docs/adr/0092-templates.md)), and the first-party SDK
 //! plugins pass clippy and `cargo orewyn test` in place.
 
-use std::path::Path;
-
-use anyhow::{Result, bail, ensure};
+use anyhow::{Result, ensure};
 
 use crate::{cargo_orewyn, workspace_root};
 
 /// The templates that `cargo orewyn new` offers.
-const TEMPLATES: [&str; 5] = ["extension", "contract", "scoped", "foundation", "mob"];
+const TEMPLATES: [&str; 4] = ["extension", "contract", "foundation", "mob"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();
@@ -39,27 +37,5 @@ pub fn run() -> Result<()> {
             cargo_orewyn::text(&out)
         );
     }
-    wrong_scope(&root, &work)
-}
-
-/// The broken example must fail, and the message must say the declaration is wrong.
-fn wrong_scope(root: &Path, work: &Path) -> Result<()> {
-    let from = root.join("templates/tests/wrong-scope");
-    if !from.exists() {
-        return Ok(());
-    }
-    eprintln!("check: template wrong-scope fails with \"the declaration is wrong\"");
-    let to = work.join("wrong-scope");
-    cargo_orewyn::copy_wrong_scope(root, &to)?;
-    cargo_orewyn::lock_like_workspace(root, &to)?;
-    let out = cargo_orewyn::run(root, &to, &["test"])?;
-    let all = cargo_orewyn::text(&out);
-    if out.status.success() {
-        bail!("the wrong-scope example passed; the scope comparison does not work");
-    }
-    ensure!(
-        all.contains("the declaration is wrong"),
-        "wrong-scope failed, but not with the expected message:\n{all}"
-    );
     Ok(())
 }

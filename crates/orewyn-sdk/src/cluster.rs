@@ -14,7 +14,7 @@
 //! contract with `#[orewyn::provides]` ([the guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/contracts.md#cluster-scope)).
 //!
 //! ```
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # mod example {
 //! use orewyn::cluster::{Answer, Plain};
 //! use orewyn::prelude::*;

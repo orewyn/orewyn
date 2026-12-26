@@ -15,6 +15,7 @@ pub(in crate::plugin::host::convert) fn target_to_wit(target: &HitTarget) -> pe:
 
 pub(in crate::plugin::host::convert) fn entity_to_wit(e: &TargetEntity) -> pe::TargetEntity {
     let [x, y, z] = e.position;
+    let [width, height] = e.size;
     let (uuid_high, uuid_low) = Uuid::from_u128(e.uuid).as_u64_pair();
     pe::TargetEntity {
         kind: e.kind.clone(),
@@ -23,5 +24,7 @@ pub(in crate::plugin::host::convert) fn entity_to_wit(e: &TargetEntity) -> pe::T
         uuid_high,
         uuid_low,
         position: pe::Position { x, y, z },
+        width,
+        height,
     }
 }

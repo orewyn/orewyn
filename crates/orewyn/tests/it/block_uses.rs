@@ -165,7 +165,7 @@ async fn a_fluid_tick_flows_also_after_a_restart() {
 async fn a_plugin_cancels_one_flow_and_the_other_happens() {
     logs::capture();
     // `test:hands` cancels flows to x < 0.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -221,7 +221,7 @@ async fn a_bucket_changes_the_world_and_in_survival_the_item() {
 async fn a_plugin_cancels_a_bucket_and_nothing_is_poured() {
     logs::capture();
     // `test:hands` cancels an item use that looks straight up.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;

@@ -22,13 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: true,
-    functions: &[
-        ("find", true),
-        ("locate", true),
-        ("place-area", true),
-        ("place", true),
-        ("animals", true),
-    ],
+    functions: &["find", "locate", "place-area", "place", "animals"],
 };
 
 /// The contract `orewyn:world-gen/structures`.

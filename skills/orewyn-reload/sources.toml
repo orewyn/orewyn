@@ -4,10 +4,10 @@
 sources = ["docs/guides/sdk/reload.md", "crates/orewyn-sdk/src/hooks.rs", "crates/orewyn/src/plugin/manifest/parts.rs", "skills/orewyn-reload/examples/**"]
 
 [fingerprint]
-"crates/orewyn-sdk/src/hooks.rs" = "646e679144d4971b"
-"crates/orewyn/src/plugin/manifest/parts.rs" = "bdae2f127285e7e5"
-"docs/guides/sdk/reload.md" = "d30d4e60604d93e8"
-"skills/orewyn-reload/examples/counter/Cargo.toml" = "7274bb5504f38c17"
+"crates/orewyn-sdk/src/hooks.rs" = "0cfe9cfdca999f87"
+"crates/orewyn/src/plugin/manifest/parts.rs" = "c5af86ef8c5cee4d"
+"docs/guides/sdk/reload.md" = "4ee7a36e716f1abd"
+"skills/orewyn-reload/examples/counter/Cargo.toml" = "a18de8734e4b58f4"
 "skills/orewyn-reload/examples/counter/clippy.toml" = "ed22a16db49a56e0"
 "skills/orewyn-reload/examples/counter/orewyn.toml" = "4b9e549745c9ce77"
 "skills/orewyn-reload/examples/counter/src/lib.rs" = "d58ccec6aa09ffa9"

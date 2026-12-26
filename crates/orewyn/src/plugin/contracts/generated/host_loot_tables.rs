@@ -22,12 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[
-        ("vanilla", false),
-        ("set", false),
-        ("add-pool", false),
-        ("roll", false),
-    ],
+    functions: &["vanilla", "set", "add-pool", "roll"],
 };
 
 /// The contract `host:loot/tables`.

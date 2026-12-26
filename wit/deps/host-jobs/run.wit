@@ -14,7 +14,7 @@ interface run {
   /// result or 1 for an error, then the result (at most 1 MiB) or the error text
   /// (cut to 4 KiB).
   ///
-  /// The caller gets the answer in a later tick as a bus message from `host:jobs` whose
+  /// The caller gets the answer in a later tick as a message from `host:jobs` whose
   /// sequence number is the ticket, with a payload of the same form. A job that runs longer
   /// than `plugin-limits.job-deadline-ms`, uses more memory than a copy may, or traps gives an
   /// error. A trap in a job does not count towards `traps-before-disable`.

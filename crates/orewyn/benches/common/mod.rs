@@ -41,9 +41,6 @@ pub fn limits() -> PluginLimits {
         hard_deadline: Duration::from_secs(5),
         memory_mib: 256,
         traps_before_disable: 3,
-        max_copies: 256,
-        bus_payload_bytes: 65_536,
-        bus_messages_per_tick: 1024,
         entities: 1024,
         job_deadline: Duration::from_secs(10),
     }
@@ -59,12 +56,10 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
         cache_dir: cache.to_path_buf(),
         toggles: Default::default(),
         approved: Default::default(),
-        scopes: Default::default(),
         worlds: Default::default(),
         bands: Default::default(),
         hosts: BTreeMap::default(),
         raised: Default::default(),
-        preset: orewyn::config::Preset::None,
     }
 }
 
