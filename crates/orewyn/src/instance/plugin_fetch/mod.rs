@@ -3,6 +3,8 @@
 //! plugin never holds a socket.
 
 mod address;
+#[cfg(any(test, feature = "bench"))]
+pub(in crate::instance) mod fuzz;
 mod send;
 
 use std::collections::BTreeMap;

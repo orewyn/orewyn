@@ -1,10 +1,12 @@
 //! One pool of one database. The three drivers share no useful trait for
 //! dynamic rows, so the code they have in common is written once, as a macro.
 
+mod abandon;
 mod mysql;
 mod postgres;
 mod sqlite;
 
+pub(crate) use abandon::Abandon;
 pub(crate) use sqlite::deadline;
 
 use orewyn_shared::world::db::{Output, Statement};

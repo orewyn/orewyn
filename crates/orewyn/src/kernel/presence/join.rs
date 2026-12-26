@@ -2,6 +2,7 @@
 
 use crate::model::{ConnectionInfo, Input, Notice, PlayerCommand, PlayerProfile, SavedPlayer};
 
+use crate::kernel::due::Held;
 use crate::kernel::players::{CONNECTION, PROFILE, connection_row, profile_row};
 use crate::kernel::tick::State;
 
@@ -59,8 +60,7 @@ impl State {
         }
         // A proxy's login packet has the distance that its game instance started with.
         if self.play.distance_changed {
-            let distance = self.cfg.simulation_distance;
-            self.send_command(entity, PlayerCommand::SimulationDistance(distance));
+            self.owe(entity, Held::SimulationDistance);
         }
         self.join_inventory(entity, saved.as_ref());
         self.join_hunger(entity, saved.as_ref().map(|s| s.food));

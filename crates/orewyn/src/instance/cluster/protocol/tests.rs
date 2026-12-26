@@ -137,3 +137,19 @@ fn an_older_instance_skips_the_trace_of_a_message() {
     let Old::Left { session } = decode(&bytes).unwrap();
     assert_eq!(session, 4);
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_bytes_are_a_message_or_refused(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        variant in "Joined|Login|Action|Left|Chunks|Status|Command",
+    ) {
+        // A map of one entry whose key names a kind of message, as a peer writes it.
+        let length = u8::try_from(variant.len()).unwrap_or(0);
+        let named = [&[0x81, 0xa0 | length][..], variant.as_bytes(), &bytes].concat();
+        for input in [&bytes, &named] {
+            let _ = decode::<ToGame>(input);
+            let _ = decode::<ToProxy>(input);
+        }
+    }
+}

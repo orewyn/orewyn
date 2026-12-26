@@ -194,3 +194,6 @@ pub fn read(secret: &ForwardingSecret, answer: &[u8]) -> Result<Forwarded, Forwa
         },
     })
 }
+
+#[cfg(test)]
+mod tests;

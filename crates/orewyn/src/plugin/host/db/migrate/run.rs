@@ -6,7 +6,7 @@ use orewyn_shared::world::db::Migration;
 use sqlx::{AssertSqlSafe, Connection, MySqlConnection, PgConnection, Row as _, SqliteConnection};
 
 use super::plan::{Applied, Step, plan};
-use crate::plugin::host::db::backend::{Pool, deadline};
+use crate::plugin::host::db::backend::{Abandon, Pool, deadline};
 use crate::plugin::host::db::error::Error;
 use crate::plugin::host::db::namespace::Namespace;
 use crate::plugin::host::db::rewrite::rewrite;
@@ -47,12 +47,17 @@ pub(crate) async fn migrate(
         }
         Pool::MySql(p) => {
             let mut conn = p.acquire().await?.detach();
+            let abandon = Abandon::watch(&mut conn, p.connect_options(), time).await?;
             let done = run.mysql(&mut conn).await;
+            abandon.disarm();
             conn.close().await?;
             done
         }
         Pool::Postgres(p) => {
             let mut conn = p.acquire().await?.detach();
+            // The server goes on with a statement that the host gave up on.
+            let ms = format!("SET statement_timeout = {}", time.as_millis());
+            sqlx::raw_sql(AssertSqlSafe(ms)).execute(&mut conn).await?;
             let done = run.postgres(&mut conn).await;
             conn.close().await?;
             done
