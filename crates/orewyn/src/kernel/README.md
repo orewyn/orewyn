@@ -9,7 +9,7 @@ Purpose: the smallest kernel that 0.0.2 needs. The entity and component store, t
 
 Public API: `Store`, `Kernel`, `KernelParts`, `KernelConfig`, `KernelStats`, `PluginSlot`, `PluginInstance`, `TickInput`, `TickOutput`, `SharedHandles`, `matching_rows`, `pack_column`, `Registry` (re-exported from `orewyn::plugin::contracts`).
 
-Notes: the kernel thread is the only writer of the store and of the handle table. Benchmark: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows).
+Notes: the kernel thread is the only writer of the store and of the handle table; the steps of a world write them through `State::staged`. Benchmark: `cargo bench -p orewyn` (column packing at 1, 100 and 10,000 rows).
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, Wasmtime.
 
@@ -59,5 +59,7 @@ Of 0.2.3: `ticks`, the queue of scheduled ticks in vanilla's order and the rando
 `Liveness` (in `KernelStats`) is what the kernel thread says about itself: a count of the turns of its loop and whether it panicked or ended. It takes no lock. The watchdog of the binary reads it ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
 
 `entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR i1515](../../../../docs/adr/i1515-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR i1638](../../../../docs/adr/i1638-a-table-of-entities-for-each-world.md)).
+
+`store/staged.rs` keeps what the steps of each world do to the store and the handle table until the step ends, and gives each world its own entity IDs ([ADR i1646](../../../../docs/adr/i1646-worlds-take-entity-ids-from-a-stock.md)). A step spawns, changes and removes entities through `State::staged`, never through `State::store`.
 
 `reads` publishes what plugins read of entities in the next tick. Each map stays, and a tick writes only what the entity table and the store say changed, so an entity that stands still costs nothing; a debug build compares each map with one built from nothing ([ADR i1591](../../../../docs/adr/i1591-publish-what-changed.md)).

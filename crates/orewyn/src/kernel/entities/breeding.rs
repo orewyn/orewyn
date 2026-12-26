@@ -174,7 +174,7 @@ impl State {
         }
         let lover = first.lover.or(other_lover);
         let hash = first.uuid.as_u64_pair().1 ^ self.tick.rotate_left(32) ^ SALT;
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, &world);
         let mut baby = Entity::new(
             world.clone(),
             Uuid::from_u64_pair(hash, id.0),

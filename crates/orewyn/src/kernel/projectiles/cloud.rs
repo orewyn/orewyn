@@ -68,7 +68,7 @@ impl State {
             (WAITING, MetadataValue::Bool(true)),
             (PARTICLE, MetadataValue::Tint(potion.color | OPAQUE)),
         ];
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         let cloud = Cloud {
