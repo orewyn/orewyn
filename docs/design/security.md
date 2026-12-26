@@ -39,7 +39,6 @@ The code does not meet the model in these places yet. The change that closes one
 
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
-- [#1826](https://github.com/orewyn/orewyn/issues/1826): a parse error of the config quotes the line, secrets included.
 - [#1828](https://github.com/orewyn/orewyn/issues/1828): spectator clicks, key permission warnings, some file readers and the time of command answers miss their limits.
 
 ## Rules
@@ -93,6 +92,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`net/auth_session.rs`, `config/secure_defaults.rs`, `log_files.rs` in `crates/orewyn/tests/it`): an error of the session or profile service holds no URL, which names the player and the server ID and can hold a credential. The forwarding secret and a database URL other than a `sqlite:` path are given to the redaction module, and the database settings leave the URL out of `Debug` (CWE-532).
 - **test** (`crates/orewyn/tests/it/log_files.rs`, [ADR-0331](../adr/ADR-0331-log-files-that-rotate.md)): every line of standard output and of the log files goes through the one redaction module; player addresses are shown only with `log.player-addresses = true`, which the instance logs as a warning at start.
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
+- **test** (`crates/orewyn/tests/it/config/parse_errors.rs`, [ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)): a config or a plugin's `config.toml` that does not parse is told by line, column and reason. The line is never quoted and no value of it is repeated (CWE-209, CWE-532).
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
 - **review**: operator rights follow the verified UUID, never the name.
 - **test** (`crates/orewyn/tests/it/forwarding.rs`): an instance does not start with a forwarding secret of fewer than 12 bytes, and a proxy that signs with one does not start either ([ADR-0482](../adr/ADR-0482-a-forwarding-secret-has-at-least-12-bytes.md)).
@@ -145,7 +145,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): a client has 10 seconds to take an answer, so one that stops reading is closed and gives its place back.
 - **review**: a stop of the instance ends a write that waits.
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR-0405](../adr/ADR-0405-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
-- **review**: off and on loopback by default ([#1821](https://github.com/orewyn/orewyn/issues/1821) pins it). **test** (`secure_defaults.rs`): RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
+- **test** (`secure_defaults.rs`): off and on loopback by default. RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
 - **test** (`orewyn::instance`, `guard`; `rcon_lockout.rs`): five wrong passwords refuse an address (an IPv6 `/64` counts as one) for five minutes. Loopback, which is one count, is never refused: further wrong passwords are answered after 1, 2, 4 and then 8 seconds, with their places held, and the right one is answered at once. A right password clears the count, and a full table forgets the address with the fewest failures first ([ADR-0536](../adr/ADR-0536-loopback-is-never-locked-out.md)).
 
 ### The management protocol
@@ -153,7 +153,7 @@ The code does not meet the model in these places yet. The change that closes one
 The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers the [six questions](#before-you-merge-a-change):
 
 - **test** (`crates/orewyn/tests/it/management.rs`, `management_access.rs`): the largest input is a message of 64 KiB, refused by its frame length before it is read, and a batch holds at most 64 requests. The secret has 40 letters and digits and is compared in constant time; five wrong ones refuse the address (an IPv6 `/64` counts as one) for five minutes. Loopback is never refused and not slowed, as the secret cannot be guessed ([ADR-0536](../adr/ADR-0536-loopback-is-never-locked-out.md)).
-- **test**: at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR-0349](../adr/ADR-0349-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
+- **test** (`management_access.rs`, `management.rs`): at most 16 clients, each with a queue of 4 answers, and 64 connections that have not shown the secret yet, which take no place of a client, at most 8 of them from one address (an IPv6 `/64` is one address, [ADR-0349](../adr/ADR-0349-one-address-has-a-share-of-the-pending-places.md)). A client handles one message at a time, so it pays for its own requests; a client that does not read is disconnected and never slows a tick.
 - **review**: the TLS and WebSocket handshake ends after 10 seconds and a write after 10 seconds. A client is pinged every 30 seconds and dropped after 90 seconds without a frame.
 - **test** (`orewyn::net::jsonrpc`, fuzz target `management_message`): no message makes the reader panic.
 - **test** (`secure_defaults.rs`, `management_access.rs`): off, on loopback, with TLS, and no start without a secret. A start with `management.tls = false` on another address logs a warning that names both keys.
@@ -169,6 +169,7 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`edge/states/switch.rs`, `cluster/switch.rs`): a move asks the client for the new instance's cookies, at most 8 for each of its plugins and 5,120 bytes each, waits for them at most `handshake-timeout-ms`, and drops an answer that it did not ask for. The answers count against the play packet budget. **review**: no cookie reaches a log.
 - **test** (`crates/orewyn/tests/it/cluster/identity.rs`): a game instance believes a player's identity only as a token that the proxy of the link signed for it, and believes each once: a replayed (also on another link), expired or altered one, or one for another instance, is refused, and only a player whose login was accepted can join. The signature does not protect against whoever holds a proxy's key.
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
+- **test** (`crates/orewyn/tests/it/link/certificates.rs`): an expired certificate opens no link, whether the listener or the dialer shows it.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`crates/orewyn/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
@@ -372,7 +373,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ## Secure defaults
 
-`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`); [#1821](https://github.com/orewyn/orewyn/issues/1821) adds the keys that it does not pin yet. A change needs an ADR and a change to that table.
+`crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`; `raise-limits`, which has no default outside a plugin's table, by `no_plugin_raises_its_limits_unless_the_admin_says_so`). A change needs an ADR and a change to that table.
 
 | Key | Default | Why |
 |---|---|---|
@@ -393,6 +394,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
 | `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR-0177](../adr/ADR-0177-one-metrics-source-and-a-prometheus-endpoint.md)) |
 | `otlp.logs`, `otlp.metrics`, `otlp.traces`, `otlp.endpoint` | `false`, empty | Nothing leaves the instance unasked. An endpoint with a user, a password or a query is refused: credentials come from `OTEL_EXPORTER_OTLP_HEADERS`, are redacted everywhere, and follow no redirect ([ADR-0542](../adr/ADR-0542-metrics-are-opentelemetry-instruments.md)) |
+| `rcon.enabled`, `rcon.bind` | `false`, `127.0.0.1` | RCON has no encryption, and its password gives every command |
 | `management.enabled`, `management.bind`, `management.tls` | `false`, `127.0.0.1`, `true` | Whoever has the secret manages the instance |
 | `events.inspector.enabled`, `replay.record` | `false` | Nothing is written about players unless the admin asks |
 
@@ -437,6 +439,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-26 | Parse errors of the config and of plugin configs ([#1826](https://github.com/orewyn/orewyn/issues/1826)) | An error names line, column and reason, without the line's text or a refused value, so a typo leaves no secret in a log or on stderr. A file that an upgrade step changed has no line and names the key. Tested ([ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)). |
 | 2026-12-26 | Events across plugins ([#1818](https://github.com/orewyn/orewyn/issues/1818)) | An event in two manifests stops a start and a reload, so no plugin raises, applies or redefines the event of another that is on; one whose owner is off is open ([#1875](https://github.com/orewyn/orewyn/issues/1875)). Tested ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)). |
 | 2026-12-26 | Named permissions across plugins ([#1817](https://github.com/orewyn/orewyn/issues/1817)) | A name in two manifests stops a start and a reload, generated command names included, so no plugin lowers another's level; only the config changes it. Tested ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)). |
 | 2026-12-26 | The connection limits of the game port ([#1833](https://github.com/orewyn/orewyn/issues/1833)) | A connection over the total is closed at accept; one over its address's share waits in one of 16 places with the deadlines of any connection, so sockets and tasks have a bound and one address takes no place from others. No new parser, key, listener or log line; no panic on any value. |
