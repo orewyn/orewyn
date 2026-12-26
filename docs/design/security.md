@@ -345,7 +345,7 @@ A test instance block reads the data packs of the default world and saves struct
 
 ### Files and paths
 
-- **test** (`crates/orewyn/tests/it/templates.rs`): a plugin writes an export or a saved template only to a new path under `exports/`, so it cannot put a file where the instance reads one ([ADR-0611](../adr/ADR-0611-plugins-write-files-only-under-exports.md)). **review**: a plugin package is read up to 256 MiB and a recording that `orewyn replay` reads up to 1 GiB.
+- **test** (`crates/orewyn/tests/it/templates.rs`): a plugin writes an export or a saved template only to a new path under `exports/`, so it cannot put a file where the instance reads one ([ADR-0612](../adr/ADR-0612-plugins-write-files-only-under-exports.md)). **review**: a plugin package is read up to 256 MiB and a recording that `orewyn replay` reads up to 1 GiB.
 - **review**: a path that the instance builds from outside data (a world ID, a plugin ID, a player) is built from a validated ID or a UUID, never from a name that a client chose, and stays inside its configured folder.
 - **test** (`storage/anvil/link_tests.rs`): a world from somewhere else can hold symbolic links that point out of it. A writer of a world folder creates its temporary file new, so a link at that name is removed, and it does not open a region file or `session.lock` that is a link. A linked folder inside a world is still followed.
 - **test** (`tools/harness/package.rs`, `tools/witgen/mod.rs`): the plugin test harness and the contract generator write to the temporary directory only under a new random name, so a file, folder or link that another user planted is not used. The harness folder is for its user only.
