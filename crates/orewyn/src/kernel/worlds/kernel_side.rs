@@ -5,9 +5,9 @@ use super::{Op, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
-fn in_order(mut ops: Vec<((String, u64), Op)>) -> Vec<Op> {
+fn in_order(mut ops: Vec<((String, u64), Op)>) -> Vec<(String, Op)> {
     ops.sort_by(|a, b| a.0.cmp(&b.0));
-    ops.into_iter().map(|(_, op)| op).collect()
+    ops.into_iter().map(|((by, _), op)| (by, op)).collect()
 }
 
 impl Worlds {
@@ -25,7 +25,7 @@ impl Worlds {
     }
 
     /// The changes asked for since the last call.
-    pub(crate) fn take(&self) -> Vec<Op> {
+    pub(crate) fn take(&self) -> Vec<(String, Op)> {
         let Ok(mut q) = self.queue.lock() else {
             return Vec::new();
         };
@@ -41,7 +41,7 @@ impl Worlds {
     }
 
     /// The changes asked for so far, without ending the tick of the askers.
-    pub(crate) fn take_ops(&self) -> Vec<Op> {
+    pub(crate) fn take_ops(&self) -> Vec<(String, Op)> {
         let Ok(mut q) = self.queue.lock() else {
             return Vec::new();
         };

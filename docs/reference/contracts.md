@@ -565,6 +565,7 @@ Version 0.5.0; implemented by the host.
 - `set-time(target: Handle, day_time: u64) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
 - `set-difficulty(target: Handle, difficulty: String) -> ()`
+- `set-default-game-mode(mode: String) -> ()`
 - `set-rule(target: Handle, name: String, value: String) -> ()`
 - `set-border-center(target: Handle, x: f64, z: f64) -> ()`
 - `set-border-size(target: Handle, size: f64, ticks: u64) -> ()`

@@ -66,7 +66,7 @@ impl Claims {
             .retain(|(id, _), _| claims.iter().any(|c| c.id == *id));
     }
 
-    pub(super) fn id(&self, owner: u16) -> Option<&PluginId> {
+    pub(crate) fn id(&self, owner: u16) -> Option<&PluginId> {
         let at = usize::from(owner).checked_sub(1)?;
         self.claimants.get(at).map(|c| &c.id)
     }

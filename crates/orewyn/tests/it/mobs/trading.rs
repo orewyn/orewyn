@@ -154,3 +154,20 @@ async fn a_villager_without_a_job_opens_no_screen() {
     assert_eq!(ann.opened, None);
     instance.shutdown().await;
 }
+
+/// A screen that stayed open through the switch to spectator takes no payment (#1944).
+#[tokio::test]
+async fn a_spectator_selects_no_trade() {
+    let dir = tempfile::tempdir().unwrap();
+    let (instance, ann) = open(dir.path()).await;
+    instance.command("give Ann wheat 64");
+    instance.command(&format!("summon villager 2.5 63 0.5 {FARMER}"));
+    let mut ann = trade(ann).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+
+    ann.client.select_trade(0).await.unwrap();
+    ann.wait(500).await;
+    assert_eq!((ann.screen().at(0), ann.screen().at(2)), (None, None));
+    instance.shutdown().await;
+}

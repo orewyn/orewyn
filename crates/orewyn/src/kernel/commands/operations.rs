@@ -52,15 +52,7 @@ pub(super) fn default_game_mode(st: &mut State, by: &Source, i: &Invocation) {
     let Some(mode) = GameMode::parse(i.arg("mode")) else {
         return;
     };
-    let live = st.commands.access.live();
-    live.set(Setting::GameMode(mode));
-    // With `force-gamemode` the players who are online take it too, as in vanilla.
-    if live.world.force_game_mode() {
-        let online: Vec<_> = st.players.values().copied().collect();
-        for player in online {
-            st.join_game_mode(player, true);
-        }
-    }
+    st.set_default_game_mode(mode);
     let title = match mode {
         GameMode::Survival => "Survival",
         GameMode::Creative => "Creative",
@@ -68,4 +60,19 @@ pub(super) fn default_game_mode(st: &mut State, by: &Source, i: &Invocation) {
         GameMode::Spectator => "Spectator",
     };
     st.success(by, &format!("The default game mode is now {title} Mode"));
+}
+
+impl State {
+    /// Sets the game mode of new players, for `/defaultgamemode` and for plugins.
+    pub(crate) fn set_default_game_mode(&mut self, mode: GameMode) {
+        let live = self.commands.access.live();
+        live.set(Setting::GameMode(mode));
+        // With `force-gamemode` the players who are online take it too, as in vanilla.
+        if live.world.force_game_mode() {
+            let online: Vec<_> = self.players.values().copied().collect();
+            for player in online {
+                self.join_game_mode(player, true);
+            }
+        }
+    }
 }

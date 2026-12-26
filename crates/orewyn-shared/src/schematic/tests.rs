@@ -202,3 +202,20 @@ fn an_entity_of_a_version_2_file_keeps_the_keys_beside_its_position() {
     };
     assert_eq!(s.entities, [cow]);
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_bytes_are_a_schematic_or_an_error(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        at in proptest::prelude::any::<proptest::sample::Index>(),
+        byte in proptest::prelude::any::<u8>(),
+    ) {
+        let _ = Schematic::read(&bytes);
+        let _ = Schematic::from_nbt(&bytes);
+        let mut damaged = vec![10, 0, 0];
+        damaged.extend_from_slice(&bytes);
+        let at = at.index(damaged.len());
+        damaged[at] = byte;
+        let _ = Schematic::from_nbt(&damaged);
+    }
+}

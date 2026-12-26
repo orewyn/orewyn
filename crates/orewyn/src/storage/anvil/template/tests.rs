@@ -58,3 +58,16 @@ fn a_structure_file_over_8_mebibytes_decompressed_is_refused() {
     let padded = root.with("padding", Nbt::ByteArray(vec![0; 9 << 20]));
     assert!(parse(&padded).is_err());
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_bytes_are_a_structure_file_or_an_error(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..512),
+        text in proptest::prelude::any::<String>(),
+    ) {
+        let path = Path::new("a");
+        let _ = parse_structure(&bytes, path);
+        let _ = parse_structure(&orewyn_shared::nbt::gzip::deflate(&bytes), path);
+        let _ = super::super::parse_structure_json(&text, path);
+    }
+}
