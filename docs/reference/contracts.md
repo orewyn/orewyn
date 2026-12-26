@@ -26,6 +26,7 @@ Version 0.2.0; implemented by the host.
 - `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
+- `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
 
 ## `host:blocks/write`
 
@@ -565,6 +566,7 @@ Version 0.5.0; implemented by the host.
 - `set-time(target: Handle, day_time: u64) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
 - `set-difficulty(target: Handle, difficulty: String) -> ()`
+- `set-default-game-mode(mode: String) -> ()`
 - `set-rule(target: Handle, name: String, value: String) -> ()`
 - `set-border-center(target: Handle, x: f64, z: f64) -> ()`
 - `set-border-size(target: Handle, size: f64, ticks: u64) -> ()`

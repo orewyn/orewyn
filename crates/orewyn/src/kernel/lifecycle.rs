@@ -6,6 +6,7 @@ mod requests;
 
 use crate::model::{PlayerCommand, WorldInfo};
 use crate::plugin::contracts::Handle;
+use crate::plugin::logs::{self, Quote};
 
 use crate::kernel::changes::pushed;
 use crate::kernel::plugin::WorldEvent;
@@ -35,11 +36,13 @@ impl State {
         self.list_world(info, persistent);
         self.load_values(&info.id);
         self.store.touch_layout();
-        tracing::info!(
-            minecraft.world.id = %info.id,
-            minecraft.world.persistent = persistent,
-            "world loaded"
-        );
+        if let Some(id) = logs::quote(&self.asked.by, Quote::Report, &info.id) {
+            tracing::info!(
+                minecraft.world.id = %id,
+                minecraft.world.persistent = persistent,
+                "world loaded"
+            );
+        }
         self.work_out_critical();
         self.pending_events
             .push(world_events::of(world_events::LOADED, &info.id, None));

@@ -6,6 +6,12 @@
 # was built, so a file that changed is newer than every build from before.
 set -eu
 
+# Cargo never deletes what no build needs any more. Past this size, in MB, the
+# build starts from nothing.
+if [ "$(du -cm target test/plugins/target 2>/dev/null | tail -n 1 | cut -f 1)0" -gt 160000 ]; then
+    rm -rf target test/plugins/target
+fi
+
 list=target/file-times
 now=$(date +%s)
 mkdir -p target

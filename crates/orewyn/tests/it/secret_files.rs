@@ -164,6 +164,25 @@ fn a_start_warns_of_each_cluster_key_and_database_that_others_can_read() {
     }
 }
 
+/// The CA's key has no place on an instance, whatever its mode.
+#[test]
+fn a_start_warns_of_a_ca_key_on_an_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir(dir.path().join("certs")).unwrap();
+    let config = "mode = \"game\"\n[cluster]\nname = \"one\"\ncertificates = \"certs\"\n";
+    write(&dir.path().join("orewyn.toml"), config, 0o644);
+    let printed = || orewyn(dir.path(), &["--check-plugins"]);
+    let without = printed();
+    assert!(!without.contains("ca.key"), "{without}");
+    write(&dir.path().join("certs/ca.key"), "key", 0o600);
+    let kept = printed();
+    assert!(
+        kept.lines()
+            .any(|l| l.contains("the key of the cluster CA") && l.contains("ca.key")),
+        "{kept}"
+    );
+}
+
 /// A backup holds databases as files; a world is a folder.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_database_in_a_backup_and_a_restored_one_are_for_the_instance_user_only() {

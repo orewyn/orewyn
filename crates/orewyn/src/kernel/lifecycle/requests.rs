@@ -28,13 +28,14 @@ impl State {
         }
     }
 
-    fn apply_asked(&mut self, ops: Vec<Op>) {
+    fn apply_asked(&mut self, ops: Vec<(String, Op)>) {
         let mut before = crate::kernel::inventory::Before::default();
         // Before the writes of this tick, which come after these.
         self.write_held();
         let mut players = BTreeMap::<_, Vec<_>>::new();
         let mut lines = Vec::new();
-        for op in ops {
+        for (by, op) in ops {
+            self.asked.by = by;
             match op {
                 Op::Create { id, spawn, from } => {
                     self.create_temporary(&WorldInfo { id, spawn }, &from);
@@ -42,6 +43,7 @@ impl State {
                 Op::Saved(op) => self.apply_saved(&op),
                 Op::Reset { world } => self.reset_world(&world),
                 Op::Setting { world, setting } => self.apply_setting(&world, setting),
+                Op::DefaultGameMode(mode) => self.set_default_game_mode(mode),
                 Op::SaveTemplate { world, id, path } => self.save_template(&world, &id, &path),
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
@@ -88,6 +90,7 @@ impl State {
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
         }
+        self.asked.by.clear();
         self.write_player_data(players);
         // After the changes that the same calls asked for, in the order asked.
         for line in lines {

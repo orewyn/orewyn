@@ -13,6 +13,8 @@ pub(crate) struct Commands {
     bases: Vec<String>,
     /// The tag, result and success of the last line that it ran.
     pub(crate) ran: Option<(u32, i32, bool)>,
+    /// The tick of each answer since `burst`.
+    answers: Vec<u64>,
 }
 
 #[orewyn::handlers(id = "test:commands")]
@@ -240,8 +242,25 @@ impl Commands {
         format!("{:?}", self.ran)
     }
 
+    /// Runs `lines` lines that each give an answer.
+    #[orewyn::command("burst <lines:int>")]
+    fn burst(&mut self, ctx: &mut Ctx, cmd: &Command, lines: i32) -> Result<(), Error> {
+        self.answers.clear();
+        (0..lines).try_for_each(|_| run_commands::rerun(ctx, cmd, "time query gametime"))
+    }
+
+    /// The answers since `burst`, and the ticks that they came in.
+    #[orewyn::command("bursts")]
+    fn bursts(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> String {
+        let count = self.answers.len();
+        let mut ticks = self.answers.clone();
+        ticks.dedup();
+        format!("{count} answers in {} ticks", ticks.len())
+    }
+
     #[orewyn::command_ran]
     fn answered(&mut self, ctx: &mut Ctx, ran: &Ran) {
+        self.answers.push(ctx.tick());
         self.ran = Some(run_commands::answered(ctx, ran));
     }
 

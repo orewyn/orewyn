@@ -41,12 +41,7 @@ impl WorldChunks {
         }
         // The error of a generator plugin has the limits of its other errors.
         let plugin = self.generator_plugin();
-        let why = if plugin.is_empty() {
-            Some(why.to_owned())
-        } else {
-            logs::quote(plugin, Quote::Fault, why)
-        };
-        let Some(why) = why else {
+        let Some(why) = logs::quote_plugin(plugin, Quote::Fault, why) else {
             return;
         };
         tracing::warn!(

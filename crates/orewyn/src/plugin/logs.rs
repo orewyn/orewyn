@@ -6,6 +6,7 @@
 //! line of the instance, such as its error, has the same limits
 //! ([ADR-0636](../../../../docs/adr/ADR-0636-limit-plugin-text-in-instance-lines.md)).
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::{self, Display};
 use std::sync::{Mutex, PoisonError};
@@ -35,8 +36,11 @@ const FAULTS: u32 = 100;
 pub(crate) enum Quote {
     /// The error of a call that failed.
     Fault,
-    /// What a command says to the console and the operators.
+    /// What a command says to the console and the operators, and what else the instance
+    /// reports that a plugin asked for, such as a loaded world or a chat line.
     Report,
+    /// A refusal or failure of something that a plugin asked for, which repeats its names.
+    Refusal,
 }
 
 impl Quote {
@@ -45,6 +49,7 @@ impl Quote {
         match self {
             Self::Fault => (5, FAULTS),
             Self::Report => (6, LINES),
+            Self::Refusal => (7, FAULTS),
         }
     }
 }
@@ -71,11 +76,29 @@ fn admit(plugin: &str, window: u8, lines: u32) -> bool {
     pass == Pass::Yes
 }
 
+/// Whether the instance may write one more line of this kind for `plugin`. An empty name is
+/// the instance itself, which has no limit. A line with several strings of a plugin asks
+/// once and cuts each of them.
+pub(crate) fn admits(plugin: impl Display, kind: Quote) -> bool {
+    let plugin = plugin.to_string();
+    let (window, lines) = kind.window();
+    plugin.is_empty() || admit(&plugin, window, lines)
+}
+
 /// The text of `plugin` for a line of the instance, cut; `None` when the plugin is over its
 /// lines, and the instance then leaves the line out.
 pub(crate) fn quote(plugin: impl Display, kind: Quote, text: impl Display) -> Option<String> {
-    let (window, lines) = kind.window();
-    admit(&plugin.to_string(), window, lines).then(|| cut(text))
+    admits(plugin, kind).then(|| cut(text))
+}
+
+/// As [`quote`], for a line that is also the instance's own: without a plugin, `text` is
+/// whole.
+pub(crate) fn quote_plugin<'a>(plugin: &str, kind: Quote, text: &'a str) -> Option<Cow<'a, str>> {
+    if plugin.is_empty() {
+        Some(Cow::Borrowed(text))
+    } else {
+        quote(plugin, kind, text).map(Cow::Owned)
+    }
 }
 
 /// `text` cut as a plugin's own line is, for a line that cannot repeat without limit.

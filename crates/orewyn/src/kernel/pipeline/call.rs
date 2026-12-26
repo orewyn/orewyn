@@ -6,7 +6,7 @@ use crate::kernel::tick::State;
 
 use super::jobs::Job;
 use crate::kernel::writes::{self, Checked};
-use crate::plugin::logs;
+use crate::plugin::logs::{self, Quote};
 
 impl State {
     /// Calls slot `i` alone, with its packed queries and what `fill` adds.
@@ -41,17 +41,21 @@ impl State {
                 Command::Log { level, message } => logs::line(&id, level, &message),
                 Command::Raise { event, payload } => {
                     if self.catalog.definer(&event) != Some(&id) {
-                        tracing::warn!(
-                            plugin.id = %id,
-                            plugin.event.id = event,
-                            "a plugin raised an event that it does not define; dropped"
-                        );
+                        if let Some(event) = logs::quote(&id, Quote::Refusal, event) {
+                            tracing::warn!(
+                                plugin.id = %id,
+                                plugin.event.id = event,
+                                "a plugin raised an event that it does not define; dropped"
+                            );
+                        }
                     } else if payload.len() > MAX_PAYLOAD {
-                        tracing::warn!(
-                            plugin.id = %id,
-                            plugin.event.id = event,
-                            "a raised event is over the payload limit; dropped"
-                        );
+                        if let Some(event) = logs::quote(&id, Quote::Refusal, event) {
+                            tracing::warn!(
+                                plugin.id = %id,
+                                plugin.event.id = event,
+                                "a raised event is over the payload limit; dropped"
+                            );
+                        }
                     } else {
                         raised.push(Raise {
                             event,

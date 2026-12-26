@@ -43,11 +43,9 @@ impl<'a> Fields<'a> {
     /// Everything that was not taken.
     pub(crate) fn rest(self) -> NbtCompound {
         let mut out = NbtCompound::new();
-        for (name, value) in self.source.iter() {
-            if !self.taken.contains(&name) {
-                out.insert(name, value.clone());
-            }
-        }
+        let rest = self.source.iter();
+        let rest = rest.filter(|(name, _)| !self.taken.contains(name));
+        out.extend(rest.map(|(name, value)| (name.to_owned(), value.clone())));
         out
     }
 }
@@ -204,4 +202,21 @@ macro_rules! nbt_fields {
             }
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::*;
+
+    /// An entity of a file can have as many names as a chunk (#1828).
+    #[test]
+    fn the_rest_of_an_entity_of_many_keys_is_taken_at_once() {
+        let mut source = NbtCompound::new();
+        source.extend((0..300_000).map(|i| (format!("mod:{i}"), Nbt::Int(i))));
+        let started = Instant::now();
+        assert_eq!(Fields::new(&source).rest(), source);
+        assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
+    }
 }

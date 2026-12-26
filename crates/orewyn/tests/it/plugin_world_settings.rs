@@ -8,7 +8,7 @@ use std::time::Duration;
 use crate::common;
 
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, next_seen};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::play::clientbound::InitializeBorder;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -93,7 +93,12 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
 
     // The third player unloads the match world, so the fourth gets a new one, with the
     // settings that the plugin gives it and none left over.
-    let (_cat, _) = join(&instance, "Cat").await;
+    let (mut cat, _) = join(&instance, "Cat").await;
+    // Creative, which the plugin made the mode of new players while Bob was here.
+    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    while !matches!(next_seen(&mut cat).await, Seen::GameMode(1)) {
+        assert!(tokio::time::Instant::now() < until, "Cat never got it");
+    }
     read_until(&mut ann, |c| {
         c.border().is_some_and(|b| b.new_size > 1_000_000.0)
     })

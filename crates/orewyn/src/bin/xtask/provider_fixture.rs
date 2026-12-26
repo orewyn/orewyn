@@ -4,8 +4,9 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::cargo_orewyn::{deny_warnings, lock_like_workspace, nested, target_dir};
 
@@ -16,10 +17,10 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     let work = root.join("target/provider-fixture");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)?;
-    let target = target_dir(root);
-    let orewyn = |dir: &Path, args: &[&str]| -> Result<()> {
+    let orewyn = |dir: &Path, target: &Path, args: &[&str]| -> Result<()> {
         let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
         let status = deny_warnings(nested(root, &mut command))
+            .env("CARGO_TARGET_DIR", target)
             .current_dir(dir)
             .arg("orewyn")
             .args(args)
@@ -28,16 +29,24 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
         ensure!(status.success(), "cargo orewyn {} failed", args.join(" "));
         Ok(())
     };
-    orewyn(&work, &["new", "ff", "--template", "provider"])?;
+    let shared = target_dir(root);
+    orewyn(&work, &shared, &["new", "ff", "--template", "provider"])?;
     lock_like_workspace(root, &work.join("ff"))?;
-    orewyn(&work.join("ff"), &["build"])?;
-    // The code only: the tests embed the manifests themselves, so they can change them.
-    for (from, to) in [
-        ("ff.wasm", "provider_engine.wasm"),
-        ("ff_caller.wasm", "provider_caller.wasm"),
-    ] {
+    // Each has other bindings, an input of the SDK. In one target folder cargo would
+    // compile the SDK for both again on every run.
+    let one = |crate_dir: &str, from: &str, to: &str| -> Result<()> {
+        let target = shared.join("with-wit").join(crate_dir);
+        orewyn(&work.join("ff").join(crate_dir), &target, &["build"])?;
+        // The code only: the tests embed the manifests themselves, so they can change them.
         std::fs::copy(target.join("wasm32-wasip2/debug").join(from), out.join(to))
             .with_context(|| format!("copying {from}"))?;
-    }
-    Ok(())
+        Ok(())
+    };
+    thread::scope(|scope| {
+        let engine = scope.spawn(|| one("engine", "ff.wasm", "provider_engine.wasm"));
+        one("caller", "ff_caller.wasm", "provider_caller.wasm")?;
+        engine
+            .join()
+            .map_err(|_| anyhow!("the build of the provider panicked"))?
+    })
 }

@@ -67,11 +67,11 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     // These read the files and build nothing, so they fail first.
     crate::layering::run()?;
     standards::check(root, members, full)?;
-    if let Some(packages) = scope.packages() {
-        let mut args = vec!["clippy"];
-        args.extend(packages);
-        args.extend(["--all-targets", "--all-features", "--", "-D", "warnings"]);
-        cargo(root, "clippy", &args)?;
+    if scope.lints_anything() {
+        // Naming single crates would give the shared one other features, and so
+        // compile again what an earlier run built. An unchanged crate costs nothing.
+        let args = "clippy --workspace --all-targets --all-features -- -D warnings";
+        cargo(root, "clippy", &args.split(' ').collect::<Vec<_>>())?;
     }
     if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
         game::check(root)?;
