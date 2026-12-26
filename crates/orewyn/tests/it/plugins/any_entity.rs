@@ -1,0 +1,119 @@
+//! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
+//! named by a selector, and another client sees each act (ADR-0614).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common::building::{joined, providers, registry_id};
+use crate::common::mobs::byte;
+use crate::common::plugins;
+use crate::mobs_hurt::{config, next, spawned};
+
+/// The metadata index of the health, and the bit of the glow in the flags at index 0.
+const HEALTH: u8 = 9;
+const GLOWING: i8 = 0x40;
+
+/// Runs `any <line>` and reads what `ann` sees until `done` holds.
+async fn act(
+    instance: &Instance,
+    ann: &mut TestClient,
+    line: &str,
+    done: impl Fn(&[Other]) -> bool,
+) {
+    instance.command(&format!("any {line}"));
+    next(ann, done).await;
+}
+
+fn health(of: &[Other], entity: i32, wanted: f32) -> bool {
+    of.iter().any(|o| {
+        matches!(o, Other::Described { id, values } if *id == entity && values.iter().any(|v| {
+            matches!(v, (HEALTH, EntityDataValue::Float { value }) if value.to_bits() == wanted.to_bits())
+        }))
+    })
+}
+
+fn moved(of: &[Other], entity: i32, to: impl Fn((f64, f64, f64), f32) -> bool) -> bool {
+    of.iter().any(|o| {
+        matches!(o, Other::Moved { id, position, rotation } if *id == entity && to(*position, rotation.0))
+    })
+}
+
+fn helmet(of: &[Other], entity: i32) -> bool {
+    let worn = (5, Some(registry_id("item", "diamond_helmet")));
+    of.iter()
+        .any(|o| matches!(o, Other::Equipped { id, slots } if *id == entity && slots.contains(&worn)))
+}
+
+fn removed(of: &[Other], entity: i32) -> bool {
+    of.iter()
+        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&entity)))
+}
+
+async fn summon(instance: &Instance, ann: &mut TestClient) -> i32 {
+    instance.command("summon cow 3.5 63 0.5");
+    let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
+    spawned(&seen, "cow")[0]
+}
+
+#[tokio::test]
+async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let config = plugins::config(&dir, &config(None));
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    let instance = instance.await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    let cow = summon(&instance, &mut ann).await;
+
+    act(&instance, &mut ann, "teleport @e[type=cow]", |s| {
+        moved(s, cow, |(x, _, z), _| (x - 6.5).hypot(z - 6.5) < 1.0)
+    })
+    .await;
+    act(&instance, &mut ann, "glow @e[type=cow]", |s| {
+        byte(s, cow, 0).is_some_and(|f| f & GLOWING != 0)
+    })
+    .await;
+    act(&instance, &mut ann, "unglow @e[type=cow]", |s| {
+        byte(s, cow, 0).is_some_and(|f| f & GLOWING == 0)
+    })
+    .await;
+    act(&instance, &mut ann, "shrink @e[type=cow]", |s| {
+        health(s, cow, 5.0)
+    })
+    .await;
+    act(&instance, &mut ann, "damage @e[type=cow]", |s| {
+        health(s, cow, 3.0) && s.contains(&Other::Damaged(cow))
+    })
+    .await;
+    act(&instance, &mut ann, "equip @e[type=cow]", |s| helmet(s, cow)).await;
+    act(&instance, &mut ann, "push @e[type=cow]", |s| {
+        moved(s, cow, |(_, y, _), _| y > 63.5)
+    })
+    .await;
+    act(&instance, &mut ann, "kill @e[type=cow]", |s| {
+        s.contains(&Other::Signalled(cow, 3)) && removed(s, cow)
+    })
+    .await;
+    let second = summon(&instance, &mut ann).await;
+    act(&instance, &mut ann, "remove @e[type=cow]", |s| {
+        removed(s, second)
+    })
+    .await;
+
+    let _bob = joined(&instance, "Bob").await;
+    let seen = next(&mut ann, |s| !spawned(s, "player").is_empty()).await;
+    let bob = spawned(&seen, "player")[0];
+    act(&instance, &mut ann, "turn Bob", |s| {
+        moved(s, bob, |_, yaw| (yaw - 90.0).abs() < 2.0)
+    })
+    .await;
+    act(&instance, &mut ann, "equip Bob", |s| helmet(s, bob)).await;
+    act(&instance, &mut ann, "damage Bob", |s| {
+        s.contains(&Other::Damaged(bob))
+    })
+    .await;
+    instance.shutdown().await;
+}

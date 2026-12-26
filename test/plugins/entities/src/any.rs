@@ -1,0 +1,28 @@
+//! `any <what> <who>`: each call of `host:entities/any` on what the selector names.
+
+use orewyn::cmd::Entity;
+use orewyn::entities::StandSlot;
+use orewyn::prelude::*;
+
+pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
+    let uuid = &who.uuid;
+    match what {
+        "teleport" => {
+            let world = ctx.world("orewyn:world")?;
+            ctx.teleport_any(uuid, world, [6.5, 64.0, 6.5], [0.0, 0.0])
+        }
+        "turn" => ctx.turn_any(uuid, [90.0, 0.0]),
+        "glow" => ctx.add_effect_any(uuid, "glowing", 0, -1, true),
+        "unglow" => ctx.remove_effect_any(uuid, "glowing"),
+        "shrink" => ctx.set_attribute_any(uuid, "max_health", 5.0),
+        "damage" => ctx.damage_any(uuid, "magic", 2.0),
+        "equip" => ctx.equip_any(
+            uuid,
+            &[(StandSlot::Head, Some(Item::new("diamond_helmet")))],
+        ),
+        "push" => ctx.push_any(uuid, [0.0, 1.0, 0.0]),
+        "kill" => ctx.kill_any(uuid),
+        "remove" => ctx.remove_any(uuid),
+        _ => Ok(()),
+    }
+}

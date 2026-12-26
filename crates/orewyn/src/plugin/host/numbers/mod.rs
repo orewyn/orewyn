@@ -114,6 +114,7 @@ pub(crate) fn link(
         "host:loot/tables" => loot::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" | "host:entities/write" => entities::entities(import),
+        "host:entities/any" => entities::any(import),
         "host:npcs/write" => entities::npcs(import),
         _ => None,
     }

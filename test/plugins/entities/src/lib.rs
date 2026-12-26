@@ -4,6 +4,7 @@
 
 extern crate alloc;
 
+mod any;
 mod displays;
 mod placed;
 
@@ -144,6 +145,17 @@ impl Stand {
         };
         ctx.spawn_entity(world, 3, "minecraft:armor_stand", LATE, [0.0, 0.0])?;
         panic!("a trap after the spawn of an entity")
+    }
+
+    #[orewyn::command("any <what:string> <who:entities>")]
+    fn any(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        what: &str,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|one| any::act(ctx, what, one))
     }
 
     #[orewyn::command("stand placed")]

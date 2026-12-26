@@ -99,7 +99,7 @@ fn edit(
 }
 
 /// The entries of `items`, each in a slot below `slots`.
-fn entries(
+pub(super) fn entries(
     worlds: &Worlds,
     items: &[u8],
     slots: u8,

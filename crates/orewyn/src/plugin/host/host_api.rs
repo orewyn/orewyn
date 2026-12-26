@@ -142,6 +142,9 @@ pub fn call(
             f,
             [Value::Handle(h), rest @ ..],
         ) => shown(worlds, caller, &by, contract, f, *h, rest),
+        ("host:entities/any", f, args) => {
+            crate::plugin::host::host_entities::any::call(worlds, &by, f, args)
+        }
         ("host:inventory/read" | "host:inventory/write", f, args) => {
             crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
         }
