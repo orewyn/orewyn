@@ -1,6 +1,6 @@
 # GitHub Actions
 
-Pull requests and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+Pull requests and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
 
 ## The jobs
 
@@ -31,7 +31,7 @@ These settings are what keeps others from starting a run. A pull request can cha
 2. **Settings, Actions, General, Actions permissions**: allow the actions of the owner and of GitHub, and `Swatinem/rust-cache@*`. Turn on *Require actions to be pinned to a full-length commit SHA*: the lockfile meets it.
 3. **Settings, Actions, General, Workflow permissions**: read only. Turn off *Allow GitHub Actions to create and approve pull requests*.
 4. **Settings, Actions, Policies**: add an active policy whose actors are the role Write and above and `dependabot[bot]`, and whose events are `pull_request`, `push`, `schedule` and `workflow_dispatch`.
-5. **Settings, Advanced Security**: turn on private vulnerability reporting ([SECURITY.md](../../SECURITY.md) sends people there), secret scanning with push protection, Dependabot alerts, and the default setup of CodeQL.
+5. **Settings, Advanced Security**: turn on private vulnerability reporting ([SECURITY.md](../../SECURITY.md) sends people there), secret scanning with push protection, and Dependabot alerts. Turn off the default setup of CodeQL: it scans every pull request, and GitHub refuses the findings of `codeql.yml` while it is on.
 
 GitHub offers some of these only once the repository is public. Set the rest first, and those straight after.
 

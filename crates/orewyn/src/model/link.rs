@@ -27,6 +27,7 @@ use uuid::Uuid;
 
 use crate::model::action::Acted;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
+use crate::model::window::Quiet;
 use crate::model::world::PlayerCommand;
 use crate::telemetry::Instruments;
 
@@ -78,6 +79,9 @@ struct Acts {
     shares: Shares,
     /// The places of client changes in the presence queue.
     changes: Shares,
+    /// The lines about a full status queue and a full login queue.
+    status_full: Quiet,
+    login_full: Quiet,
     reader: OnceLock<Thread>,
 }
 
@@ -105,6 +109,8 @@ pub fn edge_channel(
         presence: AtomicU64::new(0),
         shares: Shares::actions(),
         changes: Shares::changes(presence_capacity),
+        status_full: Quiet::default(),
+        login_full: Quiet::default(),
         reader: OnceLock::new(),
     });
     (

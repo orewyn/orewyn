@@ -14,11 +14,12 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::login::slot::LoginSlot;
 
+mod ended;
 mod stay;
 use crate::edge::states::{conduct, configuration, handshake, login, resource_pack, status};
 
 /// Serves one client until it disconnects, fails, or the instance shuts
-/// down. Errors are logged here, not returned: one bad client never
+/// down. Errors are logged, not returned: one bad client never
 /// affects another.
 pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>) {
     let peer = conn.peer();
@@ -26,8 +27,16 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
     // itself tells the player why it ends.
     // The way to play has deadlines, so a client cannot hold a connection
     // and a player's place by sending a packet now and then.
+    let mut logged_in = false;
+    let joining = before_play(
+        Io::accepted(conn),
+        admission,
+        &ctx,
+        peer.ip(),
+        &mut logged_in,
+    );
     let before_play = tokio::select! {
-        r = Box::pin(before_play(Io::accepted(conn), admission, &ctx, peer.ip())) => r,
+        r = Box::pin(joining) => r,
         () = ctx.shutdown.cancelled() => Err(EdgeError::Shutdown),
     };
     let result = match before_play {
@@ -60,31 +69,7 @@ pub async fn serve(conn: Connection, admission: Admission, ctx: Arc<EdgeContext>
         Ok(None) => Ok(()),
         Err(e) => Err(e),
     };
-    match result {
-        Ok(()) => {
-            tracing::debug!(
-                network.peer.address = %peer.ip(),
-                network.peer.port = peer.port(),
-                "connection ended"
-            );
-        }
-        Err(e) if e.is_quiet() => {
-            tracing::debug!(
-                network.peer.address = %peer.ip(),
-                network.peer.port = peer.port(),
-                exception.message = %e,
-                "connection ended"
-            );
-        }
-        Err(e) => {
-            tracing::info!(
-                network.peer.address = %peer.ip(),
-                network.peer.port = peer.port(),
-                exception.message = %e,
-                "connection failed"
-            );
-        }
-    }
+    ended::log(peer, result, logged_in);
 }
 
 /// How the states before play end.
@@ -114,6 +99,7 @@ async fn before_play(
     admission: Admission,
     ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
+    logged_in: &mut bool,
 ) -> Result<Option<Arrival>, EdgeError> {
     let after = ctx.settings.pre_play_timeout;
     let mut deadline = tokio::time::Instant::now() + after;
@@ -121,7 +107,7 @@ async fn before_play(
         waiting_for: "the client to reach play",
         after,
     };
-    let joining = until_asked(io, admission, ctx, remote_ip);
+    let joining = until_asked(io, admission, ctx, remote_ip, logged_in);
     let mut joining = match Box::pin(timeout_at(deadline, joining))
         .await
         .map_err(late)??
@@ -180,6 +166,7 @@ async fn until_asked(
     admission: Admission,
     ctx: &Arc<EdgeContext>,
     remote_ip: std::net::IpAddr,
+    logged_in: &mut bool,
 ) -> Result<Option<Asked>, EdgeError> {
     match handshake::run(io, ctx).await? {
         handshake::Next::Status(io, hello) => {
@@ -202,6 +189,7 @@ async fn until_asked(
                 ctx,
             ))
             .await?;
+            *logged_in = true;
             let player = match outcome {
                 login::Outcome::Game(player) => *player,
                 login::Outcome::External(there) => {

@@ -27,7 +27,9 @@ impl EdgeLink {
         match self.status.try_send(StatusEvent { request, reply }) {
             Ok(()) => {}
             Err(TrySendError::Full(_)) => {
-                tracing::warn!("the status queue is full; answering with the defaults");
+                if self.acts.status_full.tell() {
+                    tracing::warn!("the status queue is full; answering with the defaults");
+                }
                 return StatusDecision::default();
             }
             Err(TrySendError::Disconnected(_)) => return StatusDecision::default(),
@@ -53,7 +55,9 @@ impl EdgeLink {
         }) {
             Ok(()) => {}
             Err(TrySendError::Full(_)) => {
-                tracing::warn!("the login queue is full; refusing a login");
+                if self.acts.login_full.tell() {
+                    tracing::warn!("the login queue is full; refusing a login");
+                }
                 return busy();
             }
             Err(TrySendError::Disconnected(_)) => return busy(),
