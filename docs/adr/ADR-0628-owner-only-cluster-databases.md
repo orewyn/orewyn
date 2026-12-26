@@ -1,4 +1,4 @@
-# ADR-0626. Cluster databases are not for other users
+# ADR-0628. Cluster databases are not for other users
 
 ## Context
 
