@@ -50,6 +50,15 @@ mod calls {
             Ok(read::seed(world.to_wit())?)
         }
 
+        /// The world that a player is in. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale.
+        pub fn world_of(&self, player: PlayerHandle) -> Result<WorldHandle, Error> {
+            Ok(WorldHandle::from_wit(read::world_of(player.to_wit())?))
+        }
+
         /// The number of players in a world. Needs `host:worlds/read`.
         ///
         /// # Errors

@@ -2,7 +2,7 @@ use orewyn_shared::world::db::{Output, Statement, Value};
 use sqlx::encode::{Encode, IsNull};
 use sqlx::error::BoxDynError;
 use sqlx::postgres::types::Oid;
-use sqlx::postgres::{PgArgumentBuffer, PgArguments, PgConnectOptions, PgPoolOptions};
+use sqlx::postgres::{PgArgumentBuffer, PgArguments, PgConnectOptions, PgPoolOptions, PgSslMode};
 use sqlx::postgres::{PgRow, PgTypeInfo};
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, PgPool, Postgres, Row as _, Type, TypeInfo as _, ValueRef as _};
@@ -39,6 +39,18 @@ pub(super) async fn open(
         options = options.options([("search_path", format!("\"{schema}\""))]);
     }
     Ok(pools.connect_with(options).await?)
+}
+
+/// The host that `url` reaches over TCP without checking who answers.
+pub(super) fn unverified_host(url: &str) -> Option<String> {
+    let options: PgConnectOptions = url.parse().ok()?;
+    let verified = matches!(
+        options.get_ssl_mode(),
+        PgSslMode::VerifyCa | PgSslMode::VerifyFull
+    );
+    // ponytail: `hostaddr` has no getter in sqlx, so the host name stands for
+    // it; read the URL's `hostaddr` too if admins come to use it.
+    (!verified && options.get_socket().is_none()).then(|| options.get_host().to_owned())
 }
 
 /// A `NULL` with no type, so the server takes the type of the column. A typed

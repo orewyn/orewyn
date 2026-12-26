@@ -4,7 +4,7 @@
 
 use uuid::Uuid;
 
-use super::{Heard, Source};
+use super::{Heard, Said, Source};
 use crate::kernel::tick::State;
 use crate::kernel::{Sender, Worlds, worlds::Op};
 use crate::model::{PlayerCommand, Text};
@@ -52,7 +52,7 @@ impl State {
         let by = Source {
             player: report.sender.and_then(|p| self.players.get(&p).copied()),
             executor: report.executor.and_then(|e| self.entity_with_id(e)),
-            rcon: self.consoles.rcon(report.console),
+            rcon: self.consoles.rcon(report.console, &report.plugin),
             world,
             heard: report.heard,
             ..self.source(None)
@@ -66,7 +66,9 @@ impl State {
             Some(_) => {}
             // The sender left, so nobody takes the answer.
             None if report.sender.is_some() => {}
-            None if report.console != 0 => self.console_said(report.console, &plain),
+            None if report.console != 0 => {
+                self.plugin_said(&report.plugin, report.console, Said::Text(plain.clone()));
+            }
             None => self.say_to(&by, &plain),
         }
         self.tell_operators(&by, &plain, Some(&report.plugin));

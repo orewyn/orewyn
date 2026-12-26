@@ -13,10 +13,11 @@ url = "sqlite:orewyn.db"                          # the default
 
 - Every instance of a cluster uses the same URL. Instances on different machines need MySQL, MariaDB or PostgreSQL: a SQLite file cannot be shared over a network.
 - Nothing connects until a plugin asks for the database.
+- A MySQL, MariaDB or PostgreSQL server on another machine needs a TLS mode that verifies it: `sslmode=verify-full` in a PostgreSQL URL, `ssl-mode=VERIFY_IDENTITY` in a MySQL or MariaDB URL. `verify-ca` and `VERIFY_CA` check the certificate authority but not the host name. The default modes verify nothing, and the instance logs a warning at start.
 
 ## Where the tables of a plugin live
 
-Each plugin has a namespace. Without a request, its tables start with its ID: the table `visits` of `acme:shop` is `acme_shop_visits`. A plugin can ask for a prefix, a suffix or a schema of its own in `orewyn.toml`, and the admin can set them instead:
+Each plugin has a namespace. Without a request, its tables start with its ID: the table `visits` of `acme:shop` is `acme_shop_visits`. A plugin can ask for a prefix or a suffix of its own in `orewyn.toml`. The admin can set them instead, and only the admin can set a schema:
 
 ```toml
 # orewyn.toml of the plugin
@@ -24,7 +25,7 @@ Each plugin has a namespace. Without a request, its tables start with its ID: th
 request = ["host:database/use"]
 
 [plugin.database]
-prefix = "shop_"       # or suffix = "_shop", or schema = "shop"
+prefix = "shop_"       # or suffix = "_shop"
 ```
 
 ```toml
@@ -33,7 +34,9 @@ prefix = "shop_"       # or suffix = "_shop", or schema = "shop"
 schema = "economy"
 ```
 
-A schema is a PostgreSQL schema, a MySQL database, or for SQLite a file `<schema>.db` beside the main one. The instance creates it, so its database user needs that right. Changing a namespace of a plugin that has data starts it with empty tables; rename the tables yourself first. A namespace keeps names apart. It does not stop a plugin from reading other tables, so approve `host:database/use` only for plugins that you trust with the database.
+A plugin whose manifest asks for a `schema` does not load until the config sets its namespace; the error names the line to add ([ADR-0624](../adr/ADR-0624-only-the-config-sets-a-schema.md)).
+
+A schema is a PostgreSQL schema, a MySQL database, or for SQLite a file `<schema>.db` beside the main one. The instance creates it, so its database user needs that right. Changing a namespace of a plugin that has data starts it with empty tables; rename the tables yourself first. A namespace keeps names apart. It does not stop a plugin from reading or writing other tables, so approve `host:database/use` only for plugins that you trust with the database.
 
 ## Rights of the database user
 

@@ -64,6 +64,8 @@ pub use log::{LogColor, LogFile, LogLevel, LogSettings};
 pub use management::{
     ManagementFile, ManagementSettings, SECRET_LENGTH, TlsFiles, is_management_secret,
 };
+#[cfg(feature = "instance")]
+pub(crate) use network::is_loopback;
 pub use otlp::{OtlpFile, OtlpProtocol, OtlpSettings};
 pub use plugin_values::{add_key, plugin_tree, plugin_values};
 pub use plugins::{

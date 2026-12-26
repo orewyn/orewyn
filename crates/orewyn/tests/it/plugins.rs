@@ -10,6 +10,7 @@ mod cache;
 mod changes;
 mod clients;
 mod command_levels;
+mod command_owner;
 mod command_values;
 mod conflicts;
 mod connection;

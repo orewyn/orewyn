@@ -82,7 +82,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         let plugin = manifest::id_of(manifest.plugin(id.as_deref())?);
         commands
             .iter()
-            .map(|c| command::section_line(&plugin, c))
+            .map(|c| command::section_lines(&plugin, c))
             .collect()
     };
     let needs_commands = (!commands.is_empty()).then(|| quote!(::orewyn::__require_commands!();));

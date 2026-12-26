@@ -1,5 +1,7 @@
 //! Test blocks and test instance blocks, as their screens and block entities hold them.
 
+use std::sync::Arc;
+
 use orewyn_shared::world::behaviour::StructureRotation;
 use orewyn_shared::world::game_rules::{GameRule, RuleValue};
 
@@ -106,10 +108,11 @@ pub struct TestDescription {
 pub struct StructureBlock {
     /// Where it sits, from the structure's corner.
     pub pos: [i32; 3],
-    /// The block's name.
-    pub name: String,
-    /// Its state properties.
-    pub properties: Vec<(String, String)>,
+    /// The block's name, shared by the blocks of one state.
+    pub name: Arc<str>,
+    /// Its state properties, shared as the name is: a file names a state once for thousands of
+    /// blocks.
+    pub properties: Arc<[(String, String)]>,
     /// Its block entity, if it has one.
     pub nbt: Option<Vec<u8>>,
 }
