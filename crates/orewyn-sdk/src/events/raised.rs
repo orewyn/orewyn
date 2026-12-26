@@ -25,7 +25,6 @@ use super::containers::{
 };
 use super::dialog::PlayerDialogAnswer;
 use super::effect::PlayerEffectChange;
-use super::exertion::PlayerExertion;
 use super::flow::ItemFlow;
 use super::hit::{PlayerAttack, PlayerInteractEntity};
 use super::interaction::{
@@ -34,15 +33,10 @@ use super::interaction::{
 };
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::life::{PlayerDeath, PlayerRespawn};
-use super::lightning::LightningStrike;
-use super::loot::LootLoad;
 use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
-use super::message_click::PlayerMessageClick;
-use super::mob::{EntityDamage, EntityDeath};
 use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
-use super::recipe::RecipeLoad;
 use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::ride::{PlayerDismount, PlayerMount, PlayerVehicleMove};
@@ -66,7 +60,7 @@ pub enum Raised {
     /// `orewyn:player/connection`.
     PlayerConnection(PlayerConnection),
     /// `orewyn:player/exertion`.
-    PlayerExertion(PlayerExertion),
+    PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.
     PlayerStepOnBlock(PlayerStepOnBlock),
     /// `orewyn:player/edit-sign`.
@@ -88,9 +82,9 @@ pub enum Raised {
     /// `orewyn:player/damage`.
     PlayerDamage(PlayerDamage),
     /// `orewyn:world/entity-damage`.
-    EntityDamage(EntityDamage),
+    EntityDamage(super::mob::EntityDamage),
     /// `orewyn:world/entity-death`.
-    EntityDeath(EntityDeath),
+    EntityDeath(super::mob::EntityDeath),
     /// A step of digging a block.
     PlayerDig(PlayerDig),
     /// The held item used on a block.
@@ -124,7 +118,7 @@ pub enum Raised {
     /// `orewyn:player/custom-click`.
     PlayerCustomClick(PlayerCustomClick),
     /// `orewyn:player/message-click`.
-    PlayerMessageClick(PlayerMessageClick),
+    PlayerMessageClick(super::message_click::PlayerMessageClick),
     /// `orewyn:player/resource-pack`.
     PlayerResourcePack(PlayerResourcePack),
     /// A chat message.
@@ -228,11 +222,11 @@ pub enum Raised {
     /// `orewyn:block/piston`.
     BlockPiston(BlockPiston),
     /// `orewyn:world/lightning-strike`.
-    LightningStrike(LightningStrike),
+    LightningStrike(super::lightning::LightningStrike),
     /// `orewyn:loot/load`.
-    LootLoad(LootLoad),
+    LootLoad(super::loot::LootLoad),
     /// `orewyn:recipe/load`.
-    RecipeLoad(RecipeLoad),
+    RecipeLoad(super::recipe::RecipeLoad),
     /// `orewyn:advancement/load`.
     AdvancementLoad(AdvancementLoad),
     /// `orewyn:advancement/reward`.
