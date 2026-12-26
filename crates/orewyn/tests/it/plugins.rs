@@ -49,6 +49,7 @@ mod message_clicks;
 mod npc_acts;
 mod npc_forms;
 mod npcs;
+mod player_acts;
 mod portals;
 mod progress;
 mod pushes;

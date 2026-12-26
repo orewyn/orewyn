@@ -11,6 +11,7 @@ fn datum(d: &Datum) -> String {
         Datum::Entry(e) => format!("{:?}", e.name),
         Datum::Player(h) => format!("player {}:{}", h.slot, h.generation),
         Datum::Flag => "flag".to_owned(),
+        Datum::Strings(s) => format!("{} strings", s.len()),
     }
 }
 

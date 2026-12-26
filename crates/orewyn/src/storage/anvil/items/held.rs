@@ -36,6 +36,37 @@ pub(super) fn pages(components: &[u8]) -> usize {
     }
 }
 
+/// The stack of a saved or signed book.
+pub(super) fn edit_book(
+    table: &ItemTable,
+    book: &ItemStack,
+    pages: &[String],
+    signed: Option<(&str, &str)>,
+) -> Option<ItemStack> {
+    let text = |t: &str| NbtCompound::new().with("raw", Nbt::String(t.to_owned()));
+    let pages: Vec<Nbt> = pages.iter().map(|p| Nbt::Compound(text(p))).collect();
+    let mut content = NbtCompound::new();
+    if !pages.is_empty() {
+        // All entries are compounds, so the list is never mixed.
+        let pages = NbtList::new(pages).unwrap_or_default();
+        content.insert("pages", Nbt::List(pages));
+    }
+    let mut edited = book.clone();
+    let mut components = decode(&book.components);
+    if let Some((title, author)) = signed {
+        content.insert("title", Nbt::Compound(text(title)));
+        content.insert("author", Nbt::String(author.to_owned()));
+        content.insert("resolved", Nbt::Byte(1));
+        edited.kind = Arc::clone(table.get("minecraft:written_book")?);
+        components.remove("minecraft:writable_book_content");
+        components.insert("minecraft:written_book_content", Nbt::Compound(content));
+    } else {
+        components.insert("minecraft:writable_book_content", Nbt::Compound(content));
+    }
+    edited.components = encoded(&components).into();
+    Some(edited)
+}
+
 pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
     let entity = decode(nbt);
     let mut components = NbtCompound::new();

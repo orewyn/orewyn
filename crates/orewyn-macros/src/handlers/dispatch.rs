@@ -12,6 +12,7 @@ pub(super) enum Role {
     Decide(LitStr),
     React(LitStr),
     World(LitStr),
+    Interact,
     Plain(&'static str),
 }
 
@@ -46,6 +47,7 @@ pub(super) fn impls(
     let mut decide = Vec::new();
     let mut react = Vec::new();
     let mut world = Vec::new();
+    let mut interact = Vec::new();
     let (mut handlers, mut state, mut region) = (Vec::new(), Vec::new(), Vec::new());
     for m in marked {
         let name = &m.name;
@@ -82,6 +84,14 @@ pub(super) fn impls(
                     }
                 });
             }
+            // After the handlers of single events, none of which may be one of its own.
+            Role::Interact => interact.push(quote! {
+                if let Some(ev) = ::orewyn::events::PlayerInteract::of(event) {
+                    let d: ::orewyn::events::Decisions<::orewyn::events::PlayerInteract> =
+                        self.#name(ctx, &ev);
+                    return Some(d.into_list());
+                }
+            }),
             Role::Plain(p) => plain(p, name, &mut handlers, &mut state, &mut region),
         }
     }
@@ -89,6 +99,7 @@ pub(super) fn impls(
         react.push(command::dispatch(commands));
         react.extend(suggests::dispatch(commands));
     }
+    decide.extend(interact);
     if !decide.is_empty() {
         handlers.push(quote! {
             fn decide(&mut self, ctx: &mut ::orewyn::Ctx, event: &::orewyn::events::Raised) -> ::core::option::Option<::orewyn::__private::Vec<::orewyn::events::Decision>> {

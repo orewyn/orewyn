@@ -10,12 +10,13 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::behaviour::{BlockView, Effect};
 use orewyn_shared::world::ticks::TickRandom;
 
+use crate::model::GameMode;
 use crate::model::item::{Forged, ItemStack};
-use crate::model::{GameMode, PlayerCommand};
 
 use super::container::Kind;
 use super::layout::Open;
 use crate::kernel::blocks::effects::Cue;
+use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -41,7 +42,7 @@ impl State {
         if !self.cfg.parts.on(crate::plugin::Part::Crafting) {
             return None;
         }
-        let level = self.inventory(player).experience.level;
+        let level = self.spendable_levels(player);
         let creative = self.game_mode(player) == GameMode::Creative;
         let name = self.inventory(player).anvil_name.clone();
         let data = std::sync::Arc::clone(&self.inventories.data);
@@ -82,10 +83,8 @@ impl State {
             return;
         };
         if levels > 0 {
-            let experience = &mut self.inventory(player).experience;
-            experience.pay_levels(levels);
-            let experience = *experience;
-            self.send_command(player, PlayerCommand::Experience(experience));
+            let paid = -i64::from(levels);
+            self.change_experience(player, paid, true, ExperienceCause::Anvil);
         }
         let creative = self.game_mode(player) == GameMode::Creative;
         let [x, y, z] = open.used.map(|v| i64::from(v).cast_unsigned());

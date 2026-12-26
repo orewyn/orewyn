@@ -116,6 +116,10 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, action: pe::ClientAction) -
             text: m.text,
         }),
         // The caller passes only the menu's actions above.
-        _ => Raised::PlayerSwing(PlayerSwing { player, seq }),
+        _ => Raised::PlayerSwing(PlayerSwing {
+            player,
+            seq,
+            item: None,
+        }),
     }
 }

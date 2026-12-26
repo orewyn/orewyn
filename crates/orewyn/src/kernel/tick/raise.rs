@@ -24,6 +24,7 @@ impl State {
             self.exertion_events(),
             self.build_events(),
             self.item_events(),
+            self.act_events(),
             self.item_flow_events(),
             self.console_events(),
         ]

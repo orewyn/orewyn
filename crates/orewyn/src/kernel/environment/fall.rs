@@ -138,6 +138,7 @@ impl State {
             fallen = fallen.min((burst.from[1] - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
+        self.trample(player, to, fallen);
         let landing = self.cells_of(player).map_or(PLAIN, |c| c.landing(to));
         let counted = if fallen > 0.0 {
             fallen * landing.shorter + landing.extra

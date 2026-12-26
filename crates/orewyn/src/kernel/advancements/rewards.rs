@@ -1,5 +1,6 @@
 //! What completing an advancement gives.
 
+use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::item_flow::Cause;
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::SHOW_ADVANCEMENT_MESSAGES;
@@ -20,8 +21,8 @@ impl State {
     /// Gives what a completed advancement rewards, in vanilla's order, and tells of it.
     pub(crate) fn pay(&mut self, player: EntityId, earned: Earned) {
         if earned.experience > 0 {
-            self.inventory(player).experience.give(earned.experience);
-            self.send_experience(player);
+            let cause = ExperienceCause::Advancement;
+            self.change_experience(player, earned.experience.into(), false, cause);
         }
         // Vanilla's advancements unlock vanilla's recipes, which `vanilla:recipe-book` stops.
         let unlocks = self.cfg.parts.on(Part::RecipeBook) || !earned.id.starts_with("minecraft:");
