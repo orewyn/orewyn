@@ -35,6 +35,8 @@ pub const WORLD_PERMS: &[&str] = &[
     "host:saved-worlds/delete",
     "host:players/message",
     "host:bus/send",
+    "host:entities/write",
+    "host:players/state",
 ];
 
 /// A manifest for a plugin of the world tests: it asks for every permission

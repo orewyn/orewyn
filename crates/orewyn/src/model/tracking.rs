@@ -108,15 +108,6 @@ impl Stance {
             (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
         ]
     }
-
-    /// The stance as `key=value` lines.
-    #[must_use]
-    pub fn to_text(self) -> String {
-        format!(
-            "sneaking={}\nsprinting={}\nswimming={}\ngliding={}\nusing-item={}",
-            self.sneaking, self.sprinting, self.swimming, self.gliding, self.using_item
-        )
-    }
 }
 
 /// A place on a body that others see.

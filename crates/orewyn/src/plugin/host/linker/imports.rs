@@ -37,6 +37,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if let Some(linked) = crate::plugin::host::numbers::link(def, contract, function, worlds) {
+        return linked;
+    }
     let (worlds, c, f) = (Arc::clone(worlds), contract.to_owned(), function.to_owned());
     let ask = move |cx: StoreContextMut<'_, Ctx>, args: &[Value]| {
         host_api::checked(&worlds, cx.data(), &c, &f, args)

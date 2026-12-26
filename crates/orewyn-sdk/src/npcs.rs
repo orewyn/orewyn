@@ -68,11 +68,8 @@ mod calls {
             npc: &Npc,
         ) -> Result<(), Error> {
             let p = npc.position;
-            let sneaking = if npc.sneaking { " sneaking" } else { "" };
-            let pose = format!(
-                "{} {} {} {} {}{sneaking}",
-                p.x, p.y, p.z, npc.yaw, npc.pitch
-            );
+            #[allow(clippy::cast_possible_truncation, reason = "an angle is an f32")]
+            let (yaw, pitch) = (npc.yaw as f32, npc.pitch as f32);
             let skin = npc
                 .skin
                 .as_ref()
@@ -81,7 +78,12 @@ mod calls {
                 world.to_wit(),
                 number,
                 &npc.name,
-                &pose,
+                p.x,
+                p.y,
+                p.z,
+                yaw,
+                pitch,
+                npc.sneaking,
                 &skin,
                 npc.skin_parts,
             )?)

@@ -2,7 +2,7 @@
 
 use alloc::vec::Vec;
 
-use super::{MobDrive, MobState};
+use super::{EntityMove, EntityPlace, MobDrive, MobState};
 use crate::world::db::Wire;
 use crate::world::physics::Drive;
 
@@ -39,6 +39,55 @@ impl Wire for MobDrive {
                 floats: floats?,
                 flight: flies?.then_some(flight),
             },
+        })
+    }
+}
+
+fn take_pose(input: &mut &[u8]) -> Option<([f64; 3], [f32; 2])> {
+    let [x, y, z] = [(); 3].map(|()| f64::take(input));
+    let [yaw, pitch] = [(); 2].map(|()| f32::take(input));
+    Some(([x?, y?, z?], [yaw?, pitch?]))
+}
+
+fn put_pose(position: [f64; 3], rotation: [f32; 2], out: &mut Vec<u8>) {
+    for v in position {
+        v.put(out);
+    }
+    for v in rotation {
+        v.put(out);
+    }
+}
+
+impl Wire for EntityPlace {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.kind.put(out);
+        put_pose(self.position, self.rotation, out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let kind = Wire::take(input)?;
+        let (position, rotation) = take_pose(input)?;
+        Some(Self {
+            kind,
+            position,
+            rotation,
+        })
+    }
+}
+
+impl Wire for EntityMove {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.number.put(out);
+        put_pose(self.position, self.rotation, out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let number = u32::take(input)?;
+        let (position, rotation) = take_pose(input)?;
+        Some(Self {
+            number,
+            position,
+            rotation,
         })
     }
 }

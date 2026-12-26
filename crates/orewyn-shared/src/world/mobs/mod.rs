@@ -46,6 +46,28 @@ pub struct MobState {
     pub components: Vec<(String, Vec<u8>)>,
 }
 
+/// Where one entity of a plugin is, as `host:entities/read.places` answers it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EntityPlace {
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// Where it is.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+}
+
+/// One move of `host:entities/write.teleport-many`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EntityMove {
+    /// The plugin's number for the entity.
+    pub number: u32,
+    /// Where it goes.
+    pub position: [f64; 3],
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
+}
+
 /// What steers one mob of a plugin, until the next one for it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobDrive {
