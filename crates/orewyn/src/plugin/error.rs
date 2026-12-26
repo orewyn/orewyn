@@ -78,6 +78,16 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
+    /// Two plugins define the same event.
+    #[error("{first} and {second} both define the event {event}; disable one of them")]
+    EventConflict {
+        /// The event.
+        event: String,
+        /// The first plugin in ID order.
+        first: PluginId,
+        /// The other.
+        second: PluginId,
+    },
     /// A plugin requires a contract that no plugin provides.
     #[error("{plugin} requires the contract {contract}, but no plugin provides it")]
     Missing {

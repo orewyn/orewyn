@@ -1,4 +1,4 @@
-//! Checks across plugins: components, commands, named permissions and claimed blocks.
+//! Checks across plugins: components, commands, named permissions, events and claimed blocks.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -22,8 +22,8 @@ fn duplicate<'a, I: Iterator<Item = &'a String>>(
 }
 
 /// Fails if two plugins add the same command, declare the same named permission or define the
-/// same component, or a query names a component that nobody defines. The result does not
-/// depend on the order of `plugins`.
+/// same component or event, or a query names a component that nobody defines. The result does
+/// not depend on the order of `plugins`.
 ///
 /// # Errors
 ///
@@ -49,6 +49,14 @@ pub fn field_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     if let Some((permission, first, second)) = duplicate(&sorted, |m| m.named_permissions.keys()) {
         return Err(GraphError::PermissionConflict {
             permission,
+            first,
+            second,
+        });
+    }
+    // Subscribers trust an event by its one definer, which also runs its apply hook.
+    if let Some((event, first, second)) = duplicate(&sorted, |m| m.defines.keys()) {
+        return Err(GraphError::EventConflict {
+            event,
             first,
             second,
         });
