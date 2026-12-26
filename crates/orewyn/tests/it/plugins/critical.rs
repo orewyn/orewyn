@@ -9,6 +9,7 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::storage::anvil::WorldFolder;
+use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use orewyn::wire::Nbt;
 
 use crate::common;
@@ -43,27 +44,26 @@ fn saved(dir: &Path) -> BTreeSet<(i32, i32)> {
         .collect()
 }
 
+/// The chunks from -16 to 16 but the bad one.
+const AREA: usize = 33 * 33 - 1;
+
 #[tokio::test]
 async fn a_generator_that_traps_still_makes_the_area_and_stays_on() {
     logs::capture();
     let area = tempfile::tempdir().unwrap();
     let dir = plugins::package_of("orewyn_test_faulty");
-    let instance = start(&dir, &world(area.path())).await.unwrap();
-    let from = logs::lines().len();
-    // 33 by 33 chunks: over 100 traps at one for every ten.
-    instance.command("pregenerate start 256 0 0");
-    let done = "Finished pregenerating orewyn:world: 1089 of 1089 chunks";
-    for _ in 0..3000 {
-        if logs::has_line_since(from, &[done]) {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    assert!(
-        logs::has_line_since(from, &[done, "1 chunks could not be made: 3 3"]),
-        "{:#?}",
-        logs::lines()
-    );
+    // Over 100 traps at one for every ten chunks. A player keeps the chunks wanted, so each
+    // one that traps is tried until it is made.
+    let view = "[worlds]\nview-distance = 16\n[worlds.\"orewyn:world\"]";
+    let extra = world(area.path()).replace("[worlds.\"orewyn:world\"]", view);
+    let instance = start(&dir, &extra).await.unwrap();
+    let mut ann = TestClient::connect(instance.local_addr()).await.unwrap();
+    let login = ann.login("Ann", |_, _| {}).await.unwrap();
+    assert!(matches!(login, LoginOutcome::Finished(_)));
+    ann.configure(None).await.unwrap();
+    ann.join().await.unwrap();
+    let all = ann.wait_for_chunks(AREA, Duration::from_mins(5)).await;
+    assert!(all.unwrap(), "{:#?}", logs::lines());
     let stats = instance.kernel_stats();
     assert!(stats.disabled_plugins().is_empty());
     let why = (
@@ -71,26 +71,40 @@ async fn a_generator_that_traps_still_makes_the_area_and_stays_on() {
         "generates orewyn:world".to_owned(),
     );
     assert_eq!(stats.critical_plugins(), [why]);
-    let alert = ["ERROR", "orewyn::alert", "test:faulty"];
-    assert!(logs::has_line(&[
-        alert[0],
-        alert[1],
-        alert[2],
-        "a chunk keeps failing"
-    ]));
-    assert!(logs::has_line(&[
-        alert[0],
-        alert[1],
-        alert[2],
-        "keeps trapping"
-    ]));
+    let alerted = |what| logs::has_line(&["ERROR", "orewyn::alert", "test:faulty", what]);
+    assert!(alerted("keeps trapping"));
+    for _ in 0..600 {
+        if alerted("a chunk keeps failing") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(alerted("a chunk keeps failing"), "{:#?}", logs::lines());
     instance.shutdown().await;
+}
 
-    let all: BTreeSet<(i32, i32)> = (-16..=16)
-        .flat_map(|x| (-16..=16).map(move |z| (x, z)))
-        .filter(|&at| at != (3, 3))
-        .collect();
-    assert!(saved(area.path()).is_superset(&all));
+#[tokio::test]
+async fn a_pregeneration_goes_past_a_chunk_that_keeps_failing_and_names_it() {
+    logs::capture();
+    let area = tempfile::tempdir().unwrap();
+    let dir = plugins::package_of("orewyn_test_faulty");
+    let instance = start(&dir, &world(area.path())).await.unwrap();
+    let from = logs::lines().len();
+    instance.command("pregenerate start 64 0 0");
+    let done = "Finished pregenerating orewyn:world: 81 of 81 chunks";
+    for _ in 0..3000 {
+        if logs::has_line_since(from, &[done]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    // A chunk may be unlucky three times in a row and be named beside the bad one.
+    let named = logs::lines()
+        .iter()
+        .any(|l| l.contains(done) && l.contains("could not be made:") && l.contains("3 3"));
+    assert!(named, "{:#?}", logs::lines());
+    instance.shutdown().await;
+    assert!(!saved(area.path()).contains(&(3, 3)));
 }
 
 #[tokio::test]
@@ -127,10 +141,7 @@ async fn a_toggle_of_a_plugin_in_use_applies_at_the_next_start() {
     let off = plugins::config_text(&dir.toggle("test:faulty", false), &extra);
     assert_ne!(off, on);
     std::fs::write(&file, off).unwrap();
-    let kept = [
-        "test:faulty",
-        "is in use, so this applies at the next start",
-    ];
+    let kept = ["test:faulty", "which changes only with a restart"];
     for _ in 0..600 {
         if logs::has_line(&kept) {
             break;

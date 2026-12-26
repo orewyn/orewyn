@@ -65,9 +65,14 @@ pub(super) fn running(ctx: &Context, live: &Live, off: &mut BTreeMap<PluginId, S
         if was_on != off.contains_key(&id) || (was_on && unapproved) {
             continue;
         }
+        let what = if live.natives.contains(&id) {
+            "the native foundation"
+        } else {
+            "the plugin in use"
+        };
         tracing::warn!(
             plugin.id = %id,
-            "{id} is in use, so this applies at the next start"
+            "the config changes {what} {id}, which changes only with a restart, so this applies at the next start"
         );
         if was_on {
             off.remove(&id);
