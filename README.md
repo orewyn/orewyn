@@ -5,46 +5,77 @@
 
 # orewyn
 
-orewyn is an open-source Minecraft: Java Edition server platform, written from scratch in Rust. You extend it with plugins that are WebAssembly components.
+orewyn is an open-source platform for Minecraft: Java Edition servers, written in Rust. You extend it with WebAssembly plugins.
+
+orewyn is modular. The core has what every game needs. By default, it does not have many vanilla features. Plugins add them.
 
 > [!NOTE]
-> orewyn is an early preview, not version 1.0.0. It supports one game version, **26.4.1** (protocol 779), and much of vanilla is still missing.
+> orewyn is an early preview. It supports only game version **26.4.1**, and much of vanilla is still missing.
+
+## Run orewyn
+
+You need [rustup](https://rustup.rs), [Java 25](https://adoptium.net) or newer, and a 26.4.1 client.
+
+1. Get the code and build it.
+
+   ```sh
+   git clone https://github.com/orewyn/orewyn.git
+   cd orewyn
+   cargo build --release
+   ```
+
+2. Get the vanilla data. This command downloads the server jar from Mojang.
+
+   ```sh
+   cargo xtask extract-data
+   ```
+
+3. Start the instance.
+
+   ```sh
+   ./target/release/orewyn
+   ```
+
+4. In the Minecraft multiplayer screen, add the server `localhost`.
+
+The server list shows **An orewyn server**, and you can join a flat world.
+
+The first start creates `orewyn.toml`. The [config reference](docs/reference/config.md) explains every setting.
 
 ## What works
 
-- Joining in online or offline mode, alone or with other players.
-- Survival and creative play: building, inventories, crafting, containers, combat, hunger, redstone and vanilla commands.
-- Loading vanilla worlds, including ones saved by versions from 1.18 on. Worlds can also be stored as [Linear, Polar or Slime](docs/guides/worlds.md).
-- Plugins that react to players, change what they see, make their own mobs and reload while the server runs.
+- Online and offline mode, with several players.
+- Survival and creative play: building, crafting, containers, combat, redstone and commands.
+- Vanilla worlds, including worlds from 1.18 and newer. See [worlds](docs/guides/worlds.md) for other formats.
+- Plugins that react to players, add mobs and reload while the instance runs.
 
-Many mobs spawn but do not act, you cannot ride mounts or minecarts, there is no dragon fight, and the built-in proxy is unfinished. The default world is flat; vanilla terrain needs the `fallow:world-gen` plugin, which is not part of this repository. The [run guide](docs/guides/run.md) has the full list, and the [roadmap](docs/design/roadmap.md) says what comes next.
+## What does not work yet
 
-## Quick start
+- Many vanilla features are not in orewyn. Plugins can add them.
+- Many mobs spawn but do not move or attack.
+- Players cannot ride mounts or minecarts.
+- There is no dragon fight.
+- The orewyn proxy is not finished.
+- Vanilla terrain needs the `fallow:world-gen` plugin, which is not in this repository.
 
-You need [rustup](https://rustup.rs) and [Java 25](https://adoptium.net) or newer.
+The [run guide](docs/guides/run.md) has the full list.
 
-```sh
-git clone https://github.com/orewyn/orewyn.git
-cd orewyn
-cargo build --release
-cargo xtask extract-data   # downloads Mojang's server jar and extracts the data orewyn needs
-./target/release/orewyn
-```
+## Add a plugin
 
-Then add `localhost` in the Minecraft multiplayer screen. The first start writes `orewyn.toml` with every setting explained ([reference](docs/reference/config.md)).
+> [!WARNING]
+> By default, a plugin gets every permission that it asks for. Install only plugins that you trust.
 
-## Plugins
+1. Copy the `.wasm` file into the `plugins` folder, next to `orewyn.toml`.
+2. Restart the instance. The log names each plugin that starts.
 
-Write one in Rust with the SDK, which is also a preview: see [getting started](docs/guides/sdk/getting-started.md).
+To approve permissions yourself, see the [plugin guide](docs/guides/plugins.md). To write a plugin, see [getting started](docs/guides/sdk/getting-started.md).
 
-To install one, copy its `.wasm` file into the `plugins` folder and restart. By default every plugin gets the permissions that it asks for. To approve them yourself, see the [plugin guide](docs/guides/plugins.md).
+## Contribute
 
-## Documentation and contributing
-
-- [docs/](docs/README.md): guides, design and decisions.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to make a change.
+- [docs/](docs/README.md): guides and reference.
 - [SECURITY.md](SECURITY.md): how to report a security flaw.
 
 ## Licence
 
-orewyn's code is [MIT licensed](LICENSE). Data extracted from Minecraft belongs to Mojang and is not covered by that licence. orewyn is not an official Minecraft product and is not associated with Mojang or Microsoft.
+The orewyn code has the [MIT licence](LICENSE). Data from Minecraft belongs to Mojang, and that licence does not cover it. orewyn is not an official Minecraft product. It is not associated with Mojang or Microsoft.
