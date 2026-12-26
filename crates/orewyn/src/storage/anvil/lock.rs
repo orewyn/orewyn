@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use crate::storage::anvil::error::AnvilError;
+use crate::storage::anvil::links;
 use crate::storage::anvil::world::WorldFolder;
 use crate::storage::file::open_no_link;
 
@@ -84,16 +85,20 @@ fn try_lock(file: &File) -> std::io::Result<()> {
 }
 
 /// The session lock of a folder, shared with whoever in this process holds it already: the
-/// dimensions of one save share one lock.
+/// dimensions of one save share one lock. A new lock is refused for a world with a linked
+/// folder that `allowed_links` does not hold.
 pub(crate) fn shared_lock(
     locks: &mut BTreeMap<PathBuf, Weak<SessionLock>>,
     folder: &WorldFolder,
+    allowed_links: &[PathBuf],
 ) -> Result<Arc<SessionLock>, AnvilError> {
     let root =
         std::fs::canonicalize(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
     if let Some(held) = locks.get(&root).and_then(Weak::upgrade) {
         return Ok(held);
     }
+    // Before the first write to the folder: what takes this lock writes the world.
+    links::check(&root, allowed_links)?;
     let new = Arc::new(SessionLock::acquire(&folder.session_lock())?);
     locks.insert(root, Arc::downgrade(&new));
     Ok(new)

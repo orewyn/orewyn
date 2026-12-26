@@ -15,6 +15,14 @@ impl Scenario {
         self
     }
 
+    /// The plugin that runs the mobs of every world (`mobs = "..."`), a provider of
+    /// `orewyn:mobs/api`. Without it a world with `vanilla:physics` has `vanilla:mobs`.
+    #[must_use]
+    pub fn mobs(mut self, plugin_id: &str) -> Self {
+        self.plan.mobs = Some(plugin_id.to_owned());
+        self
+    }
+
     /// The console runs a command, typed without its `/`, at the start of a step: `summon` puts
     /// a vanilla mob there, `fill` builds a wall, and a plugin's command makes its mob.
     #[must_use]
