@@ -7,7 +7,7 @@ kind = "extension"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:display/write", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:worlds/read"]
+request = ["host:display/write", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:worlds/read", "host:data/read", "host:rays/read"]
 
 [plugin.components."test:horde-mark"]
 size = 4

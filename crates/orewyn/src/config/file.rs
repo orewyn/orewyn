@@ -137,7 +137,7 @@ pub struct ConfigFile {
     pub backup: crate::config::backup::BackupFile,
     /// Recording for deterministic replay.
     pub replay: crate::config::replay::ReplayFile,
-    /// How worlds split into regions.
+    /// Which parts of a world are active.
     pub regions: crate::config::regions::RegionsFile,
     /// Workers and queued calls of the tick.
     pub tick: crate::config::regions::TickFile,

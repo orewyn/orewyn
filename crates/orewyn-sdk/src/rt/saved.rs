@@ -4,8 +4,6 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::{Instance, SLOT};
-use crate::hooks::{StateEntry, StateKey};
-use crate::world::exports::orewyn::lifecycle::state as wit;
 
 fn run<R>(
     f: impl FnOnce(&mut dyn Instance, &mut crate::ctx::Ctx) -> Result<R, crate::error::Error>,
@@ -21,21 +19,8 @@ fn run<R>(
 /// # Errors
 ///
 /// The plugin's own error.
-pub fn save() -> Result<Vec<wit::Entry>, String> {
-    let entries = run(Instance::save)?;
-    Ok(entries
-        .into_iter()
-        .map(|e| wit::Entry {
-            key: match e.key {
-                StateKey::Instance => wit::ScopeKey::Instance,
-                StateKey::World(w) => wit::ScopeKey::World(w),
-                StateKey::Section { world, x, z } => {
-                    wit::ScopeKey::Section(wit::WorldSection { world, x, z })
-                }
-            },
-            bytes: e.bytes,
-        })
-        .collect())
+pub fn save() -> Result<Vec<u8>, String> {
+    run(Instance::save)
 }
 
 /// `restore` of the lifecycle hooks.
@@ -43,21 +28,6 @@ pub fn save() -> Result<Vec<wit::Entry>, String> {
 /// # Errors
 ///
 /// The plugin's own error.
-pub fn restore(from_version: &str, entries: Vec<wit::Entry>) -> Result<(), String> {
-    let entries = entries
-        .into_iter()
-        .map(|e| StateEntry {
-            key: match e.key {
-                wit::ScopeKey::Instance => StateKey::Instance,
-                wit::ScopeKey::World(w) => StateKey::World(w),
-                wit::ScopeKey::Section(s) => StateKey::Section {
-                    world: s.world,
-                    x: s.x,
-                    z: s.z,
-                },
-            },
-            bytes: e.bytes,
-        })
-        .collect();
-    run(|p, c| p.restore(c, from_version, entries))
+pub fn restore(from_version: &str, state: Vec<u8>) -> Result<(), String> {
+    run(|p, c| p.restore(c, from_version, state))
 }

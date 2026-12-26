@@ -90,16 +90,13 @@ default = "linear"
 default = "linear"
 packets-out = "quadratic"
 
-[scenario."core:region-map-clustered"]
+[scenario."core:active-sections-clustered"]
 default = "linear"
 # Every player stands in every other's view, so each move goes to every
 # client, as in vanilla (ADR 0200). The spread scenario stays linear.
 packets-out = "quadratic"
 
-[scenario."core:region-map-spread"]
-default = "linear"
-
-[scenario."core:region-merge-split"]
+[scenario."core:active-sections-spread"]
 default = "linear"
 
 # Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker

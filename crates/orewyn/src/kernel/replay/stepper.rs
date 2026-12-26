@@ -73,10 +73,9 @@ impl Stepper {
 }
 
 impl Stepper {
-    /// The world and region of a player, for tests and tools.
+    /// Whether the section of a column of blocks of a world is active, for tests and tools.
     #[must_use]
-    pub fn region_of(&self, uuid: uuid::Uuid) -> Option<(String, crate::model::RegionKey)> {
-        let entity = self.state.players.get(&uuid)?;
-        self.state.parts.region_of(*entity).cloned()
+    pub fn is_active(&self, world: &str, x: i32, z: i32) -> bool {
+        self.state.activity.is_active(world, x, z)
     }
 }

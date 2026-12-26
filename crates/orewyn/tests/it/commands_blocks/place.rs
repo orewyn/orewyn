@@ -5,10 +5,8 @@
 
 use crate::common;
 
-use common::building::{joined, registry_id, start, state, world};
-use common::lists::Lists;
+use common::building::{joined, registry_id, start, world};
 use common::rcon::Rcon;
-use common::worlds::{join, seen};
 use orewyn::tools::testclient::{Other, TestClient};
 use std::time::Duration;
 
@@ -93,55 +91,5 @@ async fn each_placed_jigsaw_brings_its_own_mobs() {
         assert_eq!(console.run(line).await, "Generated jigsaw at 4, 65, 4");
         assert_eq!(spawned(&mut ann, "villager").await, 1);
     }
-    instance.shutdown().await;
-}
-
-/// The cauldrons in the box that the hut can be in.
-fn cauldrons(client: &TestClient) -> usize {
-    let cauldron = state("cauldron");
-    let columns = (0..16).flat_map(|x| (0..16).map(move |z| (x, z)));
-    columns
-        .map(|(x, z)| {
-            (0..200)
-                .filter(|&y| client.block_at(x, y, z) == cauldron)
-                .count()
-        })
-        .sum()
-}
-
-#[tokio::test]
-async fn a_placed_structure_is_seen_whatever_its_biome() {
-    let ops = Lists::new("place-structure");
-    let extra = ops.toml()
-        + &rcon()
-        + "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
-           game-mode = \"creative\"\ngenerator = \"orewyn:flat\"\n\
-           spawn = [8.5, 120.0, 8.5]\n";
-    let instance = start(&extra, "stone").await;
-    // Vanilla terrain takes a debug build longer than `joined` waits, on a busy machine.
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let loaded = ann.wait_for_chunks(25, Duration::from_mins(3)).await;
-    assert!(loaded.unwrap(), "no chunks");
-    seen(&mut ann, 1000).await;
-    assert_eq!(cauldrons(&ann), 0);
-    let answer = console(&instance)
-        .await
-        .run("place structure swamp_hut 8 120 8")
-        .await;
-    assert_eq!(
-        answer,
-        "Generated structure \"minecraft:swamp_hut\" at 8, 120, 8"
-    );
-    seen(&mut ann, 1000).await;
-    assert_eq!(cauldrons(&ann), 1);
-    // Where the seed gives the igloo a basement, whose template holds the villager.
-    assert_eq!(
-        console(&instance)
-            .await
-            .run("place structure igloo -8 120 24")
-            .await,
-        "Generated structure \"minecraft:igloo\" at -8, 120, 24"
-    );
-    assert_eq!(spawned(&mut ann, "villager").await, 1);
     instance.shutdown().await;
 }

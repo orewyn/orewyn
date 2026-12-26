@@ -196,8 +196,8 @@ pub(super) fn client_to_wit(c: &ClientEvent) -> pe::ClientEvent {
             after_click: f.after_click,
         }),
         action: match &c.action {
-            ClientAction::Command(line) => command(line, c.command.as_ref(), None),
-            ClientAction::SignCommand(s) => command(&s.line, c.command.as_ref(), Some(s.sign)),
+            ClientAction::Command(line) => command(line, c.command.as_deref(), None),
+            ClientAction::SignCommand(s) => command(&s.line, c.command.as_deref(), Some(s.sign)),
             // What the kernel cannot name, such as an entity that just went, is only a swing.
             ClientAction::Attack { .. } => c.target.as_ref().map_or(pe::ClientAction::Swing, |t| {
                 pe::ClientAction::Attack(target_to_wit(t))

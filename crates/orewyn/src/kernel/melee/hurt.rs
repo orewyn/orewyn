@@ -7,7 +7,7 @@ use orewyn_shared::world::game_rules::{
 use crate::model::GameMode;
 
 use crate::kernel::combat::{Cause, CombatData, DamageKind, DamageTag, PendingHit, Source, Stance};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -23,7 +23,7 @@ impl State {
     /// it can hurt the target now.
     pub(crate) fn projectile_hit(&mut self, target: EntityId, hit: &Projectile) -> bool {
         let mob = self.mob_at(target);
-        let player = self.parts.positions.get(&target).map(Position::block);
+        let player = self.activity.positions.get(&target).map(Position::block);
         let Some(at) = player.or_else(|| mob.as_ref().map(|m| m.position)) else {
             return false;
         };
@@ -89,7 +89,7 @@ impl State {
             return None;
         }
         let data = self.player_settings.combat.clone()?;
-        let at = *self.parts.positions.get(&blow.target)?;
+        let at = *self.activity.positions.get(&blow.target)?;
         let mode = self
             .worlds
             .client_of(blow.target)

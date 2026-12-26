@@ -122,15 +122,6 @@ pub const ALL: &[Attribute] = &[
     ),
     text("minecraft.world.id", "A world."),
     boolean("minecraft.world.persistent", "Whether a world is saved."),
-    text(
-        "minecraft.world.region.from",
-        "The regions that a merge or a split starts from.",
-    ),
-    text("minecraft.world.region.id", "A region of a world."),
-    text(
-        "minecraft.world.region.into",
-        "The regions that a merge or a split results in.",
-    ),
     text("minecraft.world.template.id", "A world template."),
     text("network.io.direction", "`receive` or `transmit`.").few(),
     text(

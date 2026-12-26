@@ -9,7 +9,7 @@ use super::{Shot, Struck, Thrown};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::{Potion, splash_duration, splash_scale};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, PotionContents};
@@ -82,7 +82,7 @@ impl State {
     }
 
     pub(crate) fn feet_of(&self, target: EntityId) -> Option<[f64; 3]> {
-        let player = self.parts.positions.get(&target).map(Position::block);
+        let player = self.activity.positions.get(&target).map(Position::block);
         player.or_else(|| self.entities.all.get(&target).map(|e| e.position))
     }
 

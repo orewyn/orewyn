@@ -88,7 +88,7 @@ impl State {
     fn set_simulation_distance(&mut self, chunks: u32) {
         self.cfg.simulation_distance = chunks;
         self.play.distance_changed = true;
-        self.parts.set_simulation_distance(chunks);
+        self.activity.set_simulation_distance(chunks);
         let players: Vec<_> = self.clients.keys().copied().collect();
         for player in players {
             self.send_command(player, PlayerCommand::SimulationDistance(chunks));

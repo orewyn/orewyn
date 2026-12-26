@@ -12,9 +12,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use orewyn_shared::guest::state::Single;
-use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::{
-    Entry, Guest as StateGuest, ScopeKey,
-};
+use orewyn_shared::guest::stateful_plugin::exports::orewyn::lifecycle::state::Guest as StateGuest;
 use orewyn_shared::guest::stateful_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
@@ -86,26 +84,18 @@ impl Guest for Counter {
 }
 
 impl StateGuest for Counter {
-    fn save() -> Result<Vec<Entry>, String> {
+    fn save() -> Result<Vec<u8>, String> {
         STATE.with(State::default, |s| {
-            Ok(vec![Entry {
-                key: ScopeKey::Instance,
-                bytes: {
-                    let mut b = s.count.to_le_bytes().to_vec();
-                    b.resize(4 + s.ballast, 0);
-                    b
-                },
-            }])
+            let mut b = s.count.to_le_bytes().to_vec();
+            b.resize(4 + s.ballast, 0);
+            Ok(b)
         })
     }
 
-    fn restore(_from_version: String, entries: Vec<Entry>) -> Result<(), String> {
+    fn restore(_from_version: String, state: Vec<u8>) -> Result<(), String> {
         STATE.with(State::default, |s| {
-            s.count = entries
-                .iter()
-                .filter_map(|e| <[u8; 4]>::try_from(e.bytes.get(..4).unwrap_or_default()).ok())
-                .map(u32::from_le_bytes)
-                .sum();
+            s.count = <[u8; 4]>::try_from(state.get(..4).unwrap_or_default())
+                .map_or(0, u32::from_le_bytes);
             assert!(
                 !(s.poison && s.count == 5),
                 "restore traps on a count of five"

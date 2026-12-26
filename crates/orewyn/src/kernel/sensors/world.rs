@@ -48,7 +48,7 @@ impl Living {
 /// The living entities of one world.
 ///
 /// `ponytail:` built anew in each tick that asks, in one pass over the entities. Upgrade
-/// path: the grids of the regions, once they hold sizes.
+/// path: the grids of the worlds, once they hold sizes.
 #[derive(Debug, Default)]
 pub(super) struct Crowd {
     grid: SpatialGrid,

@@ -1,5 +1,5 @@
-//! A new chunk of the vanilla overworld comes with the animals that vanilla places there
-//! (ADR i0682).
+//! A new chunk comes with the animals that vanilla places in its biome, when its generator
+//! asks for them (ADR i0682).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -7,28 +7,28 @@ use std::time::{Duration, Instant};
 
 use crate::common;
 
-use common::building::{plain, registry_id};
+use common::building::registry_id;
+use common::plugins;
 use common::worlds::{GENERATED, generated_chunks, join};
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
-/// The west and north edges of a chunk of seed 1 where vanilla places pigs, far from where
-/// players join. Where each stands depends on the trees, which the recording test compares.
+/// The west and north edges of a chunk of seed 1 where vanilla places sheep in the plains, far
+/// from where players join.
 const CHUNK: (f64, f64) = (4_160.0, 4_304.0);
 
 #[tokio::test]
 async fn a_player_finds_the_animals_of_a_new_chunk() {
-    let config = plain(
-        "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
+    // The test generator gives a world of seed 1 grass, in the plains, and animals.
+    let dir = plugins::package_of("orewyn_test_landmarks");
+    let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
          game-mode = \"creative\"\nphysics = \"vanilla:physics\"\n\
-         generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\n",
-    );
-    let instance = Instance::start(&config).await.expect("instance starts");
+         generator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
+    let instance = plugins::start(&dir, config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     generated_chunks(&mut ann).await;
     instance.command("tp Ann 4160 90 4306");
-    let pig = registry_id("entity_type", "pig");
-    assert!(sees(&mut ann, pig).await, "{:#?}", common::logs::lines());
+    let sheep = registry_id("entity_type", "sheep");
+    assert!(sees(&mut ann, sheep).await, "{:#?}", common::logs::lines());
     drop(ann);
     instance.shutdown().await;
 }

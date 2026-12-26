@@ -61,6 +61,15 @@ interface read {
   /// 15), or `ff` for none. It takes positions as `blocks` does.
   light: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
 
+  /// Whether a block state has a collision box, as the physics of the world has it. Fails in
+  /// a world without the `physics` key.
+  has-collision: func(target: world-handle, state: u32) -> result<bool, string>;
+
+  /// Whether rain falls on the block at positions, as vanilla's `isRainingAt`: one byte for
+  /// each, 1 when it does and 0 when it does not or the chunk cannot be read. It takes
+  /// positions as `blocks` does.
+  rain: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
+
   /// The block entities of chunks. A column is the chunk position, as two
   /// little-endian `s32` (x, z). Each block entity of the answer is x, y, z as
   /// `s32`, the length of its NBT as a `u32`, then the NBT compound without the

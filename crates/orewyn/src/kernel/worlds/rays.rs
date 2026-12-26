@@ -12,8 +12,8 @@ use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray,
 
 use super::collide::Published;
 use super::{Worlds, lock_err};
-pub(crate) use crowd::Target;
-use crowd::{Crowd, share};
+use crowd::share;
+pub(crate) use crowd::{Crowd, Target};
 
 /// The largest list of rays of one call, in bytes.
 const MAX_BYTES: usize = 1 << 20;
@@ -83,13 +83,10 @@ impl Worlds {
         self.targets.wanted.load(Ordering::Relaxed)
     }
 
-    /// Replaces the boxes of every world.
-    pub(crate) fn publish_targets(&self, targets: BTreeMap<String, Vec<Target>>) {
+    /// Changes the boxes of the worlds.
+    pub(crate) fn update_targets(&self, change: impl FnOnce(&mut BTreeMap<String, Crowd>)) {
         if let Ok(mut held) = self.targets.of.write() {
-            *held = targets
-                .into_iter()
-                .map(|(world, targets)| (world, Crowd::new(targets)))
-                .collect();
+            change(&mut held);
         }
     }
 

@@ -78,7 +78,7 @@ impl State {
     pub(crate) fn play_named(&mut self, world: &str, at: [f64; 3], sound: &NamedSound) {
         let range = SOUND_RANGE * f64::from(sound.volume.max(1.0));
         let near: Vec<EntityId> = self
-            .parts
+            .activity
             .positions
             .iter()
             .filter(|(e, p)| {
@@ -103,7 +103,7 @@ impl State {
             .members
             .iter()
             .filter_map(|(e, w)| {
-                let p = self.parts.positions.get(e)?;
+                let p = self.activity.positions.get(e)?;
                 (w == world).then_some((*e, [p.x, p.y, p.z]))
             })
             .collect();

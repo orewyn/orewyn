@@ -30,7 +30,7 @@ impl State {
         }
         self.unseat_player(rider, why);
         self.forget_fall(rider);
-        let (Some(hull), Some(at)) = (hull, self.parts.positions.get(&rider).copied()) else {
+        let (Some(hull), Some(at)) = (hull, self.activity.positions.get(&rider).copied()) else {
             return;
         };
         let position = self.dismount_spot(rider, hull, at.yaw);

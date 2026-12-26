@@ -61,7 +61,7 @@ impl State {
         let mut players: Vec<EntityId> = self.players.values().copied().collect();
         players.sort_unstable();
         let players = players.into_iter().filter_map(|id| {
-            let p = self.parts.positions.get(&id)?;
+            let p = self.activity.positions.get(&id)?;
             Some(Seen {
                 id,
                 kind: player?,

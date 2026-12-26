@@ -41,6 +41,8 @@ mod calls {
     use super::LootStack;
     use crate::ctx::Ctx;
     use crate::error::Error;
+    use crate::handles::WorldHandle;
+    use crate::items::Item;
     use crate::world::host::loot::tables;
 
     fn stacks(lines: &str) -> Result<Vec<LootStack>, Error> {
@@ -86,6 +88,30 @@ mod calls {
         /// missing.
         pub fn add_loot_pool(&mut self, table: &str, name: &str, json: &str) -> Result<(), Error> {
             Ok(tables::add_pool(table, name, json)?)
+        }
+
+        /// One roll of `table` for a fishing line, as vanilla rolls a catch, such as
+        /// `minecraft:gameplay/fishing`: `tool` is the rod, `open_water` decides treasure and
+        /// `at` is where the bobber is.
+        ///
+        /// # Errors
+        ///
+        /// When there is no such table, the world handle is stale or the permission is
+        /// missing.
+        pub fn roll_fishing(
+            &mut self,
+            world: WorldHandle,
+            table: &str,
+            tool: Option<&Item>,
+            luck: i32,
+            open_water: bool,
+            [x, y, z]: [f64; 3],
+        ) -> Result<Vec<Item>, Error> {
+            let tool = crate::inventory::packed_from(tool.map_or(&[], core::slice::from_ref))?;
+            let rolled =
+                tables::roll_fishing(world.to_wit(), table, &tool, luck, open_water, x, y, z)?;
+            let items = crate::items::unpack(&rolled)?;
+            Ok(items.into_iter().map(|(_, item)| item).collect())
         }
 
         /// One roll of `table` with the loot seed `seed` and no context: conditions on a

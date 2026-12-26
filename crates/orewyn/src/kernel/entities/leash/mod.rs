@@ -60,7 +60,7 @@ impl State {
         if !here || self.deaths.is_dead(holder) {
             return None;
         }
-        let at = self.parts.positions.get(&holder)?;
+        let at = self.activity.positions.get(&holder)?;
         Some(End {
             feet: [at.x, at.y, at.z],
             width: PLAYER_WIDTH,

@@ -1,6 +1,6 @@
 //! Single particles that the players near them see.
 
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::PlayerCommand;
@@ -38,7 +38,7 @@ impl State {
             .copied()
             .filter(|p| {
                 let there = self.members.get(p).is_some_and(|w| w == world);
-                let at = self.parts.positions.get(p).map(Position::block);
+                let at = self.activity.positions.get(p).map(Position::block);
                 there
                     && at.is_some_and(|at| {
                         let far = at.iter().zip(position).map(|(a, b)| (a - b).powi(2));

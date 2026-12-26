@@ -1,6 +1,6 @@
 //! The sounds of throws and hits, and where the eyes of the one who throws are.
 
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
@@ -17,7 +17,7 @@ impl State {
 
     /// Plays a vanilla sound to one player, where it stands.
     pub(super) fn sound_to(&mut self, player: EntityId, name: &str) {
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let sound = NamedSound {
@@ -55,7 +55,7 @@ impl State {
         let range = SOUND_RANGE * f64::from(volume.max(1.0));
         let near = |p: &EntityId| {
             let there = self.members.get(p).is_some_and(|w| w == world);
-            let from = self.parts.positions.get(p).map(Position::block);
+            let from = self.activity.positions.get(p).map(Position::block);
             there
                 && except != Some(*p)
                 && from.is_some_and(|f| {

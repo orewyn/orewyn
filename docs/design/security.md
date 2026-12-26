@@ -271,6 +271,17 @@ A plugin stores cookies, reads them at login and transfers players ([ADR i0444](
 - **review**: a cookie is the player's claim, never a proof. A plugin that believes one checks a signature; the [guide](../guides/sdk/events.md#cookies-and-transfers) says so.
 - **review**: no cookie reaches a log. A replay recording holds the cookies of each login, as it holds the rest of what players send.
 
+### Fishing run by a plugin
+
+A plugin with `host:players/change` puts a bite on a line, and one with `host:loot/write` rolls a catch ([ADR i1605](../adr/i1605-plugins-run-fishing.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: the items of a bite are packed items, at most 256 entries with their component limits, at most 100,000 experience points and 1,000 wear.
+- **review**: only a plugin that the owner approved for the permission reaches a line. A bite on a player without one does nothing.
+- **review**: nothing waits on a peer.
+- **test**: the items are read by the same parser as `host:inventory`, which refuses what does not fit.
+- **review**: there is no config key; `vanilla:fishing` stays on by default.
+- **review**: nothing about a player is logged.
+
 ### Test instances of data packs
 
 A test instance block reads the data packs of the default world and saves structures ([ADR i0895](../adr/i0895-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):
@@ -395,3 +406,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | Plugin commands run by `execute` and functions, and `command-result` of `host:display/write`, a new host import | A plugin command there needs the level of the source (a function runs at level 2 or its caller's), so a data pack file, which only an admin writes, can now call a plugin. Each call counts against `max_command_forks` or `max_command_sequence_length` and has the call deadline. `command-result` carries one number and names only a command that waits, so a wrong number is ignored; a result is at most one queued change a call; no decoder, key, queue or listener; nothing is logged ([ADR i1543](../adr/i1543-plugin-commands-run-where-they-stand.md)). |
 | 2026-12-26 | New argument kinds of plugin commands, read from a typed line | A line is at most 256 characters from a player, so the SNBT reader, the range and ID checks and the selectors of a `message` work on bounded text; a selector needs level 2 and is the one that other arguments use; a client is only told of registries of a fixed list, so a plugin cannot make it leave; no key, queue or listener; nothing is logged beyond the command line as before. |
 | 2026-12-26 | A plugin's command takes the name of a built-in command that changes a game | Installing the plugin is the admin's decision; its command does only what the plugin's permissions allow, at the level that the plugin asks for, so it gives no right that another name would not. The commands that operate the instance, its access lists and its shutdown cannot be taken. No key, queue or listener ([ADR i1543.2](../adr/i1543.2-a-plugin-takes-a-vanilla-name.md)). |
+| 2026-12-26 | `host:commands/run`, a new host import with its own permission: a plugin runs a command line and reads its result | The admin approves the permission, which gives a plugin the commands of level 2, as a data pack function has, also when nobody typed anything. It gets a higher level only up to that of a command of standard input, RCON or a function that waits while the line runs, named by a number that a plugin with the permission could guess. A line is at most 32 KiB and the place exactly 40 bytes; a world, player or entity that does not exist is not used. Lines go 32 deep and at most 65,536 a tick, each also counted against `max_command_sequence_length`, and each plugin call has its deadline; past a limit the line is dropped and logged. No listener, key or file reader; a refused line is told only to who hears the command ([ADR i1543.3](../adr/i1543.3-a-plugin-runs-a-command.md)). |

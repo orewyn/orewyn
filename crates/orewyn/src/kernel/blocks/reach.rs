@@ -51,7 +51,7 @@ impl State {
 
     /// Whether the player's eyes are within `far` of the block.
     pub(super) fn within(&self, player: EntityId, [x, y, z]: Pos, far: f64) -> bool {
-        let Some(p) = self.parts.positions.get(&player) else {
+        let Some(p) = self.activity.positions.get(&player) else {
             return false;
         };
         let off = |eye: f64, low: i32| {

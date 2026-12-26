@@ -69,7 +69,7 @@ impl State {
             _ => 4.5,
         };
         let at = self
-            .parts
+            .activity
             .positions
             .get(&player)
             .ok_or("the player is nowhere")?;

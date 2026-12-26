@@ -7,6 +7,8 @@ use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
 use super::biomes::Climate;
+#[cfg(feature = "instance")]
+use super::data::Data;
 use super::families;
 use super::level::World;
 use crate::vanilla::rules::BlockPos;
@@ -17,6 +19,18 @@ use crate::vanilla::worldgen::features::flag;
 /// The sea level of the dimensions that have weather.
 // ponytail: the overworld's, also for a custom generator. Upgrade path: ask the generator.
 const SEA_LEVEL: i32 = 63;
+
+#[cfg(feature = "instance")]
+impl Data {
+    /// Whether rain, not snow, falls at `pos` in the biome named `biome`.
+    pub(crate) fn rainy(&self, biome: &str, [x, y, z]: Pos) -> bool {
+        self.biome_climates.get(biome).is_some_and(|c| {
+            let at = BlockPos::new(x, y, z);
+            let falls = precipitation(c.has_precipitation, c.temperature, at, SEA_LEVEL);
+            falls == Precipitation::Rain
+        })
+    }
+}
 
 impl World<'_> {
     fn climate(&self, pos: Pos) -> Option<Climate> {

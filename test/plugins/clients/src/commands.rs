@@ -1,7 +1,9 @@
 //! The test plugin of plugin commands (milestone 0.2.4): one command for each
 //! kind of argument, and the same name at two levels.
 
-use orewyn::cmd::{Duration, Entity, Profile, Range};
+use orewyn::cmd::{Duration, Entity, Profile, Ran, Range};
+
+use crate::run_commands;
 use orewyn::prelude::*;
 
 /// Answers `warp`, `hello` and `kit`.
@@ -9,6 +11,8 @@ use orewyn::prelude::*;
 pub(crate) struct Commands {
     /// The bases that `base add` has named.
     bases: Vec<String>,
+    /// The tag, result and success of the last line that it ran.
+    pub(crate) ran: Option<(u32, i32, bool)>,
 }
 
 #[orewyn::handlers(id = "test:commands")]
@@ -138,7 +142,10 @@ impl Commands {
         yaw: f64,
         range: Range,
     ) -> String {
-        format!("{at:?} {column:?} {spot:?} {turn:?} {yaw} {:?} {:?}", range.min, range.max)
+        format!(
+            "{at:?} {column:?} {spot:?} {turn:?} {yaw} {:?} {:?}",
+            range.min, range.max
+        )
     }
 
     #[orewyn::command(
@@ -197,6 +204,38 @@ impl Commands {
     #[orewyn::command("fail")]
     fn fail(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> Result<(), &'static str> {
         Err("it failed")
+    }
+
+    #[orewyn::command("rerun <line:text>")]
+    fn rerun(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        run_commands::rerun(ctx, cmd, line)
+    }
+
+    #[orewyn::command("each <who:entities> <line:text>")]
+    fn each(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: &[Entity],
+        line: &str,
+    ) -> Result<(), Error> {
+        run_commands::each(ctx, cmd, who, line)
+    }
+
+    /// Runs itself for ever, which the instance bounds.
+    #[orewyn::command("forever")]
+    fn forever(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        run_commands::rerun(ctx, cmd, "forever")
+    }
+
+    #[orewyn::command("ran")]
+    fn ran(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> String {
+        format!("{:?}", self.ran)
+    }
+
+    #[orewyn::command_ran]
+    fn answered(&mut self, ctx: &mut Ctx, ran: &Ran) {
+        self.ran = Some(run_commands::answered(ctx, ran));
     }
 
     /// Says each `custom` click.

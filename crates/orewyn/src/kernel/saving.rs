@@ -80,7 +80,7 @@ impl State {
         };
         let (Some(world), Some(p), Some(client)) = (
             self.members.get(&entity),
-            self.parts.positions.get(&entity),
+            self.activity.positions.get(&entity),
             self.worlds.client_of(entity),
         ) else {
             return;

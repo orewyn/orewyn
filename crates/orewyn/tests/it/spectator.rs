@@ -77,7 +77,7 @@ fn teleports(of: &[Seen]) -> Vec<(f64, f64, f64)> {
 }
 
 #[tokio::test]
-async fn a_click_views_through_an_entity_across_regions_until_sneak() {
+async fn a_click_views_through_a_far_entity_until_sneak() {
     let lists = Lists::new("spectate-click");
     let instance = common::start(&offline(&lists, WORLDS)).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
