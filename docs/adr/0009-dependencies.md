@@ -14,5 +14,6 @@ Take few, well-maintained dependencies. `cargo deny` checks licences and advisor
 - The data tool in `xtask`: ureq, a small blocking HTTP client.
 - Shutdown: tokio-util's `CancellationToken`, and `TaskTracker` to wait for connection tasks.
 - base64 for the favicon data URL.
+- tempfile in the features `harness` and `witgen` only: a temporary file or folder that is created new, under a random name.
 - tokio-tungstenite, with only its `handshake` feature, for the WebSocket of the management protocol ([ADR 0697](0697-the-management-protocol.md)).
 - serde_json for JSON text and the status response.

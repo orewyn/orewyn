@@ -1,4 +1,4 @@
-//! The files that hold secrets or the log: the modes they are created with,
+//! The files that hold secrets, the log or a recording: the modes they are created with,
 //! and the warning for a secret that other users can read.
 
 #![cfg(unix)]
@@ -56,6 +56,23 @@ async fn a_log_file_is_not_for_other_users() {
     crate::log_files::run(dir.path(), &config_text(&stage(&[]), ""), "").await;
     let log = mode(&dir.path().join("logs/latest.log"));
     assert_eq!(log | 0o640, 0o640, "{log:o}");
+}
+
+#[tokio::test]
+async fn a_recording_is_for_the_instance_user_only() {
+    let dir = tempfile::tempdir().unwrap();
+    let toml = format!(
+        "{}\n[replay]\nrecord = true\npath = \"replays/r.orewynrpl\"\n",
+        config_text(&stage(&[]), "")
+    );
+    let recording = dir.path().join("replays/r.orewynrpl");
+    crate::log_files::run(dir.path(), &toml, "").await;
+    assert_eq!(mode(&recording), 0o600);
+
+    // A recording that an earlier version left readable is replaced.
+    write(&recording, "old", 0o644);
+    crate::log_files::run(dir.path(), &toml, "").await;
+    assert_eq!(mode(&recording), 0o600);
 }
 
 #[test]

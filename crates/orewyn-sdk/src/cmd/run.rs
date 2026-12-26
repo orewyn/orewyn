@@ -43,7 +43,8 @@ impl Ran {
 impl Ctx {
     /// Runs `line` as `source` says, after this call and before anything else goes on.
     /// With a `tag` other than 0, `#[orewyn::command_ran]` gets its result. Needs
-    /// `host:commands/run`; the level is at most 2.
+    /// `host:commands/run`; the level is at most 2,
+    /// or more for a sender who has it and typed a command of this plugin in this tick.
     ///
     /// # Errors
     ///
